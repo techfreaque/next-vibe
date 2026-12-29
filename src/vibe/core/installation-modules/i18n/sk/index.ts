@@ -22,6 +22,10 @@ export const translations: typeof enTranslations = {
   denied:
     "Modul {{module}} je vypnutý. Správca ho môže zapnúť v časti Nastavenia > Moduly.",
   preview: "Skontrolovať zmenu",
+  back: "Späť",
+  continue: "Pokračovať",
+  skip: "Zatiaľ preskočiť",
+  retry: "Skúsiť znova",
   modules: {
     invoicing: {
       name: "Zákazníci a faktúry",

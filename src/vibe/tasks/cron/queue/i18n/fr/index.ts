@@ -186,15 +186,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Rechercher dans la file...",
     },
     queue: {
-      position: "#",
+      manual: "Manuel uniquement",
+      created: "Créée {{age}}",
+      late: "{{duration}} de retard",
+      average: "Moy. {{duration}}",
       nextRun: "Prochaine exécution",
       lastRun: "Dernière exécution",
       never: "Jamais",
       notScheduled: "Non planifiée",
-      in: "dans",
-      ago: "il y a",
-      justNow: "à l'instant",
-      overdue: "en retard",
       hiddenBadge: "Masquée",
       owner: {
         system: "Système",
@@ -208,8 +207,12 @@ export const translations: typeof enTranslations = {
       run: "Exécuter maintenant",
     },
     bulk: {
+      confirmDisable:
+        "Ces tâches quitteront la file et ne s’exécuteront plus aux heures prévues. Tu peux les réactiver dans « Toutes les tâches ».",
+      confirmRun:
+        "Ces tâches vont démarrer maintenant. Consulte l’historique pour voir leurs résultats.",
       selected: "{count} sélectionnée(s)",
-      selectAll: "Tout sélectionner",
+      selectAll: "Sélectionner cette page",
       selectTask: "Sélectionner {{name}}",
       clearSelection: "Effacer la sélection",
       enable: "Activer",
@@ -218,13 +221,14 @@ export const translations: typeof enTranslations = {
       delete: "Supprimer",
       confirmDeleteTitle: "Supprimer les tâches ?",
       confirmDelete:
-        "Supprimer {count} tâche(s) ? Cette action est irréversible.",
+        "Supprimer ces tâches efface aussi leur historique d’exécution. Cette action est irréversible.",
       cancel: "Annuler",
       success: "{{succeeded}} réussie(s), {{failed}} échouée(s)",
     },
     empty: {
       noTasks: "La file est vide",
-      noTasksDesc: "Aucune tâche activée avec une exécution planifiée",
+      noTasksDesc:
+        "Les tâches actives figurent ici, y compris celles lancées à la demande.",
       noMatches: "Aucune tâche ne correspond à vos filtres",
       noMatchesDesc: "Modifiez votre recherche ou vos critères de filtre",
       clearFilters: "Effacer les filtres",

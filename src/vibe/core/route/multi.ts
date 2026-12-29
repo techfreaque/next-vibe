@@ -114,8 +114,7 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
   >;
   type FlexibleResult = Record<
     string,
-    | HttpHandler
-    | Record<string, GenericHandlerReturnType<CreateApiEndpointAny>>
+    HttpHandler | Record<string, GenericHandlerReturnType<CreateApiEndpointAny>>
   > & {
     tools: Record<string, GenericHandlerReturnType<CreateApiEndpointAny>>;
   };

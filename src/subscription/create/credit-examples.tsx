@@ -2,38 +2,35 @@
 
 /**
  * "What your credits buy": the picked plan's monthly credits turned into
- * messages for a few real models (the default model, the cheapest and the
- * most used uncensored ones, a premium mainstream one). Per-message costs come
- * from the model config through the same estimate the model pages use, so a
- * price change there shows up here without touching copy.
+ * answers for the models people use most, counted with what an answer costs
+ * members on average. A model without enough real answers is left out, and
+ * without averages the box is not there: one short message as the measure
+ * promised several times as many answers as people get.
  */
 
 import { DEFAULT_CHAT_MODEL_ID } from "next-vibe/agent/ai-stream/constants";
-import {
-  ChatModelId,
-  chatModelOptionsIndex,
-} from "next-vibe/agent/ai-stream/models";
-import {
-  CHAT_MESSAGE_PRICE_REFERENCE,
-  estimateReferenceChatTurnCredits,
-} from "next-vibe/agent/models/models";
-import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
+import { chatModelOptionsIndex } from "next-vibe/agent/ai-stream/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import type { JSX } from "react";
+import { type JSX, useContext } from "react";
+
+import {
+  ANSWER_MODEL_IDS,
+  type AnswerAverages,
+  averageUses,
+} from "@/credits/answer-averages";
+import { AnswerAveragesContext } from "@/credits/answer-averages-context";
 
 import { scopedTranslation } from "../i18n";
 
-/** Shown in this order; a model missing from the config is skipped. */
+/** The default model first, then the most used ones; four are enough. */
 const EXAMPLE_MODEL_IDS = [
-  DEFAULT_CHAT_MODEL_ID,
-  ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-  ChatModelId.UNCENSORED_LM_V1_2,
-  ChatModelId.CLAUDE_SONNET_5_5,
-] as const;
+  ...new Set([DEFAULT_CHAT_MODEL_ID, ...ANSWER_MODEL_IDS]),
+];
+const EXAMPLE_COUNT = 4;
 
 export interface CreditExample {
   modelId: string;
@@ -42,28 +39,25 @@ export interface CreditExample {
   messages: number;
 }
 
-/** Messages per month for each example model at a monthly credit budget. */
-export function getCreditExamples(monthlyCredits: number): CreditExample[] {
-  const seen = new Set<string>();
-  const examples: CreditExample[] = [];
-  for (const modelId of EXAMPLE_MODEL_IDS) {
+/** Answers per month for each measured model at a monthly credit budget. */
+export function getCreditExamples(
+  monthlyCredits: number,
+  averages: AnswerAverages | null,
+): CreditExample[] {
+  return EXAMPLE_MODEL_IDS.flatMap((modelId) => {
     const model = chatModelOptionsIndex[modelId];
-    if (!model || seen.has(modelId)) {
-      continue;
-    }
-    seen.add(modelId);
-    const creditsPerMessage = estimateReferenceChatTurnCredits(model);
-    if (creditsPerMessage <= 0) {
-      continue;
-    }
-    examples.push({
-      modelId,
-      name: model.name,
-      creditsPerMessage,
-      messages: Math.floor(monthlyCredits / creditsPerMessage),
-    });
-  }
-  return examples;
+    const creditsPerMessage = averages?.[modelId];
+    return model && creditsPerMessage
+      ? [
+          {
+            modelId,
+            name: model.name,
+            creditsPerMessage,
+            messages: averageUses(monthlyCredits, creditsPerMessage),
+          },
+        ]
+      : [];
+  }).slice(0, EXAMPLE_COUNT);
 }
 
 export function CreditExamples({
@@ -76,11 +70,17 @@ export function CreditExamples({
   creditsLabel: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
-  const examples = getCreditExamples(monthlyCredits);
+  const examples = getCreditExamples(
+    monthlyCredits,
+    useContext(AnswerAveragesContext),
+  );
   if (examples.length === 0) {
     return null;
   }
   const numbers = new Intl.NumberFormat(toIntlLocale(locale));
+  const prices = new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
 
   return (
     <Div
@@ -106,14 +106,9 @@ export function CreditExamples({
                 {example.name}
               </Span>
               <Span className="text-xs text-muted-foreground">
-                {formatChatPriceLabel(
-                  example.creditsPerMessage,
-                  typeof chatModelOptionsIndex[example.modelId]?.creditCost ===
-                    "function"
-                    ? "short"
-                    : "fixed",
-                  locale,
-                )}
+                {t("tiers.examples.perMessage", {
+                  credits: prices.format(example.creditsPerMessage),
+                })}
               </Span>
             </Div>
             <Span className="shrink-0 text-right text-sm font-semibold tabular-nums">
@@ -125,10 +120,7 @@ export function CreditExamples({
         ))}
       </Div>
       <P className="m-0 text-xs text-muted-foreground">
-        {t("tiers.examples.note", {
-          input: numbers.format(CHAT_MESSAGE_PRICE_REFERENCE.inputTokens),
-          output: numbers.format(CHAT_MESSAGE_PRICE_REFERENCE.outputTokens),
-        })}
+        {t("tiers.examples.note")}
       </P>
     </Div>
   );

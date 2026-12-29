@@ -5,6 +5,7 @@ import {
   asc,
   count,
   eq,
+  getTableColumns,
   gt,
   gte,
   ilike,
@@ -40,11 +41,16 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
 import {
   type LedgerTransaction,
   ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  labelTemplateAccounts,
+  templateAccountLabel,
+} from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -58,22 +64,19 @@ import {
   canManageCompanyDocuments,
   getDocumentAccess,
 } from "@/finance/document-company-scope";
-import { documentPage, documentSearchPattern } from "@/finance/document-list";
+import {
+  documentAmountMatch,
+  documentPage,
+  documentSearchPattern,
+} from "@/finance/document-list";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { postBankAdjustment } from "./adjustment";
 import type {
   BankAutoMatchRequest,
   BankAutoMatchResponse,
 } from "./auto-match/definition";
 import { undoAcceptedMatches } from "./auto-match/undo";
-import {
-  canAcceptBankSuggestion,
-  dateDistanceDays,
-  getCompanyBankAccountStatuses,
-  runBankAutoMatch,
-} from "./auto-match-engine";
 import type {
   BankCandidatesPath,
   BankCandidatesRequest,
@@ -90,25 +93,33 @@ import type {
   BankImportRequest,
   BankImportResponse,
 } from "./import/definition";
-import { bookLearnedCounterparties } from "./learned-booking";
 import type { BankListRequest, BankListResponse } from "./list/definition";
 import type {
   BankMatchPath,
   BankMatchRequest,
   BankMatchResponse,
 } from "./match/definition";
-import { getBankPaymentBasis } from "./payment-basis";
-import { parsePdfStatementBase64 } from "./pdf-statement";
-import { bankUnits, planBankMatch } from "./reconciliation-plan";
-import { BankSplitRepository } from "./split-repository";
-import { parseStatementFile } from "./statement-file";
+import { postBankAdjustment } from "./matching/adjustment";
+import {
+  canAcceptBankSuggestion,
+  dateDistanceDays,
+  getCompanyBankAccountStatuses,
+  runBankAutoMatch,
+} from "./matching/engine";
+import { bookLearnedCounterparties } from "./matching/learned-booking";
+import { getBankPaymentBasis } from "./matching/payment-basis";
+import { bankUnits, planBankMatch } from "./matching/plan";
+import { BankSplitRepository } from "./matching/split-repository";
+import { openBankLine } from "./shared/open-line";
+import { parseStatementFile } from "./statement/file";
 import {
   type NormalizedBankImport,
   normalizedStatementRowsSchema,
   type PreparedBankImport,
-} from "./statement-format";
-import { keyStatementRows } from "./statement-identity";
-import { BankStatementRepository } from "./statement-repository";
+} from "./statement/format";
+import { keyStatementRows } from "./statement/identity";
+import { parsePdfStatementBase64 } from "./statement/pdf";
+import { BankStatementRepository } from "./statement/repository";
 
 type MatchReason = "amount" | "date" | "counterparty" | "reference";
 
@@ -616,6 +627,7 @@ export class BankReconciliationRepository {
                   ({ transactionId }) => transactionId,
                 ),
                 dryRun: false,
+                locale,
                 adjustmentDescription: (reference) =>
                   t("adjustment.description", { reference }),
                 logger,
@@ -765,6 +777,7 @@ export class BankReconciliationRepository {
           userId,
           dryRun: data.dryRun,
           selected: data.selected,
+          locale,
           adjustmentDescription: (reference) =>
             t("adjustment.description", { reference }),
           logger,
@@ -854,19 +867,20 @@ export class BankReconciliationRepository {
           ? matched
           : statusFilter === "all"
             ? undefined
-            : and(
-                isNull(bankStatementLines.matchedJournalLineId),
-                isNull(bankStatementLines.matchedAt),
-              );
+            : openBankLine;
       const companyScope = eq(bankStatementLines.companyId, companyId);
       const pattern = search ? documentSearchPattern(search) : undefined;
       const searchCondition = pattern
         ? or(
             ilike(bankStatementLines.counterparty, pattern),
             ilike(bankStatementLines.description, pattern),
-            ilike(
-              sql`coalesce(${bankStatementLines.sourceReference}, ${bankStatementLines.transactionId})`,
-              pattern,
+            ilike(bankStatementLines.sourceReference, pattern),
+            ilike(bankStatementLines.transactionId, pattern),
+            documentAmountMatch(bankStatementLines.amount, search, locale),
+            documentAmountMatch(
+              sql`abs(${bankStatementLines.amount})`,
+              search,
+              locale,
             ),
           )
         : undefined;
@@ -880,6 +894,7 @@ export class BankReconciliationRepository {
           ...(await BankReconciliationRepository.listLines(
             and(companyScope, dateCondition, statusCondition, searchCondition),
             data.page,
+            locale,
           )),
           bookingRange,
           appliedSearch: search,
@@ -891,6 +906,7 @@ export class BankReconciliationRepository {
       const accountStatuses = await getCompanyBankAccountStatuses(
         db,
         companyId,
+        locale,
       );
       const canManage = canManageCompanyDocuments(auth.data.role);
       let accountId = data.accountId;
@@ -939,8 +955,7 @@ export class BankReconciliationRepository {
                 and(
                   eq(bankStatementLines.companyId, companyId),
                   eq(bankStatementLines.accountId, accountId),
-                  isNull(bankStatementLines.matchedJournalLineId),
-                  isNull(bankStatementLines.matchedAt),
+                  openBankLine,
                   or(
                     isNull(bankStatementLines.statementId),
                     ne(bankStatementLines.statementId, newest.id),
@@ -973,6 +988,7 @@ export class BankReconciliationRepository {
       const page = await BankReconciliationRepository.listLines(
         and(accountScope, dateCondition, statusCondition, searchCondition),
         data.page,
+        locale,
       );
       const openLineIds = page.lines
         .filter((line) => !line.isMatched)
@@ -987,6 +1003,7 @@ export class BankReconciliationRepository {
                   userId,
                   previewLineIds: openLineIds,
                   dryRun: true,
+                  locale,
                   adjustmentDescription: (reference) =>
                     t("adjustment.description", { reference }),
                   logger,
@@ -1059,7 +1076,12 @@ export class BankReconciliationRepository {
         appliedSearch: search,
         selectedCompanyId: companyId,
         selectedAccountId: accountId,
-        selectedAccountName: account.name,
+        selectedAccountName: templateAccountLabel(
+          account.country,
+          account.code,
+          account.name,
+          locale,
+        ),
         selectedCurrency: account.currency ?? "EUR",
         selectedCompanyName: account.companyName,
         canManage,
@@ -1098,6 +1120,7 @@ export class BankReconciliationRepository {
   private static async listLines(
     where: SQL | undefined,
     page: number,
+    locale: CountryLanguage,
   ): Promise<
     Pick<BankListResponse, "lines" | "total" | "currentPage" | "pageCount">
   > {
@@ -1119,25 +1142,35 @@ export class BankReconciliationRepository {
         transactionId: bankStatementLines.transactionId,
         sourceReference: bankStatementLines.sourceReference,
         bookedDate: bankStatementLines.bookedDate,
+        accountCode: accountNodes.code,
         accountName: accountNodes.name,
+        country: companies.country,
         amount: bankStatementLines.amount,
         currency: bankStatementLines.currency,
         statementId: bankStatementLines.statementId,
         counterparty: bankStatementLines.counterparty,
         description: bankStatementLines.description,
         matchKind: bankStatementLines.matchKind,
+        splitCount: sql<number>`(select count(*)::int from ${bankStatementLineSplits} where ${bankStatementLineSplits.bankStatementLineId} = ${bankStatementLines.id})`,
         matchedAt: bankStatementLines.matchedAt,
         isMatched: sql<boolean>`(${bankStatementLines.matchedJournalLineId} is not null or ${bankStatementLines.matchedAt} is not null)`,
       })
       .from(bankStatementLines)
       .innerJoin(accountNodes, accountOwnership)
+      .innerJoin(companies, eq(companies.id, accountNodes.companyId))
       .where(where)
       .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id))
       .limit(pageSize)
       .offset((currentPage - 1) * pageSize);
     return {
-      lines: rows.map((row) => ({
+      lines: rows.map(({ accountCode, country, ...row }) => ({
         ...row,
+        accountName: templateAccountLabel(
+          country,
+          accountCode,
+          row.accountName,
+          locale,
+        ),
         matchedAt: row.matchedAt?.toISOString() ?? null,
       })),
       total,
@@ -1200,7 +1233,7 @@ export class BankReconciliationRepository {
           ),
         );
       const [company] = await db
-        .select({ currency: companies.currency })
+        .select({ currency: companies.currency, country: companies.country })
         .from(companies)
         .where(eq(companies.id, line.companyId));
       const withAdjustments =
@@ -1282,7 +1315,9 @@ export class BankReconciliationRepository {
             ? {
                 id: candidate.id,
                 entryNumber: candidate.entryNumber,
-                description: candidate.description,
+                description:
+                  candidate.description &&
+                  readableEntryText(candidate.description, locale),
                 journalDate: candidate.journalDate,
                 kind: plan.kind,
                 fee: Number(plan.fee) / 10_000,
@@ -1301,8 +1336,16 @@ export class BankReconciliationRepository {
       const matches = matched.filter((row) => row !== null);
 
       const splitsRows = await db
-        .select()
+        .select({
+          ...getTableColumns(bankStatementLineSplits),
+          accountCode: accountNodes.code,
+          accountName: accountNodes.name,
+        })
         .from(bankStatementLineSplits)
+        .leftJoin(
+          accountNodes,
+          eq(accountNodes.id, bankStatementLineSplits.accountId),
+        )
         .where(eq(bankStatementLineSplits.bankStatementLineId, line.id))
         .orderBy(asc(bankStatementLineSplits.createdAt));
       const splits = splitsRows.map((row) => ({
@@ -1315,9 +1358,36 @@ export class BankReconciliationRepository {
           row.accountId ??
           row.id,
         amount: row.amount,
-        description: row.description,
+        description:
+          row.description && readableEntryText(row.description, locale),
+        accountName:
+          row.accountCode && row.accountName
+            ? templateAccountLabel(
+                company?.country,
+                row.accountCode,
+                row.accountName,
+                locale,
+              )
+            : null,
         createdJournalEntryId: row.createdJournalEntryId,
       }));
+      const [linkedEntry] = line.matchedJournalLineId
+        ? await db
+            .select({
+              id: journalEntries.id,
+              entryNumber: journalEntries.entryNumber,
+              description: sql<
+                string | null
+              >`coalesce(${journalEntryLines.description}, ${journalEntries.description})`,
+              journalDate: journalEntries.date,
+            })
+            .from(journalEntryLines)
+            .innerJoin(
+              journalEntries,
+              eq(journalEntries.id, journalEntryLines.journalEntryId),
+            )
+            .where(eq(journalEntryLines.id, line.matchedJournalLineId))
+        : [];
 
       const documentCandidates: Array<{
         id: string;
@@ -1511,8 +1581,22 @@ export class BankReconciliationRepository {
         },
         matches,
         documentCandidates,
-        accounts,
+        accounts:
+          accounts &&
+          labelTemplateAccounts(
+            { country: company?.country ?? null },
+            accounts,
+            locale,
+          ),
         splits,
+        linkedEntry: linkedEntry
+          ? {
+              ...linkedEntry,
+              description:
+                linkedEntry.description &&
+                readableEntryText(linkedEntry.description, locale),
+            }
+          : null,
         selectedCompanyId: line.companyId,
         matchedJournalLineId: line.matchedJournalLineId,
         matchedAt: line.matchedAt?.toISOString() ?? null,
@@ -1863,11 +1947,20 @@ export class BankReconciliationRepository {
     accountId: string,
     lock: boolean,
   ): Promise<
-    { name: string; companyName: string; currency: string | null } | undefined
+    | {
+        code: string;
+        name: string;
+        country: string | null;
+        companyName: string;
+        currency: string | null;
+      }
+    | undefined
   > {
     const query = client
       .select({
+        code: accountNodes.code,
         name: accountNodes.name,
+        country: companies.country,
         companyName: companies.name,
         currency: sql<
           string | null

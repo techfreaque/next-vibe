@@ -38,11 +38,12 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Turno di cassa non valido",
-        description: "Apra la cassa dalla dashboard del punto vendita.",
+        description:
+          "Apri la cassa dalla schermata principale del punto vendita.",
       },
       unauthorized: {
         title: "Accesso richiesto",
-        description: "Acceda per usare la cassa.",
+        description: "Accedi per usare la cassa.",
       },
       forbidden: {
         title: "Nessun accesso a questa cassa",
@@ -50,21 +51,19 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Cassa modificata",
-        description:
-          "La cassa è stata modificata altrove. Ricarichi e riprovi.",
+        description: "La cassa è stata modificata altrove. Ricarica e riprova.",
       },
       server: {
         title: "Impossibile caricare la cassa",
-        description:
-          "Qualcosa non ha funzionato da parte nostra. Riprovi tra poco.",
+        description: "Si è verificato un problema. Riprova tra poco.",
       },
       unknown: {
         title: "Impossibile caricare la cassa",
-        description: "Si è verificato un errore imprevisto. Riprovi.",
+        description: "Si è verificato un errore imprevisto. Riprova.",
       },
       network: {
         title: "Nessuna connessione",
-        description: "Controlli la connessione e riprovi.",
+        description: "Controlla la connessione e riprova.",
       },
       notFound: {
         title: "Turno non trovato",
@@ -157,7 +156,8 @@ export const translations: typeof enTranslations = {
         "Il carrello viene svuotato. La vendita resta nello storico come annullata.",
       confirm: "Annulla vendita",
       cancel: "Mantieni vendita",
-      blocked: "Pagamento registrato. Rimuova il pagamento prima di annullare.",
+      blocked:
+        "È già stato registrato un pagamento. Rimuovilo prima di annullare la vendita.",
     },
     receipt: {
       title: "Vendita conclusa",
@@ -170,7 +170,8 @@ export const translations: typeof enTranslations = {
     },
     closed: {
       title: "Questa cassa è chiusa",
-      message: "Apra un nuovo turno dalla dashboard per vendere di nuovo.",
+      message:
+        "Apri un nuovo turno dalla schermata principale del punto vendita per ricominciare a vendere.",
       backToPos: "Torna al punto vendita",
       sales: "Vendite di questo turno",
     },

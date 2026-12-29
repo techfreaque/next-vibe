@@ -3,7 +3,7 @@
  * GET /credits/history/export
  *
  * The caller's own credit ledger as a CSV file (usage, purchases, grants,
- * refunds): date UTC, type, model or feature, amount, balance after,
+ * refunds): date and time in the given zone, type, model or feature, amount, balance after,
  * message id. Admins may export a targeted account or lead ledger.
  */
 
@@ -71,6 +71,16 @@ const { GET } = createEndpoint({
         label: "get.to.label" as const,
         description: "get.to.description" as const,
         schema: daySchema,
+        includeInCacheKey: true,
+      }),
+      // Zone the from and to days are cut in and the times are written in
+      timeZone: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.timeZone.label" as const,
+        description: "get.timeZone.description" as const,
+        hidden: true,
+        schema: z.string().max(64).optional(),
         includeInCacheKey: true,
       }),
       typeFilter: requestField(scopedTranslation, {
@@ -182,7 +192,7 @@ const { GET } = createEndpoint({
         fileName: "credit-history-2026-12-02.csv",
         rowCount: 1,
         truncated: false,
-        csv: "\uFEFFDate (UTC),Type,Model or feature,Amount (credits),Balance after,Message ID\r\n2026-11-18T14:00:00.000Z,Usage,GPT 5 Mini,-0.176985,2716.823015,msg-1\r\n",
+        csv: "\uFEFFDate (UTC),Type,Model or feature,Amount (credits),Balance after,Message ID\r\n2026-11-18 14:00:00,Usage,GPT 5 Mini,-0.176985,2716.823015,msg-1\r\n",
       },
       range: {
         fileName: "credit-history-2026-11-01-to-2026-11-30.csv",

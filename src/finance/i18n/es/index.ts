@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     cost: "Coste del proveedor",
     charged: "Cobrado a clientes",
     billed: "Créditos facturados",
-    count: "Checkouts sin pago",
+    count: "Pagos sin completar",
     rate: "Tasa",
     average: "Promedio diario reciente",
     disputes: "Disputas",
@@ -23,12 +23,18 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "De los cuales, uso del propietario",
     marginCause: "Motivo por el que no se alcanzó el objetivo",
     marginCauses: {
+      shownPrice: "Coste por encima del precio mostrado",
       paidPrice: "El precio de pago no cubre el margen objetivo",
       ledgerMargin: "Uso contabilizado por debajo del margen objetivo",
       absorbed: "Solicitudes fallidas o no cobradas",
       unsettled: "Cargos del proveedor sin asiento contable",
       unexplained: "Cargos de la cartera sin explicación",
     },
+    host: "Host",
+    listedCost: "Coste según la tarifa",
+    billedCost: "Coste facturado",
+    listPriceSubject:
+      "Hosts que facturan más que nuestro precio de lista: {{count}}",
     marginSubject:
       "{{count}} registros por debajo del margen neto objetivo del {{target}}",
     window: "Periodo (UTC)",
@@ -176,7 +182,7 @@ export const translations: typeof enTranslations = {
     description: "Consulta saldos y documentos de proveedores.",
     record: "Registrar un justificante",
     recordDescription:
-      "Revisa el documento antes de crear una factura o un asiento.",
+      "Revisa el documento antes de crear una factura de proveedor o un asiento contable.",
     company: "Empresa",
     vendor: "Proveedor",
     chooseSupplier: "Elegir proveedor",
@@ -192,8 +198,8 @@ export const translations: typeof enTranslations = {
     currency: "Divisa (EUR, USD o PLN)",
     memo: "Descripción",
     preview: "Solo vista previa",
-    debit: "Cuenta de débito o de gasto",
-    credit: "Cuenta de crédito",
+    debit: "Cuenta de cargo (debe)",
+    credit: "Cuenta de abono (haber)",
     result: "Resultado",
     balances: "Saldos de prestadores",
     observed: "Saldo observado",
@@ -217,10 +223,11 @@ export const translations: typeof enTranslations = {
       providerNotBound:
         "Este servicio no está vinculado al proveedor en esta empresa.",
       servicePeriod:
-        "Indica inicio y fin del periodo de servicio, el inicio primero.",
+        "Indica el inicio y el fin del periodo del servicio, en ese orden.",
       fields: "Indica fecha, divisa, importe, descripción y cuentas.",
       vendorInactive: "Este proveedor está inactivo.",
-      currency: "Un asiento directo va en la divisa de la empresa.",
+      currency:
+        "Usa la moneda de la empresa para registrar un asiento directo.",
       period: "Ningún período contable abierto cubre esta fecha.",
       accounts:
         "Estas cuentas no encajan: debe en gasto o anticipo, haber en banco, caja o anticipo.",
@@ -238,8 +245,8 @@ export const translations: typeof enTranslations = {
       "Selecciona el proveedor con el correo verificado del beneficiario. Copia el importe bruto, la moneda y el impuesto del justificante de comisión. La solicitud de pago solo indica los créditos.",
     evidenceHint:
       "Usa el recibo o extracto original. El saldo del prestador por sí solo no basta.",
-    openBill: "Abrir factura",
-    openJournal: "Abrir asiento",
+    openBill: "Abrir factura de proveedor",
+    openJournal: "Abrir asiento contable",
     banked:
       "Los saldos y costes observados se muestran para revisión. Los costes históricos pueden ser estimaciones.",
     kind: {
@@ -257,7 +264,7 @@ export const translations: typeof enTranslations = {
       linked: "Justificante del proveedor vinculado",
       preview: "Vista previa validada",
       bound: "Prestador asignado",
-      bill: "Borrador de factura creado",
+      bill: "Borrador de factura de proveedor creado",
       posted: "Asiento contabilizado",
       replayed: "Ya registrado",
       review:
@@ -354,8 +361,8 @@ export const translations: typeof enTranslations = {
     status: "Estado",
     activeFilters: "{{label}} activos",
     loadFailed: "No se han podido cargar los documentos",
-    loadFailedHint: "Vuelva a cargar la lista.",
-    scopeDenied: "No tiene acceso a los documentos seleccionados.",
+    loadFailedHint: "Vuelve a cargar la lista.",
+    scopeDenied: "No tienes acceso a los documentos seleccionados.",
     retry: "Reintentar",
     openAction: "Abrir",
     pickAction: "Seleccionar",
@@ -364,25 +371,25 @@ export const translations: typeof enTranslations = {
     clearCustomer: "Quitar filtro de cliente",
     pageTotals: "Totales · {{currency}}",
     pageDocumentCount: "Documentos en esta página: {{count}}",
-    search: "Documentos de búsqueda",
-    matches: "Documentos coincidentes ({{count}})",
+    search: "Buscar documentos",
+    matches: "Documentos encontrados ({{count}})",
     emptyTitle: "Ningún documento coincide con estos filtros",
     emptyHint: "Cambia la búsqueda o los filtros y vuelve a intentarlo.",
-    allCompanies: "Todas las empresas que usted puede acceder",
-    chooseCompany: "Select company",
+    allCompanies: "Todas las empresas a las que tienes acceso",
+    chooseCompany: "Elige una empresa",
     allCustomers: "Todos los clientes",
-    chooseCustomer: "Seleccione cliente",
+    chooseCustomer: "Elige un cliente",
     apply: "Aplicar filtros",
     clear: "Quitar filtros",
-    page: "Página {{page}} de {{pages}} · Resultados {{total}}",
+    page: "Página {{page}} de {{pages}} · {{total}} resultados",
     previous: "Página anterior",
     next: "Página siguiente",
-    select: "Seleccione {{reference}}",
-    open: "Open {{reference}}",
+    select: "Selecciona {{reference}}",
+    open: "Abre {{reference}}",
     noReference: "No hay referencia",
     invoices: "Facturas de clientes",
-    bills: "Proveedores facturas",
-    estimates: "Estimaciones de ventas",
+    bills: "Facturas de proveedor",
+    estimates: "Presupuestos de venta",
     heading: "Documentos comerciales",
   },
   tags: {
@@ -413,13 +420,13 @@ export const translations: typeof enTranslations = {
       all: "Todos los proveedores",
     },
     eventKind: {
-      charge: "Carga",
+      charge: "Cobro",
       refund: "Reembolso",
       protectiveRefund: "Reembolso preventivo",
-      dispute: "Controversias",
+      dispute: "Disputa",
       cancellation: "Cancelación",
-      payout: "Pagos",
-      fee: "Tasa de procesamiento",
+      payout: "Desembolso",
+      fee: "Comisión de procesamiento",
     },
     runStatus: {
       ok: "OK",
@@ -429,12 +436,12 @@ export const translations: typeof enTranslations = {
     alertType: {
       lowBalance: "Saldo prepago bajo",
       negativeMargin: "Margen negativo",
-      thinMargin: "Marrón de lastre",
+      thinMargin: "Margen bajo",
       balanceDrain: "Consumo del saldo",
-      spendSpike: "Espejo de gas",
-      refundSpike: "Gancho de reembolso",
-      disputeSpike: "Diferencia",
-      cancellationSpike: "Punto de cancelación",
+      spendSpike: "Pico de gasto",
+      refundSpike: "Pico de reembolsos",
+      disputeSpike: "Pico de disputas",
+      cancellationSpike: "Aumento de bajas en planes de pago",
       billingGap: "Desfase de facturación",
       checkoutStall: "Pagos que no se completan",
     },
@@ -443,16 +450,20 @@ export const translations: typeof enTranslations = {
       critical: "Crítica",
     },
     threshold: {
-      openrouterAutoTopUpFloorUsd: "OpenRouter planta de alerta superior (USD)",
+      openrouterAutoTopUpFloorUsd:
+        "Umbral de alerta de recarga automática de OpenRouter (USD)",
       openrouterAutoTopUpGraceHours:
-        "OpenRouter autotop período de gracia (horas)",
+        "Tiempo de espera para la recarga automática de OpenRouter (horas)",
       uncensoredAiLowBalanceUsd:
         "Saldo mínimo de las claves API de uncensored.ai (USD)",
       freedomGptLowBalanceCredits: "Umbral de saldo de FreedomGPT (créditos)",
       gabLowBalanceCredits: "Saldo mínimo de Gab AI (créditos)",
-      nanoGptAutoTopUpFloorUsd: "NanoGPT auto planta de alerta superior (USD)",
-      nanoGptAutoTopUpGraceHours: "NanoGPT autotop período de gracia (horas)",
-      veniceAutoTopUpFloorUsd: "Venice planta de alerta superior (USD)",
+      nanoGptAutoTopUpFloorUsd:
+        "Umbral de alerta de recarga automática de NanoGPT (USD)",
+      nanoGptAutoTopUpGraceHours:
+        "Tiempo de espera para la recarga automática de NanoGPT (horas)",
+      veniceAutoTopUpFloorUsd:
+        "Umbral de alerta de recarga automática de Venice (USD)",
       modelsLabLowBalanceUsd:
         "Umbral de saldo de ModelsLab (USD, recarga manual)",
       aimlApiAutoTopUpFloorUsd:
@@ -465,32 +476,32 @@ export const translations: typeof enTranslations = {
       braveLowBalanceUsd: "Umbral de saldo de Brave Search (USD)",
       kagiLowBalanceUsd: "Umbral de saldo de Kagi (USD)",
       openUncensoredLowBalanceUsd: "Umbral de saldo de OpenUncensored (USD)",
-      veniceAutoTopUpGraceHours: "Venice autotop período de gracia (horas)",
-      marginFloorPct: "Planta baja (porcentaje)",
-      drainMultiplier:
-        "Multiplicador de drenaje (promedio de seguimiento de x)",
-      hourlySpendCapUsd: "Pasar por cada proveedor ($/h)",
-      minSpikeUsd: "Gasto mínimo para juzgar un pico ($)",
+      veniceAutoTopUpGraceHours:
+        "Tiempo de espera para la recarga automática de Venice (horas)",
+      marginFloorPct: "Margen mínimo (%)",
+      drainMultiplier: "Umbral de consumo como múltiplo del promedio reciente",
+      hourlySpendCapUsd: "Límite de gasto por proveedor ($/h)",
+      minSpikeUsd: "Gasto mínimo para detectar un pico ($)",
       refundRatePct: "Límite de la tasa de reembolso (% de los cargos)",
-      disputeCountDaily: "Controversias por día",
+      disputeCountDaily: "Disputas al día",
       cancellationMultiplier:
-        "Espejo de cancelación (promedio de seguimiento de x)",
-      cancellationMin: "Cancelaciones mínimas para juzgar un pico",
+        "Umbral de cancelaciones como múltiplo del promedio reciente",
+      cancellationMin: "Cancelaciones mínimas para detectar un pico",
       billingGapPct:
-        "Límite de la brecha de facturación (por encima de las facturas)",
-      alertDedupHours: "Ventana de repeticion (horas)",
-      minRevenueUsd: "Ingresos diarios mínimos para juzgar el margen ($)",
-      minCostUsd: "Costo diario mínimo para juzgar el margen ($)",
+        "Desfase máximo de facturación por encima del importe registrado (%)",
+      alertDedupHours: "Intervalo mínimo entre avisos repetidos (horas)",
+      minRevenueUsd: "Ingresos diarios mínimos para evaluar el margen ($)",
+      minCostUsd: "Coste diario mínimo para evaluar el margen ($)",
     },
     scope: {
       all: "Todo",
-      balances: "Saldos del proveedor sólo",
+      balances: "Solo saldos de proveedores",
       revenue: "Ingresos únicamente",
     },
     costCoverage: {
-      complete: "Completado",
-      partial: "Costo parcial",
-      none: "Costo desconocido",
+      complete: "Coste completo",
+      partial: "Coste parcial",
+      none: "Coste desconocido",
     },
     metric: {
       stripeRevenue: "Ingresos de Stripe (en cifras brutas, $)",
@@ -499,9 +510,9 @@ export const translations: typeof enTranslations = {
       refunds: "Reembolsos de clientes ($)",
       customerRefundRate: "Proporción de pagos con reembolso al cliente",
       protectiveRefunds: "Reembolsos preventivos ($)",
-      upstreamCost: "Gastos corrientes ($)",
+      upstreamCost: "Gasto de proveedores según las lecturas de saldo ($)",
       internalBilled: "Facturación a los usuarios ($)",
-      grossMarginUsd: "Margen bruta ($)",
+      grossMarginUsd: "Margen bruto ($)",
       grossMarginPct: "Margen bruto (%)",
       providerSpend: "Gasto del proveedor ($)",
       providerBalance: "Saldo del proveedor restante ($)",
@@ -512,13 +523,13 @@ export const translations: typeof enTranslations = {
       costPaid: "Coste de proveedores del uso pagado ($)",
       costFree: "Coste de proveedores del uso gratuito ($)",
       consumedList: "Créditos consumidos a precio de lista ($)",
-      earned: "Ganado: créditos pagados al precio pagado ($)",
+      earned: "Ingresos por créditos de pago consumidos ($)",
       freeList: "Créditos gratuitos consumidos a precio de lista ($)",
-      aiMarginUsd: "Margen IA: ganado menos coste de proveedores ($)",
-      aiMarginPct: "Margen IA (% de lo ganado)",
+      aiMarginUsd: "Margen de IA: ingresos menos coste de proveedores ($)",
+      aiMarginPct: "Margen de IA (% de los ingresos)",
       paidMarginUsd: "Margen del uso pagado ($)",
       paidMarginPct: "Margen del uso pagado (%)",
-      alerts: "Alertas elevadas",
+      alerts: "Alertas generadas",
     },
   },
   marginGuard: {
@@ -540,7 +551,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fin del periodo (UTC)",
       providersChecked: "Proveedores revisados",
       modelsChecked: "Modelos revisados",
-      belowTarget: "Por debajo del 30 % neto",
+      belowTarget: "Por debajo del 30 % neto o por encima del precio de lista",
       reconcile: "Cuadre del monedero y coste asumido",
       alertsSent: "Avisos enviados",
     },
@@ -552,6 +563,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "El saldo está por debajo del umbral de recarga automática de {{amount}}. Comprueba si ya se ha abonado la recarga.",
+      autoTopUpFailed:
+        "La última recarga automática falló. Revisa el método de pago de las recargas que se activan al bajar de {{amount}}.",
       balance:
         "Al ritmo actual de {{rate}} por hora, el saldo de {{balance}} en {{provider}} durará unas {{hours}} horas.",
       assigned:
@@ -563,10 +578,10 @@ export const translations: typeof enTranslations = {
       topUp:
         "Recarga el saldo o identifica las solicitudes que están generando el gasto.",
     },
-    title: "Ingesto financiero",
-    titleShort: "Ingesto",
+    title: "Sincronización financiera",
+    titleShort: "Sincronización",
     description:
-      "Sólo lectura de ingresos reales (Stripe, Whop, NOWPayments) y saldos de proveedores reales. Computa el margen diario y eleva alertas. No mueve dinero.",
+      "Consulta en modo de solo lectura los ingresos de Stripe, Whop y NOWPayments y los saldos de los proveedores. Calcula el margen diario y genera alertas sin mover dinero.",
     task: {
       balancesName: "Sincronización de saldos de proveedores",
       revenueName: "Sincronización de ingresos",
@@ -578,93 +593,94 @@ export const translations: typeof enTranslations = {
     fields: {
       scope: {
         label: "Ámbito",
-        description: "Qué hacer para tirar",
+        description: "Qué datos quieres consultar",
       },
       dryRun: {
         label: "Simulación",
-        description: "Leer y computar, no almacenar nada, no enviar nada",
+        description:
+          "Consulta los datos y calcula los resultados sin guardar ni enviar nada",
       },
       windowDays: {
-        label: "Ventana de ingresos (días)",
-        description: "Cuán lejos volver a re-pull los ingresos. Default 3.",
+        label: "Periodo de ingresos (días)",
+        description:
+          "Cuántos días de ingresos quieres volver a consultar. Por defecto, 3.",
       },
       backfillFrom: {
-        label: "Reversor de (YYYY - MM - DD)",
+        label: "Recalcular desde (YYYY-MM-DD)",
         description:
           "Recalcula los ingresos y los totales diarios desde esta fecha UTC hasta la fecha final. La simulación muestra una vista previa. Déjalo vacío para una importación normal.",
       },
       backfillTo: {
-        label: "Regreso a (YYYY - MM - DD)",
+        label: "Recalcular hasta (YYYY-MM-DD)",
         description:
-          "El último día de UTC para volver a computar. Default: hoy.",
+          "Último día que quieres volver a calcular, en UTC. Si lo dejas vacío, se usa la fecha de hoy.",
       },
     },
     response: {
       dryRun: "Simulación",
-      ranAt: "Ran en",
+      ranAt: "Ejecutado el",
       sources: "Fuentes",
-      days: "Margen diario",
-      alertsRaised: "Alertas elevadas",
-      alertsSuppressed: "Alertas suprimidas (duplicadas)",
+      days: "Cobros y gasto en proveedores por día",
+      alertsRaised: "Alertas generadas",
+      alertsSuppressed: "Alertas duplicadas omitidas",
       alerts: "Alertas",
     },
     widget: {
-      hint: "Lee nuestras propias cuentas solamente. Se salta una fuente sin un punto final y se registra la razón.",
-      submit: "Ejecutar ingest",
+      hint: "Solo consulta nuestras cuentas. Si una fuente no ofrece una API, se omite y se registra el motivo.",
+      submit: "Iniciar sincronización",
       submitting: "Ejecutando...",
-      result: "Resultado ingerido",
-      resultDry: "Correción seca (nada almacenada, nada enviado)",
-      events: "Renglas {{count}}",
+      result: "Resultado de la sincronización",
+      resultDry: "Simulación (sin guardar ni enviar datos)",
+      events: "{{count}} líneas",
       margin: "Cobros y gasto en proveedores por día (no es un margen)",
       dayLine: "cobrado {{cash}} · gasto en proveedores {{cost}}",
-      costUnknown: "costo desconocido",
-      alerts: "Alertas: {{raised}} elevada, {{suppressed}} suprimida",
+      costUnknown: "Coste desconocido",
+      alerts: "Alertas generadas: {{raised}} · omitidas: {{suppressed}}",
     },
   },
   status: {
     title: "Finanzas",
     titleShort: "Costes y margen",
     description:
-      "Costo de ingresos vs: balances de proveedores, margen, alertas y umbrales.",
+      "Compara los ingresos con el gasto de proveedores. Consulta saldos, márgenes, alertas y umbrales.",
     response: {
       lastIngestAt: "Último intento de sincronización",
-      lastSuccessfulIngestAt: "Última sincronización de fuente exitosa",
-      asOf: "Estado comprobado",
+      lastSuccessfulIngestAt: "Última sincronización completada",
+      asOf: "Fecha y hora de consulta",
       sources: "Fuentes",
       week: "Últimos 7 días",
-      days: "Margen diario",
+      days: "Margen de IA y cobros por día",
       alerts: "Alertas recientes",
-      thresholds: "Umbral",
+      thresholds: "Umbrales",
       quotaRoutes: "Rutas con cuota del plan",
     },
     widget: {
       back: "Atrás",
       title: "Finanzas",
       refresh: "Actualizar",
-      runIngest: "Ejecutar ingest",
+      runIngest: "Iniciar sincronización",
       loading: "Cargando finanzas...",
       lastIngest: "Último intento de sincronización {{when}}",
-      lastSuccessful: "Último sincronizado {{when}}",
-      snapshot: "Último proveedor de lectura {{when}}",
-      stale: "Lectura de la estatua",
+      lastSuccessful: "Última sincronización completada: {{when}}",
+      snapshot: "Última lectura del saldo: {{when}}",
+      stale: "Lectura desactualizada",
       noBalance: "No hay saldo notificado",
       noSources: "No hay fuentes financieras que hayan comunicado datos.",
-      never:
-        "nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás nunca jamás jamás jamás jamás nunca jamás nunca jamás jamás jamás jamás jamás nunca jamás nunca jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás jamás",
-      neverRun: "Aún no corren.",
+      never: "nunca",
+      neverRun: "Aún no se ha ejecutado.",
       margin: {
         title: "Margen IA (últimos 7 días)",
-        earned: "Ganado con créditos pagados",
+        earned: "Ingresos por créditos de pago consumidos",
         cost: "Coste de proveedores",
         margin: "Margen IA",
         pct: "Margen IA %",
         paidPct: "Margen del uso pagado %",
         basis:
-          "Ganado = créditos pagados consumidos al precio pagado. Coste = coste de proveedores de todo el uso, incluidos {{free}} de créditos gratuitos a precio de lista.",
+          "Los ingresos se calculan con los créditos de pago consumidos al precio de compra. El coste incluye todo el uso, incluidos {{free}} de créditos gratuitos a precio de lista.",
         cash: "Cobros netos: {{net}}, comisiones de pago {{fees}}. Flujo de caja, nunca restado del coste de proveedores.",
         cashDay: "cobrado {{net}}",
         empty: "Sin uso en los últimos 7 días.",
-        missingPct: "Nada ganado",
+        missingPct: "Sin ingresos",
       },
       quota: {
         title: "Ritmo de la cuota del plan",
@@ -680,24 +696,25 @@ export const translations: typeof enTranslations = {
         resets: "Los créditos caducan {{when}}",
       },
       providers: {
-        title: "Saldos del proveedor",
-        lastSpend: "Pasado desde la última lectura: {{amount}}",
+        title: "Saldos de proveedores",
+        lastSpend: "Gasto desde la última lectura: {{amount}}",
         lastSpendEstimate: "Gasto estimado desde la última lectura: {{amount}}",
         previousDaySpend: "Cargos de la API del {{day}} (UTC): {{amount}}",
-        lastNativeSpend: "API cobra por la última hora cerrada: {{amount}}",
+        lastNativeSpend:
+          "Cargos de la API hasta la última hora completa: {{amount}}",
         noSpend: "No se ha medido el gasto",
       },
       revenue: {
         title: "Fuentes de ingresos",
-        fallback: "Fallback: registros propios",
+        fallback: "Datos de respaldo: registros propios",
       },
       alerts: {
         title: "Alertas recientes",
-        empty: "No hay alertas grabadas",
+        empty: "No hay alertas registradas",
       },
       thresholds: {
-        title: "Umbral",
-        hint: "Los defectos se aplican hasta que establece un valor. Las alertas se repiten a la vez por ventana.",
+        title: "Umbrales",
+        hint: "Se aplican los valores predeterminados hasta que los cambies. Cada alerta se puede repetir una vez por intervalo como máximo.",
         custom: "Personalizado",
         default: "Predeterminado",
         edit: "Editar",
@@ -705,68 +722,79 @@ export const translations: typeof enTranslations = {
     },
   },
   thresholds: {
-    title: "Set Finance Threshold",
-    titleShort: "Set Threshold",
+    title: "Configurar umbral de alerta",
+    titleShort: "Configurar umbral",
     description:
-      "Anula un umbral de alerta. Una anulación desactivada se remonta al predeterminado.",
+      "Cambia el umbral de una alerta. Si desactivas el valor personalizado, se aplica el predeterminado.",
     fields: {
-      key: { label: "Umbral", description: "Que límite para cambiar" },
+      key: { label: "Umbral", description: "Elige qué límite quieres cambiar" },
       value: { label: "Valor", description: "El nuevo límite" },
       enabled: {
-        label: "Utilice este valor",
-        description: "Desactivado: volver al predeterminado",
+        label: "Usa este valor",
+        description: "Si lo desactivas, se aplica el valor predeterminado",
       },
       note: {
         label: "Nota",
         description: "Por qué este límite",
-        placeholder: "por ejemplo la semana de lanzamiento, esperar reembolsos",
+        placeholder:
+          "Por ejemplo, se esperan reembolsos durante la semana de lanzamiento",
       },
     },
     response: { key: "Umbral guardado" },
     widget: {
       back: "Atrás",
-      hint: "Los cambios se aplican en el siguiente ingerto.",
+      hint: "Los cambios se aplican en la próxima sincronización.",
     },
   },
   series: {
-    title: "Serie de Finanzas",
+    title: "Series financieras",
     titleShort: "Finanzas",
     description:
-      "Serie de tiempo del monitor financiero: ingresos por procesador, ingresos netos, costo de corriente, margen, gasto de proveedores y balance, alertas.",
+      "Consulta la evolución de los ingresos por procesador de pagos, los ingresos netos, los costes de proveedores, el margen, los saldos y las alertas.",
     fields: {
-      resolution: { label: "Resolución", description: "Tamaño del cubo" },
-      range: { label: "Rango", description: "Rango de tiempo para buscar" },
-      lookback: {
-        label: "Mira atrás.",
-        description: "Barritas de calentamiento antes del rango",
+      resolution: {
+        label: "Resolución",
+        description: "Duración de cada intervalo",
       },
-      metric: { label: "métrica", description: "¿Qué serie trazar?" },
+      range: { label: "Periodo", description: "Periodo que quieres consultar" },
+      lookback: {
+        label: "Datos anteriores",
+        description:
+          "Intervalos de datos para el cálculo antes del periodo seleccionado",
+      },
+      metric: {
+        label: "Métrica",
+        description: "Elige qué serie quieres representar",
+      },
       provider: {
         label: "Proveedor",
-        description: "Gasto y balance del proveedor de filtros",
+        description: "Filtra el gasto y el saldo por proveedor",
       },
       costProvider: {
-        label: "Proveedor de coste",
+        label: "Proveedor al que se atribuye el coste",
         description:
           "ID del proveedor de API para el coste, p. ej. openrouter, nano-gpt o unattributed",
       },
-      result: { label: "Serie", description: "Serie de tiempo financiero" },
+      result: {
+        label: "Serie",
+        description: "Serie histórica de datos financieros",
+      },
       meta: { label: "Meta", description: "Metadatos de ejecución" },
     },
   },
   errors: {
     validation: {
       title: "Entrada inválida",
-      description: "Revise los campos marcados",
+      description: "Revisa los campos marcados",
     },
     unauthorized: {
       title: "Sin iniciar sesión",
-      description: "Inicie sesión como administrador",
+      description: "Inicia sesión como administrador",
     },
     forbidden: {
-      title: "Admins only",
+      title: "Solo para administradores",
       description:
-        "Las herramientas financieras necesitan el papel de administración",
+        "Necesitas permisos de administrador para usar las herramientas financieras",
     },
     notFound: {
       title: "Cuenta o sesión no encontradas",
@@ -774,7 +802,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "La entrada cambió mientras tanto, recargar y reiniciar",
+      description:
+        "El registro ha cambiado. Vuelve a cargarlo e inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -786,19 +815,20 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error desconocido",
-      description: "Algo inesperado falló",
+      description: "Se ha producido un error inesperado",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guardar o descartar sus cambios primero",
+      description: "Guarda o descarta primero tus cambios",
     },
     invalidThreshold: "Un umbral necesita un número no negativo",
-    ingestFailed: "Ingesto financiero falló: {{error}}",
+    ingestFailed:
+      "No se pudo completar la sincronización financiera: {{error}}",
     backfill: {
       invalidRange:
-        "Backfill necesita una válida desde la fecha en o antes de la fecha (YYYY - MM - DD)",
+        "Introduce una fecha de inicio válida, igual o anterior a la fecha de fin (YYYY-MM-DD).",
       tooWide:
-        "El rango de relleno es demasiado ancho: en la mayoría de los días {{max}} por carrera",
+        "El intervalo es demasiado largo. Puedes recalcular hasta {{max}} días por vez.",
     },
   },
   success: {

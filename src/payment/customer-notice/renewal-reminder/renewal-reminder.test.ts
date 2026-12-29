@@ -12,7 +12,15 @@
 import "server-only";
 
 import { render } from "@react-email/render";
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -34,6 +42,7 @@ import {
 
 import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
+import * as whopApi from "../../providers/whop/api";
 import type { RenewalReminderRepository as Reminder } from "./repository";
 
 interface SentMail {
@@ -138,6 +147,14 @@ describe("renewal reminder", () => {
         amount: "20",
         currency: "EUR",
         status: PaymentStatus.SUCCEEDED,
+        metadata: {
+          subscriptionId: `mem_test_renewal_${stamp}`,
+          // Charged in USD although we were settled in EUR.
+          renewalCharge: {
+            at: new Date(NOW.getTime() + 2 * DAY_MS).toISOString(),
+            charge: { currency: "USD", amountMinor: 2000 },
+          },
+        },
       })
       .returning({ id: paymentTransactions.id });
     paymentId = payment?.id ?? "";
@@ -193,15 +210,36 @@ describe("renewal reminder", () => {
     const html = mail ? await render(mail.jsx) : "";
     expect(html).toContain("/de-DE/subscription");
     expect(html).toContain("Plus");
+    expect(html).toContain("20,00");
+    expect(html).toContain("$");
 
-    // A new period end is a new claim.
+    // A new period end is a new claim. Whop can't confirm its price here, so
+    // the mail names the date and no amount.
     await setPeriodEnd(2.5);
     const [next] = (await RenewalReminderRepository.findDue(NOW)).filter(
       (row) => row.id === subscriptionId,
     );
     expect(next).toBeDefined();
     if (next) {
-      expect(await RenewalReminderRepository.remind(next, logger)).toBe("sent");
+      const offline = spyOn(
+        whopApi,
+        "getWhopPlanChangeMembership",
+      ).mockResolvedValue({
+        ok: false,
+        status: 503,
+        message: "Whop unavailable in fixture",
+      });
+      try {
+        expect(await RenewalReminderRepository.remind(next, logger)).toBe(
+          "sent",
+        );
+      } finally {
+        offline.mockRestore();
+      }
+      const second = sent.at(-1);
+      const dateOnly = second ? await render(second.jsx) : "";
+      expect(dateOnly).toContain("Karte");
+      expect(dateOnly).not.toContain("20,00");
     }
     expect(sent).toHaveLength(2);
   });

@@ -8,7 +8,7 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -144,7 +144,6 @@ export function MultiModelArticle({
       <ArticleHeader
         back={back}
         post={post}
-        category={t("common.category")}
         readTime={t("common.readTime")}
         title={t(`posts.${subject}.title`)}
         subtitle={t(`posts.${subject}.subtitle`, stats)}

@@ -80,6 +80,31 @@ describe("chat media names", () => {
     expect(new ChatMediaNames(viewer, "en-GLOBAL", logger, false).modelNote()).toBe("");
   });
 
+  it("keeps a download name when publishing a tool result as a link", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.webp";
+    const path = buildStorageFilePath(origin, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: { threadId: origin, filename, contentType: "image/webp" },
+    });
+    try {
+      const registry = names();
+      const file = await registry.made(path);
+      expect(file?.name).toEndWith(".webp");
+      const name = file?.name ?? "";
+      for (const [source, expected] of [
+        [`[Download](${name}?download=01-descriptive-name)`, `[Download](${path}?download=01-descriptive-name)`],
+        [`[Download](<${name}?download=Über den Wolken> "WebP")`, `[Download](<${path}?download=Über den Wolken> "WebP")`],
+        [`[Download](https://example.test/gens/${name}?download=a%26b%20c#preview)`, `[Download](${path}?download=a%26b%20c#preview)`],
+        [`[View](${name})`, `[View](${path})`],
+        [`[Download](${path}?download=old-name)`, `[Download](${path}?download=old-name)`],
+      ]) {
+        expect(registry.answerText(source)).toBe(expected);
+      }
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it.each([
     { label: "uploaded image", thread: origin, field: "inputMediaUrl", tool: "generate_image" },
     { label: "forked image", thread: other, field: "inputMediaUrl", tool: "crop_image" },
@@ -221,6 +246,24 @@ describe("chat media names", () => {
     }
   });
 
+  it("keeps media addresses pasted by the user and registers readable files", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.webp";
+    const path = buildStorageFilePath(origin, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: { threadId: origin, filename, contentType: "image/webp" },
+    });
+    try {
+      const registry = names();
+      const absolute = `https://example.test${path}?fileExpires=100&fileSig=example&download=photo.webp#preview`;
+      const text = `Use ${absolute} or [the same file](${path}).`;
+      expect(await registry.modelText(text, true)).toBe(text);
+      expect(registry.files().map((file) => file.path)).toEqual([path]);
+      expect(lookup).toHaveBeenCalledTimes(1);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it("keeps mutable links and workspace paths as their original references", async () => {
     const registry = names();
     const url = "https://example.test/photo.jpg";
@@ -265,7 +308,7 @@ describe("chat media names", () => {
     const { CortexNodeType, CortexProtectionMode } = await import("../../cortex/enum");
     const cortex = await import("../../cortex/repository");
     const workspace = await import("../../cortex/_shared/workspace-files");
-    const { resolveMediaSource } = await import("../../shared/media-generation");
+    const { resolveMediaSource } = await import("../../media/shared/media-generation");
     const owner = {
       isPublic: false,
       id: other,

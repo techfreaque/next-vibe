@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     moderation: "Moderasi",
   },
   get: {
+    loading: "Memuat keahlian yang dilaporkan",
+    retry: "Coba lagi",
+    previous: "Sebelumnya",
+    next: "Berikutnya",
+    emptyPage: "Tidak ada laporan di halaman ini.",
+    firstPage: "Buka halaman pertama",
     title: "Skill yang dilaporkan",
     titleShort: "Skill yang dilaporkan",
     description:
@@ -81,6 +87,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Hapus dari katalog publik",
+      clear: "Hapus laporan",
+    },
     title: "Moderasi skill",
     titleShort: "Moderasi skill",
     description: "Sembunyikan skill yang dilaporkan atau kosongkan laporannya",
@@ -91,8 +101,7 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "Tindakan",
-        description:
-          "hide = ubah status menjadi UNLISTED, clear = setel jumlah laporan ke 0",
+        description: "Pilih cara menangani laporan untuk keahlian ini.",
       },
     },
     response: {

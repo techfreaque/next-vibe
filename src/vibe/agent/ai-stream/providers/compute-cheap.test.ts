@@ -18,7 +18,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ApiProvider } from "../../models/models";
 import {
   ChatModelId,
@@ -28,19 +28,19 @@ import {
   getChatModelInputsForUser,
   routeLacksImageInput,
 } from "../models";
-import { logRouteRefusalOutcome } from "../repository/core/route-refusal-failover";
+import { logRouteRefusalOutcome } from "../repository/model-choice/route-refusal-failover";
 import {
   classifyComputeCheapRouteRefusal,
   COMPUTE_CHEAP_BASE_URL,
   computeCheapUnavailableKind,
   createComputeCheap,
 } from "./compute-cheap";
-import { withContentRefusalFailover } from "./content-refusal-failover";
+import { withContentRefusalFailover } from "./routing/content-refusal-failover";
 import {
   activeProviderAccountHold,
   clearRouteStalls,
   isRouteStalled,
-} from "./route-stall-breaker";
+} from "./routing/route-stall-breaker";
 
 const MODEL = ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 

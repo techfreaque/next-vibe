@@ -13,6 +13,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
@@ -67,6 +68,8 @@ export function CatalogCreateWidget({
       navigate(def.default.GET, {});
     })();
   };
+
+  useOpenSaved(data?.result?.id, handleViewProduct);
 
   const result = data?.result;
 
@@ -128,7 +131,7 @@ export function CatalogCreateWidget({
           <EntityPickerFieldWidget
             fieldName="details.categoryId"
             field={fields.categoryId}
-            listData={companyId ? { companyId } : undefined}
+            listData={companyId ? { filters: { companyId } } : undefined}
           />
         </Div>
         <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-4">

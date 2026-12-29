@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Wybierz kraj",
     },
     loginEmail: {
-      label: "Login",
+      label: "Adres e-mail do logowania",
       description:
         "E-mail członka firmy. Z loginem pracownik sam składa wnioski urlopowe.",
       placeholder: "name@example.com",
@@ -505,7 +505,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Rodzaje nieobecności",
-    titleShort: "Rodzaje",
+    titleShort: "Rodzaje nieobecności",
     description: "Jakie nieobecności oferuje twoja firma i na jakich zasadach.",
     success: {
       title: "Rodzaje nieobecności wczytane",

@@ -1,5 +1,13 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -9,6 +17,7 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
 } from "../../../core/route/response.schema";
+import { finishedRuns } from "../../../tasks/watchdog/phase-tracker";
 import { createLogger } from "../../create-logger";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
@@ -27,6 +36,7 @@ import { errorLogAlertState } from "./db";
 import type {
   checkErrorLogAlert as CheckErrorLogAlert,
   checkOperationalOutcomeAlert as CheckOperationalOutcomeAlert,
+  checkScheduledTaskSilence as CheckScheduledTaskSilence,
 } from "./repository";
 
 const pg = new PGlite();
@@ -59,13 +69,17 @@ mock.module(
 
 let checkErrorLogAlert: typeof CheckErrorLogAlert;
 let checkOperationalOutcomeAlert: typeof CheckOperationalOutcomeAlert;
+let checkScheduledTaskSilence: typeof CheckScheduledTaskSilence;
 const logger = createEndpointLogger(false, defaultLocale);
 const startedAt = new Date("2026-11-29T09:00:00Z");
 const oneDay = 24 * 60 * 60 * 1000;
 
 beforeAll(async () => {
-  ({ checkErrorLogAlert, checkOperationalOutcomeAlert } =
-    await import("./repository"));
+  ({
+    checkErrorLogAlert,
+    checkOperationalOutcomeAlert,
+    checkScheduledTaskSilence,
+  } = await import("./repository"));
   await pg.exec(`
     CREATE TABLE error_logs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -90,6 +104,10 @@ beforeAll(async () => {
       outcome text NOT NULL,
       occurrences integer NOT NULL,
       PRIMARY KEY (hour, outcome)
+    );
+    CREATE TABLE cron_tasks (enabled boolean, last_executed_at timestamp, id text);
+    CREATE TABLE cron_task_executions (
+      id text, task_id text, triggered_by text, started_at timestamp
     );
     CREATE TABLE error_log_alert_state (
       id text PRIMARY KEY,
@@ -149,7 +167,7 @@ it("sends one system message to each recipient when concurrent checks cross the 
   expect(sendEmail.mock.calls[1]?.[0].text).toBe(mail?.text);
   expect(mail?.toName).toBe("");
   expect(mail?.text).toContain("5,151 occurrences");
-  expect(mail?.html).toContain("/ops/error-log?fingerprint=group-100");
+  expect(mail?.html).toContain("/tools/error-logs?arg.fingerprint=group-100");
   const groups = mail?.text
     ?.split("\n")
     .filter((line) => line.includes("[group-"));
@@ -434,4 +452,98 @@ it("writes one error row for a full day on which a search source never answered"
   ]);
   await reportSilentSearchSources(dayLogger, new Date(dayEnd + oneDay + hour));
   expect(error).toHaveBeenCalledTimes(1);
+});
+
+it("reports a silent main node while the standby node runs its tasks", async () => {
+  const at = (minutes: number): Date =>
+    new Date(startedAt.getTime() + minutes * 60_000);
+  const stamp = (minutes: number): string =>
+    at(minutes).toISOString().replace("Z", "");
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const phases = finishedRuns();
+  const phaseCount = phases.length;
+  phases.push(
+    {
+      label: "pulse:main:dispatch",
+      startedAt: at(-3).getTime(),
+      endedAt: at(-2).getTime(),
+    },
+    {
+      label: "pulse:standby:draining",
+      startedAt: at(3).getTime(),
+      endedAt: at(3.1).getTime(),
+    },
+  );
+  try {
+    await pg.query("INSERT INTO cron_tasks VALUES (true, $1, 'covered')", [
+      stamp(4),
+    ]);
+    await pg.query(
+      "INSERT INTO cron_task_executions VALUES ('main', 'covered', 'pulse', $1), ('cover', 'covered', 'standby', $2)",
+      [stamp(0), stamp(4)],
+    );
+    await checkScheduledTaskSilence(logger, at(4.5));
+    expect(errors).not.toHaveBeenCalled();
+    await checkScheduledTaskSilence(logger, at(5));
+    expect(errors.mock.calls).toEqual([
+      [
+        "No scheduled task started for five minutes",
+        {
+          lastStart: at(0).toISOString(),
+          minutes: 5,
+          latestTaskStateStart: null,
+          latestMainHistoryStart: at(0).toISOString(),
+          localPulsePhases: [
+            {
+              phase: "pulse:standby:draining",
+              startedAt: at(3).toISOString(),
+              endedAt: at(3.1).toISOString(),
+            },
+          ],
+        },
+      ],
+    ]);
+  } finally {
+    phases.splice(phaseCount, 2);
+    errors.mockRestore();
+    await pg.exec(
+      "DELETE FROM cron_tasks; DELETE FROM cron_task_executions; DELETE FROM error_log_alert_state",
+    );
+  }
+});
+
+it("reports once when no scheduled task starts for five minutes", async () => {
+  const minute = 60_000;
+  const at = (minutes: number): Date =>
+    new Date(startedAt.getTime() + minutes * minute);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    await pg.query("INSERT INTO cron_tasks VALUES (true, $1), (false, $2)", [
+      startedAt.toISOString().replace("Z", ""),
+      at(4).toISOString().replace("Z", ""),
+    ]);
+    await checkScheduledTaskSilence(logger, at(4));
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    // Both nodes look in the same minute, then again a minute later.
+    await Promise.all([
+      checkScheduledTaskSilence(logger, at(5)),
+      checkScheduledTaskSilence(logger, at(5)),
+    ]);
+    await checkScheduledTaskSilence(logger, at(6));
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(errors).toHaveBeenCalledTimes(1);
+
+    // Tasks run again; the next stop is reported anew.
+    await pg.query("UPDATE cron_tasks SET last_executed_at = $1", [
+      at(7).toISOString().replace("Z", ""),
+    ]);
+    await checkScheduledTaskSilence(logger, at(8));
+    await checkScheduledTaskSilence(logger, at(13));
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(sendEmail).toHaveBeenCalledTimes(4);
+  } finally {
+    errors.mockRestore();
+    await pg.exec("DELETE FROM cron_tasks");
+  }
 });

@@ -73,6 +73,7 @@ const TextareaInner = (
     required, // Intentionally extracted - not used in React Native
     name: nameAttr,
     id: idAttr,
+    "aria-label": label,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only props extracted for React Native compatibility
     title, // Intentionally extracted - not used in React Native
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only props extracted for React Native compatibility
@@ -317,6 +318,7 @@ const TextareaInner = (
         ref={textInputRef}
         className="flex-1 text-base text-foreground"
         placeholderTextColor="hsl(var(--muted-foreground))"
+        accessibilityLabel={label}
         placeholder={placeholder}
         value={value}
         defaultValue={defaultValue}

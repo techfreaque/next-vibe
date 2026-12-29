@@ -1,11 +1,11 @@
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -24,6 +24,8 @@ import {
 } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
+import customer from "@/users/view/definition";
+
 import {
   CheckoutMode,
   PaymentProvider,
@@ -31,15 +33,21 @@ import {
   PaymentStatus,
   PaymentStatusOptions,
 } from "../enum";
+import refund from "../refund/definition";
+import record from "./[transactionId]/definition";
 import {
   ProcessorKind,
   ProcessorKindOptions,
   ProcessorView,
   ProcessorViewOptions,
-  RefundBlock,
   WebhookProcessing,
   WebhookProcessingOptions,
 } from "./enum";
+import {
+  exampleRefundableTransaction,
+  processorErrors,
+  transactionFields,
+} from "./fields";
 import { scopedTranslation } from "./i18n";
 
 /** Calendar day in UTC, inclusive on both ends of a range. */
@@ -50,6 +58,296 @@ const PaymentProcessorWidget = lazyWidget(() =>
     default: module.PaymentProcessorWidget,
   })),
 );
+
+const PaymentProcessorControls = lazyWidget(() =>
+  import("./collection-controls").then((module) => ({
+    default: module.PaymentProcessorControls,
+  })),
+);
+
+const fields = customWidgetObject({
+  usage: { request: "data", response: true },
+  render: PaymentProcessorWidget,
+  children: {
+    backButton: backButton(scopedTranslation, { usage: { response: true } }),
+    view: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "search.view",
+      options: ProcessorViewOptions,
+      includeInCacheKey: true,
+      schema: z.enum(ProcessorView).default(ProcessorView.TRANSACTIONS),
+    }),
+    userId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.userId",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
+    transactionId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.transactionId",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "search.status",
+      options: PaymentStatusOptions,
+      includeInCacheKey: true,
+      schema: z.enum(PaymentStatus).optional(),
+    }),
+    provider: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "search.provider",
+      options: PaymentProviderOptions,
+      includeInCacheKey: true,
+      schema: z.enum(PaymentProvider).optional(),
+    }),
+    kind: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "search.kind",
+      options: ProcessorKindOptions,
+      includeInCacheKey: true,
+      schema: z.enum(ProcessorKind).optional(),
+    }),
+    currency: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.currency",
+      includeInCacheKey: true,
+      schema: z.enum(CurrenciesArr).optional(),
+    }),
+    from: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.from",
+      description: "search.dayFormat",
+      includeInCacheKey: true,
+      schema: dayString,
+    }),
+    to: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.to",
+      description: "search.dayFormat",
+      includeInCacheKey: true,
+      schema: dayString,
+    }),
+    processing: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "search.processing",
+      options: WebhookProcessingOptions,
+      includeInCacheKey: true,
+      schema: z.enum(WebhookProcessing).optional(),
+    }),
+    query: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.query",
+      placeholder: "widget.transactionSearch",
+      includeInCacheKey: true,
+      schema: z.string().trim().max(200).optional(),
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "search.page",
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).max(1_000_000).default(1),
+    }),
+    limit: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "search.limit",
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).max(100).default(20),
+    }),
+    collection: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.JSON,
+      label: "response.transactions",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: collectionQuerySchema,
+    }),
+    collectionExport: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.transactions",
+      hidden: true,
+      schema: collectionExportSchema,
+    }),
+    collectionScope: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.transactions",
+      hidden: true,
+      schema: z.string().optional(),
+    }),
+    collectionTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.collected",
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
+    }),
+    transactions: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      title: "response.transactions",
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: transactionFields,
+      }),
+    }),
+    webhooks: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      title: "response.webhooks",
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.eventId",
+            schema: z.uuid(),
+          }),
+          providerEventId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.providerEventId",
+            schema: z.string(),
+          }),
+          eventType: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.eventType",
+            schema: z.string(),
+          }),
+          provider: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.provider",
+            schema: z.enum(PaymentProvider).nullable(),
+          }),
+          processed: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.processed",
+            schema: z.boolean(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.received",
+            schema: dateSchema,
+          }),
+          processedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.processedAt",
+            schema: dateSchema.nullable(),
+          }),
+        },
+      }),
+    }),
+    failedCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: PaymentStatus.FAILED,
+      hidden: true,
+      schema: z.number().default(0),
+    }),
+    pendingCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: PaymentStatus.PENDING,
+      hidden: true,
+      schema: z.number().default(0),
+    }),
+    refundedCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: PaymentStatus.REFUNDED,
+      hidden: true,
+      schema: z.number().default(0),
+    }),
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "search.status",
+      schema: z
+        .array(z.object({ status: z.enum(PaymentStatus), count: z.number() }))
+        .optional(),
+    }),
+    totals: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      title: "response.totals",
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.currency",
+            schema: z.enum(CurrenciesArr),
+          }),
+          collected: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.collected",
+            schema: z.number(),
+          }),
+          succeeded: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.succeeded",
+            schema: z.number(),
+          }),
+          failed: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.failed",
+            schema: z.number(),
+          }),
+          refunded: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.refunded",
+            schema: z.number(),
+          }),
+          refundedAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.refundedAmount",
+            schema: z.number(),
+          }),
+          gross: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.gross",
+            schema: z.number(),
+          }),
+        },
+      }),
+    }),
+    resultView: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.view",
+      schema: z.enum(ProcessorView),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.page",
+      schema: z.number(),
+    }),
+    pageCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.pageCount",
+      schema: z.number(),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.total",
+      schema: z.number(),
+    }),
+    pageSize: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.limit",
+      schema: z.number(),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -69,427 +367,93 @@ const { GET } = createEndpoint({
     job: "get-paid",
     recordOf: "payment",
     scope: "platform",
-    savedViews: [
-      { id: "all", title: "widget.all", filters: [] },
-      {
-        id: "failed",
-        title: PaymentStatus.FAILED,
-        filters: [
-          { column: "status", operator: "equals", value: PaymentStatus.FAILED },
-        ],
+    view: {
+      rows: "transactions",
+      identity: "id",
+      title: "userEmail",
+      columns: [
+        "userEmail",
+        "amount",
+        "refundedAmount",
+        "status",
+        "provider",
+        "createdAt",
+      ],
+      presentation: { priority: ["amount", "status", "provider", "createdAt"] },
+      filters: [
+        "query",
+        "status",
+        "provider",
+        "kind",
+        "currency",
+        "from",
+        "to",
+        "userId",
+        "transactionId",
+      ],
+      savable: ["status", "provider", "kind", "currency", "from", "to"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "limit",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSize",
       },
-      {
-        id: "pending",
-        title: PaymentStatus.PENDING,
-        filters: [
-          {
-            column: "status",
-            operator: "equals",
-            value: PaymentStatus.PENDING,
-          },
-        ],
-      },
-      {
-        id: "refunded",
-        title: PaymentStatus.REFUNDED,
-        filters: [
-          {
-            column: "status",
-            operator: "equals",
-            value: PaymentStatus.REFUNDED,
-          },
-        ],
-      },
-    ],
-  },
-  fields: customWidgetObject({
-    usage: { request: "data", response: true },
-    render: PaymentProcessorWidget,
-    children: {
-      backButton: backButton(scopedTranslation, { usage: { response: true } }),
-      view: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "search.view",
-        options: ProcessorViewOptions,
-        includeInCacheKey: true,
-        schema: z.enum(ProcessorView).default(ProcessorView.TRANSACTIONS),
+      presets: [
+        {
+          id: "failed",
+          title: PaymentStatus.FAILED,
+          request: { status: PaymentStatus.FAILED },
+          preserveFilters: true,
+          count: "failedCount",
+        },
+        {
+          id: "pending",
+          title: PaymentStatus.PENDING,
+          request: { status: PaymentStatus.PENDING },
+          preserveFilters: true,
+          count: "pendingCount",
+        },
+        {
+          id: "refunded",
+          title: PaymentStatus.REFUNDED,
+          request: { status: PaymentStatus.REFUNDED },
+          preserveFilters: true,
+          count: "refundedCount",
+        },
+      ],
+      money: [
+        { field: "amount", currency: "currency" },
+        { field: "refundedAmount", currency: "currency" },
+      ],
+      totals: "collectionTotals",
+      create: false,
+      empty: { title: "widget.emptyTransactions", hint: "widget.emptyAll" },
+      controls: PaymentProcessorControls,
+      open: resourceViewRef(fields, "transactions", record.GET, {
+        urlPathParams: { transactionId: "id" },
+        data: { customerId: "userId" },
       }),
-      userId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.userId",
-        hidden: true,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-      }),
-      transactionId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.transactionId",
-        hidden: true,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "search.status",
-        options: PaymentStatusOptions,
-        includeInCacheKey: true,
-        schema: z.enum(PaymentStatus).optional(),
-      }),
-      provider: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "search.provider",
-        options: PaymentProviderOptions,
-        includeInCacheKey: true,
-        schema: z.enum(PaymentProvider).optional(),
-      }),
-      kind: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "search.kind",
-        options: ProcessorKindOptions,
-        includeInCacheKey: true,
-        schema: z.enum(ProcessorKind).optional(),
-      }),
-      currency: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.currency",
-        includeInCacheKey: true,
-        schema: z.enum(CurrenciesArr).optional(),
-      }),
-      from: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.from",
-        description: "search.dayFormat",
-        includeInCacheKey: true,
-        schema: dayString,
-      }),
-      to: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.to",
-        description: "search.dayFormat",
-        includeInCacheKey: true,
-        schema: dayString,
-      }),
-      processing: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "search.processing",
-        options: WebhookProcessingOptions,
-        includeInCacheKey: true,
-        schema: z.enum(WebhookProcessing).optional(),
-      }),
-      query: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.query",
-        includeInCacheKey: true,
-        schema: z.string().trim().max(200).optional(),
-      }),
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "search.page",
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).max(1_000_000).default(1),
-      }),
-      limit: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "search.limit",
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).max(100).default(20),
-      }),
-      collection: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.JSON,
-        label: "response.transactions",
-        hidden: true,
-        includeInCacheKey: true,
-        schema: collectionQuerySchema,
-      }),
-      collectionExport: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.transactions",
-        hidden: true,
-        schema: collectionExportSchema,
-      }),
-      collectionScope: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.transactions",
-        hidden: true,
-        schema: z.string().optional(),
-      }),
-      collectionTotals: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.collected",
-        hidden: true,
-        schema: z.array(collectionAmountSchema).optional(),
-      }),
-      transactions: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        title: "response.transactions",
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.id",
-              schema: z.uuid(),
-            }),
-            userId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.userId",
-              schema: z.uuid(),
-            }),
-            userEmail: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.userEmail",
-              schema: z.string(),
-            }),
-            amount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.amount",
-              schema: z.number(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.currency",
-              schema: z.enum(CurrenciesArr),
-            }),
-            status: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.status",
-              schema: z.enum(PaymentStatus),
-            }),
-            provider: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.provider",
-              schema: z.enum(PaymentProvider),
-            }),
-            mode: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.mode",
-              schema: z.enum(CheckoutMode),
-            }),
-            renewal: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.renewal",
-              schema: z.boolean(),
-            }),
-            kind: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.kind",
-              schema: z.enum(ProcessorKind).nullable(),
-            }),
-            refundBlock: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.refundBlock",
-              schema: z.enum(RefundBlock).nullable(),
-            }),
-            providerInvoiceId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.providerInvoiceId",
-              schema: z.string().nullable(),
-            }),
-            refundEligible: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.refundEligible",
-              schema: z.boolean(),
-            }),
-            refundedAmount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.refundedAmount",
-              schema: z.number().nullable(),
-            }),
-            refundedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.refundedAt",
-              schema: dateSchema.nullable(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.createdAt",
-              schema: dateSchema,
-            }),
-            updatedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.updatedAt",
-              schema: dateSchema,
-            }),
-          },
+      related: [
+        resourceViewRef(fields, "transactions", customer.GET, {
+          data: { userId: "userId" },
         }),
-      }),
-      webhooks: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        title: "response.webhooks",
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.eventId",
-              schema: z.uuid(),
-            }),
-            providerEventId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.providerEventId",
-              schema: z.string(),
-            }),
-            eventType: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.eventType",
-              schema: z.string(),
-            }),
-            provider: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.provider",
-              schema: z.enum(PaymentProvider).nullable(),
-            }),
-            processed: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.processed",
-              schema: z.boolean(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "widget.received",
-              schema: dateSchema,
-            }),
-            processedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.processedAt",
-              schema: dateSchema.nullable(),
-            }),
-          },
-        }),
-      }),
-      statusCounts: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "search.status",
-        schema: z
-          .array(z.object({ status: z.enum(PaymentStatus), count: z.number() }))
-          .optional(),
-      }),
-      totals: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        title: "response.totals",
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          usage: { response: true },
-          children: {
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.currency",
-              schema: z.enum(CurrenciesArr),
-            }),
-            collected: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.collected",
-              schema: z.number(),
-            }),
-            succeeded: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.succeeded",
-              schema: z.number(),
-            }),
-            failed: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.failed",
-              schema: z.number(),
-            }),
-            refunded: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.refunded",
-              schema: z.number(),
-            }),
-            refundedAmount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.refundedAmount",
-              schema: z.number(),
-            }),
-            gross: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "response.gross",
-              schema: z.number(),
-            }),
-          },
-        }),
-      }),
-      resultView: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.view",
-        schema: z.enum(ProcessorView),
-      }),
-      currentPage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.page",
-        schema: z.number(),
-      }),
-      pageCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.pageCount",
-        schema: z.number(),
-      }),
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.total",
-        schema: z.number(),
-      }),
-      pageSize: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "response.limit",
-        schema: z.number(),
-      }),
-    },
-  }),
-  errorTypes: {
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "errorTitles.unauthorized",
-      description: "errors.unauthorized",
-    },
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "errorTitles.validation",
-      description: "errors.validation",
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "errorTitles.forbidden",
-      description: "errors.forbidden",
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "errorTitles.server",
-      description: "errors.server",
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "errorTitles.unknown",
-      description: "errors.unknown",
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "errorTitles.conflict",
-      description: "errors.conflict",
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "errorTitles.network",
-      description: "errors.network",
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "errorTitles.notFound",
-      description: "errors.notFound",
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "errorTitles.unsavedChanges",
-      description: "errors.unsavedChanges",
+      ],
+      actions: [
+        {
+          ...resourceViewRef(fields, "transactions", refund.POST, {
+            data: { transactionId: "id" },
+          }),
+          when: { field: "refundEligible", in: [true] },
+          openForm: true,
+          placement: "button",
+        },
+      ],
     },
   },
+  fields,
+  errorTypes: processorErrors,
   successTypes: { title: "success", description: "successDescription" },
   examples: {
     requests: {
@@ -570,27 +534,7 @@ const { GET } = createEndpoint({
       },
       eligible: {
         resultView: ProcessorView.TRANSACTIONS,
-        transactions: [
-          {
-            id: "d4f2b541-0f4e-4336-b037-ac7b8913b778",
-            userId: "22cca261-5789-4d02-aa9c-26d1b6b986af",
-            userEmail: "billing-test@example.com",
-            amount: 29,
-            currency: "EUR",
-            status: PaymentStatus.SUCCEEDED,
-            provider: PaymentProvider.STRIPE,
-            mode: CheckoutMode.SUBSCRIPTION,
-            renewal: true,
-            kind: ProcessorKind.RENEWAL,
-            providerInvoiceId: "in_audit_eligible",
-            refundEligible: true,
-            refundBlock: null,
-            refundedAmount: null,
-            refundedAt: null,
-            createdAt: "2026-11-12T09:30:00.000Z",
-            updatedAt: "2026-11-12T09:30:00.000Z",
-          },
-        ],
+        transactions: [exampleRefundableTransaction],
         webhooks: [],
         totals: [
           {

@@ -49,7 +49,11 @@ import {
   type UnpaidCheckout,
 } from "../payment/checkout/unpaid";
 import { paymentTransactions } from "../payment/db";
-import { PaymentProvider, PaymentProviderDB } from "../payment/enum";
+import {
+  PaymentProvider,
+  PaymentProviderDB,
+  PaymentStatus,
+} from "../payment/enum";
 import { paymentEnv } from "../payment/env";
 import { getPaymentProvider } from "../payment/providers";
 import {
@@ -63,7 +67,7 @@ import type {
   WebhookCancellationDetails,
   WebhookData,
 } from "../payment/providers/types";
-import { getEnvAvailability } from "../vibe/agent/env-availability";
+import { getEnvAvailability } from "../vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "../vibe/agent/models/all-models";
 import type {
   SubscriptionCancelDeleteRequestOutput,
@@ -71,8 +75,8 @@ import type {
 } from "./cancel/definition";
 import {
   clearCancellation,
-  recordProviderCancellation,
   queueCancellationAlert,
+  recordProviderCancellation,
   storeCancellation,
 } from "./cancellation";
 import {
@@ -94,6 +98,7 @@ import {
   DuplicateMembershipReason,
   extraWhopMembershipOwner,
   handleDuplicateWhopMembership,
+  stopDuplicateRenewal,
 } from "./duplicate-membership";
 import { endOneTimePlan } from "./end-one-time-plan";
 import type { SubscriptionPlanValue, SubscriptionStatusValue } from "./enum";
@@ -106,6 +111,7 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { canKeepPlan } from "./keep-plan";
 import {
   canPayOneTimePlanAgain,
   extendsOneTimePlan,
@@ -783,6 +789,47 @@ export class SubscriptionRepository {
         ? await SubscriptionRepository.resolveCardPaymentHint(userId, logger)
         : null;
 
+      const renewingMembership =
+        subscription.provider === PaymentProvider.WHOP &&
+        subscription.status === SubscriptionStatus.ACTIVE &&
+        !subscription.cancelAtPeriodEnd &&
+        !subscription.cancelAt &&
+        !isOneTimePlan(subscription)
+          ? subscription.providerSubscriptionId
+          : null;
+      const planned =
+        syncWithProvider && renewingMembership
+          ? await (
+              await import("./planned-change")
+            ).readWhopPlannedChange(renewingMembership, userId)
+          : null;
+      if (planned && !planned.ok) {
+        logger.error("Could not read the planned Whop change", {
+          subscriptionId: subscription.id,
+          status: planned.status,
+        });
+      }
+      const accountCurrency = await (
+        await import("@/payment/account-currency")
+      ).readAccountCurrency({ userId, askProvider: syncWithProvider, logger });
+      // A canceled plan that can be kept says what keeping it will cost.
+      const chargedMembership =
+        renewingMembership ??
+        (canKeepPlan(subscription)
+          ? subscription.providerSubscriptionId
+          : null);
+      const renewalCharge =
+        chargedMembership && subscription.currentPeriodEnd
+          ? await (
+              await import("./renewal-charge")
+            ).readWhopRenewalCharge({
+              userId,
+              membershipId: chargedMembership,
+              periodEnd: subscription.currentPeriodEnd,
+              askProvider: syncWithProvider,
+              logger,
+            })
+          : null;
       return success({
         hasSubscription: true,
         cardCountry: cardHint?.cardCountry ?? undefined,
@@ -793,9 +840,13 @@ export class SubscriptionRepository {
         status: subscription.status,
         currentPeriodStart: subscription.currentPeriodStart || new Date(),
         currentPeriodEnd: subscription.currentPeriodEnd || new Date(),
+        plannedChange: planned?.ok ? (planned.data ?? undefined) : undefined,
+        renewalCharge: renewalCharge ?? undefined,
+        accountCurrency: accountCurrency ?? undefined,
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         oneTime: isOneTimePlan(subscription) || undefined,
         canPayAgain: canPayOneTimePlanAgain(subscription) || undefined,
+        canKeep: canKeepPlan(subscription) || undefined,
         cancelAt: subscription.cancelAt?.toISOString(),
         canceledAt: subscription.canceledAt?.toISOString(),
         endedAt: subscription.endedAt?.toISOString(),
@@ -944,6 +995,70 @@ export class SubscriptionRepository {
     return checkoutResult;
   }
 
+  /** Takes back a cancellation while the paid period still runs. */
+  private static async keepPlan(
+    current: Subscription,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    toResponse: (row: Subscription) => SubscriptionUpdatePutResponseOutput,
+  ): Promise<ResponseType<SubscriptionUpdatePutResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const { userId, providerSubscriptionId } = current;
+    if (!canKeepPlan(current) || !userId || !providerSubscriptionId) {
+      return fail({
+        message: t("tiers.timing.unavailable"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    // Keeping the plan means the card is charged again.
+    const denied = await checkBuyerCheckoutAvailable(
+      userId,
+      PaymentProvider.WHOP,
+      locale,
+      logger,
+    );
+    if (denied) {
+      return denied;
+    }
+    const { keepWhopMembership } =
+      await import("../payment/providers/whop/api");
+    const kept = await keepWhopMembership(providerSubscriptionId);
+    if (!kept.ok || kept.data.cancel_at_period_end !== false) {
+      logger.error("Whop cancellation could not be taken back", {
+        subscriptionId: current.id,
+        membershipId: providerSubscriptionId,
+        status: kept.ok ? kept.data.status : kept.status,
+        error: kept.ok ? undefined : kept.message,
+      });
+      return fail({
+        message: t("tiers.timing.unavailable"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const [row] = await db
+      .update(subscriptions)
+      .set({
+        cancelAtPeriodEnd: false,
+        cancelAt: null,
+        canceledAt: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(subscriptions.id, current.id),
+          eq(subscriptions.providerSubscriptionId, providerSubscriptionId),
+          eq(subscriptions.status, current.status),
+        ),
+      )
+      .returning();
+    await clearCancellation(current.id);
+    logger.info("Plan kept after a cancellation", {
+      subscriptionId: current.id,
+      userId,
+    });
+    return success(toResponse(row ?? current));
+  }
+
   static async updateSubscription(
     data: SubscriptionUpdatePutRequestOutput,
     userId: string,
@@ -1009,6 +1124,130 @@ export class SubscriptionRepository {
       ): ResponseType<SubscriptionUpdatePutResponseOutput> =>
         success(toResponse(row, message));
 
+      if (data.changeAction === "keep") {
+        return SubscriptionRepository.keepPlan(current, locale, logger, (row) =>
+          toResponse(row, t("put.success.description")),
+        );
+      }
+
+      if (data.changeAction && data.changeAction !== "nowInstead") {
+        const unavailable = fail({
+          message: t("tiers.timing.unavailable"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+        // Trying again never helps here: say what to do instead.
+        const notPossible = fail({
+          message: t("tiers.timing.notPossible"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+        const cancelFailed = fail({
+          message: t("tiers.timing.cancelFailed"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+        if (
+          current.provider !== PaymentProvider.WHOP ||
+          !current.providerSubscriptionId ||
+          isOneTimePlan(current)
+        ) {
+          return notPossible;
+        }
+        const {
+          cancelWhopPlannedChange,
+          quoteWhopPlannedChange,
+          readWhopPlannedChange,
+        } = await import("./planned-change");
+        if (data.changeAction === "cancel") {
+          const plannedChange = await readWhopPlannedChange(
+            current.providerSubscriptionId,
+            userId,
+          );
+          if (
+            !plannedChange.ok ||
+            (data.quoteKey && data.quoteKey !== plannedChange.data?.quoteKey)
+          ) {
+            return cancelFailed;
+          }
+          if (plannedChange.data) {
+            const canceled = await cancelWhopPlannedChange(
+              userId,
+              current.providerSubscriptionId,
+              plannedChange.data,
+            );
+            if (!canceled.ok) {
+              return cancelFailed;
+            }
+          }
+          return respond(current, t("tiers.timing.canceled"));
+        }
+        if (
+          current.status !== SubscriptionStatus.ACTIVE ||
+          targetInterval !== currentInterval
+        ) {
+          return notPossible;
+        }
+        const denied = await checkBuyerCheckoutAvailable(
+          userId,
+          PaymentProvider.WHOP,
+          locale,
+          logger,
+        );
+        if (denied) {
+          return denied;
+        }
+        const quoted = await quoteWhopPlannedChange({
+          membershipId: current.providerSubscriptionId,
+          targetTier,
+          targetInterval,
+          locale,
+          logger,
+        });
+        if (quoted.ok && !quoted.data && data.changeAction === "quote") {
+          return respond(current, t("tiers.timing.notPossible"));
+        }
+        if (!quoted.ok) {
+          logger.error("Could not quote the Whop renewal change", {
+            subscriptionId: current.id,
+            status: quoted.status,
+          });
+          return unavailable;
+        }
+        if (!quoted.data) {
+          return unavailable;
+        }
+        const { variantId, change } = quoted.data;
+        if (data.changeAction === "schedule") {
+          if (data.quoteKey !== change.quoteKey) {
+            return unavailable;
+          }
+          const { commitWhopPlannedChange } = await import("./planned-change");
+          const scheduled = await commitWhopPlannedChange({
+            userId,
+            membershipId: current.providerSubscriptionId,
+            variantId,
+            change,
+          });
+          if (!scheduled.ok) {
+            logger.error("Whop renewal change could not be scheduled", {
+              subscriptionId: current.id,
+              status: scheduled.status,
+            });
+            return unavailable;
+          }
+          const { CustomerNoticeRepository } =
+            await import("../payment/customer-notice/repository");
+          await CustomerNoticeRepository.sendPlannedChangeConfirmation(
+            userId,
+            scheduled.data,
+            change,
+            logger,
+          );
+        }
+        return success({
+          ...toResponse(current, t("tiers.timing.heading")),
+          plannedChange: change,
+        });
+      }
+
       const changePath = getPlanChangePath({
         provider: current.provider,
         status: withEndedGrace(current).status,
@@ -1016,6 +1255,12 @@ export class SubscriptionRepository {
         oneTime: isOneTimePlan(current),
         checkoutProviders: await getCheckoutProviders(logger),
       });
+      if (data.changeAction === "nowInstead" && changePath !== "checkout") {
+        return fail({
+          message: t("tiers.timing.unavailable"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
 
       // Stripe plans changed in place decide "unchanged" against the price
       // Stripe bills (a scheduled downgrade can be taken back), so that
@@ -1065,7 +1310,59 @@ export class SubscriptionRepository {
         });
       }
 
+      if (
+        changePath === "checkout" &&
+        planChangeStartsNow(targetTier, currentTier)
+      ) {
+        return fail({
+          message: t("tiers.timing.notPossible"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+
       if (changePath === "checkout") {
+        const startsNow = planChangeStartsNow(currentTier, targetTier);
+        const {
+          cancelWhopPlannedChange,
+          hasWhopChangeAtBoundary,
+          readWhopPlannedChange,
+        } = await import("./planned-change");
+        const waitingForRenewal =
+          current.provider === PaymentProvider.WHOP &&
+          current.currentPeriodEnd !== null &&
+          current.currentPeriodEnd.getTime() <= Date.now() &&
+          (await hasWhopChangeAtBoundary(
+            userId,
+            current.providerSubscriptionId,
+            current.currentPeriodEnd,
+          ));
+        const planned =
+          current.provider === PaymentProvider.WHOP
+            ? await readWhopPlannedChange(
+                current.providerSubscriptionId,
+                userId,
+              )
+            : null;
+        if (
+          waitingForRenewal ||
+          (planned && !planned.ok) ||
+          (data.changeAction === "nowInstead" &&
+            (!startsNow ||
+              !planned?.ok ||
+              planned.data?.quoteKey !== data.quoteKey ||
+              !planned.data))
+        ) {
+          return fail({
+            message: t("tiers.timing.unavailable"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        if (!startsNow && planned?.ok && planned.data) {
+          return fail({
+            message: t("tiers.timing.cancelBeforeInterval"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
         const { ProviderSwitchRepository } =
           await import("./provider-switch/repository");
         const checkout = await ProviderSwitchRepository.startPlanChange({
@@ -1077,7 +1374,7 @@ export class SubscriptionRepository {
           },
           targetTier,
           targetInterval,
-          startsNow: planChangeStartsNow(currentTier, targetTier),
+          startsNow,
           locale,
           logger,
           request: context?.request,
@@ -1087,6 +1384,19 @@ export class SubscriptionRepository {
         });
         if (!checkout.success) {
           return checkout;
+        }
+        if (planned?.ok && planned.data) {
+          const canceled = await cancelWhopPlannedChange(
+            userId,
+            current.providerSubscriptionId,
+            planned.data,
+          );
+          if (!canceled.ok) {
+            return fail({
+              message: t("tiers.timing.unavailable"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
         }
         return success({
           ...toResponse(current, t("errors.tierChange.checkoutOpened")),
@@ -1877,6 +2187,8 @@ export class SubscriptionRepository {
 
       // Decide and store under the account lock: two memberships paid at the
       // same moment must not both claim the row.
+      const { ProviderSwitchRepository } =
+        await import("./provider-switch/repository");
       const stored = await db.transaction(async (tx) => {
         await tx
           .select({ id: users.id })
@@ -1928,7 +2240,7 @@ export class SubscriptionRepository {
           return {
             duplicate: true,
             primary: currentMembership,
-            replacedStripePlan: null,
+            replacedStripe: null,
             oneTime: null,
           };
         }
@@ -1951,13 +2263,28 @@ export class SubscriptionRepository {
                 ? "year"
                 : "month",
         });
+        const replacedPlan =
+          !switched && currentMembership !== providerSubscriptionId
+            ? lapsedStripePlanId(current)
+            : null;
+        const replacedSwitchId = replacedPlan
+          ? await ProviderSwitchRepository.recordReplacedStripePlan(
+              {
+                userId,
+                fromSubscriptionId: replacedPlan,
+                toProvider: providerEnum,
+                toSubscriptionId: providerSubscriptionId,
+              },
+              tx,
+            )
+          : undefined;
         return {
           duplicate: false,
           oneTime,
           primary: currentMembership,
-          replacedStripePlan:
-            !switched && currentMembership !== providerSubscriptionId
-              ? lapsedStripePlanId(current)
+          replacedStripe:
+            replacedPlan && replacedSwitchId
+              ? { id: replacedPlan, switchId: replacedSwitchId }
               : null,
         };
       });
@@ -1986,16 +2313,10 @@ export class SubscriptionRepository {
         currentPeriodEnd = stored.oneTime.end;
       }
 
-      if (stored.replacedStripePlan) {
-        const { ProviderSwitchRepository } =
-          await import("./provider-switch/repository");
+      if (stored.replacedStripe) {
         await ProviderSwitchRepository.stopReplacedStripePlan(
-          {
-            userId,
-            fromSubscriptionId: stored.replacedStripePlan,
-            toProvider: providerEnum,
-            toSubscriptionId: providerSubscriptionId,
-          },
+          stored.replacedStripe.switchId,
+          stored.replacedStripe.id,
           logger,
         );
       }
@@ -2334,7 +2655,17 @@ export class SubscriptionRepository {
       });
       return undefined;
     }
-    if (grant.data.granted) {
+    if (!grant.data.granted) {
+      // Delivered again because the first run died: its last step may be missing.
+      if (
+        !(await stopDuplicateRenewal(params.duplicateSubscriptionId, logger))
+      ) {
+        logger.error("Second Whop membership still renews", {
+          userId: params.userId,
+          duplicateSubscriptionId: params.duplicateSubscriptionId,
+        });
+      }
+    } else {
       await handleDuplicateWhopMembership(
         {
           userId: params.userId,
@@ -2365,6 +2696,7 @@ export class SubscriptionRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     paymentTransactionId: string | undefined,
+    billedWhopTier?: SubscriptionTierProductId,
   ): Promise<ResponseType<void>> {
     const { t } = scopedTranslation.scopedT(locale);
     if (
@@ -2405,6 +2737,7 @@ export class SubscriptionRepository {
           logger,
           locale,
           paymentTransactionId,
+          billedWhopTier,
         );
         if (extra) {
           return extra;
@@ -2426,7 +2759,7 @@ export class SubscriptionRepository {
       const price = period.priceId
         ? await StripeProvider.getStripe()?.prices.retrieve(period.priceId)
         : undefined;
-      const productId = price?.metadata.internalProductId;
+      const productId = price?.metadata.internalProductId ?? billedWhopTier;
       const tier =
         productId && isSubscriptionTierProductId(productId)
           ? productId
@@ -2502,7 +2835,7 @@ export class SubscriptionRepository {
               .update(subscriptions)
               .set({
                 ...(invoice.billing_reason === "subscription_cycle" &&
-                  price && {
+                  (price || billedWhopTier) && {
                     planId: getPlanForTierProduct(tier),
                     productId: tier,
                     billingInterval: interval,
@@ -2541,6 +2874,19 @@ export class SubscriptionRepository {
       );
       if (!settled.success) {
         return settled;
+      }
+      if (
+        subscription.provider === PaymentProvider.WHOP &&
+        subscription.currentPeriodEnd &&
+        end > subscription.currentPeriodEnd
+      ) {
+        const { restoreWhopPlanCreditExpiry } =
+          await import("./planned-change");
+        await restoreWhopPlanCreditExpiry(
+          userId,
+          subscriptionId,
+          subscription.currentPeriodEnd,
+        );
       }
       if (invoice.billing_reason === "subscription_cycle") {
         const { GrowthJourneyRepository } =
@@ -2585,13 +2931,17 @@ export class SubscriptionRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     paymentTransactionId: string | undefined,
+    billedWhopTier?: SubscriptionTierProductId,
   ): Promise<ResponseType<void> | null> {
     const owner = await extraWhopMembershipOwner(subscriptionId);
     if (!owner) {
       return null;
     }
     const planId = invoice.metadata?.planId ?? owner.planId ?? "";
-    const tier = getTierProductForPlan(planId) ?? ProductIds.SUBSCRIPTION;
+    const tier =
+      billedWhopTier ??
+      getTierProductForPlan(planId) ??
+      ProductIds.SUBSCRIPTION;
     const yearly =
       invoice.metadata?.billingInterval === BillingInterval.YEARLY ||
       period.end - period.start > 100 * 86_400;
@@ -2805,7 +3155,11 @@ export class SubscriptionRepository {
           and(
             eq(subscriptions.providerSubscriptionId, subscriptionId),
             ne(subscriptions.status, SubscriptionStatus.CANCELED),
-            sql`not exists(select 1 from ${paymentTransactions} where ${paymentTransactions.providerInvoiceId} = ${invoiceId})`,
+            sql`not exists(
+              select 1 from ${paymentTransactions}
+              where ${paymentTransactions.providerInvoiceId} = ${invoiceId}
+                and ${paymentTransactions.status} in (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
+            )`,
           ),
         )
         .returning({ gracePeriodEndsAt: subscriptions.gracePeriodEndsAt });
@@ -2824,8 +3178,25 @@ export class SubscriptionRepository {
         ) {
           const { CustomerNoticeRepository } =
             await import("../payment/customer-notice/repository");
+          const planned =
+            subscription.userId &&
+            subscription.currentPeriodEnd &&
+            subscription.provider === PaymentProvider.WHOP &&
+            invoice.whopRenewalVariantId
+              ? await (
+                  await import("./planned-change")
+                ).getWhopChangeAtBoundary(
+                  subscription.userId,
+                  subscriptionId,
+                  subscription.currentPeriodEnd,
+                )
+              : null;
           await CustomerNoticeRepository.sendPaymentFailed(
-            subscription,
+            planned?.quoteKey.startsWith(
+              `${subscriptionId}:${invoice.whopRenewalVariantId}:`,
+            )
+              ? { ...subscription, planId: planned.plan }
+              : subscription,
             updated.gracePeriodEndsAt,
             logger,
           );
@@ -3006,10 +3377,23 @@ export class SubscriptionRepository {
       const end = state.current_period_end
         ? new Date(state.current_period_end * 1000)
         : null;
+      const needsPaidChange =
+        subscription.provider === PaymentProvider.WHOP &&
+        subscription.currentPeriodEnd !== null &&
+        end !== null &&
+        end > subscription.currentPeriodEnd &&
+        (await (
+          await import("./planned-change")
+        ).hasWhopChangeAtBoundary(
+          subscription.userId,
+          state.id,
+          subscription.currentPeriodEnd,
+        ));
       // Periods only move forward; the paid renewal grants the credits. A
       // switched plan's period starts at the carried-over end while Whop
       // reports it from the checkout: same end, earlier start, keep ours.
       const periodMoves =
+        !needsPaidChange &&
         start &&
         end &&
         (!subscription.currentPeriodEnd ||
@@ -3038,7 +3422,7 @@ export class SubscriptionRepository {
           canceledAt: cancelAtPeriodEnd
             ? (subscription.canceledAt ?? now)
             : null,
-          ...(status === "active"
+          ...(status === "active" && !needsPaidChange
             ? {
                 status: SubscriptionStatus.ACTIVE,
                 paymentFailedAt: null,
@@ -3074,6 +3458,27 @@ export class SubscriptionRepository {
         return;
       }
       if (cancelAtPeriodEnd) {
+        if (
+          subscription.provider === PaymentProvider.WHOP &&
+          subscription.currentPeriodEnd
+        ) {
+          const { clearWhopPlanChangeForCancellation } =
+            await import("./planned-change");
+          const cleared = await clearWhopPlanChangeForCancellation(
+            subscription.userId,
+            state.id,
+            subscription.currentPeriodEnd,
+          );
+          if (!cleared.ok) {
+            logger.error(
+              "Could not clear the planned change on a canceled Whop renewal",
+              {
+                subscriptionId: state.id,
+                status: cleared.status,
+              },
+            );
+          }
+        }
         await recordProviderCancellation(
           updated.id,
           state.cancellation,

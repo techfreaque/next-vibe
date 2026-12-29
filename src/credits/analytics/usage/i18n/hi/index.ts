@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     extra: {
+      creditsPurchased: "ख़रीदे गए क्रेडिट",
+      creditsUnused: "बिना इस्तेमाल के पेड क्रेडिट",
       nothingRecorded: "कुछ दर्ज नहीं",
       paidShareHint2:
         "खरीदे पैक और सब्सक्रिप्शन, उस खर्च में से जिसका स्रोत पता है; {{missing}} का स्रोत गायब है",

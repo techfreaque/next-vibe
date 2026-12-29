@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Księgowość",
+  },
+  title: "Przegląd księgowości",
+  get: {
     title: "Przegląd księgowości",
     titleShort: "Przegląd",
     description:
@@ -9,19 +13,50 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Firma",
       description: "Firma, dla której ładowany jest przegląd",
-      placeholder: "Wybierz firmę",
     },
-    response: {
-      currentPeriod: "Bieżący okres",
-      accountCount: "Konta",
-      draftEntryCount: "Szkice",
-      postedThisMonthCount: "Zaksięgowane w tym miesiącu",
-      hasSetup: "Konfiguracja",
-      currency: "Waluta",
+    period: "Okres",
+    selectCompany: {
+      title: "Wybierz firmę, aby otworzyć jej księgowość.",
+      message:
+        "Wybierz firmę powyżej, aby zobaczyć salda, bieżący okres i skróty księgowe.",
+      action: "Zarządzaj firmami",
     },
-    success: {
-      title: "Przegląd załadowany",
-      description: "Pobrano przegląd księgowości",
+    setup: {
+      title: "Skonfiguruj księgowość",
+      message:
+        "Przygotuj konta i ustawienia podatkowe firmy przed rejestrowaniem transakcji.",
+      askAdmin: "Poproś administratora firmy o skonfigurowanie księgowości.",
+      action: "Rozpocznij konfigurację",
+    },
+    actions: {
+      newEntry: "Nowy zapis",
+      createPeriod: "Utwórz okres",
+    },
+    groups: {
+      daily: "Bieżąca praca i kontrola",
+      reports: "Raporty finansowe",
+      setup: "Konfiguracja i eksport",
+    },
+    links: {
+      bills: "Faktury zakupu",
+      invoices: "Faktury sprzedaży",
+      bank: "Uzgadnianie banku",
+      journalEntries: "Dziennik księgowy",
+      postingReview: "Kontrola księgowań",
+      periods: "Okresy",
+      supplierEvidence: "Dokumenty dostawców",
+      profitLoss: "Wynik finansowy",
+      trialBalance: "Bilans próbny",
+      balanceSheet: "Bilans",
+      receivablesAging: "Wiek należności",
+      payablesAging: "Wiek zobowiązań",
+      vatReturn: "Robocza deklaracja VAT",
+      taxReport: "Raport podatkowy",
+      statutoryStatements: "Sprawozdanie (robocze)",
+      journalExport: "Eksport dziennika",
+      chartOfAccounts: "Plan kont",
+      exchangeRates: "Kursy walut",
+      companies: "Firmy",
     },
     errors: {
       unauthorized: {
@@ -44,82 +79,26 @@ export const translations: typeof enTranslations = {
         title: "Nieznany błąd",
         description: "Wystąpił nieoczekiwany błąd",
       },
-      conflict: { title: "Konflikt", description: "Konflikt danych" },
+      conflict: {
+        title: "Konflikt",
+        description: "Konflikt danych",
+      },
       network: {
         title: "Błąd sieci",
         description: "Nie można połączyć się z serwerem",
       },
-      notFound: { title: "Nie znaleziono", description: "Firma nie istnieje" },
+      notFound: {
+        title: "Nie znaleziono",
+        description: "Firma nie istnieje",
+      },
       unsavedChanges: {
         title: "Niezapisane zmiany",
         description: "Masz niezapisane zmiany",
       },
     },
-    widget: {
-      noPeriodHint: "Otwórz okres księgowy przed księgowaniem zapisów.",
-      zeroMetricsHint:
-        "Kwoty aktualizują się po wystawieniu faktur, zatwierdzeniu faktur zakupu i zaksięgowaniu operacji.",
-      financialOverview: "Przegląd finansów",
-      openReceivables: "Należności od klientów",
-      approvedPayables: "Zatwierdzone faktury do zapłaty",
-      cashBalance: "Kasa i rachunki bankowe",
-      monthToDateProfit: "Zysk w tym miesiącu",
-      needsAttention: "Wymaga uwagi",
-      currentPeriod: "Bieżący okres",
-      noPeriod: "Brak otwartego okresu",
-      createPeriod: "Utwórz okres",
-      totalAccounts: "Konta",
-      viewAccounts: "Pokaż",
-      draftEntries: "Szkice",
-      viewDrafts: "Pokaż",
-      postedThisMonth: "Zaksięgowane w tym miesiącu",
-      setupStatus: "Konfiguracja",
-      loading: "Ładowanie dashboardu…",
-      noData: "Brak danych księgowych.",
-      configured: "Skonfigurowane",
-      notSetUp: "Skonfiguruj księgowość",
-      runSetup: "Rozpocznij konfigurację",
-      setupHint:
-        "Przygotuj konta i ustawienia podatkowe firmy przed rejestrowaniem transakcji.",
-      setupAskAdmin:
-        "Poproś administratora firmy o skonfigurowanie księgowości.",
-      navTitle: "Księgowość",
-      chartOfAccounts: "Plan kont",
-      journalEntries: "Dziennik księgowy",
-      periods: "Okresy",
-      balanceSheet: "Bilans",
-      profitLoss: "Wynik finansowy",
-      trialBalance: "Bilans próbny",
-      taxReport: "Raport podatkowy",
-      companies: "Firmy",
-      invoices: "Faktury sprzedaży",
-      bills: "Faktury zakupu",
-      newInvoice: "Nowa faktura",
-      newEntry: "Nowy zapis",
-      statutoryStatements: "Sprawozdanie (robocze)",
-      vatReturn: "Robocza deklaracja VAT",
-      bank: "Uzgadnianie banku",
-      exchangeRates: "Kursy walut",
-      journalExport: "Eksport dziennika",
-      postingReview: "Kontrola księgowań",
-      receivablesAging: "Wiek należności",
-      payablesAging: "Wiek zobowiązań",
-      supplierEvidence: "Dokumenty dostawców",
-      dailyTasks: "Bieżąca praca i kontrola",
-      reportsGroup: "Raporty finansowe",
-      setupGroup: "Konfiguracja i eksport",
-      reviewPeriods: "Sprawdź i zamknij",
-      cashAsOf: "Zaksięgowane salda księgi głównej na dziś",
-      cashLastPosted:
-        "Ostatni zaksięgowany zapis kasowy/bankowy: {{timestamp}}",
-      cashCalculatedAt:
-        "Obliczono {{timestamp}} (brak zaksięgowanych zapisów kasowych/bankowych)",
-      openCompanies: "Zarządzaj firmami",
-      selectCompanyHint:
-        "Wybierz firmę powyżej, aby zobaczyć salda, bieżący okres i skróty księgowe.",
-      selectCompany: "Wybierz firmę, aby otworzyć jej księgowość.",
+    success: {
+      title: "Przegląd załadowany",
+      description: "Pobrano przegląd księgowości",
     },
   },
-  category: "Księgowość",
-  tag: "pulpit",
 };

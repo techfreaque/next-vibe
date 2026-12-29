@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test";
 
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
-import { getStreamProgressTarget } from "./stream-progress";
+import { buildTurnSegments } from "./details-display";
+import { getStreamProgressTarget, getTurnIndicator } from "./stream-progress";
 
 const user = {
   id: "question",
@@ -57,6 +58,26 @@ describe("chat stream progress", () => {
     ).toEqual({ location: "message", messageId: assistant.id });
   });
 
+  it("keeps working while a parked turn waits for its next step", () => {
+    const waiting = (
+      ...messages: Pick<ChatMessage, "id" | "role" | "content" | "metadata">[]
+    ): ReturnType<typeof getStreamProgressTarget> =>
+      getStreamProgressTarget(messages, ThreadStreamingState.WAITING);
+    const returned = {
+      ...tool,
+      metadata: { toolCall: { ...tool.metadata.toolCall, result: "found" } },
+    };
+    expect(waiting(user, assistant, returned)).toEqual({
+      location: "message",
+      messageId: tool.id,
+    });
+    // A tool that still runs in the background, and an answer that is there.
+    expect(waiting(user, assistant, tool)).toBeNull();
+    expect(
+      waiting(user, assistant, returned, { ...assistant, content: "Done." }),
+    ).toBeNull();
+  });
+
   it.each([" \n", "<think>\n"])(
     "keeps waiting inside the assistant row through %j",
     (content) => {
@@ -96,7 +117,10 @@ describe("chat stream progress", () => {
       whileStreaming(user, assistant, {
         ...result,
         metadata: {
-          toolCall: { ...result.metadata.toolCall, waitingForConfirmation: true },
+          toolCall: {
+            ...result.metadata.toolCall,
+            waitingForConfirmation: true,
+          },
         },
       }),
     ).toBeNull();
@@ -141,5 +165,95 @@ describe("chat stream progress", () => {
     expect(
       whileStreaming(user, { ...assistant, metadata: { isCompacting: true } }),
     ).toBeNull();
+  });
+});
+
+describe("one indicator while an answer runs", () => {
+  const at = { createdAt: new Date("2026-12-28T20:00:00Z") };
+  const answer = (
+    id: string,
+    content: string,
+    isStreaming = false,
+  ): Parameters<typeof buildTurnSegments>[0][number] => ({
+    ...assistant,
+    ...at,
+    id,
+    content,
+    metadata: isStreaming ? { isStreaming } : {},
+  });
+  const running = { ...tool, ...at };
+  const returned = {
+    ...running,
+    metadata: { toolCall: { ...tool.metadata.toolCall, result: "Found" } },
+  };
+  type Turn = Parameters<typeof buildTurnSegments>[0];
+
+  /** What the reader sees: the steps row, the thinking line, both or none. */
+  const shown = (turn: Turn, after: Turn = [], hasStepsRow = true): string[] => {
+    const target = getStreamProgressTarget(
+      [user, ...turn, ...after],
+      ThreadStreamingState.STREAMING,
+    );
+    const { stepsRunning, thinkingLine } = getTurnIndicator({
+      segments: hasStepsRow ? buildTurnSegments(turn) : [],
+      inProgress:
+        target?.location === "message" &&
+        turn.some(({ id }) => id === target.messageId),
+      isWriting: turn.some(({ metadata }) => metadata?.isStreaming),
+    });
+    return [
+      ...(stepsRunning ? ["steps"] : []),
+      ...(thinkingLine ? ["line"] : []),
+      ...(target?.location === "thread" ? ["thread"] : []),
+    ];
+  };
+
+  it.each<[string, Turn, string[]]>([
+    ["nothing written yet", [answer("a", "", true)], ["line"]],
+    ["an opening think tag", [answer("a", "<think>\n", true)], ["steps"]],
+    ["reasoning", [answer("a", "<think>Hm", true)], ["steps"]],
+    ["reasoning after a reload", [answer("a", "<think>Hm")], ["steps"]],
+    ["a tool that runs", [answer("a", "File."), running], ["steps"]],
+    ["a tool that returned", [answer("a", "File."), returned], ["steps"]],
+    [
+      "an empty next step after a tool",
+      [answer("a", "File."), returned, answer("b", "", true)],
+      ["steps"],
+    ],
+    [
+      "the same after a reload",
+      [answer("a", "File."), returned, answer("b", "")],
+      ["steps"],
+    ],
+    [
+      "an empty next step after text",
+      [returned, answer("a", "Found it."), answer("b", "")],
+      ["line"],
+    ],
+    ["the answer", [returned, answer("a", "Found it.", true)], []],
+  ])("%s", (_, turn, expected) => {
+    expect(shown(turn)).toEqual(expected);
+  });
+
+  it("hands over to the message sent in between", () => {
+    const sent = { ...user, ...at, id: "sent" };
+    const turn = [answer("a", "File."), returned];
+    expect(
+      shown(turn, [
+        {
+          ...sent,
+          metadata: { isQueued: false, queueDelivery: "added-to-reply" },
+        },
+      ]),
+    ).toEqual(["thread"]);
+    expect(shown(turn, [{ ...sent, metadata: { isQueued: true } }])).toEqual([
+      "steps",
+    ]);
+  });
+
+  it("shows the line where steps have no row", () => {
+    expect(shown([answer("a", "File."), returned], [], false)).toEqual([
+      "line",
+    ]);
   });
 });

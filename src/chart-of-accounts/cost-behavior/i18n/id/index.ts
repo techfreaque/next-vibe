@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     indirectCosts: "Biaya overhead",
     excludedNet: "Tidak dihitung (bersih)",
     unclassifiedAccounts: "Akun otomatis",
-    perUnit: "Per unit",
+    perUnit: "Per satuan",
     revenuePerUnit: "Pendapatan per unit",
     variableCostPerUnit: "Biaya variabel per unit",
     contributionPerUnit: "Kontribusi per unit",

@@ -1307,6 +1307,7 @@ export const translations: typeof enTranslations = {
         3: "Pelo que você viu ontem à noite, no que eu deveria focar hoje?",
       },
       variants: {
+        night: "Para toda noite",
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",
@@ -2043,6 +2044,19 @@ export const translations: typeof enTranslations = {
           strength: "Sem censura, raciocínio de ponta, contexto de 1M",
           weakness: "Só texto, não lê fotos de exames",
         },
+      },
+    },
+    firstSteps: {
+      name: "Primeiros passos",
+      tagline: "Aprenda a usar o chat com IA",
+      description:
+        "Pergunte sobre conversas com IA, imagens, preços ou privacidade. Receba uma resposta clara e saiba como continuar.",
+      suggestedPrompts: {
+        0: "Quanto custa?",
+        1: "Qual modelo devo usar para imagens?",
+        2: "O chat vai se lembrar de mim?",
+        3: "Como consigo uma chave de API?",
+        4: "Como excluo meus dados?",
       },
     },
     supportAgent: {
@@ -2965,7 +2979,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fanfics longas com continuidade amarrada. Guarda a bíblia inteira de uma série no contexto de 1M.",
           strength: "Escrita de ponta, lembra de cada detalhe",
-          weakness: "Só texto",
+          weakness: "Cria imagens, mas não vê as suas",
         },
         kimi: {
           description:
@@ -3003,7 +3017,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ajustado para roleplay. Campanhas longas, NPCs afiados e dados honestos por pouco dinheiro.",
           strength: "Feito para roleplay, memória longa, barato",
-          weakness: "Só texto",
+          weakness: "Cria imagens, mas não vê as suas",
         },
         venice: {
           description:
@@ -3139,7 +3153,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Buscar habilidades...",
-      noResults: "Nenhuma habilidade corresponde à busca.",
+      noResults: "Nenhuma habilidade encontrada.",
       results: "Resultados da busca",
     },
     card: {

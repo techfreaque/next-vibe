@@ -1,33 +1,28 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { parseJsonData } from "next-vibe/core/utils/json";
-import { parseError } from "next-vibe/core/utils/parse-error";
-import { db, trackPendingDbWork } from "next-vibe/database";
+import { trackPendingDbWork } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../env";
+import { mediaResponseReceipt } from "../../media/shared/media-tool-timing";
 import { ApiProvider } from "../../models/models";
-import { mediaResponseReceipt } from "../../shared/media-tool-timing";
-import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
+import { sseEventData, SseEventDecoder } from "../providers/wire/sse-events";
 import {
   describeProviderTransportError,
   forwardWireObserver,
-} from "../providers/shared/stream-transport";
-import { readNanoGptCostUsd } from "../providers/shared/upstream-cost";
+} from "../providers/wire/stream-transport";
+import { readNanoGptCostUsd } from "../providers/wire/upstream-cost";
 import { closedBodyEnd } from "./body-end";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
   PROVIDER_ATTEMPT_RETRY_DELAYS_MS,
 } from "./constants";
-import {
-  type NewProviderGenerationAttempt,
-  providerGenerationAttempts,
-} from "./db";
-import { firstLookupAt } from "./recorder";
+import type { NewProviderGenerationAttempt } from "./db";
+import { firstLookupAt, writeNanoGptAttempt } from "./recorder";
 
 const requestIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const receiptSchema = z.object({
@@ -239,48 +234,31 @@ export function observeNanoGptBodyEnd(
   return observedBody;
 }
 
-/** Store how a recorded NanoGPT request ended (the receipt row by its id). */
-export async function recordNanoGptRequestEnd(
-  generationId: string,
+/** Store how the request ended, including enough data to recreate its start. */
+export function recordNanoGptRequestEnd(
+  attempt: NewProviderGenerationAttempt,
   end: NanoGptRequestEnd,
   endedAt: Date,
   logger: EndpointLogger,
 ): Promise<void> {
-  try {
-    await db
-      .update(providerGenerationAttempts)
-      .set({
-        endedBy: end.endedBy,
-        finishReason: end.finishReason,
-        // A looked-up receipt's accounting time stays the row's end.
-        endedAt: sql`coalesce(${providerGenerationAttempts.endedAt}, ${endedAt})`,
-        // The stream's own charge settles the row without a receipt lookup.
-        // Prod 12-17: a GLM stream cut by a "busy" error frame carried its
-        // charge on that frame; its receipt answered 200 while error frames
-        // without one answered 404 for the whole receipt window.
-        ...(end.reportedCostUsd !== undefined && !end.fullyRefunded
-          ? {
-              reportedCostUsd: end.reportedCostUsd,
-              // A receipt looked up first stays the row's cost.
-              providerCostUsd: sql<number>`coalesce(${providerGenerationAttempts.providerCostUsd}, ${end.reportedCostUsd})`,
-              costSource: sql<"stream-usage">`coalesce(${providerGenerationAttempts.costSource}, 'stream-usage')`,
-            }
-          : {}),
-        ...(end.fullyRefunded ? refundSettlement(endedAt) : {}),
-      })
-      .where(
-        and(
-          eq(providerGenerationAttempts.apiProvider, ApiProvider.NANO_GPT),
-          eq(providerGenerationAttempts.generationId, generationId),
-        ),
-      );
-  } catch (error) {
-    logger.error("[ProviderCosts] Failed to record a NanoGPT request end", {
-      generationId,
+  return writeNanoGptAttempt(
+    {
+      ...attempt,
       endedBy: end.endedBy,
-      error: parseError(error).message,
-    });
-  }
+      finishReason: end.finishReason,
+      endedAt,
+      ...(end.fullyRefunded
+        ? refundSettlement(endedAt)
+        : end.reportedCostUsd === undefined
+          ? {}
+          : {
+              reportedCostUsd: end.reportedCostUsd,
+              providerCostUsd: end.reportedCostUsd,
+              costSource: "stream-usage",
+            }),
+    },
+    logger,
+  );
 }
 
 /**
@@ -306,52 +284,23 @@ export function recordNanoGptRequest(
     providerModel,
     httpStatus,
     startedAt,
+    nextLookupAt: firstLookupAt(new Date()),
   };
-  if (generationId === undefined) {
-    // The error code is evidence of a full refund even without a receipt ID.
-    return async (end) => {
-      if (!end.fullyRefunded) {
-        return;
-      }
-      const endedAt = new Date();
-      const ending = db
-        .insert(providerGenerationAttempts)
-        .values({
-          ...attempt,
-          endedBy: end.endedBy,
-          finishReason: end.finishReason,
-          endedAt,
-          ...refundSettlement(endedAt),
-        })
-        .execute()
-        .then(() => undefined)
-        .catch((error) => {
-          logger.error(
-            "[ProviderCosts] Failed to record a refunded NanoGPT request",
-            { providerModel, error: parseError(error).message },
-          );
-        });
-      trackPendingDbWork(ending);
-      return ending;
-    };
+  const pending =
+    generationId === undefined
+      ? undefined
+      : writeNanoGptAttempt(attempt, logger);
+  if (pending) {
+    trackPendingDbWork(pending);
   }
-  const pending = db
-    .insert(providerGenerationAttempts)
-    .values({ ...attempt, nextLookupAt: firstLookupAt(new Date()) })
-    .execute()
-    .then(() => undefined)
-    .catch((error) => {
-      logger.error("[ProviderCosts] Failed to record NanoGPT request receipt", {
-        generationId,
-        providerModel,
-        error: parseError(error).message,
-      });
-    });
-  trackPendingDbWork(pending);
   return (end) => {
+    // The error code is evidence of a full refund even without a receipt ID.
+    if (!pending && !end.fullyRefunded) {
+      return Promise.resolve();
+    }
     const endedAt = new Date();
-    const ending = pending.then(() =>
-      recordNanoGptRequestEnd(generationId, end, endedAt, logger),
+    const ending = Promise.resolve(pending).then(() =>
+      recordNanoGptRequestEnd(attempt, end, endedAt, logger),
     );
     trackPendingDbWork(ending);
     return ending;

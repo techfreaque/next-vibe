@@ -3,6 +3,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -44,8 +45,8 @@ const fields = customWidgetObject({
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
-      label: "dashboard.get.companyId.label",
-      description: "dashboard.get.companyId.description",
+      label: "company.label",
+      description: "company.description",
       schema: z.uuid().optional(),
       listEndpoint: async () =>
         (await import("@/companies/list/definition")).default.GET,
@@ -73,7 +74,7 @@ const fields = customWidgetObject({
       label: "stockList.get.warehouseId.label" as const,
       description: "stockList.get.warehouseId.description" as const,
       schema: z.uuid().optional(),
-      listEndpoint: async () =>
+      listEndpoint: async (): Promise<CreateApiEndpointAny> =>
         (await import("@/inventory/warehouse/list/definition")).default.GET,
       labelField: "name",
     }),
@@ -90,7 +91,7 @@ const fields = customWidgetObject({
 
     selectedCompanyId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
-      label: "dashboard.get.companyId.label",
+      label: "company.label",
       hidden: true,
       schema: z.uuid().nullable(),
     }),
@@ -173,7 +174,7 @@ const fields = customWidgetObject({
           }),
           companyId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.companyId.label",
+            label: "company.label",
             hidden: true,
             schema: z.uuid(),
           }),
@@ -245,6 +246,10 @@ const { GET } = createEndpoint({
       rows: "stockLevels",
       identity: "id",
       title: "productName",
+      presentation: {
+        reference: "warehouseName",
+        priority: ["quantityAvailable", "stockStatus", "sku"],
+      },
       columns: [
         "productName",
         "sku",
@@ -252,6 +257,7 @@ const { GET } = createEndpoint({
         "quantityAvailable",
         "quantityOnHand",
         "quantityReserved",
+        "quantityOnOrder",
         "unitCost",
         "stockValue",
         "stockStatus",
@@ -292,7 +298,7 @@ const { GET } = createEndpoint({
           "stockLevels",
           stockReceive.POST,
           { data: { warehouseId: "warehouseId", productId: "productId" } },
-          { ask: ["quantity", "reference"], placement: "button" },
+          { ask: ["quantity", "unitCost", "reference"], placement: "button" },
         ),
         resourceViewRef(
           fields,
@@ -301,7 +307,6 @@ const { GET } = createEndpoint({
           { data: { warehouseId: "warehouseId", productId: "productId" } },
           {
             ask: ["quantity", "reference"],
-            placement: "button",
             when: {
               field: "stockStatus",
               in: [StockStatus.IN_STOCK, StockStatus.LOW],

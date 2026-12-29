@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedream 4.5 NSFW? Apa yang Diizinkan, Apa Gantinya",
     description:
       "Apakah Seedream tanpa sensor? Cara Seedream 4.5 dan 5.5 menangani prompt NSFW, kenapa kami menyebutnya Open, dan model gambar mana untuk konten eksplisit.",
-    category: "Model gambar",
     imageAlt: "Model gambar Seedream di samping model gambar tanpa sensor",
     keywords:
       "Seedream 4.5 NSFW, Seedream tanpa sensor, Seedream uncensored, Seedream 5.5, Seedream v4.5, Seedream NSFW, alternatif Seedream NSFW, generator gambar tanpa sensor, Lustify v8, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Model gambar",
     readTime: "6 menit baca",
     title: "Seedream tanpa sensor? Batas 4.5 dan 5.5, dan apa gantinya",
     subtitle:

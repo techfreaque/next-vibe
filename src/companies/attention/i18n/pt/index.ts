@@ -7,7 +7,7 @@ const itemsOne = {
   billsToPay: "Conta aprovada para pagar",
   bankLinesToBook: "Lançamento bancário para contabilizar",
   documentsToReview: "Documento de fornecedor para revisar",
-  mailBillsToReview: "Conta da caixa de e-mail para conferir",
+  mailBillsToReview: "Fatura de fornecedor recebida por e-mail para conferir",
   expenseReportsToApprove: "Relatório de despesas para aprovar",
   draftJournalEntries: "Lançamento contábil em rascunho",
   taxFilingsDue: "Declaração fiscal a entregar",
@@ -22,7 +22,8 @@ const items = {
   billsToPay: "Contas aprovadas para pagar",
   bankLinesToBook: "Lançamentos bancários para contabilizar",
   documentsToReview: "Documentos de fornecedores para revisar",
-  mailBillsToReview: "Contas da caixa de e-mail para conferir",
+  mailBillsToReview:
+    "Faturas de fornecedores recebidas por e-mail para conferir",
   expenseReportsToApprove: "Relatórios de despesas para aprovar",
   draftJournalEntries: "Lançamentos contábeis em rascunho",
   taxFilingsDue: "Declarações fiscais a entregar",

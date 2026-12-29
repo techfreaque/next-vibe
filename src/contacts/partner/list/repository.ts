@@ -63,7 +63,7 @@ import {
   platformSellerCompanyIds,
   userPaidSql,
   userSubscriptionSql,
-} from "../../platform-users";
+} from "../shared/platform-users";
 import type {
   PartnerListRequestOutput,
   PartnerListResponseOutput,
@@ -318,6 +318,7 @@ export class PartnerListRepository {
               ilike(rows.name, pattern),
               ilike(rows.code, pattern),
               ilike(rows.email, pattern),
+              ilike(rows.phone, pattern),
               ilike(rows.vatNumber, pattern),
               ilike(rows.city, pattern),
               ilike(rows.parentName, pattern),

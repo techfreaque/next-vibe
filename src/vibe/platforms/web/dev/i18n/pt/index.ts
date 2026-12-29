@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Desenvolvimento",
     titleShort: "Servidor dev",
-    description: "Endpoint do servidor de desenvolvimento",
+    description:
+      "Inicia o servidor de desenvolvimento. Cada pasta tem um servidor Atlas e um Hermes: um novo início o substitui. Os servidores de outras pastas continuam ativos.",
     form: {
       title: "Configuração de desenvolvimento",
       description: "Configure os parâmetros do ambiente de desenvolvimento",
@@ -40,7 +41,8 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "Porta",
-        description: "Número da porta do servidor de desenvolvimento",
+        description:
+          "Porta desejada. Se estiver ocupada, o servidor usa a próxima livre.",
       },
       skipGeneratorWatcher: {
         title: "Pular observador de geradores",

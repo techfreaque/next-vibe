@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -25,13 +26,11 @@ import {
 import { fixedAssetTaxProfiles } from "./db";
 import { TAX_DEPRECIATION_DISCLAIMER } from "./enum";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 
-const { AssetTaxPlanConfigureRepository } =
-  await import("./configure/repository");
-const { AssetTaxPlanListRepository } = await import("./list/repository");
+let AssetTaxPlanConfigureRepository: typeof import("./configure/repository")["AssetTaxPlanConfigureRepository"];
+let AssetTaxPlanListRepository: typeof import("./list/repository")["AssetTaxPlanListRepository"];
 
 const logger = createEndpointLogger(false, defaultLocale);
 const accountantId = crypto.randomUUID();
@@ -39,128 +38,15 @@ const viewerId = crypto.randomUUID();
 const outsiderId = crypto.randomUUID();
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE users (
-      id uuid PRIMARY KEY
-    );
-    CREATE TABLE companies (
-      id uuid PRIMARY KEY,
-      name text NOT NULL DEFAULT 'Tax Fixture Co',
-      country text,
-      currency text,
-      is_active boolean NOT NULL DEFAULT true,
-      fiscal_year_start integer DEFAULT 1
-    );
-    CREATE TABLE company_members (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      user_id uuid NOT NULL,
-      role text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true,
-      invited_by_user_id uuid,
-      joined_at timestamp DEFAULT now(),
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL DEFAULT 'FY',
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL
-    );
-    CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      code text NOT NULL,
-      name text NOT NULL,
-      type text NOT NULL,
-      subtype text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true,
-      is_postable boolean NOT NULL DEFAULT true
-    );
-    CREATE TABLE journal_entries (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      period_id uuid NOT NULL REFERENCES accounting_periods(id),
-      date timestamp NOT NULL,
-      entry_number text NOT NULL,
-      description text NOT NULL,
-      status text NOT NULL,
-      source_type text NOT NULL,
-      source_id uuid,
-      reversal_of_id uuid,
-      reversed_by_id uuid,
-      posted_at timestamp,
-      posted_by_user_id uuid,
-      memo text,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-  `);
-
-  for (const migration of [
-    "20261206223246_fixed_asset_register",
-    "20261207011500_asset_depreciation_postings",
-  ]) {
-    const file = new URL(`../../../drizzle/${migration}.sql`, import.meta.url);
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      await pg.exec(statement);
-    }
-  }
-
-  await pg.exec(`
-    CREATE TABLE fixed_asset_tax_profiles (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      asset_id uuid NOT NULL REFERENCES fixed_assets(id) ON DELETE RESTRICT,
-      country_profile text NOT NULL,
-      tax_group text NOT NULL,
-      useful_life_years integer NOT NULL,
-      tax_method text NOT NULL,
-      tax_cost_basis_cents integer NOT NULL,
-      tax_start_year integer NOT NULL,
-      tax_start_month integer NOT NULL,
-      interrupted_years jsonb NOT NULL DEFAULT '[]'::jsonb,
-      notes text,
-      updated_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-      created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now(),
-      CONSTRAINT uq_fixed_asset_tax_profiles_asset UNIQUE (asset_id),
-      CONSTRAINT ck_fixed_asset_tax_profiles_life_positive CHECK (useful_life_years > 0 AND useful_life_years <= 100),
-      CONSTRAINT ck_fixed_asset_tax_profiles_basis_positive CHECK (tax_cost_basis_cents > 0),
-      CONSTRAINT ck_fixed_asset_tax_profiles_start_year CHECK (tax_start_year BETWEEN 1900 AND 2999),
-      CONSTRAINT ck_fixed_asset_tax_profiles_start_month CHECK (tax_start_month BETWEEN 1 AND 12)
-    );
-    CREATE TABLE fixed_asset_lifecycle_events (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      asset_id uuid NOT NULL REFERENCES fixed_assets(id) ON DELETE RESTRICT,
-      event_type text NOT NULL,
-      event_date date NOT NULL,
-      currency text NOT NULL,
-      amount_cents integer NOT NULL,
-      accumulated_depreciation_cents integer NOT NULL DEFAULT 0,
-      proceeds_cents integer NOT NULL DEFAULT 0,
-      net_book_value_cents integer NOT NULL DEFAULT 0,
-      gain_or_loss_cents integer NOT NULL DEFAULT 0,
-      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id) ON DELETE RESTRICT,
-      notes text,
-      idempotency_key text NOT NULL,
-      created_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-      created_at timestamp NOT NULL DEFAULT now(),
-      CONSTRAINT uq_fixed_asset_lifecycle_company_idempotency UNIQUE (company_id, idempotency_key)
-    );
-  `);
-
-  await pg.query("INSERT INTO users (id) VALUES ($1), ($2), ($3)", [
-    accountantId,
-    viewerId,
-    outsiderId,
-  ]);
+  pg = await createTestDatabase();
+  db = drizzle(pg);
+  mock.module("next-vibe/database", () => ({ db }));
+  ({ AssetTaxPlanConfigureRepository } = await import("./configure/repository"));
+  ({ AssetTaxPlanListRepository } = await import("./list/repository"));
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
+    [[accountantId, viewerId, outsiderId]],
+  );
 });
 
 afterAll(async () => {
@@ -213,12 +99,7 @@ describe("Tax depreciation calculator (pure integer-cent math)", () => {
     });
 
     expect(g2.rows.map((r) => r.taxChargeCents)).toEqual([
-      200_000,
-      333_333,
-      266_666,
-      200_000,
-      133_334,
-      66_667,
+      200_000, 333_333, 266_666, 200_000, 133_334, 66_667,
     ]);
     expect(g2.totalTaxDepreciationCents).toBe(1_200_000);
     expect(g2.rows[g2.rows.length - 1]?.closingTaxValueCents).toBe(0);
@@ -369,11 +250,7 @@ describe("Tax depreciation calculator (pure integer-cent math)", () => {
     expect(schedule.totalDepreciableBasisCents).toBe(1_600_000);
     expect(schedule.totalTaxDepreciationCents).toBe(1_600_000);
     expect(schedule.rows.map((r) => r.taxChargeCents)).toEqual([
-      300_000,
-      300_000,
-      400_000,
-      400_000,
-      200_000,
+      300_000, 300_000, 400_000, 400_000, 200_000,
     ]);
     expect(schedule.rows[2]?.improvementCents).toBe(400_000);
     expect(schedule.rows[4]?.closingTaxValueCents).toBe(0);
@@ -436,8 +313,8 @@ describe("Tax depreciation DB persistence, reconciliation, RBAC & company isolat
     const accumAccId = crypto.randomUUID();
 
     await pg.query(
-      "INSERT INTO companies (id, country, currency) VALUES ($1, $2, 'EUR')",
-      [companyId, country],
+      "INSERT INTO companies (id, country, currency, name, type, owner_user_id) VALUES ($1, $2, 'EUR', 'Fixture', 'enums.companyType.business', $3)",
+      [companyId, country, accountantId],
     );
     await pg.query(
       "INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3), ($1, $4, $5)",
@@ -450,7 +327,7 @@ describe("Tax depreciation DB persistence, reconciliation, RBAC & company isolat
       ],
     );
     await pg.query(
-      "INSERT INTO accounting_periods (id, company_id, start_date, end_date, status) VALUES ($1, $2, '2026-01-01', '2026-12-31', $3)",
+      "INSERT INTO accounting_periods (id, company_id, start_date, end_date, status, name) VALUES ($1, $2, '2026-01-01', '2026-12-31', $3, 'Fixture')",
       [periodId, companyId, PeriodStatus.OPEN],
     );
     await pg.query(
@@ -520,7 +397,13 @@ describe("Tax depreciation DB persistence, reconciliation, RBAC & company isolat
     await pg.query(
       `INSERT INTO journal_entries (id, company_id, period_id, date, entry_number, description, status, source_type)
        VALUES ($1, $2, $3, '2028-03-15', 'JE-2028-0001', 'TI', $4, $5)`,
-      [jeId, companyId, periodId, JournalEntryStatus.POSTED, JournalSourceType.MANUAL],
+      [
+        jeId,
+        companyId,
+        periodId,
+        JournalEntryStatus.POSTED,
+        JournalSourceType.MANUAL,
+      ],
     );
     await pg.query(
       `INSERT INTO fixed_asset_lifecycle_events (

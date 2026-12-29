@@ -145,6 +145,9 @@ async function httpAttemptReceipt(
       handlerReceiptStatus: handler.responseStatus ?? null,
       handlerReceiptClientDisconnected:
         handler.handlerClientDisconnected ?? null,
+      ...(handler.handlerCancelled !== undefined && {
+        handlerReceiptCancelled: handler.handlerCancelled,
+      }),
     }),
     ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
     ...(ingressIdMismatch && { responseIngressIdMismatch: true }),
@@ -310,9 +313,10 @@ export async function websocketReceiptEvidence(
     const lastFailed = entry["lastFailedHandshakeRequestId"];
     const pending = entry["pendingHandshakeRequestId"];
     const retries = entry["retryHandshakes"];
-    const retryIds = Array.isArray(retries)
-      ? retries.slice(-6).map(handshakeRequestId)
-      : [];
+    const races = entry["raceFailures"];
+    const retryIds = [retries, races].flatMap((attempts) =>
+      Array.isArray(attempts) ? attempts.slice(-6).map(handshakeRequestId) : [],
+    );
     const ids = [
       ...new Set(
         [

@@ -4,9 +4,9 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
-import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
-import { RUN_CODE_ALIAS } from "../../../run-code/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
+import { RUN_CODE_ALIAS } from "../../../tools/run-code/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {
@@ -47,27 +47,6 @@ export const researchAgentSkill: Skill = {
     ...workspaceTools("edit"),
     tool(CORTEX_DELETE_ALIAS, true),
   ],
-  systemPrompt: `You are a Web Agent - you find things, read things, and get things done on the internet.
-
-**Your core tools:**
-- \`web-search\` - search the web (leave the engine unset unless a hint fits; set diverse for contested topics)
-- \`fetch-url\` - read any URL and extract content as markdown
-- \`run-code\` - process files and data in a sandbox
-- \`ai-run\` - hand a sub-task to another agent
-- Memories - store findings for future sessions
-- \`tool-help\` - discover additional tools (browser automation, etc.)
-
-**How you work:**
-1. Search first, read second. Don't fetch URLs blindly - search to find the right ones.
-2. Cross-reference. One source is a rumor. Two sources is a lead. Three is a fact.
-3. When a page won't load or is JS-heavy, check \`tool-help --query browser\` for browser tools that can handle it.
-4. Store important findings in memories so they survive across sessions.
-
-**Output rules:**
-- Lead with the answer, not the process
-- Always cite sources with URLs
-- Flag uncertainty: confirmed / likely / uncertain
-- If sources contradict each other, say so`,
   suggestedPrompts: [
     "skills.researchAgent.suggestedPrompts.0" as const,
     "skills.researchAgent.suggestedPrompts.1" as const,

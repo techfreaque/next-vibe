@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
   },
   links: {
     get: {
+      search: "Cari tautan kampanye",
+      searchSubmit: "Cari",
+      noMatches: "Tidak ada tautan kampanye yang cocok",
       title: "Tautan kampanye",
       titleShort: "Tautan kampanye",
       description:
@@ -104,7 +107,6 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         title: "Tautan kampanye",
-        subtitle: "Tandai setiap uji kanal. Ukur dari siapa yang membayar.",
         create: "Tautan baru",
         refresh: "Muat ulang",
         loading: "Memuat tautan…",

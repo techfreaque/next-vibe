@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Dari bot trading mati jadi mesin monitoring: next-vibe",
     description:
       "Dulu saya meninggalkan bot trading. Pipeline DataSource, Indicator, Evaluator, Action-nya cocok untuk bisnis apa pun, jadi saya bangun ulang di next-vibe.",
-    category: "Vibe Sense",
     imageAlt: "Pipeline monitoring Vibe Sense: next-vibe",
     keywords:
       "vibe sense, monitoring, bot trading, endpoint, EMA, pipeline, next-vibe, TypeScript",
@@ -18,7 +17,6 @@ export const translations: typeof enTranslations = {
   },
   backToBlog: "Kembali ke blog",
   hero: {
-    eyebrow: "Vibe Sense",
     title: "Inilah platform Anda yang mengawasi dirinya sendiri.",
     subtitle:
       "Bertahun lalu saya meninggalkan sebuah bot trading. Arsitekturnya kini jadi bagian paling menarik dari next-vibe. Setiap node di graf adalah endpoint: bisa dipanggil dari CLI, ditemukan oleh AI, terhubung ke platform Anda.",

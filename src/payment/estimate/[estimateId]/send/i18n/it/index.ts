@@ -1,17 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo" },
   post: {
     title: "Invia il preventivo",
     titleShort: "Invia il preventivo",
     description:
-      "Invii il preventivo al cliente per email, o annoti di averlo già inviato.",
+      "Invia il preventivo al cliente per email o indica che l'hai già spedito.",
     form: {
       title: "Invia il preventivo",
       description:
-        "Invii il preventivo al cliente per email, o annoti di averlo già inviato.",
+        "Invia il preventivo al cliente per email o indica che l'hai già spedito.",
     },
     response: { success: "Operazione riuscita", message: "Messaggio di stato" },
     errors: {
@@ -39,11 +39,11 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       conflict: {
         title: "Conflitto",
-        description: "Non può eseguire l'azione nello stato attuale",
+        description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -51,7 +51,10 @@ export const translations: typeof enTranslations = {
       description: "Preventivo inviato",
     },
   },
-  estimateId: { label: "Stima ID", description: "La stima di agire su" },
+  estimateId: {
+    label: "ID del preventivo",
+    description: "Preventivo da inviare.",
+  },
   widget: {
     markOnly: "Segna come inviato, senza email",
     back: "Indietro",
@@ -62,19 +65,19 @@ export const translations: typeof enTranslations = {
   },
   share: {
     emailFailed:
-      "Il preventivo risulta inviato, ma l'email non è partita. Copi il link e lo invii Lei.",
+      "Il preventivo risulta inviato, ma l'email non è partita. Copia il link e invialo tu.",
     emailTo: "Invia a",
     viewUrl: "Link per il cliente",
     emailedTo: "Inviato a",
     emailed:
       "Preventivo inviato a {{email}} con un link per accettarlo o rifiutarlo online.",
     noEmail:
-      "Nessuna email è partita. Copi il link se il cliente deve rispondere online.",
+      "Non è partita nessuna email. Copia il link se il cliente deve rispondere online.",
     copyLink: "Copia link per il cliente",
     linkCopied: "Link copiato",
   },
   email: {
-    subject: "Preventivo {{number}} da {{company}}",
+    subject: "Preventivo {{number}} di {{company}}",
     text: "{{company}} ti ha inviato il preventivo {{number}}.\n\nLeggilo e accettalo o rifiutalo online:\n{{url}}",
   },
 };

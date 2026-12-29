@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Marketing de afiliados com assinaturas de IA: o que muda",
     description:
       "Para afiliados experientes: por que indicar assinaturas de IA rende mais no longo prazo do que a maioria dos programas de afiliados que você já rodou.",
-    category: "Programa de afiliados",
     imageAlt: "Um gráfico mostrando a receita recorrente crescendo com o tempo",
     keywords:
       "marketing de afiliados IA, comissão recorrente, programa de afiliados SaaS, indicação unbottled ai",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Para afiliados experientes",
     readTime: "6 min de leitura",
     title: "Sou afiliado. O que muda com assinaturas de IA?",
     subtitle:

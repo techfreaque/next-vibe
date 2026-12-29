@@ -100,7 +100,8 @@ describe("executeCancelStream safety timeout lifecycle", () => {
     const threadId = "cd5e9211-6ecd-40cc-9dc5-d88257364ff3";
     let aborting = false;
     let cleared = 0;
-    const cancelRequest = createDeferred<ResponseType<{ cancelled: boolean }>>();
+    const cancelRequest =
+      createDeferred<ResponseType<{ cancelled: boolean }>>();
 
     const cancelPromise = executeCancelStream({
       threadId,
@@ -161,7 +162,8 @@ describe("executeCancelStream safety timeout lifecycle", () => {
     const threadId = "cd5e9211-6ecd-40cc-9dc5-d88257364ff3";
     let aborting = false;
     let cleared = 0;
-    const cancelRequest = createDeferred<ResponseType<{ cancelled: boolean }>>();
+    const cancelRequest =
+      createDeferred<ResponseType<{ cancelled: boolean }>>();
 
     const cancelPromise = executeCancelStream({
       threadId,
@@ -226,7 +228,8 @@ describe("executeCancelStream safety timeout lifecycle", () => {
     const threadId = "cd5e9211-6ecd-40cc-9dc5-d88257364ff3";
     let aborting = false;
     let cleared = 0;
-    const cancelRequest = createDeferred<ResponseType<{ cancelled: boolean }>>();
+    const cancelRequest =
+      createDeferred<ResponseType<{ cancelled: boolean }>>();
 
     const cancelPromise = executeCancelStream({
       threadId,
@@ -323,6 +326,64 @@ describe("executeCancelStream safety timeout lifecycle", () => {
         cancelDeliveryStage: "awaiting-stream-finished",
         missingAck: "stream-finished-ws-event",
       },
+    });
+  });
+});
+
+describe("executeCancelStream with a second Stop in the same thread", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("leaves the wait of the newer Stop alone when the first one's time is up (prod 0MRyEZtzAHWSElAZ)", async () => {
+    jest.useFakeTimers();
+    const { logger, warnings } = createTestLogger();
+    const threadId = "7c488722-4da4-47b9-bd86-8a54ca81f9c5";
+    let aborting = false;
+    const stop = (requestId: string): Promise<void> =>
+      executeCancelStream({
+        threadId,
+        logger,
+        postAtCancel: null,
+        sendCancel: async ({ onRequestId }) => {
+          onRequestId(requestId);
+          return success({ cancelled: true });
+        },
+        setAborting: (_id, value) => {
+          aborting = value;
+        },
+        clearThread: () => {
+          aborting = false;
+        },
+        isAborting: () => aborting,
+        isPending: () => false,
+        isIncognito: () => true,
+        stopAudio: () => undefined,
+        getOnline: () => true,
+        getVisibility: () => "visible",
+      });
+
+    await stop("11111111-1111-4111-8111-111111111111");
+    // stream-finished ends the first Stop. The person asks again and stops
+    // that answer too, just before the first timer runs out.
+    aborting = false;
+    jest.advanceTimersByTime(CANCEL_STREAM_FINISHED_SAFETY_MS - 200);
+    await stop("22222222-2222-4222-8222-222222222222");
+    jest.advanceTimersByTime(200);
+    expect(aborting).toBe(true);
+    expect(warnings).toHaveLength(0);
+
+    // The newer Stop still has its own full wait.
+    jest.advanceTimersByTime(CANCEL_STREAM_FINISHED_SAFETY_MS - 201);
+    expect(aborting).toBe(true);
+    jest.advanceTimersByTime(1);
+    expect(aborting).toBe(false);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      context: { requestId: "22222222-2222-4222-8222-222222222222" },
     });
   });
 });
@@ -580,7 +641,11 @@ describe("a stop whose stream-finished never came says which side lost it", () =
 
   it("unknown: evicted events, a silent socket or no open view", () => {
     expect(
-      missedFinishVerdict({ ...answered, complete: false, deliveredEvents: [] }),
+      missedFinishVerdict({
+        ...answered,
+        complete: false,
+        deliveredEvents: [],
+      }),
     ).toBe("unknown");
     expect(
       missedFinishVerdict({
@@ -591,5 +656,64 @@ describe("a stop whose stream-finished never came says which side lost it", () =
       }),
     ).toBe("unknown");
     expect(missedFinishVerdict(null)).toBe("unknown");
+  });
+});
+
+describe("what a Stop names", () => {
+  async function press(
+    page: { undelivered: boolean; visibleRunId?: string },
+    takenBack = true,
+  ): Promise<{ withdraw?: boolean; messageId?: string; runId?: string }[]> {
+    const { logger } = createTestLogger();
+    const sent: { withdraw?: boolean; messageId?: string; runId?: string }[] =
+      [];
+    await executeCancelStream({
+      threadId: "cd5e9211-6ecd-40cc-9dc5-d88257364ff3",
+      logger,
+      postAtCancel: {
+        accepted: Promise.resolve(false),
+        attempt: {},
+        startedAt: Date.now(),
+        messageId: "my-message",
+        hasMultipartUpload: false,
+        abortController: new AbortController(),
+        cancelledByUser: false,
+      },
+      sendCancel: ({ requestData: { withdraw, messageId, runId } }) => {
+        sent.push({ withdraw, messageId, runId });
+        return Promise.resolve(
+          success({ cancelled: withdraw === true && takenBack }),
+        );
+      },
+      setAborting: () => undefined,
+      clearThread: () => undefined,
+      isAborting: () => true,
+      isPending: () => true,
+      isIncognito: () => false,
+      isUndelivered: () => page.undelivered,
+      visibleRunId: () => page.visibleRunId,
+      stopAudio: () => undefined,
+    });
+    return sent;
+  }
+  const messageId = "my-message";
+
+  it("only takes its message back when that never arrived and no answer shows", async () => {
+    expect(await press({ undelivered: true })).toEqual([
+      { withdraw: true, messageId, runId: undefined },
+    ]);
+  });
+
+  it("stops the message's answer when it had arrived after all", async () => {
+    expect(await press({ undelivered: true }, false)).toEqual([
+      { withdraw: true, messageId, runId: undefined },
+      { withdraw: undefined, messageId, runId: undefined },
+    ]);
+  });
+
+  it("names the answer on the page", async () => {
+    expect(await press({ undelivered: true, visibleRunId: "seen" })).toEqual([
+      { withdraw: undefined, messageId, runId: "seen" },
+    ]);
   });
 });

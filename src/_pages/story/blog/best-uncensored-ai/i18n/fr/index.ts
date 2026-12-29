@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Meilleure IA sans censure 2026 : chat et images",
     description:
       "La meilleure IA sans censure pour chaque usage : chat, code, jeu de rôle, images et vidéo. Choix tirés d'un catalogue en direct, prix réels, essai gratuit.",
-    category: "IA non censurée",
     imageAlt: "Les meilleurs modèles d'IA sans censure, un par usage",
     keywords:
       "meilleure IA sans censure, meilleure IA sans censure 2026, meilleures IA sans censure, meilleure IA non censurée, meilleur chat IA sans censure, meilleur générateur d'images sans censure, meilleur modèle IA non censuré, outils IA sans censure, meilleure IA NSFW, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "IA non censurée",
     readTime: "7 min de lecture",
     title: "La meilleure IA sans censure, selon ce que vous créez",
     subtitle:

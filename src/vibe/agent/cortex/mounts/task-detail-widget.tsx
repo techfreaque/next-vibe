@@ -41,7 +41,9 @@ export function TaskDetailWidget({
 
   const id = useMemo(() => extractTaskId(path), [path]);
 
-  if (!id) {
+  // Who may not ask would wait for an answer forever.
+  const allowed: readonly string[] = cronTaskDefinitions.GET.allowedRoles;
+  if (!id || !user.roles.some((role) => allowed.includes(role))) {
     return null;
   }
 

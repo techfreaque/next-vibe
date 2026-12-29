@@ -8,7 +8,11 @@ export const translations = {
     status: { loading: "Loading preview...", done: "Preview ready" },
     fields: {
       change: { label: "Change" },
-      path: { label: "Path" },
+      path: {
+        label: "Path",
+        description:
+          "For deletion, enter a Cortex path, a Cortex link, or the media URL of a saved copy.",
+      },
       to: { label: "New path" },
       find: { label: "Text to replace" },
       replace: { label: "New text" },
@@ -19,6 +23,7 @@ export const translations = {
       threadId: { label: "Chat" },
     },
     response: {
+      eligibility: { content: "Deletion eligibility" },
       path: { content: "Path" },
       files: { content: "Files" },
       fileCount: { content: "Number of files" },
@@ -43,7 +48,27 @@ export const translations = {
       failed:
         "The preview could not be loaded. The fields below show what was requested.",
     },
+    eligibility: {
+      eligible: "Ready to move to the trash.",
+      confirmationRequired: "Deletion requires your confirmation.",
+      confirmationUnavailable:
+        "Confirmation is required. This caller cannot ask for it.",
+      blocked: "Protection blocks deletion for this caller.",
+      needsProposal: "The assistant must propose this deletion first.",
+    },
+    protection: {
+      confirm: "Assistants need confirmation for {{path}}.",
+      block: "Assistants cannot delete {{path}}.",
+    },
     problems: {
+      invalidPath: "Enter a valid Cortex path or a reference to a saved copy.",
+      root: "This top-level folder stays. You can delete items inside it.",
+      readOnly: "This location is read-only.",
+      alreadyDeleted: "This item is already in the trash or has been erased.",
+      ambiguousMedia:
+        "Several Cortex files point to this media. Use the exact Cortex path of the copy you want.",
+      mount:
+        "Check this item in its own location. This preview covers Cortex documents and memories.",
       unreachable:
         "The file is on {{instance}}, and that instance did not show its content. The change is not visible here. If you approve, it is made there anyway.",
       missing: "This file does not exist. Approving changes nothing.",

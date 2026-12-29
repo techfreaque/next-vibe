@@ -21,9 +21,9 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { cortexDiffSchema } from "../_shared/content-diff";
-import { CORTEX_EDIT_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_EDIT_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexEditWidget = lazyWidget(() =>

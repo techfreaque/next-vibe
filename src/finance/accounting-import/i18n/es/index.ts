@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Importación contable",
   description:
-    "Revisa las facturas de compra de una exportación POHODA XML 2.0 y crea borradores.",
+    "Revisa las facturas recibidas en una exportación de POHODA XML 2.0 y crea borradores de facturas de proveedor.",
   company: "Empresa",
   currency: "Moneda contable de origen",
   currencyHelp:
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
   dueDate: "Vencimiento",
   vendor: "Proveedor asociado",
   kind: "Tipo de documento",
-  receivedInvoice: "Factura de compra",
+  receivedInvoice: "Factura de proveedor",
   sourceId: "ID del documento de origen",
   net: "Base imponible",
   tax: "Impuesto",
   gross: "Total",
-  apply: "Crear borrador de factura",
+  apply: "Crear borrador de factura de proveedor",
   applyHelp:
     "Crea un borrador de esta factura en la empresa seleccionada. La contabilización y el pago se hacen por separado.",
   confirm: "Confirmar la creación",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
   applied: "Borrador creado",
   appliedHelp:
     "El borrador queda vinculado al documento de origen y a los totales conciliados.",
-  openBill: "Abrir factura",
+  openBill: "Abrir factura de proveedor",
   token: "Token de revisión",
   buyer: "Comprador",
   supplierTaxId: "Identificadores fiscales del proveedor",

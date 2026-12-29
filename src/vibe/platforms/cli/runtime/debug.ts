@@ -439,6 +439,36 @@ class CliResourceManager {
   }
 
   /**
+   * An answer this command started may outlive the command's own result: a
+   * message that waited behind an `ai-run` starts here when that run ends, and
+   * a tool call can run on in the background. Both die with this process, so
+   * wait for them. Ctrl+C stops it like a deploy does.
+   */
+  private async finishAiRuns(logger: EndpointLogger): Promise<void> {
+    const { activeAiWork, drainActiveLoops, settleActiveRuns } =
+      await import("../../../agent/ai-stream/repository/run-state/active-loops");
+    const { openBackgroundCallCount } =
+      await import("../../../execute-tool/repository/background-calls");
+    const { runs } = activeAiWork();
+    const backgroundCalls = openBackgroundCallCount();
+    if (runs.length === 0 && backgroundCalls === 0) {
+      return;
+    }
+    logger.info("[CLI] Work is still running, waiting for it", {
+      threadIds: runs.map(({ threadId }) => threadId ?? null),
+      backgroundCalls,
+    });
+    const interrupt = new AbortController();
+    const onInterrupt = (): void => interrupt.abort();
+    process.once("SIGINT", onInterrupt);
+    await settleActiveRuns(interrupt.signal);
+    process.off("SIGINT", onInterrupt);
+    if (interrupt.signal.aborted) {
+      await drainActiveLoops(0);
+    }
+  }
+
+  /**
    * Perform comprehensive cleanup and exit gracefully
    */
   async cleanupAndExit(
@@ -473,6 +503,8 @@ class CliResourceManager {
           stream.write(`${formatExecutionSummary(breakdown, result)}\n`);
         }
       }
+
+      await this.finishAiRuns(logger);
 
       // Let fire-and-forget work the command started (a connect's first
       // sync) finish before the database pool closes under it.

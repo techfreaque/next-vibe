@@ -3,14 +3,12 @@ export const translations = {
     title: "Grok Alternatives: Uncensored Chat & Search | {{appName}}",
     description:
       "Grok alternatives for search, media and chat with fewer refusals: uncensored models on {{appName}} and Venice, plus Perplexity, Gemini and local apps.",
-    category: "Comparison",
     imageAlt: "Grok next to uncensored Grok alternatives",
     keywords:
       "Grok alternative, Grok alternatives, Grok uncensored, is Grok uncensored, uncensored Grok, Grok without X account, Grok vs uncensored AI, sites like Grok, Grok unhinged alternative, Grok Imagine, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "7 min read",
     title: "Grok alternatives for search, media and chat",
     subtitle:

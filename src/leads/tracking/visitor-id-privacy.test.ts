@@ -21,7 +21,7 @@ import {
   seedMessage,
   seedThread,
 } from "next-vibe/agent/chat/testing/e2e-seed";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -139,6 +139,8 @@ const REVIEWED_WRITES: readonly string[] = [
   "POST vibe/agent/video-frame",
   "POST vibe/agent/video-generation",
   "POST vibe/agent/video-trim",
+  // Source files use the caller's media permissions and submission reserves credits.
+  "POST vibe/agent/video-upscale",
   "POST vibe/agent/view-image",
   "POST vibe/env/installer",
   "POST vibe/execute-tool",

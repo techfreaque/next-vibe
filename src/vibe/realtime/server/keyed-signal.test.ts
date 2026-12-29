@@ -12,9 +12,10 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import executeDefinition from "../../execute-tool/definition";
+import * as wsAuth from "../../identity/auth/ws-auth";
 import { serverSystemEnv } from "../../platforms/web/env";
 import { WS_SIDECAR_OFFSET } from "../../platforms/web/proxy";
 import { getLocalBroadcast } from "../core/local-broadcast";
@@ -147,6 +148,52 @@ describe("KeyedRemoteSignal cross-process ready/lost", () => {
         await authenticateWsRequest(upgrade, logger, { selfHub: true }),
       ).toEqual({ user: publicUser, source: "ticket" });
     } finally {
+      void hub.stop(true);
+    }
+  });
+
+  it("stops reconnecting a signal after its account becomes inactive", async () => {
+    const firstSubscription = Promise.withResolvers();
+    let upgrades = 0;
+    const hub = Bun.serve({
+      port: 0,
+      fetch(req, server) {
+        upgrades++;
+        return upgrades === 1 && server.upgrade(req)
+          ? undefined
+          : new Response(null, { status: 403 });
+      },
+      websocket: {
+        message(socket) {
+          firstSubscription.resolve();
+          socket.close(1012, "restart");
+        },
+      },
+    });
+    const accountAccess = vi
+      .spyOn(wsAuth, "checkWsAccountAccess")
+      .mockResolvedValue("inactive");
+    coreClientEnv.NEXT_PUBLIC_APP_URL = `http://127.0.0.1:${String(appPortFor(hub.port ?? 0))}`;
+    const sub = KeyedRemoteSignal.subscribe({
+      ref,
+      user: {
+        isPublic: false,
+        id: "00000000-0000-4000-8000-0000000000d2",
+        leadId: publicUser.leadId,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      parse: () => null,
+      logger,
+    });
+    try {
+      expect(await within(firstSubscription.promise, 3000)).toBeUndefined();
+      expect(await within(sub.lost, 3000)).toMatchObject({
+        reason: "inactive-account",
+      });
+      expect(upgrades).toBe(1);
+    } finally {
+      sub.cancel();
+      accountAccess.mockRestore();
       void hub.stop(true);
     }
   });

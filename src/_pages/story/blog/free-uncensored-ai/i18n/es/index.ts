@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "IA Sin Censura Gratis (2026): Chat Online y Local",
     description:
       "Prueba IA sin censura gratis online sin registro o con Ollama en local. Compara planes gratuitos reales, créditos mensuales, límites y privacidad cara a cara.",
-    category: "Guía",
     imageAlt: "Las IA sin censura gratis, comparadas",
     keywords:
       "IA sin censura gratis, chat de IA sin censura gratis, chat IA sin censura gratis, IA sin censura gratuita, IA sin filtros gratis, IA sin restricciones gratis, IA sin límites gratis, IA sin censura sin registro, IA sin censura en español, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía",
     readTime: "8 min de lectura",
     title:
       "IA sin censura gratis (2026): chat en el navegador frente a modelos locales",
@@ -20,7 +18,7 @@ export const translations: typeof enTranslations = {
       "{{count}} opciones gratis y {{appName}}, comprobadas en sus propias páginas de precios, filtros y privacidad. Con todos los límites que la portada no cuenta.",
   },
   intro: {
-    lead: "Sí, puedes chatear gratis con una IA sin censura: {{appName}} te da {{guestCredits}} créditos al mes sin cuenta, unos {{cheapMessages}} mensajes con {{cheapName}}. Muchos otros sitios también prometen gratis y sin censura; luego llega el límite diario, el modelo básico en lugar del bueno o una descarga de 40 GB.",
+    lead: "Puedes probar la IA sin censura gratis. En {{appName}} recibes {{guestCredits}} créditos al mes sin crear una cuenta.",
     leadNone:
       "Gratis y sin censura: lo prometen muchos. Luego llega el límite diario tras tres respuestas, el modelo básico en lugar del bueno, la verificación del email antes de cualquier crédito o una descarga de 40 GB.",
     p2: "Esto es lo que cada opción te da gratis de verdad, según sus propias páginas (última comprobación el {{date}}). Para que conste: compramos modelos a algunos de estos proveedores y los ofrecemos en nuestro chat. Si gratis dan más, lo decimos.",
@@ -52,12 +50,10 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Hasta dónde llegan los créditos gratis",
     intro:
-      "Los tres modelos sin censura más baratos, con precios en vivo. Un mensaje de referencia cada uno; los chats largos y las respuestas largas cuestan más.",
+      "Los modelos sin censura con el precio más bajo para una respuesta corta sin historial. Si hay datos suficientes, el número de respuestas se calcula con el promedio de los usuarios.",
     colModel: "Modelo",
-    colPrice: "Por mensaje",
     colGuest: "Con {{guestCredits}} créditos de invitado",
     colAccount: "Con {{freeCredits}} créditos de cuenta",
-    messages: "unos {{count}} mensajes",
     footnote:
       "Los créditos gratis se renuevan cada mes. ¿Se te acaban a mitad de mes? Espera a la renovación, crea una cuenta gratuita o elige un plan.",
     restrictionsLink: "IA sin restricciones: qué desaparece y qué se queda",

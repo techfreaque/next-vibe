@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "ChatGPT जेलब्रेक विकल्प (2026): अनसेंसर्ड AI चैट",
     description:
       "टूटने वाले ChatGPT जेलब्रेक प्रॉम्प्ट छोड़ें। {{appName}} या Venice पर अनसेंसर्ड और एब्लिटरेटेड मॉडल से फ्री चैट करें, या Ollama में लोकल चलाएँ।",
-    category: "मॉडल गाइड",
     imageAlt: "ChatGPT जेलब्रेक प्रॉम्प्ट बनाम अनसेंसर्ड मॉडल",
     keywords:
       "ChatGPT जेलब्रेक, ChatGPT jailbreak, ChatGPT jailbreak prompt, ChatGPT जेलब्रेक प्रॉम्प्ट, DAN prompt, ChatGPT फ़िल्टर बायपास, bypass ChatGPT filter, बिना फ़िल्टर ChatGPT, ChatGPT without filter, ChatGPT no restrictions, क्या ChatGPT जेलब्रेक अब भी काम करता है, ChatGPT जेलब्रेक का विकल्प, jailbreak alternative, uncensored ChatGPT alternative, abliterated मॉडल, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
     title: "ChatGPT जेलब्रेक विकल्प: बिना प्रॉम्प्ट ट्रिक के अनसेंसर्ड AI",
     subtitle:

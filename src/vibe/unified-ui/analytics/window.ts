@@ -200,6 +200,29 @@ export function resolveAnalyticsWindow(
   };
 }
 
+/**
+ * The window limited to what was recorded since `since`. A previous period that
+ * was not fully recorded is no data, not zero.
+ */
+export function recordedWindow<
+  TWindow extends Pick<
+    AnalyticsWindow,
+    "from" | "to" | "previousFrom" | "previousTo"
+  >,
+>(win: TWindow, since: Date | null): TWindow {
+  const first = since?.getTime() ?? win.to.getTime();
+  const recorded =
+    win.previousFrom !== null && win.previousFrom.getTime() >= first;
+  return {
+    ...win,
+    from: new Date(
+      Math.min(Math.max(win.from.getTime(), first), win.to.getTime()),
+    ),
+    previousFrom: recorded ? win.previousFrom : null,
+    previousTo: recorded ? win.previousTo : null,
+  };
+}
+
 /** Map sparse `{bucket, value}` rows onto the full bucket list (missing = 0). */
 export function fillBuckets(
   buckets: readonly string[],

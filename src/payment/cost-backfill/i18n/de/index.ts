@@ -3,12 +3,12 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Kosten für Creator und Empfehlungen prüfen",
   description:
-    "Fügen Sie tabulatorgetrennte Zeilen mit den angegebenen Spalten ein. Die Vorschau prüft Belege, ohne Rechnungen oder Zahlungen anzulegen.",
+    "Füge Zeilen mit den angegebenen Spalten ein und trenne die Spalten mit Tabulatoren. Die Vorschau prüft die Belege, ohne Rechnungen oder Zahlungen anzulegen.",
   company: "Unternehmen",
   history: "Kostenhistorie",
   preview: "Historie prüfen",
-  failure: "Prüfen Sie das Unternehmen und die eingegebenen Zeilen.",
-  forbidden: "Sie haben keinen Zugriff auf dieses Unternehmen.",
+  failure: "Prüfe das Unternehmen und die eingegebenen Zeilen.",
+  forbidden: "Du hast keinen Zugriff auf dieses Unternehmen.",
   rows: "Geprüfte Kosten",
   commitment: "Nur Zusage",
   missing: "Belege unvollständig",

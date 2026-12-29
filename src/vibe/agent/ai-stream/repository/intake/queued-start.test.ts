@@ -10,7 +10,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
-
+  success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -21,9 +21,14 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { stoppedBeforeListening, stopMessage } from "../core/early-stop";
-import { releaseOwnedRun } from "../core/run-heartbeat";
+import {
+  stoppedBeforeListening,
+  stopMessage,
+  turnStoppedAt,
+} from "../setup/early-stop";
+import { releaseOwnedRun } from "../run-state/run-heartbeat";
 import { AiStreamRepository } from "../index";
+import { settleActiveRuns } from "../run-state/active-loops";
 import { processNextQueuedMessage } from "./queue";
 import { endQueuedStart, refuseQueuedStart, requeueDeadStart } from "./queued-start";
 import { takeNextQueued } from "./turn-admission";
@@ -207,6 +212,41 @@ describe("the start of a waiting message", () => {
     expect((await waitingRow())?.metadata?.startingRunId).toBeUndefined();
   }, 60_000);
 
+  it("counts the started run as work of this process until it has answered", async () => {
+    const answer = Promise.withResolvers<void>();
+    const setup = spyOn(
+      AiStreamRepository,
+      "runAiStreamWithSetup",
+    ).mockImplementation(async ({ onAccepted }) => {
+      // A real run is accepted after its first database answers.
+      await Promise.resolve();
+      onAccepted?.({ threadId, messageId: waitingId, runId: "started-run" });
+      await answer.promise;
+      return success({
+        success: true,
+        messageId: waitingId,
+        responseThreadId: threadId,
+      });
+    });
+    const settled: string[] = [];
+    try {
+      expect(await start()).toBe(true);
+      const exit = settleActiveRuns(new AbortController().signal).then(() =>
+        settled.push("exit"),
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, 600);
+      });
+      expect(settled).toEqual([]);
+      answer.resolve();
+      await exit;
+    } finally {
+      answer.resolve();
+      setup.mockRestore();
+    }
+    expect(settled).toEqual(["exit"]);
+  }, 60_000);
+
   it("puts the message back once when the process dies while starting it", async () => {
     const first = await takeNextQueued({ threadId, logger });
     const deadRun = first.next?.claim.runId ?? "none";
@@ -273,6 +313,23 @@ describe("a Stop that comes before the run listens", () => {
         claim,
       }),
     ).toBeNull();
+  }, 60_000);
+
+  it("keeps the time of the first Stop when the page sends it again", async () => {
+    const user = await resolveTestAdminUser();
+    const messageId = crypto.randomUUID();
+    const runId = crypto.randomUUID();
+    expect(await turnStoppedAt(user, [messageId, runId, null])).toBeNull();
+    const before = Date.now();
+    await stopMessage(user, messageId);
+    const first = await turnStoppedAt(user, [messageId, runId]);
+    expect(first?.getTime()).toBeGreaterThanOrEqual(before);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await stopMessage(user, messageId);
+    await stopMessage(user, runId);
+    expect(await turnStoppedAt(user, [runId, messageId])).toEqual(first);
   }, 60_000);
 
   it("sees a thread that was stopped or taken over in the meantime", async () => {

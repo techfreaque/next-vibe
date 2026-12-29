@@ -102,8 +102,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Buscar",
-      description: "Título, cliente, contato ou e-mail.",
-      placeholder: "Buscar oportunidades",
+      description: "Oportunidade, cliente ou valor",
+      placeholder: "Oportunidade, cliente ou valor",
+    },
+    activitySearch: {
+      description:
+        "Pesquisa uma atividade pelo assunto, pela oportunidade ou pela nota.",
+      placeholder: "Atividade, oportunidade ou nota",
     },
     stageId: {
       first: "Primeira etapa",
@@ -191,7 +196,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Previsão de fechamento",
       description: "Quando você espera a decisão.",
-      placeholder: "2026-12-31",
+      placeholder: "Escolha uma data",
     },
     source: {
       label: "Origem",
@@ -259,7 +264,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Prazo",
       description: "Até quando precisa ser feito.",
-      placeholder: "2026-12-10",
+      placeholder: "Escolha uma data",
     },
     assignedUserId: {
       self: "Atribuir a mim",
@@ -280,12 +285,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "De",
       description: "Primeiro dia do período para negócios ganhos e perdidos.",
-      placeholder: "2026-01-01",
+      placeholder: "Escolha uma data",
     },
     to: {
       label: "Até",
       description: "Último dia do período para negócios ganhos e perdidos.",
-      placeholder: "2026-12-31",
+      placeholder: "Escolha uma data",
     },
   },
   response: {
@@ -592,6 +597,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicadores do funil de vendas",
+    period: "Período do relatório",
+    allSalespeople: "Toda a equipa comercial",
     title: "Análise do funil",
     titleShort: "Análise",
     description:

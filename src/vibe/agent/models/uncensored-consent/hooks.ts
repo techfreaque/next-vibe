@@ -2,7 +2,7 @@
 
 /**
  * Uncensored-model consent: client state used outside this endpoint's own
- * widget (chat composer gate, chat settings menu, API keys page).
+ * widget (chat composer gate, chat settings, API keys page).
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -21,6 +21,7 @@ import { useCallback, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { type ChatModelId, getChatModelById } from "../../ai-stream/models";
+import { useModelSelectorState } from "../../chat/hooks/model-selector-state";
 import type { PUBLIC_RULES_VERSION } from "./constants";
 import { arePublicRulesCurrent, isUncensoredContent } from "./constants";
 import type { UncensoredConsentStatus } from "./definition";
@@ -136,6 +137,7 @@ export async function submitUncensoredConsent(
           undefined,
           undefined,
           locale,
+          { asksAboutLostWrite: true },
         );
         if (
           !status.success ||
@@ -306,15 +308,21 @@ export const useUncensoredConsentGate = create<UncensoredConsentGateState>(
 );
 
 /**
- * Composer pre-send check: true = send now. false = the model is uncensored
- * and this person has not consented; the consent dialog opens and the message
- * goes out right after they agree (the composer keeps the text meanwhile).
+ * Composer pre-send check: true = send now. false = the composer keeps the
+ * text, because the chat still waits for a model choice (the selector opens)
+ * or the model is uncensored and this person has not consented (the consent
+ * dialog opens and the message goes out right after they agree).
  */
 export function canSendWithModel(
   modelId: ChatModelId | null | undefined,
   logger: EndpointLogger,
   resendOnAgree = true,
 ): boolean {
+  const selector = useModelSelectorState.getState();
+  if (selector.modelChoiceOpen) {
+    selector.setModelSelectorOpen(true);
+    return false;
+  }
   const model = getChatModelById(modelId);
   if (
     !model ||

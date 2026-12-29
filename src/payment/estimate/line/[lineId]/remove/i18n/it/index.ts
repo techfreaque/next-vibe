@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico", lines: "linee" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo", lines: "righe" },
   post: {
-    title: "Rimuovere la linea di stima",
-    titleShort: "Rimuovi la linea",
-    description: "Rimuovere un elemento di linea da una stima del progetto",
+    title: "Rimuovi riga dal preventivo",
+    titleShort: "Rimuovi riga",
+    description: "Rimuovi una riga da un preventivo in bozza.",
     form: {
-      title: "Rimuovere la linea di stima",
-      description: "Rimuovere questo articolo di linea dal preventivo",
+      title: "Rimuovi riga dal preventivo",
+      description: "Rimuovi questa riga dal preventivo.",
     },
     response: {
       estimateId: "Preventivo",
@@ -40,35 +40,34 @@ export const translations: typeof enTranslations = {
       forbidden: { title: "Accesso negato", description: "Accesso negato" },
       notFound: {
         title: "Non trovato",
-        description: "Articolo di linea non trovato",
+        description: "Riga del preventivo non trovata.",
       },
       conflict: {
         title: "Conflitto",
-        description:
-          "La stima deve essere nello stato DRAFT per rimuovere le linee",
+        description: "Puoi rimuovere righe solo da un preventivo in bozza.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Rimozione della linea",
-      description: "Elemento di linea rimosso dalla stima",
+      title: "Riga rimossa",
+      description: "Riga rimossa dal preventivo.",
     },
   },
   lineId: {
-    label: "Linea ID",
-    description: "L'elemento di linea per rimuovere",
+    label: "ID della riga",
+    description: "Riga da rimuovere.",
   },
   widget: {
     lineTotal: "Totale riga",
     back: "Indietro",
-    submit: "Rimuovi la linea",
-    removed: "Elemento di linea rimosso dalla stima.",
-    confirmTitle: "Rimuovere questo articolo linea?",
+    submit: "Rimuovi riga",
+    removed: "Riga rimossa dal preventivo.",
+    confirmTitle: "Vuoi rimuovere questa riga?",
     confirmDescription:
-      "Questo rimuoverà definitivamente l'elemento di linea dalla stima. I totali saranno ricalcolati.",
+      "La riga verrà eliminata dal preventivo e i totali verranno ricalcolati.",
     confirmButton: "Rimuovi",
     cancelButton: "Annulla",
   },

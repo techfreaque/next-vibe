@@ -1,3 +1,4 @@
+import { isUserScriptOnlyStack } from "./error-source";
 import { isApplicationBundlePath } from "./resource-diagnostics";
 
 const MAX_STACK_CHARS = 32_768;
@@ -154,8 +155,8 @@ function repeatedFrames(frames: readonly string[]): FrameRepeat | null {
 }
 
 /**
- * Require a located extension frame on every stack line so a single extension
- * URL cannot hide an app, inline, native, or otherwise ambiguous caller.
+ * Require a located extension or user script frame on every stack line so a
+ * single extension URL cannot hide an app, inline, native, or otherwise ambiguous caller.
  */
 export function isExtensionOnlyExceptionStack(
   stack: string | null | undefined,
@@ -192,7 +193,10 @@ export function isExtensionOnlyExceptionStack(
   if (frames.length === 0 || lines.length >= MAX_STACK_LINES) {
     return false;
   }
-  if (frames.every((line) => EXTENSION_STACK_FRAME.test(line))) {
+  if (
+    frames.every((line) => EXTENSION_STACK_FRAME.test(line)) ||
+    isUserScriptOnlyStack(stack)
+  ) {
     return true;
   }
   // A userscript manager (Tampermonkey, Violentmonkey) runs each script from

@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Resumen de la suscripción",
     titleShort: "Dashboard",
-    description: "Tu suscripción de un vistazo",
+    description: "Suscripciones activas, por terminar y de prueba",
+    period: "Periodo",
     errors: {
       unauthorized: {
         title: "Inicia sesión para continuar",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Error del servidor",
         description: "No se pudieron cargar los datos de suscripción",
-        detail: "No se pudo cargar tu suscripción: {{error}}",
       },
       unknown: {
         title: "Error desconocido",
@@ -53,15 +53,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "Hay {{active}} suscripciones activas de un total de {{total}}.",
-    platformScope: "Suscripciones actuales de toda la plataforma",
-    selfScope: "Suscripciones actuales de tu cuenta",
-    loading: "Cargando suscripciones",
     renewalDiagnostics: "Renovaciones y fallas de pago",
-    actions: "Medidas rápidas",
     mySubscription: "Mi suscripción",
     manage: "Gestionar",
-    refresh: "Actualizar",
-    noData: "No hay datos de suscripción disponibles",
+  },
+  figures: {
+    title: "Cifras de suscripciones",
+    description:
+      "Suscripciones activas, en cancelación y de prueba, como cifras para los paneles.",
+    only: "Solo estas cifras",
+    byStatus: "Suscripciones por estado",
+    byInterval: "Suscripciones en curso por periodo de facturación",
+    interval: "Periodo de facturación",
+    status: "Estado",
+    count: "Suscripciones",
   },
 };

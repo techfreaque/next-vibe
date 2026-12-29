@@ -1,6 +1,5 @@
-import { leads } from "next-vibe/identity/lead/db";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -25,8 +24,7 @@ import {
   SERVER_EXPERIMENT_ASSIGNMENT_SOURCE,
 } from "./experiments";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const makeUuid = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
@@ -107,6 +105,8 @@ describe("resolveServerExperiment", () => {
   const missingLeadId = makeUuid(9999);
 
   beforeAll(async () => {
+    pg = await createTestDatabase();
+    void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
     for (let i = 1; i <= 200; i++) {
       const candidate = makeUuid(i);
       const arm = assignExperimentVariant(
@@ -124,19 +124,10 @@ describe("resolveServerExperiment", () => {
     }
 
     await pg.exec(`
-      ${looseTable(leads)}
-      CREATE TABLE lead_engagements (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        lead_id uuid NOT NULL,
-        campaign_id uuid,
-        engagement_type text NOT NULL,
-        ip_address text,
-        user_agent text,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-        client_request_id text,
-        timestamp timestamp NOT NULL DEFAULT now(),
-        created_at timestamp NOT NULL DEFAULT now()
-      );
+      ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+      ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+      ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+      ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
     `);
 
     await pg.exec(`

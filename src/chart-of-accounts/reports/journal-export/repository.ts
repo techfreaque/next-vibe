@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,6 +12,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -19,10 +21,10 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { ledgerEntryStatuses, LineType } from "../../enum";
 import { scopedTranslation as accountingTranslation } from "../../i18n";
+import { journalSelection } from "../../shared/journal-selection";
 import {
   accountingDay,
   journalLineType,
-  nextAccountingDay,
 } from "../../shared/journal-validation";
 import { encodeJournalCsv, JOURNAL_EXPORT_MAX_ROWS } from "./csv";
 import type {
@@ -75,7 +77,7 @@ export class JournalExportRepository {
       }
 
       const [company] = await db
-        .select({ name: companies.name })
+        .select({ name: companies.name, country: companies.country })
         .from(companies)
         .where(eq(companies.id, data.companyId));
       if (!company) {
@@ -113,16 +115,9 @@ export class JournalExportRepository {
             eq(accountNodes.companyId, data.companyId),
             eq(journalEntryLines.currency, currency),
             data.status
-              ? eq(journalEntries.status, data.status)
+              ? undefined
               : inArray(journalEntries.status, ledgerEntryStatuses),
-            data.periodId
-              ? eq(journalEntries.periodId, data.periodId)
-              : undefined,
-            data.sourceType
-              ? eq(journalEntries.sourceType, data.sourceType)
-              : undefined,
-            gte(journalEntries.date, start),
-            lt(journalEntries.date, nextAccountingDay(lastDay)),
+            journalSelection(data),
           ),
         )
         .orderBy(
@@ -143,6 +138,15 @@ export class JournalExportRepository {
 
       const exportLines = rows.map((row) => ({
         ...row,
+        accountName: templateAccountLabel(
+          company.country,
+          row.accountCode,
+          row.accountName,
+          locale,
+        ),
+        entryDescription: readableEntryText(row.entryDescription, locale),
+        lineDescription:
+          row.lineDescription && readableEntryText(row.lineDescription, locale),
         side: journalLineType(row.type),
       }));
       const debitCount = exportLines.filter(
@@ -207,6 +211,7 @@ export class JournalExportRepository {
         currencyOut: currency,
         fromOut,
         toOut,
+        searchOut: data.search?.trim() || undefined,
         filename: `journal-${fromOut}_${toOut}-${currency}.csv`,
         rowCount: rows.length,
         debitCount,

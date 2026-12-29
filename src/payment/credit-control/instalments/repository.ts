@@ -35,6 +35,10 @@ import {
   paymentInstalmentPlans,
 } from "../db";
 import { scopedTranslation } from "../i18n";
+import {
+  INSTALMENT_LIST_LIMIT,
+  type instalmentPlanViewSchema,
+} from "./[id]/shared/fields";
 import type {
   InstalmentPlansGetRequest,
   InstalmentPlansGetResponse,
@@ -88,6 +92,45 @@ export class CreditControlInstalmentsRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<InstalmentPlansGetResponse>> {
+    const result = await CreditControlInstalmentsRepository.readPlans(
+      userId,
+      data,
+      logger,
+      locale,
+    );
+    if (!result.success) {
+      return result;
+    }
+    return success({
+      ...result.data,
+      items: result.data.items.map((row) => ({
+        asOfDate: result.data.evaluatedAsOfDate,
+        id: row.id,
+        invoiceId: row.invoiceId,
+        invoiceNumber: row.invoiceNumber,
+        planNumber: row.planNumber,
+        status: row.status,
+        currency: row.currency,
+        totalAgreedAmount: row.totalAgreedAmount,
+        totalPaidAmount: row.totalPaidAmount,
+        totalRemainingAmount: row.totalRemainingAmount,
+      })),
+    });
+  }
+
+  static async readPlans(
+    userId: string,
+    data: InstalmentPlansGetRequest,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    planId?: string,
+  ): Promise<
+    ResponseType<
+      Omit<InstalmentPlansGetResponse, "items"> & {
+        items: (typeof instalmentPlanViewSchema)["_output"][];
+      }
+    >
+  > {
     const { t } = scopedTranslation.scopedT(locale);
     const auth = await CompanyAuthRepository.requireMember(
       userId,
@@ -130,6 +173,7 @@ export class CreditControlInstalmentsRepository {
         .where(
           and(
             eq(paymentInstalmentPlans.companyId, data.companyId),
+            planId ? eq(paymentInstalmentPlans.id, planId) : undefined,
             data.status
               ? eq(paymentInstalmentPlans.status, data.status)
               : undefined,
@@ -139,7 +183,7 @@ export class CreditControlInstalmentsRepository {
           ),
         )
         .orderBy(desc(paymentInstalmentPlans.createdAt))
-        .limit(200);
+        .limit(planId ? 1 : INSTALMENT_LIST_LIMIT);
 
       let activeCount = 0;
       let completedCount = 0;

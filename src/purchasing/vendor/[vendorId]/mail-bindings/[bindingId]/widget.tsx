@@ -6,18 +6,14 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import {
-  BindingAccountSelect,
-  bindingFormContext,
+  BindingAccountField,
   VendorMailBindingFields,
   VendorMailBindingFormPage,
 } from "../form-page";
@@ -30,17 +26,12 @@ export function VendorMailBindingEditWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.PATCH>();
   const t = useWidgetTranslation<typeof definition.PATCH>();
-  const form = useWidgetForm<typeof definition.PATCH>();
-  const [companyId, debitAccountId] = form.watch([
-    "companyId",
-    "debitAccountId",
-  ]);
-  const { accounts } = bindingFormContext;
+  const companyId =
+    useWidgetForm<typeof definition.PATCH>()?.watch("companyId");
   return (
     <VendorMailBindingFormPage
       title={t("edit.title")}
       description={t("edit.description")}
-      labels={{ back: t("widget.back"), cancel: t("widget.cancel") }}
       submit={
         <SubmitButtonWidget<typeof definition.PATCH>
           field={{ text: "widget.saveChanges" }}
@@ -50,71 +41,34 @@ export function VendorMailBindingEditWidget({
       doneTitle={t("edit.success.title")}
       doneMessage={t("edit.success.description")}
     >
-      <VendorMailBindingFields>
-        <EmailFieldWidget fieldName="sender" field={field.children.sender} />
-        {accounts.length > 0 ? (
-          <BindingAccountSelect
-            value={debitAccountId}
-            onChange={(id) =>
-              form.setValue("debitAccountId", id, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
+      <VendorMailBindingFields
+        sender={
+          <EmailFieldWidget fieldName="sender" field={field.children.sender} />
+        }
+        account={
+          <BindingAccountField
+            fallback={
+              <AccountFieldWidget
+                fieldName="debitAccountId"
+                field={field.children.debitAccountId}
+                prefer={["EXPENSE"]}
+                companyId={companyId}
+              />
             }
-            accounts={accounts}
-            label={t("fields.debitAccountId.label")}
-            description={t("fields.debitAccountId.description")}
-            placeholder={t("widget.chooseAccount")}
           />
-        ) : (
-          <AccountFieldWidget
-            fieldName="debitAccountId"
-            field={field.children.debitAccountId}
-            prefer={["EXPENSE"]}
-            companyId={companyId}
+        }
+        active={
+          <BooleanFieldWidget
+            fieldName="isActive"
+            field={field.children.isActive}
           />
-        )}
-        <EmailFieldWidget
-          fieldName="recipient"
-          field={field.children.recipient}
-        />
-        <CurrencySelectFieldWidget
-          fieldName="nativeCurrency"
-          field={field.children.nativeCurrency}
-        />
-        <SelectFieldWidget
-          fieldName="costDocument"
-          field={field.children.costDocument}
-        />
-        <EmailFieldWidget
-          fieldName="providerSender"
-          field={field.children.providerSender}
-        />
-        <TextFieldWidget
-          fieldName="providerSubjectPrefix"
-          field={field.children.providerSubjectPrefix}
-        />
-        <BooleanFieldWidget
-          fieldName="autoDraft"
-          field={field.children.autoDraft}
-        />
-        <BooleanFieldWidget
-          fieldName="allowAiReview"
-          field={field.children.allowAiReview}
-        />
-        <BooleanFieldWidget
-          fieldName="isActive"
-          field={field.children.isActive}
-        />
-      </VendorMailBindingFields>
+        }
+      />
     </VendorMailBindingFormPage>
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function VendorMailBindingRemoveWidget(_props: {
-  field: (typeof definition.DELETE)["fields"];
-}): JSX.Element {
+export function VendorMailBindingRemoveWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.DELETE>();
   const t = useWidgetTranslation<typeof definition.DELETE>();
   return (
@@ -122,7 +76,6 @@ export function VendorMailBindingRemoveWidget(_props: {
       title={t("remove.title")}
       description={t("remove.description")}
       consequence={t("remove.consequence")}
-      labels={{ back: t("widget.back"), cancel: t("widget.cancel") }}
       submit={
         <SubmitButtonWidget<typeof definition.DELETE>
           field={{ text: "remove.title", variant: "destructive" }}

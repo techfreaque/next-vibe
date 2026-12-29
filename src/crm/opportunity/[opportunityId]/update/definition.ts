@@ -23,12 +23,12 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition-shared";
+} from "../../../shared/endpoint-basics";
 import {
   OPPORTUNITY_SUMMARY_EXAMPLE,
   opportunityEditableFields,
   opportunitySummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const OpportunityUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmOpportunityUpdateWidget })),
@@ -58,7 +58,7 @@ const { PATCH } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshCrm } = await import("../../../shared/cache");
+        const { refreshCrm } = await import("../../../shared/refresh");
         await refreshCrm(data.logger, data.pathParams.opportunityId);
       },
     },

@@ -95,7 +95,8 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE emails (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
       message_id text, channel text, uid int, sent_at timestamp, delivered_at timestamp, bounced_at timestamp,
-      status text, error text, template_id text, metadata json
+      status text, error text, template_id text, metadata json, updated_at timestamp DEFAULT now(),
+      delivery_time_ms int
     );
     CREATE TABLE pending_signups (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, email text,
@@ -150,6 +151,12 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   );
   expect(pendingStatus(first.pending, t).message).toBe(
     t("confirmation.sent", { email: first.pending.email }),
+  );
+  expect(pendingStatus({ ...first.pending, attempts: 4 }, t).codeExhausted).toBe(
+    false,
+  );
+  expect(pendingStatus({ ...first.pending, attempts: 5 }, t).codeExhausted).toBe(
+    true,
   );
   expect(
     pendingStatus({ ...first.pending, deliveryFailed: true }, t, "link")
@@ -1513,10 +1520,11 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
   const recipient = "queue-expiry@example.com";
   const mailbox = "sender@example.com";
   const messageId = "delivery-queue-expiry@example.com";
+  const relayQueueId = "4dG6q76kLJz1234";
   const receivedAt = new Date("2026-11-18T22:25:00Z");
   const { rows } = await pg.query<{ id: string }>(
     `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
-     VALUES ($1, $2, $3, $4, $5, $6, '{"campaignType":"system"}') RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
     [
       recipient,
       mailbox,
@@ -1524,6 +1532,7 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       MessageChannel.EMAIL,
       new Date("2026-11-18T10:24:00Z"),
       MessageStatus.SENT,
+      { campaignType: "system", smtpRelayQueueId: relayQueueId },
     ],
   );
   const logger = createEndpointLogger(false, defaultLocale);
@@ -1544,12 +1553,13 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
           "Content-Type: message/delivery-status",
           "",
           "Reporting-MTA: dns; example.com",
-          "X-Postfix-Queue-ID: 4dG6q76kLJz1234",
           `Original-Envelope-Id: ${messageId}`,
           "",
           `Final-Recipient: rfc822; ${recipient}`,
           `Action: ${action}`,
           "Status: 4.4.1",
+          "Diagnostic-Code: X-Postfix; connect to mx.example.net[203.0.113.8]:25:",
+          " Connection timed out",
           "--dsn--",
           "",
         ].join("\r\n"),
@@ -1592,7 +1602,11 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       status: MessageStatus.SENT,
       delivered_at: null,
       bounced_at: null,
-      metadata: { campaignType: "system", smtpDeliveryDelayed: true },
+      metadata: {
+        campaignType: "system",
+        smtpDeliveryDelayed: true,
+        smtpRelayQueueId: relayQueueId,
+      },
     },
   ]);
   expect(await apply("failed")).toBe(1);
@@ -1603,7 +1617,7 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       status: MessageStatus.FAILED,
       delivered_at: null,
       bounced_at: null,
-      metadata: { campaignType: "system" },
+      metadata: { campaignType: "system", smtpRelayQueueId: relayQueueId },
     },
   ]);
   expect(errors).toHaveBeenCalledTimes(1);
@@ -1615,11 +1629,14 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       occurrenceEvidence: {
         dispatchId: rows[0]?.id,
         reportingMta: "example.com",
-        relayQueueId: "4dG6q76kLJz1234",
-        remoteMta: null,
+        relayQueueId,
+        remoteMta: "mx.example.net",
+        relayConnectFailure: "timeout",
         dispatchAgeMs: 43_260_000,
         reportMailboxLagMs: 60_000,
         remoteSmtpStatus: null,
+        remoteEnhancedStatus: null,
+        remoteGreetingRefusal: null,
         deliveryStatus: "4.4.1",
       },
     }),
@@ -1632,6 +1649,77 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       )
     ).rows,
   ).toEqual([]);
+});
+
+it("records only a matching final delivery receipt and applies it once", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { MessageStatus } = await import("@/messenger/messages/enum");
+  const { parseDeliveryReport } = await import("./bounces/delivery-report");
+  const { recordOutgoingDeliverySuccess } = await import("./bounces/repository");
+  const recipient = "receipt@example.com";
+  const sender = "sender@example.com";
+  const messageId = "delivery-confirmed@example.com";
+  const envelopeId = `${messageId}~0123456789abcdef0123456789abcdef`;
+  const receivedAt = new Date("2026-11-18T22:25:00Z");
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
+      recipient,
+      sender,
+      `<${messageId}>`,
+      MessageChannel.EMAIL,
+      new Date("2026-11-18T22:23:00Z"),
+      MessageStatus.SENT,
+      { smtpEnvelopeId: envelopeId, smtpDeliveryDelayed: true },
+    ],
+  );
+  const parse = (action: string, address = recipient, reportEnvelopeId = envelopeId) =>
+    parseDeliveryReport(Buffer.from([
+      "From: Mail Delivery System <mailer-daemon@example.com>",
+      "Date: Wed, 18 Nov 2026 22:24:00 +0000",
+      'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
+      "",
+      "--dsn",
+      "Content-Type: text/plain",
+      "",
+      "Delivery report",
+      "--dsn",
+      "Content-Type: message/delivery-status",
+      "",
+      "Reporting-MTA: dns; example.com",
+      `Original-Envelope-Id: ${reportEnvelopeId}`,
+      "",
+      `Final-Recipient: rfc822; ${address}`,
+      `Action: ${action}`,
+      "Status: 2.0.0",
+      "--dsn--",
+      "",
+    ].join("\r\n")));
+  const logger = createEndpointLogger(false, defaultLocale);
+  const apply = async (result: ReturnType<typeof parse>): Promise<number> => {
+    const report = await result;
+    return report ? recordOutgoingDeliverySuccess(report, receivedAt, sender, logger) : 0;
+  };
+
+  expect(await parse("relayed")).toBeNull();
+  expect((await parse("delivered"))?.envelopeMessageId).toBe(`<${messageId}>`);
+  expect(await apply(parse("delivered", "unmatched@example.com"))).toBe(0);
+  expect(await apply(parse("delivered", recipient, messageId))).toBe(0);
+  expect(await apply(parse("delivered"))).toBe(1);
+  expect(await apply(parse("delivered"))).toBe(0);
+  const { rows } = await pg.query(
+    "SELECT status, delivered_at, delivery_time_ms, metadata FROM emails WHERE recipient_email = $1",
+    [recipient],
+  );
+  expect(rows).toEqual([
+    {
+      status: MessageStatus.DELIVERED,
+      delivered_at: new Date("2026-11-18T22:24:00Z"),
+      delivery_time_ms: 60_000,
+      metadata: { smtpEnvelopeId: envelopeId },
+    },
+  ]);
 });
 
 it("keeps an explicit sender block on the dispatch without adding recipient suppression", async () => {
@@ -1792,6 +1880,11 @@ it("logs a provider that refuses us in its greeting at the first delay and again
       expect.objectContaining({
         recipientDomain: "t-online.de",
         smtpPolicyBlock: "sender-blocklisted",
+        occurrenceEvidence: expect.objectContaining({
+          remoteSmtpStatus: "554",
+          remoteEnhancedStatus: null,
+          remoteGreetingRefusal: true,
+        }),
       }),
     );
     expect(sendEmail).toHaveBeenCalledTimes(1);

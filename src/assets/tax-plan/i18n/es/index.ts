@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Cambios sin guardar",
       description: "Tienes cambios sin guardar en el perfil fiscal.",
     },
-    invalidCostBasis: "Introduzca un importe mayor que 0.",
+    invalidCostBasis: "Introduce un importe mayor que 0.",
     invalidStartYear: "El año de inicio debe estar entre 1900 y 2999.",
     invalidStartMonth: "El mes de inicio debe estar entre 1 y 12.",
     invalidUsefulLife: "La vida útil debe ser un entero entre 1 y 100 años.",

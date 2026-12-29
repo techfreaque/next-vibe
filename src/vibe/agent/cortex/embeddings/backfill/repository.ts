@@ -17,16 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { cortexNodes } from "../../db";
-import {
-  type BackfillRoot,
-  clearVectors,
-  getAllUserIds,
-  HOLDS_COPIED_TEXT,
-  missingRows,
-  removeCopiedText,
-  rowsWithoutVector,
-  writeVector,
-} from "../backfill";
+import { embedsPath } from "../chat-embedding";
 import { estimateEmbeddingTokens } from "../chunking";
 import {
   EMBEDDING_USD_PER_MILLION_TOKENS,
@@ -41,6 +32,16 @@ import type {
 import { CortexBackfillAction } from "./enum";
 import type { CortexBackfillT } from "./i18n";
 import {
+  type BackfillRoot,
+  clearVectors,
+  getAllUserIds,
+  HOLDS_COPIED_TEXT,
+  missingRows,
+  removeCopiedText,
+  rowsWithoutVector,
+  writeVector,
+} from "./missing";
+import {
   type BackfillRun,
   claimRun,
   EMPTY_RUN,
@@ -51,8 +52,8 @@ import {
 
 /** About 100 embeddings per minute: live chats use the same provider. */
 const EMBED_PAUSE_MS = 600;
-/** Between accounts, most of which miss nothing. */
-const ACCOUNT_PAUSE_MS = 10;
+/** After a row without an embedding, and between accounts. */
+const ROW_PAUSE_MS = 10;
 const SAVE_EVERY_MS = 5_000;
 /** One after another: the provider is down or the key is missing. */
 const FAILURES_IN_A_ROW = 20;
@@ -112,11 +113,13 @@ export async function work(
   };
   /** One file: count it, or embed and store it. False ends the run. */
   const handle = async (
+    path: string,
     text: string,
     counter: (typeof COUNTER)[BackfillRoot] | "vectors",
-    store: (embedding: number[]) => Promise<boolean>,
+    store: (embedding?: number[]) => Promise<boolean>,
   ): Promise<boolean> => {
-    const estimate = estimateUsd(text);
+    const embeds = embedsPath(path);
+    const estimate = embeds ? estimateUsd(text) : 0;
     if (!run.fill) {
       run[counter]++;
       run.costUsd += estimate;
@@ -125,6 +128,14 @@ export async function work(
     if (run.costUsd + estimate > run.limitUsd) {
       run.state = "costLimit";
       return false;
+    }
+    if (!embeds) {
+      // Its row alone lets search find it by words.
+      if (await store()) {
+        run[counter]++;
+      }
+      await setTimeout(ROW_PAUSE_MS);
+      return goOn();
     }
     const result = await embed(text);
     if (result) {
@@ -176,10 +187,15 @@ export async function work(
     }
     try {
       for await (const { root, path, content } of missingRows(userId)) {
-        const next = await handle(content, COUNTER[root], async (embedding) => {
-          await upsertVirtualNode(userId, path, content, embedding);
-          return true;
-        });
+        const next = await handle(
+          path,
+          content,
+          COUNTER[root],
+          async (embedding) => {
+            await upsertVirtualNode(userId, path, content, embedding);
+            return true;
+          },
+        );
         if (!next) {
           break;
         }
@@ -196,7 +212,7 @@ export async function work(
     }
     run.cursor = userId;
     run.accounts++;
-    await setTimeout(ACCOUNT_PAUSE_MS);
+    await setTimeout(ROW_PAUSE_MS);
   }
 
   // Rows that are there and have no vector.
@@ -205,8 +221,13 @@ export async function work(
       if (text.trim().length === 0) {
         continue;
       }
-      const next = await handle(text, "vectors", (embedding) =>
-        writeVector(node, text, embedding, logger),
+      const next = await handle(
+        node.path,
+        text,
+        "vectors",
+        async (embedding) =>
+          embedding !== undefined &&
+          (await writeVector(node, text, embedding, logger)),
       );
       if (!next) {
         break;

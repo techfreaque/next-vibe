@@ -9,7 +9,7 @@ export const translations = {
     tag: "Verify Reminder",
     container: {
       title: "Verify-Email Reminder",
-      description: "Accounts created 24-25 hours ago that are still unverified",
+      description: "Accounts created 24-48 hours ago that are still unverified",
     },
     fields: {
       batchSize: {

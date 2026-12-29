@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       description:
         "Qué quiere comprar el equipo, quién lo aprueba y en qué quedó.",
       success: "Solicitudes de compra cargadas",
-      show: "Ver solicitudes",
+      toOrder: "Aprobadas, por pedir",
       new: "Nueva solicitud",
       empty: "No hay solicitudes de compra",
       emptyMessage:
@@ -71,7 +71,8 @@ export const translations: typeof enTranslations = {
     detail: {
       title: "Solicitud de compra",
       titleShort: "Solicitud",
-      description: "Pida a un proveedor o pregunte antes precios a varios.",
+      description:
+        "Haz el pedido a un proveedor o pide antes precios a varios.",
       success: "Solicitud de compra cargada",
       toOrder: "Crear pedido de compra",
       toRfq: "Pedir presupuestos",
@@ -108,7 +109,6 @@ export const translations: typeof enTranslations = {
       description:
         "Pide precios a varios proveedores, compara las respuestas y compra al mejor.",
       success: "Solicitudes de presupuesto cargadas",
-      show: "Ver solicitudes de presupuesto",
       new: "Nueva solicitud de presupuesto",
       empty: "No hay solicitudes de presupuesto",
       emptyMessage: "Crea una o parte de una solicitud de compra aprobada.",
@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Peso del precio",
     quoteLeadTimeWeight: "Peso del plazo de entrega",
     quotePerformanceWeight: "Peso del historial",
-    fromProducts: "De sus productos",
+    fromProducts: "De tus productos",
   },
   errors: {
     validation: {

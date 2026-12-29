@@ -98,4 +98,11 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "हर सबनेट के नए अकाउंट प्रति 24 घंटे",
     },
   },
+  figures: {
+    title: "मुफ़्त क्रेडिट का दुरुपयोग",
+    description: "बार-बार मुफ़्त क्रेडिट लेने की रोकी गई कोशिशें।",
+    blocked: "दुरुपयोग की रोकी गई कोशिशें",
+    overTime: "दुरुपयोग की रोकी गई कोशिशें, कारण के अनुसार",
+    other: "अन्य कारण",
+  },
 };

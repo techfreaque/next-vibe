@@ -10,6 +10,7 @@ import { setSystemTime } from "bun:test";
 import { eq } from "drizzle-orm";
 import {
   ErrorResponseTypes,
+  fail,
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -30,12 +31,21 @@ import { paymentEnv } from "../../payment/env";
 import { StripeProvider } from "../../payment/providers/stripe/repository";
 import { whopMembershipStateEvent } from "../../payment/providers/whop/events";
 import { ProductIds } from "../../products/repository-client";
+import { WhopProvider } from "../../payment/providers/whop/repository";
 import { subscriptions } from "../db";
 import {
   BillingInterval,
+  CancellationSource,
+  CancellationTrigger,
   SubscriptionPlan,
   SubscriptionStatus,
 } from "../enum";
+import { subscriptionProviderSwitches } from "../provider-switch/db";
+import {
+  OldPlanCancelMode,
+  SwitchCarryOver,
+  SwitchStatus,
+} from "../provider-switch/enum";
 import { SubscriptionRepository } from "../repository";
 import { scopedTranslation } from "./i18n";
 import {
@@ -77,35 +87,48 @@ function stubActiveStripe(options: {
           if (path.pathname === "/v1/invoices") {
             const status = path.searchParams.get("status");
             if (status !== "paid") {
-              return Response.json({ object: "list", data: [], has_more: false });
+              return Response.json({
+                object: "list",
+                data: [],
+                has_more: false,
+              });
             }
             invoiceReads.push(path.search);
             if (options.invoice === "unavailable") {
-              return Response.json({ error: { message: "Unavailable" } }, { status: 503 });
+              return Response.json(
+                { error: { message: "Unavailable" } },
+                { status: 503 },
+              );
             }
             const renewed = options.invoice === "renewal";
             return Response.json({
               object: "list",
               has_more: false,
               data: options.invoice
-                ? [{
-                    id: "in_fixture",
-                    lines: {
-                      has_more: false,
-                      data: [{
-                        period: {
-                          start: renewed ? periodEnd : periodStart,
-                          end: renewed ? periodEnd + (30 * DAY_MS) / 1000 : periodEnd,
-                        },
-                        parent: {
-                          subscription_item_details: {
-                            proration: false,
-                            subscription_item: "si_fixture",
+                ? [
+                    {
+                      id: "in_fixture",
+                      lines: {
+                        has_more: false,
+                        data: [
+                          {
+                            period: {
+                              start: renewed ? periodEnd : periodStart,
+                              end: renewed
+                                ? periodEnd + (30 * DAY_MS) / 1000
+                                : periodEnd,
+                            },
+                            parent: {
+                              subscription_item_details: {
+                                proration: false,
+                                subscription_item: "si_fixture",
+                              },
+                            },
                           },
-                        },
-                      }],
+                        ],
+                      },
                     },
-                  }]
+                  ]
                 : [],
             });
           }
@@ -113,15 +136,19 @@ function stubActiveStripe(options: {
             id: path.pathname.split("/").at(-1),
             object: "subscription",
             status: "active",
-            cancel_at: options.cancelAt ? options.cancelAt.getTime() / 1000 : null,
+            cancel_at: options.cancelAt
+              ? options.cancelAt.getTime() / 1000
+              : null,
             cancel_at_period_end: false,
             items: {
-              data: [{
-                id: "si_fixture",
-                current_period_start: periodStart,
-                current_period_end: periodEnd,
-                price: { metadata: {} },
-              }],
+              data: [
+                {
+                  id: "si_fixture",
+                  current_period_start: periodStart,
+                  current_period_end: periodEnd,
+                  price: { metadata: {} },
+                },
+              ],
             },
           });
         },
@@ -138,18 +165,17 @@ function ok(state: ProviderSubscriptionState): SubscriptionStateLookup {
 }
 
 function stubMail(): void {
-  vi.spyOn(EmailSendingRepository, "sendEmail").mockImplementation(
-    async () =>
-      success({
-        result: {
-          messageId: "stub",
-          accountId: "stub",
-          accountName: "stub",
-          accepted: [],
-          rejected: [],
-          response: "",
-        },
-      }),
+  vi.spyOn(EmailSendingRepository, "sendEmail").mockImplementation(async () =>
+    success({
+      result: {
+        messageId: "stub",
+        accountId: "stub",
+        accountName: "stub",
+        accepted: [],
+        rejected: [],
+        response: "",
+      },
+    }),
   );
 }
 
@@ -201,7 +227,9 @@ async function plan(
     providerSubscriptionId: string;
     periodEnd: Date;
     cancelAt?: Date;
-    status?: typeof SubscriptionStatus.ACTIVE | typeof SubscriptionStatus.TRIALING;
+    status?:
+      | typeof SubscriptionStatus.ACTIVE
+      | typeof SubscriptionStatus.TRIALING;
   },
 ): Promise<void> {
   await db.insert(subscriptions).values({
@@ -257,6 +285,164 @@ function endedFetcher(calls: string[]): SubscriptionStateFetcher {
   };
 }
 
+/** A Whop plan that renews until our cancel call reaches it. */
+function whopPlan(
+  id: string,
+  state: { renews: boolean; refuses?: boolean },
+): { fetchState: SubscriptionStateFetcher; cancels: boolean[] } {
+  const cancels: boolean[] = [];
+  vi.spyOn(WhopProvider.prototype, "cancelSubscription").mockImplementation(
+    async (...[membershipId, , , atPeriodEnd]) => {
+      expect(membershipId).toBe(id);
+      cancels.push(atPeriodEnd);
+      if (state.refuses) {
+        return fail({
+          message: t("post.errors.server.description"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+      state.renews = false;
+      return success();
+    },
+  );
+  return {
+    cancels,
+    fetchState: async (...[, , suffix]) =>
+      ok({
+        event: whopMembershipStateEvent(
+          { id, status: "active", cancel_at_period_end: !state.renews },
+          `reconcile_whop_${id}_active_${suffix}`,
+        ),
+        providerStatus: "active",
+        ended: false,
+        periodEndMs: null,
+      }),
+  };
+}
+
+describe("plans we stopped that the provider never heard about", () => {
+  const periodEnd = new Date(now.getTime() + 20 * DAY_MS);
+
+  it.each([true, false])(
+    "stops the old plan of a switch cut off before the call (still renews: %p)",
+    async (renews) => {
+      await withUser(async (userId) => {
+        const oldId = `mem_${crypto.randomUUID()}`;
+        const { fetchState, cancels } = whopPlan(oldId, { renews });
+        await db.insert(subscriptionProviderSwitches).values({
+          userId,
+          fromProvider: PaymentProvider.WHOP,
+          fromSubscriptionId: oldId,
+          toProvider: PaymentProvider.WHOP,
+          carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+          billingStartAt: now,
+          status: SwitchStatus.CANCEL_FAILED,
+          cancelMode: OldPlanCancelMode.AT_PERIOD_END,
+          completedAt: now,
+          updatedAt: now,
+        });
+
+        // The checkout that stored it may still be running.
+        await reconcileUser(userId, input, now, fetchState);
+        expect(cancels).toEqual([]);
+
+        const later = new Date(now.getTime() + 60 * 60 * 1000);
+        await reconcileUser(userId, input, later, fetchState);
+        await reconcileUser(userId, input, later, fetchState);
+        expect(cancels).toEqual(renews ? [true] : []);
+        const [stored] = await db
+          .select({ status: subscriptionProviderSwitches.status })
+          .from(subscriptionProviderSwitches)
+          .where(eq(subscriptionProviderSwitches.userId, userId));
+        expect(stored?.status).toBe(SwitchStatus.COMPLETED);
+      });
+    },
+  );
+
+  it("keeps trying a disputed plan the provider refused to end, as an error", async () => {
+    await withUser(async (userId) => {
+      const id = `mem_${crypto.randomUUID()}`;
+      const state = { renews: true, refuses: true };
+      const { cancels } = whopPlan(id, state);
+      const fetchState: SubscriptionStateFetcher = async (...[, , suffix]) =>
+        ok({
+          event: whopMembershipStateEvent(
+            { id, status: state.renews ? "active" : "canceled" },
+            `reconcile_whop_${id}_${suffix}`,
+          ),
+          providerStatus: state.renews ? "active" : "canceled",
+          ended: !state.renews,
+          periodEndMs: null,
+        });
+      await plan(userId, {
+        provider: PaymentProvider.WHOP,
+        providerSubscriptionId: id,
+        periodEnd,
+      });
+      await db
+        .update(subscriptions)
+        .set({
+          status: SubscriptionStatus.CANCELED,
+          endedAt: now,
+          cancellationTrigger: CancellationTrigger.PAYMENT_DISPUTED,
+        })
+        .where(eq(subscriptions.userId, userId));
+
+      const error = vi
+        .spyOn(logger, "error")
+        .mockImplementation(() => undefined);
+      const refused = await reconcileUser(userId, input, now, fetchState);
+      expect(refused.success && refused.data.failedCount).toBe(1);
+      expect(error).toHaveBeenCalledWith(
+        "A plan we stopped still renews and could not be stopped",
+        expect.objectContaining({ subscriptionId: id, kind: "dispute" }),
+      );
+      state.refuses = false;
+      await reconcileUser(userId, input, now, fetchState);
+      await reconcileUser(userId, input, now, fetchState);
+      expect(cancels).toEqual([false, false]);
+    });
+  });
+
+  it("carries out a customer's cancellation cut off before the call, and leaves a kept plan alone", async () => {
+    stubMail();
+    await withUser(async (userId) => {
+      const id = `mem_${crypto.randomUUID()}`;
+      const { fetchState, cancels } = whopPlan(id, { renews: true });
+      await plan(userId, {
+        provider: PaymentProvider.WHOP,
+        providerSubscriptionId: id,
+        periodEnd,
+      });
+      const requested = {
+        cancellationTrigger: CancellationTrigger.CUSTOMER_REQUEST,
+        cancellationSource: CancellationSource.IN_APP,
+      };
+      await db
+        .update(subscriptions)
+        .set({ ...requested, cancellationAlertedAt: now })
+        .where(eq(subscriptions.userId, userId));
+      await reconcileUser(userId, input, now, fetchState);
+      expect(cancels).toEqual([]);
+
+      await db
+        .update(subscriptions)
+        .set({ cancellationAlertedAt: null })
+        .where(eq(subscriptions.userId, userId));
+      await reconcileUser(userId, { ...input, dryRun: true }, now, fetchState);
+      expect(cancels).toEqual([]);
+      await reconcileUser(userId, input, now, fetchState);
+      await reconcileUser(userId, input, now, fetchState);
+      expect(cancels).toEqual([true]);
+      expect(await row(userId)).toMatchObject({
+        status: SubscriptionStatus.ACTIVE,
+        cancelAtPeriodEnd: true,
+        cancelAt: periodEnd,
+      });
+    });
+  });
+});
+
 describe("subscription reconcile", () => {
   it("previews and applies a paused Stripe lapse once, with grace from the missed renewal", async () => {
     paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
@@ -270,7 +456,11 @@ describe("subscription reconcile", () => {
         periodEnd,
       });
 
-      const preview = await reconcileUser(userId, { ...input, dryRun: true }, now);
+      const preview = await reconcileUser(
+        userId,
+        { ...input, dryRun: true },
+        now,
+      );
       expect(preview.success && preview.data).toMatchObject({
         endedCount: 0,
         updatedCount: 1,
@@ -282,18 +472,36 @@ describe("subscription reconcile", () => {
         reconcileUser(userId, input, now),
         reconcileUser(userId, input, now),
       ]);
-      expect(results.filter((result) => result.success && result.data.updatedCount === 1)).toHaveLength(1);
-      expect(results.every((result) => result.success && result.data.failedCount === 0)).toBe(true);
+      expect(
+        results.filter(
+          (result) => result.success && result.data.updatedCount === 1,
+        ),
+      ).toHaveLength(1);
+      expect(
+        results.every(
+          (result) => result.success && result.data.failedCount === 0,
+        ),
+      ).toBe(true);
       const lapsed = await row(userId);
       expect(lapsed.status).toBe(SubscriptionStatus.PAST_DUE);
       expect(lapsed.paymentFailedAt).toEqual(periodEnd);
-      expect(lapsed.gracePeriodEndsAt).toEqual(new Date(periodEnd.getTime() + 7 * DAY_MS));
-      expect(invoiceReads.some((query) => query.includes(`subscription=${subId}`))).toBe(true);
+      expect(lapsed.gracePeriodEndsAt).toEqual(
+        new Date(periodEnd.getTime() + 7 * DAY_MS),
+      );
+      expect(
+        invoiceReads.some((query) => query.includes(`subscription=${subId}`)),
+      ).toBe(true);
 
       setSystemTime(now);
       await SubscriptionRepository.handleSubscriptionUpdated(subId, logger);
-      const read = await SubscriptionRepository.getSubscription(userId, logger, locale);
-      expect(read.success && read.data.status).toBe(SubscriptionStatus.PAST_DUE);
+      const read = await SubscriptionRepository.getSubscription(
+        userId,
+        logger,
+        locale,
+      );
+      expect(read.success && read.data.status).toBe(
+        SubscriptionStatus.PAST_DUE,
+      );
       await reconcileUser(userId, input, new Date(now.getTime() + DAY_MS));
       expect(await row(userId)).toEqual(lapsed);
     });
@@ -313,7 +521,9 @@ describe("subscription reconcile", () => {
         periodEnd,
         cancelAt,
       });
-      await db.update(subscriptions).set({ cancelAtPeriodEnd: false })
+      await db
+        .update(subscriptions)
+        .set({ cancelAtPeriodEnd: false })
         .where(eq(subscriptions.userId, userId));
 
       const result = await reconcileUser(userId, input, now);
@@ -351,13 +561,19 @@ describe("subscription reconcile", () => {
       paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
       const paidReads = stubActiveStripe({ periodEnd, invoice: "renewal" });
       const paid = await reconcileUser(userId, input, now);
-      expect(paid.success && paid.data).toMatchObject({ updatedCount: 0, failedCount: 0 });
+      expect(paid.success && paid.data).toMatchObject({
+        updatedCount: 0,
+        failedCount: 0,
+      });
       expect(paidReads).toHaveLength(1);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
 
       stubActiveStripe({ periodEnd, invoice: "unavailable" });
       const failed = await reconcileUser(userId, input, now);
-      expect(failed.success && failed.data).toMatchObject({ updatedCount: 0, failedCount: 1 });
+      expect(failed.success && failed.data).toMatchObject({
+        updatedCount: 0,
+        failedCount: 1,
+      });
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
     });
   });
@@ -413,7 +629,12 @@ describe("subscription reconcile", () => {
         cancelAt: cancelDate,
       });
       const calls: string[] = [];
-      const result = await reconcileUser(userId, input, now, endedFetcher(calls));
+      const result = await reconcileUser(
+        userId,
+        input,
+        now,
+        endedFetcher(calls),
+      );
       expect(result.success).toBe(true);
       expect(calls).toContain(subId);
       const after = await row(userId);
@@ -475,7 +696,12 @@ describe("subscription reconcile", () => {
         periodEnd: new Date(now.getTime() - 5 * DAY_MS),
       });
       const calls: string[] = [];
-      const result = await reconcileUser(userId, { ...input, dryRun: true }, now, endedFetcher(calls));
+      const result = await reconcileUser(
+        userId,
+        { ...input, dryRun: true },
+        now,
+        endedFetcher(calls),
+      );
       expect(result.success && result.data.dryRunApplied).toBe(true);
       expect(calls).toContain(subId);
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
@@ -552,9 +778,13 @@ describe("subscription reconcile", () => {
         providerSubscriptionId: subId,
         periodEnd: new Date(now.getTime() - 3 * DAY_MS),
       });
-      const result = await reconcileUser(userId, input, now, async () =>
-          ({ ok: false, error: "provider down" }));
-      expect(result.success && result.data.failedCount).toBeGreaterThanOrEqual(1);
+      const result = await reconcileUser(userId, input, now, async () => ({
+        ok: false,
+        error: "provider down",
+      }));
+      expect(result.success && result.data.failedCount).toBeGreaterThanOrEqual(
+        1,
+      );
       expect((await row(userId)).status).toBe(SubscriptionStatus.ACTIVE);
     });
   });

@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored AI Image Generator (2026): Free Online, No GPU",
     description:
       "Generate and edit uncensored AI images online with Lustify v8, Chroma, Z-Image Turbo and Seedream 5.5. Live price per image, no GPU and free credits.",
-    category: "Model Comparison",
     imageAlt: "{{appName}}: uncensored AI image generators compared",
     keywords:
       "uncensored AI image generator, AI image generator without restrictions, AI image generator no filter, NSFW AI image generator, uncensored image editing, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, AI image generator price per image, cheapest AI image generator, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Comparison",
     readTime: "8 min read",
     title: "Uncensored AI image generator for creating and editing",
     subtitle:
@@ -147,8 +145,7 @@ export const translations = {
       "Uncensored models are specialists. For typography, logos and clean product shots, the mainstream and open models are better.",
     upstream:
       "Open and mainstream models run behind their providers' moderation. If one refuses, it costs nothing. Switch to an uncensored model instead of rewording.",
-    video:
-      "Video has uncensored models of its own. {{videoTiers}}",
+    video: "Video has uncensored models of its own. {{videoTiers}}",
     law: "Uncensored means no safety net. What you create and publish is on you, and the law where you live still applies. Sexual imagery of minors is illegal everywhere. In many countries, so is sexual imagery of a real person made without their consent.",
     callout:
       "Adults decide what they look at. We give you the tools and the facts, not a lecture.",

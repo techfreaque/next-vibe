@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
@@ -21,13 +22,16 @@ import { type JSX, useId } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
+import { exactVatPeriod } from "@/tax/vat-return/period";
 
 import {
   type ChartOfAccountsTranslationKey,
   scopedTranslation,
 } from "../../i18n";
+import { scopedTranslation as cashFlowTranslation } from "../cash-flow/i18n";
 
 type ReportId =
+  | "cashFlow"
   | "balanceSheet"
   | "profitLoss"
   | "trialBalance"
@@ -42,7 +46,7 @@ type ReportId =
 
 const reports: readonly {
   id: ReportId;
-  label: ChartOfAccountsTranslationKey;
+  label?: ChartOfAccountsTranslationKey;
   load: () => Promise<{
     default: {
       GET: Parameters<ReturnType<typeof useWidgetNavigation>["push"]>[0];
@@ -53,6 +57,10 @@ const reports: readonly {
     id: "profitLoss",
     label: "reports.nav.profitLoss",
     load: () => import("../profit-loss/definition"),
+  },
+  {
+    id: "cashFlow",
+    load: () => import("../cash-flow/definition"),
   },
   {
     id: "balanceSheet",
@@ -109,11 +117,65 @@ const reports: readonly {
 export function ReportMenu({
   current,
   companyId,
+  from,
+  through,
+  currency,
+  balancesAsOf,
 }: {
   current: ReportId;
   companyId?: string;
+  from?: string;
+  through?: string;
+  currency?: string;
+  balancesAsOf?: string;
 }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: cashT } = cashFlowTranslation.scopedT(locale);
+  const range = {
+    from: from ?? (through ? `${through.slice(0, 4)}-01-01` : undefined),
+    to: through,
+  };
+  const supportedCurrency = CurrenciesArr.find((code) => code === currency);
+  const targetScope = (id: ReportId): Record<string, string | undefined> => {
+    switch (id) {
+      case "profitLoss":
+      case "cashFlow":
+      case "statutoryStatements":
+      case "taxReport":
+        return { ...range, currency };
+      case "balanceSheet":
+      case "trialBalance":
+        return { asOfDate: through, currency };
+      case "receivables":
+        return {
+          asOf: balancesAsOf,
+          asOfDate: balancesAsOf ? undefined : through,
+          currency: supportedCurrency,
+        };
+      case "payables":
+        return {
+          asOf: balancesAsOf,
+          agingDate: balancesAsOf ? undefined : through,
+          currency: supportedCurrency,
+        };
+      case "taxRates":
+        return {
+          dateFrom: range.from,
+          dateTo: through,
+          currency: supportedCurrency,
+        };
+      case "journalExport":
+        return { dateFrom: range.from, dateTo: through, currency };
+      case "vatReturn":
+        return {
+          period: from && through ? exactVatPeriod(from, through) : undefined,
+        };
+      case "postingReview":
+        break;
+    }
+    return {};
+  };
   const navigation = useWidgetNavigation();
   return (
     <DropdownMenu>
@@ -129,14 +191,14 @@ export function ReportMenu({
             <DropdownMenuItem
               key={id}
               onSelect={() => {
-                void load().then((mod) =>
-                  navigation.push(mod.default.GET, {
-                    data: { companyId },
-                  }),
-                );
+                void load().then((mod) => {
+                  return navigation.push(mod.default.GET, {
+                    data: { companyId, ...targetScope(id) },
+                  });
+                });
               }}
             >
-              {t(label)}
+              {label ? t(label) : cashT("titleShort")}
             </DropdownMenuItem>
           ))}
       </DropdownMenuContent>

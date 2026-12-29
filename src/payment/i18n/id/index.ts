@@ -32,8 +32,10 @@ export const translations: typeof enTranslations = {
   },
   reviewMail: {
     action: "Yang perlu dilakukan",
-    decide: "Buka peninjauan dan putuskan pembayaran mana yang akan dipertahankan atau dikembalikan.",
-    verifyOutcome: "Buka berkas pembayaran untuk memeriksa hasil yang tercatat.",
+    decide:
+      "Buka peninjauan dan putuskan pembayaran mana yang akan dipertahankan atau dikembalikan.",
+    verifyOutcome:
+      "Buka berkas pembayaran untuk memeriksa hasil yang tercatat.",
     reviewList: "Pembayaran untuk ditinjau",
     automaticRefunds: "Pengembalian dana otomatis",
     amount: "Jumlah",

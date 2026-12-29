@@ -178,7 +178,7 @@ export function CatalogListWidget(_props: {
   const interactive = useWidgetIsInteractive();
   const mutations = useWidgetEndpointMutations();
   const [showCheckout, setShowCheckout] = useState(false);
-  const [search, setSearch] = useState("");
+  const search = form.watch("filters.search");
   const companyId = form.watch("filters.companyId");
   const user = useWidgetUser();
   const canSeeCheckout =
@@ -253,16 +253,23 @@ export function CatalogListWidget(_props: {
   const labelNavCategories = t("get.widget.navCategories");
   const labelNavTaxRates = t("get.widget.navTaxRates");
 
-  const searchTerm = search.trim().toLocaleLowerCase(locale);
-  const products = (data?.products ?? []).filter((product) =>
-    `${product.name} ${product.sku ?? ""}`
-      .toLocaleLowerCase(locale)
-      .includes(searchTerm),
+  const products = data?.products ?? [];
+  const updateSearch = (value: string): void => {
+    form.setValue("filters.search", value || undefined, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+  };
+  const searchInput = (
+    <Input
+      className="w-full @lg:w-64"
+      aria-label={t("get.widget.searchPage")}
+      placeholder={t("get.widget.searchPage")}
+      value={search ?? ""}
+      onChangeText={updateSearch}
+    />
   );
   const chooseCompany = (id?: string): void => {
     form.setValue("filters.companyId", id, { shouldDirty: true });
-    form.setValue("page", 1, { shouldDirty: true });
-    setSearch("");
+    updateSearch("");
   };
 
   const typeLabel = (type: Product["type"]): string =>
@@ -309,10 +316,9 @@ export function CatalogListWidget(_props: {
     </Div>
   );
   const clearFilters = (): void => {
-    setSearch("");
+    updateSearch("");
     form.setValue("filters.type", undefined, { shouldDirty: true });
     form.setValue("filters.isActive", undefined, { shouldDirty: true });
-    form.setValue("page", 1, { shouldDirty: true });
   };
 
   // Map typeValue (which is an i18n key or undefined) to a Select-compatible string
@@ -391,6 +397,7 @@ export function CatalogListWidget(_props: {
         }
       />
       {canSeeCheckout && showCheckout && <PlatformCheckoutReference />}
+      {interactive && isPickerMode && searchInput}
 
       {/* Filter bar — full mode only */}
       {interactive && !isPickerMode ? (
@@ -402,13 +409,7 @@ export function CatalogListWidget(_props: {
             onSelect={chooseCompany}
             onClear={() => chooseCompany()}
           />
-          <Input
-            className="w-full @lg:w-64"
-            aria-label={t("get.widget.searchPage")}
-            placeholder={t("get.widget.searchPage")}
-            value={search}
-            onChangeText={setSearch}
-          />
+          {searchInput}
           <Div className="flex min-w-[140px] flex-col">
             <Select
               value={typeSelectValue}
@@ -529,14 +530,21 @@ export function CatalogListWidget(_props: {
           }
         />
       ) : data ? (
-        searchTerm || typeValue !== undefined || isActiveValue !== undefined ? (
+        search ||
+        (!isPickerMode &&
+          (typeValue !== undefined || isActiveValue !== undefined)) ? (
           <EmptyBlock
             size="page"
             className="rounded-xl border bg-card"
             title={t("get.widget.noMatches")}
             action={
               interactive
-                ? { label: t("get.widget.clearFilters"), onClick: clearFilters }
+                ? {
+                    label: t("get.widget.clearFilters"),
+                    onClick: isPickerMode
+                      ? () => updateSearch("")
+                      : clearFilters,
+                  }
                 : undefined
             }
           />

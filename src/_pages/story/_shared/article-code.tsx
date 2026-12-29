@@ -1,8 +1,7 @@
 import { Div } from "next-vibe/ui/components/div";
+import { StaticCodeFile } from "next-vibe/ui/components/static-code";
+import { StaticCodeCopy } from "next-vibe/ui/components/static-code-copy";
 import type { JSX } from "react";
-
-import { StaticCodeFile } from "../../_components/static-code";
-import { StaticCodeCopy } from "../../_components/static-code-copy";
 
 /**
  * Syntax-highlighted code; scrolls horizontally inside its own box.

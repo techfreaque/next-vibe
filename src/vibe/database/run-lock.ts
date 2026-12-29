@@ -32,7 +32,7 @@ export async function withRunLock<T>(
       const { rows } = await tx.execute<{ locked: boolean }>(
         sql`SELECT pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) AS locked`,
       );
-      const free = rows[0]?.locked === true;
+      const free = rows[0]?.locked;
       locked.resolve(free);
       if (free) {
         await finished.promise;

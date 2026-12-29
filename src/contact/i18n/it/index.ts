@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
     feedback: "Feedback",
     complaint: "Reclamo",
     partnership: "Partnership",
+    investment: "Investimento",
     other: "Altro",
   },
 
@@ -122,7 +123,7 @@ export const translations: typeof enTranslations = {
 
   response: {
     successTicket:
-      "Il supporto ha ricevuto il suo messaggio come ticket {{ticketRef}}. Le risposte arrivano nella sua pagina di assistenza e via email.",
+      "L’assistenza ha ricevuto il tuo messaggio con il numero {{ticketRef}}. Trovi le risposte nella tua pagina di assistenza e via email.",
     label: "Contatto Risposta della sottomissione",
     description: "Aggiornamenti di stato per la presentazione dei contatti",
     success: "Il tuo messaggio è arrivato al nostro team di assistenza.",
@@ -401,7 +402,7 @@ export const translations: typeof enTranslations = {
       thankYou: "Grazie per averci contattato!",
       message: "Messaggio",
       additionalInfo:
-        "Abbiamo ricevuto la vostra richiesta e risponderemo presto.",
+        "Abbiamo ricevuto la Sua richiesta e Le risponderemo presto.",
       subject: "Modulo di contatto",
     },
     company: {

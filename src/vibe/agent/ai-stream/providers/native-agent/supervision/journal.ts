@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { closeSync, openSync } from "node:fs";
-import { createRequire } from "node:module";
-import { join } from "node:path";
-import type * as NodeSqlite from "node:sqlite";
 
-import type * as BunSqlite from "bun:sqlite";
+import {
+  connectLocalSqlite,
+  type LocalSqlite,
+} from "next-vibe/core/utils/local-sqlite";
 import { z } from "zod";
 
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
+import type { NativeEvent } from "../native-events";
 import {
   isPrivateDirectory,
   isPrivateFile,
@@ -27,29 +27,6 @@ import {
   type NativeTerminal,
   runRecordSchema,
 } from "./protocol";
-
-const loadBuiltin = createRequire(join(process.cwd(), "package.json"));
-const bunSqlite = z.object({
-  Database: z.custom<typeof BunSqlite.Database>(
-    (value) => typeof value === "function",
-  ),
-});
-const nodeSqlite = z.object({
-  DatabaseSync: z.custom<typeof NodeSqlite.DatabaseSync>(
-    (value) => typeof value === "function",
-  ),
-});
-
-type Database = BunSqlite.Database | NodeSqlite.DatabaseSync;
-
-function openDatabase(path: string): Database {
-  if (process.versions.bun) {
-    const { Database } = bunSqlite.parse(loadBuiltin("bun:sqlite"));
-    return new Database(path, { strict: true });
-  }
-  const { DatabaseSync } = nodeSqlite.parse(loadBuiltin("node:sqlite"));
-  return new DatabaseSync(path);
-}
 
 const rowSchema = z.object({ sequence: z.number(), payload: z.string() });
 const jsonValueSchema = z.json();
@@ -75,7 +52,7 @@ export class NativeRunJournal {
     appRun?: NativeAppRunInput,
   ): NativeRunJournal {
     closeSync(openSync(paths.database, "wx", 0o600));
-    const db = openDatabase(paths.database);
+    const db = connectLocalSqlite(paths.database);
     db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE run (worker_pid INTEGER, worker_process TEXT);
@@ -116,10 +93,10 @@ export class NativeRunJournal {
     if (!isPrivateDirectory(paths.dir) || !isPrivateFile(paths.database)) {
       return null;
     }
-    return new NativeRunJournal(openDatabase(paths.database));
+    return new NativeRunJournal(connectLocalSqlite(paths.database));
   }
 
-  private constructor(private readonly db: Database) {
+  private constructor(private readonly db: LocalSqlite) {
     // SQLite lock contention is bounded independently of native turn duration.
     db.exec("PRAGMA busy_timeout = 10000; PRAGMA synchronous = FULL");
   }

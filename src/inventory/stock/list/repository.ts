@@ -19,6 +19,7 @@ import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/mod
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { documentAmountMatch } from "@/finance/document-list";
 import { catalogProducts } from "@/products/db";
 
 import { stockLevels, warehouses } from "../../db";
@@ -145,6 +146,12 @@ export class InventoryStockListRepository {
                   ilike(catalogProducts.name, term),
                   ilike(catalogProducts.sku, term),
                   ilike(warehouses.name, term),
+                  documentAmountMatch(
+                    stockLevels.unitCost,
+                    data.search,
+                    locale,
+                    2,
+                  ),
                 )
               : undefined,
           ),

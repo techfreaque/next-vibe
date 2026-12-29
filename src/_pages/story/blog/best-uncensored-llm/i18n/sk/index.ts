@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Ktorý LLM bez cenzúry vybrať na kód alebo príbehy?",
     description:
       "Porovnaj GLM, DeepSeek a ďalšie LLM bez cenzúry podľa úlohy. Pred skúškou v prehliadači si pozri dĺžku kontextu aj cenu za správu.",
-    category: "Sprievodca modelmi",
     imageAlt: "Najlepšie jazykové modely bez cenzúry podľa úlohy",
     keywords:
       "najlepší LLM bez cenzúry, najlepší LLM bez cenzúry 2026, najlepší model bez cenzúry, najlepšie abliterované modely, najlepší abliterovaný model, LLM bez cenzúry 2026, porovnanie GLM a DeepSeek bez cenzúry, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, model bez cenzúry na hranie rolí, model bez cenzúry na programovanie, rebríček LLM bez cenzúry, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "8 min čítania",
     title: "Najlepší LLM bez cenzúry pre každú úlohu v roku 2026",
     subtitle:

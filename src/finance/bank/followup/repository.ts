@@ -46,7 +46,7 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
 import { bankStatementLines, bankStatementLineSplits } from "../db";
 import { type BankT, scopedTranslation } from "../i18n";
-import { bankUnits } from "../reconciliation-plan";
+import { bankUnits } from "../matching/plan";
 import { hasSupplierBillCandidate } from "./bill-provenance";
 import type { BankFollowupInput, BankFollowupOutput } from "./definition";
 

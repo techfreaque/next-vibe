@@ -6,9 +6,19 @@ import { Div } from "next-vibe/ui/components/div";
 import { useSafeAreaInsets } from "next-vibe/ui/hooks/use-safe-area-insets";
 import type { JSX } from "react";
 
+import { ModelChoiceContext } from "../../../chat/settings/hooks";
 import { ThreadSelectionProvider } from "../../../chat/settings/thread-selection-provider";
 import { ChatCompactionNotice } from "../../compaction/widget";
+import { useModelChoice } from "../hooks/use-model-choice";
 import { ChatInput } from "./input";
+
+function ChatInputWithModelChoice(): JSX.Element {
+  return (
+    <ModelChoiceContext.Provider value={useModelChoice()}>
+      <ChatInput />
+    </ModelChoiceContext.Provider>
+  );
+}
 
 interface ChatInputContainerProps {
   inputContainerRef: React.RefObject<DivRefObject | null>;
@@ -51,7 +61,7 @@ export function ChatInputContainer({
         >
           <ChatCompactionNotice />
           <ThreadSelectionProvider>
-            <ChatInput />
+            <ChatInputWithModelChoice />
           </ThreadSelectionProvider>
         </Div>
       </Div>

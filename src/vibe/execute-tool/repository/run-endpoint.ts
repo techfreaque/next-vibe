@@ -14,9 +14,8 @@ import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { scopedTranslation as systemScopedTranslation } from "next-vibe/core/i18n/shared";
 import { z } from "zod";
-
-import { scopedTranslation as systemScopedTranslation } from "@/_pages/shared/i18n";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../core/i18n/core/config";

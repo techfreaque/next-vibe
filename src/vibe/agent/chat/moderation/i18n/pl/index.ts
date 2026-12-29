@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderacja",
   },
   get: {
+    loading: "Wczytywanie zgłoszonych czatów",
+    retry: "Spróbuj ponownie",
+    untitled: "Czat bez tytułu",
+    publicFeed: "Kanał publiczny",
+    sharedChat: "Udostępniony czat",
+    cancel: "Anuluj",
+    confirm: {
+      remove:
+        "„{{title}}” zniknie dla wszystkich. Możesz go później przywrócić przyciskiem „Odrzuć”.",
+      banAuthor:
+        "„{{title}}” zniknie dla wszystkich. Konto autora zostanie zbanowane i wylogowane na wszystkich urządzeniach.",
+    },
     reportedMessage: "Otwórz zgłoszoną wiadomość",
     title: "Zgłoszone treści",
     titleShort: "Kolejka moderacji",

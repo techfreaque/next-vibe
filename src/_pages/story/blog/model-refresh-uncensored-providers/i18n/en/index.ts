@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored AI Models & Providers Update | {{appName}}",
     description:
       "Claude 5.5, GPT-6, Gemini 4, Grok and new uncensored models via NanoGPT and Venice, plus uncensored image generation on {{appName}}. Free credits.",
-    category: "Model Update",
     imageAlt: "{{appName}} model refresh: November 2026",
     keywords:
       "{{appName}}, Claude Opus 5.5, GPT-6, Gemini 4 Argon, Grok 4.7, uncensored AI, Venice, NanoGPT, Lustify, Chroma",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Update",
     readTime: "5 min read",
     title: "The newest models are in. Uncensored got serious.",
     subtitle:

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Details } from "next-vibe/ui/components/details";
@@ -22,10 +21,10 @@ import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { getReferralParams } from "@/_pages/user/(account)/referral/i18n/utils";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
+import { getReferralParams } from "@/referral/dashboard/commission";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   Cta,
@@ -96,7 +95,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName, ...referral }),
     category: t("meta.category"),
     description: t("meta.description", { appName, ...referral }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

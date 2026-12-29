@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       EXPENSE: "Gastos",
     },
     title: "Importes",
-    hint: "Escriba el importe del año. Se reparte por igual entre los meses y puede cambiar cualquiera.",
+    hint: "Introduce el importe anual. Se reparte por igual entre los meses y puedes ajustar el importe de cada mes.",
     takeLastYear: "Empezar con las cifras de {{year}}",
     lastYear: "{{year}}: {{amount}}",
     search: "Buscar una cuenta",
@@ -56,9 +56,8 @@ export const translations: typeof enTranslations = {
     saved: "{{name}} guardado",
     editTitle: "Cambiar presupuesto",
     edit: "Cambiar",
-    reuse: "Volver a usar",
     emptyHint:
-      "Planifique ingresos y gastos de un año. Después verá cada mes cómo van las cifras reales.",
+      "Planifica los ingresos y gastos del año. Después podrás compararlos con las cifras reales de cada mes.",
   },
   fields: {
     companyId: "Empresa",
@@ -77,7 +76,7 @@ export const translations: typeof enTranslations = {
     replaceAll: "Reemplazar líneas existentes",
     fromMonth: "Desde mes",
     toMonth: "Hasta mes",
-    canWrite: "Puede editar",
+    canWrite: "Puedes editar",
     budgets: "Presupuestos",
     totalBudgetRevenue: "Ingresos presupuestados",
     totalActualRevenue: "Ingresos reales",
@@ -99,16 +98,16 @@ export const translations: typeof enTranslations = {
       "Incluye también las cuentas a planificar con lo contabilizado el año anterior.",
   },
   placeholders: {
-    companyId: "Seleccione una empresa",
+    companyId: "Elige una empresa",
     name: "p. ej. Presupuesto 2027",
     currency: "EUR",
     note: "Supuesto o nota opcional",
-    budgetId: "Seleccione un presupuesto",
+    budgetId: "Elige un presupuesto",
   },
   widget: {
     back: "Volver",
     selectCompany:
-      "Seleccione una empresa para gestionar o revisar presupuestos.",
+      "Elige una empresa para gestionar o revisar sus presupuestos.",
     noBudgets: "Aún no hay presupuesto",
     noLines: "Aún no hay líneas configuradas para este presupuesto.",
     noVarianceData: "Aún no hay presupuesto",
@@ -119,9 +118,7 @@ export const translations: typeof enTranslations = {
     createBudgetBtn: "Crear presupuesto",
     activateBtn: "Usar",
     archiveBtn: "Archivar",
-    allStatuses: "Todos",
     companyWide: "Toda la empresa",
-    budgetsSection: "Presupuestos ({{count}})",
     linesSection: "Líneas mensuales ({{count}})",
     monthlySection: "Mes a mes",
     revenueSection: "Ingresos",
@@ -133,7 +130,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Estado",
     colRevenueBudget: "Ingresos previstos",
     colExpenseBudget: "Gastos previstos",
-    colActions: "Acciones",
     colAccount: "Cuenta",
     colMonth: "Mes",
     colBudget: "Presupuesto",
@@ -153,13 +149,13 @@ export const translations: typeof enTranslations = {
     netProfitRow: "Resultado neto",
     monthLabel: "Mes {{month}}",
     periodLabel: "{{from}} a {{to}} de {{year}}",
-    drillHint: "Haga clic en una cuenta para ver sus asientos.",
+    drillHint: "Abre una cuenta para ver sus asientos.",
     downloadCsv: "Exportar CSV",
     copyCsv: "Copiar CSV",
     copiedCsv: "Copiado",
     copyFailed: "Error al copiar",
     excludedOtherCurrencies:
-      "Se excluyeron {{count}} línea(s) en otras divisas sin conversión a {{currency}}.",
+      "Líneas contables excluidas por falta de conversión a {{currency}}: {{count}}.",
     alertsBannerTitle:
       "Por encima del plan: {{over}} cuentas de gasto. Por debajo: {{under}} cuentas de ingreso.",
     readOnlyHint:
@@ -189,12 +185,12 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Solicitud de presupuesto no válida",
-      description: "Revise los datos enviados e inténtelo de nuevo.",
+      description: "Revisa los datos enviados e inténtalo de nuevo.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para ver o modificar los presupuestos de esta empresa.",
+        "No tienes permiso para ver o modificar los presupuestos de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -211,7 +207,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Error de red",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
@@ -219,7 +215,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en el presupuesto.",
+      description: "Tienes cambios sin guardar en el presupuesto.",
     },
   },
 };

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     byRefCode: "Por código de referido",
     byPlan: "Suscriptores por plan",
     byLocale: "Por idioma",
-    freeBurners: "Quienes más queman créditos gratis",
+    freeBurners: "Mayor consumo de créditos gratis",
   },
   widget: {
     cohortNote:
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     noJourney: "(sin seguimiento)",
     noRefCodes: "Sin registros con código de referido en este periodo.",
     noSubscribers: "Sin suscriptores activos en este grupo.",
-    noBurners: "Nadie quemó créditos gratis en este periodo.",
+    noBurners: "Nadie usó créditos gratis en este periodo.",
     signedUpOn: "registrado el {{date}}",
     banned: "Bloqueado",
     unverified: "Sin verificar",
@@ -101,12 +101,12 @@ export const translations: typeof enTranslations = {
         "Primer contacto de estos registros. Ingresos = sus pagos en el periodo",
       byRefCode: "Registros por código de referido",
       byRefCodeHint:
-        "Registros acreditados a un código, si no el de la primera visita. Puede superar las filas del canal ref:",
+        "Altas atribuidas a un código de recomendación o, si no lo hay, al código de la primera visita. El total puede superar al del canal de recomendaciones.",
       byPlan: "Cuentas de pago por plan",
       byPlanHint:
         "Cuentas que pagaron en el periodo y sus ingresos; suma igual a las tarjetas De pago e Ingresos",
       byLocale: "Registros por idioma",
-      freeBurners: "Quienes más queman créditos gratis",
+      freeBurners: "Mayor consumo de créditos gratis",
       freeBurnersHint: "Nunca pagaron, más créditos en el periodo",
     },
     columns: {
@@ -137,19 +137,20 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Solicitud de estadísticas inválidas",
-      description: "Compruebe la ventana y las fechas",
+      description: "Revisa el periodo y las fechas",
     },
     unauthorized: {
       title: "Inicia sesión para continuar",
-      description: "Iniciar sesión para ver estadísticas",
+      description: "Inicia sesión para ver las estadísticas",
     },
     forbidden: {
       title: "Admins only",
-      description: "Necesitas el papel de administrador para ver estadísticas",
+      description:
+        "Necesitas el rol de administrador para ver las estadísticas",
     },
     notFound: {
       title: "No hay datos",
-      description: "No hay nada que reportar para esta ventana",
+      description: "No hay datos para este periodo",
     },
     server: {
       title: "No podría calcular las estadísticas",
@@ -175,5 +176,20 @@ export const translations: typeof enTranslations = {
   success: {
     title: "Listos.",
     description: "Estadísticas de usuario computadas",
+  },
+  figures: {
+    title: "Cuentas de personas reales",
+    verifiedRate: "Personas con el correo confirmado",
+    activatedRate: "Personas nuevas que usaron créditos",
+    paidConversion: "Personas nuevas que pagaron",
+    activeAccounts: "Cuentas que usaron créditos",
+    freeBurn: "Créditos usados por quienes nunca pagaron",
+    bannedSignups: "Cuentas nuevas ya bloqueadas",
+    signupOutcomes: "Personas nuevas según su estado actual",
+    activity: "Cuentas que usan créditos a lo largo del tiempo",
+    byLocale: "Personas nuevas por idioma",
+    freeBurners: "Más créditos usados sin pagar",
+    ofSignups:
+      "{{count}} de {{total}} personas nuevas, sin administradores ni cuentas de prueba",
   },
 };

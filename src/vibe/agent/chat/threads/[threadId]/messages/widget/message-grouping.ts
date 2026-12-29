@@ -4,6 +4,7 @@
  */
 
 import type { ChatMessage, MessageMetadata } from "../../../../db";
+import { ChatMessageRole } from "../../../../enum";
 
 /** Sum settled charges. Live step estimates are already included at settlement. */
 export function sumGroupCreditCost(
@@ -84,6 +85,8 @@ function reuseGroup(group: MessageGroup): MessageGroup {
  * Messages with the same sequenceId are grouped together
  * The first message in each group is the primary (shows header)
  * Subsequent messages are continuations (no header)
+ * A message the person sent in between ends the group: the rest of the answer
+ * stands below it.
  */
 export function groupMessagesBySequence(
   messages: ChatMessage[],
@@ -104,6 +107,12 @@ export function groupMessagesBySequence(
         continuations: [],
         sequenceId: null,
       });
+      if (
+        message.role === ChatMessageRole.USER &&
+        !message.metadata?.isQueued
+      ) {
+        sequenceMap.clear();
+      }
       continue;
     }
 

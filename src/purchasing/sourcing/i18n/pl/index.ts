@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Zapotrzebowania",
       description: "Co zespół chce kupić, kto to akceptuje i co z tego wyszło.",
       success: "Zapotrzebowania wczytane",
-      show: "Pokaż zapotrzebowania",
+      toOrder: "Zatwierdzone, do zamówienia",
       new: "Nowe zapotrzebowanie",
       empty: "Brak zapotrzebowań",
       emptyMessage:
@@ -107,7 +107,6 @@ export const translations: typeof enTranslations = {
       description:
         "Zapytaj kilku dostawców o ceny, porównaj oferty i zamów u najlepszego.",
       success: "Zapytania ofertowe wczytane",
-      show: "Pokaż zapytania ofertowe",
       new: "Nowe zapytanie ofertowe",
       empty: "Brak zapytań ofertowych",
       emptyMessage:

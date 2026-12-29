@@ -33,14 +33,9 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useState } from "react";
 
-import {
-  useToolCompanyId,
-  useWorkspaceCompany,
-} from "@/companies/_shared/workspace-company-context";
-
 import { payrollBatchStatusLabelKey, payrollLegLabelKey } from "../../enum";
-import listDefinition from "../../list/definition";
 import { formatCentsDecimal } from "../../parser";
+import batchDefinition from "../definition";
 import type definition from "./definition";
 
 export function PayrollPostWidget({
@@ -67,18 +62,15 @@ export function PayrollPostWidget({
     }
   }, [form, idempotencyKey, interactive]);
 
-  const toolCompanyId = useToolCompanyId();
-  const activeCompanyId = useWorkspaceCompany()?.active?.id;
-  const companyId = toolCompanyId ?? activeCompanyId;
   // Opened from the list, the action is already chosen.
   const [askAction] = useState(() => !batchId);
   const batch = useApiQuery({
-    endpoint: listDefinition.GET,
-    requestData: { companyId, page: 1, pageSize: 100 },
+    endpoint: batchDefinition.GET,
+    urlPathParams: { batchId: batchId ?? "" },
     options: { enabled: interactive && !data && Boolean(batchId) },
     logger: useWidgetLogger(),
     user: useWidgetUser(),
-  }).data?.batches.find((item) => item.id === batchId);
+  }).data;
 
   const openList = (): void => {
     void (async (): Promise<void> => {

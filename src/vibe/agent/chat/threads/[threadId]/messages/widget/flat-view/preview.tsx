@@ -3,6 +3,7 @@
  */
 
 "use client";
+import { getIdColor } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/flat-view/formatting";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { DivRefObject } from "next-vibe/ui/components/div";
@@ -12,8 +13,6 @@ import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useCallback, useState } from "react";
-
-import { getIdColor } from "@/_pages/chat/lib/utils/formatting";
 
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";

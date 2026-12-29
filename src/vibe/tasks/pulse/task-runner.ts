@@ -33,6 +33,14 @@ export const PULSE_SECOND_OFFSET_MS = 30_000;
 const MINUTE_MS = 60_000;
 
 /**
+ * How long a task must be overdue before the standby node runs it: the main
+ * node's whole pulse interval, plus the time its pulse needs to claim.
+ */
+export function standbyOverdueMs(mainPulseIntervalMs: number): number {
+  return mainPulseIntervalMs + PULSE_SECOND_OFFSET_MS;
+}
+
+/**
  * Wait from `nowMs` to the next pulse: at least `intervalMs - 1 minute` away,
  * landing on PULSE_SECOND_OFFSET_MS within its minute.
  */
@@ -110,19 +118,25 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
   category: TaskCategory.SYSTEM,
   enabled: true,
   priority: CronTaskPriority.HIGH,
+  onStandby: true,
 
   async run(props: {
     signal: AbortSignal;
+    standby: boolean;
     logger: EndpointLogger;
     systemLocale: CountryLanguage;
     userLocale: CountryLanguage;
     cronUser: JwtPrivatePayloadType;
   }): Promise<void> {
-    const { signal, logger, systemLocale } = props;
-    const PULSE_INTERVAL = (tasksEnv.PULSE_INTERVAL_MINUTES ?? 1) * 60 * 1000;
+    const { signal, standby, logger, systemLocale } = props;
+    const mainInterval = (tasksEnv.PULSE_INTERVAL_MINUTES ?? 1) * MINUTE_MS;
+    const PULSE_INTERVAL = standby ? MINUTE_MS : mainInterval;
+    const overdueMs = standby ? standbyOverdueMs(mainInterval) : undefined;
     logger.info(
       formatTask(
-        `Started task runner with pulse of ${tasksEnv.PULSE_INTERVAL_MINUTES === 1 ? "1 minute" : `${tasksEnv.PULSE_INTERVAL_MINUTES} minutes`}`,
+        overdueMs === undefined
+          ? `Started task runner with a pulse every ${formatDuration(PULSE_INTERVAL)}`
+          : `Started standby task runner: takes over tasks ${formatDuration(overdueMs)} overdue`,
         "💓",
       ),
     );
@@ -149,6 +163,7 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
           {
             dryRun: false,
             force: false,
+            overdueMs,
             systemLocale,
           },
           logger,

@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 import { eq } from "drizzle-orm";
@@ -24,7 +25,10 @@ import { contactTicketMessages } from "../db";
 import { TicketAuthorType, TicketCategory } from "../enum";
 import type { TicketAnswerCall } from "../feedback-credits";
 import { scopedTranslation } from "../i18n";
-import { staffNotificationEvents, staffNotifications } from "../staff-notifications/db";
+import {
+  staffNotificationEvents,
+  staffNotifications,
+} from "../staff-notifications/db";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -81,8 +85,7 @@ beforeAll(async () => {
       sent_at timestamp, status text, metadata json
     );
   `);
-  const migration = new URL("../../../../drizzle/20261221133044_skinny_ozymandias.sql", import.meta.url);
-  await pg.exec(await Bun.file(migration).text());
+  await applyTestMigrations(pg, "20261221133044_skinny_ozymandias");
 });
 beforeEach(() =>
   pg.exec("TRUNCATE contact, users, emails RESTART IDENTITY CASCADE"),
@@ -188,12 +191,13 @@ async function sync(
             parseMailHeaderInfo(index + 1, raw, mailDate),
           ),
         )
-      ).filter((header) =>
-        options.match === "all" ||
-        (options.match === "recipient"
-          ? header.recipientAddresses
-          : header.fromAddresses
-        ).some((address) => addresses.has(address)),
+      ).filter(
+        (header) =>
+          options.match === "all" ||
+          (options.match === "recipient"
+            ? header.recipientAddresses
+            : header.fromAddresses
+          ).some((address) => addresses.has(address)),
       );
       const selected = new Set(await pick(headers));
       for (const header of headers) {
@@ -232,11 +236,15 @@ it("files only reviewed message and ticket pairs in a backfill", async () => {
     `T-${issue.ticketNumber + 1} ${messageId("changed-match")}`,
   ].join("\n");
 
-  const result = await sync([
-    { id: "reviewed", subject: "Re: Payment question" },
-    { id: "changed-match", subject: "Re: Payment question" },
-    { id: "unreviewed", subject: "Unrelated product update" },
-  ], [], reviewedMatches);
+  const result = await sync(
+    [
+      { id: "reviewed", subject: "Re: Payment question" },
+      { id: "changed-match", subject: "Re: Payment question" },
+      { id: "unreviewed", subject: "Unrelated product update" },
+    ],
+    [],
+    reviewedMatches,
+  );
 
   expect(result.data).toMatchObject({ listed: 3, repliesFiled: 1 });
   expect(result.downloaded).toEqual([messageId("reviewed")]);
@@ -437,12 +445,23 @@ it("keeps the existing sent-date and closed-ticket grace rules when deciding whe
 const recent = { now: new Date(mailDate.getTime() + 60_000) };
 
 async function taggedIntake(mail: MailFixture, dryRun = false) {
-  const connection = { host: "localhost", port: 1, secure: false, username: support, password: "fixture" };
+  const connection = {
+    host: "localhost",
+    port: 1,
+    secure: false,
+    username: support,
+    password: "fixture",
+  };
   const seen: boolean[] = [];
   intake.SupportTicketMailIntakeRepository.deps = {
     loadConfig: async () => ({
-      accountId: null, address: support, fromName: "Fixture",
-      smtp: connection, imap: connection, rateLimitPerHour: 1, reportTo: null,
+      accountId: null,
+      address: support,
+      fromName: "Fixture",
+      smtp: connection,
+      imap: connection,
+      rateLimitPerHour: 1,
+      reportTo: null,
     }),
     visit: async (_config, _options, visit) => {
       seen.push((await visit(rawMail(mail))).markSeen);
@@ -452,12 +471,16 @@ async function taggedIntake(mail: MailFixture, dryRun = false) {
   try {
     return {
       result: await intake.SupportTicketMailIntakeRepository.run(
-        { dryRun, limit: 1 }, call.user, logger, t,
+        { dryRun, limit: 1 },
+        call.user,
+        logger,
+        t,
       ),
       seen,
     };
   } finally {
-    intake.SupportTicketMailIntakeRepository.deps = intake.defaultMailIntakeDeps;
+    intake.SupportTicketMailIntakeRepository.deps =
+      intake.defaultMailIntakeDeps;
   }
 }
 
@@ -465,10 +488,14 @@ it.each(["tagged intake", "existing-ticket sync", "first-contact sync"])(
   "queues each recipient once across duplicate replays after %s",
   async (path) => {
     const firstContact = path === "first-contact sync";
-    const issue = firstContact ? undefined : await ticket("Delivery disposition fixture");
+    const issue = firstContact
+      ? undefined
+      : await ticket("Delivery disposition fixture");
     const mail = {
       id: "disposition",
-      subject: issue ? formatTicketSubjectTag(issue.ticketNumber) : "Opening request",
+      subject: issue
+        ? formatTicketSubjectTag(issue.ticketNumber)
+        : "Opening request",
       from: customer,
       to: support,
     };
@@ -478,9 +505,14 @@ it.each(["tagged intake", "existing-ticket sync", "first-contact sync"])(
       expect(await db.select().from(staffNotifications)).toHaveLength(0);
       expect((await taggedIntake(mail)).seen).toEqual([true]);
     } else {
-      expect((await sync([], [mail], undefined, { ...syncOptions, dryRun: true })).data?.answersFiled).toBe(1);
+      expect(
+        (await sync([], [mail], undefined, { ...syncOptions, dryRun: true }))
+          .data?.answersFiled,
+      ).toBe(1);
       expect(await db.select().from(staffNotifications)).toHaveLength(0);
-      expect((await sync([], [mail], undefined, syncOptions)).data?.answersFiled).toBe(1);
+      expect(
+        (await sync([], [mail], undefined, syncOptions)).data?.answersFiled,
+      ).toBe(1);
     }
     const filedTicket = await filedOn(mail.id);
     expect(typeof filedTicket).toBe("string");
@@ -488,35 +520,51 @@ it.each(["tagged intake", "existing-ticket sync", "first-contact sync"])(
       expect(filedTicket).toBe(issue.id);
       expect((await taggedIntake(mail)).seen).toEqual([true]);
     }
-    expect((await sync([], [mail], undefined, syncOptions)).downloaded).toEqual([]);
+    expect((await sync([], [mail], undefined, syncOptions)).downloaded).toEqual(
+      [],
+    );
     const notifications = await db.select().from(staffNotifications);
-    expect(notifications.map(({ recipient }) => recipient).sort()).toEqual([...CONTACT_NOTIFICATION_RECIPIENTS].sort());
-    expect(new Set(notifications.map(({ messageId: id }) => id)).size).toBe(notifications.length);
+    expect(notifications.map(({ recipient }) => recipient).sort()).toEqual(
+      [...CONTACT_NOTIFICATION_RECIPIENTS].sort(),
+    );
+    expect(new Set(notifications.map(({ messageId: id }) => id)).size).toBe(
+      notifications.length,
+    );
     expect(notifications.every(({ state }) => state === "queued")).toBe(true);
   },
 );
 
 it("rolls filing and ticket status back when enqueue fails and leaves IMAP unread", async () => {
   const issue = await ticket("Rollback fixture");
-  await db.update(contacts).set({ status: ContactStatus.WAITING_FOR_USER }).where(eq(contacts.id, issue.id));
+  await db
+    .update(contacts)
+    .set({ status: ContactStatus.WAITING_FOR_USER })
+    .where(eq(contacts.id, issue.id));
   const mail = {
     id: "queue-rollback",
     subject: formatTicketSubjectTag(issue.ticketNumber),
     from: customer,
     to: support,
   };
-  await pg.exec("ALTER TABLE contact_staff_notifications ADD CONSTRAINT fixture_refusal CHECK (false)");
+  await pg.exec(
+    "ALTER TABLE contact_staff_notifications ADD CONSTRAINT fixture_refusal CHECK (false)",
+  );
   try {
     const { result, seen } = await taggedIntake(mail);
     expect(result.success).toBe(false);
     expect(seen).toEqual([false]);
     expect(await filedOn(mail.id)).toBeUndefined();
-    const [current] = await db.select().from(contacts).where(eq(contacts.id, issue.id));
+    const [current] = await db
+      .select()
+      .from(contacts)
+      .where(eq(contacts.id, issue.id));
     expect(current?.status).toBe(ContactStatus.WAITING_FOR_USER);
     expect(current?.lastActivityAt).toEqual(issue.lastActivityAt);
     expect(await db.select().from(staffNotifications)).toHaveLength(0);
   } finally {
-    await pg.exec("ALTER TABLE contact_staff_notifications DROP CONSTRAINT fixture_refusal");
+    await pg.exec(
+      "ALTER TABLE contact_staff_notifications DROP CONSTRAINT fixture_refusal",
+    );
   }
   expect((await taggedIntake(mail)).seen).toEqual([true]);
   expect(await filedOn(mail.id)).toBe(issue.id);
@@ -538,31 +586,65 @@ it("runs concurrent workers once per recipient and retries only a definite defer
   const calls: string[] = [];
   const signal = new AbortController().signal;
   const [acceptedRecipient] = CONTACT_NOTIFICATION_RECIPIENTS;
-  const worker = () => outbox.processStaffNotifications(
-    call.user, logger, signal, async (claim) => {
-      calls.push(claim.recipient);
-      return claim.recipient === acceptedRecipient
-        ? { kind: "accepted", phase: "smtp", response: "250 fixture", messageId: claim.messageId }
-        : { kind: "definite", phase: "pre-submit", retryable: true, retryAfterMs: 1_800_000 };
-    },
-  );
+  const worker = () =>
+    outbox.processStaffNotifications(
+      call.user,
+      logger,
+      signal,
+      async (claim) => {
+        calls.push(claim.recipient);
+        return claim.recipient === acceptedRecipient
+          ? {
+              kind: "accepted",
+              phase: "smtp",
+              response: "250 fixture",
+              messageId: claim.messageId,
+            }
+          : {
+              kind: "definite",
+              phase: "pre-submit",
+              retryable: true,
+              retryAfterMs: 1_800_000,
+            };
+      },
+    );
   await Promise.all([worker(), worker()]);
   expect(calls.sort()).toEqual([...CONTACT_NOTIFICATION_RECIPIENTS].sort());
   const jobs = await db.select().from(staffNotifications);
-  expect(jobs.map(({ state }) => state).sort()).toEqual(["accepted", "deferred"]);
+  expect(jobs.map(({ state }) => state).sort()).toEqual([
+    "accepted",
+    "deferred",
+  ]);
   const deferred = jobs.find(({ state }) => state === "deferred");
-  expect(deferred?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 1_700_000);
+  expect(deferred?.nextAttemptAt.getTime()).toBeGreaterThan(
+    Date.now() + 1_700_000,
+  );
   expect(await outbox.claimStaffNotification(new Date())).toBeUndefined();
-  const retry = await outbox.claimStaffNotification(new Date(Date.now() + 1_900_000));
+  const retry = await outbox.claimStaffNotification(
+    new Date(Date.now() + 1_900_000),
+  );
   expect(retry?.id).toBe(deferred?.id);
   expect(retry?.messageId).toBe(deferred?.messageId);
   expect(retry?.attemptToken).not.toBe(deferred?.attemptToken);
   if (!retry || !deferred?.attemptToken) {
     return;
   }
-  const success = { kind: "accepted", phase: "smtp", response: "250 fixture", messageId: retry.messageId } as const;
-  expect(await outbox.settleStaffNotification({ ...deferred, attemptToken: deferred.attemptToken }, success, new Date())).toBe(false);
-  expect(await outbox.settleStaffNotification(retry, success, new Date())).toBe(true);
+  const success = {
+    kind: "accepted",
+    phase: "smtp",
+    response: "250 fixture",
+    messageId: retry.messageId,
+  } as const;
+  expect(
+    await outbox.settleStaffNotification(
+      { ...deferred, attemptToken: deferred.attemptToken },
+      success,
+      new Date(),
+    ),
+  ).toBe(false);
+  expect(await outbox.settleStaffNotification(retry, success, new Date())).toBe(
+    true,
+  );
   expect(await db.select().from(staffNotificationEvents)).toHaveLength(6);
 });
 
@@ -580,16 +662,36 @@ it("holds an interrupted claim and a lost final reply without resending either",
   if (!attempt) {
     return;
   }
-  const lostReply = classifySmtpSubmissionError(Object.assign(new Error("Connection closed"), {
-    command: "CONN", code: "ECONNECTION", responseCode: 451, response: "451 truncated",
-  }));
+  const lostReply = classifySmtpSubmissionError(
+    Object.assign(new Error("Connection closed"), {
+      command: "CONN",
+      code: "ECONNECTION",
+      responseCode: 451,
+      response: "451 truncated",
+    }),
+  );
   expect(lostReply.kind).toBe("unknown");
-  expect(await outbox.settleStaffNotification(attempt, lostReply, future)).toBe(true);
+  expect(await outbox.settleStaffNotification(attempt, lostReply, future)).toBe(
+    true,
+  );
   expect(await outbox.claimStaffNotification(future)).toBeUndefined();
-  expect((await db.select().from(staffNotifications)).map(({ state }) => state).sort()).toEqual(["unknown", "unknown"]);
-  expect(await outbox.settleStaffNotification(crashed, {
-    kind: "accepted", phase: "smtp", response: "250 late", messageId: crashed.messageId,
-  }, future)).toBe(true);
+  expect(
+    (await db.select().from(staffNotifications))
+      .map(({ state }) => state)
+      .sort(),
+  ).toEqual(["unknown", "unknown"]);
+  expect(
+    await outbox.settleStaffNotification(
+      crashed,
+      {
+        kind: "accepted",
+        phase: "smtp",
+        response: "250 late",
+        messageId: crashed.messageId,
+      },
+      future,
+    ),
+  ).toBe(true);
   expect(await outbox.claimStaffNotification(future)).toBeUndefined();
 });
 
@@ -601,72 +703,140 @@ it("recovers relay acceptance from the ledger and keeps downstream failure separ
     return;
   }
   // SMTP accepted, but the outbox could not commit the append-only event.
-  await pg.exec("ALTER TABLE contact_staff_notification_events ADD CONSTRAINT fixture_refusal CHECK (state <> 'accepted')");
+  await pg.exec(
+    "ALTER TABLE contact_staff_notification_events ADD CONSTRAINT fixture_refusal CHECK (state <> 'accepted')",
+  );
   try {
-    await expect(outbox.settleStaffNotification(claim, {
-      kind: "accepted", phase: "smtp", response: "250 fixture", messageId: claim.messageId,
-    }, new Date())).rejects.toThrow();
-    const [persisted] = await db.select().from(staffNotifications).where(eq(staffNotifications.id, claim.id));
+    await expect(
+      outbox.settleStaffNotification(
+        claim,
+        {
+          kind: "accepted",
+          phase: "smtp",
+          response: "250 fixture",
+          messageId: claim.messageId,
+        },
+        new Date(),
+      ),
+    ).rejects.toThrow();
+    const [persisted] = await db
+      .select()
+      .from(staffNotifications)
+      .where(eq(staffNotifications.id, claim.id));
     expect(persisted?.state).toBe("claimed");
   } finally {
-    await pg.exec("ALTER TABLE contact_staff_notification_events DROP CONSTRAINT fixture_refusal");
+    await pg.exec(
+      "ALTER TABLE contact_staff_notification_events DROP CONSTRAINT fixture_refusal",
+    );
   }
   await pg.query(
     "INSERT INTO emails (message_id, recipient_email, sender_email, sent_at, status, metadata) VALUES ($1, $2, $3, $4, $5, $6)",
-    [claim.messageId, claim.recipient, PLATFORM_SENDER, new Date(), MessageStatus.BOUNCED, JSON.stringify({ smtpEnvelopeId: crypto.randomUUID() })],
+    [
+      claim.messageId,
+      claim.recipient,
+      PLATFORM_SENDER,
+      new Date(),
+      MessageStatus.BOUNCED,
+      JSON.stringify({ smtpEnvelopeId: crypto.randomUUID() }),
+    ],
   );
   await outbox.exposeExpiredStaffClaims(new Date(Date.now() + 3_600_000));
   const stopped = new AbortController();
   stopped.abort();
   await outbox.processStaffNotifications(call.user, logger, stopped.signal);
   let notices = await outbox.listStaffNotificationDispositions(issue.id);
-  expect(notices.find(({ messageId: id }) => id === claim.messageId)).toMatchObject({
-    state: "unknown", downstreamFailure: false,
+  expect(
+    notices.find(({ messageId: id }) => id === claim.messageId),
+  ).toMatchObject({
+    state: "unknown",
+    downstreamFailure: false,
   });
   await pg.query("UPDATE emails SET metadata = $1 WHERE message_id = $2", [
-    JSON.stringify({ smtpEnvelopeId: claim.attemptToken }), claim.messageId,
+    JSON.stringify({ smtpEnvelopeId: claim.attemptToken }),
+    claim.messageId,
   ]);
   await outbox.processStaffNotifications(call.user, logger, stopped.signal);
   notices = await outbox.listStaffNotificationDispositions(issue.id);
-  expect(notices.find(({ messageId: id }) => id === claim.messageId)).toMatchObject({
-    state: "accepted", downstreamFailure: true, downstreamDelay: false,
+  expect(
+    notices.find(({ messageId: id }) => id === claim.messageId),
+  ).toMatchObject({
+    state: "accepted",
+    downstreamFailure: true,
+    downstreamDelay: false,
   });
-  expect(notices.find(({ messageId: id }) => id !== claim.messageId)?.state).toBe("queued");
+  expect(
+    notices.find(({ messageId: id }) => id !== claim.messageId)?.state,
+  ).toBe("queued");
 });
 
 it("rolls back a first-contact ticket with its opening message when enqueue fails", async () => {
   const { SupportTicketRepository } = await import("../repository");
   const mail = {
-    from: customer, subject: "First-contact fixture", direction: "inbound",
-    messageId: messageId("opening-rollback"), mailbox: support, sentAt: mailDate,
-    body: "Synthetic opening mail", authorName: "Synthetic requester",
+    from: customer,
+    subject: "First-contact fixture",
+    direction: "inbound",
+    messageId: messageId("opening-rollback"),
+    mailbox: support,
+    sentAt: mailDate,
+    body: "Synthetic opening mail",
+    authorName: "Synthetic requester",
   } as const;
-  await pg.exec("ALTER TABLE contact_staff_notifications ADD CONSTRAINT fixture_refusal CHECK (false)");
+  await pg.exec(
+    "ALTER TABLE contact_staff_notifications ADD CONSTRAINT fixture_refusal CHECK (false)",
+  );
   try {
-    await expect(SupportTicketRepository.openFromMailbox(mail, true, call.user, logger)).rejects.toThrow();
+    await expect(
+      SupportTicketRepository.openFromMailbox(mail, true, call.user, logger),
+    ).rejects.toThrow();
     expect(await db.select().from(contacts)).toHaveLength(0);
     expect(await db.select().from(contactTicketMessages)).toHaveLength(0);
     expect(await db.select().from(staffNotifications)).toHaveLength(0);
   } finally {
-    await pg.exec("ALTER TABLE contact_staff_notifications DROP CONSTRAINT fixture_refusal");
+    await pg.exec(
+      "ALTER TABLE contact_staff_notifications DROP CONSTRAINT fixture_refusal",
+    );
   }
-  expect((await SupportTicketRepository.openFromMailbox(mail, true, call.user, logger))?.created).toBe(true);
+  expect(
+    (
+      await SupportTicketRepository.openFromMailbox(
+        mail,
+        true,
+        call.user,
+        logger,
+      )
+    )?.created,
+  ).toBe(true);
 });
 
 it("distinguishes legacy and intentional backfill skips from queued work", async () => {
   const issue = await ticket("Legacy fixture");
   await db.insert(contactTicketMessages).values({
-    contactId: issue.id, body: "Older answer", authorType: TicketAuthorType.USER,
+    contactId: issue.id,
+    body: "Older answer",
+    authorType: TicketAuthorType.USER,
     sourceMessageId: messageId("legacy"),
   });
-  const result = await sync([], [{
-    id: "historical", subject: formatTicketSubjectTag(issue.ticketNumber),
-    from: customer, to: support,
-  }], undefined, { now: new Date(mailDate.getTime() + 47 * 3_600_000) });
+  const result = await sync(
+    [],
+    [
+      {
+        id: "historical",
+        subject: formatTicketSubjectTag(issue.ticketNumber),
+        from: customer,
+        to: support,
+      },
+    ],
+    undefined,
+    { now: new Date(mailDate.getTime() + 47 * 3_600_000) },
+  );
   expect(result.data?.answersFiled).toBe(1);
   const dispositions = await outbox.listStaffNotificationDispositions(issue.id);
   expect(dispositions).toHaveLength(2);
-  expect(dispositions.map(({ intake: disposition }) => disposition)).toContain("skipped");
-  expect(dispositions.map(({ intake: disposition }) => disposition)).toContain(null);
+  expect(dispositions.map(({ intake: disposition }) => disposition)).toContain(
+    "skipped",
+  );
+  expect(dispositions.map(({ intake: disposition }) => disposition)).toContain(
+    null,
+  );
   expect(await db.select().from(staffNotifications)).toHaveLength(0);
 });

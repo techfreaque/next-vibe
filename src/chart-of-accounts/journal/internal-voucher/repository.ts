@@ -13,6 +13,8 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -41,6 +43,7 @@ import type {
   InternalVoucherListResponse,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import type { InternalVoucherRecord } from "./shared/schema";
 
 const storedTemplateLinesSchema = z.array(templateLineSchema).min(2).max(200);
 
@@ -122,6 +125,7 @@ async function nextInternalVoucherNumber(
 async function loadJournalLinesMap(
   executor: Pick<typeof db, "select">,
   entryIds: readonly string[],
+  locale: CountryLanguage,
 ): Promise<Map<string, ResolvedLineOutput[]>> {
   const map = new Map<string, ResolvedLineOutput[]>();
   if (entryIds.length === 0) {
@@ -133,6 +137,7 @@ async function loadJournalLinesMap(
       accountId: journalEntryLines.accountId,
       accountCode: accountNodes.code,
       accountName: accountNodes.name,
+      country: companies.country,
       type: journalEntryLines.type,
       amount: journalEntryLines.amount,
       currency: journalEntryLines.currency,
@@ -140,6 +145,7 @@ async function loadJournalLinesMap(
     })
     .from(journalEntryLines)
     .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .innerJoin(companies, eq(companies.id, accountNodes.companyId))
     .where(inArray(journalEntryLines.journalEntryId, [...entryIds]))
     .orderBy(asc(journalEntryLines.sortOrder), asc(journalEntryLines.id));
 
@@ -148,11 +154,17 @@ async function loadJournalLinesMap(
     bucket.push({
       accountId: row.accountId,
       accountCode: row.accountCode,
-      accountName: row.accountName,
+      accountName: templateAccountLabel(
+        row.country,
+        row.accountCode,
+        row.accountName,
+        locale,
+      ),
       type: toLineSide(row.type),
       amount: row.amount,
       currency: row.currency,
-      description: row.description,
+      description:
+        row.description && readableEntryText(row.description, locale),
     });
     map.set(row.journalEntryId, bucket);
   }
@@ -166,6 +178,45 @@ export class InternalVoucherRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<InternalVoucherListResponse>> {
+    const result = await InternalVoucherRepository.read(
+      data,
+      userId,
+      logger,
+      locale,
+    );
+    if (!result.success) {
+      return result;
+    }
+    return success({
+      ...result.data,
+      vouchers: result.data.vouchers.map((row) => ({
+        id: row.id,
+        companyId: row.companyId,
+        voucherNumber: row.voucherNumber,
+        voucherType: row.voucherType,
+        accountingDate: row.accountingDate,
+        currency: row.currency,
+        description: row.description,
+        journalEntryId: row.journalEntryId,
+        journalEntryNumber: row.journalEntryNumber,
+        status: row.status,
+        totalDebit: String(row.totalDebit),
+      })),
+    });
+  }
+
+  static async read(
+    data: InternalVoucherListRequest,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<
+    ResponseType<
+      Omit<InternalVoucherListResponse, "vouchers"> & {
+        vouchers: InternalVoucherRecord[];
+      }
+    >
+  > {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const auth = await CompanyAuthRepository.requireMember(
@@ -240,12 +291,15 @@ export class InternalVoucherRepository {
       const linesByEntry = await loadJournalLinesMap(
         db,
         rows.map((row) => row.journalEntryId),
+        locale,
       );
 
       return success({
         scopeCompanyId: data.companyId,
         canWrite: canWriteJournal(auth.data.role),
         total: totalRows[0]?.count ?? 0,
+        currentPage: page,
+        pageSizeApplied: pageSize,
         vouchers: rows.map((row) => {
           const lines = linesByEntry.get(row.journalEntryId) ?? [];
           const { totalDebit, totalCredit } = summarizeLines(lines);
@@ -364,9 +418,11 @@ export class InternalVoucherRepository {
               );
 
             if (existing) {
-              const linesMap = await loadJournalLinesMap(tx, [
-                existing.journalEntryId,
-              ]);
+              const linesMap = await loadJournalLinesMap(
+                tx,
+                [existing.journalEntryId],
+                locale,
+              );
               const postedLines = linesMap.get(existing.journalEntryId) ?? [];
               const { totalDebit, totalCredit } = summarizeLines(postedLines);
               return success({
@@ -617,7 +673,7 @@ export class InternalVoucherRepository {
             });
           }
 
-          const linesMap = await loadJournalLinesMap(tx, [entry.id]);
+          const linesMap = await loadJournalLinesMap(tx, [entry.id], locale);
           const postedLines = linesMap.get(entry.id) ?? [];
           const { totalDebit, totalCredit } = summarizeLines(postedLines);
 

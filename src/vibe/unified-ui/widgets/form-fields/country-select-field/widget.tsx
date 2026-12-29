@@ -80,9 +80,7 @@ export function CountrySelectFieldWidget<
         return (
           <FieldFrame
             label={field.label ? t(field.label) : undefined}
-            description={
-              field.description ? t(field.description) : undefined
-            }
+            description={field.description ? t(field.description) : undefined}
             required={isRequired}
             theme={theme}
             styles={styleClassName}
@@ -117,9 +115,12 @@ export function CountrySelectFieldWidget<
                     size="icon"
                     variant="ghost"
                     disabled={isDisabled || field.disabled || field.readonly}
-                    aria-label={widgetT("widgets.formFields.entityPicker.clear", {
-                      label: t(field.label),
-                    })}
+                    aria-label={widgetT(
+                      "widgets.formFields.entityPicker.clear",
+                      {
+                        label: t(field.label),
+                      },
+                    )}
                     onClick={() => formField.onChange("")}
                   >
                     <X className="size-4" aria-hidden="true" />

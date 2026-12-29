@@ -19,11 +19,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { readSupportTicketActivity } from "@/crm/activity/shared/support-tickets";
 import { crmOpportunities, crmStages } from "@/crm/db";
 import { OpportunityStatus } from "@/crm/enum";
 import { scopedTranslation as crmTranslation } from "@/crm/i18n";
-import { stageDisplayName } from "@/crm/shared/access";
-import { readSupportTicketActivity } from "@/crm/shared/support-ticket-activity";
+import { stageDisplayName } from "@/crm/stage/shared/stages";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import {
   documentEmailDeliveries,
@@ -37,7 +37,7 @@ import { salesOrders, salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { requirePartnerAccess } from "../../shared";
+import { requirePartnerAccess } from "../../shared/checks";
 import type { PartnerGetResponseOutput } from "./definition";
 
 const writerRoles = [

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     debitAccountId: {
       label: "Contabilizar en",
       description:
-        "Cuenta de gasto de esta factura o, para recargas, la cuenta de saldo prepagado. Vacío usa la cuenta del remitente de correo del proveedor.",
+        "Elige la cuenta de gasto de la factura o la de anticipos si es una recarga. Si dejas el campo vacío, se usa la cuenta asociada al remitente del correo del proveedor.",
     },
     dryRun: {
       label: "Solo leer, sin guardar",
@@ -108,14 +108,14 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     dropHint:
-      "Suelte aquí un PDF, JPG o PNG. De los PDF con texto se leen fechas e importes; de una foto los escribe usted.",
+      "Arrastra aquí un PDF, JPG o PNG. Si el PDF tiene texto, se extraen la fecha y los importes. Si subes una foto, introduce esos datos a mano.",
     otherFile: "Elegir otro archivo",
     choose: "Elegir la factura",
     submitPreview: "Leer la factura",
     submitSave: "Guardar borrador",
     noMatches:
-      "Aún no hay un pago bancario abierto de este proveedor que encaje en importe y fecha.",
-    openBill: "Abrir factura",
+      "Todavía no hay pagos bancarios sin conciliar a este proveedor que coincidan en importe y fecha.",
+    openBill: "Abrir factura de proveedor",
     openBankLine: "Conciliar pago",
     daysAfter: "{{days}} días después de la factura",
     daysBefore: "{{days}} días antes de la factura",
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
       description: "Guarda o descarta tus cambios primero.",
     },
     conflict: {
-      title: "Choca con una factura",
+      title: "Posible duplicado de factura",
       description:
         "Ya hay una factura con este número e importes distintos, o un pago bancario la espera. Elige ese pago.",
     },

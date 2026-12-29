@@ -1,8 +1,8 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { JSX } from "react";
 
-import type { AgentEnvAvailability } from "../../../../agent/env-availability";
-import { AgentAvailabilityProvider } from "../../../../agent/env-availability-store";
+import type { AgentEnvAvailability } from "../../../../agent/availability/env-availability";
+import { AgentAvailabilityProvider } from "../../../../agent/availability/env-availability-store";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import type { WidgetData } from "../../../../core/utils/json";

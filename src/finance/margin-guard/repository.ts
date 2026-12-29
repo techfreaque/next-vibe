@@ -2,7 +2,8 @@
  * Provider margin guard repository: reads the wallet hours of the last closed
  * UTC day, the ledger rows and the absorbed generation attempts of the same
  * day, evaluates them (logic.ts) and mails hi@ with thea@ in copy when a
- * provider or model is below 30% net. Every provider gets a reconcile line
+ * provider or model is below 30% net or a host billed more than the listed
+ * price. Every provider gets a reconcile line
  * over the actual wallet intervals with spend evidence. The model check
  * keeps its UTC-day window. Read-only on finance, ledger and attempt data.
  */
@@ -51,15 +52,15 @@ import {
   unconfirmedAttemptCost,
 } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
-import { imageGenModelDefinitions } from "@/vibe/agent/image-generation/models";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
+import { imageGenModelDefinitions } from "@/vibe/agent/media/image-generation/models";
+import { musicGenModelDefinitions } from "@/vibe/agent/media/music-generation/models";
+import { videoGenModelDefinitions } from "@/vibe/agent/media/video-generation/models";
 import {
   ApiProvider,
   getProviderFundingFactor,
 } from "@/vibe/agent/models/models";
-import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
-import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 
 import { FINANCE_CONFIG } from "../config";
 import { listedCreditsToProviderCostUsd } from "../cost-providers";
@@ -81,7 +82,10 @@ import {
   formatAtCost,
   formatCutOffCarried,
   formatFinding,
+  formatListPriceGap,
   formatReconcile,
+  LIST_PRICE_GAP_MIN_USD,
+  type ListPriceGap,
   type ModelWindowTotals,
   type ProviderWindowTotals,
   reconcileProvider,
@@ -218,6 +222,7 @@ export class FinanceMarginGuardRepository {
         jobs: sql<string>`count(distinct ${jobKey})`,
         paidCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${paidUsage}), 0)`,
         paidCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${paidUsage}), 0)`,
+        paidShownPriceCarriedUsd: sql<string>`coalesce(sum((${creditTransactions.metadata}->>'shownPriceCarriedUsd')::numeric) filter (where ${paidUsage}), 0)`,
         paidJobs: sql<string>`count(distinct ${jobKey}) filter (where ${paidUsage})`,
         atCostCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${atCost}), 0)`,
         atCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${atCost}), 0)`,
@@ -258,6 +263,7 @@ export class FinanceMarginGuardRepository {
         credits: Number(row.paidCredits),
         ledgerCostUsd: Number(row.paidCostUsd),
         jobs: Number(row.paidJobs),
+        shownPriceCarriedUsd: Number(row.paidShownPriceCarriedUsd),
       },
       atCostCredits: Number(row.atCostCredits),
       atCostUsd: Number(row.atCostUsd),
@@ -307,6 +313,50 @@ export class FinanceMarginGuardRepository {
     }));
   }
 
+  /** Models a host billed above the shown price, free and paid use alike. */
+  private static async listPriceGaps(
+    from: Date,
+    to: Date,
+  ): Promise<ListPriceGap[]> {
+    const metadata = creditTransactions.metadata;
+    const apiProvider = sql<string>`coalesce(${metadata}->>'apiProvider', 'unknown')`;
+    const host = sql<string | null>`${metadata}->>'upstreamProvider'`;
+    const modelId = sql<string>`coalesce(${creditTransactions.modelId}, 'unknown')`;
+    const carried = sql`(${metadata}->>'shownPriceCarriedUsd')::numeric`;
+    const billed = sql`coalesce((${metadata}->>'upstreamCostUsd')::numeric, 0) + coalesce((${metadata}->>'fallbackCostUsd')::numeric, 0)`;
+    const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
+    const rows = await db
+      .select({
+        modelId,
+        apiProvider,
+        host,
+        answers: sql<string>`count(distinct ${jobKey})`,
+        billedUsd: sql<string>`sum(${billed})`,
+        carriedUsd: sql<string>`sum(${carried})`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          sql`${creditTransactions.type} = ${CreditTransactionType.USAGE}`,
+          gte(creditTransactions.createdAt, from),
+          lt(creditTransactions.createdAt, to),
+          notSignupCarryover,
+          sql`${carried} > 0`,
+        ),
+      )
+      .groupBy(modelId, apiProvider, host)
+      .having(sql`sum(${carried}) >= ${LIST_PRICE_GAP_MIN_USD}::numeric`)
+      .orderBy(sql`sum(${carried}) desc`);
+    return rows.map((row) => ({
+      modelId: row.modelId,
+      apiProvider: row.apiProvider,
+      host: row.host,
+      answers: Number(row.answers),
+      billedUsd: Number(row.billedUsd),
+      carriedUsd: Number(row.carriedUsd),
+    }));
+  }
+
   private static walletWindowCondition(
     apiProvider: SQL,
     timestamp: SQL,
@@ -337,7 +387,9 @@ export class FinanceMarginGuardRepository {
   /** Match settled attempts and owner receipts to actual wallet captures. */
   private static async walletCosts(
     coverage: readonly WalletCoverage[],
-  ): Promise<Map<string, { absorbed: number; reported: number; ownerUsage: number }>> {
+  ): Promise<
+    Map<string, { absorbed: number; reported: number; ownerUsage: number }>
+  > {
     const attempts = providerGenerationAttempts;
     const ownerProvider = sql<string>`substr(${agentUsageLedger.source}, length('api-key:') + 1)`;
     const ownerCoverage = coverage.map(({ apiProviders, periods }) => ({
@@ -460,6 +512,9 @@ export class FinanceMarginGuardRepository {
         model.paidUsage.credits += paid.credits;
         model.paidUsage.ledgerCostUsd += paid.ledgerCostUsd;
         model.paidUsage.jobs += paid.jobs;
+        model.paidUsage.shownPriceCarriedUsd =
+          (model.paidUsage.shownPriceCarriedUsd ?? 0) +
+          (paid.shownPriceCarriedUsd ?? 0);
       }
       if (!operatingMargin) {
         continue;
@@ -479,7 +534,8 @@ export class FinanceMarginGuardRepository {
       const model = entry(row.apiProvider, row.modelId);
       model.absorbedCostUsd += row.absorbedUsd;
       model.absorbedAttempts += row.attempts;
-      model.ownerUsageUsd = (model.ownerUsageUsd ?? 0) + (row.ownerUsageUsd ?? 0);
+      model.ownerUsageUsd =
+        (model.ownerUsageUsd ?? 0) + (row.ownerUsageUsd ?? 0);
       model.ownerUsageRecords =
         (model.ownerUsageRecords ?? 0) + (row.ownerUsageRecords ?? 0);
     }
@@ -640,14 +696,21 @@ export class FinanceMarginGuardRepository {
         // capture that observes the batch can run after midnight.
         periods: adapter.dailyWalletDebits ? [{ from, to }] : wallet.periods,
       }));
-      const [ledger, absorbed, walletLedger, attemptCosts, cutOffCarried] =
-        await Promise.all([
-          this.ledgerGroups(from, to),
-          this.absorbedGroups(from, to),
-          this.ledgerGroups(from, to, coverage),
-          this.walletCosts(coverage),
-          this.cutOffCarried(from, to),
-        ]);
+      const [
+        ledger,
+        absorbed,
+        walletLedger,
+        attemptCosts,
+        cutOffCarried,
+        listPriceGaps,
+      ] = await Promise.all([
+        this.ledgerGroups(from, to),
+        this.absorbedGroups(from, to),
+        this.ledgerGroups(from, to, coverage),
+        this.walletCosts(coverage),
+        this.cutOffCarried(from, to),
+        this.listPriceGaps(from, to),
+      ]);
       const cutOffLines = cutOffCarried.map(formatCutOffCarried);
 
       const providers: ProviderWindowTotals[] = [];
@@ -684,7 +747,10 @@ export class FinanceMarginGuardRepository {
       const models = this.modelTotals(ledger, absorbed);
 
       const { checked, below } = evaluateMargins({ providers, models });
-      const lines = below.map(formatFinding);
+      const lines = [
+        ...below.map(formatFinding),
+        ...listPriceGaps.map(formatListPriceGap),
+      ];
       const reconcile = providers
         .filter(
           (provider) => provider.walletUsd > 0 || provider.absorbedCostUsd > 0,
@@ -709,7 +775,15 @@ export class FinanceMarginGuardRepository {
             to: PLATFORM_SENDER,
             ccEmail: OPS_CC,
             ...buildMarginGuardMail(
-              { from, to, below, providers, models, cutOffCarried },
+              {
+                from,
+                to,
+                below,
+                providers,
+                models,
+                cutOffCarried,
+                listPriceGaps,
+              },
               locale,
               coreEnv.NEXT_PUBLIC_APP_URL,
             ),
@@ -720,6 +794,7 @@ export class FinanceMarginGuardRepository {
         if (!sent.ok) {
           logger.error("Margin guard alert mail failed", {
             below: below.length,
+            aboveListPrice: listPriceGaps.length,
           });
           return fail({
             message: t("errors.server.title"),
@@ -728,8 +803,10 @@ export class FinanceMarginGuardRepository {
         }
         alertsSent = 1;
       }
-      if (below.length > 0) {
-        logger.info("Margin guard: below 30% net", { findings: lines });
+      if (lines.length > 0) {
+        logger.info("Margin guard: below 30% net or above list price", {
+          findings: lines,
+        });
       }
       return success({
         windowFrom: from.toISOString(),

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Affiliate marketing untuk langganan AI: apa bedanya",
     description:
       "Untuk affiliate marketer berpengalaman: kenapa referral langganan AI punya ekonomi jangka panjang yang lebih baik daripada kebanyakan program affiliate lain.",
-    category: "Program Affiliate",
     imageAlt: "Grafik pertumbuhan pendapatan berulang dari waktu ke waktu",
     keywords:
       "affiliate marketing AI, komisi berulang, program affiliate SaaS, referral unbottled ai",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Untuk pro affiliate",
     readTime: "6 menit baca",
     title: "Saya affiliate marketer. Apa bedanya dengan langganan AI?",
     subtitle:

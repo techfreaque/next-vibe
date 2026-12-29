@@ -4,9 +4,7 @@ import "server-only";
  * Skills Sync Provider
  * Registers custom skills for cross-instance sync via the unified SyncProvider interface.
  *
- * Lossless upsert: all columns are serialized and written back to `customSkills` directly.
- * This preserves variants, availableTools, model selections, etc.
- * Community metrics (voteCount, reportCount) are NOT synced — they are instance-local.
+ * Skill content syncs across instances. Publication and community metrics stay local.
  */
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -18,16 +16,19 @@ import {
 } from "next-vibe/remote-connection/sync/provider";
 import { z } from "zod";
 
-import { VideoGenModelId } from "../video-generation/models";
-import { customSkills, type NewCustomSkill } from "./db";
-import { SkillOwnershipType, SkillTrustLevel } from "./enum";
-import { type SyncedSkill, syncedSkillSchema } from "./full-event.schema";
-import { hasGuardrails } from "./guardrail-changes";
-import { publishSkillListChange } from "./list-invalidation";
+import { VideoGenModelId } from "../media/video-generation/models";
+import { hasGuardrails } from "./[id]/guardrail-changes";
+import {
+  customSkills,
+  isTestSkill,
+  type NewCustomSkill,
+  nonTestSkillCondition,
+} from "./db";
+import { SkillOwnershipType, SkillStatus } from "./enum";
+import { publishSkillListChange } from "./list/list-invalidation";
+import { type SyncedSkill, syncedSkillSchema } from "./sync/full-event.schema";
 
 export type { SyncedSkill };
-
-// ─── Row → Wire Mapping ────────────────────────────────────────────────────────
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ export const skillsSyncProvider: SyncProvider = {
     const [row] = await db
       .select({ updatedAt: customSkills.updatedAt })
       .from(customSkills)
-      .where(eq(customSkills.userId, userId))
+      .where(and(eq(customSkills.userId, userId), nonTestSkillCondition))
       .orderBy(sql`${customSkills.updatedAt} DESC`)
       .limit(1);
 
@@ -62,16 +63,13 @@ export const skillsSyncProvider: SyncProvider = {
         .select()
         .from(customSkills)
         .where(
-          typedCursor
-            ? and(
-                eq(customSkills.userId, userId),
-                // Pass cursor as a raw SQL string literal to avoid pg driver timezone
-                // conversion. The DB stores TIMESTAMP WITHOUT TIMEZONE in local time;
-                // new Date(cursor) → toISOString() → pg converts to local+offset, making
-                // the comparison 2h ahead in CEST and returning 0 rows.
-                sql`date_trunc('milliseconds', ${customSkills.updatedAt}) > ${typedCursor.updatedAt}::timestamp`,
-              )
-            : eq(customSkills.userId, userId),
+          and(
+            eq(customSkills.userId, userId),
+            nonTestSkillCondition,
+            typedCursor
+              ? sql`date_trunc('milliseconds', ${customSkills.updatedAt}) > ${typedCursor.updatedAt}::timestamp`
+              : undefined,
+          ),
         )
         .orderBy(asc(customSkills.updatedAt));
 
@@ -84,7 +82,7 @@ export const skillsSyncProvider: SyncProvider = {
         icon: r.icon,
         systemPrompt: r.systemPrompt ?? null,
         category: r.category,
-        ownershipType: r.ownershipType,
+        ownershipType: SkillOwnershipType.USER,
         voiceModelSelection: r.voiceModelSelection ?? null,
         sttModelSelection: r.sttModelSelection ?? null,
         imageVisionModelSelection: r.imageVisionModelSelection ?? null,
@@ -100,12 +98,8 @@ export const skillsSyncProvider: SyncProvider = {
         pinnedTools: r.pinnedTools ?? null,
         deniedTools: r.deniedTools ?? null,
         skillType: r.skillType ?? null,
-        status: r.status ?? null,
         companionPrompt: r.companionPrompt ?? null,
-        trustLevel: r.trustLevel,
         longContent: r.longContent ?? null,
-        publishedAt: r.publishedAt?.toISOString() ?? null,
-        changeNote: r.changeNote ?? null,
         updatedAt: r.updatedAt.toISOString(),
         ...(r.isDeleted ? { isDeleted: true } : {}),
       }));
@@ -127,7 +121,10 @@ export const skillsSyncProvider: SyncProvider = {
   },
 
   async upsertFromJson(json, userId, logger) {
-    const remoteSkills = z.array(syncedSkillSchema).parse(JSON.parse(json));
+    const remoteSkills = z
+      .array(syncedSkillSchema)
+      .parse(JSON.parse(json))
+      .filter(({ name, slug }) => !isTestSkill(name, slug));
     let synced = 0;
 
     // Load existing skills for all incoming ids up front
@@ -149,6 +146,7 @@ export const skillsSyncProvider: SyncProvider = {
               and(
                 inArray(customSkills.id, remoteIds),
                 eq(customSkills.userId, userId),
+                nonTestSkillCondition,
               ),
             )
         : [];
@@ -174,6 +172,7 @@ export const skillsSyncProvider: SyncProvider = {
               and(
                 eq(customSkills.id, remoteSkill.id),
                 eq(customSkills.userId, userId),
+                nonTestSkillCondition,
               ),
             )
             .returning();
@@ -190,26 +189,13 @@ export const skillsSyncProvider: SyncProvider = {
 
         const remoteTime = new Date(remoteSkill.updatedAt).getTime();
 
-        // Build the full lossless update/insert payload.
-        // Community metrics (voteCount, reportCount) are NOT synced — instance-local.
-        // Privileged fields are clamped: the peer is only the user, so the
-        // result can never exceed what that user could set themselves via
-        // create/publish (USER or PUBLIC ownership, never SYSTEM). trustLevel
-        // is instance-local (vote-driven): kept on update, COMMUNITY on insert.
-        const skillPayload: Omit<
-          NewCustomSkill,
-          "id" | "slug" | "userId" | "trustLevel"
-        > = {
+        const skillPayload = {
           name: remoteSkill.name,
           description: remoteSkill.description,
           tagline: remoteSkill.tagline,
           icon: remoteSkill.icon,
           systemPrompt: remoteSkill.systemPrompt ?? null,
           category: remoteSkill.category,
-          ownershipType:
-            remoteSkill.ownershipType === SkillOwnershipType.PUBLIC
-              ? SkillOwnershipType.PUBLIC
-              : SkillOwnershipType.USER,
           voiceModelSelection: remoteSkill.voiceModelSelection ?? null,
           sttModelSelection: remoteSkill.sttModelSelection ?? null,
           imageVisionModelSelection:
@@ -231,15 +217,10 @@ export const skillsSyncProvider: SyncProvider = {
           pinnedTools: remoteSkill.pinnedTools ?? null,
           deniedTools: remoteSkill.deniedTools ?? null,
           skillType: remoteSkill.skillType ?? null,
-          status: remoteSkill.status ?? null,
           companionPrompt: remoteSkill.companionPrompt ?? null,
           longContent: remoteSkill.longContent ?? null,
-          publishedAt: remoteSkill.publishedAt
-            ? new Date(remoteSkill.publishedAt)
-            : null,
-          changeNote: remoteSkill.changeNote ?? null,
           updatedAt: new Date(remoteSkill.updatedAt),
-        };
+        } satisfies Partial<NewCustomSkill>;
 
         if (existing) {
           // Last-writer-wins; tie → remote wins (deterministic tiebreak per spec)
@@ -251,6 +232,8 @@ export const skillsSyncProvider: SyncProvider = {
                 and(
                   eq(customSkills.id, remoteSkill.id),
                   eq(customSkills.userId, userId),
+                  nonTestSkillCondition,
+                  sql`date_trunc('milliseconds', ${customSkills.updatedAt}) <= ${remoteSkill.updatedAt}::timestamp`,
                 ),
               )
               .returning();
@@ -265,7 +248,8 @@ export const skillsSyncProvider: SyncProvider = {
             slug: remoteSkill.slug,
             userId,
             ...skillPayload,
-            trustLevel: SkillTrustLevel.COMMUNITY,
+            ownershipType: SkillOwnershipType.USER,
+            status: SkillStatus.DRAFT,
           });
         }
 

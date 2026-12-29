@@ -61,7 +61,9 @@ it("asks no rename of a model whose answer ends the turn", async () => {
 
     const renameLast = await prompt(false);
     expect(renameLast).toContain("in the same response");
-    expect(renameLast).toContain('"callbackMode":"endLoop"');
+    // Models copied a mode shown here onto other tools and never answered.
+    expect(renameLast).toContain('"toolName":"rename-thread"');
+    expect(renameLast).not.toContain("callbackMode");
   } finally {
     if (account) {
       await deleteE2EUser(account);

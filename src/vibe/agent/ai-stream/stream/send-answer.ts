@@ -30,7 +30,11 @@ function ownerKey(user: JwtPayloadType): string {
 
 export async function rememberSendRefusal<T>(
   user: JwtPayloadType,
-  data: { operation: string; threadId?: string | null; userMessageId?: string | null },
+  data: {
+    operation: string;
+    threadId?: string | null;
+    userMessageId?: string | null;
+  },
   result: ResponseType<T>,
   store?: RequestReceiptStore,
 ): Promise<void> {
@@ -56,7 +60,12 @@ export async function rememberSendRefusal<T>(
   );
 }
 
-/** The refusal this sender's send got, or null when none was kept. */
+/**
+ * The refusal this sender's send got, or null when none was kept. The send
+ * itself already reported it: here it answers a question, so it is an expected
+ * outcome of the read and no second refused payment in the log (prod
+ * rCaYDImY1xTDKbE8: a 402 on reading a message).
+ */
 export async function recallSendRefusal(
   user: JwtPayloadType,
   userMessageId: string,
@@ -68,7 +77,7 @@ export async function recallSendRefusal(
   }
   try {
     const parsed = errorResponseSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    return parsed.success ? { ...parsed.data, expected: true } : null;
   } catch {
     return null;
   }

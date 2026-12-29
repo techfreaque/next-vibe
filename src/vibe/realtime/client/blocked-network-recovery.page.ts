@@ -69,6 +69,7 @@ subscribeToChannel(
       show("status", job.data.status);
     }
   },
+  () => undefined,
   defaultLocale,
   logger,
 );

@@ -4,16 +4,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import type { ChatModelId } from "../../agent/ai-stream/models";
-import { buildSseMessageRow } from "../../agent/ai-stream/repository/core/db-writer/sse-row";
-import { resolveModelSkill } from "../../agent/ai-stream/repository/core/modality-resolver";
-import {
-  claimRevivalSlot,
-  releaseRevivalSlot,
-  resetStreamingToIdle as resetStreamingToIdleShared,
-} from "../../agent/ai-stream/repository/core/stream";
-import { walkToLeafMessage } from "../../agent/ai-stream/repository/core/tree-walk";
+import { walkToLeafMessage } from "../../agent/ai-stream/repository/context/tree-walk";
 import { serializeError } from "../../agent/ai-stream/repository/errors/error-utils";
-import { trackActiveRun } from "../../agent/ai-stream/repository/loop/active-loops";
+import { buildSseMessageRow } from "../../agent/ai-stream/repository/messages/db-writer/sse-row";
+import { resolveModelSkill } from "../../agent/ai-stream/repository/model-choice/modality-resolver";
 import { drainHandoffTaskId } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import {
   emitStreamFinished,
@@ -23,6 +17,12 @@ import {
   publishWakeUpSignal,
   type WakeUpPayload,
 } from "../../agent/ai-stream/repository/revival/revival";
+import { trackActiveRun } from "../../agent/ai-stream/repository/run-state/active-loops";
+import {
+  claimRevivalSlot,
+  releaseRevivalSlot,
+  resetStreamingToIdle as resetStreamingToIdleShared,
+} from "../../agent/ai-stream/repository/run-state/stream";
 import type { AiStreamT } from "../../agent/ai-stream/stream/i18n";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../agent/ai-stream/stream/i18n";
 import { chatMessages, chatThreads, type ToolCall } from "../../agent/chat/db";
@@ -41,7 +41,10 @@ import {
   buildFavoriteConfig,
   resolveFavoriteConfig,
 } from "../../agent/skills/favorites/repository";
-import { type CountryLanguage, defaultLocale } from "../../core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "../../core/i18n/core/config";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -60,6 +63,7 @@ import { isDrainRequested } from "../../platforms/web/drain";
 import { dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
+import { PARKED_RESUME_TASK_PREFIX } from "../repository/task-id";
 import {
   endpoints as revivalEndpoints,
   type RevivalRequestOutput,
@@ -455,8 +459,10 @@ export class RevivalRepository {
   static async resumeAnnouncedDrainHandoff(
     taskId: string,
     logger: EndpointLogger,
+    /** The node that parked it takes it back because nobody else did. */
+    takenBack = false,
   ): Promise<void> {
-    if (isDrainRequested()) {
+    if (!takenBack && isDrainRequested()) {
       return;
     }
     const task = await CronTasksRepository.findByIdTyped(
@@ -475,13 +481,23 @@ export class RevivalRepository {
       return;
     }
     const { t } = revivalScopedTranslation.scopedT(owner.locale);
-    await RevivalRepository.resumeDrainHandoff(
+    const result = await RevivalRepository.resumeDrainHandoff(
       task.taskInput,
       owner.user,
       owner.locale,
       logger,
       t,
+      takenBack,
     );
+    if (takenBack && result.success && result.data.resumed) {
+      logger.error(
+        "[Revival] No node continued a parked chat turn, its own node does",
+        {
+          threadId: task.taskInput.threadId,
+          runId: task.taskInput.drainHandoff.runId,
+        },
+      );
+    }
   }
 
   private static async resumeDrainHandoff(
@@ -490,6 +506,8 @@ export class RevivalRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: RevivalT,
+    /** Finish on this node, even if it drains: nobody else took the turn. */
+    staysThroughDrain = false,
   ): Promise<ResponseType<RevivalResponseOutput>> {
     const taskId =
       data.drainHandoff && drainHandoffTaskId(data.drainHandoff.runId);
@@ -590,6 +608,7 @@ export class RevivalRepository {
               turnStepLimitOverride: drainHandoff.remainingSteps,
               turnCreditLimitOverride: drainHandoff.remainingCredits,
               drainRevivalRunId: claimRunId,
+              staysThroughDrain,
             });
             if (!result.success) {
               if (
@@ -730,7 +749,7 @@ export class RevivalRepository {
 
       // A wakeUp cron run intercepted by await-task (converted to WAIT mode).
       if (wakeUpTaskId && callbackMode === "wakeUp") {
-        const parkedId = `resume-stream-parked-${wakeUpTaskId}`;
+        const parkedId = `${PARKED_RESUME_TASK_PREFIX}${wakeUpTaskId}`;
         const parkedTask = await CronTasksRepository.findByIdTyped(
           revivalEndpoints.POST,
           parkedId,

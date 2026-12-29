@@ -15,7 +15,7 @@ import {
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
@@ -29,10 +29,8 @@ import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
-import {
-  backfillPaidRenewals,
-  RENEWAL_RECORDING_START,
-} from "./backfill";
+import { StripeProvider } from "../providers/stripe/repository";
+import { backfillPaidRenewals, RENEWAL_RECORDING_START } from "./backfill";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const stamp = Date.now();
@@ -110,7 +108,9 @@ async function addSubscription(user: TestUser, id: string): Promise<void> {
   });
 }
 
-async function txFor(invoiceId: string): Promise<
+async function txFor(
+  invoiceId: string,
+): Promise<
   Array<{ id: string; createdAt: Date; providerSessionId: string | null }>
 > {
   return db
@@ -125,6 +125,8 @@ async function txFor(invoiceId: string): Promise<
 
 describe("backfillPaidRenewals", () => {
   beforeAll(async () => {
+    // These local invoice fixtures have no corresponding Stripe account records.
+    vi.spyOn(StripeProvider, "getStripe").mockReturnValue(null);
     const created = await Promise.all(
       ["referred", "plain", "referrer"].map((role) =>
         createTestUser(`backfill-${role}-${stamp}@example.com`),
@@ -151,13 +153,42 @@ describe("backfillPaidRenewals", () => {
     await addSubscription(plain, plainSub);
 
     const beforeStart = new Date(RENEWAL_RECORDING_START.getTime() - DAY);
-    await logInvoice(invoices.old, referredSub, "subscription_cycle", OLD_PAID, OLD_PERIOD_END, beforeStart);
-    await logInvoice(invoices.recent, referredSub, "subscription_cycle", RECENT_PAID, new Date(RECENT_PAID.getTime() + 30 * DAY), beforeStart);
-    await logInvoice(invoices.initial, referredSub, "subscription_create", OLD_PAID, OLD_PERIOD_END, beforeStart);
-    await logInvoice(invoices.plain, plainSub, "subscription_cycle", OLD_PAID, OLD_PERIOD_END, beforeStart);
+    await logInvoice(
+      invoices.old,
+      referredSub,
+      "subscription_cycle",
+      OLD_PAID,
+      OLD_PERIOD_END,
+      beforeStart,
+    );
+    await logInvoice(
+      invoices.recent,
+      referredSub,
+      "subscription_cycle",
+      RECENT_PAID,
+      new Date(RECENT_PAID.getTime() + 30 * DAY),
+      beforeStart,
+    );
+    await logInvoice(
+      invoices.initial,
+      referredSub,
+      "subscription_create",
+      OLD_PAID,
+      OLD_PERIOD_END,
+      beforeStart,
+    );
+    await logInvoice(
+      invoices.plain,
+      plainSub,
+      "subscription_cycle",
+      OLD_PAID,
+      OLD_PERIOD_END,
+      beforeStart,
+    );
   });
 
   afterAll(async () => {
+    vi.restoreAllMocks();
     if (eventIds.length > 0) {
       await db
         .delete(paymentWebhooks)
@@ -215,16 +246,14 @@ describe("backfillPaidRenewals", () => {
     expect(plainRows[0]?.createdAt.getTime()).toBe(sec(OLD_PAID) * 1000);
     expect(await txFor(invoices.initial)).toHaveLength(0);
     expect(
-      await db.select({ id: referralEarnings.id }).from(referralEarnings)
+      await db
+        .select({ id: referralEarnings.id })
+        .from(referralEarnings)
         .where(eq(referralEarnings.transactionId, plainRows[0].id)),
     ).toHaveLength(0);
 
     // Rerun: nothing new
-    const again = await backfillPaidRenewals(
-      logger,
-      defaultLocale,
-      "referred",
-    );
+    const again = await backfillPaidRenewals(logger, defaultLocale, "referred");
     expect(again.replayed).toBe(0);
     expect(await txFor(invoices.old)).toHaveLength(1);
     const rerunEarnings = await db

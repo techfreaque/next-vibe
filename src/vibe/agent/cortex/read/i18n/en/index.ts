@@ -72,11 +72,16 @@ export const translations = {
       pinFits: { text: "Fits the prompt" },
       nodeType: { text: "Type" },
       updatedAt: { content: "Updated" },
+      lastChange: { content: "Last changed by" },
       link: { content: "Link for notes" },
       links: { content: "Linked files" },
       usedIn: { content: "Used in" },
       downloadUrl: { content: "Download link" },
       note: { content: "Note" },
+    },
+    archive: {
+      missingFile: "NOT-INCLUDED.txt",
+      missing: "These files could not be read and are not in this zip:",
     },
     errors: {
       endBeforeStart:

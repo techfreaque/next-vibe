@@ -21,57 +21,61 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Platobný plán",
-    titleShort: "Plán",
+    titleShort: "Platobný plán",
     description:
       "Kedy a koľko zaplatíte za každú otvorenú dodávateľskú faktúru. Faktúry so skontom idú v posledný deň skonta, ostatné v deň splatnosti.",
     success: "Platobný plán načítaný",
-    show: "Zobraziť plán",
     release: "Vytvoriť platobnú dávku",
     batches: "Platobné dávky",
     empty: "Nič na úhradu",
     emptyMessage:
       "Nie sú otvorené žiadne prijaté ani schválené dodávateľské faktúry.",
-    notApproved: "ešte neschválená",
-    change: "Zmeniť",
-    hold: "Pozdržať",
-    unhold: "Uvoľniť",
+    addIban: "Pridať bankový účet",
+    dueBy: "Na úhradu do {{date}}",
   },
   schedule: {
     title: "Zmeniť úhradu",
-    titleShort: "Úhrada",
+    titleShort: "Zmeniť",
     description:
       "Posuňte deň úhrady, zaplaťte len časť alebo faktúru pozdržte. Prázdne pole ostane bez zmeny.",
     success: "Uložené",
     submit: "Uložiť",
+    noIban: "Tento dodávateľ ešte nemá bankový účet",
+    noIbanHint:
+      "Faktúra nepôjde do žiadnej dávky, kým ho nepridáte. Potom platí pre všetky faktúry tohto dodávateľa.",
   },
   release: {
     title: "Vytvoriť platobnú dávku",
     titleShort: "Platobná dávka",
     description:
-      "Všetky schválené faktúry naplánované do zvoleného dňa dá do jednej dávky. Druhá osoba ju schváli, až potom sa dá exportovať súbor pre banku.",
+      "Označené faktúry pôjdu do jednej dávky. Druhá osoba ju schváli, až potom sa dá exportovať súbor pre banku.",
     success: "Platobná dávka vytvorená",
     submit: "Vytvoriť dávku",
     created:
-      "{{count}} faktúr, {{amount}}, vykonanie {{date}}. Teraz čaká na schválenie.",
+      "Faktúry: {{count}}, {{amount}}, vykonanie {{date}}. Dávka teraz čaká na schválenie.",
     openBatch: "Otvoriť dávku",
-    skippedTitle: "{{count}} faktúr vynechaných",
     reasons: {
       held: "pozdržaná",
       notApproved: "ešte neschválená",
-      noIban: "na faktúre chýba účet (IBAN)",
+      noIban: "chýba bankový účet",
     },
+    summary: "Faktúry: {{count}}, {{amount}}",
+    nothing: "Do tohto dňa sa nedá uhradiť žiadna faktúra",
+    nothingHint:
+      "Faktúra musí byť schválená a naplánovaná do tohto dňa a dodávateľ musí mať bankový účet.",
+    leftOut: "Vynechané: {{count}}",
   },
   fields: {
     companyId: "Firma",
     until: "Plánovať do",
     untilHint:
-      "Zobrazí faktúry na úhradu do tohto dňa (RRRR-MM-DD). Prázdne znamená štyri týždne dopredu.",
+      "Zobrazí faktúry na úhradu do tohto dňa. Prázdne znamená štyri týždne dopredu.",
     totals: "Súčty",
     days: "Úhrady po dňoch",
     bills: "Faktúry",
     billId: "Faktúra",
     plannedDate: "Uhradiť dňa",
-    plannedDateHint: "Deň, keď platba odíde (RRRR-MM-DD).",
+    plannedDateHint: "Deň, keď platba odíde.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Suma na úhradu",
     plannedAmountHint:
@@ -83,24 +87,29 @@ export const translations: typeof enTranslations = {
     reset: "Späť na automatiku",
     resetHint:
       "Zruší vaše zmeny; plán znova vezme splatnosť alebo lehotu skonta.",
-    payDate: "Uhradiť všetko naplánované do",
+    payDate: "Uhradiť dňa",
     payDateHint:
-      "Všetky schválené faktúry naplánované na tento deň alebo skôr (RRRR-MM-DD).",
+      "Deň, keď banka odošle peniaze. Zobrazí všetky faktúry naplánované do tohto dňa.",
     currency: "Mena",
     currencyHint: "Jedna dávka na menu. Prázdne znamená menu firmy.",
     batchNumber: "Platobná dávka",
     billCount: "Faktúry",
     executionDate: "Dátum vykonania",
     skipped: "Vynechané",
-    due: "Na úhradu",
     overdue: "Z toho po splatnosti",
     discounts: "Skonto, ktoré ešte stihnete",
     amount: "Suma",
     supplier: "Dodávateľ",
     billNumber: "Číslo faktúry",
     dueDate: "Splatné",
+    open: "Zostáva uhradiť",
     dateSource: "Prečo tento deň",
     status: "Stav",
+    blocked: "Zatiaľ sa nedá uhradiť",
+    blockedHint:
+      "Faktúry, ktoré sú pozdržané, neschválené alebo bez bankového účtu.",
+    billIdsHint:
+      "Len tieto faktúry bez ohľadu na deň úhrady. Prázdne vezme všetko naplánované do zvoleného dňa.",
   },
   errors: {
     validation: {

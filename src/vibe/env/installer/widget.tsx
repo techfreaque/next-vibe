@@ -33,7 +33,13 @@ import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import type { JSX, ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 
 import { SETUP_PATH_SEGMENT } from "../../identity/setup-state";
 import { cn } from "../../unified-ui/_shared/cn";
@@ -177,7 +183,12 @@ function CopyTextButton({
   );
 }
 
+export const InstallerContinueContext = createContext<(() => void) | null>(
+  null,
+);
+
 export function InstallerWidget(): JSX.Element {
+  const continueSetup = useContext(InstallerContinueContext);
   const initialSnapshot = useWidgetValue<typeof installerEndpoints.GET>();
   const t = useWidgetTranslation<typeof installerEndpoints.GET>();
   // Inside /tools the control panel holds the page h1.
@@ -271,9 +282,9 @@ export function InstallerWidget(): JSX.Element {
   }
 
   const busy = postMutation.isPending;
-  const setupHref = snapshot.setup.complete
-    ? `/${locale}/threads/private/new`
-    : `/${locale}/${SETUP_PATH_SEGMENT}`;
+  const setupHref = snapshot.setup.pending
+    ? `/${locale}/${SETUP_PATH_SEGMENT}`
+    : `/${locale}/threads/private/new`;
   const manualCommandsJoined = MANUAL_GIT_COMMANDS.join("\n");
 
   return (
@@ -654,20 +665,31 @@ export function InstallerWidget(): JSX.Element {
               ? t("widget.rechecking")
               : t("widget.recheck")}
           </Button>
-          <Button size="lg" className="w-full sm:w-fit" asChild>
-            <Link href={setupHref}>
-              {snapshot.setup.complete
-                ? t("widget.handover.openApp")
-                : t("widget.handover.continueToSetup")}
+          {continueSetup ? (
+            <Button
+              size="lg"
+              className="w-full sm:w-fit"
+              onClick={continueSetup}
+            >
+              {t("widget.handover.continueToSetup")}
               <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button size="lg" className="w-full sm:w-fit" asChild>
+              <Link href={setupHref}>
+                {snapshot.setup.pending
+                  ? t("widget.handover.continueToSetup")
+                  : t("widget.handover.openApp")}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          )}
         </Div>
 
         <P className="mt-3 mb-0 text-xs text-muted-foreground">
-          {snapshot.setup.complete
-            ? t("widget.handover.completeHint")
-            : t("widget.handover.hint")}
+          {snapshot.setup.pending
+            ? t("widget.handover.hint")
+            : t("widget.handover.completeHint")}
         </P>
       </Div>
     </Div>

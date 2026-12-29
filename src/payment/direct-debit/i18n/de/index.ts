@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Folgelastschrift",
     },
     itemStatus: {
-      submitted: "An die Bank übermittelt",
+      submitted: "Wartet auf Geldeingang",
       returned: "Zurückgegeben",
     },
     mandateAction: {
@@ -43,30 +43,29 @@ export const translations: typeof enTranslations = {
     description:
       "Offene Rechnungen von Kunden mit unterschriebenem SEPA-Lastschriftmandat einziehen. Hier die Einzugsdatei erstellen und bei der Bank hochladen. Der Zahlungseingang wird gebucht, sobald die Kontoauszugszeile zugeordnet ist.",
     success: "Lastschrift geladen",
-    show: "Anzeigen",
-    createCollection: "Einzugsdatei erstellen",
     addMandate: "Mandat anlegen",
-    settings: "Gläubiger-ID",
     notAvailableTitle: "Lastschrift nicht verfügbar",
     setupTitle: "Einrichtung fehlt",
     setupMessage:
-      "Hinterlegen Sie Ihre Gläubiger-Identifikationsnummer und Ihr Bankkonto (IBAN in den Zahlungseinstellungen), bevor Sie eine Einzugsdatei erstellen.",
+      "Damit die Bank die Einzugsdatei annimmt, braucht sie deine Gläubiger-ID und dein Bankkonto.",
     rules:
-      "Vorabankündigung {{notice}} Tage vorher, Einreichung bei der Bank {{lead}} Geschäftstag vorher, Mandate verfallen nach {{months}} Monaten ohne Nutzung.",
-    change: "Ändern",
-    revoke: "Widerrufen",
+      "Kunden {{notice}} Tage vorher informieren. Vorlauf der Bank in Geschäftstagen: {{lead}}. Ein Mandat verfällt nach {{months}} Monaten ohne Nutzung.",
     markReturned: "Als Rücklastschrift erfassen",
-    nextTitle: "{{count}} Rechnungen zum Einzug am {{date}}, {{total}}",
-    noMandates: "Noch keine Mandate",
-    openFile: "Datei öffnen",
     enterCreditorId: "Gläubiger-ID eintragen",
     enterIban: "Bankkonto eintragen",
+    empty: "Noch keine Einzugsdateien",
+    emptyHint:
+      "Dein Kunde unterschreibt ein Mandat. Trage es hier ein. Danach kannst du alle fälligen Rechnungen mit einer einzigen Einzugsdatei abbuchen lassen.",
+    readyFor: "Bereit zum Einzug am {{date}}",
+    nothingReady: "Zurzeit nichts",
+    setupOthers:
+      "Gläubiger-ID oder Bankkonto fehlt. Beides kann ein Inhaber oder Administrator des Unternehmens eintragen.",
   },
   mandate: {
     title: "SEPA-Lastschriftmandat",
     titleShort: "Mandat",
     description:
-      "Die unterschriebene Erlaubnis des Kunden, von seinem Konto einzuziehen. Bewahren Sie das unterschriebene Formular auf: Die Bank kann es anfordern.",
+      "Mit seiner Unterschrift erlaubt dir der Kunde, von seinem Konto einzuziehen. Bewahre das unterschriebene Formular auf, falls die Bank es anfordert.",
     success: "Mandat gespeichert",
     submit: "Mandat speichern",
     revokeTitle: "Mandat widerrufen",
@@ -75,33 +74,46 @@ export const translations: typeof enTranslations = {
     revokeSubmit: "Widerrufen",
     errors: {
       notFound: "Dieses Mandat gibt es nicht.",
-      pickMandate: "Wählen Sie das Mandat, das widerrufen werden soll.",
+      pickMandate: "Wähle das Mandat, das du widerrufen willst.",
       notActive: "Dieses Mandat ist nicht mehr aktiv.",
-      pickCustomer: "Wählen Sie den Kunden, der das Mandat unterschrieben hat.",
+      pickCustomer: "Wähle den Kunden, der das Mandat unterschrieben hat.",
       customerNotFound: "Diesen Kunden gibt es in diesem Unternehmen nicht.",
       badIban:
-        "Die IBAN fehlt oder ist falsch. Tragen Sie sie hier oder im Kontakt des Kunden ein.",
+        "Die IBAN fehlt oder ist falsch. Trage sie hier oder im Kontakt des Kunden ein.",
       badBic:
-        "Die BIC ist ungültig. Lassen Sie das Feld leer, wenn Sie sie nicht kennen.",
+        "Die BIC ist ungültig. Lass das Feld leer, wenn du sie nicht kennst.",
       signedInFuture:
         "Das Unterschriftsdatum darf nicht in der Zukunft liegen.",
       referenceTaken:
         "Die Mandatsreferenz {{reference}} ist schon vergeben. Jedes Mandat braucht eine eigene.",
       alreadyActive:
-        "Für diesen Kunden gibt es schon ein aktives Mandat in diesem Verfahren. Ändern oder widerrufen Sie stattdessen dieses.",
+        "Für diesen Kunden ist in diesem Verfahren schon ein Mandat aktiv. Ändere oder widerrufe dieses Mandat.",
     },
     more: "Referenz, Kontoinhaber und Notiz",
+    loaded: "Mandat geladen",
+    recordDescription:
+      "Ein Mandat mit Bankdaten, Status und allem, was damit eingezogen wurde.",
+    change: "Ändern",
+    changeTitle: "Mandat ändern",
+    signAgain: "Neues Mandat anlegen",
+    lapsedTitle: "Dieses Mandat ist verfallen",
+    lapsedHint:
+      "Mit diesem Mandat wurde zu lange nichts eingezogen. Lass den Kunden ein neues unterschreiben.",
+    revokedOn: "Widerrufen am {{date}}",
+    nothingCollected: "Noch nichts eingezogen",
+    nothingCollectedHint:
+      "Die fälligen Rechnungen des Kunden kommen in die nächste Einzugsdatei.",
   },
   settings: {
     title: "Gläubiger-Identifikationsnummer",
     titleShort: "Gläubiger-ID",
     description:
-      "Ihre Gläubiger-ID von der Bundesbank bzw. der zuständigen nationalen Stelle. Sie steht in jeder Einzugsdatei.",
+      "Deine Gläubiger-ID von der Bundesbank oder der zuständigen nationalen Stelle. Sie steht in jeder Einzugsdatei.",
     success: "Gespeichert",
     submit: "Speichern",
     ibanFrom: "Eingezogen wird auf {{iban}} aus den Zahlungseinstellungen.",
     noIban:
-      "Noch keine Firmen-IBAN. Tragen Sie sie in den Zahlungseinstellungen ein, dann lassen sich Einzugsdateien erstellen.",
+      "Die Firmen-IBAN fehlt. Trage sie in den Zahlungseinstellungen ein, damit du Einzugsdateien erstellen kannst.",
     errors: {
       badCreditorId:
         "Diese Gläubiger-ID ist ungültig. Sie beginnt mit dem Ländercode und zwei Prüfziffern, zum Beispiel DE98ZZZ09999999999.",
@@ -114,48 +126,74 @@ export const translations: typeof enTranslations = {
       "Nimmt alle offenen Rechnungen von Kunden mit aktivem Mandat, die bis zum Einzugsdatum fällig sind. Zuerst die Vorschau prüfen, dann die Vorschau ausschalten und die Datei erstellen.",
     success: "Erledigt",
     submit: "Berechnen",
-    download: "{{fileName}} herunterladen",
+    download: "Datei herunterladen",
     copy: "XML kopieren",
     copied: "Kopiert",
     copyFailed: "Kopieren fehlgeschlagen",
     created: "Einzug {{number}} erstellt",
     previewTitle: "Vorschau: noch keine Datei erstellt",
-    summary: "{{count}} Rechnungen, {{total}}",
+    summary: "Rechnungen: {{count}}, {{total}}",
     errors: {
       tooEarly:
         "Die Bank braucht die Datei früher. Frühestmögliches Einzugsdatum: {{date}}.",
-      noCreditorId: "Hinterlegen Sie zuerst Ihre Gläubiger-ID.",
+      noCreditorId: "Hinterlege zuerst deine Gläubiger-ID.",
       noCompanyIban:
         "Die Firmen-IBAN oder BIC in den Zahlungseinstellungen fehlt oder ist falsch.",
       nothingToCollect: "Am {{date}} lässt sich nichts einziehen.",
-      notFound: "Diese Einzugsdatei gibt es in der Firma nicht.",
+      notFound: "Diese Einzugsdatei gibt es nicht.",
     },
     create: "Einzugsdatei erstellen",
     uploadHint:
-      "{{count}} Rechnungen, {{total}}. Laden Sie die Datei herunter und im Online-Banking hoch.",
+      "Lade die Datei herunter und im Onlinebanking hoch. Erst dann kann die Bank das Geld einziehen.",
     nothing: "An diesem Tag kann keine Rechnung eingezogen werden",
     nothingHint:
       "Der Kunde braucht ein aktives Mandat, und die Rechnung muss am Einzugstag fällig sein.",
     leftOut: "Nicht dabei: {{count}}",
     intro:
-      "Wählen Sie Tag und Rechnungen. Die Datei geht an Ihre Bank, die das Geld bei Ihren Kunden einzieht.",
+      "Wähle den Tag und die Rechnungen. Schick die Datei an deine Bank, damit sie das Geld bei deinen Kunden einzieht.",
+    loaded: "Einzugsdatei geladen",
+    recordDescription:
+      "Eine Einzugsdatei mit ihren Rechnungen. Für die Bank herunterladen und Rücklastschriften erfassen.",
+    uploadTitle: "Lade diese Datei bei deiner Bank hoch",
+    moneyReceived: "Geld eingegangen",
   },
   returned: {
     title: "Rücklastschrift",
     titleShort: "Rücklastschrift",
     description:
-      "Die Bank hat eine Lastschrift zurückgegeben. Tragen Sie den Rückgabegrund vom Kontoauszug ein: Die Rechnung ist wieder offen, bei aufgelöstem Konto oder fehlendem Mandat endet das Mandat.",
+      "Die Bank hat eine Lastschrift zurückgegeben. Wähle den Grund, der auf dem Kontoauszug steht.",
     success: "Rücklastschrift erfasst",
     submit: "Rücklastschrift erfassen",
     done: "Rücklastschrift für {{invoice}} erfasst",
     mandateRevoked:
-      "Das Mandat wurde widerrufen: Bitten Sie den Kunden um neue Bankdaten.",
+      "Das Mandat wurde widerrufen. Bitte den Kunden um neue Bankdaten.",
     invoiceOpenAgain: "Die Rechnung kann in den nächsten Einzug.",
     revokeReason: "Von der Bank zurückgegeben ({{code}})",
     errors: {
       notFound: "Diese Einzugsposition gibt es nicht.",
       alreadyReturned:
         "Diese Lastschrift ist bereits als Rücklastschrift erfasst.",
+    },
+    question: "Was sagt die Bank?",
+    endsMandate:
+      "Mit diesem Grund endet das Mandat. Der Kunde muss ein neues unterschreiben.",
+    pickTitle: "Welche Rechnung kam zurück?",
+    pickHint:
+      "Öffne die Einzugsdatei und klicke neben der Rechnung auf „Als Rücklastschrift erfassen“.",
+    stillPaid:
+      "Die Rechnung gilt noch als bezahlt. Mach die Zahlung dort rückgängig, dann kannst du sie erneut einziehen.",
+    reasons: {
+      am04: "Konto nicht gedeckt",
+      md06: "Kunde hat das Geld zurückgeholt",
+      ms02: "Kunde hat widersprochen",
+      ac04: "Konto aufgelöst",
+      md01: "Kein gültiges Mandat",
+      ac01: "IBAN falsch",
+      ac06: "Konto gesperrt",
+      ac13: "Privatkonto, für B2B nicht zugelassen",
+      md07: "Kontoinhaber verstorben",
+      ms03: "Bank nennt keinen Grund",
+      sl01: "Die Bank des Kunden sperrt deine Lastschriften",
     },
   },
   fields: {
@@ -164,14 +202,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Tag der Belastung (JJJJ-MM-TT). Leer bedeutet frühestmöglicher Tag.",
     datePlaceholder: "2026-12-31",
-    profile: "Regeln",
     rules: "Regeln",
     creditorId: "Gläubiger-ID",
     creditorIdHint:
       "Ländercode, Prüfziffern, Geschäftsbereichskennung und nationale Kennung.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Einzug auf",
-    mandates: "Mandate",
     candidates: "Rechnungen zu diesem Datum",
     collections: "Einzugsdateien",
     items: "Eingezogene Rechnungen",
@@ -212,21 +248,25 @@ export const translations: typeof enTranslations = {
     content: "XML",
     itemId: "Einzugsposition",
     itemIdHint: "Die eingezogene Rechnung, die die Bank zurückgegeben hat.",
-    reasonCode: "Rückgabegrund",
+    reasonCode: "Rückgabecode",
     reasonCodeHint:
-      "Vier Zeichen vom Kontoauszug, zum Beispiel AM04 (keine Deckung) oder MD01 (kein Mandat).",
+      "Vier Zeichen vom Kontoauszug, falls dort ein anderer Grund steht.",
     reasonCodePlaceholder: "AM04",
     status: "Status",
     invoiceNumber: "Rechnung",
-    invoiceDate: "Rechnungsdatum",
     dueDate: "Fällig",
     amount: "Betrag",
     mandateRevoked: "Mandat widerrufen",
     lastCollection: "Letzter Einzug",
     sequence: "Lastschriftart",
-    existingCollectionId: "Früherer Einzug",
-    existingCollectionIdHint:
-      "Liefert die gespeicherte Datei dieses Einzugs, statt eine neue zu erstellen.",
+    createdAt: "Erstellt am",
+    currency: "Währung",
+    returnedCount: "Rücklastschriften",
+    revokedOn: "Widerrufen am",
+    withReturns: "Mit Rücklastschriften",
+    withReturnsHint: "Nur Dateien, aus denen die Bank etwas zurückgegeben hat.",
+    collectionIdHint: "Die Einzugsdatei, in der die Rechnung steht.",
+    invoicePaid: "Rechnung bezahlt",
   },
   errors: {
     validation: {
@@ -239,12 +279,12 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um fortzufahren.",
+      description: "Melde dich an, um fortzufahren.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Für Lastschriften brauchen Sie in diesem Unternehmen die Rolle Buchhaltung, Admin oder Inhaber.",
+        "Für Lastschriften brauchst du in diesem Unternehmen die Rolle Buchhaltung, Admin oder Inhaber.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -260,7 +300,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+      description: "Du hast deine Änderungen noch nicht gespeichert.",
     },
     conflict: {
       title: "Gerade nicht möglich",
@@ -269,5 +309,16 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "SEPA-Lastschrift ist für Unternehmen in {{country}} nicht verfügbar. Nötig sind ein Unternehmen in einem SEPA-Land und Rechnungen in Euro.",
+    noCountry:
+      "Für dieses Unternehmen fehlt das Land. Trage es in den Unternehmensdaten ein. Lastschriften gibt es in jedem SEPA-Land.",
+  },
+  mandates: {
+    title: "Mandate",
+    description:
+      "Hier siehst du, bei welchen Kunden du vom Konto einziehen darfst und ob ihre Mandate noch gelten.",
+    success: "Mandate geladen",
+    empty: "Noch keine Mandate",
+    emptyHint:
+      "Lass den Kunden das Mandatsformular unterschreiben und trage hier das Datum und die IBAN ein.",
   },
 };

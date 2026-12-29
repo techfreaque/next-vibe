@@ -18,6 +18,7 @@ import {
   annualOpeningBoundary,
   excludeAnnualClosingJournals,
   excludeAnnualOpeningBridgeLines,
+  isAnnualOpeningJournal,
 } from "../../year-end/report-ledger";
 import {
   computeFinancialAnalysis,
@@ -25,7 +26,6 @@ import {
 } from "../financial-analysis/model";
 import {
   aggregateAccounts,
-  isAnnualOpeningJournal,
   toAccountUnits,
 } from "../financial-analysis/repository";
 import {

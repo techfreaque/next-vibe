@@ -61,6 +61,7 @@ export async function sendEngagement(params: {
   // The shared transport reporter owns the failure and its retry evidence.
   if (
     result.success ||
+    result.lostResponseAdmitted === true ||
     (requestId !== undefined && reportedTransportRequestId === requestId)
   ) {
     return null;

@@ -28,7 +28,7 @@ import { scopedTranslation as moveScopedTranslation } from "../../move/i18n";
 import { CortexMoveRepository } from "../../move/repository";
 import { readRevisionFile, revisionText } from "../../revert/revisions";
 import { writeCortexVersion } from "../../revert/write-version";
-import { cortexCaller, refuseProtectedPath } from "../../store";
+import { cortexCaller, refuseProtectedPath } from "../../store/store";
 import { byFile } from "../changes/repository";
 import { CortexRevisionOperation } from "../enum";
 import type { CortexRevisionsT } from "../i18n";

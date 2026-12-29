@@ -7,5 +7,8 @@ export const translations: typeof enTranslations = {
     revenueAccount:
       "Pilih akun pendapatan aktif milik perusahaan ini yang bisa dibukukan.",
     dimension: "Pilih pusat biaya atau proyek aktif milik perusahaan ini.",
+    product: "Pilih produk dari daftar produk perusahaan ini.",
+    noPrice: "“{{item}}” belum punya harga. Isi harganya.",
+    amount: "Periksa jumlah dan harga baris ini.",
   },
 };

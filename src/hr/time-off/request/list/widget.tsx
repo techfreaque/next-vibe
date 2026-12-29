@@ -69,7 +69,12 @@ export function TimeOffRequestListWidget(): JSX.Element {
   };
   const create = (): void => {
     void import("../create/definition").then((def) =>
-      navigation.push(def.default.POST, {}),
+      navigation.push(def.default.POST, {
+        data: {
+          employeeId: form?.getValues("employeeId"),
+          typeId: form?.getValues("typeId"),
+        },
+      }),
     );
   };
 
@@ -121,6 +126,7 @@ export function TimeOffRequestListWidget(): JSX.Element {
     title: `${request.employeeName} · ${request.typeName}`,
     subtitle: `${period(request)} · ${amount(request.amount, request.unit)} · ${t(request.status)}`,
     onOpen: (): void => openEmployee(request),
+    actions: actionsFor(request),
     cells: {
       employee: request.employeeName,
       type: request.typeName,
@@ -137,18 +143,26 @@ export function TimeOffRequestListWidget(): JSX.Element {
       subtitle={t("requestList.description")}
       createLabel={data?.canWrite ? t("widget.newRequest") : undefined}
       onCreate={data?.canWrite ? create : undefined}
+      search={form?.watch("search") ?? ""}
+      onSearch={(value) => {
+        form?.setValue("page", 1, { shouldDirty: true });
+        form?.setValue("search", value, { shouldDirty: true });
+      }}
       filters={
         <HrFilterChips
           values={TimeOffRequestScopeDB}
           current={scope}
           label={(value) => t(value)}
-          onSelect={(value) =>
-            form?.setValue("scope", value, { shouldDirty: true })
-          }
+          onSelect={(value) => {
+            form?.setValue("page", 1, { shouldDirty: true });
+            form?.setValue("scope", value, { shouldDirty: true });
+          }}
         />
       }
       hint={companyId ? undefined : t("widget.noCompany")}
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "employee", label: t("fields.employeeId.label") },
         { id: "type", label: t("fields.typeId.label") },

@@ -299,4 +299,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}} dni",
     },
   },
+  figures: {
+    title: "Zaplanowane zadania",
+    description:
+      "Jak działały zaplanowane zadania w porównaniu z poprzednim okresem.",
+    runs: "Uruchomienia zadań",
+    failedRuns: "Nieudane uruchomienia zadań",
+    timedOut: "Uruchomienia z przekroczonym czasem",
+    successRate: "Udane uruchomienia zadań",
+    slowRuns: "95% uruchomień kończy się w",
+    runsOverTime: "Uruchomienia zadań w czasie",
+    failuresByTask: "Nieudane uruchomienia według zadania",
+    enabledOnly: "Tylko włączone zadania",
+  },
 };

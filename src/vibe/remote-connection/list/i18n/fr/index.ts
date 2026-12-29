@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
       trustTools: "Droits et outils",
       title: "Connexions",
       subtitle: "Les problèmes d’abord, puis les contacts les plus récents.",
-      empty: "Aucune connexion dans cet état.",
+      empty: "Aucune connexion ne correspond à ces filtres.",
+      clearFilters: "Effacer les filtres",
       emptyAll: "Aucune instance n'est liée à ce serveur.",
       count: "{{shown}} sur {{total}}",
     },
@@ -135,10 +136,10 @@ export const translations: typeof enTranslations = {
       no: "Non",
       none: "Rien",
       unknown: "Inconnu",
-      openOwner: "Ouvrir le propriétaire",
-      openDetail: "Réglages de votre connexion",
-      showDetails: "Détails",
-      hideDetails: "Masquer",
+      openOwner: "Voir le compte du propriétaire",
+      openDetail: "Paramètres de connexion",
+      showDetails: "Afficher le diagnostic",
+      hideDetails: "Masquer le diagnostic",
     },
     scope: {
       memories: "Mémoires",
@@ -165,7 +166,7 @@ export const translations: typeof enTranslations = {
       count: "Événements",
       recent: "Derniers événements",
       empty: "Aucun événement d'audit sur cette période.",
-      openRecent: "Voir le journal",
+      openRecent: "Voir l’activité de la connexion",
     },
     action: {
       registered: "Enregistrée",
@@ -191,6 +192,10 @@ export const translations: typeof enTranslations = {
     description:
       "Vos instances liées. Les admins voient aussi l'état de chaque connexion sur ce serveur.",
     fields: {
+      fleetSearch: {
+        label: "Rechercher des connexions",
+        description: "Rechercher par ID d’instance ou propriétaire",
+      },
       activeOnly: {
         label: "Actives uniquement",
         description: "Ne renvoyer que les connexions actives",

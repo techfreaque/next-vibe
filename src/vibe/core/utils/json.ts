@@ -72,7 +72,7 @@ export const WidgetDataSchema: z.ZodType<WidgetData, WidgetData> = z.lazy(() =>
  */
 const JSONB_NUL = "\u0000";
 
-function jsonbSafeString(value: string): string {
+export function postgresSafeText(value: string): string {
   const wellFormed = value.isWellFormed() ? value : value.toWellFormed();
   return wellFormed.includes(JSONB_NUL)
     ? wellFormed.replaceAll(JSONB_NUL, "\uFFFD")
@@ -88,7 +88,7 @@ function jsonbSafeString(value: string): string {
  */
 export function sanitizeWidgetDataForJsonb(value: WidgetData): WidgetData {
   if (typeof value === "string") {
-    return jsonbSafeString(value);
+    return postgresSafeText(value);
   }
   if (
     value === null ||
@@ -112,7 +112,7 @@ export function sanitizeWidgetDataForJsonb(value: WidgetData): WidgetData {
   let changed = false;
   const next: { [key: string]: WidgetData } = {};
   for (const [k, v] of Object.entries(value)) {
-    const cleanKey = jsonbSafeString(k);
+    const cleanKey = postgresSafeText(k);
     const cleanVal = sanitizeWidgetDataForJsonb(v);
     if (cleanKey !== k || cleanVal !== v) {
       changed = true;

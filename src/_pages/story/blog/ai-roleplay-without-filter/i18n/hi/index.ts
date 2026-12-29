@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड AI रोलप्ले: बिना इनकार, ब्राउज़र में फ्री आज़माएँ",
     description:
       "बिना किसी इनकार के ब्राउज़र में अनसेंसर्ड AI रोलप्ले। अनसेंसर्ड मॉडलों की मेमोरी, किरदार की आवाज़ और कीमत एक साथ देखें। बिना अकाउंट शुरू करें।",
-    category: "गाइड",
     imageAlt: "{{appName}}: अनसेंसर्ड AI रोलप्ले",
     keywords:
       "बिना फ़िल्टर AI रोलप्ले, Character AI विकल्प, बिना फ़िल्टर Character AI, अनसेंसर्ड AI रोलप्ले, बिना फ़िल्टर AI चैट, NSFW AI रोलप्ले, डार्क रोलप्ले AI, AI roleplay without filter, Character AI alternative, uncensored AI roleplay, AI character chat uncensored, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "8 मिनट पढ़ें",
     title: "अनसेंसर्ड AI रोलप्ले। कहानी वहीं जाती है जहाँ आप ले जाएँ।",
     subtitle:
@@ -56,7 +54,7 @@ export const translations: typeof enTranslations = {
     no: "नहीं",
     credits: "{{credits}} क्रेडिट",
     footnote:
-      "हर जवाब की कीमत एक लंबे सीन के हिसाब से है: कहानी का बड़ा हिस्सा अंदर, पूरा जवाब बाहर। छोटी बातचीत सस्ती पड़ती है। कीमतों में हमारा मार्कअप शामिल है और हर मॉडल के सबसे सस्ते प्रोवाइडर से ली गई हैं।",
+      "टेबल में सबसे सस्ते प्रदाता पर पिछली चैट के बिना एक छोटे जवाब की कीमत है। सदस्यों के औसत में पिछली चैट और टूल का इस्तेमाल शामिल है।",
   },
   models: {
     uncensoredLm: "डार्क और टैबू, अपना नज़रिया",
@@ -141,9 +139,9 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड रोलप्ले की कीमत",
     intro: "हर जवाब के क्रेडिट। हर मॉडल के लिए एक ही बैलेंस।",
     perReply:
-      "हर जवाब पर मॉडल और सीन की लंबाई के हिसाब से क्रेडिट लगते हैं। टेबल एक लंबे सीन की कीमत दिखाती है। 1 क्रेडिट = {{creditValue}}।",
-    cheapest:
-      "सबसे सस्ता जवाब: {{cheapestName}}, {{cheapestPrice}} में, लगभग {{cheapestPerUnit}} जवाब प्रति {{unit}}। सबसे सस्ता अनसेंसर्ड: {{uncensoredName}}, {{uncensoredPrice}} में, लगभग {{uncensoredPerUnit}} जवाब प्रति {{unit}}।",
+      "जवाब का खर्च मॉडल और बातचीत की लंबाई पर निर्भर है। एक क्रेडिट की कीमत {{creditValue}} है।",
+    averagePerUnit:
+      "सदस्यों के औसत खर्च पर {{model}} से {{unit}} में करीब {{count}} जवाब मिलते हैं।",
     free: "फ़्री: बिना अकाउंट हर महीने {{guestCredits}} क्रेडिट, फ़्री अकाउंट के साथ {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। किसी सस्ते मॉडल पर एक लंबे पहले कैंपेन के लिए काफ़ी।",
     sub: "मंथली प्लान: चार साइज़, {{subPrice}} में {{subCredits}} क्रेडिट से शुरू।",
     pack: "क्रेडिट पैक: सब्सक्राइबर के लिए टॉप-अप, {{packPrice}} में {{packCredits}} क्रेडिट। कभी एक्सपायर नहीं होते। अभी उपलब्ध: {{payment}}।",
@@ -169,7 +167,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "क्या अनसेंसर्ड AI रोलप्ले फ़्री है?",
-      a: "आप फ़्री में शुरू कर सकते हैं: बिना अकाउंट हर महीने {{guestCredits}} क्रेडिट, फ़्री अकाउंट के साथ {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। लंबे सीन में {{uncensoredName}} पर एक जवाब के लगभग {{uncensoredCredits}} क्रेडिट लगते हैं। उसके बाद: प्लान, {{subPrice}} प्रति महीने से।",
+      a: "हर महीने मेहमान को {{guestCredits}} क्रेडिट, मुफ़्त खाते को {{freeCredits}} और न्यूज़लेटर के साथ {{maxCredits}} मिलते हैं। {{uncensoredName}} में पिछली चैट के बिना एक छोटे जवाब पर करीब {{uncensoredCredits}} क्रेडिट लगते हैं। प्लान {{subPrice}} प्रति माह से शुरू होते हैं।",
     },
     nsfw: {
       q: "क्या मैं NSFW रोलप्ले कर सकता हूँ?",

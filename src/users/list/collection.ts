@@ -2,24 +2,22 @@ import type { SenseTableRow } from "next-vibe/dataflow/views/table/schema";
 import { collectionScopeKey } from "next-vibe/unified-ui/templates/collection/model";
 
 import type { UserListRequestOutput, UserListRow } from "./definition";
-import { UserListSortField } from "./enum";
+import { UsersAudience, UsersDirectoryAudience } from "./enum";
 
-export const userCollectionSort = [
-  ["name", UserListSortField.NAME],
-  ["email", UserListSortField.EMAIL],
-  ["joined", UserListSortField.CREATED_AT],
-  ["active", UserListSortField.LAST_ACTIVE],
-  ["credits", UserListSortField.CREDITS],
-  ["spent", UserListSortField.CREDITS_SPENT],
-  ["paid", UserListSortField.TOTAL_PAID],
-] as const;
+export const userCollectionColumnFields = {
+  name: "privateName",
+  email: "email",
+  joined: "createdAt",
+  active: "lastActiveAt",
+  credits: "creditBalance",
+  spent: "creditsSpent",
+  paid: "totalPaidUsd",
+  plan: "plan",
+  source: "source",
+  id: "id",
+} as const satisfies Record<string, keyof UserListRow>;
 
-export const userCollectionColumns = [
-  ...userCollectionSort.map(([id]) => id),
-  "plan",
-  "source",
-  "id",
-];
+export const userCollectionColumns = Object.keys(userCollectionColumnFields);
 
 export function userCollectionRow(
   row: Pick<
@@ -66,4 +64,17 @@ export function userCollectionDestination(row: Pick<UserListRow, "id">): {
   userId: string;
 } {
   return { userId: row.id };
+}
+
+export function effectiveUserAudience({
+  audience,
+  search,
+}: Pick<UserListRequestOutput, "audience" | "search">):
+  | (typeof UsersAudience)[keyof typeof UsersAudience]
+  | undefined {
+  return audience === UsersDirectoryAudience.DEFAULT
+    ? search
+      ? UsersAudience.ALL
+      : UsersAudience.HUMANS
+    : audience;
 }

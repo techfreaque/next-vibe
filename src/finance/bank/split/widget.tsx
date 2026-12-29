@@ -38,9 +38,9 @@ import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import candidatesDefinition from "../candidates/definition";
-import { bankLineLabel, BankLinePicker } from "../line-picker";
-import { BankPageHeader } from "../page-header";
-import { formatStatementMoney } from "../statement-display";
+import { bankLineLabel, BankLinePicker } from "../shared/line-picker";
+import { BankPageHeader } from "../shared/page-header";
+import { formatStatementMoney } from "../statement/display";
 import type definition from "./definition";
 
 type SplitTargetType = "journal_line" | "invoice" | "bill" | "account";

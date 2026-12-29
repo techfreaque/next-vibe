@@ -10,30 +10,24 @@ export const translations: typeof enTranslations = {
     title: "Lagerplätze",
     titleShort: "Lagerplätze",
     description:
-      "Durchsuchen Sie physische Lagerplätze, Zonen, Gänge und Regale je Lager.",
+      "Regale und Lagerplätze in deinen Lagern, damit jeder die Ware findet.",
     success: "Lagerplätze geladen",
-    empty: "Für diesen Bereich wurden noch keine Lagerplätze angelegt.",
-    createAction: "Neuer Lagerplatz",
+    empty: "Noch keine Lagerplätze",
     back: "Zurück",
-    allStatuses: "Alle Status",
-    activeOnly: "Nur aktive",
-    inactiveOnly: "Nur inaktive",
-    pickCompany: "Wählen Sie ein Unternehmen aus, um Lagerplätze anzuzeigen.",
-    totalLabel: "Lagerplätze gesamt",
-    activeLabel: "Aktive Lagerplätze",
-    zonesLabel: "Zonen",
-    statusActive: "Aktiv",
+    createAction: "Neuer Lagerplatz",
     statusInactive: "Inaktiv",
+    emptyHint:
+      "Gib jedem Regal einen kurzen Code wie A-01. So findest du die Chargen wieder, die du dort einlagerst.",
   },
   create: {
-    title: "Lagerplatz anlegen",
+    title: "Neuer Lagerplatz",
     titleShort: "Neuer Lagerplatz",
     description:
-      "Definieren Sie einen Lagerplatzcode mit optionaler Zone, Gang und Regal.",
-    success: "Lagerplatz erstellt",
+      "Gib dem Regal einen kurzen Code. Mit Zone, Gang und Regal findest du den Platz leichter.",
+    success: "Lagerplatz angelegt",
     createdNotice: "Lagerplatz {{code}} ist im Lager {{warehouseName}} bereit.",
     submitAction: "Lagerplatz anlegen",
-    sectionTitle: "Lagerplatz-Koordinaten",
+    sectionTitle: "Wo ist der Platz?",
     backToList: "Alle Lagerplätze",
     createAnother: "Weiteren anlegen",
   },
@@ -43,7 +37,7 @@ export const translations: typeof enTranslations = {
     warehouseId: "Lager",
     warehouseName: "Lager",
     warehouseCode: "Lagercode",
-    code: "Lagerplatzcode",
+    code: "Code",
     zone: "Zone",
     aisle: "Gang",
     shelf: "Regal",
@@ -54,6 +48,7 @@ export const translations: typeof enTranslations = {
     total: "Gesamt",
     location: "Position",
     status: "Status",
+    search: "Suchen",
   },
   placeholders: {
     code: "z. B. A-01-S2",
@@ -64,16 +59,16 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um auf Lagerplätze zuzugreifen.",
+      description: "Melde dich an, um auf Lagerplätze zuzugreifen.",
     },
     validation: {
       title: "Ungültige Lagerplatzdaten",
-      description: "Prüfen Sie das ausgewählte Lager und den Lagerplatzcode.",
+      description: "Prüfe das ausgewählte Lager und den Lagerplatzcode.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, Lagerplätze dieses Unternehmens zu verwalten.",
+        "Du darfst die Lagerplätze dieses Unternehmens nicht verwalten.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -101,7 +96,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen in diesem Formular.",
+      description: "Du hast ungespeicherte Änderungen in diesem Formular.",
     },
   },
 };

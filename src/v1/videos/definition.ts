@@ -6,7 +6,7 @@
  * authenticated by API key only. The declared response is nominal.
  */
 
-import { VIDEO_PROMPT_MAX_CHARS } from "next-vibe/agent/video-generation/prompt-limits";
+import { VIDEO_PROMPT_MAX_CHARS } from "next-vibe/agent/media/video-generation/prompt-limits";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,

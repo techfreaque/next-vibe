@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { CreditFundingType } from "@/credits/enum";
 import { TOOL_COST_PROVIDERS } from "@/credits/tool-cost-providers";
 import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
-import { ImageGenModelId } from "@/vibe/agent/image-generation/models";
+import { ImageGenModelId } from "@/vibe/agent/media/image-generation/models";
 import { allModelDefinitions } from "@/vibe/agent/models/all-models";
 import { ApiProvider } from "@/vibe/agent/models/models";
 

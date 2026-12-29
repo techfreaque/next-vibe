@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "GLM 4.7 Flash Heretic online: aký checkpoint | {{appName}}",
     description:
       "GLM 4.7 Flash Heretic online: aké váhy sa skrývajú za názvom, čo dokladá karta, hostované fp8 oproti lokálnemu GGUF a formát chatu na príklade.",
-    category: "Sprievodca modelmi",
     imageAlt: "GLM 4.7 Flash Heretic: základný model, váhy Heretic a GGUF",
     keywords:
       "glm 4.7 flash heretic, glm-4.7 flash heretic online, glm 4.7 flash bez cenzúry, GLM-4.7-Flash-heretic gguf, olafangensan glm heretic, abliterácia heretic, šablóna chatu glm 4.7 flash, formát promptu glm 4.7 flash, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "8 min čítania",
     title: "GLM 4.7 Flash Heretic online. Vedz, aký checkpoint dostaneš.",
     subtitle:

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Automatické ochranné refundácie",
     titleShort: "Auto refundácie",
     description:
-      "Kontroluje balíky kreditov kúpené k novému plánu 24 hodín po nákupe: pri využití pod 10 % kreditov plánu a balíka spustí ochrannú refundáciu. Znova odošle aj refundácie odmietnuté pre nízky zostatok. Kredity ostávajú do potvrdenia refundácie; zákazník dostane správu, keď je všetko vrátené.",
+      "Kontroluje balíky kreditov kúpené k novému plánu 24 hodín po nákupe: pri využití pod 10 % kreditov plánu a balíka spustí ochrannú refundáciu. Znova odošle aj refundácie odmietnuté pre nízky zostatok a dokončí prerušené. Kredity ostávajú do potvrdenia refundácie; zákazník dostane správu, keď je všetko vrátené.",
     tag: "Platby",
     submit: "Spustiť teraz",
     fields: {
@@ -50,6 +50,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Automatické ochranné refundácie",
     description:
-      "Každých 30 minút: rozhodne o balíkoch k nevyužitým plánom 24 hodín po nákupe a znova odošle refundácie odmietnuté pre nízky zostatok",
+      "Každých 30 minút: rozhodne o balíkoch k nevyužitým plánom 24 hodín po nákupe a znova odošle refundácie prerušené alebo odmietnuté pre nízky zostatok",
   },
 };

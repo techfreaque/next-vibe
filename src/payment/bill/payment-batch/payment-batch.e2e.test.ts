@@ -291,7 +291,7 @@ describe("E2E: AP mass payment batch preparation, maker-checker approval, and SE
       expect(exported.content).toContain(`<IBAN>${DEBTOR_IBAN}</IBAN>`);
       expect(exported.content).toContain(`<IBAN>${CREDITOR_IBAN}</IBAN>`);
       expect(exported.sha256).toBe(sha256Hex(exported.content));
-      expect(exported.disclaimer).toContain("manual upload to your bank");
+      expect(exported.disclaimer).toContain("Check IBANs and amounts");
 
       // Verify bill status and GL journal entries remained 100% unchanged
       const [billAfter] = await db

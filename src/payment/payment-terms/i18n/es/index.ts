@@ -17,23 +17,24 @@ export const translations: typeof enTranslations = {
     now: "{{percent}}% al contado",
     days: "{{percent}}% a {{days}} días",
     endOfMonth: "{{percent}}% a {{days}} días fin de mes",
-    discount: "{{discount}}% de descuento si paga en {{days}} días",
+    discount:
+      "{{discount}}% de descuento si pagas en un plazo de {{days}} días",
   },
   schedule: {
     heading: "Condiciones de pago: {{name}}",
-    instalment: "{{amount}} con vencimiento el {{date}}",
+    instalment: "{{amount}} vence el {{date}}",
     discount:
-      "Pague {{amount}} antes del {{date}} ({{percent}}% de descuento por pronto pago)",
+      "Paga {{amount}} como muy tarde el {{date}} ({{percent}}% de descuento por pronto pago)",
   },
   fields: {
     companyId: {
       label: "Empresa",
       description: "La empresa a la que pertenecen estas condiciones de pago.",
-      placeholder: "Elija una empresa",
+      placeholder: "Elige una empresa",
     },
     termId: {
       label: "Condiciones de pago",
-      description: "Las condiciones de pago que quiere cambiar.",
+      description: "Las condiciones de pago que quieres cambiar.",
     },
     name: {
       label: "Nombre",
@@ -44,15 +45,15 @@ export const translations: typeof enTranslations = {
     note: {
       label: "Texto en documentos",
       description:
-        "Se imprime en las facturas. Déjelo vacío para imprimir los vencimientos.",
+        "Se imprime en las facturas. Deja el campo vacío para imprimir los vencimientos.",
       placeholder: "Pago a 30 días fecha factura, sin descuentos.",
     },
     lines: {
       label: "Vencimientos",
       description:
-        "Cada vencimiento es una parte del total que se paga tras un número de días. Las partes suman el 100%.",
+        "Indica qué porcentaje del total vence en cada plazo. Los porcentajes deben sumar el 100%.",
     },
-    percent: { label: "Parte (%)" },
+    percent: { label: "Porcentaje del total (%)" },
     days: { label: "Días" },
     endOfMonth: { label: "Fin de mes" },
     discountPercent: { label: "Descuento (%)" },
@@ -65,14 +66,14 @@ export const translations: typeof enTranslations = {
     note: "Texto en documentos",
     isActive: "Activa",
     isDefault: "Predeterminada",
-    canWrite: "Puede editar",
+    canWrite: "Puedes editar",
     lineCount: "Vencimientos",
   },
   list: {
     title: "Condiciones de pago",
     titleShort: "Condiciones de pago",
     description:
-      "Plazos, vencimientos y descuentos por pronto pago que usan sus facturas.",
+      "Configura los vencimientos y los descuentos por pronto pago de tus facturas.",
     success: {
       title: "Condiciones de pago cargadas",
       description: "Se muestran las condiciones de pago de la empresa.",
@@ -89,10 +90,10 @@ export const translations: typeof enTranslations = {
     title: "Nuevas condiciones de pago",
     titleShort: "Nuevas condiciones",
     description:
-      "Defina los vencimientos y, si quiere, un descuento por pronto pago.",
+      "Indica los vencimientos y, si quieres, un descuento por pronto pago.",
     success: {
       title: "Condiciones de pago creadas",
-      description: "Ya puede elegirlas en un contacto o una factura.",
+      description: "Ya puedes elegirlas en un contacto o una factura.",
     },
   },
   update: {
@@ -115,7 +116,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Los contactos que usan estas condiciones las conservan hasta que elija otras. Las facturas emitidas no cambian.",
+        "Los contactos que usan estas condiciones las conservan hasta que elijas otras. Las facturas emitidas no cambian.",
     },
   },
   lineEditor: {
@@ -131,27 +132,27 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     sumNot100:
-      "Las partes de los vencimientos deben sumar exactamente el 100%.",
+      "Los porcentajes de todos los vencimientos deben sumar exactamente el 100%.",
     discountDays:
-      "Los días para el descuento no pueden superar los días del vencimiento.",
+      "El plazo para aplicar el descuento no puede superar el plazo de pago.",
     termNotFound: "Estas condiciones de pago no existen en esta empresa.",
-    noCompany: "Todavía no pertenece a ninguna empresa.",
+    noCompany: "Todavía no perteneces a ninguna empresa.",
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Faltan algunos valores o están fuera de rango.",
     },
     network: {
       title: "Error de red",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Inicio de sesión necesario",
-      description: "Inicie sesión para gestionar las condiciones de pago.",
+      description: "Inicia sesión para gestionar las condiciones de pago.",
     },
     forbidden: {
       title: "Sin acceso",
       description:
-        "Su rol en esta empresa no permite cambiar las condiciones de pago.",
+        "Tu rol en esta empresa no te permite cambiar las condiciones de pago.",
     },
     notFound: {
       title: "No encontrado",
@@ -163,16 +164,16 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo salió mal. Inténtelo de nuevo.",
+      description: "Algo salió mal. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Primero guarde o descarte los cambios.",
+      description: "Guarda o descarta primero los cambios.",
     },
     conflict: {
       title: "Conflicto",
       description:
-        "Alguien cambió estas condiciones de pago mientras tanto. Recargue e inténtelo de nuevo.",
+        "Alguien ha cambiado estas condiciones de pago. Recarga la página y vuelve a intentarlo.",
     },
   },
 };

@@ -44,7 +44,7 @@ import { z } from "zod";
 import {
   CustomerPicker,
   type PickedCustomer,
-} from "@/contacts/partner/customer-picker";
+} from "@/contacts/partner/shared/customer-picker";
 import { DocumentField, DocumentTotalBar } from "@/finance/document-form";
 import vendorDefinition from "@/purchasing/vendor/[vendorId]/get/definition";
 import {

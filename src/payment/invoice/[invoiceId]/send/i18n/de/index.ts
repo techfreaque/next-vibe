@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       invoiceLines:
-        "Fügen Sie vor der Ausstellung Rechnungspositionen mit einem positiven Gesamtbetrag hinzu.",
+        "Füge Positionen mit einem positiven Gesamtbetrag hinzu, bevor du die Rechnung ausstellst.",
       posting:
-        "Prüfen Sie Rechnungsbetrag, Unternehmenswährung, Buchungsperiode und Buchungskonten.",
+        "Prüfe Rechnungsbetrag, Unternehmenswährung, Buchungsperiode und Buchungskonten.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",
@@ -101,18 +101,18 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     customerMissing:
-      "Diese Rechnung hat keinen Kunden, also kann sie niemand bekommen. Legen Sie sie mit einem Kunden neu an.",
+      "Du kannst diese Rechnung nicht versenden, weil der Kunde fehlt. Lege sie mit einem Kunden neu an.",
     emailFailed:
       "Die Rechnung ist ausgestellt, aber die E-Mail ging nicht raus: {{reason}}",
     sentTo: "An {{email}} gesendet.",
     emailTo: "Senden an",
     explain:
       "Der Kunde bekommt die Rechnung als PDF. Danach lässt sie sich nicht mehr ändern.",
-    issueOnly: "Nur ausstellen",
+    issueOnly: "Ausstellen ohne Versand",
     issueAndSend: "Ausstellen und senden",
     back: "Zurück",
     submit: "Rechnung ausstellen",
-    sent: "Senden Sie sie jetzt an den Kunden.",
+    sent: "Schick die Rechnung jetzt an den Kunden.",
     copy: "Kundenlink kopieren",
     copied: "Link kopiert",
     copyError:

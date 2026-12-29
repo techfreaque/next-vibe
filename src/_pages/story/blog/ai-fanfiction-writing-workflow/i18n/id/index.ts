@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Fanfiction dengan AI: Story Bible ke Revisi | {{appName}}",
     description:
       "Tulis fanfic AI yang tetap sesuai canon: story bible yang dibaca model tiap giliran, cek kontinuitas per bab, dan revisi di tangan Anda. Prompt disertakan.",
-    category: "Panduan Menulis",
     imageAlt:
       "Story bible, cek kontinuitas, dan tahap revisi untuk fanfiction AI",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Menulis",
     readTime: "9 menit baca",
     title: "Fanfiction AI yang tetap sesuai canon: bible, cek, revisi",
     subtitle:

@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Fehler",
+    message: "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    general: {
+      unknown_validation_error:
+        "Ein unbekannter Validierungsfehler ist aufgetreten.",
+    },
+  },
   errorTypes: {
     too_many_requests: "Zu viele Anfragen. Warte kurz und versuche es erneut.",
     auth_error: "Authentifizierungsfehler",
@@ -87,6 +95,14 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description:
+        "Ein Serverfehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    },
+    validationFailed: {
+      description:
+        "Validierung fehlgeschlagen. Bitte überprüfen Sie Ihre Eingabe.",
+    },
     invalid_request_data: "Ungültige Anfragedaten",
     invalidLocaleDetail: 'Ungültiges Locale "{{locale}}"',
     invalidRequestDataDetail: "Ungültige Anfragedaten: {{error}}",
@@ -120,6 +136,16 @@ export const translations: typeof enTranslations = {
       "\n\nBeispiel:\n  {{example}}\n\nOder interaktiv ausführen:\n  {{interactive}}\n\nWeitere Infos:\n  {{help}}",
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "Validierung unerwartet fehlgeschlagen: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} läuft nur in der vibe CLI. Dieser Server bietet es nicht an.",
+        executionFailed: "Ausführung fehlgeschlagen",
+        unknownErrorDetail: "Ein unbekannter Fehler ist aufgetreten: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

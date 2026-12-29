@@ -1,3 +1,4 @@
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Record attachments on an isolated PGlite database: upload, list, download,
  * duplicate and limit checks, role checks, soft delete and the evidence
@@ -21,11 +22,13 @@ import { z } from "zod";
 
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { expenseReports } from "@/expenses/db";
+import { hrEmployees } from "@/hr/db";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import { AttachmentRecordType } from "../enum";
 import type uploadDefinition from "./upload/definition";
-import { MAX_ATTACHMENT_BYTES } from "./limits";
+import { MAX_ATTACHMENT_BYTES } from "./shared/limits";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -56,11 +59,12 @@ beforeAll(async () => {
   listRoute = await import("./list/route");
   downloadRoute = await import("./[attachmentId]/download/route");
   deleteRoute = await import("./[attachmentId]/delete/route");
-  ({ AttachmentDownloadRepository } = await import(
-    "./[attachmentId]/download/repository"
-  ));
+  ({ AttachmentDownloadRepository } =
+    await import("./[attachmentId]/download/repository"));
   await pg.exec(`
     ${looseTable(installationModuleSettings)}
+    ${looseTable(expenseReports)}
+    ${looseTable(hrEmployees)}
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text NOT NULL);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, is_active boolean NOT NULL DEFAULT true
@@ -89,10 +93,8 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid NOT NULL, booked_date date NOT NULL, counterparty text, description text
     );
   `);
-  const directory = resolve(import.meta.dir, "../../../drizzle");
   const migrations: string[] = [];
-  for await (const name of new Bun.Glob("*.sql").scan({ cwd: directory })) {
-    const ddl = await Bun.file(resolve(directory, name)).text();
+  for (const ddl of readTestMigrations()) {
     if (/\bCREATE\s+TABLE\s+"record_attachments"\s*\(/iu.test(ddl)) {
       migrations.unshift(ddl);
     } else if (/record_attachments_live_sha_uq/u.test(ddl)) {
@@ -158,15 +160,17 @@ async function fixture(): Promise<Fixture> {
     estimate,
     companyId,
   ]);
-  await pg.query("INSERT INTO journal_entries VALUES ($1, $2, 'JE-2026-0042')", [
-    entry,
-    companyId,
-  ]);
+  await pg.query(
+    "INSERT INTO journal_entries VALUES ($1, $2, 'JE-2026-0042')",
+    [entry, companyId],
+  );
   return { companyId, owner, draftInvoice, openInvoice, estimate, entry };
 }
 
 function pdf(label: string): string {
-  return Buffer.from(`%PDF-1.7\n% Synthetic ${label}\n%%EOF\n`).toString("base64");
+  return Buffer.from(`%PDF-1.7\n% Synthetic ${label}\n%%EOF\n`).toString(
+    "base64",
+  );
 }
 
 function uploadInput(
@@ -187,7 +191,9 @@ function uploadInput(
   };
 }
 
-function upload(data: typeof uploadDefinition.POST.types.RequestInput): Promise<Response> {
+function upload(
+  data: typeof uploadDefinition.POST.types.RequestInput,
+): Promise<Response> {
   return uploadRoute.POST(
     new NextRequest(`${base}/upload`, {
       method: "POST",
@@ -215,7 +221,10 @@ function download(attachmentId: string): Promise<Response> {
   );
 }
 
-function remove(attachmentId: string, reason = "Wrong record"): Promise<Response> {
+function remove(
+  attachmentId: string,
+  reason = "Wrong record",
+): Promise<Response> {
   return deleteRoute.POST(
     new NextRequest(`${base}/${attachmentId}/delete`, {
       method: "POST",
@@ -237,7 +246,11 @@ async function read<TSchema extends z.ZodType>(
   );
 }
 
-const uploaded = z.object({ id: z.uuid(), sha256: z.string(), length: z.number() });
+const uploaded = z.object({
+  id: z.uuid(),
+  sha256: z.string(),
+  length: z.number(),
+});
 const listed = z.object({
   total: z.number(),
   canManage: z.boolean(),
@@ -258,7 +271,11 @@ const listed = z.object({
 
 test("uploads a pdf to an invoice, lists it without bytes and downloads the same bytes", async () => {
   const f = await fixture();
-  const input = uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.openInvoice);
+  const input = uploadInput(
+    f.companyId,
+    AttachmentRecordType.INVOICE,
+    f.openInvoice,
+  );
   const saved = await read(await upload(input), uploaded);
   const bytes = Buffer.from(pdf("origin"), "base64");
   expect(saved.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
@@ -284,17 +301,27 @@ test("uploads a pdf to an invoice, lists it without bytes and downloads the same
 
   const file = await read(
     await download(saved.id),
-    z.object({ contentBase64: z.string(), sha256: z.string(), bytesNote: z.null() }).loose(),
+    z
+      .object({
+        contentBase64: z.string(),
+        sha256: z.string(),
+        bytesNote: z.null(),
+      })
+      .loose(),
   );
   const downloaded = Buffer.from(file.contentBase64, "base64");
-  expect(createHash("sha256").update(downloaded).digest("hex")).toBe(saved.sha256);
+  expect(createHash("sha256").update(downloaded).digest("hex")).toBe(
+    saved.sha256,
+  );
   expect(file.sha256).toBe(saved.sha256);
 });
 
 test("AI and MCP callers get metadata and a note, never the bytes", async () => {
   const f = await fixture();
   const saved = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate),
+    ),
     uploaded,
   );
   for (const platform of [Platform.AI, Platform.MCP]) {
@@ -316,14 +343,20 @@ test("AI and MCP callers get metadata and a note, never the bytes", async () => 
 
 test("refuses the same file twice on one record with the existing id", async () => {
   const f = await fixture();
-  const input = uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate);
+  const input = uploadInput(
+    f.companyId,
+    AttachmentRecordType.ESTIMATE,
+    f.estimate,
+  );
   const first = await read(await upload(input), uploaded);
   const again = await upload({ ...input, filename: "renamed.pdf" });
   expect(again.status).toBe(409);
   expect(JSON.stringify(await again.json())).toContain(first.id);
   // The same bytes on another record are fine.
   await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.draftInvoice)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.draftInvoice),
+    ),
     uploaded,
   );
 });
@@ -333,11 +366,19 @@ test("refuses a record of another company", async () => {
   const other = await fixture();
   user = mine.owner;
   const response = await upload(
-    uploadInput(mine.companyId, AttachmentRecordType.INVOICE, other.openInvoice),
+    uploadInput(
+      mine.companyId,
+      AttachmentRecordType.INVOICE,
+      other.openInvoice,
+    ),
   );
   expect(response.status).toBe(404);
   const missing = await upload(
-    uploadInput(mine.companyId, AttachmentRecordType.JOURNAL_ENTRY, crypto.randomUUID()),
+    uploadInput(
+      mine.companyId,
+      AttachmentRecordType.JOURNAL_ENTRY,
+      crypto.randomUUID(),
+    ),
   );
   expect(missing.status).toBe(404);
   // And no access to the other company's list at all.
@@ -347,12 +388,19 @@ test("refuses a record of another company", async () => {
 test("viewers read but cannot upload", async () => {
   const f = await fixture();
   await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate),
+    ),
     uploaded,
   );
   user = await addMember(f.companyId, CompanyMemberRole.VIEWER);
   const refused = await upload(
-    uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate, "viewer"),
+    uploadInput(
+      f.companyId,
+      AttachmentRecordType.ESTIMATE,
+      f.estimate,
+      "viewer",
+    ),
   );
   expect(refused.status).toBe(403);
   const page = await read(await list({ companyId: f.companyId }), listed);
@@ -361,7 +409,11 @@ test("viewers read but cannot upload", async () => {
 
 test("refuses oversize files, wrong types and content that does not match the extension", async () => {
   const f = await fixture();
-  const valid = uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate);
+  const valid = uploadInput(
+    f.companyId,
+    AttachmentRecordType.ESTIMATE,
+    f.estimate,
+  );
   const big = Buffer.alloc(MAX_ATTACHMENT_BYTES + 1, 32);
   big.write("%PDF-1.7\n");
   const cases: (typeof uploadDefinition.POST.types.RequestInput)[] = [
@@ -402,11 +454,15 @@ test("refuses oversize files, wrong types and content that does not match the ex
 test("deletes a file on a draft quote and hides it; evidence on a journal entry stays", async () => {
   const f = await fixture();
   const quoteFile = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate),
+    ),
     uploaded,
   );
   const entryFile = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.JOURNAL_ENTRY, f.entry)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.JOURNAL_ENTRY, f.entry),
+    ),
     uploaded,
   );
 
@@ -437,16 +493,52 @@ test("deletes a file on a draft quote and hides it; evidence on a journal entry 
   // The uploader may delete their own file on a draft invoice.
   user = member;
   const own = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.draftInvoice)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.draftInvoice),
+    ),
     uploaded,
   );
   await read(await remove(own.id), z.object({ id: z.uuid() }).loose());
 });
 
+test("refuses access to financial and private company attachments for ordinary members", async () => {
+  const f = await fixture();
+  const bankLine = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO bank_statement_lines VALUES ($1, $2, '2026-04-04', 'Example', 'Transfer')",
+    [bankLine, f.companyId],
+  );
+  for (const [type, recordId] of [
+    [AttachmentRecordType.JOURNAL_ENTRY, f.entry],
+    [AttachmentRecordType.BANK_STATEMENT_LINE, bankLine],
+    [AttachmentRecordType.PRIVATE_COMPANY, f.companyId],
+  ] as const) {
+    user = f.owner;
+    const input = uploadInput(f.companyId, type, recordId);
+    const file = await read(await upload(input), uploaded);
+
+    user = await addMember(f.companyId, CompanyMemberRole.MEMBER);
+    const page = await read(await list({ companyId: f.companyId }), listed);
+    expect(page.attachments).toEqual([]);
+    expect(page.countsByType).toEqual({});
+    expect((await list({ companyId: f.companyId, recordType: type, recordId })).status).toBe(404);
+    expect((await download(file.id)).status).toBe(404);
+    expect((await upload(input)).status).toBe(403);
+    expect((await remove(file.id)).status).toBe(404);
+
+    user = await addMember(f.companyId, CompanyMemberRole.ACCOUNTANT);
+    expect((await download(file.id)).status).toBe(
+      type === AttachmentRecordType.PRIVATE_COMPANY ? 404 : 200,
+    );
+  }
+});
+
 test("deleted files are visible to owners only", async () => {
   const f = await fixture();
   const file = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate)),
+    await upload(
+      uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate),
+    ),
     uploaded,
   );
   await read(await remove(file.id), z.object({ id: z.uuid() }).loose());
@@ -460,7 +552,9 @@ test("deleted files are visible to owners only", async () => {
   expect((await download(file.id)).status).toBe(200);
 
   user = await addMember(f.companyId, CompanyMemberRole.ACCOUNTANT);
-  expect((await list({ companyId: f.companyId, includeDeleted: "true" })).status).toBe(403);
+  expect(
+    (await list({ companyId: f.companyId, includeDeleted: "true" })).status,
+  ).toBe(403);
   const plain = await read(await list({ companyId: f.companyId }), listed);
   expect(plain.total).toBe(0);
   expect((await download(file.id)).status).toBe(404);
@@ -469,12 +563,24 @@ test("deleted files are visible to owners only", async () => {
 test("groups the Documents list by record type with search and tag filters", async () => {
   const f = await fixture();
   await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate, "quote")),
+    await upload(
+      uploadInput(
+        f.companyId,
+        AttachmentRecordType.ESTIMATE,
+        f.estimate,
+        "quote",
+      ),
+    ),
     uploaded,
   );
   await read(
     await upload({
-      ...uploadInput(f.companyId, AttachmentRecordType.JOURNAL_ENTRY, f.entry, "accrual"),
+      ...uploadInput(
+        f.companyId,
+        AttachmentRecordType.JOURNAL_ENTRY,
+        f.entry,
+        "accrual",
+      ),
       tags: ["audit"],
     }),
     uploaded,
@@ -485,12 +591,23 @@ test("groups the Documents list by record type with search and tag filters", asy
     [AttachmentRecordType.ESTIMATE]: 1,
     [AttachmentRecordType.JOURNAL_ENTRY]: 1,
   });
-  const searched = await read(await list({ companyId: f.companyId, search: "accr" }), listed);
-  expect(searched.attachments.map((file) => file.filename)).toEqual(["accrual.pdf"]);
-  const tagged = await read(await list({ companyId: f.companyId, tag: "audit" }), listed);
+  const searched = await read(
+    await list({ companyId: f.companyId, search: "accr" }),
+    listed,
+  );
+  expect(searched.attachments.map((file) => file.filename)).toEqual([
+    "accrual.pdf",
+  ]);
+  const tagged = await read(
+    await list({ companyId: f.companyId, tag: "audit" }),
+    listed,
+  );
   expect(tagged.total).toBe(1);
   const filtered = await read(
-    await list({ companyId: f.companyId, recordType: AttachmentRecordType.ESTIMATE }),
+    await list({
+      companyId: f.companyId,
+      recordType: AttachmentRecordType.ESTIMATE,
+    }),
     listed,
   );
   expect(filtered.total).toBe(1);
@@ -500,7 +617,11 @@ test("groups the Documents list by record type with search and tag filters", asy
 
 test("hardens xml and office uploads, keeps one copy under concurrent uploads, treats draft entries as editable and takes supplier credit notes (M23)", async () => {
   const f = await fixture();
-  const valid = uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate);
+  const valid = uploadInput(
+    f.companyId,
+    AttachmentRecordType.ESTIMATE,
+    f.estimate,
+  );
   const xml = (body: string): typeof valid => ({
     ...valid,
     filename: "invoice.xml",
@@ -532,7 +653,9 @@ test("hardens xml and office uploads, keeps one copy under concurrent uploads, t
   }
   await read(
     await upload(
-      xml('<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>1</ID></Invoice>'),
+      xml(
+        '<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>1</ID></Invoice>',
+      ),
     ),
     uploaded,
   );
@@ -548,7 +671,12 @@ test("hardens xml and office uploads, keeps one copy under concurrent uploads, t
   );
 
   // Two uploads of the same bytes at once: one row, the other gets 409.
-  const same = uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.openInvoice, "race");
+  const same = uploadInput(
+    f.companyId,
+    AttachmentRecordType.INVOICE,
+    f.openInvoice,
+    "race",
+  );
   const statuses = (await Promise.all([upload(same), upload(same)])).map(
     (response) => response.status,
   );
@@ -561,7 +689,14 @@ test("hardens xml and office uploads, keeps one copy under concurrent uploads, t
     [draftEntry, f.companyId, JournalEntryStatus.DRAFT],
   );
   const draftFile = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.JOURNAL_ENTRY, draftEntry, "draft")),
+    await upload(
+      uploadInput(
+        f.companyId,
+        AttachmentRecordType.JOURNAL_ENTRY,
+        draftEntry,
+        "draft",
+      ),
+    ),
     uploaded,
   );
   await read(await remove(draftFile.id), z.object({ id: z.uuid() }).loose());
@@ -573,7 +708,14 @@ test("hardens xml and office uploads, keeps one copy under concurrent uploads, t
     [creditNote, f.companyId, VendorCreditStatus.POSTED],
   );
   const creditFile = await read(
-    await upload(uploadInput(f.companyId, AttachmentRecordType.VENDOR_CREDIT, creditNote, "credit")),
+    await upload(
+      uploadInput(
+        f.companyId,
+        AttachmentRecordType.VENDOR_CREDIT,
+        creditNote,
+        "credit",
+      ),
+    ),
     uploaded,
   );
   expect((await remove(creditFile.id)).status).toBe(403);

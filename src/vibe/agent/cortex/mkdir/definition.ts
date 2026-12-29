@@ -19,8 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
-import { CORTEX_MKDIR_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_MKDIR_ALIAS } from "../constants";
 import { CortexViewTypeDB, CortexViewTypeOptions } from "../enum";
 import { scopedTranslation } from "./i18n";
 

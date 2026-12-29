@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Roleplay AI bez cenzury: zero odmów, wypróbuj za darmo",
     description:
       "Graj w roleplay AI bez cenzury i bez odmów w przeglądarce. Porównaj modele bez cenzury: pamięć, głos postaci i cena. Bez konta.",
-    category: "Poradnik",
     imageAlt: "{{appName}}: roleplay AI bez cenzury",
     keywords:
       "roleplay AI bez cenzury, roleplay AI bez filtra, alternatywa dla Character AI, Character AI bez filtra, czat AI bez cenzury, AI bez cenzury, roleplay AI NSFW, czat z postacią AI, mroczny roleplay AI, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik",
     readTime: "8 min czytania",
     title:
       "Roleplay AI bez cenzury. Historia idzie tam, gdzie ją poprowadzisz.",
@@ -57,7 +55,7 @@ export const translations: typeof enTranslations = {
     no: "Nie",
     credits: "kredyty: {{credits}}",
     footnote:
-      "Cena za odpowiedź dotyczy długiej sceny: dużo historii na wejściu, pełna odpowiedź na wyjściu. Krótkie wymiany kosztują mniej. Ceny zawierają naszą marżę i pochodzą od najtańszego dostawcy danego modelu.",
+      "Tabela pokazuje cenę krótkiej odpowiedzi bez historii rozmowy u najtańszego dostawcy. Średnia użytkowników uwzględnia historię rozmowy i użycie narzędzi.",
   },
   models: {
     uncensoredLm: "Mroczne i bez tabu, własny światopogląd",
@@ -142,9 +140,9 @@ export const translations: typeof enTranslations = {
     title: "Ile kosztuje roleplay bez cenzury",
     intro: "Kredyty za odpowiedź. Jedno saldo na wszystkie modele.",
     perReply:
-      "Każda odpowiedź kosztuje kredyty zależnie od modelu i długości sceny. Tabela pokazuje długą scenę. 1 kredyt = {{creditValue}}.",
-    cheapest:
-      "Najtańsza odpowiedź: {{cheapestName}} za {{cheapestPrice}}, odpowiedzi za {{unit}}: ok. {{cheapestPerUnit}}. Najtańszy bez cenzury: {{uncensoredName}} za {{uncensoredPrice}}, odpowiedzi za {{unit}}: ok. {{uncensoredPerUnit}}.",
+      "Koszt odpowiedzi zależy od modelu i długości rozmowy. Jeden kredyt ma wartość {{creditValue}}.",
+    averagePerUnit:
+      "W modelu {{model}} za {{unit}} otrzymasz około {{count}} odpowiedzi według średniej użytkowników.",
     free: "Za darmo co miesiąc: kredyty bez konta: {{guestCredits}}, z darmowym kontem: {{freeCredits}}, {{maxCredits}} z newsletterem. Starczy na długą pierwszą kampanię na tanim modelu.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
     pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
@@ -170,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Czy roleplay AI bez cenzury jest darmowy?",
-      a: "Zaczniesz za darmo. Kredyty co miesiąc bez konta: {{guestCredits}}, z darmowym kontem: {{freeCredits}}, {{maxCredits}} z newsletterem. Odpowiedź na {{uncensoredName}} w długiej scenie kosztuje ok. {{uncensoredCredits}} kr. Potem: plan, od {{subPrice}} miesięcznie.",
+      a: "Na początek masz miesięcznie {{guestCredits}} kredytów jako gość, {{freeCredits}} z darmowym kontem lub {{maxCredits}} z newsletterem. Krótka odpowiedź bez historii rozmowy w modelu {{uncensoredName}} kosztuje około {{uncensoredCredits}} kredytów. Plany zaczynają się od {{subPrice}} miesięcznie.",
     },
     nsfw: {
       q: "Czy mogę prowadzić roleplay NSFW?",

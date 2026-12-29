@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI bez cenzúry: čo je zadarmo a čo sa ukladá?",
+    title: "Je {{appName}} zadarmo? Otázky o čete bez cenzúry",
     description:
-      "Zisti, na čo stačia kredity zadarmo, kde sa ukladá čet v režime inkognito a kedy potrebuješ kľúč API. Vyber si model bez cenzúry.",
+      "Vyskúšaj čet s AI bez cenzúry s mesačnými kreditmi zadarmo, bez účtu a karty. Zisti, kde ostáva história v režime inkognito a čo potrebuješ na prístup k API.",
     category: "Časté otázky",
     imageAlt: "Otázky o AI bez cenzúry s priamymi odpoveďami",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Otázky, ktoré ľudia kladú o čete s AI bez cenzúry, s odpoveďou hneď v prvej vete. Všetky čísla na tejto stránke sa načítavajú priamo z nášho katalógu modelov a cenníka.",
   },
-  lead: "{{appName}} je platforma na čet s AI bez cenzúry: {{modelCount}} aktuálnych četových modelov od {{labCount}} vývojárskych tímov, z toho {{uncensored}} v úrovni bez cenzúry. Hostia dostanú každý mesiac {{guestCredits}} kreditov zadarmo, bez účtu. Platené programy začínajú na {{subPrice}} mesačne.",
+  lead: "Áno. Na {{appName}} môžeš vyskúšať čet bez cenzúry bez účtu a platobnej karty. Ako hosť dostaneš každý mesiac {{guestCredits}} kreditov. Raz potvrď plnoletosť, vyber necenzurovaný model a začni četovať.",
   disclosure:
     "Upozornenie: toto je naša vlastná stránka. Ak sa na nejakú úlohu hodí lepšie iná platforma, povieme to. Údaje o platformách pochádzajú z nášho porovnania so zdrojmi.",
   toc: "Na tejto stránke",

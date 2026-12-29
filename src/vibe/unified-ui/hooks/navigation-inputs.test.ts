@@ -4,11 +4,13 @@ import { z } from "zod";
 import {
   deserializeNavigationData,
   serializeNavigationData,
-} from "./use-url-nav-stack";
+} from "./navigation-data";
 
 describe("admin tool URL inputs", () => {
   it("restores cleared directory multi-selects even when a previous filter was persisted", () => {
-    const schema = z.object({ filters: z.object({ tags: z.array(z.string()) }) });
+    const schema = z.object({
+      filters: z.object({ tags: z.array(z.string()) }),
+    });
     const data = { filters: { tags: [] } };
     expect(serializeNavigationData(data)).toEqual({});
     const saved = serializeNavigationData(data, { preserveEmptyArrays: true });

@@ -1,3 +1,4 @@
+import { toLedgerCredits } from "@/credits/precision";
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -11,7 +12,7 @@ import {
   videoClipCredits,
   videoGenModelDefinitions,
   VideoGenModelId,
-} from "../../../video-generation/models";
+} from "../../../media/video-generation/models";
 import { ApiProvider } from "../../models";
 import { ModelslabPriceFetcher } from "./modelslab";
 
@@ -104,10 +105,11 @@ describe("published ModelsLab video prices", () => {
         10,
         undefined,
       ),
-    ).toBeCloseTo(
-      ((HAILUO_FAST_USD_PER_SECOND * 10) / CREDIT_VALUE_USD) *
-        (1 + STANDARD_MARKUP_PERCENTAGE),
-      6,
+    ).toBe(
+      // Video is quoted at ledger precision, no longer at a rounded second.
+      toLedgerCredits(
+        direct.creditCostPerSecond * 10 * (1 + STANDARD_MARKUP_PERCENTAGE),
+      ),
     );
     expect(relay.creditCostPerSecond).toBe(6.0934);
   });

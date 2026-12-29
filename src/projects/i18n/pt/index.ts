@@ -295,8 +295,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Horas",
       description:
-        "Tempo gasto, por exemplo 1.5 para 90 minutos. No máximo 24 por dia.",
-      placeholder: "1.5",
+        "Tempo gasto, por exemplo 1,5 para 90 minutos. No máximo 24 por dia.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "O que foi feito",
@@ -598,6 +598,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Use a data e hora da última atualização da tarefa para rejeitar alterações baseadas numa versão anterior.",
     title: "Editar tarefa",
     titleShort: "Editar tarefa",
     description: "Altere título, responsável, prazo ou horas previstas.",

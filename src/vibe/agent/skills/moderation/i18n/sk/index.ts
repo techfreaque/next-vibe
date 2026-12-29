@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     moderation: "Moderovanie",
   },
   get: {
+    loading: "Načítavajú sa nahlásené zručnosti",
+    retry: "Skúsiť znova",
+    previous: "Predchádzajúca",
+    next: "Nasledujúca",
+    emptyPage: "Na tejto stránke nie sú žiadne hlásenia.",
+    firstPage: "Prejsť na prvú stránku",
     title: "Nahlásené zručnosti",
     titleShort: "Nahlásené zručnosti",
     description: "Zobrazí nahlásené zručnosti zoradené podľa počtu hlásení.",
@@ -83,6 +89,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Odstrániť z verejného katalógu",
+      clear: "Vymazať hlásenia",
+    },
     title: "Moderovať zručnosť",
     titleShort: "Moderovať zručnosť",
     description: "Skryť nahlásenú zručnosť alebo vynulovať počet jej hlásení",
@@ -93,8 +103,7 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "Akcia",
-        description:
-          "hide nastaví stav UNLISTED, clear vynuluje počet hlásení.",
+        description: "Vyberte, ako chcete vybaviť hlásenia tejto zručnosti.",
       },
     },
     response: {

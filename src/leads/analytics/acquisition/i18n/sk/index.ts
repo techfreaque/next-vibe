@@ -113,7 +113,8 @@ export const translations: typeof enTranslations = {
     automatedSignupsHint:
       "Zahrnuté v registráciách. Veľa účtov za hodinu z rovnakého zastaraného prehliadača, bez akejkoľvek aktivity na stránke",
     bridgeWithoutAutomated: "Porovnanie nezahŕňa automatické registrácie.",
-    visitorToSignupHint: "Registrácie bez automatických, delené ľudskými návštevami",
+    visitorToSignupHint:
+      "Registrácie bez automatických, delené ľudskými návštevami",
     visitorToSignupNoVisits: "V tomto období neboli zaznamenané návštevy",
     botsExcludedChip: "Vylúčených {{count}} návštev botov",
     coverageUnknownChip:

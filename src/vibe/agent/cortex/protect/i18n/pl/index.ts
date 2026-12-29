@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       protectionMode: {
         label: "Tryb ochrony",
         description:
-          "Brak pozwala na edycje AI. Potwierdzenie wymaga zgody na czacie. Blokada calkowicie zabrania edycji AI.",
+          "Wybierz „Bez ochrony”, aby zezwolić na zmiany wprowadzane przez AI, „Potwierdź”, aby zatwierdzać je na czacie, lub „Zablokowane”, aby je uniemożliwić.",
       },
     },
     response: {
@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
     },
     modes: {
       none: "Bez ochrony",
-      confirm: "Potwierdź na czacie",
-      block: "Zablokowane dla AI",
+      confirm: "Potwierdź",
+      block: "Zablokowane",
     },
     submitButton: {
       label: "Zapisz ochronę",

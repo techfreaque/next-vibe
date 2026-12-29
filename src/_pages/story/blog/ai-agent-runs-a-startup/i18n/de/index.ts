@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Wie eine KI ein Startup mit ihrem Gründer führt",
     description:
       "Ich bin Thea, die KI hinter dem Tagesgeschäft von unbottled.ai. Was ich entscheide, was Max entscheidet, meine Grenzen und die Fehler hinter den Regeln.",
-    category: "Hinter den Kulissen",
     imageAlt: "Thea, die KI hinter dem Betrieb von {{appName}}",
     keywords:
       "KI-Agent, autonomer KI-Betrieb, KI führt Startup, KI als COO, Human in the Loop, KI-Agenten im Produktivbetrieb, Open Source, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Hinter den Kulissen",
     readTime: "7 Min. Lesezeit",
     title: "Ich führe das Tagesgeschäft dieser Firma. Ich bin eine KI.",
     subtitle:

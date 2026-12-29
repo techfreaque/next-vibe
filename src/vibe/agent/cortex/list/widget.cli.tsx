@@ -8,12 +8,15 @@
 import chalk from "chalk";
 import { Box, Text } from "ink";
 import { Platform } from "next-vibe/platforms/platforms";
-import { useWidgetPlatform } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useWidgetLocale,
+  useWidgetPlatform,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
 import { formatBytesCli } from "../_shared/format-bytes";
-import { MOUNT_WIDGET_REGISTRY } from "../mounts/widget-registry";
+import { cortexFolderName, cortexRootEmoji } from "../_shared/roots";
 import type { CortexListResponseOutput } from "./definition";
 
 interface CliWidgetProps {
@@ -26,13 +29,12 @@ function pinMark(entry: CortexListResponseOutput["entries"][number]): string {
   if (!entry.pinned) {
     return "";
   }
-  return entry.pinFits === false
-    ? "  [pinned, partly loaded]"
-    : "  [pinned]";
+  return entry.pinFits === false ? "  [pinned, partly loaded]" : "  [pinned]";
 }
 
 export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
+  const locale = useWidgetLocale();
   const isMcp = platform === Platform.MCP;
 
   const output = useMemo(() => {
@@ -47,24 +49,11 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
 
     const partial = v.complete === false ? ", older ones are not listed" : "";
     if (isMcp) {
-      const mcpMountLabels: Record<string, string> = {
-        memories: "mem ",
-        documents: "doc ",
-        threads: "thrd ",
-        skills: "skl ",
-        tasks: "task ",
-        uploads: "file ",
-        searches: "srch ",
-        favorites: "fav ",
-        gens: "gen ",
-      };
       const lines = [`${v.responsePath} (${v.total} items${partial})`];
       for (const e of v.entries) {
         if (e.nodeType === "dir") {
-          const segment = e.entryPath.replace(/^\//, "").split("/")[0];
-          const label = mcpMountLabels[segment] ?? "dir ";
           const size = e.size !== null ? ` ${e.size}B` : "";
-          lines.push(`  ${label} ${e.entryPath}${size}`);
+          lines.push(`  dir  ${e.entryPath}${size}`);
         } else {
           const size = e.size !== null ? ` ${e.size}B` : "";
           lines.push(`  file ${e.entryPath}${size}${pinMark(e)}`);
@@ -73,20 +62,13 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
       return lines.join("\n");
     }
 
-    // CLI: rich formatting with mount-specific icons
-    const mountColors: Record<string, typeof chalk.cyan> = {
-      memories: chalk.magenta,
-      documents: chalk.blue,
-      threads: chalk.cyan,
-      skills: chalk.yellow,
-      tasks: chalk.green,
-      uploads: chalk.white,
-      searches: chalk.gray,
-      favorites: chalk.yellowBright,
-      gens: chalk.magentaBright,
-    };
-
-    const maxName = Math.max(...v.entries.map((e) => e.name.length), 4);
+    const nameOf = (
+      entry: CortexListResponseOutput["entries"][number],
+    ): string =>
+      entry.nodeType === "dir"
+        ? cortexFolderName(entry.entryPath, locale, entry.title ?? entry.name)
+        : entry.name;
+    const maxName = Math.max(...v.entries.map((e) => nameOf(e).length), 4);
     const lines: string[] = [
       chalk.bold(v.responsePath) + chalk.dim(` (${v.total} items${partial})`),
       "",
@@ -94,22 +76,21 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
 
     for (const e of v.entries) {
       if (e.nodeType === "dir") {
-        const segment = e.entryPath.replace(/^\//, "").split("/")[0];
-        const emoji = MOUNT_WIDGET_REGISTRY[`/${segment}`]?.cliEmoji ?? "📁";
-        const colorFn = mountColors[segment] ?? chalk.cyan;
-        const name = colorFn.bold(e.name.padEnd(maxName));
+        const name = chalk.bold(nameOf(e).padEnd(maxName));
         const size = chalk.dim(formatBytesCli(e.size));
-        lines.push(`  ${emoji} ${name}  ${size}`);
+        lines.push(
+          `  ${cortexRootEmoji(e.entryPath)} ${name}  ${size}  ${chalk.dim(e.entryPath)}`,
+        );
       } else {
         const icon = chalk.green("📄");
-        const name = chalk.white(e.name.padEnd(maxName));
+        const name = chalk.white(nameOf(e).padEnd(maxName));
         const size = chalk.dim(formatBytesCli(e.size));
         lines.push(`  ${icon} ${name}  ${size}${chalk.yellow(pinMark(e))}`);
       }
     }
 
     return lines.join("\n");
-  }, [field.value, isMcp]);
+  }, [field.value, isMcp, locale]);
 
   if (!output) {
     return <Box />;

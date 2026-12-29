@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     description: "Crear una nueva cuenta de usuario",
     form: {
       title: "Formulario de creación de usuario",
-      description: "Rellene los detalles para crear un nuevo usuario",
+      description: "Introduce los datos de la nueva cuenta",
     },
     email: {
       label: "Dirección de correo electrónico",
@@ -179,12 +179,11 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Acceso no autorizado",
-        description: "Debes estar conectado para crear usuarios",
+        description: "Inicia sesión para crear cuentas de usuario",
       },
       validation: {
         title: "Validación fallida",
-        description:
-          "Por favor, compruebe los datos del formulario e inténtelo de nuevo",
+        description: "Revisa los datos del formulario e inténtalo de nuevo",
       },
       server: {
         title: "Error del servidor",
@@ -213,7 +212,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Tienes cambios sin salvar que se perderán",
+        description: "Perderás los cambios que no hayas guardado",
       },
       internal: {
         title: "Error interno: {{details}}",
@@ -228,7 +227,7 @@ export const translations: typeof enTranslations = {
         },
         verification_failed: {
           title: "SMS Verification Failed",
-          description: "Fallado para enviar verificación SMS al usuario",
+          description: "No se pudo enviar el SMS de verificación al usuario",
         },
       },
     },
@@ -247,7 +246,7 @@ export const translations: typeof enTranslations = {
     headerCreated: "Usuario Creado",
     headerCreate: "Nuevo usuario",
     headerSubtitle:
-      "Añade una cuenta de administrador o de cliente. Puede iniciar sesión al instante.",
+      "Crea una cuenta de administrador o de cliente. Si el correo está sin confirmar, la persona recibirá un código al iniciar sesión.",
     activeBadge: "Activa",
     verifiedBadge: "Verificado",
     copiedTooltip: "Copiado",

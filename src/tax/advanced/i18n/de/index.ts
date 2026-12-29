@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     exemptSupplies: "Steuerfreie Umsätze ohne Vorsteuerabzug",
     provisionalPercent: "Unterjährig angewandter Schlüssel (%)",
     provisionalPercentHelp:
-      "Der Abzugsanteil aus Ihren Voranmeldungen dieses Jahres, meist der endgültige Wert des Vorjahres.",
+      "Der Abzugsanteil, den du dieses Jahr in deinen Voranmeldungen angesetzt hast. Meist ist es der endgültige Wert des Vorjahres.",
     mixedInputVat: "Vorsteuer auf gemischt genutzte Kosten",
     kind: "Art des Wirtschaftsguts",
     acquisitionYear: "Jahr der ersten Verwendung",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Plan der Steuervorauszahlungen",
     titleShort: "Vorauszahlungen",
     description:
-      "Zeigt aus der Steuer des Vorjahres, wie oft, wie viel und bis wann Sie Vorauszahlungen leisten.",
+      "Sieh anhand der Steuer des Vorjahres, wie oft, wie viel und bis wann du vorauszahlen musst.",
     success: "Zahlungsplan berechnet",
     calculate: "Zahlungsplan berechnen",
     noAdvances:
@@ -78,9 +78,9 @@ export const translations: typeof enTranslations = {
     success: "Schlüssel berechnet",
     calculate: "Schlüssel berechnen",
     deductMore:
-      "In der letzten Anmeldung des Jahres {{amount}} Vorsteuer zusätzlich abziehen.",
+      "Zieh in der letzten Anmeldung des Jahres zusätzlich {{amount}} Vorsteuer ab.",
     payBack:
-      "In der letzten Anmeldung des Jahres {{amount}} Vorsteuer zurückzahlen.",
+      "Zahl in der letzten Anmeldung des Jahres {{amount}} Vorsteuer zurück.",
     noChange: "Keine Korrektur zum Jahresende nötig.",
   },
   capitalGoods: {
@@ -98,14 +98,14 @@ export const translations: typeof enTranslations = {
       "{{year}} liegt außerhalb des Berichtigungszeitraums. Für dieses Jahr keine Berichtigung.",
     belowMateriality:
       "Die Berichtigung von {{amount}} liegt unter der Bagatellgrenze und wird nicht gebucht.",
-    deductMore: "Für {{year}} {{amount}} Vorsteuer zusätzlich abziehen.",
-    payBack: "Für {{year}} {{amount}} Vorsteuer zurückzahlen.",
+    deductMore: "Zieh für {{year}} zusätzlich {{amount}} Vorsteuer ab.",
+    payBack: "Zahl für {{year}} {{amount}} Vorsteuer zurück.",
     noChange: "Nutzung unverändert. Für {{year}} keine Berichtigung.",
   },
   draft: {
-    title: "Entwurf für Ihre Steuerberatung",
+    title: "Entwurf für deine Steuerberatung",
     notice:
-      "Diese Zahlen folgen Regelentwürfen für Ihr Land. Lassen Sie sie von Ihrer Steuerberatung prüfen, bevor Sie anmelden oder zahlen.",
+      "Die Zahlen beruhen auf vorläufigen Regeln für dein Land. Lass sie von deiner Steuerberatung prüfen, bevor du die Meldung einreichst oder zahlst.",
   },
   errors: {
     assetNotFound:
@@ -116,16 +116,16 @@ export const translations: typeof enTranslations = {
       "Gib das Jahr der Inbetriebnahme ein oder wähle ein Anlagegut.",
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie die Felder und versuchen Sie es erneut.",
+      description: "Prüfe die Felder und versuch es erneut.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um die Steuerberechnungen zu nutzen.",
+      description: "Melde dich an, um die Steuerberechnungen zu nutzen.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Sie haben keinen Zugriff auf die Steuerberechnungen dieses Unternehmens.",
+        "Du hast keinen Zugriff auf die Steuerberechnungen dieses Unternehmens.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -134,11 +134,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Konflikt",
       description:
-        "Die Daten haben sich inzwischen geändert. Neu laden und erneut versuchen.",
+        "Die Daten haben sich inzwischen geändert. Lade sie neu und versuch es erneut.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     server: {
       title: "Serverfehler",
@@ -151,14 +151,13 @@ export const translations: typeof enTranslations = {
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
       description:
-        "Speichern oder verwerfen Sie Ihre Änderungen vor dem Verlassen.",
+        "Speichere oder verwirf deine Änderungen, bevor du die Seite verlässt.",
     },
     notConfigured:
       "Diese Steuerberechnungen sind für das Land dieses Unternehmens noch nicht eingerichtet.",
     notConfiguredCurrency:
       "Diese Steuerberechnungen gelten nur für Unternehmen, die in {{currency}} buchen.",
-    noSupplies:
-      "Geben Sie steuerpflichtige oder steuerfreie Umsätze über null ein.",
+    noSupplies: "Gib steuerpflichtige oder steuerfreie Umsätze über null ein.",
     baseYearAfterTaxYear: "Das Bemessungsjahr muss vor dem Steuerjahr liegen.",
   },
 };

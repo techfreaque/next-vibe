@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
   asOf: {
     label: "Salden zum Stichtag",
     description:
-      "Leer lassen für die heute offenen Verbindlichkeiten. Mit Datum siehst du, was an diesem Tag offen war, gealtert ab diesem Tag.",
+      "Lass das Feld leer, um die heute offenen Verbindlichkeiten zu sehen. Wenn du einen Stichtag wählst, siehst du die damals offenen Posten und ihren Zahlungsverzug zu diesem Datum.",
   },
   agingDate: {
     label: "Stichtag",

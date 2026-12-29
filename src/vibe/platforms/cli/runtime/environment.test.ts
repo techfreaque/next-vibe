@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,6 +14,12 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { z } from "zod";
 
 import { findProjectEnvironment } from "../../../env/project-environment";
+import {
+  ATLAS_DB_PATH,
+  GENERATED_SECRETS_DIR,
+  LEGACY_ATLAS_DB,
+  PGLITE_STATE_DIR,
+} from "../../../working-paths";
 
 const envSubprocessResultSchema = z.object({
   envPath: z.string().nullable(),
@@ -156,10 +163,11 @@ describe("loadEnvironment subprocess isolation", () => {
       new Response(proc.stderr).text(),
     ]);
     expect(exitCode, stderr).toBe(0);
-    expect(existsSync(join(root, "data.db", "PG_VERSION"))).toBe(true);
-    expect(existsSync(join(nested, "data.db"))).toBe(false);
-    expect(existsSync(join(nested, "data.db.pg"))).toBe(false);
-  });
+    expect(existsSync(join(root, ATLAS_DB_PATH, "PG_VERSION"))).toBe(true);
+    expect(existsSync(join(root, PGLITE_STATE_DIR))).toBe(true);
+    expect(existsSync(join(root, LEGACY_ATLAS_DB))).toBe(false);
+    expect(existsSync(join(nested, ATLAS_DB_PATH))).toBe(false);
+  }, 30_000);
 
   it("never loads a parent .env sentinel across a standalone child boundary", async () => {
     const parent = makeTempDir("vibe-env-subproc-");
@@ -212,7 +220,7 @@ describe("loadEnvironment subprocess isolation", () => {
     expect(parsed.sentinel).toBeNull();
   });
 
-  it("auto-copies child .env.example instead of inheriting parent .env", async () => {
+  it("loads child defaults without creating a root .env or inheriting the parent", async () => {
     const parent = makeTempDir("vibe-env-example-");
     writeFileSync(
       join(parent, ".env"),
@@ -267,16 +275,75 @@ describe("loadEnvironment subprocess isolation", () => {
 
     expect(exitCode, stderr).toBe(0);
     const parsed = envExampleSubprocessResultSchema.parse(JSON.parse(stdout));
-    expect(parsed.envPath).toBe(join(child, ".env"));
+    expect(parsed.envPath).toBeNull();
     expect(parsed.projectRoot).toBe(child);
     expect(parsed.parentSentinel).toBeNull();
     expect(parsed.childExample).toBe("from-child-example");
-    expect(readFileSync(join(child, ".env"), "utf-8")).toContain(
-      "VIBE_CHILD_EXAMPLE=from-child-example",
-    );
+    expect(existsSync(join(child, ".env"))).toBe(false);
     // Keep REPO_ROOT referenced to verify import location sanity
     expect(existsSync(REPO_ROOT)).toBe(true);
   });
+
+  it("gives processes that start together one generated key, also without a .env", async () => {
+    const root = makeTempDir("vibe-env-generated-");
+    writeFileSync(join(root, "package.json"), '{"name":"fresh-clone"}\n');
+    writeFileSync(join(root, "bun.lock"), "");
+    const template =
+      'JWT_SECRET_KEY="REPLACE_WITH_openssl_rand_hex_32_output"\n';
+    writeFileSync(join(root, ".env.example"), template);
+    const { JWT_SECRET_KEY: _inherited, ...env } = process.env;
+
+    const start = async (
+      extra: Record<string, string> = {},
+    ): Promise<string> => {
+      const proc = Bun.spawn(
+        [
+          process.execPath,
+          "-e",
+          `(await import(${JSON.stringify(ENV_MODULE_PATH)})).loadEnvironment();
+           const { identityEnv } = await import(${JSON.stringify(join(REPO_ROOT, "src/vibe/identity/env.ts"))});
+           process.stdout.write(identityEnv.JWT_SECRET_KEY);`,
+        ],
+        {
+          cwd: root,
+          env: { ...env, ...extra },
+          stdout: "pipe",
+          stderr: "pipe",
+        },
+      );
+      const [exitCode, stdout, stderr] = await Promise.all([
+        proc.exited,
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+      ]);
+      expect(exitCode, stderr).toBe(0);
+      return stdout;
+    };
+
+    // An image build leaves no key behind for all its installations to share.
+    await start({ VIBE_BUILD_PLACEHOLDER_ENV: "true" });
+    expect(existsSync(join(root, GENERATED_SECRETS_DIR))).toBe(false);
+
+    const together = await Promise.all([start(), start(), start()]);
+    expect(together[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(new Set(together).size).toBe(1);
+    expect(existsSync(join(root, ".env"))).toBe(false);
+    const saved = statSync(join(root, GENERATED_SECRETS_DIR, "JWT_SECRET_KEY"));
+    expect(saved.mode & 0o077).toBe(0);
+
+    // Creating the .env later must not sign everybody out.
+    writeFileSync(join(root, ".env"), template);
+    expect(await start()).toBe(together[0]);
+    expect(readFileSync(join(root, ".env"), "utf-8")).toContain(together[0]);
+
+    // An installation that set its own key keeps it.
+    const own = "c".repeat(64);
+    writeFileSync(join(root, ".env"), `JWT_SECRET_KEY="${own}"\n`);
+    expect(await start()).toBe(own);
+    expect(readFileSync(join(root, ".env"), "utf-8")).toBe(
+      `JWT_SECRET_KEY="${own}"\n`,
+    );
+  }, 60_000);
 
   it("does not strip PROJECT_ROOT for non-CLI environment.ts callers", async () => {
     const child = makeTempDir("vibe-env-noncli-projroot-");

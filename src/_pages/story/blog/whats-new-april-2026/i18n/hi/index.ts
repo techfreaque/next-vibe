@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "बातचीत और तस्वीरें, वीडियो व संगीत, सब एक चैट में",
     description:
       "अप्रैल में unbottled पर नए मॉडल और अपनी राय रखने वाले AI साथी आए। अब तस्वीरें, वीडियो और संगीत बनाने के लिए चैट से बाहर जाने की ज़रूरत नहीं।",
-    category: "प्रोडक्ट अपडेट",
     imageAlt: "unbottled.ai: अप्रैल 2026 प्रोडक्ट अपडेट",
     keywords:
       "unbottled ai, मल्टीमॉडल AI, AI मॉडल कैटलॉग, AI कंपैनियन, स्किल इकोनॉमी, इमेज जेनरेशन, अभिव्यक्ति की आज़ादी AI, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "प्रोडक्ट अपडेट",
     readTime: "7 मिनट में पढ़ें",
     title: "बातचीत और तस्वीरें, वीडियो व संगीत, सब एक चैट में",
     subtitle:

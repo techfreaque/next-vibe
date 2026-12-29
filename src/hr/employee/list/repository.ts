@@ -81,6 +81,7 @@ export class EmployeeListRepository {
               ilike(hrEmployees.employeeNumber, pattern),
               ilike(hrEmployees.jobTitle, pattern),
               ilike(hrEmployees.workEmail, pattern),
+              ilike(hrEmployees.workPhone, pattern),
             )
           : undefined,
       );

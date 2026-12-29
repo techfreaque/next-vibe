@@ -12,11 +12,11 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
-import { ProviderFactory } from "../core/infra";
+import { ProviderFactory } from "../model-choice/infra";
 
 export interface CompactingModel {
   modelConfig: ChatModelOption;

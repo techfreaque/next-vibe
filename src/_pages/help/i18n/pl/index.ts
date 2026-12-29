@@ -27,40 +27,8 @@ export const translations: typeof enTranslations = {
       title: "Jak możemy pomóc?",
       subtitle:
         "Najpierw szybkie odpowiedzi. Poradniki, gdy chcesz wejść głębiej. Człowiek, gdy go potrzebujesz.",
-      topics: {
-        title: "Znajdź to, czego szukasz",
-        models: {
-          title: "Modele",
-          body: "Porównaj {{modelCount}} modeli czatu według ceny, kontekstu i poziomu cenzury.",
-        },
-        uncensored: {
-          title: "Czat AI bez cenzury",
-          body: "Które modele odpowiadają bez cenzury dużych firm i jak zacząć.",
-        },
-        skills: {
-          title: "Umiejętności",
-          body: "Gotowi specjaliści i postacie. Albo zbuduj własną.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Obrazy, wideo, muzyka, mowa i transkrypcja w jednym miejscu.",
-        },
-        pricing: {
-          title: "Plany i kredyty",
-          body: "Co zawiera plan, jak działają kredyty i jak je doładować.",
-        },
-        api: {
-          title: "Dokumentacja API",
-          body: "Endpointy zgodne z OpenAI i Anthropic, z przykładami do skopiowania.",
-        },
-        selfHost: {
-          title: "Własny hosting",
-          body: "Uruchom własną instancję z otwartego kodu.",
-        },
-        security: {
-          title: "Bezpieczeństwo i dane",
-          body: "Hosting w Niemczech, szyfrowanie transmisji, status w spoczynku i DPA.",
-        },
+      guide: {
+        open: "Rozpocznij rozmowę z przewodnikiem",
       },
       directSupport: {
         title: "Bezpośrednie wsparcie",
@@ -73,9 +41,7 @@ export const translations: typeof enTranslations = {
         title: "Dalej masz pytanie? Napisz do nas",
         intro:
           "Wyślij wiadomość poniżej albo skontaktuj się bezpośrednio. Czytamy każde zgłoszenie.",
-        supportEmail: "E-mail wsparcia",
         discord: "Discord",
-        discordUrl: "Dołącz do naszej społeczności na Discordzie",
       },
       notAllowed: {
         title: "Czego nie wolno",

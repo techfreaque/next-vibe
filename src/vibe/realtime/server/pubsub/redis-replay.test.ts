@@ -9,7 +9,7 @@
 
 import { connect } from "node:net";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
 import { answerPageRead, seqOfPageRead } from "../replay-buffer";
@@ -76,10 +76,6 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     s2 = new RedisPubSubAdapter(REDIS_URL.toString(), LIMITS);
   });
 
-  afterAll(() => {
-    s1.unsubscribe(`ch-${run}-live`);
-  });
-
   it("RR-1: events published on S1 while the client is away are replayed by S2, in order", async () => {
     if (!available) {
       return;
@@ -119,19 +115,33 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     }
     const channel = `ch-${run}-live`;
     const live: Array<{ token: number; seq: number }> = [];
-    s2.subscribe(channel, (event, data, seq) => {
+    const inline: number[] = [];
+    const unsubscribe = s2.subscribe(channel, (event, data, seq) => {
       expect(event).toBe("__event__");
       live.push({ token: tokenOf(data), seq });
     });
-    await s2.whenSubscribed(channel);
-    const { cursor } = await s2.prepareReplay(channel, undefined);
-    for (let i = 0; i < 5; i++) {
-      s1.publish(channel, "__event__", tokenEnvelope(i));
+    const unsubscribeInline = s2.subscribe(channel, (_event, data) => {
+      inline.push(tokenOf(data));
+    });
+    try {
+      await s2.whenSubscribed(channel);
+      const { cursor } = await s2.prepareReplay(channel, undefined);
+      for (let i = 0; i < 5; i++) {
+        s1.publish(channel, "__event__", tokenEnvelope(i));
+      }
+      await delay(200);
+      expect(live.map((e) => e.token)).toEqual([0, 1, 2, 3, 4]);
+      const replay = await s1.prepareReplay(channel, cursor);
+      expect(replay.events.map((e) => e.seq)).toEqual(live.map((e) => e.seq));
+      unsubscribe();
+      s1.publish(channel, "__event__", tokenEnvelope(5));
+      await delay(200);
+      expect(live).toHaveLength(5);
+      expect(inline).toEqual([0, 1, 2, 3, 4, 5]);
+    } finally {
+      unsubscribe();
+      unsubscribeInline();
     }
-    await delay(200);
-    expect(live.map((e) => e.token)).toEqual([0, 1, 2, 3, 4]);
-    const replay = await s1.prepareReplay(channel, cursor);
-    expect(replay.events.map((e) => e.seq)).toEqual(live.map((e) => e.seq));
   });
 
   it("RR-3: a gap past the cap, or a channel without state, is incomplete", async () => {

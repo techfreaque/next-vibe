@@ -2,6 +2,7 @@ export const translations = {
   title: "Journal CSV export",
   description:
     "Export posted journal lines, including reversals, for one company and currency.",
+  search: "Entry number, description or reference",
   company: "Company",
   currency: "Currency",
   currencyHint: "Enter a three-letter currency code, such as EUR.",

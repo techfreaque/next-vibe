@@ -8,19 +8,19 @@
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
-import { ImageUpscaleModelId } from "next-vibe/agent/image-upscale/models";
-import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
-import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/sound-effects/constants";
-import { SoundEffectModelId } from "next-vibe/agent/sound-effects/models";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
-import { VoiceCloneModelId } from "next-vibe/agent/text-to-speech/voices/clone-models";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/media/image-upscale/constants";
+import { ImageUpscaleModelId } from "next-vibe/agent/media/image-upscale/models";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
+import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/media/sound-effects/constants";
+import { SoundEffectModelId } from "next-vibe/agent/media/sound-effects/models";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
+import { VoiceCloneModelId } from "next-vibe/agent/media/text-to-speech/voices/clone-models";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 
 import { creditPacks, creditTransactions } from "../db";
 import {
@@ -90,7 +90,8 @@ export function directionCondition(
     case CreditHistoryDirection.IN:
       return sql`${creditTransactions.amount} > 0`;
     case CreditHistoryDirection.OUT:
-      return sql`${creditTransactions.amount} < 0`;
+      // Usage that was not charged is still usage
+      return sql`(${creditTransactions.amount} < 0 or (${creditTransactions.amount} = 0 and ${creditTransactions.type} = ${CreditTransactionType.USAGE}))`;
     case undefined:
       return undefined;
     default: {

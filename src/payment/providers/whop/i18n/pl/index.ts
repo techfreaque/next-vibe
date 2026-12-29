@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  localCheckout: {
+    waiting: "Czekamy na płatność",
+    description:
+      "Dokończ płatność w karcie Whop. Wynik pojawi się tutaj automatycznie.",
+    open: "Otwórz płatność Whop",
+    failed: "Płatność odrzucona",
+    closed: "To zamówienie jest zamknięte",
+  },
   errors: {
     notConfigured: "Płatności kartą przez Whop nie są jeszcze skonfigurowane.",
     productNotFound: "Tego produktu nie można teraz kupić kartą.",

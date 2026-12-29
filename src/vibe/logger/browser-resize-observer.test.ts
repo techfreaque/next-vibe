@@ -8,6 +8,7 @@ import {
   isResizeObserverLoopMessage,
   isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
+  isPopperFollowingItsTrigger,
   isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
 } from "./browser-resize-observer";
@@ -489,6 +490,53 @@ describe("ResizeObserver delivery diagnostics", () => {
         availableHeight: "453.33px",
       },
     });
+  });
+
+  it("knows a popper that follows its trigger while the page scrolls", () => {
+    // Prod _RBFbC3kwiqzBsxL: one frame took 408 ms, the page scrolled 46 px.
+    const before = {
+      width: 599,
+      height: 353,
+      scrollHeight: 352,
+      side: "bottom",
+      triggerTop: 124,
+      scrollY: 354,
+      availableHeight: "353.33px",
+    };
+    const after = {
+      ...before,
+      height: 399,
+      scrollHeight: 398,
+      triggerTop: 78,
+      scrollY: 400,
+      availableHeight: "399.33px",
+    };
+    const sample: Delivery = {
+      observation: "repeat",
+      elapsedMs: 408,
+      animationFrames: 1,
+      surfaceChanges: { document: "stable", popper: "resized" },
+      dialogPopper: { before, after, owner: "model-picker-trigger" },
+    };
+    const withAfter = (change: Partial<typeof after>): Delivery => ({
+      ...sample,
+      dialogPopper: { before, after: { ...after, ...change }, owner: null },
+    });
+    expect(isPopperFollowingItsTrigger(sample)).toBe(true);
+    // Grew on its own, grew more than it moved, or something else moved too.
+    expect(isPopperFollowingItsTrigger(withAfter({ triggerTop: 124 }))).toBe(
+      false,
+    );
+    expect(isPopperFollowingItsTrigger(withAfter({ height: 430 }))).toBe(false);
+    expect(isPopperFollowingItsTrigger(withAfter({ scrollY: 354 }))).toBe(
+      false,
+    );
+    expect(
+      isPopperFollowingItsTrigger({
+        ...sample,
+        surfaceChanges: { document: "resized", popper: "resized" },
+      }),
+    ).toBe(false);
   });
 
   it("defers a resizing repeat inside the 250 ms episode window until the next notice settles", () => {

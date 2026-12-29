@@ -1,5 +1,7 @@
-import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+"use client";
+
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { CREDIT_USAGE_NATIVE_HEADER } from "next-vibe/platforms/platforms";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getCookie } from "next-vibe/ui/lib/cookies";
@@ -34,6 +36,7 @@ import {
 import { validateData } from "../../core/core-utils/validation";
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
+import { endpointHttpPath } from "../../core/definition/http-address";
 import {
   noteReadInBodySupport,
   READ_IN_BODY_CONTENT_TYPE,
@@ -75,8 +78,8 @@ import { EngagementTypesDB } from "../../identity/lead/enum";
 import { SESSION_IDLE_HEADER } from "../../identity/session/idle";
 import {
   browserTransportComparison,
-  otherConnectionSince,
   nearbyBrowserTransportFailure,
+  otherConnectionSince,
   recordBrowserEdgeResponse,
   recordBrowserHttpSettled,
   recordBrowserHttpStart,
@@ -106,6 +109,7 @@ import { markPageBusy } from "../../logger/page-busy";
 import {
   type LifecycleCause,
   pageLifecycle,
+  REFUSED_IN_BROWSER_MS,
 } from "../../logger/page-lifecycle";
 import {
   documentLeadTimingEvidence,
@@ -117,6 +121,7 @@ import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId, withLogContext } from "../../logger/with-log-context";
 import { Platform } from "../../platforms/platforms";
+import { isFramePath } from "../../platforms/vibe-frame/frame-identity";
 import { isPublicDocumentPath } from "../../platforms/web/middleware/public-document";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,
@@ -150,6 +155,7 @@ import {
   holdLostReadReport,
   lostReadKey,
   settleLostRead,
+  watchLostReads,
 } from "./lost-read-report";
 import { holdLostWriteReport } from "./lost-write-report";
 import {
@@ -302,19 +308,17 @@ function buildUrl<TEndpoint extends CreateApiEndpointAny>(
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
 ): { url: string; readBody?: string } {
-  let url = `${envClient.NEXT_PUBLIC_APP_URL}/api/${locale}`;
-
-  for (const segment of endpoint.path) {
-    const name = endpointPathParamName(segment);
-    const value =
-      name === undefined
+  let url =
+    envClient.NEXT_PUBLIC_APP_URL +
+    endpointHttpPath(endpoint, locale, (segment) => {
+      const name = endpointPathParamName(segment);
+      return name === undefined
         ? segment
         : encodeURIComponent(
             endpointPathParamText(readEndpointPathParam(pathParams, name)) ??
               "",
           );
-    url += `/${value}`;
-  }
+    });
 
   if (endpoint.method === Methods.GET) {
     const queryString = serializeGetQuery(requestData);
@@ -629,12 +633,16 @@ interface CallDiagnostics {
     pendingProgress?: Record<string, LoggerMetadata>;
     failureProgress?: Record<string, LoggerMetadata>;
     transportAttempt?: Record<string, LoggerMetadata>;
+    /** When the retry was lost before any answer (undefined: it was not). */
+    lost?: { startedAt: number; failedAt: number };
   };
   hiddenRecovery?: {
     recovered: boolean | null;
     recoveryRequestId: string | null;
     waitedForVisibleMs: number;
   };
+  /** When sibling connections of this page dropped near this loss. */
+  siblingDrops?: readonly number[];
   /** An online idempotent read aborted strictly during page unload teardown. */
   unloadedReadTeardown?: boolean;
   /**
@@ -748,11 +756,47 @@ function concurrentTransportDrops(
  * sibling proves the teardown. Only one that fell outside the lifecycle's
  * teardown window is evidence of a network fault before the page left.
  */
-function droppedBeforeTeardown(siblingDrops: readonly number[]): boolean {
+function droppedBeforeTeardown(
+  siblingDrops: readonly number[],
+  cancelledByBrowser = false,
+): boolean {
   return siblingDrops.some(
     (at) =>
-      pageLifecycle().lifecycleCause({ startedAt: at, failedAt: at })
-        ?.reason !== "teardown",
+      pageLifecycle().lifecycleCause({
+        startedAt: at,
+        failedAt: at,
+        cancelledByBrowser,
+      })?.reason !== "teardown",
+  );
+}
+
+/**
+ * The answer was arriving when the browser cut it, and then it refused the
+ * retry without sending it: a navigation had started and waits for the next
+ * document (prod YwB-86gPSe9f09dh, qlZzd4DTKy_hU3gl: two answers cut in the
+ * same millisecond, both retries refused after 4 and 5 ms, page gone 2 s later).
+ */
+function navigationCutRead(diag: CallDiagnostics): boolean {
+  const retry = diag.retryOutcome;
+  return (
+    diag.phase === "response-body" &&
+    retry?.outcome === "failed" &&
+    retry.lost !== undefined &&
+    retry.lost.failedAt - retry.lost.startedAt < REFUSED_IN_BROWSER_MS
+  );
+}
+
+/**
+ * Lost in a hidden tab, and the retry on the visitor's return was cut by the
+ * page leaving: nobody saw this read fail (prod ripN_7Xp7DuiXG9M: back for
+ * 3 s, our server logged that the client left before the answer).
+ */
+function retryCutByUnload(diag: CallDiagnostics): boolean {
+  const lost = diag.retryOutcome?.lost;
+  return (
+    diag.hiddenRecovery !== undefined &&
+    lost !== undefined &&
+    pageLifecycle().lifecycleCause(lost)?.reason === "teardown"
   );
 }
 
@@ -1526,7 +1570,8 @@ function reportApiFailure(
   onTransportFailureReported: ((requestId: string) => void) | undefined,
   refetchesOnReconnect = false,
   readKey: string | null = null,
-  writeSignal?: AbortSignal,
+  callerSignal?: AbortSignal,
+  asksAboutLostWrite = false,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged) {
@@ -1688,6 +1733,14 @@ function reportApiFailure(
           : {}),
       }
     : {};
+  const lifecycleEvidence = (): Record<string, LoggerMetadata> =>
+    diag.failedAt === undefined
+      ? {}
+      : pageLifecycle().lifecycleEvidence({
+          startedAt: diag.startedAt,
+          failedAt: diag.failedAt,
+          cancelledByBrowser: diag.cancelledByBrowser === true,
+        });
   const context = {
     endpoint: `${endpointPath}/${endpoint.method}`,
     alias: endpoint.aliases?.[0] ?? null,
@@ -1710,13 +1763,7 @@ function reportApiFailure(
     requestBodySize: diag.requestBody?.size ?? null,
     // Teardown, BFCache, offline, device sleep or a frozen page, named by
     // the one module that decides it for every transport (null: none).
-    ...(diag.failedAt === undefined
-      ? {}
-      : pageLifecycle().lifecycleEvidence({
-          startedAt: diag.startedAt,
-          failedAt: diag.failedAt,
-          cancelledByBrowser: diag.cancelledByBrowser === true,
-        })),
+    ...lifecycleEvidence(),
     ...(diag.trackingEngagementType === undefined
       ? {}
       : { trackingEngagementType: diag.trackingEngagementType }),
@@ -1878,6 +1925,7 @@ function reportApiFailure(
       holdLostReadReport(readKey, (settlement) => {
         const settled = {
           ...nonJson,
+          ...lifecycleEvidence(),
           lostReadAttempts: settlement.lostAttempts,
           lostReadSettledBy: settlement.recovered
             ? "read-succeeded"
@@ -1954,6 +2002,16 @@ function reportApiFailure(
     return;
   }
   if (
+    asksAboutLostWrite &&
+    noHttpResponse &&
+    diag.thrown !== undefined &&
+    !isAbort &&
+    isBrowserNetworkLossMessage(diag.thrown.message)
+  ) {
+    logger.info(OperationalOutcome.HTTP_LOST_WRITE_CHECK_UNANSWERED, context);
+    return;
+  }
+  if (
     (readKey !== null ||
       (refetchesOnReconnect && endpoint.method === Methods.GET)) &&
     noHttpResponse &&
@@ -1982,6 +2040,19 @@ function reportApiFailure(
     status < 300;
   if (
     readKey !== null &&
+    callerSignal?.aborted === true &&
+    (noHttpResponse || lostReadBody) &&
+    lostThrown !== undefined &&
+    isBrowserNetworkLossMessage(lostThrown.message)
+  ) {
+    // Lost, and its view closed before the retry was due: nobody waits for
+    // this read or saw it fail (prod uaFJD3Dx_KpOGALA 12-28 04:33: three reads
+    // lost 0.3 s after a return, never retried, reported when the page left).
+    logger.info(OperationalOutcome.HTTP_READ_LOST_VIEW_CLOSED, context);
+    return;
+  }
+  if (
+    readKey !== null &&
     (noHttpResponse || lostReadBody) &&
     lostThrown !== undefined &&
     !isAbort &&
@@ -1989,6 +2060,9 @@ function reportApiFailure(
     holdLostReadReport(readKey, (settlement) => {
       const settled = {
         ...context,
+        // The page can leave while the report is held. Record when it left
+        // relative to the original failure so the next receipt can show both.
+        ...lifecycleEvidence(),
         lostReadAttempts: settlement.lostAttempts,
         lostReadSettledBy: settlement.recovered
           ? "read-succeeded"
@@ -2004,6 +2078,29 @@ function reportApiFailure(
         // Lost while the page was hidden, and the page unloaded without
         // being shown again: nobody saw this read fail.
         logger.info(OperationalOutcome.HTTP_READ_LEFT_UNSEEN, settled);
+        onTransportFailureReported?.(diag.requestId);
+        return;
+      }
+      // The browser cuts reads up to a second before pagehide, so the loss
+      // could not be told from a dead line until the page really left (prod
+      // uaFJD3Dx_KpOGALA 12-28 12:20: lost together with the next view's data).
+      const navigationCut = navigationCutRead(diag);
+      if (
+        settlement.reason === "page-left" &&
+        (retryCutByUnload(diag) ||
+          (!droppedBeforeTeardown(diag.siblingDrops ?? [], navigationCut) &&
+            isReadTornDownByPageUnload({
+              isIdempotentRead: true,
+              isBrowserNetworkLoss: true,
+              abortedReadBody: false,
+              cause: readFailureLifecycle({
+                diag,
+                failedAt: diag.failedAt ?? diag.startedAt,
+                abortedReadBody: navigationCut,
+              }),
+            })))
+      ) {
+        logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
         onTransportFailureReported?.(diag.requestId);
         return;
       }
@@ -2039,7 +2136,7 @@ function reportApiFailure(
       endpoint.method !== Methods.GET &&
       lostWrite !== undefined &&
       holdLostWriteReport(
-        writeSignal,
+        callerSignal,
         (settlement) => {
           const settled = {
             ...context,
@@ -2212,6 +2309,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     onTransportFailureReported,
     confirmLostWrite,
     refetchesOnReconnect = false,
+    asksAboutLostWrite = false,
     nativeAuthToken,
     signal,
   }: {
@@ -2235,6 +2333,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
      */
     refetchesOnReconnect?: boolean;
     /**
+     * This read answers `confirmLostWrite`: did the write arrive? It takes the
+     * line that just lost the write. When it is lost as well, the write's own
+     * report says how it ended and that its check stayed without an answer.
+     */
+    asksAboutLostWrite?: boolean;
+    /**
      * Asked once when a write lost its response to a browser network error.
      * Resolve true only when the server provably stored the write; the caller
      * then treats it as sent and the loss is counted instead of reported.
@@ -2254,6 +2358,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const retryPreRequestTransport = unsentRetry !== false;
+  const nextPageFinishes =
+    unsentRetry !== false && unsentRetry.nextPageFinishes === true;
   // Every keyed write (usesIdempotencyKey) gets one key for this user
   // action, sent on every attempt: the server runs the action once per key,
   // so any network loss is resent (prod a_YdKZQAtIFQSIjI: an iOS image
@@ -2277,16 +2383,21 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           ? "unsent-only"
           : "none";
   // Identity of this query read, to hold a lost read's report until the
-  // hook's next read of it settles (lost-read-report.ts).
+  // hook's next read of it settles (lost-read-report.ts). A write the next
+  // page finishes is repeated the same way, so its report waits the same way.
   const readKey =
-    refetchesOnReconnect &&
-    (endpoint.method === Methods.GET || retryIdempotentTransport)
+    nextPageFinishes ||
+    (refetchesOnReconnect &&
+      (endpoint.method === Methods.GET || retryIdempotentTransport))
       ? lostReadKey(
           `${endpoint.path.join("/")}/${endpoint.method}`,
           requestData,
           pathParams,
         )
       : null;
+  if (readKey !== null) {
+    watchLostReads();
+  }
   const reportFailure = (
     result: ErrorResponseType,
     diag: CallDiagnostics,
@@ -2309,6 +2420,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         refetchesOnReconnect,
         readKey,
         signal,
+        asksAboutLostWrite,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.
@@ -2413,6 +2525,17 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           },
         }),
         transportAttempt: diag.transportAttempt,
+        ...(diag.failedAt !== undefined &&
+        diag.phase === "fetch" &&
+        diag.thrown !== undefined &&
+        isBrowserNetworkLossMessage(diag.thrown.message)
+          ? {
+              lost: {
+                startedAt: diag.fetchStartedAt ?? diag.startedAt,
+                failedAt: diag.failedAt,
+              },
+            }
+          : {}),
       };
       if (previous.waitedForVisibleMs !== undefined) {
         previous.diag.hiddenRecovery = {
@@ -2623,6 +2746,30 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
         isBrowserNetworkLossMessage(diag.thrown.message));
+    const truncatedKeepaliveTelemetryJson =
+      isTelemetryBeacon &&
+      diag.keepalive === true &&
+      diag.thrown?.name === "SyntaxError" &&
+      typeof diag.bodyReadEvidence?.["declaredLengthBytes"] === "number" &&
+      diag.bodyReadEvidence["declaredLengthBytes"] > 0;
+    // A telemetry beacon whose 2xx headers came back from our app (its own
+    // request id echoed) was stored; only the body read broke (prod
+    // nkHEF5Wk 2026-12-10: iOS delivered the 200 from S2 after an 18 s
+    // suspension, then "Load failed" on the 38-byte body; prod
+    // LX8qW_ATghWJ4lTK 2026-12-13: iOS Safari Brave delivered HTTP 200 with
+    // echoed requestId and 38 declared bytes on a keepalive web-vitals POST,
+    // then threw SyntaxError reading the truncated keepalive body).
+    if (
+      isTelemetryBeacon &&
+      (interruptedResponse || truncatedKeepaliveTelemetryJson) &&
+      diag.phase === "response-body" &&
+      diag.status !== undefined &&
+      diag.status >= 200 &&
+      diag.status < 300 &&
+      diag.responseRequestId === requestId
+    ) {
+      diag.lostResponseAdmitted = true;
+    }
     // A write can be safe to resend and still have finished on the server.
     // Give the caller's receipt lookup the original request id before a
     // transport retry can replace it.
@@ -2910,6 +3057,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       (isIdempotentRead || retryableTelemetryFailure) && interruptedResponse
         ? concurrentTransportDrops(failedAt, ownRequestIds, isIdempotentRead)
         : [];
+    diag.siblingDrops = siblingDrops;
     const concurrentTransportDrop = siblingDrops.length > 0;
     const stalledBeforeDispatch =
       (isIdempotentRead ||
@@ -3051,30 +3199,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         continue;
       }
     }
-    const truncatedKeepaliveTelemetryJson =
-      isTelemetryBeacon &&
-      diag.keepalive === true &&
-      diag.thrown?.name === "SyntaxError" &&
-      typeof diag.bodyReadEvidence?.["declaredLengthBytes"] === "number" &&
-      diag.bodyReadEvidence["declaredLengthBytes"] > 0;
-    // A telemetry beacon whose 2xx headers came back from our app (its own
-    // request id echoed) was stored; only the body read broke (prod
-    // nkHEF5Wk 2026-12-10: iOS delivered the 200 from S2 after an 18 s
-    // suspension, then "Load failed" on the 38-byte body; prod
-    // LX8qW_ATghWJ4lTK 2026-12-13: iOS Safari Brave delivered HTTP 200 with
-    // echoed requestId and 38 declared bytes on a keepalive web-vitals POST,
-    // then threw SyntaxError reading the truncated keepalive body).
-    if (
-      isTelemetryBeacon &&
-      (interruptedResponse || truncatedKeepaliveTelemetryJson) &&
-      diag.phase === "response-body" &&
-      diag.status !== undefined &&
-      diag.status >= 200 &&
-      diag.status < 300 &&
-      diag.responseRequestId === requestId
-    ) {
-      diag.lostResponseAdmitted = true;
-    }
     // A complete 4xx answer on the retry after an unanswered fetch failure
     // (e.g. confirmLostWrite's 404, prod GE0uyTcfWZPsgp-Z 12-20 04:37Z) means
     // the retry recovered the transport and our server answered cleanly. Keep
@@ -3130,11 +3254,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     if (readKey !== null && !lostBeforeResponse && !lostReadBody) {
       settleLostRead(readKey, { recovered: false, requestId });
     }
-    // The caller proved the server stored this write (confirmLostWrite).
-    const admitted =
-      confirmLostWrite && diag.lostWriteConfirmation?.outcome === "confirmed"
-        ? { lostResponseAdmitted: true as const }
-        : {};
+    // The app receipt or the caller’s lookup proved the write was stored.
+    const admitted = diag.lostResponseAdmitted
+      ? { lostResponseAdmitted: true as const }
+      : {};
     // The network lost it before any response: mark it so a query hook
     // refetches on reconnect instead of keeping the failure for staleTime.
     if (lostBeforeResponse) {
@@ -3385,9 +3508,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (documentEdgeRequestId) {
         headers[DOCUMENT_EDGE_REQUEST_HEADER] = documentEdgeRequestId;
       }
-      const documentLeadState = isTelemetryBeacon
-        ? documentLeadTimingEvidence()
-        : null;
+      const documentLeadState = documentLeadTimingEvidence();
       if (documentLeadState) {
         headers[DOCUMENT_LEAD_HEADER] = documentLeadState;
       }
@@ -3583,6 +3704,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // would act as someone else.
     let lostIdentity: "signed-out" | "cookies-blocked" | "refused" | null =
       null;
+    const cookieFailureKey =
+      platform.isBrowser && isFramePath(getCurrentPathname())
+        ? "apiUtils.errors.frameCookiesBlocked"
+        : "apiUtils.errors.cookiesBlocked";
     const renewalDocument: { leadState?: string } = {};
     if (
       platform.isBrowser &&
@@ -3626,9 +3751,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         firstCookiesBlockedNotice()
       ) {
         toast({
-          description: hooksTranslation
-            .scopedT(locale)
-            .t("apiUtils.errors.cookiesBlocked"),
+          description: hooksTranslation.scopedT(locale).t(cookieFailureKey),
           duration: COOKIES_BLOCKED_NOTICE_MS,
         });
       }
@@ -3773,10 +3896,14 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     diag.unexpectedHttpError = !response.redirected && response.status >= 500;
     // A proxy/gateway error (502/503 "Service Unavailable") has a plain-text
     // body — report the HTTP status, not a JSON parse error.
-    const isJsonBody = (response.headers.get("content-type") ?? "").includes(
-      "application/json",
-    );
-    if (!isJsonBody) {
+    const responseContentType = response.headers.get("content-type") ?? "";
+    const expectedText = endpoint.http?.text?.contentType;
+    const isTextDocument =
+      response.ok &&
+      expectedText !== undefined &&
+      responseContentType.toLowerCase() === expectedText.toLowerCase();
+    const isJsonBody = responseContentType.includes("application/json");
+    if (!isJsonBody && !isTextDocument) {
       // Also covers a 200 HTML page: fetch follows redirects, so a request
       // bounced to a page or reached an intermediary. Retain the origin/path
       // relationship, app and edge markers, and correlation IDs so the
@@ -3940,7 +4067,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       });
     }
     readingJsonResponse = response;
-    const parsedJson = jsonWidgetDataSchema.safeParse(await response.json());
+    const parsedJson = jsonWidgetDataSchema.safeParse(
+      isTextDocument
+        ? { success: true, data: { body: await response.text() } }
+        : await response.json(),
+    );
     const json: WidgetData = parsedJson.success ? parsedJson.data : undefined;
     readingJsonResponse = undefined;
     let parsedError = errorResponseSchema.safeParse(json);
@@ -4005,7 +4136,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
               .t(
                 lostIdentity === "signed-out"
                   ? "apiUtils.errors.signedOut"
-                  : "apiUtils.errors.cookiesBlocked",
+                  : cookieFailureKey,
               ),
           };
         }

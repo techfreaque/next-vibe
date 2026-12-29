@@ -1,6 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
@@ -16,50 +15,12 @@ import {
 import { z } from "zod";
 
 import { DEBT_FACILITY_STATUSES, ISO_DATE_REGEX } from "../../enum";
+import { debtErrorTypes } from "../../error-types";
 import { scopedTranslation } from "../../i18n";
 
 const DebtPostInstalmentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DebtPostInstalmentWidget })),
 );
-
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
 
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_FACILITY_ID = "00000000-0000-4000-8000-000000000101";
@@ -94,11 +55,15 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, listDef] = await Promise.all([
+        const [{ apiClient }, listDef, recordDef] = await Promise.all([
           import("next-vibe/unified-ui/hooks/store"),
           import("../../list/definition"),
+          import("../definition"),
         ]);
-        await apiClient.refetchEndpointVariants(listDef.default.GET, logger);
+        await Promise.all([
+          apiClient.refetchEndpointVariants(listDef.default.GET, logger),
+          apiClient.refetchEndpointVariants(recordDef.default.GET, logger),
+        ]);
       },
     },
   },
@@ -245,7 +210,7 @@ const { POST } = createEndpoint({
       }),
     },
   }),
-  errorTypes,
+  errorTypes: debtErrorTypes,
   successTypes: {
     title: "postInstalment.success" as const,
     description: "postInstalment.description" as const,

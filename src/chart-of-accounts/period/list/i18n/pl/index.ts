@@ -60,18 +60,9 @@ export const translations: typeof enTranslations = {
       description: "Okresy księgowe pobrane",
     },
     widget: {
-      back: "Wstecz",
-      loadFailed: "Nie udało się wczytać okresów rozliczeniowych",
-      retry: "Spróbuj ponownie",
-      loading: "Ładowanie okresów…",
       empty: "Brak okresów księgowych",
       emptyHint:
         "Otwórz okres przed księgowaniem zapisów lub zamknięciem miesiąca.",
-      emptyFiltered: "Brak okresów spełniających kryteria",
-      emptyFilteredHint:
-        "Wyczyść filtr statusu lub firmy, aby zobaczyć wszystkie okresy.",
-      clearFilters: "Pokaż wszystkie okresy",
-      allStatuses: "Wszystkie",
       createButton: "Utwórz okres",
     },
   },

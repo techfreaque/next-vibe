@@ -1,0 +1,101 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import {
+  type ChatModelOption,
+  chatModelOptionsPool,
+  getBestChatModel,
+  isChatModelId,
+} from "../../ai-stream/models";
+import {
+  chatModelDefinitions,
+  ChatModelId,
+} from "../../ai-stream/models-definitions";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import {
+  endedProviderRoute,
+  type EndedRoute,
+} from "../../availability/route-availability";
+import { ModelSelectionType } from "../../skills/enum";
+import { scopedTranslation } from "../i18n";
+import { ApiProvider, isApiProviderAvailable } from "../models";
+
+/** The closest available builds, in display order. None is substituted at send time. */
+export function freeOfferAlternatives(modelId: string): readonly ChatModelId[] {
+  return isChatModelId(modelId) &&
+    modelId === ChatModelId.GLM_5_4_UNCENSORED_PROMO
+    ? [
+        ChatModelId.GLM_5_4_OBLITERATUS,
+        ChatModelId.GLM_5_4_ABLITERATED,
+        ChatModelId.GLM_5_3_UNCENSORED,
+      ]
+    : [];
+}
+
+export function freeOfferEndedMessage(
+  modelId: string,
+  locale: CountryLanguage,
+  ended?: EndedRoute,
+): TranslatedKeyType | undefined {
+  const definition = isChatModelId(modelId)
+    ? chatModelDefinitions[modelId]
+    : undefined;
+  return definition &&
+    (definition.retirement?.reason === "freeOfferEnded" ||
+      ended?.code === "free_tier_ended")
+    ? scopedTranslation.scopedT(locale).t("freeOfferEnded", {
+        model: definition.name,
+      })
+    : undefined;
+}
+
+export function availableFreeOfferAlternatives(
+  modelId: string,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ChatModelOption[] {
+  return freeOfferAlternatives(modelId).flatMap((id) => {
+    const option = getBestChatModel(
+      { selectionType: ModelSelectionType.MANUAL, manualModelId: id },
+      user,
+      availability,
+    );
+    return option ? [option] : [];
+  });
+}
+
+/** A temporary pause or a missing key does not turn a configured sibling into a retirement. */
+export function endedChatModelRoute(
+  modelId: string,
+  availability: AgentEnvAvailability,
+  user?: JwtPayloadType,
+  accepts: (option: ChatModelOption) => boolean = () => true,
+): EndedRoute | undefined {
+  if (!isChatModelId(modelId) || !availability.endedRoutes?.length) {
+    return undefined;
+  }
+  const admin =
+    user && !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  let ended: EndedRoute | undefined;
+  for (const route of chatModelOptionsPool) {
+    if (
+      route.id !== modelId ||
+      !accepts(route) ||
+      (route.adminOnly === true && !admin) ||
+      (route.quotaFirst === true && !availability.gabPlanRoutes) ||
+      (availability.unbottledForce &&
+        route.apiProvider !== ApiProvider.UNBOTTLED) ||
+      !isApiProviderAvailable(route.apiProvider, availability)
+    ) {
+      continue;
+    }
+    const retirement = endedProviderRoute(route, availability);
+    if (!retirement) {
+      return undefined;
+    }
+    ended ??= retirement;
+  }
+  return ended;
+}

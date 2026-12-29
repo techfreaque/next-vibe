@@ -13,10 +13,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
-import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
+import { linkEvidenceBillsToBankBookings } from "@/payment/bill/shared/existing-booking-link";
 
 import { BankReconciliationRepository } from "../bank/repository";
-import type { StatementSourceRow } from "../bank/statement-format";
+import type { StatementSourceRow } from "../bank/statement/format";
 import { type BankFeedAdapter, collectBankWindow } from "./adapter";
 import { storeBankBalance } from "./balances/days";
 import { bankFeedCheckpoints, bankFeedMappings } from "./db";

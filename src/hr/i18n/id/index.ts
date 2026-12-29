@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Pilih negara",
     },
     loginEmail: {
-      label: "Login",
+      label: "Akses akun",
       description:
         "Email anggota perusahaan. Dengan login, orang ini bisa mengajukan cuti sendiri.",
       placeholder: "nama@example.com",
@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
   },
   employeeUpdate: {
     title: "Edit karyawan",
-    titleShort: "Edit",
+    titleShort: "Ubah",
     description: "Ubah jabatan, departemen, atasan, login, atau data pribadi.",
     success: {
       title: "Karyawan disimpan",
@@ -477,7 +477,7 @@ export const translations: typeof enTranslations = {
   },
   departmentUpdate: {
     title: "Edit departemen",
-    titleShort: "Edit",
+    titleShort: "Ubah",
     description: "Ganti nama, pindahkan, atau ganti kepala departemen.",
     success: {
       title: "Departemen disimpan",
@@ -509,7 +509,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Jenis cuti",
-    titleShort: "Jenis",
+    titleShort: "Jenis cuti",
     description:
       "Jenis cuti yang tersedia di perusahaan Anda beserta aturannya.",
     success: {
@@ -519,7 +519,7 @@ export const translations: typeof enTranslations = {
   },
   typeUpdate: {
     title: "Edit jenis cuti",
-    titleShort: "Edit",
+    titleShort: "Ubah",
     description: "Ganti nama jenis, ubah aturannya, atau arsipkan.",
     success: {
       title: "Jenis cuti disimpan",
@@ -631,7 +631,7 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
     save: "Simpan",
     saveDraft: "Simpan draf",
-    edit: "Edit",
+    edit: "Ubah",
     archive: "Arsipkan",
     submit: "Kirim",
     approve: "Setujui",

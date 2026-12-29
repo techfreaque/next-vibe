@@ -1,0 +1,118 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CompanyMemberRole } from "@/companies/enum";
+
+import { JournalEntryStatus, JournalSourceType } from "../../enum";
+import definitions from "./definition";
+import { CoaJournalListRepository } from "./repository";
+
+const pg = new PGlite();
+mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+
+const companyId = crypto.randomUUID();
+const userId = crypto.randomUUID();
+const outsiderId = crypto.randomUUID();
+const logger = createEndpointLogger(false, defaultLocale);
+const PAYMENTS = 120;
+
+beforeAll(async () => {
+  await pg.exec(`
+    CREATE TABLE companies (
+      id uuid PRIMARY KEY, name text NOT NULL DEFAULT 'Fixture company',
+      currency text, country text, is_active boolean NOT NULL DEFAULT true
+    );
+    CREATE TABLE company_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
+      user_id uuid NOT NULL, role text NOT NULL, is_active boolean NOT NULL DEFAULT true,
+      invited_by_user_id uuid, joined_at timestamp DEFAULT now(),
+      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE journal_entries (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
+      period_id uuid, entry_number text NOT NULL, date timestamp NOT NULL,
+      description text NOT NULL DEFAULT '', memo text, status text NOT NULL,
+      reversal_of_id uuid, reversed_by_id uuid, posted_at timestamp,
+      posted_by_user_id uuid, source_type text NOT NULL, source_id uuid,
+      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE journal_entry_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid NOT NULL,
+      type text NOT NULL, amount numeric(14,4) NOT NULL, currency text NOT NULL
+    );
+    INSERT INTO companies (id, currency) VALUES ('${companyId}', 'EUR');
+    INSERT INTO company_members (company_id, user_id, role)
+      VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.VIEWER}');
+    INSERT INTO journal_entries (company_id, entry_number, date, status, source_type)
+      SELECT '${companyId}', 'P-' || n, '2026-11-10', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AR_PAYMENT}'
+      FROM generate_series(1, ${PAYMENTS}) n;
+    INSERT INTO journal_entries (company_id, entry_number, date, status, source_type) VALUES
+      ('${companyId}', 'M-1', '2026-11-11', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}'),
+      ('${companyId}', 'M-2', '2026-11-12', '${JournalEntryStatus.DRAFT}', '${JournalSourceType.MANUAL}'),
+      ('${companyId}', 'M-3', '2025-11-12', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}');
+  `);
+});
+
+afterAll(async () => pg.close());
+
+test("counts every matching entry by source, however small the page", async () => {
+  const request = definitions.GET.requestSchema.parse({
+    companyId,
+    dateFrom: "2026-01-01",
+    dateTo: "2026-12-31",
+    page: 1,
+    pageSize: 1,
+  });
+  const result = await CoaJournalListRepository.listEntries(
+    request,
+    userId,
+    logger,
+    defaultLocale,
+  );
+  expect(result.success).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  expect(result.data.entries).toHaveLength(1);
+  expect(result.data.totalCount).toBe(PAYMENTS + 2);
+  const counts = result.data.countsBySource ?? [];
+  expect(counts).toHaveLength(3);
+  expect(counts).toContainEqual({
+    sourceType: JournalSourceType.AR_PAYMENT,
+    status: JournalEntryStatus.POSTED,
+    count: PAYMENTS,
+  });
+  expect(counts).toContainEqual({
+    sourceType: JournalSourceType.MANUAL,
+    status: JournalEntryStatus.DRAFT,
+    count: 1,
+  });
+});
+
+test("a chip that adds up several kinds opens exactly those entries", async () => {
+  const result = await CoaJournalListRepository.listEntries(
+    definitions.GET.requestSchema.parse({
+      companyId,
+      dateFrom: "2026-01-01",
+      dateTo: "2026-12-31",
+      sourceTypes: [JournalSourceType.MANUAL, JournalSourceType.TAX_PAYMENT],
+    }),
+    userId,
+    logger,
+    defaultLocale,
+  );
+  expect(result.success && result.data.totalCount).toBe(2);
+});
+
+test("a person outside every company gets no counts", async () => {
+  const result = await CoaJournalListRepository.listEntries(
+    definitions.GET.requestSchema.parse({}),
+    outsiderId,
+    logger,
+    defaultLocale,
+  );
+  expect(result.success && result.data.countsBySource).toEqual([]);
+});

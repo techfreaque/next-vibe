@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Purchase requests, quote requests, quote comparison, supplier performance
  * and scoring rules on isolated PGlite with the real migration SQL for the
@@ -12,7 +13,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 
 import {
@@ -70,17 +71,11 @@ beforeAll(async () => {
       ('${foreignVendor}', gen_random_uuid(), 'Elsewhere Ltd', true, true);
     insert into catalog_products values ('${product}', '${company}', null);
   `);
-  const file = new URL(
-    "../../../drizzle/20261211162538_sourcing_payment_plan.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211162538_sourcing_payment_plan",
+    (statement) => !statement.includes("payment_bill_schedules"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (!statement.includes("payment_bill_schedules")) {
-      await pg.exec(statement);
-    }
-  }
 });
 afterAll(() => pg.close());
 
@@ -105,7 +100,11 @@ async function createRequisition(
           estimatedUnitPrice: 1000,
           productId: product,
         },
-        { description: "Docking station", quantity: 2, estimatedUnitPrice: 150 },
+        {
+          description: "Docking station",
+          quantity: 2,
+          estimatedUnitPrice: 150,
+        },
       ],
     },
     userId,
@@ -118,7 +117,10 @@ async function createRequisition(
   }
   expect(created.data.estimatedTotal).toBe("2300.00");
   expect(created.data.currencyOut).toBe("EUR");
-  return { id: created.data.requisitionId, number: created.data.requisitionNumber };
+  return {
+    id: created.data.requisitionId,
+    number: created.data.requisitionNumber,
+  };
 }
 
 async function decide(
@@ -144,21 +146,21 @@ async function decide(
 test("purchase requests need another approver and turn into a draft order", async () => {
   const own = await createRequisition(approver, "Chairs");
   expect(own.number).toMatch(/^PR-\d{4}-0001$/);
-  expect((await decide(own.id, approver, RequisitionDecision.APPROVE)).success).toBe(
-    false,
-  );
+  expect(
+    (await decide(own.id, approver, RequisitionDecision.APPROVE)).success,
+  ).toBe(false);
 
   const request = await createRequisition(requester, "Laptops");
   expect(request.number).toMatch(/^PR-\d{4}-0002$/);
-  expect((await decide(request.id, requester, RequisitionDecision.APPROVE)).success).toBe(
-    false,
-  );
-  expect((await decide(request.id, approver, RequisitionDecision.REJECT)).success).toBe(
-    false,
-  );
-  expect((await decide(request.id, approver, RequisitionDecision.APPROVE)).success).toBe(
-    true,
-  );
+  expect(
+    (await decide(request.id, requester, RequisitionDecision.APPROVE)).success,
+  ).toBe(false);
+  expect(
+    (await decide(request.id, approver, RequisitionDecision.REJECT)).success,
+  ).toBe(false);
+  expect(
+    (await decide(request.id, approver, RequisitionDecision.APPROVE)).success,
+  ).toBe(true);
 
   const { RequisitionDetailRepository } =
     await import("./requisitions/[requisitionId]/repository");
@@ -169,7 +171,9 @@ test("purchase requests need another approver and turn into a draft order", asyn
     locale,
   );
   expect(detail.success && detail.data.canConvert).toBe(true);
-  expect(detail.success && detail.data.requisition.decidedBy).toBe("Adam Approver");
+  expect(detail.success && detail.data.requisition.decidedBy).toBe(
+    "Adam Approver",
+  );
 
   await pg.query(
     "insert into purchasing_vendor_prices(company_id, vendor_id, product_id, currency, price) values ($1, $2, $3, 'EUR', 900)",
@@ -196,10 +200,13 @@ test("purchase requests need another approver and turn into a draft order", asyn
   if (!converted.success) {
     return;
   }
-  const order = await pg.query<{ status: string; vendor_id: string; total: string }>(
-    "select status, vendor_id, total from purchase_orders where id = $1",
-    [converted.data.documentId],
-  );
+  const order = await pg.query<{
+    status: string;
+    vendor_id: string;
+    total: string;
+  }>("select status, vendor_id, total from purchase_orders where id = $1", [
+    converted.data.documentId,
+  ]);
   expect(order.rows[0]).toMatchObject({
     status: PurchaseOrderStatus.DRAFT,
     vendor_id: vendorA,
@@ -209,7 +216,9 @@ test("purchase requests need another approver and turn into a draft order", asyn
     "select description, unit_price from purchase_order_lines where po_id = $1 order by sort_order",
     [converted.data.documentId],
   );
-  expect(lines.rows.map((line) => [line.description, Number(line.unit_price)])).toEqual([
+  expect(
+    lines.rows.map((line) => [line.description, Number(line.unit_price)]),
+  ).toEqual([
     ["Laptop", 900],
     ["Docking station", 150],
   ]);
@@ -230,25 +239,26 @@ test("purchase requests need another approver and turn into a draft order", asyn
   );
   expect(again.success).toBe(false);
 
-  const { RequisitionsRepository } = await import("./requisitions/list/repository");
+  const { RequisitionsRepository } =
+    await import("./requisitions/list/repository");
   const mine = await RequisitionsRepository.list(
     { companyId: company, mine: true },
     requester,
     logger,
     locale,
   );
-  expect(mine.success && mine.data.requisitions.map((row) => row.title)).toEqual([
-    "Laptops",
-  ]);
+  expect(
+    mine.success && mine.data.requisitions.map((row) => row.title),
+  ).toEqual(["Laptops"]);
 });
 
 let awardedRfqId = "";
 
 test("quote requests collect answers, rank them and award the best supplier", async () => {
   const request = await createRequisition(requester, "Monitors");
-  expect((await decide(request.id, approver, RequisitionDecision.APPROVE)).success).toBe(
-    true,
-  );
+  expect(
+    (await decide(request.id, approver, RequisitionDecision.APPROVE)).success,
+  ).toBe(true);
   const { RequisitionConvertRepository } =
     await import("./requisitions/[requisitionId]/convert/repository");
   const converted = await RequisitionConvertRepository.convert(
@@ -266,7 +276,8 @@ test("quote requests collect answers, rank them and award the best supplier", as
   awardedRfqId = rfqId;
   expect(converted.data.documentNumber).toMatch(/^RFQ-\d{4}-0001$/);
 
-  const { RfqInviteRepository } = await import("./rfqs/[rfqId]/invite/repository");
+  const { RfqInviteRepository } =
+    await import("./rfqs/[rfqId]/invite/repository");
   expect(
     (
       await RfqInviteRepository.invite(
@@ -293,7 +304,8 @@ test("quote requests collect answers, rank them and award the best supplier", as
   if (!laptop || !dock) {
     throw new Error("rfq lines missing");
   }
-  const { RfqQuoteRepository } = await import("./rfqs/[rfqId]/quote/repository");
+  const { RfqQuoteRepository } =
+    await import("./rfqs/[rfqId]/quote/repository");
   const quote = (
     vendorId: string,
     prices: Array<{ rfqLineId: string; unitPrice?: number }>,
@@ -307,10 +319,19 @@ test("quote requests collect answers, rank them and award the best supplier", as
       locale,
     );
   expect(
-    (await quote(vendorA, [{ rfqLineId: crypto.randomUUID(), unitPrice: 1 }], 5))
-      .success,
+    (
+      await quote(
+        vendorA,
+        [{ rfqLineId: crypto.randomUUID(), unitPrice: 1 }],
+        5,
+      )
+    ).success,
   ).toBe(false);
-  const firstA = await quote(vendorA, [{ rfqLineId: laptop.id, unitPrice: 950 }], 10);
+  const firstA = await quote(
+    vendorA,
+    [{ rfqLineId: laptop.id, unitPrice: 950 }],
+    10,
+  );
   expect(firstA.success && firstA.data).toMatchObject({
     quoteTotal: "1900.00",
     quotedLines: 1,
@@ -337,7 +358,8 @@ test("quote requests collect answers, rank them and award the best supplier", as
   );
   expect(quoteB.success && quoteB.data.quoteTotal).toBe("2101.00");
 
-  const { RfqCompareRepository } = await import("./rfqs/[rfqId]/compare/repository");
+  const { RfqCompareRepository } =
+    await import("./rfqs/[rfqId]/compare/repository");
   const compared = await RfqCompareRepository.compare(
     rfqId,
     {},
@@ -380,7 +402,8 @@ test("quote requests collect answers, rank them and award the best supplier", as
   );
   expect(fastest.success && fastest.data.rankings[0]?.weightedScore).toBe(100);
 
-  const { RfqAwardRepository } = await import("./rfqs/[rfqId]/award/repository");
+  const { RfqAwardRepository } =
+    await import("./rfqs/[rfqId]/award/repository");
   const awarded = await RfqAwardRepository.award(
     rfqId,
     { vendorId: vendorB, savePrices: true, note: "Cheapest and fastest" },
@@ -421,9 +444,9 @@ test("quote requests collect answers, rank them and award the best supplier", as
     "select price, lead_time_days from purchasing_vendor_prices where vendor_id = $1 and product_id = $2",
     [vendorB, product],
   );
-  expect(prices.rows.map((row) => [Number(row.price), row.lead_time_days])).toEqual([
-    [900.5, 3],
-  ]);
+  expect(
+    prices.rows.map((row) => [Number(row.price), row.lead_time_days]),
+  ).toEqual([[900.5, 3]]);
   const twice = await RfqAwardRepository.award(
     rfqId,
     { vendorId: vendorA },
@@ -504,9 +527,9 @@ test("supplier performance scores deliveries, fill, billing and quote answers", 
     quoteLeadTimeWeight: 0,
     quotePerformanceWeight: 0,
   };
-  expect((await ScoreRulesRepository.save(rules, requester, logger, locale)).success).toBe(
-    false,
-  );
+  expect(
+    (await ScoreRulesRepository.save(rules, requester, logger, locale)).success,
+  ).toBe(false);
   expect(
     (
       await ScoreRulesRepository.save(
@@ -527,9 +550,9 @@ test("supplier performance scores deliveries, fill, billing and quote answers", 
       )
     ).success,
   ).toBe(false);
-  expect((await ScoreRulesRepository.save(rules, approver, logger, locale)).success).toBe(
-    true,
-  );
+  expect(
+    (await ScoreRulesRepository.save(rules, approver, logger, locale)).success,
+  ).toBe(true);
   const rescored = await VendorPerformanceRepository.evaluate(
     { companyId: company, from: day(-60), to: day(0), vendorId: vendorA },
     approver,
@@ -538,9 +561,10 @@ test("supplier performance scores deliveries, fill, billing and quote answers", 
   );
   expect(rescored.success && rescored.data.rulesSaved).toBe(true);
   expect(rescored.success && rescored.data.canEditRules).toBe(true);
-  expect(rescored.success && rescored.data.vendors.map((row) => [row.score, row.rating])).toEqual([
-    [50, VendorRating.AT_RISK],
-  ]);
+  expect(
+    rescored.success &&
+      rescored.data.vendors.map((row) => [row.score, row.rating]),
+  ).toEqual([[50, VendorRating.AT_RISK]]);
   const backwards = await VendorPerformanceRepository.evaluate(
     { companyId: company, from: day(0), to: day(-1) },
     approver,

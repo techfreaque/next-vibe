@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Premýšľa…",
+    notArrived:
+      "Tvoja správa ešte nedorazila. Spojenie neodpovedá, skúšame to ďalej.",
     receiving: "Prichádza odpoveď…",
     spentSoFar: "Doteraz spotrebované: {{cost}} kreditov",
   },
@@ -101,6 +103,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "Posledné kolo si ukončil hneď po spustení nástrojov. Ich výsledky sú uložené vyššie. Nespúšťaj ich znova. Odpovedz na základe týchto výsledkov a pokračuj ďalším krokom.",
+  },
+  answerNotStarted: {
+    label: "Odpoveď sa nezačala",
+    hint: "Tvoja správa je uložená. Skús to znova a odpoveď sa spustí.",
   },
   streamInterrupted: {
     label: "Generovanie sa zastavilo",

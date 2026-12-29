@@ -299,8 +299,8 @@ export function AutomaticMediaHint({
     return null;
   }
   return (
-    <Div className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
-      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+    <Div className="mx-4 mt-3 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <Span className="text-xs text-muted-foreground">
         {t("nav.automaticMedia")}
       </Span>

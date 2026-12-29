@@ -47,7 +47,7 @@ import {
   paymentInvoices,
 } from "./db";
 import { BillStatus, EstimateStatus, InvoiceStatus } from "./enum";
-import { calculateInvoiceLine } from "./invoice/line/amounts";
+import { calculateInvoiceLine } from "./invoice/line/shared/amounts";
 
 const currency = "EUR";
 const taxRate = 0.19;

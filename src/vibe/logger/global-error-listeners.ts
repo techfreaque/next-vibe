@@ -54,6 +54,7 @@ import {
 } from "./browser-failure-evidence";
 import {
   isClosedPopperResizeObserverDelivery,
+  isPopperFollowingItsTrigger,
   isResizeObserverLoopMessage,
   isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
@@ -71,6 +72,7 @@ import {
   browserTransportComparison,
   foreignFetchWrapperEvidence,
   nearbyBrowserTransportFailure,
+  ownRequestAbort,
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
@@ -83,6 +85,7 @@ import {
   isChunkLoadError,
   observeChunkReloadOutcome,
 } from "./chunk-reload";
+import { isRouteFetchFailure } from "./chunk-reload-policy";
 import {
   claimErrorReport,
   describeExternalImageFallback,
@@ -110,6 +113,7 @@ import {
   isGoogleTranslateShortRejection,
   scriptProxyFromFrame,
   serverRenderErrorEvidence,
+  WEBKIT_USER_SCRIPT_SCHEME,
   X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
 import {
@@ -122,13 +126,19 @@ import {
   takeRejectedServerDom,
   watchRejectedServerDom,
 } from "./hydration-mismatch-evidence";
+import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
-import { pageLifecycle } from "./page-lifecycle";
+import {
+  NAVIGATION_LEAD_MS,
+  pageLifecycle,
+  REFUSED_IN_BROWSER_MS,
+} from "./page-lifecycle";
 import { recoverableComponentStack } from "./react-recoverable-error";
 import {
   installReactReentryEvidence,
   reactReentryMetadata,
 } from "./react-reentry-evidence";
+import { receivedScripts } from "./received-scripts";
 import {
   reactHeadRemovalMetadata,
   renderLoopMetadata,
@@ -149,6 +159,10 @@ import {
   urlExtension,
 } from "./resource-diagnostics";
 import { installPageMediaObservers } from "./stale-build";
+import {
+  isStylePreloadRepair,
+  repairFailedStylePreload,
+} from "./style-preload-repair";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 declare global {
@@ -627,7 +641,9 @@ function recordExtensionException(
   if (
     attributed.errorSource !== "browser-extension" ||
     !attributed.extensionOrigin ||
-    (filename && !filename.startsWith(`${attributed.extensionOrigin}/`)) ||
+    (filename &&
+      attributed.extensionScheme !== WEBKIT_USER_SCRIPT_SCHEME &&
+      !filename.startsWith(`${attributed.extensionOrigin}/`)) ||
     !isExtensionOnlyExceptionStack(stack)
   ) {
     return false;
@@ -2320,12 +2336,28 @@ export function isHiddenAbortedEdgeImage(details: {
   );
 }
 
+/** The browser ended the retry at once, without a request of its own. */
+export function chunkRetryRefused(
+  retry: Pick<ChunkRetryRecord, "retryStartedAt" | "retryFailure"> | null,
+): boolean {
+  const failure = retry?.retryFailure ?? null;
+  return (
+    failure !== null &&
+    typeof retry?.retryStartedAt === "number" &&
+    failure.failKind === "error" &&
+    failure.resourceFailureKind === "no-resource-timing" &&
+    failure.failedAt - retry.retryStartedAt < REFUSED_IN_BROWSER_MS
+  );
+}
+
 /**
  * The user navigated away (`pagehide`) while `chunk-load-retry` had an
  * unsettled recovery download in flight for a webpack chunk whose first
  * attempt got HTTP 200 on a healthy page (prod `zX-2eyQgK-hIXVuA`: Firefox
  * Android `webpackRetryAtPagehide: "started"`, `nearbyAssetHttpErrors: 0`).
- * Settled failed retries and 4xx/5xx responses stay at warning level.
+ * A retry the browser refused itself (chunkRetryRefused) proves the same:
+ * Firefox stops all loads when a navigation starts, seconds before pagehide.
+ * Other failed retries and 4xx/5xx responses stay at warning level.
  */
 export function isPagehideDuringWebpackChunkRetry(details: {
   completed: boolean;
@@ -2444,6 +2476,29 @@ export function isRetryableUnansweredSameOriginMedia(details: {
     (details.responseSource === "never-sent" ||
       details.responseSource === null) &&
     (details.responseStatus === 0 || details.responseStatus === null)
+  );
+}
+
+/**
+ * A stylesheet preload of ours that got no HTTP answer: the connection was
+ * dead, not the file. It is loaded again (style-preload-repair.ts).
+ */
+export function isRetryableUnansweredStylePreload(details: {
+  linkPreload: boolean;
+  linkDestination: string | null;
+  applicationBundle: boolean;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+}): boolean {
+  return (
+    details.linkPreload &&
+    details.linkDestination === "style" &&
+    details.applicationBundle &&
+    details.resourceOrigin === "same-origin" &&
+    (details.responseSource === "never-sent" ||
+      details.responseSource === null) &&
+    (details.responseStatus ?? 0) === 0
   );
 }
 
@@ -2695,12 +2750,52 @@ export function isRecoveredSameOriginEdgeImage(details: {
   );
 }
 
+/** Pages where a script's own error events were recorded already. */
+const scriptMadeErrorPages = new WeakSet<Document>();
+
+/**
+ * Only the browser knows whether a load failed, and its events are trusted. A
+ * script can fire `error` on any element (prod 1QeZgWzBuk0k-VjB and
+ * W02o2NYy06N3aZDj 2026-12-28: automated visits did so on every footer badge,
+ * also on lazy images that were never requested, on embedded data: images and
+ * on badges whose whole body had arrived). If such an image is broken too, the
+ * browser reports that with an event of its own. Recorded once per page.
+ */
+function isScriptMadeLoadError(
+  logger: EndpointLogger,
+  event: Event,
+  target: HTMLElement,
+): boolean {
+  if (event.isTrusted) {
+    return false;
+  }
+  if (!scriptMadeErrorPages.has(target.ownerDocument)) {
+    scriptMadeErrorPages.add(target.ownerDocument);
+    const image = target instanceof HTMLImageElement ? target : null;
+    logger.info(OperationalOutcome.SCRIPT_MADE_LOAD_ERROR, {
+      tag: target.tagName.toLowerCase(),
+      element: describeElement(target),
+      ...(image && {
+        imageComplete: image.complete,
+        imageDecoded: image.complete && image.naturalWidth > 0,
+      }),
+    });
+  }
+  return true;
+}
+
 function handleWindowError(logger: EndpointLogger, event: Event): void {
   // Resource load failure (script/img/link/media): fires on the element,
   // reaches window only in the capture phase, and is not an ErrorEvent.
   if (!(event instanceof ErrorEvent)) {
     const target = event.target;
     if (target instanceof HTMLElement) {
+      if (
+        isStylePreloadRepair(target) ||
+        isScriptMadeLoadError(logger, event, target)
+      ) {
+        return;
+      }
       const failedAt =
         typeof performance === "undefined" ? null : performance.now();
       const tag = target.tagName.toLowerCase();
@@ -3011,6 +3106,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseSource: details.responseSource,
         responseStatus: details.responseStatus,
       });
+      const retryableStylePreload =
+        link !== null &&
+        isRetryableUnansweredStylePreload({
+          linkPreload: link.relList.contains("preload"),
+          linkDestination: link.as || null,
+          applicationBundle,
+          resourceOrigin: details.resourceOrigin,
+          responseSource: details.responseSource,
+          responseStatus: details.responseStatus,
+        });
       const retryableHiddenMediaDecode = isHiddenDecodeFailedSameOriginMedia({
         tag,
         applicationBundle,
@@ -3120,9 +3225,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         | "recovered-before-retry"
         | null = null;
       let copyRetryAfterHidden: "waiting" | "sent" | null = null;
+      let stylePreloadRepaired: boolean | null = null;
       let cancelRetryWait: (() => void) | null = null;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
+      const neverRequested =
+        script !== null &&
+        applicationBundle &&
+        details.resourceFailureKind === "no-resource-timing";
       let timer: ReturnType<typeof setTimeout> | null = null;
       let removeVisibilityRecheck: (() => void) | null = null;
       let removeImageRetryListeners: (() => void) | null = null;
@@ -3522,7 +3632,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           (applicationBundle && script
             ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
                 .elementLoad?.element === "failed-element"
-            : resourceRecovered(retryTarget, src, failedAt));
+            : (stylePreloadRepaired ??
+              resourceRecovered(retryTarget, src, failedAt)));
         const webpackPagehide =
           !completed &&
           applicationBundle &&
@@ -3539,7 +3650,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             completed,
             webpackPagehide,
             hasPendingWebpackRetry: webpackRetryAtPagehide !== null,
-            chunkRetryFailed: chunkRetrySettledAt !== null,
+            chunkRetryFailed:
+              chunkRetrySettledAt !== null &&
+              !(
+                chunkRetryRefused(webpackRetryAtPagehide) &&
+                Date.now() - resourceFailedAt <= NAVIGATION_LEAD_MS
+              ),
             responseStatus: details.responseStatus,
             nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
           }) ||
@@ -3569,7 +3685,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           observedRecovery:
             imagePolicyBlock === null &&
             observedRecovery &&
-            !(retryableAttachmentBody && shortAttachmentBody) &&
+            // A phone cuts the downloads of an app in the background.
+            !(
+              retryableAttachmentBody &&
+              shortAttachmentBody &&
+              visibilityAtFailure !== "hidden"
+            ) &&
             (completed || !lateHttpError),
           retryablePublicImageBody,
           completed,
@@ -3673,7 +3794,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               ? {
                   recoveredLater,
                   recheckAfterMs:
-                    retriedImage && failedAt !== null
+                    failedAt !== null &&
+                    (retriedImage ||
+                      neverRequested ||
+                      stylePreloadRepaired !== null)
                       ? Math.round(performance.now() - failedAt)
                       : RESOURCE_RECHECK_MS,
                 }
@@ -3750,12 +3874,25 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       // that load succeeds, every importer received the module and the page
       // never saw the failure. If it fails, the importer reports it (chunk
       // reload), so the usual recheck window starts from that second failure.
+      /**
+       * Firefox stops loads when a navigation starts and fires pagehide only
+       * once the next document answers (prod I1DcYI0k5R2Ym9y6: 2.1 s later,
+       * just after this report). A load the browser refused waits for that.
+       */
+      const reportUnlessLeaving = (refusedByBrowser: boolean): void => {
+        const leftMs = resourceFailedAt + NAVIGATION_LEAD_MS - Date.now();
+        if (refusedByBrowser && leftMs > 0) {
+          timer = setTimeout(() => reportRecheck(true), leftMs);
+        } else {
+          reportRecheck(true);
+        }
+      };
       const recheckAfterChunkRetry = (): void => {
         timer = null;
         const retry =
           script && applicationBundle ? chunkRetryFor(resource) : null;
         if (retry === null) {
-          reportRecheck(true);
+          reportUnlessLeaving(neverRequested);
           return;
         }
         if (
@@ -3778,7 +3915,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }
           if (!recovered) {
             chunkRetrySettledAt = Date.now();
-            timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
+            timer = setTimeout(
+              () => reportUnlessLeaving(chunkRetryRefused(retry)),
+              RESOURCE_RECHECK_MS,
+            );
             return;
           }
           reported = true;
@@ -3805,6 +3945,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
           }
         });
+      } else if (retryableStylePreload && src !== null && event.isTrusted) {
+        // At once: the page may need the file before a recheck is due.
+        retryAfterFailure = "sent";
+        void (async (): Promise<void> => {
+          stylePreloadRepaired = await repairFailedStylePreload(src);
+          reportRecheck(true);
+        })();
       } else {
         timer = setTimeout(recheckAfterChunkRetry, RESOURCE_RECHECK_MS);
       }
@@ -3840,6 +3987,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     file !== null && file === describeUrl(getCurrentUrl());
   const fromNavigationDocument =
     file !== null && file === navigation.documentNavigationPath;
+  const documentExecutingScript =
+    event.isTrusted && (fromPageDocument || fromNavigationDocument)
+      ? executingScriptEvidence()
+      : null;
   const context = {
     source: "window.onerror",
     file,
@@ -3847,7 +3998,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     column: event.colno,
     pageBuildId: currentBuildId(),
     ...navigation,
-    browserTransportDetail: routeRenderTransportEvidence(Date.now()),
+    browserTransportDetail: {
+      ...routeRenderTransportEvidence(Date.now()),
+      ...(documentExecutingScript && { documentExecutingScript }),
+    },
     // After a client navigation an inline script can still name the initial HTML URL.
     fromPageDocument,
     fromNavigationDocument,
@@ -3941,6 +4095,34 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     if (isChunkLoadError(error)) {
       handleChunkLoadFailure(logger, {
         source: "window.onerror",
+        error,
+        context,
+      });
+      return;
+    }
+    // A lost request is a rejected promise. As an error event it comes from
+    // React: the data of a navigation broke off while the page rendered, no
+    // boundary of ours caught it, and the whole page is gone (prod
+    // n9wnnihth2X_ls6R: /user/signup on a phone, "network error"). The error
+    // stays an error, with what is known about the broken read: the reload
+    // helps the person and proves nothing about the cause.
+    if (
+      event.isTrusted &&
+      attributed.errorSource === "our-bundle" &&
+      isRouteFetchFailure(error)
+    ) {
+      const at = Date.now();
+      logger.error(`Uncaught error: ${error.message}`, {
+        ...context,
+        ...navigationTimingEvidence(),
+        browserTransportDetail: {
+          ...routeRenderTransportEvidence(at),
+          navigationData: navigationDataEvidence(at),
+          exceptionStackShape: readExceptionStackShape(error.stack),
+        },
+      });
+      handleChunkLoadFailure(logger, {
+        source: "window.onerror:route-fetch",
         error,
         context,
       });
@@ -4131,6 +4313,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.error(report.text, error, {
             ...metadata,
             browserFailureFacts: scriptCopyFacts(scriptCopies, position),
+            receivedScripts: receivedScripts(scriptCopies),
           }),
         position,
       );
@@ -4392,6 +4575,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           source: "window.onerror",
           elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
           endedBy: "popper-closed",
+          observation: resizeObserverDelivery.observation,
+        });
+        return;
+      }
+      if (
+        event.isTrusted &&
+        isPopperFollowingItsTrigger(resizeObserverDelivery)
+      ) {
+        logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
+          source: "window.onerror",
+          elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
+          endedBy: "popper-followed-scroll",
           observation: resizeObserverDelivery.observation,
         });
         return;
@@ -5230,10 +5425,11 @@ function handleUnhandledRejection(
     if (reason.name === "AbortError") {
       const linkedRequestAbort = browserRequestAbortEvidence(reason) ?? null;
       const fetchWrapper = foreignFetchWrapperEvidence();
-      // callApi aborted this request on purpose and handled the fetch
-      // rejection for this exact reason. With `fetch` replaced, the only
-      // other holder of that rejection is the wrapper's own promise chain.
-      if (linkedRequestAbort && fetchWrapper) {
+      // We cancelled this very request, wrote that down as we did it, and
+      // handled its rejection. With `fetch` replaced, the only other holder of
+      // that rejection is the wrapper's own promise chain. A replaced `fetch`
+      // alone proves nothing.
+      if (ownRequestAbort(reason) && fetchWrapper) {
         logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
           source: "unhandledrejection",
           extensionFailureKind: "foreign-fetch-wrapper-abort",
@@ -5445,7 +5641,11 @@ function handleUnhandledRejection(
     reason instanceof DOMException
       ? (browserRequestAbortEvidence(reason) ?? null)
       : null;
-  if (linkedNonErrorAbort) {
+  if (
+    linkedNonErrorAbort &&
+    reason instanceof DOMException &&
+    ownRequestAbort(reason)
+  ) {
     const fetchWrapper = foreignFetchWrapperEvidence();
     if (fetchWrapper) {
       logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {

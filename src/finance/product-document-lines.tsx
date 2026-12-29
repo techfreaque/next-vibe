@@ -15,9 +15,12 @@ import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { DocumentDraftLines } from "./document-draft-lines";
 import { DocumentVatPicker } from "./document-vat-picker";
 import { newLineVatRate, useDocumentVatRates } from "./document-vat-rates";
+import type { ListPrice } from "./list-prices";
 import { ProductPicker } from "./product-picker";
 
 export interface ProductDocumentLine {
+  /** The saved line this row changes; a new row has none. */
+  id?: string;
   productId?: string;
   description: string;
   quantity: number;
@@ -39,7 +42,11 @@ export function ProductDocumentLines({
   companyId,
   disabled = false,
   selling = false,
+  discounts = selling,
+  vatFree = false,
+  maxLines = 200,
   startWithLine = true,
+  listPrice,
   money,
   lineTotal,
   onChange,
@@ -48,10 +55,17 @@ export function ProductDocumentLines({
   errors?: readonly (LineErrors | undefined)[];
   companyId: string | undefined;
   disabled?: boolean;
-  /** A sale has line discounts and list prices; a purchase supplier prices. */
+  /** A sale has list prices; a purchase supplier prices. */
   selling?: boolean;
+  /** Whether a line can carry its own discount. */
+  discounts?: boolean;
+  /** Reverse charge, export or exempt: every line stays at 0 %. */
+  vatFree?: boolean;
+  maxLines?: number;
   /** Opens with one empty line, ready to type. */
   startWithLine?: boolean;
+  /** What a product line costs while its price field is empty. */
+  listPrice?: ListPrice;
   money: (amount: number) => string;
   /** Gross total of a priced line. */
   lineTotal: (line: ProductDocumentLine & { unitPrice: number }) => number;
@@ -83,7 +97,7 @@ export function ProductDocumentLines({
   useEffect(() => {
     latest.current = { lines, onChange };
   });
-  const usualRate = newLineVatRate(vatRates, []);
+  const usualRate = vatFree ? 0 : newLineVatRate(vatRates, []);
   const ratesReady = vatRates.length > 0;
   useEffect(() => {
     if (!interactive || !startWithLine) {
@@ -111,7 +125,7 @@ export function ProductDocumentLines({
     <DocumentDraftLines
       locale={locale}
       disabled={disabled}
-      maxLines={200}
+      maxLines={maxLines}
       framed={false}
       labels={{
         title: t("documentLine.item"),
@@ -128,21 +142,21 @@ export function ProductDocumentLines({
         add: t("documentLine.add"),
         remove: t("documentLine.remove"),
         empty: t("documentLine.empty"),
-        invalid: t("documentLine.invalid"),
       }}
       rows={lines.map((line, index) => {
         const lineErrors = errors?.[index];
+        const unitPrice = line.unitPrice ?? listPrice?.(line) ?? undefined;
         const total =
-          line.unitPrice === undefined
+          unitPrice === undefined
             ? undefined
-            : lineTotal({ ...line, unitPrice: line.unitPrice });
+            : lineTotal({ ...line, unitPrice });
         const taxControl = (
           <DocumentVatPicker
             rates={vatRates}
             value={line.taxRate ?? 0}
             label={t("documentLine.taxRate")}
             manualLabel={t("documentLine.otherRate")}
-            disabled={disabled}
+            disabled={disabled || vatFree}
             invalid={Boolean(lineErrors?.taxRate)}
             onChange={(taxRate) => patch(index, { taxRate })}
           />
@@ -191,6 +205,10 @@ export function ProductDocumentLines({
           description: line.description,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
+          automaticPrice:
+            line.unitPrice === undefined && unitPrice !== undefined
+              ? money(unitPrice)
+              : undefined,
           discountPercent: line.discountPercent,
           taxRate: line.taxRate ?? 0,
           formattedTotal:
@@ -223,7 +241,7 @@ export function ProductDocumentLines({
         })
       }
       onDiscount={
-        selling
+        discounts
           ? (index, discountPercent) => patch(index, { discountPercent })
           : undefined
       }
@@ -236,7 +254,7 @@ export function ProductDocumentLines({
               description: "",
               quantity: 1,
               unitPrice: 0,
-              taxRate: newLineVatRate(vatRates, lines),
+              taxRate: vatFree ? 0 : newLineVatRate(vatRates, lines),
             },
           ],
           true,
@@ -250,27 +268,42 @@ export function ProductDocumentLines({
   );
 }
 
-/** What the lines come to; lines waiting for a list price are left out. */
+/** What the lines come to; lines without a known price are left out. */
 export function documentLineTotals(
   lines: readonly ProductDocumentLine[],
   amounts: (line: ProductDocumentLine & { unitPrice: number }) => {
     lineTotal: number;
     taxAmount: number;
   },
-): { gross: number; tax: number; waitsForPrice: boolean } {
+  listPrice?: ListPrice,
+): {
+  gross: number;
+  tax: number;
+  waitsForPrice: boolean;
+  /** A product has no list price: saving needs a typed one. */
+  missesPrice: boolean;
+} {
   let gross = 0;
   let tax = 0;
   let waitsForPrice = false;
+  let missesPrice = false;
   for (const line of lines) {
-    if (line.unitPrice === undefined) {
-      waitsForPrice = true;
+    const unitPrice = line.unitPrice ?? listPrice?.(line);
+    if (unitPrice === undefined || unitPrice === null) {
+      waitsForPrice ||= unitPrice === undefined;
+      missesPrice ||= unitPrice === null;
       continue;
     }
-    const amount = amounts({ ...line, unitPrice: line.unitPrice });
+    const amount = amounts({ ...line, unitPrice });
     if (Number.isFinite(amount.lineTotal)) {
       gross += Math.round(amount.lineTotal * 10_000);
       tax += Math.round(amount.taxAmount * 10_000);
     }
   }
-  return { gross: gross / 10_000, tax: tax / 10_000, waitsForPrice };
+  return {
+    gross: gross / 10_000,
+    tax: tax / 10_000,
+    waitsForPrice,
+    missesPrice,
+  };
 }

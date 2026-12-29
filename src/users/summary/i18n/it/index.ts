@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
   },
   title: "Riepilogo account",
   description:
-    "Controlli le nuove iscrizioni e la verifica degli indirizzi email dei clienti. Sono esclusi gli account del personale e di prova.",
+    "Controlla quali nuovi clienti hanno verificato l’indirizzo email. Gli account del personale e quelli di prova sono esclusi.",
   accounts: "Account clienti",
   signups: "Nuovi in 7 giorni",
   verified: "Email verificata",

@@ -123,6 +123,7 @@ export const translations = {
         title: "No recipients accepted for {{recipient}}",
         defaultReason: "No recipients accepted",
       },
+      inProgress: "This mail is being sent right now",
       paced: {
         title:
           "Sending to {{group}} is paced, the next slot opens in {{seconds}} s",

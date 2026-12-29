@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -51,7 +52,7 @@ const { GET } = createEndpoint({
         description: "get.companyId.description",
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
@@ -70,6 +71,11 @@ const { GET } = createEndpoint({
         type: WidgetType.BADGE,
         enumOptions: CompanyTypeOptions,
         schema: z.enum(CompanyType),
+      }),
+      nextInvoiceSequence: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.widget.nextInvoiceSequence",
+        schema: z.number().int().positive().nullable().optional(),
       }),
       vatNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

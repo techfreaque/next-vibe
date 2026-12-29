@@ -5,9 +5,8 @@
 
 import "server-only";
 
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -21,10 +20,12 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
-import { getEnvAvailability } from "../../env-availability";
+import { dreamTaskId } from "../../cortex/dream/repository";
+import { getEnvAvailability } from "../../availability/env-availability";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
-import { chatFolders, chatThreads } from "../db";
+import { chatThreads } from "../db";
+import { findStandardFolder } from "../folders/standard";
 import { chatSettings } from "./db";
 import type {
   ChatSettingsGetResponseOutput,
@@ -37,7 +38,6 @@ import {
   defaultDreamerScheduleForUser,
   PULSE_MIN_INTERVAL_MINUTES,
 } from "./pulse/constants";
-import { lastMemoryRun } from "./pulse/last-memory-run";
 import {
   ensureAutopilotTask,
   ensureDreamTask,
@@ -78,43 +78,12 @@ export class ChatSettingsRepository {
       const [
         dreamerFolderRow,
         autopilotFolderRow,
-        dreamerTaskRow,
+        dreamerTaskId,
         autopilotTaskRow,
       ] = await Promise.all([
-        db
-          .select({ id: chatFolders.id })
-          .from(chatFolders)
-          .where(
-            and(
-              eq(chatFolders.userId, userId),
-              eq(chatFolders.rootFolderId, DefaultFolderId.BACKGROUND),
-              eq(chatFolders.name, "Dreams"),
-              isNull(chatFolders.parentId),
-            ),
-          )
-          .limit(1),
-        db
-          .select({ id: chatFolders.id })
-          .from(chatFolders)
-          .where(
-            and(
-              eq(chatFolders.userId, userId),
-              eq(chatFolders.rootFolderId, DefaultFolderId.BACKGROUND),
-              eq(chatFolders.name, "Autopilot"),
-              isNull(chatFolders.parentId),
-            ),
-          )
-          .limit(1),
-        db
-          .select({ id: cronTasks.id })
-          .from(cronTasks)
-          .where(
-            and(
-              eq(cronTasks.userId, userId),
-              sql`lower(${cronTasks.displayName}) = 'dreaming'`,
-            ),
-          )
-          .limit(1),
+        findStandardFolder(userId, "dreams"),
+        findStandardFolder(userId, "autopilot"),
+        dreamTaskId(userId),
         db
           .select({ id: cronTasks.id })
           .from(cronTasks)
@@ -127,16 +96,14 @@ export class ChatSettingsRepository {
           .limit(1),
       ]);
 
-      const dreamerSubFolderId = dreamerFolderRow[0]?.id ?? null;
-      const autopilotSubFolderId = autopilotFolderRow[0]?.id ?? null;
-      const dreamerTaskId = dreamerTaskRow[0]?.id ?? null;
+      const dreamerSubFolderId = dreamerFolderRow?.id ?? null;
+      const autopilotSubFolderId = autopilotFolderRow?.id ?? null;
       const autopilotTaskId = autopilotTaskRow[0]?.id ?? null;
 
       const [
         dreamerCountRow,
         autopilotCountRow,
         dreamerSessionCost,
-        dreamerLastRun,
         autopilotSessionCost,
       ] = await Promise.all([
         dreamerSubFolderId
@@ -162,7 +129,6 @@ export class ChatSettingsRepository {
               )
           : Promise.resolve([{ n: 0 }]),
         dreamNightCost(dreamerTaskId),
-        lastMemoryRun(dreamerTaskId),
         pulseSessionCost(autopilotTaskId),
       ]);
 
@@ -191,7 +157,6 @@ export class ChatSettingsRepository {
           dreamerTaskId,
           autopilotTaskId,
           dreamerSessionCost,
-          dreamerLastRun,
           autopilotSessionCost,
         });
       }
@@ -253,7 +218,6 @@ export class ChatSettingsRepository {
         dreamerTaskId,
         autopilotTaskId,
         dreamerSessionCost,
-        dreamerLastRun,
         autopilotSessionCost,
       };
 

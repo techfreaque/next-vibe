@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/it";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Verifica la tua identità con il fornitore",
     capTitle: "Hai raggiunto il limite di crediti del fornitore",
@@ -27,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "AI Heartbeat",
-      description:
-        "Agente AI che controlla la salute del sistema, lavora attraverso i compiti e contatta l'uomo quando necessario",
-    },
     post: {
       title: "Eseguire AI Agent",
       titleShort: "Agente di corsa",
@@ -44,13 +43,60 @@ export const translations: typeof enTranslations = {
           "Configurare i pre-call e il prompt per l'esecuzione AI senza testa",
       },
       fields: {
+        provider: {
+          label: "Abbonamento personale",
+          description:
+            "Usa un abbonamento a cui hai effettuato l’accesso su questo computer invece dei crediti. Il nome del modello indica allora quello dell’abbonamento.",
+        },
+        cwd: {
+          missing: "La cartella {{cwd}} non esiste.",
+          label: "Cartella del progetto",
+          description:
+            "La cartella in cui lavora un agente con il tuo abbonamento. Vuoto: una cartella di lavoro separata. Un agente con un nome la conserva.",
+        },
+        sandbox: {
+          label: "Cosa può fare",
+          description:
+            "Cosa può fare su questo computer un agente con il tuo abbonamento. Un agente con un nome conserva l’impostazione.",
+          options: {
+            readOnly: "Solo leggere",
+            workspaceWrite: "Modificare i file della cartella",
+            fullAccess: "Tutto su questo computer",
+          },
+        },
+        effort: {
+          label: "Sforzo di ragionamento",
+          description:
+            "Quanto pensa il modello prima di agire. Più sforzo richiede più tempo e consuma di più del tuo abbonamento o più crediti.",
+          options: {
+            low: "Basso",
+            medium: "Medio",
+            high: "Alto",
+            xhigh: "Molto alto",
+            max: "Massimo",
+            ultra: "Ultra",
+          },
+        },
+        promptFile: {
+          label: "Compito da un file",
+          description:
+            "Un file su questo computer con il compito, per esempio un brief lungo.",
+          invalid: "Scrivi il compito o indica un file, non entrambi.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} è aperto in un terminale. Se la chiamata ha un’attività, il risultato arriva da solo.",
+          label: "Apri in un terminale",
+          description:
+            "Apre l’agente in una finestra di terminale su questo computer, dove parli tu con lui.",
+        },
         sessionName: "Nome della sessione",
         freshSession: "Avvia una nuova sessione",
         taskTitle: "Titolo dell’attività",
         favoriteId: {
           label: "ID preferito",
           description:
-            "Slug di un favorito salvato (ad esempio 'thea-cheap'). Non una slitta di abilità. utilizzare il campo di abilità per questo. Carica abilità, modello e configurazione di strumento in un solo colpo. Priorità quando più set: modello > favoriteId > abilità.",
+            "Slug di un preferito salvato (ad es. 'thea-cheap'). Carica in una volta sola abilità, modello e strumenti e ha la precedenza sul campo skill. Lo slug di un'abilità va nel campo skill.",
           placeholder: "thea-cheap",
         },
         model: {
@@ -68,7 +114,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "L'istruzione principale o la domanda per lo AI. Sii specifico - lo AI utilizzerà i risultati preCalls come contesto se fornito.",
+            "L'istruzione principale o la domanda per lo AI. Sii specifico - lo AI utilizzerà i risultati preCalls come contesto se fornito. Inserisci in questo testo i link ai file necessari.",
           placeholder: "Inserisci il tuo prompt...",
         },
         instructions: {
@@ -138,7 +184,6 @@ export const translations: typeof enTranslations = {
           label: "Cartella di stoccaggio",
           description:
             "Dove salvare la conversazione. Valori: cron (In background, predefinito) raccoglie tutte le esecuzioni automatiche (Dreamer, Autopilot, attività pianificate). private è la tua cartella, shared quella del team, public la cartella pubblica, incognito non salva nulla.",
-          placeholder: "cron",
           options: {
             background: "Sfondo",
             private: "Privato",
@@ -160,6 +205,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Terminato in anticipo",
         text: "Il testo di risposta di AI (pensare a strisce). Null se il modello non ha prodotto uscita.",
         promptTokens: "Token prompt consumati (costo di ingresso)",
         memoryRun: "Riordino della memoria",
@@ -217,8 +263,6 @@ export const translations: typeof enTranslations = {
           description: "I dati sono in conflitto",
         },
       },
-      requireFavOrSkill:
-        "Fornire almeno uno di: favoriteId, abilità o modello (solo CLI). Non può funzionare senza un modello risolvibile e abilità.",
       skillNotFound:
         "Lo skill '{{skill}}' non esiste. Puoi usare per esempio: {{skills}}. Lo strumento {{skillsTool}} li elenca tutti. Un preferito salvato va in favoriteId, non in skill.",
       success: {
@@ -231,21 +275,15 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: Oggetto dell'utente",
-      extracted: "AI Stream Route: Valori estratti",
-    },
     errors: {
       invalidJson: "Invalid JSON nel corpo di richiesta",
       invalidRequestData: "Dati di richiesta non validi ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} gira solo su questo computer, in una chat normale. Non è disponibile in incognito né tramite una connessione remota.",
-      noNativeQuota:
-        "Per nessun agente installato risulta una quota residua verificata. Aggiorna i dati di utilizzo o scegli un modello.",
-      nativeAgentQuotaExhausted:
-        "Il limite del tuo abbonamento per {{model}} è esaurito fino a {{resetsAt}}. Scegli un altro modello o aspetta il ripristino.",
       modelAdminOnly:
         "{{model}} non è disponibile sul tuo account. Scegli un altro modello.",
+      unknownLinkedModel:
+        "Per continuare, scegli un altro modello perché «{{model}}» non è riconosciuto.",
       modelUnavailableHere:
         "{{model}} al momento non è disponibile. Scegli un altro modello per continuare.",
       threadPostForbidden:
@@ -253,20 +291,16 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Tipo di file non consentito: {{fileType}}",
       storedAttachmentUnavailable:
         "Un file allegato non è più disponibile. Allegalo di nuovo e invia.",
-      uncensoredApiKeyMissing: "Uncensored.ai API chiave non configurata",
-      openrouterApiKeyMissing: "OpenRouter API chiave non configurata",
       fileNotSaved:
         "Non è stato possibile salvare il file, quindi non è stato inviato nulla. Il tuo testo è ancora nel campo del messaggio.",
       messageNotSaved:
         "Non è stato possibile salvare il messaggio, quindi non è stato inviato nulla. Il tuo testo è ancora nel campo del messaggio. Riprova.",
       streamCreationFailed:
         "Non è riuscito a connettersi al servizio AI. Per favore, riprovate.",
-      unknownError: "Si è verificato un errore",
       creditValidationFailed: "Non convalidare il saldo di credito",
       noIdentifier: "Nessun identificatore utente o lead fornito",
       insufficientCredits:
         "Crediti insufficienti. La richiesta costa {{cost}} e il tuo saldo è {{balance}}. Ricarica o scegli un modello più economico.",
-      noResponseBody: "Nessun corpo di risposta ricevuto dal flusso",
       authenticationRequired:
         "Si prega di accedere per utilizzare cartelle persistenti. Utilizzare la modalità incognito per chat anonime.",
     },
@@ -304,13 +338,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Cartella di radice",
       description: "Contesto della cartella radice per il messaggio",
-      options: {
-        private: "Privato",
-        shared: "Condividi",
-        public: "Pubblico",
-        incognito: "Incognito (senza deposito)",
-        background: "Sfondo",
-      },
     },
     subFolderId: {
       label: "Sottocartella",
@@ -329,6 +356,11 @@ export const translations: typeof enTranslations = {
       label: "Messaggio principale ID",
       description: "Messaggio principale ID per la ramificazione/threading",
     },
+    replacesMessageIds: {
+      label: "Messaggi sostituiti",
+      description:
+        "Messaggi non arrivati che questo sostituisce. Se arrivano in ritardo, restano senza risposta",
+    },
     leafMessageId: {
       label: "Messaggio di foglie ID",
       description:
@@ -346,38 +378,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "Storia del messaggio",
       description: "Storia del messaggio opzionale per la modalità incognito",
-      item: {
-        title: "Messaggio",
-        description: "Messaggi di chat nella storia",
-        role: {
-          label: "Role",
-        },
-        content: {
-          label: "Contenuti",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Nome dello strumento",
-            },
-            args: {
-              label: "Argomenti degli strumenti",
-            },
-            result: {
-              label: "Risultato dello strumento",
-            },
-            error: {
-              label: "Errore di strumento",
-            },
-            executionTime: {
-              label: "Tempo di esecuzione (ms)",
-            },
-            creditsUsed: {
-              label: "Crediti Usati",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Contenuto del messaggio",
@@ -387,13 +387,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Role",
       description: "Ruolo del mittente del messaggio",
-      options: {
-        user: "Utente",
-        assistant: "Assistente aggiunto",
-        system: "Sistema",
-        tool: "Strumento",
-        error: "Errore",
-      },
     },
     model: {
       label: "Modello",
@@ -408,15 +401,6 @@ export const translations: typeof enTranslations = {
       label: "Prompt di sistema",
       description: "Istruzioni di sistema opzionali",
       placeholder: "Inserire il prompt del sistema...",
-      now: "ora",
-      minutesAgo: "{{minutes}} m fa",
-      hoursAgo: "{{hours}} h fa",
-      daysAgo: "{{days}} d fa",
-    },
-    enableSearch: {
-      label: "Abilita la ricerca Web",
-      description:
-        "Consentire a AI di cercare il web per le informazioni attuali",
     },
     timezone: {
       label: "Luogo di origine",
@@ -441,32 +425,12 @@ export const translations: typeof enTranslations = {
       description:
         "Configurazione completa del favorito attivo - selezioni del modello, configurazione degli strumenti, impostazioni di contesto. null = nessun attivo preferito, uso abilità/di default del sistema.",
     },
-    enabledToolIds: {
-      label: "ID utensili abilitati",
-      description:
-        "Elenco degli ID degli strumenti AI per abilitare questa conversazione",
-    },
     toolConfirmation: {
       label: "Conferma dello strumento",
       description: "Rispondenza degli strumenti da parte dell'utente",
-      success: "Conferma dello strumento elaborata con successo",
-      messageId: {
-        label: "Messaggio ID",
-        description: "ID del messaggio contenente la chiamata dello strumento",
-      },
-      confirmed: {
-        label: "Confermato",
-        description: "Se l'utente ha confermato l'esecuzione dello strumento",
-      },
-      updatedArgs: {
-        label: "Argomenti aggiornati",
-        description:
-          "Argomenti aggiornati opzionali per la chiamata dello strumento",
-      },
       errors: {
         messageNotFound: "Messaggio di strumento non trovato",
         toolCallMissing: "ToolCall metadati mancanti",
-        toolNotFound: "Strumento non trovato",
       },
     },
     resumeToken: {
@@ -480,13 +444,6 @@ export const translations: typeof enTranslations = {
       enabled: {
         label: "Abilitare la modalità vocale",
         description: "Abilitare l'interazione vocale con il testo a schermo",
-      },
-      voice: {
-        label: "Voce",
-        description:
-          'Selezionare il tipo di voce per testo-speech. Passare "voces. MALE " per una voce maschile o "voices. FEMALE " (default) per una voce femminile.',
-        male: "Voce maschile",
-        female: "Voce femminile",
       },
     },
     audioInput: {
@@ -540,6 +497,11 @@ export const translations: typeof enTranslations = {
         title: "Errore di rete",
         description: "Errore di rete si è verificato durante lo streaming",
       },
+      connectionGone: {
+        title: "Connessione persa",
+        description:
+          "Il tuo messaggio non è arrivato: la connessione al server è caduta. Controlla internet e invialo di nuovo.",
+      },
       serviceUnavailable: {
         title: "Istanza remota non disponibile",
         description:
@@ -573,19 +535,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Utente",
       assistant: "Assistente aggiunto",
-      system: "Sistema",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "Manca la chiave OpenAI API",
-          invalid: "La chiave OpenAI API non è valida",
-        },
-        configuration: "Errore di configurazione di streaming AI",
-        processing: "Elaborazione errori AI stream",
-      },
     },
   },
   debugView: {
@@ -594,9 +543,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Errore di streaming",
-  },
-  errorThread: {
-    title: "Errore",
   },
   error: {
     title: "Errore di streaming",
@@ -615,16 +561,18 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "La risposta ha raggiunto la lunghezza massima. Premi «Continua» per riprendere da dove si è interrotta.",
     turnStepLimit:
-      "L’IA si è fermata dopo {{steps}} passaggi. Scrivi «Continua» per riprendere da dove si era fermata.",
+      "L’IA si è fermata dopo {{steps}} passaggi. Continua da qui.",
+    runStepLimit:
+      "L’IA si è fermata. Limite di passaggi per questa esecuzione: {{steps}}. Continua da qui o riavviala con un limite più alto.",
     raiseTurnStepLimit: "Aumenta il limite nelle impostazioni della chat",
     turnCreditLimit:
-      "L’IA si è fermata: questa risposta ha già speso {{used}} crediti (limite: {{limit}}). Scrivi «Continua» per riprendere da dove si era fermata.",
+      "L’IA si è fermata: questa risposta ha già speso {{used}} crediti (limite: {{limit}}). Continua da qui.",
     raiseTurnCreditLimit:
       "Modifica il limite di crediti nelle impostazioni della chat",
     truncatedToolCall:
-      "L’IA si è fermata: la sua chiamata a «{{tool}}» ha sbattuto due volte di fila contro il limite di output del modello ed è stata troncata, quindi non è stato salvato nulla. Scrivi «Continua» e lo scriverà in parti più piccole.",
+      "L’IA si è fermata: la sua chiamata a «{{tool}}» ha sbattuto due volte di fila contro il limite di output del modello ed è stata troncata, quindi non è stato salvato nulla. Continua e lo scriverà in parti più piccole.",
     unavailableNextStep:
-      "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Scrivi «continua» per riprendere da dove si era fermata.",
+      "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Continua da qui.",
   },
   errors: {
     toolExecutionError:
@@ -639,6 +587,9 @@ export const translations: typeof enTranslations = {
       "Rifiutato. Non è stato eseguito né modificato nulla. Non riprovare se non viene chiesto espressamente.",
     streamError:
       "La risposta AI non è riuscita a completare. Per favore, riprovate.",
+    agentStopped: "L'agente si è fermato prima di finire: {{cause}}",
+    answerNotSaved:
+      "La risposta non è stata salvata per intero a causa di un errore del database ({{cause}}). Riprova.",
     pendingToolCall:
       "Uno strumento è ancora in esecuzione in background. Si prega di aspettare che si completa prima di continuare.",
     streamProcessingError:
@@ -660,9 +611,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Questa risposta è stata bloccata dal filtro dei contenuti del fornitore. Prova un modello diverso.",
     contentFilteredByHost:
-      "{{host}} ospita {{model}} e ha rifiutato questa richiesta in base alle proprie regole sui contenuti. Noi non filtriamo nulla. Questi modelli girano su altri provider e possono gestirla: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} ospita {{model}} e ha rifiutato questa richiesta in base alle proprie regole sui contenuti. Noi non filtriamo nulla. Riprova, riformula la richiesta o scegli un altro modello.",
+      "{{host}}, il fornitore di {{model}}, ha rifiutato la richiesta in base alle sue regole sui contenuti.",
+    contentFilteredByHostFree:
+      "{{host}}, il fornitore di {{model}}, ha rifiutato la richiesta in base alle sue regole sui contenuti. Per questo turno non ti sono stati addebitati crediti.",
     contextTooLong:
       "Troppo lungo per la finestra di contesto di questo modello. Accorcia il messaggio, avvia una nuova chat o scegli un modello con una finestra di contesto più ampia.",
     providerRequestTextFirewall:
@@ -701,6 +652,8 @@ export const translations: typeof enTranslations = {
       "Non bastano i crediti per completare questa richiesta.",
     balanceStoppedBeforeAnswer:
       "I crediti sono finiti prima della risposta. Per scriverla servono {{cost}} crediti, te ne restano {{balance}}. Ricarica o scegli un modello più economico, poi invia di nuovo.",
+    balanceAnsweredEarly:
+      "Il tuo saldo è quasi esaurito, quindi l'IA ha smesso di usare gli strumenti e ha risposto con quello che aveva già trovato. Ricarica, poi scrivi «Continua» per farla ripartire da lì.",
     connectionFailed:
       "Non è riuscito a connettersi al servizio AI. Si prega di controllare la connessione e riprovare.",
     upstreamConnectionClosed:
@@ -737,8 +690,16 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Questa installazione non ha un modello chiamato {{model}}. Disponibili con i tuoi abbonamenti: {{models}}.",
+      noEffort: "{{model}} non ha un’impostazione per lo sforzo. Togli effort.",
+      effortUnsupported:
+        "{{model}} non accetta lo sforzo {{effort}}. Valori possibili: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} non può lavorare in una cartella di questo computer. Togli cwd e sandbox oppure indica provider per usare il tuo abbonamento.",
       missingModelOrSkill:
-        "modello o abilità richieste - passare uno direttamente o fornire un favoriteId con una selezione di modelli risolvibile",
+        "modello, abilità o provider richiesto - passare uno direttamente o fornire un favoriteId con una selezione di modelli risolvibile",
       favoriteNotFound:
         "Preferito non disponibile. Usa un preferito di questo account oppure rimuovi favoriteId e indica una skill o un modello.",
       ambiguousModel:
@@ -845,8 +806,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "Nessun modello selezionato",
-      description:
-        "Scegli prima un modello. Nessuna lista? Controlla le chiavi API del tuo fornitore.",
+      description: "Scegli un modello nella casella del messaggio e riprova.",
     },
     keyboardShortcuts: {
       enter: "Inserisci",

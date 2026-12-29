@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
+import { mediaReferenceFormat } from "../../agent/ai-stream/repository/tools/media-reference-format";
 import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
-} from "../../agent/ai-stream/repository/loop/execute-tool-args";
-import { planImageCrop } from "../../agent/image-crop/plan";
+} from "../../agent/ai-stream/repository/tools/execute-tool-args";
+import { planImageCrop } from "../../agent/media/image-crop/plan";
 import type { ChatMediaFile } from "./chat-arguments";
 import {
   chatMediaFieldTexts,
@@ -128,6 +129,13 @@ describe("media a tool call left out or misnamed", () => {
     expect(input).toEqual({ prompt: "add a hat", inputMediaUrl: cat.path });
   });
 
+  it("does not override the media type explicitly requested by a latest alias", async () => {
+    const sent = { fileUrl: "latest audio" };
+    const result = await resolveChatMedia("describe_image", sent, lists(cat, song));
+    expect(result.input).toBe(sent);
+    expect(result.issues[0]?.message).toContain(cat.path);
+  });
+
   it("answers a made-up example.com link with the chat's real picture", async () => {
     const { issues } = await resolveChatMedia(
       "generate_image",
@@ -232,6 +240,69 @@ describe("media a tool call left out or misnamed", () => {
       lists(),
     );
     expect(none.issues[0]?.message).toContain("leave frameReferences out");
+  });
+
+  it("explains a bracketed image placeholder and logs only its format", async () => {
+    const sent = { inputMediaUrl: "[image ID]" };
+    const refused = await resolveChatMedia("generate_image", sent, lists(cat));
+
+    expect(refused.input).toEqual(sent);
+    expect(refused.issues[0]?.message).toContain(
+      "Replace the bracketed placeholder in inputMediaUrl",
+    );
+    expect(mediaReferenceFormat(sent, "inputMediaUrl")).toBe(
+      "bracketed-placeholder",
+    );
+  });
+
+  it("asks the model to replace a video frame placeholder before dispatch", async () => {
+    const sent = {
+      frameReferences: [{ url: "[first frame URL]", role: "first" }],
+    };
+    const refused = await resolveChatMedia("generate_video", sent, lists(cat));
+
+    expect(refused.input).toEqual(sent);
+    expect(refused.issues[0]?.message).toContain(cat.path);
+    expect(refused.issues[0]?.message).toContain(
+      "Replace the bracketed placeholder in frameReferences[].url",
+    );
+    expect(refused.issues[0]?.message).toContain("wait for that result first");
+    expect(
+      await resolveChatMedia(
+        "generate_video",
+        { frameReferences: [{ url: cat.name, role: "first" }] },
+        lists(cat),
+      ),
+    ).toEqual({
+      input: { frameReferences: [{ url: cat.path, role: "first" }] },
+      issues: [],
+    });
+  });
+
+  it("uses the latest eligible file for each video frame role and typed alias", async () => {
+    const clip = file("clip.mp4", "video/mp4");
+    const sent = {
+      frameReferences: [
+        { url: "latest", role: "first" },
+        { url: "latest", role: "reference" },
+        { url: "latest photo", role: "reference" },
+        { url: "latest clip", role: "reference" },
+        { url: clip.name, role: "last" },
+      ],
+    };
+    const listFiles = lists(clip, dog, cat);
+    expect(await resolveChatMedia("generate_video", sent, listFiles)).toEqual({
+      input: {
+        frameReferences: [
+          { url: dog.path, role: "first" },
+          { url: dog.path, role: "reference" },
+          { url: dog.path, role: "reference" },
+          { url: clip.path, role: "reference" },
+          { url: clip.name, role: "last" },
+        ],
+      },
+      issues: [{ field: "frameReferences", message: expect.stringContaining(dog.path) }],
+    });
   });
 });
 

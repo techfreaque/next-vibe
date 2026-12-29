@@ -1,8 +1,22 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "Bezplatná ponuka pre model {{model}} sa skončila.",
   retiredModel:
     "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber {{successor}}.",
+  unavailableModel: {
+    notChosen: "Nie je vybraný žiadny model. {{next}}",
+    nothingOffered: "Na toto teraz nie je k dispozícii žiadny model.",
+    unknown: "{{model}} tu neexistuje. {{next}}",
+    unknownUnnamed: "Tento model neexistuje. {{next}}",
+    notOffered: "{{model}} tu teraz nie je k dispozícii. {{next}}",
+    pick: "Teraz k dispozícii: {{models}}. Vyber jeden a skús to znova.",
+    none: "Na toto teraz nie je k dispozícii ani nič iné.",
+    forAdmin: "{{message}} Vidia to iba správcovia: {{reason}}",
+    switchedOff: "Model je v zozname modelov vypnutý.",
+    providersMissing: "Na tomto serveri nie je nastavené: {{providers}}.",
+    providersDown: "Poskytovatelia sú nastavení, ale teraz neodpovedajú.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} môže generovanie odmietnuť a pokus aj tak spoplatniť. Odmietnutý pokus stojí približne {{credits}} kreditov.",
@@ -222,6 +236,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Približne {{cost}} kreditov za správu",
       shortReplyEstimate: "Asi {{cost}} kreditov · krátka odpoveď",
       chatReplyEstimate: "Asi {{cost}} kreditov · tento chat",
+      perAnswer: {
+        one: "asi {{count}} kredit za odpoveď",
+        few: "asi {{count}} kredity za odpoveď",
+        other: "asi {{count}} kreditov za odpoveď",
+        underOne: "menej ako 1 kredit",
+      },
       exactPerMsg: "Kredity za požiadavku: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
       perClip: "Kredity za klip: {{cost}}",
@@ -232,6 +252,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "< 0,1",
     },
     tokenBased: {
+      comparison:
+        "Odhad kreditov za krátku odpoveď: približne {{input}} vstupných a {{output}} výstupných tokenov. Kontext a nástroje môžu zvýšiť cenu.",
+      comparisonInChat:
+        "Odhad kreditov za ďalšiu odpoveď v tomto chate. Dlhšie správy a používanie nástrojov môžu zvýšiť cenu.",
       listedRates:
         "Cenník za {{tokens}} tokenov: {{input}} kreditov za vstup a {{output}} za textový výstup.",
       chatBasis:
@@ -258,12 +282,14 @@ export const translations: typeof enTranslations = {
     fixed: {
       title: "Cena modelu {{model}}",
       freeDescription: "Tento model nečerpá kredity.",
-      fixedDescription: "Každá požiadavka na tento model stojí rovnako, krátka aj dlhá.",
+      fixedDescription:
+        "Každá požiadavka na tento model stojí rovnako, krátka aj dlhá.",
       costPerMessage: "Cena za požiadavku:",
       freeExplanation: "Model je bezplatný a nemá limit používania.",
       freeHighlight: "Hodí sa na testovanie a skúšanie.",
       simpleLabel: "Pevná cena:",
-      simpleExplanation: " Bežná odpoveď je jedna požiadavka. Keď model použije nástroj, napríklad na vytvorenie obrázka, každý krok pridá ďalšiu.",
+      simpleExplanation:
+        " Bežná odpoveď je jedna požiadavka. Keď model použije nástroj, napríklad na vytvorenie obrázka, každý krok pridá ďalšiu.",
     },
     media: {
       sttVariablePrice:
@@ -310,8 +336,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Cena za prepis reči na text",
     },
     creditValue: "1 kredit = {{value}}",
-    freePlanMessages:
-      "Bezplatný plán. Kredity mesačne: {{credits}}. Odhad správ: {{count}}.",
+    freePlanAnswers:
+      "Bezplatný plán ({{credits}} kreditov mesačne): asi {{count}} odpovedí podľa priemeru používateľov.",
   },
   modelUtilities: {
     adultExplicit: "Explicitný obsah pre dospelých",
@@ -422,6 +448,8 @@ export const translations: typeof enTranslations = {
     NATIVE_CLAUDE_SONNET: "Claude Sonnet 5.5 (natívny agent)",
     NATIVE_CLAUDE_OPUS: "Claude Opus 5.5 (natívny agent)",
     NATIVE_CLAUDE_FABLE: "Claude Fable 5.2 (natívny agent)",
+    NATIVE_CLAUDE_OPUS_56: "Claude Opus 5.6 (natívny agent)",
+    NATIVE_CLAUDE_SONNET_56: "Claude Sonnet 5.6 (natívny agent)",
     NATIVE_CODEX_SOL: "GPT-6.2 Sol (Codex)",
     NATIVE_CODEX_ASTRA: "GPT-6.2 Astra (Codex)",
     NATIVE_AGY_NEON: "Gemini 4 Neon (Antigravity)",

@@ -1,6 +1,5 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -9,13 +8,15 @@ import { Label } from "next-vibe/ui/components/label";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -31,26 +32,12 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef } from "react";
+import { type JSX, useEffect } from "react";
 
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import overviewDefinition from "../definition";
 import type definition from "./definition";
-
-function useRunOnceFor(
-  id: string | undefined,
-  submit: (() => void) | undefined,
-): void {
-  const ranFor = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!id || !submit || ranFor.current === id) {
-      return;
-    }
-    ranFor.current = id;
-    submit();
-  }, [id, submit]);
-}
 
 export function DirectDebitCollectionWidget({
   field,
@@ -59,23 +46,24 @@ export function DirectDebitCollectionWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
   const c = field.children;
   const form = useWidgetForm<typeof definition.POST>();
   const interactive = useWidgetIsInteractive();
-  const [companyId, collectionDate, excludeInvoices, existingCollectionId] =
-    form.watch([
-      "companyId",
-      "collectionDate",
-      "excludeInvoices",
-      "existingCollectionId",
-    ]);
+  const [companyId, collectionDate, excludeInvoices] = form.watch([
+    "companyId",
+    "collectionDate",
+    "excludeInvoices",
+  ]);
   const overview = useApiQuery({
     endpoint: overviewDefinition.GET,
-    requestData: { companyId: companyId ?? "", collectionDate },
+    requestData: {
+      companyId: companyId ?? "",
+      // An untouched date field holds "", which is no date to ask for.
+      collectionDate: collectionDate || undefined,
+    },
     options: {
-      enabled:
-        interactive && !existingCollectionId && Boolean(companyId) && !data,
+      enabled: interactive && Boolean(companyId) && !data,
     },
     logger: useWidgetLogger(),
     user: useWidgetUser(),
@@ -102,11 +90,6 @@ export function DirectDebitCollectionWidget({
       form.setValue("collectionDate", firstDay);
     }
   }, [collectionDate, firstDay, form, interactive]);
-  // An earlier file opens at once, there is nothing to choose.
-  useRunOnceFor(
-    interactive && companyId ? existingCollectionId : undefined,
-    useWidgetOnSubmit(),
-  );
   const toggle = (invoiceId: string, checked: boolean): void => {
     const next = new Set(excluded);
     if (checked) {
@@ -118,13 +101,12 @@ export function DirectDebitCollectionWidget({
       shouldDirty: true,
     });
   };
-  const money = (amount: string): string =>
-    formatMoney(amount, "EUR", intlLocale);
+  const money = (amount: string): string => formatMoney(amount, "EUR", locale);
 
   return (
     <AdminForm
       width="wide"
-      title={t("collection.title")}
+      title={t("collection.create")}
       description={t(
         interactive ? "collection.intro" : "collection.description",
       )}
@@ -133,7 +115,7 @@ export function DirectDebitCollectionWidget({
       }
       primaryAction={
         interactive ? (
-          existingCollectionId || chosen.length === 0 ? undefined : (
+          chosen.length === 0 ? undefined : (
             <SubmitButtonWidget<typeof definition.POST>
               field={{ text: "collection.create" }}
             />
@@ -154,21 +136,21 @@ export function DirectDebitCollectionWidget({
                   ? t("collection.created", { number: data.collectionNumber })
                   : t("collection.previewTitle")
               }
-              message={t(
+              message={
                 data.collectionNumber
-                  ? "collection.uploadHint"
-                  : "collection.summary",
-                { count: data.itemCount, total: money(data.total) },
-              )}
+                  ? t("collection.uploadHint")
+                  : t("collection.summary", {
+                      count: data.itemCount,
+                      total: money(data.total),
+                    })
+              }
             >
               {data.content && data.fileName ? (
                 <DocumentTextExportButton
                   filename={data.fileName}
                   content={data.content}
                   mimeType="application/xml;charset=utf-8"
-                  downloadLabel={t("collection.download", {
-                    fileName: data.fileName,
-                  })}
+                  downloadLabel={t("collection.download")}
                   copyLabel={t("collection.copy")}
                   copiedLabel={t("collection.copied")}
                   copyErrorLabel={t("collection.copyFailed")}
@@ -203,7 +185,7 @@ export function DirectDebitCollectionWidget({
                         <DetailField
                           key={row.invoiceId}
                           label={`${row.invoiceNumber} · ${row.partnerName}`}
-                          value={`${formatMoney(row.amount, row.currency, intlLocale)} · ${row.skipReason ? t(row.skipReason) : row.sequenceType ? t(row.sequenceType) : "-"}`}
+                          value={`${formatMoney(row.amount, row.currency, locale)} · ${row.skipReason ? t(row.skipReason) : row.sequenceType ? t(row.sequenceType) : "-"}`}
                         />
                       ))}
                     </DetailGrid>
@@ -221,7 +203,7 @@ export function DirectDebitCollectionWidget({
                       invoice: row.invoiceNumber,
                       customer: row.partnerName,
                       mandate: row.mandateReference ?? "-",
-                      amount: formatMoney(row.amount, row.currency, intlLocale),
+                      amount: formatMoney(row.amount, row.currency, locale),
                       note: row.skipReason
                         ? t(row.skipReason)
                         : row.sequenceType
@@ -265,11 +247,18 @@ export function DirectDebitCollectionWidget({
                         toggle(row.invoiceId, checked)
                       }
                     />
-                    <Span className="min-w-0 flex-1">
-                      {`${row.invoiceNumber}, ${row.partnerName}`}
+                    <Span className="flex min-w-0 flex-1 flex-col">
+                      <Span className="leading-snug wrap-anywhere">
+                        {`${row.partnerName}, ${row.invoiceNumber}`}
+                      </Span>
+                      {row.dueDate ? (
+                        <Span className="text-xs text-muted-foreground">
+                          {`${t("fields.dueDate")}: ${formatDocDate(row.dueDate, locale)}`}
+                        </Span>
+                      ) : null}
                     </Span>
                     <Span className="tabular-nums">
-                      {formatMoney(row.amount, row.currency, intlLocale)}
+                      {formatMoney(row.amount, row.currency, locale)}
                     </Span>
                   </Label>
                 ))}
@@ -290,12 +279,13 @@ export function DirectDebitCollectionWidget({
           {left.length > 0 ? (
             <AdminFormMore
               title={t("collection.leftOut", { count: left.length })}
+              expanded={ready.length === 0}
             >
               <DetailGrid columns={1}>
                 {left.map((row) => (
                   <DetailField
                     key={row.invoiceId}
-                    label={`${row.invoiceNumber}, ${row.partnerName}`}
+                    label={`${row.partnerName}, ${row.invoiceNumber}`}
                     value={row.skipReason ? t(row.skipReason) : ""}
                   />
                 ))}

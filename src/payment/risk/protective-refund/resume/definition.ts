@@ -5,8 +5,8 @@
  *    pack: plan + pack credits used below 10% open the automatic protective
  *    refund case, otherwise the candidate is dropped (Max 2026-12-18).
  * 2. Refunds the provider refused for lack of merchant balance (Whop 400
- *    not_enough_balance) are sent again. Credits stay until a refund
- *    confirms; the customer notice goes out when the case completes.
+ *    not_enough_balance) are sent again, and cases a killed process left
+ *    half done are carried on. Credits stay until a refund confirms; the customer notice goes out when the case completes.
  * Client+server safe. No server imports.
  */
 

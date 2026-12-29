@@ -40,11 +40,7 @@ import { translations as ptPrivacy } from "@/_pages/story/privacy-policy/i18n/pt
 import { translations as skPrivacy } from "@/_pages/story/privacy-policy/i18n/sk";
 import { MAIL_SINK_DIR } from "@/messenger/providers/email/mail-sink";
 import { paymentTransactions } from "@/payment/db";
-import {
-  CheckoutMode,
-  PaymentProvider,
-  PaymentStatus,
-} from "@/payment/enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 
 import { API_UNLOCK_DEFAULT_CARD_WAIT_DAYS } from "../constants";
 import { missingIdCheckConsent } from "./consent";
@@ -138,7 +134,11 @@ describe("waiting period", () => {
 
   it("an account's override replaces the global waiting period", () => {
     const now = new Date("2026-12-19T12:00:00.000Z");
-    const config = { cardWaitDays: 14, windowCredits: 800, idCheckEnabled: true };
+    const config = {
+      cardWaitDays: 14,
+      windowCredits: 800,
+      idCheckEnabled: true,
+    };
     const paidTenDaysAgo = {
       ...baseFacts,
       firstCardPaymentAt: new Date(now.getTime() - 10 * DAY),
@@ -149,7 +149,11 @@ describe("waiting period", () => {
       expect(global.cardWaitDays).toBe(14);
     }
     expect(
-      decideApiUnlock({ ...paidTenDaysAgo, cardWaitDaysOverride: 7 }, config, now),
+      decideApiUnlock(
+        { ...paidTenDaysAgo, cardWaitDaysOverride: 7 },
+        config,
+        now,
+      ),
     ).toMatchObject({ unlocked: true, source: ApiUnlockSource.WAITING_PERIOD });
     const longer = decideApiUnlock(
       { ...paidTenDaysAgo, cardWaitDaysOverride: 30 },
@@ -222,7 +226,11 @@ describe("person review consents", () => {
       accountName: "Alex",
       accountCreatedAt: new Date("2026-12-01T00:00:00.000Z"),
       documentType: IdDocumentType.PASSPORT,
-      document: { bytes: Buffer.from("x"), mime: "image/png", extension: "png" },
+      document: {
+        bytes: Buffer.from("x"),
+        mime: "image/png",
+        extension: "png",
+      },
       selfie: null,
       sameDocumentAccounts: 0,
       payments: [],
@@ -231,7 +239,7 @@ describe("person review consents", () => {
       selfieCode: "UB-1234",
     });
     const text = lines.join("\n");
-    expect(text).toContain("/ops/payment-review");
+    expect(text).toContain("/tools/api-unlock-review");
     expect(text).toContain("UB-1234");
     expect(text).not.toContain("api-unlock-decide");
     expect(text).not.toContain("Thea compares");
@@ -338,7 +346,7 @@ describe("person review and wait override on the real DB", () => {
     expect(notice?.attachments.map(({ contentId }) => contentId)).toEqual([
       `<${EMAIL_LOGO_CID}>`,
     ]);
-    expect(notice?.text).toContain("/ops/payment-review");
+    expect(notice?.text).toContain("/tools/api-unlock-review");
 
     // The user's status names a person.
     const pending = await getApiUnlockStatus(buyer.user);
@@ -404,7 +412,9 @@ describe("person review and wait override on the real DB", () => {
     );
     expect(byCli.success && byCli.data.document?.base64).toBe(PNG_BASE64);
     expect(byCli.success && byCli.data.selfieCode).toBe(code);
-    expect(byCli.success && byCli.headers?.["Cache-Control"]).toBe("private, no-store");
+    expect(byCli.success && byCli.headers?.["Cache-Control"]).toBe(
+      "private, no-store",
+    );
 
     const decided = await ApiUnlockRepository.decide(
       admin,

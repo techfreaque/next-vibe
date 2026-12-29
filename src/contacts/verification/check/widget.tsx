@@ -15,7 +15,7 @@ import { MultiSelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { VerificationResultCards } from "../list/widget";
+import { VerificationResultCards } from "../shared/result-cards";
 import type definition from "./definition";
 
 export function VerificationCheckWidget({

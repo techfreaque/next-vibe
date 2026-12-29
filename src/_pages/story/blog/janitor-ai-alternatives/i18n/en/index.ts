@@ -4,7 +4,6 @@ export const translations = {
     "Compare 11 uncensored Janitor AI alternatives for long roleplay: memory, lorebooks and prices across SillyTavern, Chub, SpicyChat, Venice and more.",
   keywords:
     "Janitor AI alternatives, sites like Janitor AI, free AI roleplay, character cards, AI companions",
-  category: "Comparison",
   readTime: "5 min read",
   back: "Back to the blog",
   subtitle:
@@ -39,7 +38,8 @@ export const translations = {
     price: "From {{subPrice}}/month",
     title: "{{appName}} for scenes you want to write your way",
     models:
-      "We run {{appName}}. Its catalog lists {{modelCount}} chat models, including {{uncensored}} uncensored options. Before using an uncensored model, guests and account holders must personally confirm they are 18 or older and accept uncensored output. They can withdraw consent in settings.",
+      "We run {{appName}}. Its catalog lists {{modelCount}} chat models, including {{uncensored}} uncensored options. Before using an uncensored model, guests and account holders must personally confirm they are 18 or older and accept uncensored output.",
+    consentSettings: "Manage consent in Chat settings",
     example: "One of the available uncensored models is {{ownModel}}.",
     skills:
       "The Roleplay skill asks the model to stay in character and leave your character’s actions to you. Thea and Hermes are built-in companion skills for an ongoing conversation. If you just want a ready-made cast to browse, Janitor’s character directory is the easier starting point.",

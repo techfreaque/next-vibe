@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         description: "Dados do voto inválidos",
       },
       network: {
-        title: "Erro de rede",
+        title: "Sua avaliação não foi salva",
         description: "Não foi possível conectar ao servidor",
       },
       unauthorized: {

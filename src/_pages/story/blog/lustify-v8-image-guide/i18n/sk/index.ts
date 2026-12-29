@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Lustify v8: nastavenia, cena a limity | {{appName}}",
     description:
       "Čo je Lustify v8, ktoré nastavenia fungujú na {{appName}}, postup pre portrét, cena za obrázok a kedy sa viac hodí Chroma alebo Qwen Edit Uncensored.",
-    category: "Sprievodca modelom",
     imageAlt: "{{appName}}: sprievodca obrazovým modelom Lustify v8",
     keywords:
       "Lustify v8, Lustify, Lustify SDXL, Lustify v8 Venice, Lustify APEX, necenzurovaný obrazový model, necenzurovaný SDXL, Lustify vs Chroma, prompt Lustify, nastavenia Lustify, fotorealistický AI portrét, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelom",
     readTime: "7 min čítania",
     title: "Lustify v8: čo to je a ako ho dobre používať",
     subtitle:

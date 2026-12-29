@@ -30,6 +30,7 @@ import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 import createInvoice from "@/payment/invoice/create/definition";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
+import { scopedTranslation as purchasingFiguresCopy } from "@/purchasing/figures/i18n";
 import { scopedTranslation as purchasingCopy } from "@/purchasing/i18n";
 import createOrder from "@/purchasing/order/create/definition";
 import createSkill from "@/vibe/agent/skills/create/definition";
@@ -228,12 +229,16 @@ describe("category landing primary actions", () => {
           );
           expect(response.status).toBe(200);
           const data = dashboardResponse.parse(await response.json()).data;
-          expect(data.selectedCompanyId).toBe(company.companyId);
-          expect(data.primaryActionAlias).toBe(states[index]?.alias);
+          const { view } = data;
+          expect(view.companyId).toBe(company.companyId);
+          const action = view.notice?.action ?? view.actions.at(-1);
+          expect(action?.tool).toBe(
+            company === restricted ? "coa-profit-loss" : states[index]?.alias,
+          );
           if (company === empty) {
-            expect(data.primaryActionArgs).toMatchObject({
-              companyId: company.companyId,
-              openFirstPeriod: "true",
+            expect(action).toMatchObject({
+              urlPathParams: { companyId: company.companyId },
+              data: { openFirstPeriod: true },
             });
           }
         }
@@ -298,7 +303,7 @@ describe("category landing primary actions", () => {
           expect(overview.status()).toBe(200);
           if (!alias) {
             await page
-              .getByText("Fixture open period", { exact: true })
+              .getByText("Fixture open period")
               .first()
               .waitFor();
             expect(await headerRow.getByRole("button").count()).toBe(0);
@@ -401,6 +406,7 @@ describe("category landing primary actions", () => {
 
         const { t } = scopedTranslation.scopedT(locale);
         const { t: purchasingT } = purchasingCopy.scopedT(locale);
+        const { t: figuresT } = purchasingFiguresCopy.scopedT(locale);
         const { t: aiT } = aiCopy.scopedT(locale);
         const summaryPath = `/api/${locale}/analytics/business/summary`;
         const summarySchema = z.object({
@@ -419,7 +425,7 @@ describe("category landing primary actions", () => {
           {
             key: "purchasing",
             route: "purchasing/order/create/POST",
-            label: purchasingT("dashboard.get.widget.kpiDraft"),
+            label: figuresT("get.figures.draftOrders.label"),
             actionLabel: purchasingT(
               createOrder.POST.titleShort ?? createOrder.POST.title,
             ),
@@ -495,7 +501,7 @@ describe("category landing primary actions", () => {
                 key === "purchasing"
                   ? page
                       .getByText(
-                        `${purchasingT("dashboard.get.widget.openValue")} · EUR`,
+                        figuresT("get.figures.openOrderValue.label"),
                         { exact: true },
                       )
                       .locator("xpath=../..")
@@ -534,12 +540,12 @@ describe("category landing primary actions", () => {
             }
             if (mobile && key === "purchasing") {
               const draft = await page
-                .getByText(purchasingT("dashboard.get.widget.kpiDraft"), {
+                .getByText(figuresT("get.figures.draftOrders.label"), {
                   exact: true,
                 })
                 .boundingBox();
               const confirmed = await page
-                .getByText(purchasingT("dashboard.get.widget.kpiConfirmed"), {
+                .getByText(figuresT("get.figures.confirmedOrders.label"), {
                   exact: true,
                 })
                 .boundingBox();

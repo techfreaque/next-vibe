@@ -741,7 +741,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Chatea y crea. Texto, imágenes, vídeos y música.",
     privacyTagline:
-      "Tu privacidad primero. {{modelCount}} modelos de IA para chat, imágenes, vídeos y música.",
+      "Tu privacidad primero. {{modelCount}} modelos de chat, además de imágenes, vídeos y música.",
     platform: {
       title: "Plataforma",
       features: "Funciones",

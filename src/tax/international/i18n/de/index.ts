@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Sonstige Einkünfte",
     },
     direction: {
-      withheld: "Von uns einbehalten",
-      suffered: "Bei uns einbehalten",
+      withheld: "Wir haben Steuer einbehalten",
+      suffered: "Uns wurde Steuer abgezogen",
     },
     basis: {
       statutory: "Gesetzlicher Steuersatz",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Offen",
       remitted: "An das Finanzamt abgeführt",
       credited: "In unserer Steuererklärung angerechnet",
+      cancelled: "Storniert",
     },
     exclusion: {
       domestic: "Inlandsumsatz",
@@ -64,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Rechtsgrundlage",
     totalVat: "Zu zahlende Umsatzsteuer",
     direction: "Art",
-    payeeName: "Zahlungsempfänger oder Zahler",
+    counterparty: "Zahlungsempfänger oder Zahler",
+    payeeName: "Wen hast du bezahlt oder wer hat dich bezahlt?",
     counterpartyCountry: "Ansässigkeitsstaat",
     counterpartyCountryHelp:
       "Wo die andere Seite steuerlich ansässig ist, zum Beispiel US oder CZ.",
@@ -79,7 +81,7 @@ export const translations: typeof enTranslations = {
     nonCooperative: "Empfänger in einem nicht kooperativen Steuergebiet",
     manualRatePercent: "Einbehaltener Satz (%)",
     manualRateHelp:
-      "Für Steuer, die bei Ihnen einbehalten wurde, oder wenn Ihr Land für diese Einkünfte keinen gesetzlichen Satz vorsieht.",
+      "Für Steuer, die dir abgezogen wurde, oder wenn dein Land für diese Einkünfte keinen gesetzlichen Satz vorsieht.",
     certificateRef: "Bescheinigung oder Aktenzeichen des Bescheids",
     sourceDocumentId: "Eingangs- oder Ausgangsrechnung",
     basis: "Grundlage",
@@ -88,8 +90,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Ausgezahlt",
     dueDate: "Fällig",
     status: "Status",
-    settledOn: "Erledigt am",
+    settledOn: "Bezahlt oder angerechnet am",
     settlementRef: "Zahlungs- oder Erklärungsreferenz",
+    correctsRecordId: "Zu korrigierender Eintrag",
+    correctsRecordIdHelp: "Der falsche Eintrag, den dieser ersetzt.",
+    correctionReason: "Was war falsch?",
+    correctionReasonHelp:
+      "Bleibt beim Eintrag stehen, damit eine Prüfung den Grund sieht.",
     year: "Jahr",
     records: "Einträge",
     toRemit: "Noch an das Finanzamt abzuführen",
@@ -103,55 +110,92 @@ export const translations: typeof enTranslations = {
     description:
       "Umsatzsteuer auf Verkäufe an Verbraucher in anderen EU-Staaten, nach Land und Steuersatz, mit Berichtigungen früherer Zeiträume und CSV für die Meldung.",
     success: "OSS-Werte berechnet",
-    submit: "Erklärung vorbereiten",
+    currentPeriod: "Aktueller Zeitraum",
+    missingCountry:
+      "Bei {{count}} Verkäufen fehlt das Land des Kunden. Trag es bei diesen Kunden nach, sonst kann hier Umsatzsteuer fehlen.",
     noSupplies:
       "In diesem Zeitraum keine Verkäufe an Verbraucher in anderen EU-Staaten.",
     rateMismatch:
-      "Satz weicht vom Regelsatz ab. Prüfen Sie, ob ein ermäßigter Satz gilt.",
+      "Satz weicht vom Regelsatz ab. Prüfe, ob ein ermäßigter Satz gilt.",
   },
   withholdingList: {
     title: "Quellensteuer-Register",
     titleShort: "Quellensteuer",
     description:
-      "Abzugsteuer auf Zahlungen ins Ausland, die Sie noch abführen müssen, und bei Ihnen einbehaltene Quellensteuer, die Sie anrechnen können.",
+      "Abzugsteuer auf Zahlungen ins Ausland, die du noch abführen musst, und Quellensteuer, die dir abgezogen wurde und die du anrechnen kannst.",
     success: "Register geladen",
-    show: "Register anzeigen",
-    empty: "Für dieses Jahr ist keine Quellensteuer erfasst.",
+    empty: "Noch keine Quellensteuer erfasst.",
+    emptyHint:
+      "Steuer, die bei Zahlungen ins Ausland einbehalten wird. Erfasse eine Zahlung und du siehst Satz, Steuer und Frist.",
     add: "Zahlung erfassen",
+  },
+  withholdingGet: {
+    title: "Quellensteuer-Eintrag",
+    titleShort: "Eintrag",
+    description:
+      "Eine Zahlung mit der einbehaltenen Steuer, der Frist und ob sie erledigt ist.",
+    success: "Eintrag geladen",
+    markPaid: "Als bezahlt markieren",
+    markCredited: "Als angerechnet markieren",
+    markOffset: "Als verrechnet markieren",
+    correct: "Korrigieren",
+    reverse: "Stornieren",
+    reversedOn: "Storniert am {{date}}",
+    counterEntry: "Gegenbuchung",
+    counterEntryHelp:
+      "Nimmt einen bereits erledigten Eintrag zurück. Das Finanzamt schuldet dir diesen Betrag oder verrechnet ihn.",
+    openCounterEntry: "Gegenbuchung öffnen",
+    originalEntry: "Ursprünglichen Eintrag öffnen",
+    replacedEntry: "Ersetzten Eintrag öffnen",
+    correctedEntry: "Korrigierten Eintrag öffnen",
   },
   withholdingCreate: {
     title: "Quellensteuer erfassen",
     titleShort: "Erfassen",
     description:
-      "Erfassen Sie die Zahlung. Der Satz ergibt sich aus Ihren Länderregeln, einem Doppelbesteuerungsabkommen oder einer Freistellung; Steuer und Fälligkeit werden automatisch berechnet.",
+      "Erfasse die Zahlung. Der Satz ergibt sich aus deinen Länderregeln, einem Doppelbesteuerungsabkommen oder einer Freistellung; Steuer und Fälligkeit werden automatisch berechnet.",
     success: "Quellensteuer erfasst",
     submit: "Erfassen",
+  },
+  withholdingCorrect: {
+    title: "Eintrag korrigieren",
+    description:
+      "Ändere, was falsch war, und speichere. Der alte Eintrag bleibt als storniert sichtbar. War seine Steuer schon abgeführt oder angerechnet, nimmt eine Gegenbuchung sie zurück und nur die Differenz bleibt offen.",
+    submit: "Korrektur speichern",
+  },
+  withholdingReverse: {
+    title: "Eintrag stornieren",
+    titleShort: "Stornieren",
+    description:
+      "Ist die Steuer noch offen, gilt der Eintrag als storniert. War sie schon abgeführt oder angerechnet, bleibt der Eintrag stehen und eine Gegenbuchung nimmt den Betrag zurück. Gelöscht wird nichts.",
+    success: "Eintrag storniert",
+    submit: "Eintrag stornieren",
   },
   withholdingRemit: {
     title: "Als abgeführt oder angerechnet markieren",
     titleShort: "Erledigen",
     description:
-      "Halten Sie fest, wann die einbehaltene Steuer beim Finanzamt einging oder in welcher Erklärung Sie die bei Ihnen einbehaltene Steuer angerechnet haben.",
+      "Halte fest, wann die einbehaltene Steuer beim Finanzamt einging oder in welcher Erklärung du die dir abgezogene Steuer angerechnet hast.",
     success: "Eintrag erledigt",
     submit: "Speichern",
   },
   draft: {
-    title: "Entwurf für Ihre Steuerberatung",
+    title: "Entwurf für deine Steuerberatung",
     notice:
-      "Sätze und Regeln sind Entwürfe. Lassen Sie sie von Ihrer Steuerberatung prüfen, bevor Sie melden oder zahlen.",
+      "Sätze und Regeln sind Entwürfe. Lass sie von deiner Steuerberatung prüfen, bevor du meldest oder zahlst.",
   },
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie die Felder und versuchen Sie es erneut.",
+      description: "Prüfe die Felder und versuche es noch einmal.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um die Steuerregister zu nutzen.",
+      description: "Melde dich an, um die Steuerregister zu nutzen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle in diesem Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -160,16 +204,16 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Konflikt",
       description:
-        "Die Daten wurden zwischenzeitlich geändert. Laden Sie neu und versuchen Sie es erneut.",
+        "Die Daten wurden zwischenzeitlich geändert. Lade neu und versuche es noch einmal.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuche es noch einmal.",
     },
     server: {
       title: "Serverfehler",
       description:
-        "Bei uns ist etwas schiefgelaufen. Versuchen Sie es gleich noch einmal.",
+        "Bei uns ist etwas schiefgelaufen. Versuche es gleich noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -178,25 +222,27 @@ export const translations: typeof enTranslations = {
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
       description:
-        "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
+        "Speichere oder verwirf deine Änderungen, bevor du die Seite verlässt.",
     },
-    noCountry: "Hinterlegen Sie zuerst das Land des Unternehmens.",
+    noCountry: "Hinterlege zuerst das Land des Unternehmens.",
     periodFormat:
-      "Geben Sie ein Quartal wie 2026-Q3 an, bei der Importregelung einen Monat wie 2026-10.",
+      "Gib ein Quartal wie 2026-Q3 an, bei der Importregelung einen Monat wie 2026-10.",
     schemeNotApplicable:
       "Dieses Verfahren gilt nicht für ein Unternehmen mit Sitz in {{country}}.",
     tooMany:
-      "Zu viele Belege in diesem Zeitraum. Wählen Sie einen kürzeren Zeitraum.",
+      "Zu viele Belege in diesem Zeitraum. Wähle einen kürzeren Zeitraum.",
     noRate:
-      "In {{country}} gibt es für diese Einkünfte keinen gesetzlichen Satz. Geben Sie den einbehaltenen Satz ein.",
+      "In {{country}} gibt es für diese Einkünfte keinen gesetzlichen Satz. Gib den einbehaltenen Satz ein.",
     treatyAboveStatutory:
       "Der DBA-Satz darf nicht über dem gesetzlichen Satz liegen.",
     certificateRequired:
-      "Für einen DBA-Satz oder eine Freistellung brauchen Sie die Ansässigkeitsbescheinigung oder das Aktenzeichen des Bescheids.",
-    manualRateRequired:
-      "Geben Sie den Satz ein, den der Zahler bei Ihnen einbehalten hat.",
+      "Für einen DBA-Satz oder eine Freistellung brauchst du die Ansässigkeitsbescheinigung oder das Aktenzeichen des Bescheids.",
+    manualRateRequired: "Gib den Satz ein, den der Zahler dir abgezogen hat.",
     notConfigured:
-      "Für {{country}} sind noch keine Quellensteuerregeln hinterlegt. Geben Sie den einbehaltenen Satz manuell ein.",
+      "Für {{country}} sind noch keine Quellensteuerregeln hinterlegt. Gib den einbehaltenen Satz von Hand ein.",
     alreadySettled: "Dieser Eintrag ist bereits erledigt.",
+    reasonRequired: "Gib an, was am alten Eintrag falsch war.",
+    alreadyReversed:
+      "Dieser Eintrag ist schon storniert oder selbst eine Gegenbuchung.",
   },
 };

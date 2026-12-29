@@ -7,7 +7,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import * as envAvailability from "../../env-availability";
+import * as envAvailability from "../../availability/env-availability";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { ChatFavoritesRepository } from "../../skills/favorites/repository";
@@ -595,6 +595,9 @@ describe("system prompt tool availability", () => {
       ).toHaveLength(1);
     }
     expect(media).toContain("Share its `markdownLink` verbatim");
+    const output = systemPrompt.split("# Formatting Instructions")[1];
+    expect(output).toContain("Keep the original file ID, thread or storage namespace");
+    expect(output).toContain("returned no file, say so and leave out the link");
   });
 
   it("guides interactive turns to confirm ambiguous expensive generations using catalog prices and omits it when headless", async () => {

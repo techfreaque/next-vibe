@@ -36,6 +36,7 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   PENDING: "enums.status.pending",
   COMPLETED: "enums.status.completed",
+  // The new plan is paid, the old one still has to be stopped at its provider.
   CANCEL_FAILED: "enums.status.cancelFailed",
 });
 

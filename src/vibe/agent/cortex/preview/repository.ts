@@ -15,24 +15,35 @@ import { runEndpointRemote } from "next-vibe/execute-tool/repository/run-endpoin
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
+import type { Platform } from "next-vibe/platforms/platforms";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 
 import { chatThreads } from "../../chat/db";
 import { findReplace } from "../_shared/edit-operations";
-import { CortexNodeType } from "../enum";
+import { CortexDeleteRepository } from "../delete/repository";
+import { isDeletePathInput } from "../delete/target";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
 import {
   findEditTarget,
   getMountPrefix,
   getNode,
+  getPathValidationError,
   getVirtualTemplateEntries,
   isVirtualWritable,
+  isWritablePath,
   normalizePath,
   normalizeToCanonicalPath,
   pathExists,
 } from "../repository";
 import { buildCortexDiff } from "../revert/revisions";
-import { liveFilesAt } from "../store";
+import { CortexSaveMediaRepository } from "../save-media/repository";
+import {
+  type CortexCaller,
+  cortexCaller,
+  inspectProtection,
+  liveFilesAt,
+  refuseUnnamed,
+} from "../store/store";
 import previewDefinitions, {
   type CortexPreviewRequestOutput,
   type CortexPreviewResponseOutput,
@@ -70,13 +81,13 @@ async function currentText(
   return node?.nodeType === CortexNodeType.FILE ? (node.content ?? "") : null;
 }
 
-/** Every file a delete or a move takes along, and whether `path` is a folder. */
+/** Every file a move takes along. */
 async function filesTaken(
   { userId, locale }: Reader,
   path: string,
-): Promise<{ files: string[]; isFolder: boolean }> {
+): Promise<string[]> {
   if (isVirtualWritable(path)) {
-    return { files: [path], isFolder: false };
+    return [path];
   }
   const templates = await getVirtualTemplateEntries(userId, locale, path);
   const files = [
@@ -87,7 +98,7 @@ async function filesTaken(
         .map((entry) => entry.path),
     ]),
   ].toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
-  return { files, isFolder: !files.includes(path) };
+  return files;
 }
 
 /**
@@ -128,6 +139,7 @@ export class CortexPreviewRepository {
     logger,
     t,
     toolExecutionContext,
+    platform,
   }: {
     data: CortexPreviewRequestOutput;
     user: JwtPrivatePayloadType;
@@ -135,6 +147,7 @@ export class CortexPreviewRepository {
     logger: EndpointLogger;
     t: CortexPreviewT;
     toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
   }): Promise<ResponseType<CortexPreviewResponseOutput>> {
     const reader: Reader = {
       userId: user.id,
@@ -153,7 +166,20 @@ export class CortexPreviewRepository {
             locale,
             logger,
             toolExecutionContext,
+            platform,
           }),
+        );
+      }
+      if (data.change === "delete") {
+        const caller = await cortexCaller({
+          userId: user.id,
+          user,
+          locale,
+          toolExecutionContext,
+          platform,
+        });
+        return success(
+          await CortexPreviewRepository.deletePreview(caller, data),
         );
       }
       const preview =
@@ -190,6 +216,7 @@ export class CortexPreviewRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
   }): Promise<CortexPreviewResponseOutput> {
     const answer = await runEndpointRemote({
       ...call,
@@ -197,7 +224,6 @@ export class CortexPreviewRepository {
       instanceId,
       // There the files are its own.
       input: { ...data, instanceId: undefined, threadId: undefined },
-      platform: Platform.NEXT_API,
     });
     const preview = previewDefinitions.POST.responseSchema.safeParse(
       answer.success ? answer.data : null,
@@ -244,16 +270,112 @@ export class CortexPreviewRepository {
     return textChange(path, await currentText(reader, path), content);
   }
 
+  private static async deletePreview(
+    caller: CortexCaller,
+    { path: input, recursive }: CortexPreviewRequestOutput,
+  ): Promise<CortexPreviewResponseOutput> {
+    const { userId, locale } = caller;
+    const raw = input.trim();
+    const reference = await CortexSaveMediaRepository.resolveSavedReference(
+      userId,
+      raw,
+    );
+    if (reference && !reference.path) {
+      return unchanged(raw, reference.ambiguous ? "ambiguousMedia" : "missing");
+    }
+    if (!reference && !isDeletePathInput(raw)) {
+      return unchanged(raw, "invalidPath");
+    }
+    const path = normalizeToCanonicalPath(
+      normalizePath(reference?.path ?? input),
+      locale,
+    );
+    if (getPathValidationError(path) !== null) {
+      return unchanged(path, "invalidPath");
+    }
+    if (CortexDeleteRepository.isRoot(path)) {
+      return unchanged(path, "root");
+    }
+    if (isVirtualWritable(path)) {
+      return unchanged(path, "mount");
+    }
+    if (!isWritablePath(path, locale)) {
+      return unchanged(path, "readOnly");
+    }
+    const target = await CortexDeleteRepository.inspectNativeTarget(
+      userId,
+      locale,
+      path,
+    );
+    if (!target.exists) {
+      return unchanged(
+        path,
+        (await CortexDeleteRepository.wasDeleted(userId, path))
+          ? "alreadyDeleted"
+          : "missing",
+      );
+    }
+    const liveFiles = await liveFilesAt(userId, path);
+    const files = [...liveFiles, ...target.templateFiles].toSorted((a, b) =>
+      a.localeCompare(b, "en", { numeric: true }),
+    );
+    const result = {
+      ...unchanged(
+        path,
+        target.isFolder && !recursive ? "needsRecursive" : null,
+      ),
+      files: files.slice(0, MAX_LISTED_FILES),
+      fileCount: files.length,
+    };
+    if (result.problem) {
+      return result;
+    }
+    const { rule, decision } = await inspectProtection(caller, [
+      { path, subtree: true },
+    ]);
+    const protection =
+      rule && rule.mode !== CortexProtectionMode.NONE
+        ? {
+            path: rule.path,
+            mode:
+              rule.mode === CortexProtectionMode.BLOCK
+                ? ("block" as const)
+                : ("confirm" as const),
+          }
+        : undefined;
+    if (decision) {
+      return {
+        ...result,
+        deleteEligibility: {
+          status:
+            decision === "locked"
+              ? "blocked"
+              : caller.canAsk
+                ? "confirmationRequired"
+                : "confirmationUnavailable",
+          ...(protection && { protection }),
+        },
+      };
+    }
+    const needsProposal = await refuseUnnamed(caller, liveFiles, "delete");
+    return {
+      ...result,
+      deleteEligibility: {
+        status: needsProposal ? "needsProposal" : "eligible",
+        ...(protection && { protection }),
+      },
+    };
+  }
+
   private static async take(
     reader: Reader,
     path: string,
-    { change, recursive, to }: CortexPreviewRequestOutput,
+    { to }: CortexPreviewRequestOutput,
   ): Promise<CortexPreviewResponseOutput> {
-    const { files, isFolder } = await filesTaken(reader, path);
-    const target =
-      change === "move" && to
-        ? normalizeToCanonicalPath(normalizePath(to), reader.locale)
-        : null;
+    const files = await filesTaken(reader, path);
+    const target = to
+      ? normalizeToCanonicalPath(normalizePath(to), reader.locale)
+      : null;
     const exists = files.length > 0 || (await pathExists(reader.userId, path));
     return {
       responsePath: path,
@@ -263,11 +385,9 @@ export class CortexPreviewRepository {
       diff: null,
       problem: !exists
         ? "missing"
-        : change === "delete" && isFolder && !recursive
-          ? "needsRecursive"
-          : target !== null && (await pathExists(reader.userId, target))
-            ? "targetTaken"
-            : null,
+        : target !== null && (await pathExists(reader.userId, target))
+          ? "targetTaken"
+          : null,
     };
   }
 }

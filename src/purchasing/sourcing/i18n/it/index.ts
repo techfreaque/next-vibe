@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       description:
         "Cosa vuole comprare il team, chi lo approva e com'è andata a finire.",
       success: "Richieste di acquisto caricate",
-      show: "Mostra richieste",
+      toOrder: "Approvate, da ordinare",
       new: "Nuova richiesta",
       empty: "Nessuna richiesta di acquisto",
       emptyMessage:
@@ -109,7 +109,6 @@ export const translations: typeof enTranslations = {
       description:
         "Chiedi i prezzi a più fornitori, confronta le risposte e ordina dal migliore.",
       success: "Richieste di offerta caricate",
-      show: "Mostra richieste di offerta",
       new: "Nuova richiesta di offerta",
       empty: "Nessuna richiesta di offerta",
       emptyMessage:
@@ -305,7 +304,7 @@ export const translations: typeof enTranslations = {
     thresholds: "Soglie di valutazione",
     rating: "Valutazione",
     onTimeRate: "Puntuali",
-    fillRate: "Complete",
+    fillRate: "Consegne complete",
     billAccuracyRate: "Fatture corrette",
     responseRate: "Offerte inviate",
     avgLeadTimeDays: "Giorni medi di consegna",

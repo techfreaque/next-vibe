@@ -67,7 +67,7 @@ import {
   applyCheckoutDraftCleanup,
   planCheckoutDraftCleanup,
   voidAbandonedCheckoutDrafts,
-} from "../invoice/checkout-drafts";
+} from "../invoice/shared/checkout-drafts";
 import { canClaimProviderDocumentNotice } from "../risk/protective-refund/notice-guard";
 import {
   paymentAccountingEvidence,

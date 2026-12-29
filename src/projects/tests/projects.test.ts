@@ -11,6 +11,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -39,6 +40,7 @@ import projectGet from "../project/[projectId]/get/definition";
 import projectInvoice from "../project/[projectId]/invoice/definition";
 import projectCreate from "../project/create/definition";
 import projectList from "../project/list/definition";
+import taskGet from "../task/[taskId]/get/definition";
 import taskMove from "../task/[taskId]/move/definition";
 import taskCreate from "../task/create/definition";
 import taskList from "../task/list/definition";
@@ -578,6 +580,25 @@ describe("projects", () => {
       });
       expect(!foreignRead.success && foreignRead.errorType).toBe(
         ErrorResponseTypes.NOT_FOUND,
+      );
+      const readTaskAsOutsider = (taskId: string) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: taskGet.GET,
+          urlPathParams: { taskId },
+          user: outsider,
+        });
+      const missingTask = await readTaskAsOutsider(crypto.randomUUID());
+      const hiddenTask = await readTaskAsOutsider(designTaskId);
+      expect(!missingTask.success && missingTask.errorType).toBe(
+        ErrorResponseTypes.NOT_FOUND,
+      );
+      expect(hiddenTask).toEqual(missingTask);
+      expect(httpFailureSource(missingTask)?.denialCode).toBe(
+        "projects-record-missing",
+      );
+      expect(httpFailureSource(hiddenTask)?.denialCode).toBe(
+        "projects-record-company-access-denied",
       );
       const foreignTask = await sendTestRequest({
         toolExecutionContext: undefined,

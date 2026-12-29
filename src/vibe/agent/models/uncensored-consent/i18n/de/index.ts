@@ -162,13 +162,9 @@ export const translations: typeof enTranslations = {
       "Der Einwilligungstext hat sich geändert. Bestätige erneut, um unzensierte Modelle weiter zu nutzen.",
     withdraw: "Einwilligung widerrufen",
     withdrawing: "Wird widerrufen…",
-    unlock: "Unzensierte Modelle freischalten",
     guestNote:
       "Gilt für diesen Browser. Mit der Registrierung wandert sie in dein Konto.",
     loading: "Einwilligung wird geladen…",
     back: "Zurück",
-    menuLabel: "Unzensierte Modelle",
-    menuOn: "An",
-    menuOff: "Aus",
   },
 };

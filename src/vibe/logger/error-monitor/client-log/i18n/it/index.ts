@@ -37,6 +37,16 @@ export const translations: typeof enTranslations = {
       ok: {
         title: "Accettato",
       },
+      notice: {
+        title: "Avviso per la persona",
+      },
+      noticeClose: {
+        title: "Testo del pulsante di chiusura",
+      },
+    },
+    changedFile: {
+      text: "Qualcosa nella tua rete ha modificato un file di questa pagina e per questo una parte non funziona. Può essere un filtro dei contenuti, un antivirus, una VPN o un blocco della pubblicità. Disattivalo per questo sito o cambia rete, poi ricarica la pagina.",
+      close: "Chiudi",
     },
     success: {
       title: "Impiego",

@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "Banding atas pengembalian dana demi keamanan",
   customer: {
     title: "Banding pembayaran",
+    refundedTitle: "Kami mengembalikan {{amount}}",
+    voidedTitle: "Kami membatalkan pembayaran {{amount}}",
+    paidOn: "Pembayaran kartu tanggal {{date}}",
     description:
       "Lihat pembayaran kartu yang kami kembalikan atau batalkan demi keamanan dan pantau status banding Anda.",
     appeal: "Ajukan keberatan dengan verifikasi identitas",

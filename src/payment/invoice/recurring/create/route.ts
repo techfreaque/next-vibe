@@ -11,6 +11,6 @@ export const { POST, tools } = endpointsHandler({
   [Methods.POST]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      RecurringCreateRepository.createSchedule(user.id, data, logger, locale),
+      RecurringCreateRepository.createSchedule(user, data, logger, locale),
   },
 });

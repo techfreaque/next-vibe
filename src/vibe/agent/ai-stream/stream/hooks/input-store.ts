@@ -12,8 +12,8 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 
 import { withDeclaredFileType } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
-import { ImageQuality, ImageSize } from "../../../image-generation/enum";
-import { MusicDuration } from "../../../music-generation/enum";
+import { ImageQuality, ImageSize } from "../../../media/image-generation/enum";
+import { MusicDuration } from "../../../media/music-generation/enum";
 import { downscaleLargeAttachment } from "./attachment-downscale";
 import {
   loadDraft,
@@ -28,8 +28,14 @@ type ImageSizeValue = (typeof ImageSize)[keyof typeof ImageSize];
 type ImageQualityValue = (typeof ImageQuality)[keyof typeof ImageQuality];
 type MusicDurationValue = (typeof MusicDuration)[keyof typeof MusicDuration];
 
-interface PendingSubmission {
+/** Until the promise below hands out its own. */
+const notWaiting = (): void => undefined;
+
+export interface PendingSubmission {
   stopRequested: boolean;
+  /** Resolves at the Stop, for a message that still waits to go out. */
+  stopped: Promise<void>;
+  stop: () => void;
 }
 
 interface Draft {
@@ -194,7 +200,17 @@ export function createChatInputStore(
       musicDuration: MusicDuration.MEDIUM,
       pendingSubmissions: new Map(),
       beginSubmission(key) {
-        const submission = { stopRequested: false };
+        let markStopped = notWaiting;
+        const submission: PendingSubmission = {
+          stopRequested: false,
+          stopped: new Promise((resolve) => {
+            markStopped = resolve;
+          }),
+          stop() {
+            submission.stopRequested = true;
+            markStopped();
+          },
+        };
         let currentKey = key;
         const nextSubmissions = new Map(get().pendingSubmissions);
         nextSubmissions.set(currentKey, submission);

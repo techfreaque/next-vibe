@@ -16,7 +16,31 @@ export const translations: typeof enTranslations = {
   mailSent: "E-mail zákazníkovi bol odoslaný",
   mailPending: "E-mail zákazníkovi čaká na odoslanie",
   mailUnconfirmed: "Doručenie e-mailu zákazníkovi nie je potvrdené",
+  byHand: {
+    title: "Vrátené ručne",
+    description:
+      "Zapíš vrátenie v kryptomene, ktoré už odišlo z peňaženky. Zaúčtuje sa, kredity sa odoberú a prípad sa uzavrie. Odtiaľto sa neposielajú žiadne peniaze.",
+    payment: "ID platby",
+    amount: "Vrátená suma",
+    amountHint: "V mene platby.",
+    reference: "ID transakcie",
+    referenceHint: "ID prevodu v blockchaine.",
+    submit: "Zapísať vrátenie",
+    saved: "Vrátenie je zapísané",
+    recordedBy: "Kto zápis urobil",
+    errorTitle: "Vrátenie sa nezapísalo",
+    notOpen:
+      "Pod týmto ID nie je žiadna platba kryptomenou, ktorá čaká na preventívne vrátenie.",
+    tooMuch: "Suma je vyššia než platba.",
+    referenceUsed: "Toto ID transakcie už patrí k inému vráteniu.",
+    notSaved:
+      "Vrátenie sa nepodarilo zapísať. Skús to znova s rovnakým ID transakcie.",
+  },
   email: {
+    paymentSubject: "Vrátili sme ti platbu",
+    paymentRefunded: "Poslali sme ti späť {{amount}}.",
+    paymentRefundedAndEnded:
+      "Poslali sme ti späť {{amount}} a ukončili predplatné, ktoré bolo touto platbou uhradené.",
     subject: "Vrátili sme ti peniaze za platbu kartou",
     refunded:
       "Každú platbu kartou overujeme, aby sme držiteľov kariet chránili pred podvodmi. Pri tejto platbe sa nám nepodarilo potvrdiť, že ju vykonal držiteľ karty. Preto sme ti vrátili celú sumu {{amount}}.",

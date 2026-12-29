@@ -7,7 +7,7 @@ import {
   type TieredTokenRates,
   type TokenRates,
   tokenTariffs,
-} from "next-vibe/agent/models/token-tariffs";
+} from "next-vibe/agent/models/pricing/token-tariffs";
 
 type CreditRates = Record<
   `${"input" | "output" | "cache_read" | "cache_write" | "cache_write_1h"}_credits_per_million_tokens`,

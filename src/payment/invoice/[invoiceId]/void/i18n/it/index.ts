@@ -11,13 +11,13 @@ export const translations: typeof enTranslations = {
     title: "Annulla fattura",
     titleShort: "Annulla fattura",
     description:
-      "Cancellare una bozza o una fattura aperta. Le fatture pagate non possono essere annullate. Se esiste una voce del diario, è invertita.",
+      "Annulla una bozza o una fattura da incassare. Se c’è una registrazione contabile, viene stornata. Le fatture già pagate sono escluse.",
     form: {
-      title: "Fatturato",
+      title: "Annulla fattura",
       description: "Questa azione non può essere annullata.",
     },
     response: {
-      success: "Fattura vuota",
+      success: "Fattura annullata",
       message: "Messaggio di stato",
     },
     errors: {
@@ -61,18 +61,18 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
       title: "Operazione riuscita",
-      description: "Fattura svuotata con successo",
+      description: "Fattura annullata",
     },
   },
   invoiceId: {
-    label: "Fatturazione ID",
-    description: "ID della fattura a vuoto",
-    placeholder: "Inserire la fattura ID",
+    label: "ID fattura",
+    description: "ID della fattura da annullare",
+    placeholder: "Inserisci l’ID fattura",
   },
   widget: {
     invoice: "Fattura",
@@ -85,13 +85,12 @@ export const translations: typeof enTranslations = {
     reversal: "Uno storno con data odierna chiude il credito residuo.",
     cancelOnly: "La fattura verrà annullata.",
     ineligible:
-      "Può annullare una bozza o una fattura non pagata senza pagamenti o note di credito associati.",
+      "Puoi annullare una bozza o una fattura non pagata senza pagamenti o note di credito associati.",
     back: "Indietro",
-    submit: "Fatturato",
-    warning:
-      "Questa azione non può essere annullata. La fattura verrà cancellata in modo permanente.",
-    confirm: "Fatturato",
-    voided: "Fattura vuota",
-    backToList: "Torna a Suggerimenti",
+    submit: "Annulla fattura",
+    warning: "L’annullamento della fattura è definitivo.",
+    confirm: "Annulla fattura",
+    voided: "Fattura annullata",
+    backToList: "Torna alle fatture",
   },
 };

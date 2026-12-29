@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Partez de la tâche à accomplir plutôt que d'une liste de noms de modèles. Chaque suggestion vient de notre catalogue en direct avec son coût actuel en crédits et un lien direct.",
   },
   tip: {
-    title: "Comment tester sans gaspiller de crédits",
-    body: "Commencez par un modèle moins cher pour affiner votre prompt et le cadrage avant de lancer un modèle plus puissant. Dans le chat, vous pouvez aussi décrire votre objectif et demander quel modèle convient et combien il coûte avant de générer.",
+    title: "Comment comparer les modèles",
+    body: "Le chat hébergé et les installations autonomes reliées à un fournisseur distant utilisent la mémoire de ce fournisseur. Commencez par tester une tâche typique avec un modèle moins cher. En local, choisissez des versions qui laissent de la mémoire pour le contexte, puis comparez leur rapidité et la qualité de leurs réponses sur la même tâche.",
   },
   roles: {
     budget: "Le plus économique",

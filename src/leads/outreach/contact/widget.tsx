@@ -10,12 +10,13 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Pre } from "next-vibe/ui/components/pre";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetPlatform,
@@ -23,18 +24,20 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { contactStatusVariant } from "../format";
 import { scopedTranslation as outreachTranslation } from "../i18n";
+import { useCampaignLinkLabel } from "../shared/use-campaign-link-label";
 import type definition from "./definition";
 
 export function OutreachContactUpsertWidget({
@@ -50,6 +53,8 @@ export function OutreachContactUpsertWidget({
   const result = useWidgetValue<typeof definition.POST>();
   const { pop, canGoBack } = useWidgetNavigation();
   const children = field.children;
+  const form = useWidgetForm<typeof definition.POST>();
+  const campaignName = useCampaignLinkLabel(form.watch("campaignLinkId"));
 
   const summary = result
     ? t("contact.post.widget.saved", {
@@ -74,23 +79,49 @@ export function OutreachContactUpsertWidget({
   }
 
   return (
-    <Div className="max-w-2xl mx-auto w-full px-4 pt-6 pb-6 flex flex-col gap-4">
-      {canGoBack && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => pop()}
-          className="self-start gap-1.5 -ml-1"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {t("contact.post.widget.back")}
-        </Button>
-      )}
-      <P className="text-sm text-muted-foreground">
-        {t("contact.post.widget.hint")}
-      </P>
-
+    <AdminForm
+      title={t("contact.post.titleShort")}
+      description={t("contact.post.widget.hint")}
+      backButton={
+        canGoBack ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => pop()}
+            className="self-start gap-1.5 -ml-1"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            {t("contact.post.widget.back")}
+          </Button>
+        ) : undefined
+      }
+      primaryAction={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "contact.post.widget.submit" }}
+        />
+      }
+      result={
+        result ? (
+          <ResultBanner variant="success" title={t("success.title")}>
+            <Div className="flex items-center gap-2 flex-wrap rounded-lg border px-3 py-2">
+              <StatusPill
+                status={result.currentStatus}
+                label={tEnum(result.currentStatus)}
+                variant={contactStatusVariant(result.currentStatus)}
+              />
+              <Span className="text-sm text-muted-foreground">{summary}</Span>
+              {campaignName && <Span className="text-sm">{campaignName}</Span>}
+              {result.warning && (
+                <Span className="text-sm font-medium text-destructive">
+                  {result.warning}
+                </Span>
+              )}
+            </Div>
+          </ResultBanner>
+        ) : undefined
+      }
+    >
       <SectionGroup title={t("contact.post.widget.contactSection")}>
         <Div className="flex flex-col gap-3">
           <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
@@ -119,7 +150,7 @@ export function OutreachContactUpsertWidget({
               field={withValue(children.url, undefined, null)}
             />
           </Div>
-          <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-3">
+          <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
             <TextFieldWidget
               fieldName="refCode"
               field={withValue(children.refCode, undefined, null)}
@@ -128,11 +159,13 @@ export function OutreachContactUpsertWidget({
               fieldName="channel"
               field={withValue(children.channel, undefined, null)}
             />
-            <TextFieldWidget
-              fieldName="campaignLinkId"
-              field={withValue(children.campaignLinkId, undefined, null)}
-            />
           </Div>
+          <EntityPickerFieldWidget
+            fieldName="campaignLinkId"
+            field={children.campaignLinkId}
+            selectedLabel={campaignName}
+            showPrefilled
+          />
           <TextareaFieldWidget
             fieldName="notes"
             field={withValue(children.notes, undefined, null)}
@@ -166,26 +199,6 @@ export function OutreachContactUpsertWidget({
           />
         </Div>
       </SectionGroup>
-
-      <FormAlertWidget field={{}} />
-      {result && (
-        <Div className="flex items-center gap-2 flex-wrap rounded-lg border px-3 py-2">
-          <StatusPill
-            status={result.currentStatus}
-            label={tEnum(result.currentStatus)}
-            variant={contactStatusVariant(result.currentStatus)}
-          />
-          <Span className="text-sm text-muted-foreground">{summary}</Span>
-          {result.warning && (
-            <Span className="text-sm font-medium text-destructive">
-              {result.warning}
-            </Span>
-          )}
-        </Div>
-      )}
-      <SubmitButtonWidget<typeof definition.POST>
-        field={{ text: "contact.post.widget.submit" as const }}
-      />
-    </Div>
+    </AdminForm>
   );
 }

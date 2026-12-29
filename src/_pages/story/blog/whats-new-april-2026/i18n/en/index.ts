@@ -3,7 +3,6 @@ export const translations = {
     title: "Chat, images, video and music in one place",
     description:
       "Switch between chat models, talk to AI companions, and make images, videos or music without leaving the conversation. Here’s what changed in April.",
-    category: "Product Update",
     imageAlt: "unbottled.ai: April 2026 product update",
     keywords:
       "unbottled ai, multimodal AI, AI model catalog, AI companions, skill economy, image generation, free speech AI, Thea, Hermes",
@@ -11,7 +10,6 @@ export const translations = {
 
   hero: {
     backToBlog: "Back to Blog",
-    category: "Product Update",
     readTime: "7 min read",
     title: "Chat, images, video and music in one place",
     subtitle:

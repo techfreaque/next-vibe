@@ -7,13 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Consulta gli adempimenti e le ricevute originali per azienda e periodo.",
     empty: "Nessun invio per la selezione corrente.",
-    chooseCompany: "Scegli un’azienda per consultarne gli invii.",
-    loading: "Caricamento dello storico degli invii…",
     clearPeriod: "Tutti i periodi",
-    previous: "Precedente",
-    page: "Pagina {{page}}",
-    next: "Successiva",
     total: "Invii",
+  },
+  record: {
+    title: "Invio",
+    description:
+      "Che cosa è stato inviato, per quale periodo e se l’ufficio ha confermato la ricezione.",
+    file: "Il file",
+    history: "Cronologia",
   },
   draft: {
     title: "Nuova bozza di invio",
@@ -21,14 +23,11 @@ export const translations: typeof enTranslations = {
       "Scegli il tipo di adempimento, il periodo e la modalità. Il registro conserva una copia immutabile del file.",
     save: "Salva bozza",
     saved: "Bozza registrata",
-    statementDates: "Inserisci entrambe le date nel formato AAAA-MM-GG.",
-    vatPeriod:
-      "Usa AAAA-MM, da AAAA-Q1 ad AAAA-Q4 oppure AAAA per un invio annuale.",
     controlHelp:
       "Lascia vuoto il campo del file per produrre un KVDPH ordinario dal report. Allega l’XML ufficiale per rettificare o sostituire un invio confermato.",
     attachmentHelp:
       "Allega il PDF o l’XML esatto che intendi inviare e riporta il codice del modulo. Massimo 2 MiB.",
-    choosePeriod: "Scelga il periodo",
+    choosePeriod: "Scegli il periodo",
     firstFiling: "Nessuna, è la prima",
   },
   actions: {
@@ -41,15 +40,15 @@ export const translations: typeof enTranslations = {
     saved: "Invio aggiornato",
     save: "Applica",
     exportHelp:
-      "Usa il file salvato sul portale autorizzato. Conserva la ricevuta positiva dell’ente per registrarla qui.",
+      "Presenta il file salvato sul portale autorizzato. Conserva la ricevuta di accettazione dell’ente per registrarla qui.",
     simulationHelp:
       "La simulazione si svolge in locale e produce un riferimento di prova.",
     confirmedHelp:
-      "Un operatore ha registrato una ricevuta positiva dell’ente indicato.",
+      "Una persona autorizzata ha registrato la ricevuta di accettazione dell’ente indicato.",
     receiptHelp:
-      "Inserisci le date nel formato AAAA-MM-GG e allega la ricevuta positiva originale in PDF o XML, fino a 2 MiB.",
+      "Allega la ricevuta di accettazione originale in PDF o XML, fino a 2 MiB.",
     attest:
-      "Ho verificato che la ricevuta positiva corrisponde a questa azienda, a questo periodo e al file esatto inviato.",
+      "Ho verificato che la ricevuta di accettazione corrisponde a questa azienda, a questo periodo e al file effettivamente inviato.",
     saveOriginal: "Salva il file originale",
     portal: "Portale di invio",
     guide: "Guida ufficiale eDane",
@@ -88,13 +87,13 @@ export const translations: typeof enTranslations = {
     platform: "Canale di accesso",
     downloaded: "Download reso disponibile il",
     resolved: "Esito registrato il",
-    successor: "ID invio successivo",
+    successor: "Invio successivo",
     simulation: "Riferimento simulazione",
     reference: "Riferimento ricevuta",
     issuer: "Ente emittente",
     submitted: "Data di invio",
     acknowledged: "Data della ricevuta",
-    receipt: "Ricevuta positiva ufficiale",
+    receipt: "Ricevuta di accettazione dell’ente",
     page: "Pagina",
   },
   kinds: {
@@ -104,13 +103,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Invio manuale",
-    sandbox: "Ambiente di prova locale",
+    sandbox: "Prova",
   },
   statuses: {
     draft: "Bozza",
     downloaded: "Scaricato",
-    simulated: "Simulato",
-    confirmed: "Confermato dall’operatore",
+    simulated: "Prova completata",
+    confirmed: "Ricezione confermata",
   },
   relations: {
     correction: "Rettifica di",
@@ -135,6 +134,6 @@ export const translations: typeof enTranslations = {
     control:
       "Il prospetto deve corrispondere al modulo ufficiale, all’azienda, al periodo e alla variante, e superare la convalida XSD.",
     receipt:
-      "Allega la ricevuta positiva dell’ente e verifica riferimento, date e impronta del file inviato.",
+      "Allega la ricevuta di accettazione dell’ente e verifica il riferimento, le date e l’impronta del file inviato.",
   },
 };

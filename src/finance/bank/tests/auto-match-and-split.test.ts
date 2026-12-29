@@ -7,7 +7,7 @@ import {
   extractTextCorpus,
   normalizeIban,
   scoreDocumentMatch,
-} from "../auto-match-engine";
+} from "../matching/engine";
 
 describe("bank auto-match scoring engine", () => {
   it("matches a document number the payer wrote against a booking that names it", () => {

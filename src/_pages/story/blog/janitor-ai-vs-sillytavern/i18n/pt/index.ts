@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Janitor AI ou SillyTavern: custo, privacidade e instalação",
     description:
       "Janitor AI é um site de personagens hospedado. SillyTavern é um app grátis que você roda com uma API de modelo. Instalação, custo, exportação e privacidade.",
-    category: "Comparação",
     imageAlt:
       "Janitor AI vs SillyTavern: chat de personagens hospedado contra um frontend que você mesmo roda",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação",
     readTime: "8 min de leitura",
     title: "Janitor AI vs SillyTavern: pagar aluguel ou ter casa própria",
     subtitle:

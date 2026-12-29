@@ -1,19 +1,17 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { leads } from "next-vibe/identity/lead/db";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 
 import { CreditTransactionType } from "@/credits/enum";
 import { CHROME_131_CRAWLER_UA } from "@/leads/growth/chrome-131-crawler";
 import { PaymentStatus } from "@/payment/enum";
-import { signupEvents } from "@/user/public/signup/db";
 
 import {
   AbuseGroupBy,
@@ -26,8 +24,7 @@ import {
   TrafficFilter,
 } from "./enum";
 
-const pg = new PGlite();
-void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const now = new Date("2026-11-21T12:00:00Z");
 const win = resolveAnalyticsWindow({ range: AnalyticsRange.LAST_7_DAYS }, now);
@@ -55,36 +52,28 @@ const acquisitionActor = {
 };
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   await pg.exec(`
-    ${looseTable(leads)}
-    CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean, email text);
-    CREATE TABLE growth_journeys (
-      lead_id uuid PRIMARY KEY, user_id uuid, first_channel text, first_channel_type text,
-      first_source text, first_medium text, first_campaign text, first_referrer_host text,
-      first_landing_path text, first_ref_code text, first_touch_at timestamp,
-      signed_up_at timestamp, first_chat_at timestamp, first_paid_at timestamp
-    );
-    CREATE TABLE growth_visits (
-      id serial, lead_id uuid, visited_at timestamp, landing_path text, source text,
-      medium text, campaign text, referrer_host text, ref_code text
-    );
-    CREATE TABLE crawler_visits (
-      bucket_hour timestamp NOT NULL,
-      bot_family text NOT NULL,
-      visit_count integer NOT NULL DEFAULT 0,
-      PRIMARY KEY (bucket_hour, bot_family)
-    );
-    CREATE TABLE chat_threads (id serial, lead_id uuid, user_id uuid, created_at timestamp);
-    CREATE TABLE payment_transactions (user_id uuid, amount numeric, currency text, status text, mode text DEFAULT 'enums.checkoutMode.subscription', created_at timestamp, metadata jsonb, provider_session_id text, provider_payment_intent_id text);
-    CREATE TABLE credit_wallets (id uuid PRIMARY KEY, lead_id uuid, user_id uuid);
-    CREATE TABLE credit_transactions (wallet_id uuid, type text, metadata jsonb, created_at timestamp);
-    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, created_at timestamp);
-    CREATE TABLE free_pool_claims (kind text, period text, pool_key text, subnet text);
-    CREATE TABLE anti_farming_events (kind text, subnet text, created_at timestamp);
-    CREATE TABLE user_roles (user_id uuid, role text);
-    ${looseTable(signupEvents)}
-    CREATE TABLE pending_signups (id uuid PRIMARY KEY, lead_id uuid, expires_at timestamp);
-    CREATE TABLE lead_engagements (lead_id uuid, engagement_type text, metadata jsonb, created_at timestamp);
+    -- Supply common seed values for fields outside the analytics scenarios.
+    ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+    ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+    ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+    ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
+    ALTER TABLE users ALTER COLUMN email SET DEFAULT gen_random_uuid()::text || '@synthetic-market.acme';
+    ALTER TABLE users ALTER COLUMN private_name SET DEFAULT 'Fixture';
+    ALTER TABLE users ALTER COLUMN public_name SET DEFAULT 'Fixture';
+    ALTER TABLE users ALTER COLUMN password SET DEFAULT 'x';
+    ALTER TABLE users ALTER COLUMN locale SET DEFAULT 'en-GLOBAL';
+    ALTER TABLE growth_journeys ALTER COLUMN first_channel SET DEFAULT 'direct';
+    ALTER TABLE growth_journeys ALTER COLUMN first_channel_type SET DEFAULT 'enums.channelType.direct';
+    ALTER TABLE growth_journeys ALTER COLUMN last_channel SET DEFAULT 'direct';
+    ALTER TABLE growth_journeys ALTER COLUMN last_channel_type SET DEFAULT 'enums.channelType.direct';
+    ALTER TABLE chat_threads ALTER COLUMN title SET DEFAULT 'Fixture';
+    ALTER TABLE chat_threads ALTER COLUMN root_folder_id SET DEFAULT 'private';
+    ALTER TABLE payment_transactions ALTER COLUMN mode SET DEFAULT 'enums.checkoutMode.subscription';
+    ALTER TABLE credit_transactions ALTER COLUMN amount SET DEFAULT 0;
+    ALTER TABLE credit_transactions ALTER COLUMN balance_after SET DEFAULT 0;
   `);
   const day = "2026-11-19 10:00:00";
   // 1: human via google, signed up + verified + paid
@@ -92,7 +81,7 @@ beforeAll(async () => {
   // 3-14: python-requests burst from 203.0.113.0/24
   // 15: Meta crawler, 16: no UA, 17: Googlebot (old, previous window)
   await pg.exec(`
-    INSERT INTO users VALUES ('${id(901)}', '${day}', true);
+    INSERT INTO users (id, created_at, email_verified) VALUES ('${id(901)}', '${day}', true);
     INSERT INTO leads (id, created_at, country, email, business_name, device_type, browser, os,
       ip_address, user_agent, referral_code, converted_user_id, signed_up_at) VALUES
       ('${id(1)}', '${day}', 'DE', 'a@x.test', 'a', 'enums.deviceType.desktop', 'Chrome', 'Windows', '81.2.3.4',
@@ -111,7 +100,10 @@ beforeAll(async () => {
     -- Visitor country from the IP differs from the locale region on purpose.
     UPDATE leads SET geo_country = 'BR' WHERE id = '${id(1)}';
     UPDATE leads SET geo_country = 'ZZ' WHERE id = '${id(2)}';
-    INSERT INTO growth_journeys VALUES
+    INSERT INTO growth_journeys
+      (lead_id, user_id, first_channel, first_channel_type, first_source, first_medium, first_campaign,
+       first_referrer_host, first_landing_path, first_ref_code, first_touch_at, signed_up_at, first_chat_at, first_paid_at)
+    VALUES
       ('${id(1)}', '${id(901)}', 'google.com', 'enums.channelType.organic', NULL, NULL, NULL, 'google.com',
         '/en-US/story', NULL, '${day}', '${day}', '${day}', '2026-11-19 12:00:00'),
       ('${id(2)}', NULL, 'direct', 'enums.channelType.direct', NULL, NULL, NULL, NULL,
@@ -119,8 +111,8 @@ beforeAll(async () => {
     INSERT INTO growth_visits (lead_id, visited_at) VALUES
       ('${id(1)}', '${day}'), ('${id(1)}', '2026-11-20 10:00:00'), ('${id(2)}', '${day}');
     INSERT INTO payment_transactions (user_id, amount, currency, status, created_at) VALUES ('${id(901)}', 8, 'USD', '${PaymentStatus.SUCCEEDED}', '2026-11-19 12:00:00');
-    INSERT INTO credit_wallets VALUES ('${id(801)}', '${id(2)}', NULL);
-    INSERT INTO credit_transactions VALUES
+    INSERT INTO credit_wallets (id, lead_id, user_id) VALUES ('${id(801)}', '${id(2)}', NULL);
+    INSERT INTO credit_transactions (wallet_id, type, metadata, created_at) VALUES
       ('${id(801)}', '${CreditTransactionType.USAGE}', '{"freeCreditsUsed": 1.5, "actorLeadId": "${id(2)}"}', '${day}'),
       ('${id(801)}', '${CreditTransactionType.USAGE}', '{"freeCreditsUsed": 0.5}', '${day}');
   `);
@@ -387,7 +379,7 @@ test("overview topSources reconcile with the overview totals", async () => {
   const core = await computeAcquisitionCore(win, {});
   await pg.exec(`
     UPDATE users SET email = 'member@synthetic-market.acme' WHERE id = '${id(901)}';
-    INSERT INTO users VALUES ('${id(8901)}', '2024-11-19 12:00:00', true, 'reserved@example.test');
+    INSERT INTO users (id, created_at, email_verified, email) VALUES ('${id(8901)}', '2024-11-19 12:00:00', true, 'reserved@example.test');
     INSERT INTO payment_transactions
       (user_id, amount, currency, status, created_at, metadata, provider_session_id, provider_payment_intent_id)
     VALUES
@@ -443,20 +435,23 @@ async function seedProductionShape(): Promise<void> {
       ${lead(112, "2026-09-25 10:00:00", meta, "57.141.20.7")},
       ${lead(113, "2026-09-26 10:00:00", meta, "57.141.20.8")};
     -- 904: one person on three devices (three leads), signed up and paid.
-    INSERT INTO users VALUES ('${id(904)}', '2026-10-02 10:05:00', true);
+    INSERT INTO users (id, created_at, email_verified) VALUES ('${id(904)}', '2026-10-02 10:05:00', true);
     UPDATE leads SET converted_user_id = '${id(904)}' WHERE id IN ('${id(101)}', '${id(102)}', '${id(103)}');
     INSERT INTO payment_transactions (user_id, amount, currency, status, created_at)
       VALUES ('${id(904)}', 20, 'USD', '${PaymentStatus.SUCCEEDED}', '2026-10-02 12:00:00');
     -- 903: account from August that only logged in on a new device in October.
     -- Attaching it to that journey stamps signed_up_at, which is not a signup.
-    INSERT INTO users VALUES ('${id(903)}', '2026-08-01 10:00:00', true);
+    INSERT INTO users (id, created_at, email_verified) VALUES ('${id(903)}', '2026-08-01 10:00:00', true);
     INSERT INTO growth_journeys (lead_id, user_id, first_channel, first_channel_type, first_touch_at, signed_up_at)
       VALUES ('${id(104)}', '${id(903)}', 'direct', 'enums.channelType.direct', '2026-10-03 09:30:00', '2026-10-03 09:31:00');
     -- 905: account with no lead at all (confirmation opened elsewhere).
-    INSERT INTO users VALUES ('${id(905)}', '2026-10-04 12:00:00', false);
+    INSERT INTO users (id, created_at, email_verified) VALUES ('${id(905)}', '2026-10-04 12:00:00', false);
     -- Signup steps: backfill rows (failures only) before live tracking began
     -- on Oct 3, then one live signup that confirmed after its reminder.
-    INSERT INTO pending_signups VALUES ('${id(701)}', '${id(108)}', '2026-10-05 09:00:00');
+    INSERT INTO pending_signups
+      (id, lead_id, expires_at, sent_at, email, password_hash, private_name, public_name,
+       subscribe_to_newsletter, locale, code_hash, token_hash)
+    VALUES ('${id(701)}', '${id(108)}', '2026-10-05 09:00:00', '2026-10-05 08:00:00', 'pending@synthetic-market.acme', 'x', 'Fixture', 'Fixture', false, 'en-GLOBAL', 'fixture-code', 'fixture-token');
     INSERT INTO signup_events (lead_id, pending_id, type, occurred_at, dedupe_key) VALUES
       ('${id(107)}', '${id(702)}', 'events.started', '2026-10-01 08:00:00', 'backfill-started:${id(702)}'),
       ('${id(107)}', '${id(702)}', 'events.expired', '2026-10-01 09:00:00', 'expired:${id(702)}:1'),
@@ -467,7 +462,7 @@ async function seedProductionShape(): Promise<void> {
       ('${id(108)}', '${id(703)}', 'events.confirmed', '2026-10-05 10:03:00', 'confirmed:${id(703)}');
     -- Conversion walls: one guest blocked twice (counts once), one account,
     -- one consent decline, and a website visit that is no wall.
-    INSERT INTO lead_engagements VALUES
+    INSERT INTO lead_engagements (lead_id, engagement_type, metadata, created_at) VALUES
       ('${id(105)}', 'enums.engagementTypes.creditWall', '{"custom_who":"guest","custom_via":"client"}', '2026-10-03 11:00:00'),
       ('${id(105)}', 'enums.engagementTypes.creditWall', '{"custom_who":"guest","custom_via":"server"}', '2026-10-03 11:05:00'),
       ('${id(101)}', 'enums.engagementTypes.creditWall', '{"custom_who":"account"}', '2026-10-04 11:00:00'),
@@ -606,7 +601,7 @@ test("acquisition, funnel and drill-down agree on the Chrome 131 crawler", async
     "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
     [id(205), at],
   );
-  await pg.query("INSERT INTO users VALUES ($1, $2, true)", [id(906), at]);
+  await pg.query("INSERT INTO users (id, created_at, email_verified) VALUES ($1, $2, true)", [id(906), at]);
   await pg.query("UPDATE leads SET converted_user_id = $1 WHERE id = $2", [
     id(906),
     id(206),
@@ -791,6 +786,89 @@ test("reports separate a browser identity burst even when it sends browser event
     botFamily: BotFamily.AUTOMATION,
   });
   expect(botDrill && (await db.execute(botDrill)).rows).toHaveLength(21);
+});
+
+test("sustained fresh identities count as automation only without observed activity", async () => {
+  const day = "2026-12-30";
+  await pg.query(
+    `INSERT INTO leads (id, created_at, country, business_name, ip_address,
+        user_agent, accept_language, accept_languages, metadata)
+     SELECT ('00000000-0000-4000-8000-' || lpad((22000 + n)::text, 12, '0'))::uuid,
+       $1::date + (n % 500) * interval '2 seconds', 'US', '',
+       host(inet '192.0.2.0' + CASE WHEN n > 500 THEN 2 ELSE 1 END),
+       'Mozilla/5.0 (SampleBrowser)', 'en', 'en', '{"browserSession":true}'
+     FROM generate_series(1, 1000) n`,
+    [day],
+  );
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(22501), day],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadTrafficSql } = await import("./segment-sql");
+  // A one-row detail report must see the same cohort as the window report.
+  const result = await db.execute<{ id: string; bot_family: string }>(
+    leadTrafficSql(sql`l.id IN (${id(22001)}, ${id(22502)})`),
+  );
+  expect(result.rows.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
+    expect.objectContaining({ id: id(22001), bot_family: BotFamily.AUTOMATION }),
+    expect.objectContaining({ id: id(22502), bot_family: BotFamily.HUMAN }),
+  ]);
+});
+
+test("reports identify a distributed public-page burst across a minute boundary", async () => {
+  const day = "2026-12-31";
+  await pg.query(
+    `INSERT INTO leads (id, created_at, ip_address,
+        user_agent, accept_language, accept_languages, metadata)
+     SELECT ('00000000-0000-4000-8000-' || lpad((24000 + n)::text, 12, '0'))::uuid,
+       $1::date + CASE WHEN n <= 63 THEN interval '59 seconds'
+         WHEN n = 127 THEN interval '10 minutes' ELSE interval '1 minute 2 seconds' END,
+       '2001:db8:' || to_hex(n) || '::1',
+       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/' || (140 + n % 16)
+         || '.0 Safari/537.36', 'en', 'en', '{"browserSession":true}'
+     FROM generate_series(1, 127) n`,
+    [day],
+  );
+  await pg.query(
+    `INSERT INTO growth_journeys (lead_id, first_landing_path, first_touch_at)
+     SELECT id, '/en-GLOBAL/models/fixture-' || (row_number() OVER (ORDER BY id) % 20), created_at
+     FROM leads WHERE created_at::date = $1::date`,
+    [day],
+  );
+  await pg.query(
+    "UPDATE leads SET pass_seen_at = created_at WHERE id = $1",
+    [id(24123)],
+  );
+  await pg.query(
+    "UPDATE growth_journeys SET first_referrer_host = 'search.example' WHERE lead_id = $1",
+    [id(24124)],
+  );
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(24125), day],
+  );
+  await pg.query(
+    "UPDATE leads SET last_engagement_at = created_at WHERE id = $1",
+    [id(24126)],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadTrafficSql } = await import("./segment-sql");
+  const { rows } = await db.execute<{ id: string; bot_family: string }>(
+    leadTrafficSql(sql`l.id IN (${id(24001)}, ${id(24122)}, ${id(24123)},
+      ${id(24124)}, ${id(24125)}, ${id(24126)}, ${id(24127)})`),
+  );
+  const families = new Map(rows.map((row) => [row.id, row.bot_family]));
+  for (const n of [24001, 24122]) {
+    expect(families.get(id(n))).toBe(BotFamily.AUTOMATION);
+  }
+  for (const n of [24123, 24124, 24125, 24126, 24127]) {
+    expect(families.get(id(n))).toBe(BotFamily.HUMAN);
+  }
 });
 
 test("the shape of a user agent has the family of the agent", async () => {
@@ -1272,4 +1350,44 @@ test("an automated signup wave is counted on its own line", async () => {
   );
   expect(kpis.signups.value).toBe(34);
   expect(kpis.automatedSignups).toEqual({ value: 10, previous: 0 });
+});
+
+test("lead facts find account activity outside the selected lead cohort", async () => {
+  const firstChat = "2026-03-01 10:00:00";
+  const firstPayment = "2026-03-01 11:00:00";
+  const account = id(30001);
+  const earlierLead = id(30002);
+  const selectedLead = id(30003);
+  await pg.query("INSERT INTO users (id) VALUES ($1)", [account]);
+  await pg.query(
+    `INSERT INTO leads (id, created_at, converted_user_id) VALUES
+      ($1, '2026-03-01', $3), ($2, '2026-03-02', $3)`,
+    [earlierLead, selectedLead, account],
+  );
+  await pg.query(
+    `INSERT INTO chat_threads (lead_id, user_id, created_at) VALUES
+      ($1, $2, $3), ($1, $2, '2026-03-01 12:00:00')`,
+    [earlierLead, account, firstChat],
+  );
+  await pg.query(
+    `INSERT INTO payment_transactions (user_id, amount, currency, status, created_at) VALUES
+      ($1, 0, 'USD', $2, '2026-03-01 09:00:00'), ($1, 8, 'USD', $2, $3)`,
+    [account, PaymentStatus.SUCCEEDED, firstPayment],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadFactsSql } = await import("./segment-sql");
+  const { rows } = await db.execute(sql`
+    SELECT first_chat_at::text, lead_first_chat_at::text, first_paid_at::text
+    FROM (${leadFactsSql(sql`l.id = ${selectedLead}`)}) facts
+  `);
+  expect(rows).toEqual([
+    { first_chat_at: firstChat, lead_first_chat_at: null, first_paid_at: firstPayment },
+  ]);
+  const { rows: earlierFacts } = await db.execute(sql`
+    SELECT lead_first_chat_at::text
+    FROM (${leadFactsSql(sql`l.id = ${earlierLead}`)}) facts
+  `);
+  expect(earlierFacts).toEqual([{ lead_first_chat_at: firstChat }]);
 });

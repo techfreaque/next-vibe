@@ -11,16 +11,15 @@
  */
 
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   canonicalComparisonPath,
   getModelFacts,
   isIndexableComparison,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 
-import type { BlogPostSlug } from "./posts-meta";
+import type { BlogPostSlug } from "@/seo/blog-posts";
 
 type RelatedModelSpec =
   | { model: ChatModelId }

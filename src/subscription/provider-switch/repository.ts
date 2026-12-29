@@ -606,7 +606,10 @@ export class ProviderSwitchRepository {
       const [claimed] = await executor
         .update(subscriptionProviderSwitches)
         .set({
-          status: SwitchStatus.COMPLETED,
+          // The old plan still runs until stopOldPlan clears this.
+          status: cancelMode
+            ? SwitchStatus.CANCEL_FAILED
+            : SwitchStatus.COMPLETED,
           toSubscriptionId: params.providerSubscriptionId ?? null,
           cancelMode,
           newPeriodStart: period.periodStart,
@@ -686,19 +689,21 @@ export class ProviderSwitchRepository {
   /**
    * Stops the old card plan (Stripe, or Whop after a plan change) after the
    * new one is stored. Never refunds:
-   * the remaining paid time already moved into the new period.
+   * the remaining paid time already moved into the new period. The row stays
+   * CANCEL_FAILED until the provider confirmed; the subscription reconcile
+   * task calls this again for as long as it is. Returns whether it stopped.
    */
   static async stopOldPlan(
     switchId: string,
     logger: EndpointLogger,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const [row] = await db
       .select()
       .from(subscriptionProviderSwitches)
       .where(eq(subscriptionProviderSwitches.id, switchId))
       .limit(1);
     if (!row?.cancelMode) {
-      return;
+      return true;
     }
     let cancelError: string | null = null;
     const stripe =
@@ -753,58 +758,48 @@ export class ProviderSwitchRepository {
           updatedAt: new Date(),
         })
         .where(eq(subscriptionProviderSwitches.id, row.id));
-      return;
+      return false;
     }
+    await ProviderSwitchRepository.markOldPlanStopped(row.id);
     logger.info("Provider switch: old card plan cancelled", {
       switchId: row.id,
       userId: row.userId,
       cancelMode: row.cancelMode,
     });
+    return true;
+  }
+
+  static async markOldPlanStopped(switchId: string): Promise<void> {
+    await db
+      .update(subscriptionProviderSwitches)
+      .set({
+        status: SwitchStatus.COMPLETED,
+        cancelError: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(subscriptionProviderSwitches.id, switchId),
+          eq(subscriptionProviderSwitches.status, SwitchStatus.CANCEL_FAILED),
+        ),
+      );
   }
 
   /**
-   * A lapsed Stripe plan bought again through the regular checkout (buy page,
-   * chat offers) never passes a switch, yet Stripe can still hold it open: a
-   * paused account neither renews nor ends it, and would bill it again once
-   * charges resume. Records the move and stops the old plan like a switch.
+   * Stores that a renewed checkout replaces a lapsed Stripe plan, in the same
+   * transaction as the new plan. stopReplacedStripePlan then stops it.
    */
-  static async stopReplacedStripePlan(
+  static async recordReplacedStripePlan(
     params: {
       userId: string;
       fromSubscriptionId: string;
       toProvider: typeof PaymentProviderValue;
       toSubscriptionId: string | undefined;
     },
-    logger: EndpointLogger,
-  ): Promise<void> {
-    const stripe = StripeProvider.getStripe();
-    try {
-      const remote = await stripe?.subscriptions.retrieve(
-        params.fromSubscriptionId,
-      );
-      if (
-        remote?.status === "canceled" ||
-        remote?.status === "incomplete_expired"
-      ) {
-        return;
-      }
-    } catch (error) {
-      if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "resource_missing"
-      ) {
-        return;
-      }
-      // Status unknown: still try to stop it. stopOldPlan records a failure.
-      logger.warn("Replaced Stripe plan could not be read before stopping it", {
-        subscriptionId: params.fromSubscriptionId,
-        error: parseError(error),
-      });
-    }
+    executor: Pick<typeof db, "insert">,
+  ): Promise<string | undefined> {
     const now = new Date();
-    const [row] = await db
+    const [row] = await executor
       .insert(subscriptionProviderSwitches)
       .values({
         userId: params.userId,
@@ -814,13 +809,67 @@ export class ProviderSwitchRepository {
         toSubscriptionId: params.toSubscriptionId ?? null,
         carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
         billingStartAt: now,
-        status: SwitchStatus.COMPLETED,
+        status: SwitchStatus.CANCEL_FAILED,
         cancelMode: OldPlanCancelMode.IMMEDIATE,
         completedAt: now,
       })
       .returning({ id: subscriptionProviderSwitches.id });
-    if (row) {
-      await ProviderSwitchRepository.stopOldPlan(row.id, logger);
+    return row?.id;
+  }
+
+  /**
+   * A lapsed Stripe plan bought again through the regular checkout (buy page,
+   * chat offers) never passes a switch, yet Stripe can still hold it open: a
+   * paused account neither renews nor ends it, and would bill it again once
+   * charges resume. Records the move and stops the old plan like a switch.
+   */
+  static async stopReplacedStripePlan(
+    switchId: string,
+    fromSubscriptionId: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (
+      await ProviderSwitchRepository.isStripePlanOver(
+        fromSubscriptionId,
+        logger,
+      )
+    ) {
+      // It ended on its own: nothing was moved.
+      await db
+        .delete(subscriptionProviderSwitches)
+        .where(eq(subscriptionProviderSwitches.id, switchId));
+      return;
+    }
+    await ProviderSwitchRepository.stopOldPlan(switchId, logger);
+  }
+
+  private static async isStripePlanOver(
+    subscriptionId: string,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    try {
+      const remote =
+        await StripeProvider.getStripe()?.subscriptions.retrieve(
+          subscriptionId,
+        );
+      return (
+        remote?.status === "canceled" || remote?.status === "incomplete_expired"
+      );
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "resource_missing"
+      ) {
+        return true;
+      }
+      // Status unknown: still try to stop it. stopOldPlan records a failure.
+      logger.warn("Replaced Stripe plan could not be read before stopping it", {
+        subscriptionId,
+        error: parseError(error),
+      });
+      return false;
     }
   }
 

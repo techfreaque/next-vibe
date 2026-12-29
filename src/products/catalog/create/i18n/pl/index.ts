@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "VAT",
-      description:
-        "Trafia na nowe oferty i faktury. Jako ułamek: 0,19 dla 19%",
+      description: "Trafia na nowe oferty i faktury. Jako ułamek: 0,19 dla 19%",
       placeholder: "0,23",
     },
     companyId: {

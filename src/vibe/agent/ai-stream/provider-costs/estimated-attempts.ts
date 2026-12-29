@@ -13,8 +13,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import type { ApiProvider, ModelOptionBase } from "../../models/models";
-import { forwardWireObserver } from "../providers/shared/stream-transport";
-import type { OpenAIMessage } from "../providers/shared/tool-calling-prompt-engineering";
+import { forwardWireObserver } from "../providers/wire/stream-transport";
+import type { OpenAIMessage } from "../providers/wire/tool-calling-prompt-engineering";
 import { closedBodyEnd } from "./body-end";
 import { recordAbsorbedProviderCharge } from "./recorder";
 

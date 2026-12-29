@@ -145,10 +145,11 @@ export function TagsField<TKey extends string>({
   const canAddMore = !maxTags || value.length < maxTags;
 
   return (
-    <div className={cn("relative", className)}>
+    <div className="relative">
       <div
         className={cn(
-          "min-h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm",
+          className,
+          "h-auto min-h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm",
           "focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary",
           disabled && "cursor-not-allowed opacity-50",
           "flex flex-wrap gap-2 items-center",
@@ -194,7 +195,7 @@ export function TagsField<TKey extends string>({
                   placeholder={
                     value.length === 0 && placeholder ? t(placeholder) : ""
                   }
-                  className="border-0 p-0 h-6 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent w-full"
+                  className="border-0 p-0 h-6 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent shadow-none w-full"
                 />
               </div>
             </PopoverTrigger>

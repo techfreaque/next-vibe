@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Un robot ha premuto tutti i pulsanti. Ha trovato otto falle.",
     description:
       "Un framework di test end-to-end che apre le pagine in un browser reale e copre ogni endpoint usato dai clienti. Ecco i bug veri che ha scovato.",
-    category: "Ingegneria",
     imageAlt: "Test end-to-end che usano {{appName}} in un browser vero",
     keywords:
       "E2E testing, Playwright, security, SSRF, open redirect, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Ingegneria",
     readTime: "7 min di lettura",
     title: "Un robot ha premuto tutti i pulsanti. Ha trovato otto falle.",
     subtitle:

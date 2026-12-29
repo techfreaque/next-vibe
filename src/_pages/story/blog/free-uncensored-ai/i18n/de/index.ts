@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte KI kostenlos (2026): Online-Chat & Lokal",
     description:
       "Unzensierte KI kostenlos im Browser ohne Anmeldung testen oder lokal per Ollama starten. Vergleiche echte Gratis-Kontingente, Limits und Datenschutz direkt.",
-    category: "Ratgeber",
     imageAlt: "Kostenlose unzensierte KI im Vergleich",
     keywords:
       "unzensierte KI kostenlos, unzensierter KI-Chat kostenlos, unzensierter KI-Chat gratis, kostenloser KI-Chat ohne Zensur, KI ohne Zensur kostenlos, unzensierte KI gratis, kostenlose KI ohne Filter, KI ohne Einschränkungen kostenlos, kostenlose unzensierte KI ohne Anmeldung, unzensierte KI auf Deutsch, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
     title:
       "Unzensierte KI kostenlos (2026): Browser-Chat und lokale Modelle im Vergleich",
@@ -20,7 +18,7 @@ export const translations: typeof enTranslations = {
       "{{count}} Gratis-Angebote und {{appName}}, geprüft an ihren eigenen Preis-, Filter- und Datenschutzseiten. Mit allen Limits, die auf der Startseite fehlen.",
   },
   intro: {
-    lead: "Ja, du kannst kostenlos mit unzensierter KI chatten: {{appName}} gibt dir {{guestCredits}} Credits im Monat ohne Konto, das sind etwa {{cheapMessages}} Nachrichten mit {{cheapName}}. Gratis und unzensiert versprechen auch viele andere Seiten. Dann kommt das Tageslimit, das Basismodell statt des guten oder ein Download von 40 GB.",
+    lead: "Du kannst unzensierte KI kostenlos ausprobieren. Bei {{appName}} bekommst du ohne Konto jeden Monat {{guestCredits}} Credits.",
     leadNone:
       "Kostenlos und unzensiert: Das versprechen viele. Dann kommt das Tageslimit nach drei Antworten, das Basismodell statt des guten, die Pflicht zur E-Mail-Bestätigung oder ein Download von 40 GB.",
     p2: "Hier steht, was jedes Angebot gratis wirklich hergibt, laut seinen eigenen Seiten (zuletzt geprüft am {{date}}). Offen gesagt: Wir kaufen Modelle bei einigen dieser Anbieter ein und bieten sie in unserem Chat an. Wo sie gratis mehr bieten, sagen wir es.",
@@ -52,12 +50,10 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Wie weit die Gratis-Credits reichen",
     intro:
-      "Die drei günstigsten unzensierten Modelle mit Live-Preisen. Gerechnet mit je einer Referenznachricht. Lange Chats und lange Antworten kosten mehr.",
+      "Unzensierte Modelle mit den niedrigsten Preisen für eine kurze Antwort ohne Chatverlauf. Bei ausreichender Datenlage zeigt die Tabelle die Anzahl der Antworten im Nutzerdurchschnitt.",
     colModel: "Modell",
-    colPrice: "Pro Nachricht",
     colGuest: "Mit {{guestCredits}} Gast-Credits",
     colAccount: "Mit {{freeCredits}} Konto-Credits",
-    messages: "etwa {{count}} Nachrichten",
     footnote:
       "Gratis-Credits gibt es jeden Monat neu. Mitten im Monat leer? Warte auf die nächsten, leg ein kostenloses Konto an oder wähl ein Abo.",
     restrictionsLink: "KI ohne Einschränkungen: was wegfällt, was bleibt",

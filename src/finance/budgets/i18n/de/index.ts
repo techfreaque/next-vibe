@@ -25,17 +25,17 @@ export const translations: typeof enTranslations = {
   manage: {
     title: "Budgets",
     titleShort: "Budgets",
-    description: "Was Sie pro Jahr einnehmen und ausgeben wollen.",
+    description: "Plane deine Einnahmen und Ausgaben fürs Jahr.",
     saveTitle: "Neues Budget",
     saveTitleShort: "Budget speichern",
-    saveDescription: "Planen Sie Einnahmen und Kosten je Konto.",
+    saveDescription: "Plane Einnahmen und Kosten je Konto.",
     success: "Budgets geladen",
     saveSuccess: "Budget gespeichert",
   },
   variance: {
     title: "Budget und echte Zahlen",
     titleShort: "Budget und echte Zahlen",
-    description: "Wo Sie über oder unter Ihrem Plan liegen.",
+    description: "Sieh, wo deine Zahlen über oder unter dem Budget liegen.",
     success: "Budgetabweichung berechnet",
   },
   plan: {
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       EXPENSE: "Kosten",
     },
     title: "Beträge",
-    hint: "Geben Sie den Jahresbetrag ein. Er wird gleichmäßig auf die Monate verteilt, jeden Monat können Sie ändern.",
+    hint: "Gib den Jahresbetrag ein. Wir verteilen ihn gleichmäßig auf die Monate. Du kannst jeden Monatsbetrag ändern.",
     takeLastYear: "Mit den Zahlen von {{year}} beginnen",
     lastYear: "{{year}}: {{amount}}",
     search: "Konto suchen",
@@ -56,9 +56,8 @@ export const translations: typeof enTranslations = {
     saved: "{{name}} gespeichert",
     editTitle: "Budget ändern",
     edit: "Ändern",
-    reuse: "Wieder verwenden",
     emptyHint:
-      "Planen Sie Einnahmen und Kosten für ein Jahr. Danach sehen Sie jeden Monat, wie die echten Zahlen dazu stehen.",
+      "Plane Einnahmen und Kosten fürs Jahr. Vergleiche das Budget jeden Monat mit den tatsächlichen Buchungen.",
   },
   fields: {
     companyId: "Unternehmen",
@@ -107,8 +106,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     back: "Zurück",
-    selectCompany:
-      "Wählen Sie ein Unternehmen aus, um Budgets zu verwalten oder zu prüfen.",
+    selectCompany: "Wähle ein Unternehmen, um seine Budgets zu öffnen.",
     noBudgets: "Noch kein Budget",
     noLines: "Für dieses Budget wurden noch keine Monatszeilen erfasst.",
     noVarianceData: "Noch kein Budget",
@@ -119,9 +117,7 @@ export const translations: typeof enTranslations = {
     createBudgetBtn: "Budget anlegen",
     activateBtn: "Verwenden",
     archiveBtn: "Archivieren",
-    allStatuses: "Alle Budgets",
     companyWide: "Ganze Firma",
-    budgetsSection: "Budgets ({{count}})",
     linesSection: "Monatliche Budgetzeilen ({{count}})",
     monthlySection: "Monat für Monat",
     revenueSection: "Erträge",
@@ -133,7 +129,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Status",
     colRevenueBudget: "Geplante Einnahmen",
     colExpenseBudget: "Geplante Kosten",
-    colActions: "Aktionen",
     colAccount: "Konto",
     colMonth: "Monat",
     colBudget: "Plan",
@@ -153,7 +148,7 @@ export const translations: typeof enTranslations = {
     netProfitRow: "Ergebnis",
     monthLabel: "Monat {{month}}",
     periodLabel: "{{from}} bis {{to}} {{year}}",
-    drillHint: "Klicken Sie auf ein Konto, um seine Buchungen zu sehen.",
+    drillHint: "Öffne ein Konto, um seine Buchungen zu sehen.",
     downloadCsv: "CSV exportieren",
     copyCsv: "CSV kopieren",
     copiedCsv: "Kopiert",
@@ -184,18 +179,16 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Sie müssen angemeldet sein, um auf Budgets und Abweichungsberichte zuzugreifen.",
+      description: "Melde dich an, um Budgets und Vergleiche zu öffnen.",
     },
     validation: {
       title: "Ungültige Budgetanfrage",
-      description:
-        "Prüfen Sie die angegebenen Felder und versuchen Sie es erneut.",
+      description: "Prüfe deine Eingaben und versuch es erneut.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, Budgets dieses Unternehmens anzuzeigen oder zu ändern.",
+        "Du hast keine Berechtigung, die Budgets dieses Unternehmens anzusehen oder zu ändern.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -214,8 +207,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description:
-        "Der Server konnte nicht erreicht werden. Bitte versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -223,7 +215,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Budgetänderungen.",
+      description: "Du hast ungespeicherte Änderungen am Budget.",
     },
   },
 };

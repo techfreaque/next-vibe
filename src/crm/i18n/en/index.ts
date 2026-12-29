@@ -3,7 +3,7 @@ export const translations = {
   tags: {
     crm: "CRM",
     pipeline: "Pipeline",
-    opportunity: "Opportunity",
+    opportunity: "Deal",
     activity: "Activity",
     stage: "Stage",
     report: "Report",
@@ -47,9 +47,8 @@ export const translations = {
       description: "Your role in this company cannot do this.",
     },
     notFound: {
-      title: "Opportunity not found",
-      description:
-        "The opportunity does not exist or belongs to another company.",
+      title: "Deal not found",
+      description: "The deal does not exist or belongs to another company.",
     },
     conflict: {
       title: "Not possible right now",
@@ -76,18 +75,18 @@ export const translations = {
     activityNotFound:
       "The activity does not exist or belongs to another company.",
     stageInUse:
-      "Open opportunities still sit in this stage. Move them to another stage first.",
+      "Open deals still sit in this stage. Move them to another stage first.",
     lastStage: "Keep at least one active stage in the pipeline.",
     reorderMismatch: "List every active stage exactly once.",
     stageNameRequired: "Give the stage a name.",
     invalidReference:
       "Stage, owner or contact does not belong to this company.",
-    lostReasonRequired: "Say why the opportunity was lost.",
-    notOpen: "Closed opportunities cannot move. Reopen it first.",
-    alreadyOpen: "The opportunity is already open.",
-    alreadyWon: "The opportunity is already won.",
-    alreadyLost: "The opportunity is already marked lost.",
-    quoteExists: "This opportunity already has a quote.",
+    lostReasonRequired: "Say why the deal was lost.",
+    notOpen: "A closed deal cannot move. Reopen it first.",
+    alreadyOpen: "The deal is already open.",
+    alreadyWon: "The deal is already won.",
+    alreadyLost: "The deal is already marked lost.",
+    quoteExists: "This deal already has a quote.",
     quoteNeedsCustomer:
       "Add a company name, contact name or email first. The quote needs a customer.",
     alreadyDone: "This activity is already done.",
@@ -101,8 +100,12 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "Title, customer, contact or email.",
-      placeholder: "Search opportunities",
+      description: "Deal, customer or amount",
+      placeholder: "Deal, customer or amount",
+    },
+    activitySearch: {
+      description: "Find an activity by its summary, deal name or note.",
+      placeholder: "Activity, deal or note",
     },
     stageId: {
       first: "First stage",
@@ -123,7 +126,7 @@ export const translations = {
       self: "Me",
       unassigned: "Nobody",
       label: "Salesperson",
-      description: "Who owns this opportunity. Must be a company member.",
+      description: "Who owns this deal. Must be a company member.",
       placeholder: "Choose a salesperson",
     },
     page: {
@@ -135,12 +138,12 @@ export const translations = {
       description: "Rows per page.",
     },
     opportunityId: {
-      label: "Opportunity",
-      description: "The opportunity.",
-      placeholder: "Choose an opportunity",
+      label: "Deal",
+      description: "The deal.",
+      placeholder: "Choose a deal",
     },
     title: {
-      label: "Opportunity",
+      label: "Deal",
       description: 'What you want to sell, e.g. "20 office chairs".',
       placeholder: "20 office chairs for Muster GmbH",
     },
@@ -188,7 +191,7 @@ export const translations = {
     expectedCloseDate: {
       label: "Expected closing",
       description: "When you expect the decision.",
-      placeholder: "2026-12-31",
+      placeholder: "Choose a date",
     },
     source: {
       label: "Source",
@@ -197,7 +200,7 @@ export const translations = {
     },
     tags: {
       label: "Tags",
-      description: "Short labels to sort and find opportunities.",
+      description: "Short labels to sort and find deals.",
       placeholder: "Add a tag",
     },
     description: {
@@ -217,12 +220,12 @@ export const translations = {
     },
     stageProbability: {
       label: "Probability (%)",
-      description: "Probability given to opportunities entering this stage.",
+      description: "Probability given to deals entering this stage.",
       placeholder: "40",
     },
     isWonStage: {
       label: "Won stage",
-      description: "Moving an opportunity here marks it won.",
+      description: "Moving a deal here marks it won.",
     },
     isFolded: {
       label: "Collapsed column",
@@ -256,7 +259,7 @@ export const translations = {
     dueDate: {
       label: "Due date",
       description: "When it is due.",
-      placeholder: "2026-12-10",
+      placeholder: "Choose a date",
     },
     assignedUserId: {
       self: "Assign to me",
@@ -277,12 +280,12 @@ export const translations = {
     from: {
       label: "From",
       description: "First day of the period for won and lost deals.",
-      placeholder: "2026-01-01",
+      placeholder: "Choose a date",
     },
     to: {
       label: "To",
       description: "Last day of the period for won and lost deals.",
-      placeholder: "2026-12-31",
+      placeholder: "Choose a date",
     },
   },
   response: {
@@ -290,7 +293,7 @@ export const translations = {
     id: "ID",
     canWrite: "Can edit",
     total: "Total",
-    title: "Opportunity",
+    title: "Deal",
     customer: "Customer",
     stageName: "Stage",
     status: "Status",
@@ -305,15 +308,15 @@ export const translations = {
     estimateId: "Quote",
     revenueTotals: "Expected revenue",
     weightedTotals: "Weighted revenue",
-    stageCounts: "Opportunities per stage",
+    stageCounts: "Deals per stage",
     stages: "Stages",
     stage: "Stage",
     name: "Name",
     sequence: "Order",
     isWonStage: "Won stage",
     isFolded: "Collapsed column",
-    openCount: "Open opportunities",
-    opportunity: "Opportunity",
+    openCount: "Open deals",
+    opportunity: "Deal",
     activity: "Activity",
     activities: "Activities",
     kind: "Type",
@@ -322,7 +325,7 @@ export const translations = {
     dueDate: "Due date",
     assignedName: "Assigned to",
     doneAt: "Done on",
-    opportunityTitle: "Opportunity",
+    opportunityTitle: "Deal",
     contactName: "Contact person",
     companyName: "Customer company",
     email: "Email",
@@ -402,22 +405,22 @@ export const translations = {
     title: "Archive stage",
     titleShort: "Archive",
     description:
-      "Remove a stage from the pipeline. Only possible when no open opportunity sits in it.",
+      "Remove a stage from the pipeline. Only possible when no open deal sits in it.",
     success: {
       title: "Stage archived",
       description: "The stage no longer shows in the pipeline.",
     },
     widget: {
       consequence:
-        "The column disappears from the pipeline. Won and lost opportunities keep their history.",
+        "The column disappears from the pipeline. Won and lost deals keep their history.",
     },
   },
   opportunityCreate: {
-    title: "New opportunity",
+    title: "New deal",
     titleShort: "New",
     description: "Add a deal to your pipeline.",
     success: {
-      title: "Opportunity created",
+      title: "Deal created",
       description: "It now shows in your pipeline.",
     },
   },
@@ -434,7 +437,7 @@ export const translations = {
       presetMine: "My pipeline",
       presetWon: "Won",
       presetLost: "Lost",
-      empty: "No opportunities yet.",
+      empty: "No deals yet.",
       emptyHint: "Add your first deal to start the pipeline.",
       noCompany: "Create or join a company to use the CRM.",
       expected: "Expected",
@@ -445,13 +448,13 @@ export const translations = {
     },
   },
   opportunityGet: {
-    title: "Opportunity",
-    titleShort: "Opportunity",
+    title: "Deal",
+    titleShort: "Deal",
     description:
       "One deal with its stage, customer, revenue, activities and quote.",
     success: {
-      title: "Opportunity loaded",
-      description: "The opportunity is up to date.",
+      title: "Deal loaded",
+      description: "The deal is up to date.",
     },
     widget: {
       select: "Open",
@@ -474,11 +477,11 @@ export const translations = {
     },
   },
   opportunityUpdate: {
-    title: "Edit opportunity",
+    title: "Edit deal",
     titleShort: "Edit",
     description: "Change the deal, customer or revenue.",
     success: {
-      title: "Opportunity saved",
+      title: "Deal saved",
       description: "Your changes are saved.",
     },
   },
@@ -486,10 +489,10 @@ export const translations = {
     title: "Move to stage",
     titleShort: "Move",
     description:
-      "Move an opportunity to another stage. The stage probability applies unless you set your own.",
+      "Move a deal to another stage. The stage probability applies unless you set your own.",
     success: {
       title: "Stage changed",
-      description: "The opportunity moved to the new stage.",
+      description: "The deal moved to the new stage.",
     },
   },
   opportunityWon: {
@@ -498,11 +501,10 @@ export const translations = {
     description: "Close the deal as won.",
     success: {
       title: "Deal won",
-      description: "The opportunity is marked won.",
+      description: "The deal is marked won.",
     },
     widget: {
-      consequence:
-        "The opportunity moves to the won stage with 100 % probability.",
+      consequence: "The deal moves to the won stage with 100 % probability.",
     },
   },
   opportunityLost: {
@@ -511,34 +513,34 @@ export const translations = {
     description: "Close the deal as lost and record why.",
     success: {
       title: "Marked lost",
-      description: "The opportunity is closed as lost.",
+      description: "The deal is closed as lost.",
     },
     widget: {
       consequence:
-        "The opportunity leaves the open pipeline. You can reopen it later.",
+        "The deal leaves the open pipeline. You can reopen it later.",
     },
   },
   opportunityReopen: {
     title: "Reopen",
     titleShort: "Reopen",
-    description: "Put a won or lost opportunity back into the open pipeline.",
+    description: "Put a won or lost deal back into the open pipeline.",
     success: {
       title: "Reopened",
-      description: "The opportunity is open again.",
+      description: "The deal is open again.",
     },
     widget: {
       consequence:
-        "The opportunity becomes open again in its stage. A won one goes back to the last stage before won.",
+        "The deal becomes open again in its stage. A won one goes back to the last stage before won.",
     },
   },
   opportunityQuote: {
     title: "New quote",
     titleShort: "Quote",
     description:
-      "Create a draft quote for this opportunity. Without a linked contact, one is created from the customer details.",
+      "Create a draft quote for this deal. Without a linked contact, one is created from the customer details.",
     success: {
       title: "Quote created",
-      description: "A draft quote is linked to the opportunity.",
+      description: "A draft quote is linked to the deal.",
     },
     widget: {
       consequence:
@@ -548,10 +550,10 @@ export const translations = {
   activityCreate: {
     title: "Schedule activity",
     titleShort: "Schedule",
-    description: "Plan the next step on an opportunity.",
+    description: "Plan the next step on a deal.",
     success: {
       title: "Activity scheduled",
-      description: "It shows on the opportunity and in your activities.",
+      description: "It shows on the deal and in your activities.",
     },
   },
   activityList: {
@@ -576,7 +578,7 @@ export const translations = {
     description: "Record that the activity happened.",
     success: {
       title: "Activity done",
-      description: "It moves to the opportunity history.",
+      description: "It moves to the deal history.",
     },
   },
   activityUpdate: {
@@ -589,13 +591,16 @@ export const translations = {
     },
   },
   pipelineReport: {
+    figures: "Pipeline figures",
+    period: "Reporting period",
+    allSalespeople: "All salespeople",
     title: "Pipeline analysis",
     titleShort: "Pipeline report",
     description:
       "Open pipeline by stage, won and lost deals in a period, win rate and days to win, per salesperson.",
     success: {
       title: "Analysis loaded",
-      description: "Figures are computed from your opportunities.",
+      description: "Figures are computed from your deals.",
     },
     widget: {
       platformTitle: "Website customers",
@@ -609,7 +614,7 @@ export const translations = {
       openPipeline: "Open pipeline",
       closed: "Closed in the period",
       noOwner: "Unassigned",
-      empty: "No opportunities yet.",
+      empty: "No deals yet.",
       days: "{{days}} days",
     },
   },
@@ -620,7 +625,7 @@ export const translations = {
     save: "Save",
     create: "Create",
     confirm: "Confirm",
-    openOpportunity: "Open opportunity",
+    openOpportunity: "Open deal",
     openPipeline: "Open pipeline",
     noValue: "Not set",
   },

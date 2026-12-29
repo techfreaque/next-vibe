@@ -299,4 +299,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}} d",
     },
   },
+  figures: {
+    title: "Tareas programadas",
+    description:
+      "Cómo se ejecutaron las tareas programadas, comparado con el periodo anterior.",
+    runs: "Ejecuciones de tareas",
+    failedRuns: "Ejecuciones de tareas fallidas",
+    timedOut: "Ejecuciones que agotaron el tiempo",
+    successRate: "Ejecuciones de tareas con éxito",
+    slowRuns: "El 95 % de las ejecuciones termina en",
+    runsOverTime: "Ejecuciones de tareas a lo largo del tiempo",
+    failuresByTask: "Ejecuciones fallidas por tarea",
+    enabledOnly: "Solo tareas activadas",
+  },
 };

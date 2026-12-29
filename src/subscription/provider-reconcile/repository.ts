@@ -7,6 +7,8 @@
  * row just never says so). This re-reads such rows from the provider API and
  * runs the answer through the provider webhook path. A paused Stripe plan may
  * need a local transition because Stripe never emitted a renewal event.
+ * The other direction, plans we stopped that the provider still renews, is
+ * ./interrupted.ts.
  */
 
 import "server-only";
@@ -26,7 +28,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { PaymentProvider, type PaymentProviderValue } from "../../payment/enum";
 import { StripeProvider } from "../../payment/providers/stripe/repository";
 import type { WebhookEvent } from "../../payment/providers/types";
-import { getWhopMembership } from "../../payment/providers/whop/api";
+import {
+  getWhopMembership,
+  type WhopMembership,
+} from "../../payment/providers/whop/api";
 import { whopMembershipStateEvent } from "../../payment/providers/whop/events";
 import { PaymentRepository } from "../../payment/repository";
 import { stripeCancellationDetails } from "../cancellation-details";
@@ -46,7 +51,7 @@ import type { SubscriptionReconcileT } from "./i18n";
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Rows our records still call live. */
-const LIVE_STATUSES = [
+export const LIVE_STATUSES = [
   SubscriptionStatus.ACTIVE,
   SubscriptionStatus.TRIALING,
   SubscriptionStatus.PAST_DUE,
@@ -68,6 +73,7 @@ export interface ProviderSubscriptionState {
   periodEndMs: number | null;
   /** Local transition when the Stripe clock has stopped. */
   pausedStripeLapse?: PausedStripeLapse;
+  whopMembership?: WhopMembership;
 }
 
 /** Provider API access. Tests replace it; production uses the real APIs. */
@@ -117,6 +123,7 @@ export const fetchProviderSubscriptionState: SubscriptionStateFetcher = async (
         providerStatus: membership.data.status,
         ended: WHOP_ENDED_STATUSES.includes(membership.data.status),
         periodEndMs: Number.isFinite(end) ? end : null,
+        whopMembership: membership.data,
       },
     };
   }
@@ -184,6 +191,7 @@ export class SubscriptionReconcileRepository {
       const rows = await db
         .select({
           id: subscriptions.id,
+          userId: subscriptions.userId,
           provider: subscriptions.provider,
           status: subscriptions.status,
           providerSubscriptionId: subscriptions.providerSubscriptionId,
@@ -321,6 +329,30 @@ export class SubscriptionReconcileRepository {
           });
           continue;
         }
+        if (
+          state.state.whopMembership?.status === "active" &&
+          row.userId &&
+          row.currentPeriodEnd &&
+          (state.state.periodEndMs ?? 0) > row.currentPeriodEnd.getTime()
+        ) {
+          const { recoverWhopPlannedRenewal } =
+            await import("../planned-change");
+          const recovered = await recoverWhopPlannedRenewal({
+            membership: state.state.whopMembership,
+            userId: row.userId,
+            previousEnd: row.currentPeriodEnd,
+            locale,
+            logger,
+          });
+          if (!recovered.ok) {
+            failedCount += 1;
+            logger.error("Could not reconcile paid Whop plan change", {
+              subscriptionId: row.providerSubscriptionId,
+              error: recovered.message,
+            });
+            continue;
+          }
+        }
         const processed = await PaymentRepository.processVerifiedEvent(
           state.state.event,
           JSON.stringify(state.state.event),
@@ -358,11 +390,17 @@ export class SubscriptionReconcileRepository {
           });
         }
       }
+      const { finishInterruptedStops } = await import("./interrupted");
+      const stops = await finishInterruptedStops(
+        { now, dryRun: data.dryRun, onlyUserId, fetchState },
+        logger,
+        locale,
+      );
       return success({
-        checkedCount: rows.length,
-        endedCount,
-        updatedCount,
-        failedCount,
+        checkedCount: rows.length + stops.checked,
+        endedCount: endedCount + stops.stopped,
+        updatedCount: updatedCount + stops.stopped,
+        failedCount: failedCount + stops.failed,
         dryRunApplied: data.dryRun,
       });
     } catch (error) {

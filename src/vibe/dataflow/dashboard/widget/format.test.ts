@@ -1,0 +1,50 @@
+/** What a block says about its amounts, its share and its days. */
+import { expect, it } from "bun:test";
+
+import { moneyColumns, textColumn } from "../figures";
+import {
+  cellUnit,
+  formatCovered,
+  formatUnit,
+  hasMixedCurrencies,
+} from "./format";
+
+const columns = [textColumn("age", "Age"), ...moneyColumns("value", "Value")];
+const row = (currency: string) => ({
+  key: currency,
+  cells: { age: "0–30 days", value: 5, currency },
+});
+
+it("tells one currency from several", () => {
+  expect(hasMixedCurrencies(columns, [row("EUR"), row("EUR")])).toBe(false);
+  expect(hasMixedCurrencies(columns, [row("EUR"), row("USD")])).toBe(true);
+  expect(hasMixedCurrencies(columns, [])).toBe(false);
+});
+
+it("reads the currency of an amount from its row", () => {
+  expect(cellUnit(columns[1]!, row("USD"))).toMatchObject({
+    kind: "money",
+    currency: "USD",
+  });
+});
+
+it("names the chosen period only when the figure covers it", () => {
+  const now = new Date("2026-12-29T10:00:00Z");
+  const covered = (from: string, to: string): string =>
+    formatCovered(
+      { from: `${from}T00:00:00.000Z`, to: `${to}T00:00:00.000Z` },
+      "this-month",
+      "en-US",
+      now,
+    );
+  expect(covered("2026-12-01", "2027-01-01")).toBe("This month");
+  expect(covered("2026-11-01", "2026-12-01")).toBe("November 2026");
+  expect(covered("2026-01-01", "2026-12-30")).toMatch(
+    /^Jan 1\s–\sDec 29, 2026$/,
+  );
+});
+
+it("keeps one decimal of a percentage", () => {
+  expect(formatUnit(2 / 3, { kind: "ratio" }, "en-US")).toBe("66.7%");
+  expect(formatUnit(0.75, { kind: "ratio" }, "en-US")).toBe("75%");
+});

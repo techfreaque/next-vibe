@@ -162,7 +162,7 @@ export function SidebarWrapper({
     );
   }
 
-  // Desktop: Resizable sidebar
+  // Hide the desktop sidebar below the mobile breakpoint during hydration.
   return (
     <Div className="flex flex-row flex-1 min-h-0 w-full">
       <ResizableContainer
@@ -170,7 +170,7 @@ export function SidebarWrapper({
         minWidth={SIDEBAR_MIN_WIDTH_PX}
         maxWidth={`${SIDEBAR_MAX_WIDTH_VW}vw`}
         storageId="chat-spaces-v4-D"
-        className="bg-background z-10"
+        className="bg-background z-10 max-[930px]:hidden"
         collapsed={collapsed}
       >
         <AnimatePresence initial={false} mode="sync">

@@ -26,14 +26,20 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
-import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
+import {
+  ControlPanelNewButton,
+  ControlPanelPager,
+} from "next-vibe/unified-ui/templates/control-panel";
 import type { JSX, ReactNode } from "react";
 
 import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
-import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../limits";
-import type { AttachmentRecordTypeKey } from "../record-resolver";
+import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../shared/limits";
+import { AttachmentRecordLink } from "../shared/record-link";
+import type { AttachmentRecordTypeKey } from "../shared/record-resolver";
+import { ATTACHMENTS_ALIAS } from "./constants";
 import definition, { type AttachmentListItem } from "./definition";
 
 export function AttachmentCollectionControls({
@@ -47,6 +53,11 @@ export function AttachmentCollectionControls({
   const interactive = useWidgetIsInteractive();
   const navigation = useWidgetNavigation();
   const companyId = data?.selectedCompanyId;
+  const form = useWidgetForm<typeof definition.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    ATTACHMENTS_ALIAS,
+    form.getValues,
+  );
   return (
     <CollectionSlots
       buttons={
@@ -56,23 +67,44 @@ export function AttachmentCollectionControls({
             label={t("list.widget.upload")}
             onClick={() => {
               void import("../upload/definition").then(
-                ({ default: endpoint }) =>
-                  navigation.push(endpoint.POST, {
+                ({ default: endpoint }) => {
+                  saveDirectoryHistory();
+                  return navigation.push(endpoint.POST, {
                     data: {
                       companyId,
                       recordType: AttachmentRecordType.COMPANY,
                     },
-                  }),
+                  });
+                },
               );
             }}
           />
         ) : undefined
       }
-      renderCell={(column, value) =>
-        column === "length" && typeof value === "number" ? (
-          <Span className="tabular-nums">{formatFileSize(value, locale)}</Span>
-        ) : undefined
-      }
+      renderCell={(column, value, row) => {
+        if (column === "length" && typeof value === "number") {
+          return (
+            <Span className="tabular-nums">
+              {formatFileSize(value, locale)}
+            </Span>
+          );
+        }
+        if (
+          column === "recordLabel" &&
+          typeof value === "string" &&
+          typeof row.recordId === "string" &&
+          typeof row.recordType === "string"
+        ) {
+          return (
+            <AttachmentRecordLink
+              recordId={row.recordId}
+              recordType={row.recordType}
+              label={value}
+            />
+          );
+        }
+        return undefined;
+      }}
     >
       {children}
     </CollectionSlots>
@@ -177,7 +209,11 @@ export function AttachmentListWidget(): JSX.Element {
       <Span className="text-sm text-muted-foreground">
         {t(file.recordType)}
       </Span>
-      <Span className="[overflow-wrap:anywhere]">{file.recordLabel}</Span>
+      <AttachmentRecordLink
+        recordId={file.recordId}
+        recordType={file.recordType}
+        label={file.recordLabel}
+      />
     </Div>
   );
   const uploadedCell = (file: AttachmentListItem): JSX.Element => (
@@ -222,6 +258,9 @@ export function AttachmentListWidget(): JSX.Element {
       : t("list.widget.count", { count: data.total })
     : undefined;
   const title = recordMode ? t("list.widget.panelTitle") : t("list.title");
+  const goToPage = (page: number): void => {
+    form?.setValue("page", page, { shouldDirty: true });
+  };
 
   const compact = (
     <Div className="divide-y rounded-sm border">
@@ -390,6 +429,14 @@ export function AttachmentListWidget(): JSX.Element {
           ]}
           rows={rows}
           compact={compact}
+        />
+      )}
+      {interactive && ready && data && files.length > 0 && (
+        <ControlPanelPager
+          locale={locale}
+          paging={data}
+          rowCount={files.length}
+          onPage={goToPage}
         />
       )}
     </WidgetShell>

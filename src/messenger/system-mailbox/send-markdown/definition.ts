@@ -35,7 +35,7 @@ const { POST } = createEndpoint({
   titleShort: "ops.send.title",
   description: "ops.send.description",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   icon: "send",
   tags: ["tag"],
   // Never an AI tool: a prompt-injected model could mail any address from

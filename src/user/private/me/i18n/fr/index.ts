@@ -579,6 +579,9 @@ export const translations: typeof enTranslations = {
       securityHint: "Gardez votre compte verrouillé.",
       data: "Données et confidentialité",
       dataHint: "Vos données, votre choix.",
+      cloudSync: "Synchronisation cloud",
+      cloudSyncHint:
+        "Synchronisez vos discussions avec votre propre installation",
       creatorHint: "Développez votre audience et vos revenus.",
       basics: "Essentiel",
       basicsHint: "Votre nom, votre e-mail de connexion et les nouveautés.",
@@ -613,7 +616,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Voir tous les appareils et les déconnecter",
       apiKeys: "Clés API",
       apiKeysHint:
-        "{{modelCount}} modèles dans votre code, Codex ou Claude Code",
+        "{{modelCount}} modèles de chat dans votre code, Codex ou Claude Code",
       exportData: "Exporter mes données",
       exportDataHint:
         "Télécharger une copie de tout ce que nous détenons sur vous",

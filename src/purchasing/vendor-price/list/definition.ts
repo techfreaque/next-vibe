@@ -240,6 +240,9 @@ const { GET } = createEndpoint({
       rows: "prices",
       identity: "id",
       title: "productName",
+      presentation: {
+        priority: ["price", "vendorName", "validTo", "isPreferred"],
+      },
       columns: [
         "productName",
         "vendorName",
@@ -257,12 +260,33 @@ const { GET } = createEndpoint({
       empty: { title: "list.widget.empty" },
       controls: VendorPriceCollectionControls,
       actions: [
-        resourceViewRef(fields, "prices", update.PATCH, {
-          urlPathParams: { priceId: "id" },
-        }),
-        resourceViewRef(fields, "prices", archive.POST, {
-          urlPathParams: { priceId: "id" },
-        }),
+        resourceViewRef(
+          fields,
+          "prices",
+          update.PATCH,
+          {
+            urlPathParams: { priceId: "id" },
+            data: {
+              price: "price",
+              currency: "currency",
+              minQuantity: "minQuantity",
+              leadTimeDays: "leadTimeDays",
+              isPreferred: "isPreferred",
+              vendorProductCode: "vendorProductCode",
+              vendorProductName: "vendorProductName",
+              validFrom: "validFrom",
+              validTo: "validTo",
+            },
+          },
+          { placement: "button", when: { field: "isActive", in: [true] } },
+        ),
+        resourceViewRef(
+          fields,
+          "prices",
+          archive.POST,
+          { urlPathParams: { priceId: "id" } },
+          { openForm: true, when: { field: "isActive", in: [true] } },
+        ),
       ],
     },
   },

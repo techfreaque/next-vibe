@@ -69,6 +69,7 @@ import {
   createRefusalLines,
   RefusalLinesContext,
 } from "../../_shared/refusal-line";
+import { requestFormValues } from "../../_shared/request-form-values";
 import { isResponseField } from "../../_shared/type-guards";
 import { WidgetContextProvider } from "../../_shared/WidgetContextProvider";
 import { createFormErrorMap } from "../../hooks/form-error-map";
@@ -82,6 +83,7 @@ import { INVALID_HIDDEN_FIELD_ERROR } from "../../widgets/interactive/form-alert
 import { FormAlertWidget } from "../../widgets/interactive/form-alert/widget";
 import { AdminSilentRead } from "./AdminSilentRead";
 import { ContentBlocksRenderer } from "./ContentBlocksRenderer";
+import { WidgetErrorBoundary } from "./ErrorBoundary";
 import {
   FORM_BLOCK_MESSAGE,
   formBlockErrorLogMessage,
@@ -441,7 +443,9 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
       const defaultValuesSchema = z.custom<
         DefaultValues<EndpointFormValues<TEndpoint>>
       >((value) => typeof value === "object" && value !== null);
-      const parsedDefaults = defaultValuesSchema.safeParse(data ?? {});
+      const parsedDefaults = defaultValuesSchema.safeParse(
+        requestFormValues(endpoint.formSchema, data) ?? {},
+      );
       return {
         // formSchema validates request-data ∪ url-path-params — the same merged
         // set EndpointFormValues holds — and is a concrete z.ZodObject zodResolver
@@ -1196,11 +1200,13 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
     const rootWidget =
       widget ??
       (CustomRender ? (
-        <CustomRender
-          fieldName=""
-          field={withValueNonStrict(endpoint.fields, data, null)}
-          inlineButtonInfo={inlineButtonInfo}
-        />
+        <WidgetErrorBoundary locale={locale}>
+          <CustomRender
+            fieldName=""
+            field={withValueNonStrict(endpoint.fields, data, null)}
+            inlineButtonInfo={inlineButtonInfo}
+          />
+        </WidgetErrorBoundary>
       ) : (
         <LazyWidgetRenderer
           fieldName=""

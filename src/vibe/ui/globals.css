@@ -646,7 +646,7 @@ pre code .token.table {
 }
 
 /* Night Owl tokens for server-highlighted code (`StaticCode`,
-   src/_pages/_components/static-code.tsx). Class-based instead of inline
+   src/vibe/ui/web/components/static-code.tsx). Class-based instead of inline
    styles: per-token `style` objects tripled the docs page's HTML + RSC
    payload. Mirrors react-syntax-highlighter's nightOwl prism theme. */
 .vibe-static-code pre,

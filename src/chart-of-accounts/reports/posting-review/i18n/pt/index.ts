@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
   records: {
     journal: "Lançamento contábil",
     invoice: "Fatura do cliente",
-    bill: "Conta do fornecedor",
+    bill: "Fatura de fornecedor",
     journalDate: "Data do lançamento",
     invoiceDate: "Fatura emitida em",
     billDate: "Data da conta",

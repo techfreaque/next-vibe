@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Trwa analiza…",
+    notArrived:
+      "Twoja wiadomość jeszcze nie dotarła. Połączenie nie odpowiada, próbujemy dalej.",
     receiving: "Odpowiedź napływa…",
     spentSoFar: "Dotychczas zużyto: {{cost}} kredytów",
   },
@@ -101,6 +103,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "Ostatnią turę zakończyłeś zaraz po uruchomieniu narzędzi. Ich wyniki są zapisane wyżej. Nie uruchamiaj ich ponownie. Odpowiedz na podstawie tych wyników, a potem przejdź do następnego kroku.",
+  },
+  answerNotStarted: {
+    label: "Odpowiedź nie ruszyła",
+    hint: "Twoja wiadomość jest zapisana. Ponów, żeby uruchomić odpowiedź.",
   },
   streamInterrupted: {
     label: "Generowanie zatrzymane",

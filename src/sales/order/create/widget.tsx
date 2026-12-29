@@ -19,6 +19,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -31,15 +33,16 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
-import { PartnerIdPicker } from "@/contacts/partner/customer-picker";
+import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
+import { useListPrices } from "@/finance/list-prices";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 
 import {
   salesLine,
   salesLinePreview,
   SalesLinesTotalBar,
-} from "../lines-total";
+} from "../shared/lines-total";
 import type definition from "./definition";
 
 export function SalesOrderCreateWidget({
@@ -64,6 +67,12 @@ export function SalesOrderCreateWidget({
   const denomination =
     currency ??
     workspace?.companies.find((company) => company.id === companyId)?.currency;
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: partnerId,
+    currency: denomination,
+    lines,
+  });
   const money = (amount: number): string =>
     denomination
       ? formatMoney(amount, denomination, locale)
@@ -82,20 +91,20 @@ export function SalesOrderCreateWidget({
   ) : undefined;
 
   const created = data?.order;
+  const openOrder = (orderId: string): void => {
+    void import("../[orderId]/get/definition").then((def) =>
+      navigation.replace(def.default.GET, { urlPathParams: { orderId } }),
+    );
+  };
+  useOpenSaved(created?.id, openOrder);
+
   if (created) {
-    const openOrder = (): void => {
-      void import("../[orderId]/get/definition").then((def) =>
-        navigation.replace(def.default.GET, {
-          urlPathParams: { orderId: created.id },
-        }),
-      );
-    };
     return (
       <AdminForm
         title={created.orderNumber}
         backButton={back}
         primaryAction={
-          <Button type="button" onClick={openOrder}>
+          <Button type="button" onClick={() => openOrder(created.id)}>
             {t("orderCreate.widget.openOrder")}
           </Button>
         }
@@ -146,7 +155,7 @@ export function SalesOrderCreateWidget({
             field={field.children.partnerId}
           />
         )}
-        <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+        <Div className="grid min-w-0 gap-4 @md:grid-cols-3">
           <DateFieldWidget
             fieldName="commitmentDate"
             utcCalendarDay
@@ -160,6 +169,34 @@ export function SalesOrderCreateWidget({
             fieldName="currency"
             field={withValue(field.children.currency, undefined, null)}
           />
+        </Div>
+        <ProductDocumentLines
+          lines={lines}
+          errors={Array.isArray(errors?.lines) ? errors.lines : undefined}
+          companyId={companyId}
+          disabled={disabled}
+          selling
+          listPrice={listPrice}
+          money={money}
+          lineTotal={(line) =>
+            salesLinePreview(line, denomination ?? undefined).lineTotal
+          }
+          onChange={(next, typed) =>
+            form?.setValue("lines", next.map(salesLine), {
+              shouldDirty: typed,
+              shouldValidate: form.formState.isSubmitted,
+            })
+          }
+        />
+        <AdminFormMore
+          title={t("orderCreate.widget.more")}
+          expanded={Boolean(
+            errors?.deliveryPartnerId ??
+            errors?.warehouseId ??
+            errors?.paymentTermsDays ??
+            errors?.notes,
+          )}
+        >
           <EntityPickerFieldWidget
             fieldName="deliveryPartnerId"
             field={field.children.deliveryPartnerId}
@@ -175,29 +212,18 @@ export function SalesOrderCreateWidget({
             presentation="quantity"
             field={withValue(field.children.paymentTermsDays, undefined, null)}
           />
-        </Div>
-        <ProductDocumentLines
+          <Div className="@lg:col-span-2">
+            <TextareaFieldWidget
+              fieldName="notes"
+              field={withValue(field.children.notes, undefined, null)}
+            />
+          </Div>
+        </AdminFormMore>
+        <SalesLinesTotalBar
           lines={lines}
-          errors={Array.isArray(errors?.lines) ? errors.lines : undefined}
-          companyId={companyId}
-          disabled={disabled}
-          selling
-          money={money}
-          lineTotal={(line) =>
-            salesLinePreview(line, denomination ?? undefined).lineTotal
-          }
-          onChange={(next, typed) =>
-            form?.setValue("lines", next.map(salesLine), {
-              shouldDirty: typed,
-              shouldValidate: form.formState.isSubmitted,
-            })
-          }
-        />
-        <TextareaFieldWidget
-          fieldName="notes"
-          field={withValue(field.children.notes, undefined, null)}
-        />
-        <SalesLinesTotalBar lines={lines} currency={denomination ?? undefined}>
+          currency={denomination ?? undefined}
+          listPrice={listPrice}
+        >
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "orderCreate.widget.submit" }}
           />

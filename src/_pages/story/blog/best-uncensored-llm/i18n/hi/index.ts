@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "कोड या कहानी के लिए कौन-सा बिना सेंसर वाला LLM?",
     description:
       "GLM, DeepSeek और दूसरे बिना सेंसर वाले LLM की तुलना अपने काम के हिसाब से करें। ब्राउज़र में आज़माने से पहले संदर्भ सीमा और हर संदेश की कीमत देखें।",
-    category: "मॉडल गाइड",
     imageAlt: "सबसे अच्छे अनसेंसर्ड LLM, काम के हिसाब से रैंक किए गए",
     keywords:
       "सबसे अच्छा अनसेंसर्ड LLM, बेस्ट अनसेंसर्ड LLM 2026, बेस्ट अनसेंसर्ड मॉडल, बेस्ट abliterated मॉडल, best uncensored LLM, best uncensored LLM 2026, best uncensored model, best abliterated models, best abliterated model, अनसेंसर्ड LLM 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, रोलप्ले के लिए अनसेंसर्ड मॉडल, कोडिंग के लिए अनसेंसर्ड मॉडल, अनसेंसर्ड LLM रैंकिंग, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "8 मिनट में पढ़ें",
     title: "2026 में किस काम के लिए कौन-सा बिना सेंसर वाला LLM चुनें?",
     subtitle:

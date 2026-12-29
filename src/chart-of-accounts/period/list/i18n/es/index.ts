@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Inválido ID",
+        description: "El identificador no es válido",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -44,11 +44,11 @@ export const translations: typeof enTranslations = {
       conflict: { title: "Conflicto", description: "Conflicto de datos" },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "No encontrado",
-        description: "No hay períodos encontrados",
+        description: "No se encontraron periodos contables",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -57,21 +57,12 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Períodos cargados",
-      description: "Períodos de contabilidad recuperados",
+      description: "Periodos contables disponibles",
     },
     widget: {
-      back: "Volver",
-      loadFailed: "No se pudieron cargar los periodos contables",
-      retry: "Reintentar",
-      loading: "Cargando períodos…",
       empty: "Todavía no hay períodos contables",
       emptyHint:
         "Abre un período antes de contabilizar asientos o cerrar un mes.",
-      emptyFiltered: "Ningún período coincide con este filtro",
-      emptyFilteredHint:
-        "Restablece el filtro de estado o empresa para ver todos los períodos.",
-      clearFilters: "Mostrar todos los períodos",
-      allStatuses: "Todos",
       createButton: "Crear período",
     },
   },

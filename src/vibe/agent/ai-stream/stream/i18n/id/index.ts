@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/id";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Verifikasi identitas Anda di penyedia",
     capTitle: "Batas kredit di penyedia tercapai",
@@ -27,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "Pemeriksaan berkala AI",
-      description:
-        "Agen AI di latar belakang yang memeriksa kondisi sistem, mengerjakan tugas, dan menghubungi pengguna saat diperlukan",
-    },
     post: {
       title: "Jalankan agen AI",
       titleShort: "Jalankan agen",
@@ -44,13 +43,60 @@ export const translations: typeof enTranslations = {
           "Atur panggilan awal dan prompt untuk menjalankan AI tanpa antarmuka",
       },
       fields: {
+        provider: {
+          label: "Langganan sendiri",
+          description:
+            "Memakai langganan yang sudah Anda masuki di komputer ini, bukan kredit. Nama model lalu berarti model dari langganan itu.",
+        },
+        cwd: {
+          missing: "Folder {{cwd}} tidak ada.",
+          label: "Folder proyek",
+          description:
+            "Folder tempat agen bekerja dengan langganan Anda sendiri. Kosong: folder kerja terpisah. Agen bernama tetap memakainya.",
+        },
+        sandbox: {
+          label: "Yang boleh dilakukan",
+          description:
+            "Yang boleh dilakukan agen dengan langganan Anda sendiri di komputer ini. Agen bernama tetap memakainya.",
+          options: {
+            readOnly: "Hanya membaca",
+            workspaceWrite: "Mengubah file di folder",
+            fullAccess: "Semuanya di komputer ini",
+          },
+        },
+        effort: {
+          label: "Upaya berpikir",
+          description:
+            "Berapa lama model berpikir sebelum bertindak. Lebih tinggi butuh lebih banyak waktu dan kuota langganan atau kredit.",
+          options: {
+            low: "Rendah",
+            medium: "Sedang",
+            high: "Tinggi",
+            xhigh: "Sangat tinggi",
+            max: "Maksimum",
+            ultra: "Ultra",
+          },
+        },
+        promptFile: {
+          label: "Tugas dari file",
+          description:
+            "File di komputer ini yang berisi tugas, misalnya brief panjang.",
+          invalid: "Tulis tugasnya atau sebutkan file, jangan keduanya.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} terbuka di terminal. Jika panggilan ini punya tugas, hasilnya datang sendiri.",
+          label: "Buka di terminal",
+          description:
+            "Membuka agen di jendela terminal komputer ini, tempat Anda berbicara langsung dengannya.",
+        },
         sessionName: "Nama sesi",
         freshSession: "Mulai sesi baru",
         taskTitle: "Judul tugas",
         favoriteId: {
           label: "ID favorit",
           description:
-            "Slug favorit tersimpan, misalnya 'thea-cheap'. Untuk slug skill, gunakan kolom skill. Skill, model, dan konfigurasi alat dimuat sekaligus. Jika lebih dari satu diisi, urutannya model > favoriteId > skill.",
+            "Slug favorit tersimpan (misalnya 'thea-cheap'). Skill, model, dan alat dimuat sekaligus, dan favorit ini didahulukan dari kolom skill. Untuk slug skill, gunakan kolom skill.",
           placeholder: "thea-cheap",
         },
         model: {
@@ -68,7 +114,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "Instruksi atau pertanyaan utama untuk AI. Tulis dengan jelas. AI memakai hasil preCalls sebagai konteks jika tersedia.",
+            "Instruksi atau pertanyaan utama untuk AI. Tulis dengan jelas. AI memakai hasil preCalls sebagai konteks jika tersedia. Taruh tautan file yang dibutuhkan di teks ini.",
           placeholder: "Masukkan prompt...",
         },
         instructions: {
@@ -137,7 +183,6 @@ export const translations: typeof enTranslations = {
           label: "Folder penyimpanan",
           description:
             "Tempat menyimpan utas. Nilai: cron (Latar belakang, bawaan) menampung semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). private adalah folder Anda, shared folder tim, public folder publik, incognito tidak menyimpan apa pun.",
-          placeholder: "cron",
           options: {
             background: "Latar belakang",
             private: "Privat",
@@ -159,6 +204,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Berhenti lebih awal",
         text: "Teks respons AI tanpa tag penalaran. Bernilai null jika model tidak menghasilkan keluaran.",
         promptTokens: "Token prompt yang terpakai (biaya input)",
         memoryRun: "Proses memori",
@@ -217,8 +263,6 @@ export const translations: typeof enTranslations = {
           description: "Terjadi konflik data",
         },
       },
-      requireFavOrSkill:
-        "Isi minimal salah satu dari favoriteId, skill, atau model (khusus CLI). Eksekusi memerlukan model dan skill yang bisa ditemukan.",
       skillNotFound:
         "Tidak ada skill '{{skill}}'. Yang bisa dipakai antara lain: {{skills}}. Alat {{skillsTool}} menampilkan semuanya. Favorit tersimpan diisi di favoriteId, bukan di skill.",
       success: {
@@ -231,21 +275,15 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "Rute streaming AI: objek pengguna",
-      extracted: "Rute streaming AI: nilai yang diambil",
-    },
     errors: {
       invalidJson: "JSON dalam isi permintaan tidak valid",
       invalidRequestData: "Data permintaan tidak valid ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} hanya berjalan di mesin ini, dalam chat biasa. Tidak tersedia di mode penyamaran atau lewat koneksi jarak jauh.",
-      noNativeQuota:
-        "Belum ada data terkini yang menunjukkan agen terpasang masih memiliki kuota. Perbarui data pemakaian atau pilih model.",
-      nativeAgentQuotaExhausted:
-        "Kuota langganan untuk {{model}} sudah habis sampai {{resetsAt}}. Pilih model lain atau tunggu sampai kuota pulih.",
       modelAdminOnly:
         "{{model}} tidak tersedia untuk akun Anda. Pilih model lain.",
+      unknownLinkedModel:
+        "Kami tidak mengenali “{{model}}”, jadi pilih model lain untuk melanjutkan.",
       modelUnavailableHere:
         "{{model}} sedang tidak tersedia. Pilih model lain untuk melanjutkan.",
       threadPostForbidden:
@@ -253,19 +291,15 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Jenis file tidak diizinkan: {{fileType}}",
       storedAttachmentUnavailable:
         "File lampiran sudah tidak tersedia. Lampirkan lagi lalu kirim.",
-      uncensoredApiKeyMissing: "Kunci API Uncensored.ai belum dikonfigurasi",
-      openrouterApiKeyMissing: "Kunci API OpenRouter belum dikonfigurasi",
       fileNotSaved:
         "File kamu tidak dapat disimpan, jadi tidak ada yang terkirim. Teksmu masih ada di kolom pesan.",
       messageNotSaved:
         "Pesanmu tidak dapat disimpan, jadi tidak ada yang terkirim. Teksmu masih ada di kolom pesan. Coba lagi.",
       streamCreationFailed: "Gagal terhubung ke layanan AI. Coba lagi.",
-      unknownError: "Terjadi kesalahan",
       creditValidationFailed: "Gagal memvalidasi saldo kredit",
       noIdentifier: "ID pengguna atau prospek belum diberikan",
       insufficientCredits:
         "Kredit tidak cukup. Permintaan ini memerlukan {{cost}}, sedangkan saldo Anda {{balance}}. Isi ulang atau pilih model yang lebih murah.",
-      noResponseBody: "Tidak ada isi respons yang diterima dari stream",
       authenticationRequired:
         "Masuk untuk memakai folder yang tersimpan. Gunakan mode samaran untuk mengobrol tanpa identitas.",
     },
@@ -303,13 +337,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Folder utama",
       description: "Konteks folder utama untuk pesan ini",
-      options: {
-        private: "Privat",
-        shared: "Bersama",
-        public: "Publik",
-        incognito: "Mode samaran (tanpa penyimpanan)",
-        background: "Latar belakang",
-      },
     },
     subFolderId: {
       label: "Subfolder",
@@ -328,6 +355,11 @@ export const translations: typeof enTranslations = {
       label: "ID pesan induk",
       description: "ID pesan induk untuk membuat cabang atau utas",
     },
+    replacesMessageIds: {
+      label: "Pesan yang digantikan",
+      description:
+        "Pesan yang tidak sampai dan digantikan oleh pesan ini. Kalau baru tiba belakangan, pesan itu tidak dijawab",
+    },
     leafMessageId: {
       label: "ID pesan terakhir di cabang",
       description:
@@ -345,38 +377,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "Riwayat pesan",
       description: "Riwayat pesan opsional untuk mode samaran",
-      item: {
-        title: "Pesan",
-        description: "Pesan obrolan dalam riwayat",
-        role: {
-          label: "Peran",
-        },
-        content: {
-          label: "Isi",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Nama alat",
-            },
-            args: {
-              label: "Argumen alat",
-            },
-            result: {
-              label: "Hasil alat",
-            },
-            error: {
-              label: "Kesalahan alat",
-            },
-            executionTime: {
-              label: "Waktu eksekusi (ms)",
-            },
-            creditsUsed: {
-              label: "Kredit terpakai",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Isi pesan",
@@ -386,13 +386,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Peran",
       description: "Peran pengirim pesan",
-      options: {
-        user: "Pengguna",
-        assistant: "Asisten",
-        system: "Sistem",
-        tool: "Alat",
-        error: "Kesalahan",
-      },
     },
     model: {
       label: "Model",
@@ -407,14 +400,6 @@ export const translations: typeof enTranslations = {
       label: "Prompt sistem",
       description: "Instruksi sistem opsional",
       placeholder: "Masukkan prompt sistem...",
-      now: "sekarang",
-      minutesAgo: "{{minutes}} mnt lalu",
-      hoursAgo: "{{hours}} jam lalu",
-      daysAgo: "{{days}} hari lalu",
-    },
-    enableSearch: {
-      label: "Aktifkan penelusuran web",
-      description: "Izinkan AI menelusuri web untuk mencari informasi terkini",
     },
     timezone: {
       label: "Zona waktu",
@@ -439,31 +424,13 @@ export const translations: typeof enTranslations = {
       description:
         "Konfigurasi lengkap favorit aktif, termasuk pilihan model, konfigurasi alat, dan setelan konteks. Gunakan null jika tidak ada favorit aktif agar skill atau sistem memakai setelan bawaannya.",
     },
-    enabledToolIds: {
-      label: "ID alat yang aktif",
-      description: "Daftar ID alat AI yang diaktifkan untuk obrolan ini",
-    },
     toolConfirmation: {
       label: "Konfirmasi alat",
       description:
         "Jawaban pengguna atas permintaan konfirmasi penggunaan alat",
-      success: "Konfirmasi alat berhasil diproses",
-      messageId: {
-        label: "ID pesan",
-        description: "ID pesan yang memuat panggilan alat",
-      },
-      confirmed: {
-        label: "Dikonfirmasi",
-        description: "Apakah pengguna menyetujui eksekusi alat",
-      },
-      updatedArgs: {
-        label: "Argumen terbaru",
-        description: "Argumen baru yang opsional untuk panggilan alat",
-      },
       errors: {
         messageNotFound: "Pesan alat tidak ditemukan",
         toolCallMissing: "Metadata ToolCall tidak ada",
-        toolNotFound: "Alat tidak ditemukan",
       },
     },
     resumeToken: {
@@ -478,13 +445,6 @@ export const translations: typeof enTranslations = {
         label: "Aktifkan mode suara",
         description:
           "Aktifkan interaksi suara dengan mengubah teks menjadi ucapan",
-      },
-      voice: {
-        label: "Suara",
-        description:
-          'Pilih jenis suara untuk membacakan teks. Gunakan "voices.MALE" untuk suara pria atau "voices.FEMALE" (bawaan) untuk suara wanita.',
-        male: "Suara pria",
-        female: "Suara wanita",
       },
     },
     audioInput: {
@@ -539,6 +499,11 @@ export const translations: typeof enTranslations = {
         title: "Gangguan jaringan",
         description: "Terjadi gangguan jaringan saat streaming",
       },
+      connectionGone: {
+        title: "Koneksi terputus",
+        description:
+          "Pesanmu tidak terkirim: koneksi ke server terputus. Periksa internetmu, lalu kirim lagi.",
+      },
       serviceUnavailable: {
         title: "Instans jarak jauh tidak tersedia",
         description:
@@ -570,19 +535,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Pengguna",
       assistant: "Asisten",
-      system: "Sistem",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "Kunci API OpenAI belum tersedia",
-          invalid: "Kunci API OpenAI tidak valid",
-        },
-        configuration: "Kesalahan konfigurasi streaming AI",
-        processing: "Terjadi kesalahan saat memproses streaming AI",
-      },
     },
   },
   debugView: {
@@ -591,9 +543,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Kesalahan streaming",
-  },
-  errorThread: {
-    title: "Kesalahan",
   },
   error: {
     title: "Kesalahan streaming",
@@ -612,15 +561,17 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Jawaban mencapai batas panjang. Pilih Lanjutkan untuk menyambung dari bagian terakhir.",
     turnStepLimit:
-      "AI berhenti setelah {{steps}} langkah. Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
+      "AI berhenti setelah {{steps}} langkah. Lanjutkan dari sini.",
+    runStepLimit:
+      "AI berhenti setelah {{steps}} langkah, batas untuk proses ini. Lanjutkan dari sini, atau mulai lagi dengan batas yang lebih tinggi.",
     raiseTurnStepLimit: "Naikkan batas langkah di Pengaturan obrolan",
     turnCreditLimit:
-      "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
+      "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Lanjutkan dari sini.",
     raiseTurnCreditLimit: "Ubah batas kredit di Pengaturan obrolan",
     truncatedToolCall:
-      "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Ketik “lanjutkan” agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
+      "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Lanjutkan agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
     unavailableNextStep:
-      "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Ketik “lanjutkan” untuk melanjutkan dari titik terakhir.",
+      "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Lanjutkan dari sini.",
   },
   errors: {
     toolExecutionError: "Alat gagal berjalan dengan semestinya. Coba lagi.",
@@ -631,6 +582,9 @@ export const translations: typeof enTranslations = {
     userRefusedTool:
       "Ditolak. Tidak ada yang dijalankan atau diubah. Jangan coba lagi kecuali diminta secara jelas.",
     streamError: "Respons AI gagal diselesaikan. Coba lagi.",
+    agentStopped: "Agen berhenti sebelum selesai: {{cause}}",
+    answerNotSaved:
+      "Jawaban tidak tersimpan lengkap karena kesalahan database ({{cause}}). Coba lagi.",
     pendingToolCall:
       "Ada alat yang masih berjalan di latar belakang. Tunggu sampai selesai untuk melanjutkan.",
     streamProcessingError: "Respons AI gagal diproses. Coba lagi.",
@@ -663,13 +617,12 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Filter konten penyedia memblokir respons ini. Coba model lain.",
     contentFilteredByHost:
-      "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Model-model ini berjalan di host lain dan bisa menanganinya: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Coba lagi, ubah kalimat permintaan, atau pilih model lain.",
+      "{{host}}, penyedia yang menjalankan {{model}}, menolak permintaan ini berdasarkan kebijakan kontennya.",
+    contentFilteredByHostFree:
+      "{{host}}, penyedia yang menjalankan {{model}}, menolak permintaan ini berdasarkan kebijakan kontennya. Tidak ada kredit yang dipotong untuk giliran ini.",
     contextTooLong:
       "Pesan melebihi kapasitas konteks model ini. Persingkat pesan, mulai obrolan baru, atau pilih model dengan kapasitas konteks yang lebih besar.",
-    providerRequestTextFirewall:
-      "Firewall penyedia memblokir teks permintaan.",
+    providerRequestTextFirewall: "Firewall penyedia memblokir teks permintaan.",
     providerRequestTooLarge:
       "Permintaan melebihi batas ukuran penyedia ini. Persingkat obrolan, hapus lampiran besar, atau ganti model.",
     providerInvalidImage:
@@ -704,6 +657,8 @@ export const translations: typeof enTranslations = {
       "Kredit tidak cukup untuk menyelesaikan permintaan ini.",
     balanceStoppedBeforeAnswer:
       "Kredit habis sebelum jawaban ditulis. Jawabannya butuh {{cost}} kredit, sisa kreditmu {{balance}}. Isi ulang atau pilih model yang lebih murah, lalu kirim lagi.",
+    balanceAnsweredEarly:
+      "Saldomu hampir habis, jadi AI berhenti menjalankan alat dan menjawab dari apa yang sudah ditemukannya. Isi ulang, lalu ketik “lanjutkan” supaya AI meneruskan dari situ.",
     connectionFailed:
       "Gagal terhubung ke layanan AI. Periksa koneksi Anda dan coba lagi.",
     upstreamConnectionClosed:
@@ -727,8 +682,16 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Instalasi ini tidak punya model bernama {{model}}. Tersedia lewat langganan Anda: {{models}}.",
+      noEffort: "{{model}} tidak punya pengaturan effort. Hapus effort.",
+      effortUnsupported:
+        "{{model}} tidak menerima effort {{effort}}. Yang diterima: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} tidak bisa bekerja di folder komputer ini. Hapus cwd dan sandbox, atau isi provider untuk memakai langganan Anda sendiri.",
       missingModelOrSkill:
-        "model atau skill diperlukan. Berikan salah satunya secara langsung atau masukkan favoriteId yang mengarah ke pilihan model yang tersedia.",
+        "model, skill, atau provider diperlukan. Berikan salah satunya secara langsung atau masukkan favoriteId yang mengarah ke pilihan model yang tersedia.",
       favoriteNotFound:
         "Favorit tidak tersedia. Gunakan favorit dari akun ini atau hapus favoriteId dan tentukan skill atau model.",
       ambiguousModel: "Pilih salah satu: model langsung atau favorit/skill",
@@ -833,8 +796,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "Belum ada model yang dipilih",
-      description:
-        "Pilih model terlebih dahulu. Jika daftar kosong, periksa kunci API penyedia Anda.",
+      description: "Pilih model di kotak pesan, lalu coba lagi.",
     },
     keyboardShortcuts: {
       enter: "Enter",

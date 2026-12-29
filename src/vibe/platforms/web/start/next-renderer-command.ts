@@ -1,8 +1,13 @@
 import { join } from "node:path";
 
+import { NEXT_PROFILE_DIR } from "../../../working-paths";
+
 /** Preload that records the renderer's HTTP listeners for the SIGTERM drain. */
 export const RENDERER_LISTENERS_PRELOAD =
   "./src/vibe/platforms/web/start/renderer-listeners.preload.ts";
+
+/** Prime the shared Prism registry before the renderer accepts a request. */
+export const RENDERER_PRISM_PRELOAD = "react-syntax-highlighter/dist/esm/prism";
 
 /**
  * Next's CLI entry in the app root's node_modules. `bun run next` would start
@@ -36,9 +41,13 @@ export function nextRendererArgs(options: {
 }): string[] {
   return [
     "--bun",
-    ...(options.profile ? ["--cpu-prof"] : []),
+    ...(options.profile
+      ? ["--cpu-prof", `--cpu-prof-dir=${NEXT_PROFILE_DIR}`]
+      : []),
     "--preload",
     RENDERER_LISTENERS_PRELOAD,
+    "--preload",
+    RENDERER_PRISM_PRELOAD,
     options.nextBin,
     "start",
     "--port",

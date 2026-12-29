@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Empieza por la tarea que quieres hacer, no por una lista interminable de modelos. Cada recomendación sale de nuestro catálogo activo con su coste actual en créditos y un enlace directo para probarlo.",
   },
   tip: {
-    title: "Cómo probar modelos sin gastar créditos de más",
-    body: "Empieza con un modelo más económico para afinar tu prompt y el encuadre antes de pasar a uno más potente. En el chat también puedes describir lo que buscas y pedir al asistente qué modelo encaja mejor y cuánto cuesta antes de generar.",
+    title: "Cómo comparar modelos",
+    body: "El chat alojado y las instalaciones propias que usan un proveedor remoto aprovechan la memoria del proveedor. Prueba primero una tarea habitual con un modelo económico. Si ejecutas los modelos en tu equipo, elige versiones que dejen memoria para el contexto y usa la misma tarea para comparar la calidad y la velocidad de las respuestas.",
   },
   roles: {
     budget: "Más económico para probar",

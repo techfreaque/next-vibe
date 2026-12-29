@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliteriert vs. unzensiert: Bedeutung, Beispiele & Test",
     description:
       "Was heißt abliteriert? Erfahre, wie Abliteration Ablehnungen aus KI-Gewichten entfernt, im Vergleich zu Fine-Tunes. Mit {{guestCredits}} Gratis-Credits testen.",
-    category: "Modell-Ratgeber",
     imageAlt: "Drei Arten unzensierter KI-Modelle, erklärt",
     keywords:
       "abliteriert, abliterierte Modelle, abliteriertes LLM, Abliteration LLM, sind abliterierte Modelle sicher, abliteriert vs. unzensiert, was ist abliteriert, Abliteration erklärt, unzensierte KI-Modelle, unzensierter Fine-Tune, KI ohne Filter, abliterated vs uncensored, uncensored AI models, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Ratgeber",
     readTime: "8 Min. Lesezeit",
     title: "Abliteriert vs. unzensiert: Was ändert sich bei KI-Modellen?",
     subtitle:

@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     retry: "Erneut versuchen",
     revokeNamed: "{{name}} widerrufen",
     revokeConfirm:
-      "Apps, die diesen Schlüssel verwenden, verlieren sofort den Zugriff.",
+      "Apps mit diesem Schlüssel verlieren sofort den Zugriff. Du kannst das nicht rückgängig machen.",
+    close: "Schließen",
     cancel: "Abbrechen",
     upgradeTitle: "API-Zugang steckt in jedem Tarif, ab {{subPrice}} im Monat",
     upgradeBody:
@@ -18,10 +19,11 @@ export const translations: typeof enTranslations = {
     upgradeCta: "API freischalten",
     createInactiveHint: "Mit einem Tarif kannst du Schlüssel erstellen.",
     docsLink: "API-Doku lesen",
+    codingGuideLink: "Anleitung für Coding-Tools",
     back: "Zurück",
     loading: "API-Schlüssel werden geladen…",
     intro:
-      "{{modelCount}} Modelle für deinen Code und deinen Coding-Agent. OpenAI- und Anthropic-Format. Abrechnung über deine Credits, zum selben Preis wie im Chat.",
+      "{{modelCount}} Chat-Modelle für deinen Code und deinen Coding-Agent. OpenAI- und Anthropic-Format. Abrechnung über deine Credits, zum selben Preis wie im Chat.",
     baseUrlTitle: "Basis-URL",
     baseUrlHint: "OpenAI-SDKs, Codex, OpenCode, Continue, Aider, Cline.",
     anthropicBaseUrlTitle: "Anthropic-Basis-URL",
@@ -38,6 +40,8 @@ export const translations: typeof enTranslations = {
     empty: "Noch keine API-Schlüssel",
     emptyHint: "Erstelle einen, um die API zu nutzen.",
     nameLabel: "Name des Schlüssels",
+    nameHint:
+      "Benenne den Schlüssel nach der App oder dem Gerät, das ihn nutzt.",
     namePlaceholder: "z. B. Claude Code Laptop",
     create: "Schlüssel erstellen",
     creating: "Wird erstellt…",
@@ -91,6 +95,7 @@ export const translations: typeof enTranslations = {
       config: "Dauerhaft einrichten",
       run: "Dann starten",
       fields: "Einstellungen",
+      credentials: "Datei für den API-Schlüssel",
       check: "Schlüssel prüfen",
       request: "Erste Anfrage",
     },
@@ -108,13 +113,13 @@ export const translations: typeof enTranslations = {
         hint: "Als opencode.json ins Projekt legen, oder als ~/.config/opencode/opencode.json für alle Projekte. Jede Modell-ID passt in die models-Liste.",
       },
       continue: {
-        hint: "Startet die Continue CLI. Die IDE-Erweiterung liest ~/.continue/config.yaml: denselben Modelleintrag dort ergänzen.",
+        hint: "Speichere das Modell in der lokalen Continue-Konfiguration und den Schlüssel in der zugehörigen .env-Datei. Wähle das Modell in der VS-Code-Erweiterung aus. Der Befehl unten ist für die CLI.",
       },
       aider: {
         hint: "Ein Befehl. Aider will openai/ vor der Modell-ID. Die zu bearbeitenden Dateien hängst du wie gewohnt an.",
       },
       cline: {
-        hint: "Zwei Befehle mit der Cline-CLI: Provider einmal speichern, dann cline starten.",
+        hint: "Öffne in VS Code die Cline-Einstellungen, wähle OpenAI Compatible und übernimm die Werte unten. Die Befehle sind für die Cline-CLI.",
       },
       openaiCompatible: {
         hint: "Jedes Tool und jedes SDK mit einem Feld für die Basis-URL. OpenAI-Tools bekommen die URL mit /v1, Anthropic-Tools die URL ohne /v1. Gleicher Schlüssel, gleiche Modelle.",

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { FieldDataType, WidgetType } from "../../../core/definition/enums";
+import { loadWidgetModule } from "../../_shared/lazy-widget";
 import { HydrationHold } from "../../_shared/lazy-widget-hmr";
 import type { ReactWidgetProps } from "../../_shared/react-types";
 import type {
@@ -76,14 +77,25 @@ function lazyEntry(
 ): LazyWidgetEntry {
   let pending: Promise<AnyProps> | null = null;
   const load = (): Promise<AnyProps> => {
-    pending ??= importModule().then((mod) => {
-      entry.resolved = mod.default;
-      return mod.default;
-    });
+    pending ??= loadWidgetModule(importModule).then(
+      (mod) => {
+        entry.resolved = mod.default;
+        return mod.default;
+      },
+      (error) => {
+        // Both would keep the failure: the next try asks again.
+        pending = null;
+        entry.Component = React.lazy(importOnce);
+        return Promise.reject(error);
+      },
+    );
     return pending;
   };
+  const importOnce = async (): Promise<{ default: AnyProps }> => ({
+    default: await load(),
+  });
   const entry: LazyWidgetEntry = {
-    Component: React.lazy(importModule),
+    Component: React.lazy(importOnce),
     load,
     resolve: (): Promise<void> => load().then(() => undefined),
     resolved: null,

@@ -16,7 +16,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { contractPriceFindings } from "@/contracts/audit";
+import { contractPriceFindings } from "@/contracts/shared/audit";
 
 import { type AuditControlFindingRow, auditControlFindings } from "../db";
 import {
@@ -40,7 +40,7 @@ import {
 } from "../facts";
 import { scopedTranslation } from "../i18n";
 import { resolveAuditProfileState } from "../profile";
-import { toFindingDto } from "../shared";
+import { toFindingDto } from "../shared/findings";
 import type {
   AuditControlsScanRequest,
   AuditControlsScanResponse,

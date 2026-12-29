@@ -27,7 +27,7 @@ import {
   employeeDirectoryFields,
   employeePrivateFields,
   employeeSummaryResponse,
-} from "../fields";
+} from "../shared/fields";
 
 const EmployeeCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.EmployeeCreateWidget })),

@@ -50,14 +50,14 @@ NextVibe exposes every endpoint across up to 10 platforms from a single definiti
 
 NextVibe supports two frontend frameworks - switch with `--framework=`:
 
-| Framework  | Dev command                 | Build command                     | Notes                                         |
-| ---------- | --------------------------- | --------------------------------- | --------------------------------------------- |
-| `tanstack` | `vibe dev` (default)        | `vibe build --framework=tanstack` | Vite + Nitro SSR, output in `.dist-tanstack/` |
-| `next`     | `vibe dev --framework=next` | `vibe build`                      | Next.js App Router, output in `.next-prod/`   |
+| Framework  | Dev command                 | Build command                     | Notes                                                 |
+| ---------- | --------------------------- | --------------------------------- | ----------------------------------------------------- |
+| `tanstack` | `vibe dev` (default)        | `vibe build --framework=tanstack` | Vite + Nitro SSR, output in `.dist-tanstack/`         |
+| `next`     | `vibe dev --framework=next` | `vibe build`                      | Next.js App Router, local output in `.tmp/next-prod/` |
 
 Route files (`route.ts`) and all endpoint logic are shared between both frameworks. Only the server runner changes.
 
-Browser and Desktop are subcategories of AI Agent. Their implementations live in `src/vibe/agent/browser/` and `src/vibe/agent/desktop/`. The route generators keep their published paths under `/api/<locale>/browser/` and `/api/<locale>/desktop/`.
+Browser and Desktop are subcategories of AI Agent. Their implementations live in `src/vibe/agent/tools/browser/` and `src/vibe/agent/tools/desktop/`. The route generators keep their published paths under `/api/<locale>/browser/` and `/api/<locale>/desktop/`.
 
 **Disable:** add `UserRole.WEB_OFF` to `allowedRoles`
 
@@ -148,7 +148,7 @@ See [Task Patterns](patterns/tasks.md).
 Embed any endpoint as an isolated iframe on any website:
 
 ```html
-<script src="https://your-domain.com/vibe-frame.js"></script>
+<script src="https://your-domain.com/vibe-frame/vibe-frame.js"></script>
 <script>
   VibeFrame.mount({
     serverUrl: "https://your-domain.com",
@@ -159,6 +159,8 @@ Embed any endpoint as an isolated iframe on any website:
   });
 </script>
 ```
+
+`vibe build` makes the script. In a fresh checkout run it once before you embed from the dev server.
 
 **Display modes:** `inline`, `modal`, `slideIn`, `bottomSheet`
 
@@ -232,7 +234,7 @@ Endpoint access is controlled by the `allowedRoles` array in `definition.ts`:
 ```
 src/
   vibe/                      - The next-vibe framework (imported as `next-vibe/*`)
-    agent/                   - AI loop (`ai-stream/`), `chat/`, `skills/`, `cortex/`, `models/`, `coding-agent/`
+    agent/                   - AI loop (`ai-stream/`), `chat/`, `skills/`, `cortex/`, `models/`
     core/                    - `definition/`, `route/`, `i18n/`, `permissions/`, `generators/`, `setup/`
     database/                - Drizzle setup, migrations, seeds, `sql/`, PGlite socket proxy
     dataflow/                - Reactive dataflow graphs and nodes

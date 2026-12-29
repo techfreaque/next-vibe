@@ -74,6 +74,7 @@ export function JournalExportWidget(): JSX.Element {
       ? workspaceCompany?.currency?.trim().toUpperCase()
       : undefined;
   const currency = form.watch("currency")?.trim().toUpperCase();
+  const search = form.watch("search") ?? "";
   const [otherCurrency, setOtherCurrency] = useState(false);
   const options = useMemo(
     () => ({
@@ -125,7 +126,8 @@ export function JournalExportWidget(): JSX.Element {
       (data.companyIdOut === companyId &&
         data.currencyOut === currency &&
         data.fromOut === from &&
-        data.toOut === to));
+        data.toOut === to &&
+        (data.searchOut ?? "") === search.trim()));
   const openBillArchive = (): void => {
     void import("@/finance/document-archive/definition").then(
       ({ default: archive }) =>
@@ -137,7 +139,15 @@ export function JournalExportWidget(): JSX.Element {
   const openJournal = (): void => {
     void import("../../journal/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
-        data: { companyId: companyId || data?.companyIdOut },
+        data: {
+          companyId: companyId || data?.companyIdOut,
+          dateFrom: data?.fromOut ?? from,
+          dateTo: data?.toOut ?? to,
+          periodId: form.getValues("periodId"),
+          sourceType: form.getValues("sourceType"),
+          status: form.getValues("status"),
+          search: data?.searchOut,
+        },
       }),
     );
   };
@@ -203,6 +213,11 @@ export function JournalExportWidget(): JSX.Element {
               <ReportMenu
                 current="journalExport"
                 companyId={companyId || data?.companyIdOut}
+                from={from}
+                through={to}
+                currency={
+                  currency && currency.length === 3 ? currency : undefined
+                }
               />
             </Div>
           ) : undefined
@@ -234,6 +249,7 @@ export function JournalExportWidget(): JSX.Element {
                     shouldValidate: true,
                   });
                   form.setValue("currency", "", { shouldDirty: true });
+                  form.setValue("periodId", undefined, { shouldDirty: true });
                 }}
               />
             </Div>
@@ -278,6 +294,17 @@ export function JournalExportWidget(): JSX.Element {
                 }
               />
             )}
+          </Div>
+          <Div className="flex min-w-0 flex-col gap-1.5">
+            <Span className="text-sm font-medium">{t("search")}</Span>
+            <Input
+              aria-label={t("search")}
+              maxLength={120}
+              value={search}
+              onChangeText={(value) =>
+                form.setValue("search", value, { shouldDirty: true })
+              }
+            />
           </Div>
           <ReportRangeControl
             from={from}

@@ -1,12 +1,12 @@
 import "server-only";
 
 import { and, asc, desc, eq, isNull, or, type SQL, sql } from "drizzle-orm";
-import { buildSseMessageRow } from "next-vibe/agent/ai-stream/repository/core/db-writer/sse-row";
+import { buildSseMessageRow } from "next-vibe/agent/ai-stream/repository/messages/db-writer/sse-row";
 import {
   registerOwnedRun,
   releaseOwnedRun,
-} from "next-vibe/agent/ai-stream/repository/core/run-heartbeat";
-import { emitStreamingState } from "next-vibe/agent/ai-stream/repository/core/streaming-state";
+} from "next-vibe/agent/ai-stream/repository/run-state/run-heartbeat";
+import { emitStreamingState } from "next-vibe/agent/ai-stream/repository/run-state/streaming-state";
 import { ownedBackgroundThread } from "next-vibe/agent/ai-stream/run/scheduling/ownership";
 import { reviveBackgroundAgent } from "next-vibe/agent/ai-stream/run/scheduling/revive";
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";

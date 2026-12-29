@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "Hapus filter",
       search: "Cari email",
       previousPage: "Pesan lebih baru",
       nextPage: "Pesan lebih lama",
@@ -445,8 +446,11 @@ export const translations: typeof enTranslations = {
       "Balasan tidak dapat diperiksa atau dicadangkan. Tidak ada email yang dikirim.",
     mailDeliveryFailed: "Server email gagal menerima pesan.",
     mailConnectionFailed: "Gagal terhubung ke kotak surat.",
-    cannotReply:
-      "Pesan ini memerlukan Message-ID yang valid dan satu alamat balasan.",
+    cannotReply: "Pesan ini harus memiliki tepat satu alamat balasan.",
+    replyInvalidMessageId: "Message-ID pesan ini tidak valid.",
+    replySelfAddress: "Alamat balasan mengarah ke kotak surat ini.",
+    replyOriginalUnresolved:
+      "Pesan asli dalam terusan ini tidak dapat diidentifikasi.",
     staleInbox:
       "ID kotak masuk telah berubah. Muat ulang kotak masuk, lalu gunakan ID terbaru.",
     suppressionUnavailable: "Daftar larangan kontak bersama tidak tersedia.",

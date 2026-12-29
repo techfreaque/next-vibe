@@ -25,12 +25,12 @@
  * structurally without weakening it. It is type-only and runtime-free.
  */
 
-import type { ImageGenModelSelection } from "../agent/image-generation/models";
-import type { MusicGenModelSelection } from "../agent/music-generation/models";
-import type { SttModelSelection } from "../agent/speech-to-text/models";
-import type { VoiceModelSelection } from "../agent/text-to-speech/models";
+import type { ImageGenModelSelection } from "../agent/media/image-generation/models";
+import type { MusicGenModelSelection } from "../agent/media/music-generation/models";
+import type { SttModelSelection } from "../agent/media/speech-to-text/models";
+import type { VoiceModelSelection } from "../agent/media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../agent/media/video-generation/models";
 import type { OwnerUsageRun } from "../agent/usage-meter/stream-meter";
-import type { VideoGenModelSelection } from "../agent/video-generation/models";
 import type { CallbackModeValue } from "../execute-tool/constants";
 import type { ErrorResponseType } from "./route/response.schema";
 import type { WidgetData } from "./utils/json";
@@ -514,6 +514,8 @@ export interface ToolExecutionContext {
   cronTaskId?: string;
   /** The tool call this execution runs inside; see `isEnclosingTask`. */
   enclosingCall?: EnclosingCall;
+  /** The run restates what it reads: the model thinks as briefly as it can. */
+  conciseThinking?: boolean;
   /**
    * HTTP correlation id of the request that started this execution (web
    * transport only). Audit rows (e.g. admin credit grants) record it so a

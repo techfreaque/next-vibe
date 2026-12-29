@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Fanfiction et IA : de la bible à la révision | {{appName}}",
     description:
       "Des fanfics IA fidèles au canon : une bible relue à chaque tour, un contrôle de continuité par chapitre et une passe de révision. Prompts inclus.",
-    category: "Guide d'écriture",
     imageAlt:
       "Bible de l'histoire, contrôle de continuité et révision pour fanfiction IA",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide d'écriture",
     readTime: "9 min de lecture",
     title:
       "Fanfiction avec l'IA sans trahir le canon : bible, contrôle, révision",

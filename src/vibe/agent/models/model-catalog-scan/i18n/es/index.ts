@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
       "Obtenga la lista de modelos de cada proveedor y los precios en vivo ahora, difundirlos contra nuestras definiciones, almacenar el informe y enviarlo a las buzones de operaciones. Nunca edita el código.",
     fields: {
       force: {
-        label: "Ejecute incluso si es reciente",
+        label: "Escanear aunque haya un informe reciente",
         description:
-          "Omita al guardia de 5 días. Sin ella, un escaneo menor de 5 días es devuelto como es.",
+          "Vuelve a escanear aunque ya haya un informe de hoy. Sin esta opción recibes el informe de hoy.",
       },
       sendEmail: {
         label: "Enviar informe por correo",
@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Modelo",
+    providerModel: "Proveedor e ID del modelo",
+    details: "Detalles",
+    kind: "Tipo",
+    publishedAt: "Publicado",
+    expiresAt: "Fecha de retirada",
     back: "Atrás",
     runNow: "Ejecutar el escaneo ahora",
     running: "Escaneando...",
@@ -57,7 +63,7 @@ export const translations: typeof enTranslations = {
         "El primer escaneo se ejecuta en su horario diario. Ejecute una ahora para ver qué cambió de corriente.",
     },
     skipped:
-      'Ya existe un escaneo de los últimos 5 días, así que nada nuevo fue pillado. Tick "Run incluso si es reciente" para forzar uno.',
+      "Ya hay un informe de hoy, así que no se ha consultado nada nuevo. Marca «Escanear aunque haya un informe reciente» para volver a escanear.",
     scannedAt: "Escaneada",
     newSince: "Nuevo desde",
     emailedTo: "Correo electrónico",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "modelos",
     perMillion: "por cada 1 M",
     context: "ctx",
-    nothing: "Aquí no hay nada.",
   },
 
   reportEmail: {
@@ -97,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Nuevos modelos de los proveedores desde el {{date}}. La revisión no hizo cambios automáticos.",
     underPriced: "{{count}} con precio demasiado bajo",
     belowLive: "Precio publicado inferior al actual",
+    rises: "Subidas de precio hasta la próxima versión",
+    riseRates: "entrada / salida / caché, USD por 1 M de tokens",
+    riseCost: "con el uso actual nos cuesta unos {{cost}} al día",
+    riseCostUnknown: "coste diario desconocido",
     observed: "Precio publicado inferior al coste observado",
     observedRow:
       "Las solicitudes cuestan {{ratio}} veces el precio publicado ({{samples}} solicitudes, precio publicado {{listed}}, coste observado {{observed}})",
@@ -109,7 +118,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Revisión del catálogo de modelos",
     description:
-      "Cada 5 días compara los modelos y precios de los proveedores con el catálogo, guarda el informe y lo envía por correo.",
+      "Cada día compara los modelos y precios de los proveedores con el catálogo, guarda el informe y lo envía por correo si hay novedades.",
   },
 
   errors: {

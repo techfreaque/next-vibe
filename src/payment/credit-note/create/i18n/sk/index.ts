@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Zadajte položky dobropisu s kladnými množstvami a sadzbami DPH z pôvodnej faktúry.",
-      creditLimit:
-        "Dobropis by prekročil zostávajúcu sumu bez dane, DPH alebo celkovú sumu pôvodnej faktúry.",
+      creditLimit: "To je viac, než sa na tejto faktúre dá ešte dobropisovať.",
       originalPosting:
         "Pred vystavením dobropisu skontrolujte a zosúlaďte zaúčtovanie pôvodnej faktúry.",
       posting:
@@ -74,7 +73,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Dobropis nemožno vystaviť",
         description:
-          "Dobropis možno vystaviť iba k faktúre v stave OPEN alebo PAID.",
+          "Dobropis možno vystaviť iba k neuhradenej alebo uhradenej faktúre.",
       },
       unsavedChanges: {
         title: "Neuložené zmeny",
@@ -97,13 +96,22 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Zmeniť faktúru",
       openNamedNote: "Otvoriť dobropis {{reference}}",
       openNote: "Otvoriť dobropis",
+      itemsHint:
+        "Zmeňte množstvo alebo cenu na to, čo dobropisujete. Pred vystavením si všetko ešte skontrolujete.",
+      remainsAfter: "Z faktúry potom zostane {{amount}}.",
+      settleCredit: "Vrátiť alebo ponechať",
       reviewCredit: "Skontrolovať dobropis",
       backToItems: "Späť na položky",
       reviewStep: "Položky dobropisu",
       openNamedSource: "Otvoriť faktúru {{reference}}",
       openSource: "Otvoriť pôvodnú faktúru",
       chooseInvoice: "Vyberte vystavenú faktúru",
-      full: "Celá faktúra",
+      modes: { amount: "Suma", items: "Vybrané položky", full: "Celá faktúra" },
+      amountQuestion: "O koľko to bolo viac?",
+      amountHint: "Suma s DPH. Daň sa opraví zároveň.",
+      amountLimit:
+        "Dobropisovať môžete najviac {{amount}}. Zadajte nižšiu sumu.",
+      amountLine: "Oprava ceny k {{reference}}",
       partial: "Vybrané položky",
       creditTotal: "Suma dobropisu",
       unavailable: "K tejto faktúre už nemožno vystaviť dobropis.",

@@ -49,7 +49,7 @@ async function accountWithResetToken(
     t,
   );
   expect(token.success, JSON.stringify(token)).toBe(true);
-  if (!token.success) {
+  if (!token.success || !token.data) {
     // eslint-disable-next-line restricted/restricted-syntax -- test setup failure
     throw new Error("reset token creation failed");
   }

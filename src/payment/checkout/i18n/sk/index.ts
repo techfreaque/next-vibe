@@ -278,6 +278,8 @@ export const translations: typeof enTranslations = {
       "Platbu kartou sa nepodarilo otvoriť. Skúste to znova alebo počkajte na potvrdenie platby.",
   },
   retry: {
+    pendingItem: "{{item}}: ešte nezaplatené",
+    failedItem: "{{item}}: platba neprešla",
     failedTitle: "Platba neprešla",
     pendingTitle: "Checkout nie je dokončený",
     nothingCharged: "Nič sa nestiahlo.",

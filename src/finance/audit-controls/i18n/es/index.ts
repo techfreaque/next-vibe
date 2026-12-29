@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
     audit: "control",
   },
   rules: {
-    UNUSUAL_JOURNAL_ENTRY: "Asiento inusual",
+    UNUSUAL_JOURNAL_ENTRY: "Asiento contable atípico",
     SUPPLIER_IBAN_CHANGE: "Cambio de cuenta bancaria del proveedor",
     UNPUBLISHED_SUPPLIER_IBAN: "Cuenta del proveedor no publicada",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pago sospechoso a proveedor",
@@ -77,14 +77,14 @@ export const translations: typeof enTranslations = {
   },
   findings: {
     UNUSUAL_JOURNAL_ENTRY: {
-      title: "Asiento inusual",
+      title: "Asiento contable atípico",
       summary:
-        "El asiento {{entryNumber}} del {{entryDate}} por {{amount}} activa {{kindCount}} control(es).",
+        "Controles que marcaron el asiento {{entryNumber}} del {{entryDate}} por {{amount}}: {{kindCount}}.",
     },
     SUPPLIER_IBAN_CHANGE: {
       title: "El proveedor cambió de cuenta bancaria",
       summary:
-        "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}; las facturas anteriores, {{previousIban}}. Confirme el cambio por teléfono con el proveedor antes de pagar.",
+        "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}. Las facturas anteriores indican {{previousIban}}. Confirma el cambio por teléfono con el proveedor antes de pagar.",
     },
     UNPUBLISHED_SUPPLIER_IBAN: {
       title: "La factura indica una cuenta no publicada",
@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Puntuación Z",
   },
   fields: {
+    details: "Detalles",
+    page: "Página",
+    pageSize: "Hallazgos por página",
     approvalThreshold: "Límite de aprobación",
     companyId: "Empresa",
     currency: "Moneda",
@@ -206,25 +209,17 @@ export const translations: typeof enTranslations = {
     description:
       "Revisa la contabilidad en busca de asientos en fin de semana, cuentas de proveedores cambiadas, facturas fraccionadas, deudas registradas tarde y márgenes a la baja. Cada hallazgo enlaza a sus pruebas.",
     success: "Hallazgos cargados",
-    pickCompany: "Elija una empresa para ver sus hallazgos.",
     scanAction: "Ejecutar control",
     reviewAction: "Revisar",
-    back: "Volver",
-    allRules: "Todos los controles",
-    allSeverities: "Todas las gravedades",
-    allStatuses: "Todos los estados",
     openHigh: "Abiertos, altos",
     openMedium: "Abiertos, medios",
     openLow: "Abiertos, bajos",
-    investigating: "En revisión",
-    resolvedValid: "Revisados, todo correcto",
-    confirmedIssues: "Problemas confirmados",
-    empty: "Sin hallazgos. Ejecute un control para un periodo.",
-    truncatedNotice:
-      "Se muestran {{shown}} de {{total}} hallazgos. Afine los filtros para ver el resto.",
+    empty: "Sin hallazgos",
+    emptyHint:
+      "Ejecuta un control para el periodo que quieras revisar. Aquí verás los asientos que requieren atención.",
     draftTitle: "Límites en borrador",
     draftNotice:
-      "Los límites de estos controles son un borrador para su país. Pida a su asesor que los confirme antes de fiarse de un resultado limpio.",
+      "Los umbrales de estos controles son provisionales para tu país. Pide a tu asesor que los confirme antes de confiar en un resultado sin incidencias.",
     ibanOnly:
       "Puedes seguir buscando cambios en las cuentas bancarias de proveedores.",
     notConfiguredTitle: "Sin configurar",
@@ -239,6 +234,11 @@ export const translations: typeof enTranslations = {
     affectedAccountsTitle: "Cuentas detrás del cambio",
     deltaLabel: "Cambio",
   },
+  record: {
+    title: "Hallazgo",
+    description: "Qué llamó la atención y todas las cifras que hay detrás.",
+    openDocument: "Abrir el documento",
+  },
   scan: {
     title: "Ejecutar control",
     titleShort: "Control",
@@ -250,21 +250,21 @@ export const translations: typeof enTranslations = {
     title: "Revisar hallazgo",
     titleShort: "Revisar hallazgo",
     description:
-      "Fije el resultado de un hallazgo con una nota. Cada cambio guarda quién lo hizo y cuándo.",
+      "Resuelve un hallazgo y añade una nota. Se guarda quién hizo cada cambio y cuándo.",
     success: "Hallazgo actualizado",
   },
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise los campos e inténtelo de nuevo.",
+      description: "Revisa los campos e inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión para ver los controles.",
+      description: "Inicia sesión para ver los controles.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para los controles de esta empresa.",
+      description: "No tienes permiso para ver los controles de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -273,11 +273,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflicto",
       description:
-        "El hallazgo cambió mientras tanto. Recargue e inténtelo de nuevo.",
+        "El hallazgo cambió mientras tanto. Vuelve a cargarlo e inténtalo de nuevo.",
     },
     network: {
       title: "Error de red",
-      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se puede conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -289,14 +289,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios antes de salir.",
+      description: "Guarda o descarta los cambios antes de salir.",
     },
     findingNotFound: "No se encontró este hallazgo para esta empresa.",
     invalidPeriod:
       "La fecha de inicio debe ser igual o anterior a la fecha de fin.",
     periodTooLong: "Un control abarca como máximo 10 años.",
     noChange: "El hallazgo ya tiene este estado.",
-    noteRequired: "Anote qué revisó.",
+    noteRequired: "Anota qué revisaste.",
     notConfiguredCountry:
       "Los controles aún no están configurados para el país de esta empresa.",
     notConfiguredCurrency:

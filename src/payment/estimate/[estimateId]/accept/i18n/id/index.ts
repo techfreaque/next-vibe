@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimasi",
-  tags: { payment: "pembayaran", estimate: "estimasi" },
+  category: "Penawaran",
+  tags: { payment: "pembayaran", estimate: "penawaran" },
   post: {
     title: "Terima estimasi",
     titleShort: "Terima estimasi",

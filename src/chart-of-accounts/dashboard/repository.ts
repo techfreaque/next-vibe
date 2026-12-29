@@ -1,388 +1,339 @@
-/**
- * Chart of Accounts — Accounting Dashboard Repository
- * Aggregates stats: open period, account count, draft count, posted-this-month count
- */
-
 import "server-only";
 
-import {
-  and,
-  asc,
-  count,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  sql,
-} from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
-  success,
+  type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type {
+  DashboardLink,
+  DashboardNotice,
+} from "next-vibe/dataflow/dashboard/schema";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { proposeOpeningMonth } from "@/companies/[companyId]/onboard/first-period";
 import { getCompanySetupCountry } from "@/companies/[companyId]/onboard/setup-country";
 import { CompanyMemberRole } from "@/companies/enum";
+import { COMPANIES_LIST_ALIAS } from "@/companies/list/constants";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
-import { getDocumentCompanies } from "@/finance/document-company-scope";
-import { paymentBills, paymentInvoices } from "@/payment/db";
-import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import {
+  canManageCompanyDocuments,
+  getDocumentCompanies,
+} from "@/finance/document-company-scope";
+import { VAT_RETURN_ALIAS } from "@/tax/vat-return/definition";
 
-import {
-  accountingPeriods,
-  accountNodes,
-  journalEntries,
-  journalEntryLines,
-} from "../db";
-import {
-  AccountSubtype,
-  AccountType,
-  JournalEntryStatus,
-  JournalSourceType,
-  ledgerEntryStatuses,
-  LineType,
-  PeriodStatus,
-} from "../enum";
-import { accountingDay, nextAccountingDay } from "../shared/journal-validation";
+import { accountNodes } from "../db";
+import { findOpenPeriod } from "../shared/ledger-write";
+import { scopedTranslation as yearEndTranslation } from "../year-end/i18n";
 import type {
   AccountingDashboardRequestOutput,
   AccountingDashboardResponseOutput,
 } from "./definition";
-import { scopedTranslation } from "./i18n";
+import { type AccountingDashboardT, scopedTranslation } from "./i18n";
+import { accountingDashboard } from "./layout";
 
+interface Books {
+  companyId: string;
+  /** First and last day of the period that is open today. */
+  period?: { from: string; to: string };
+  canConfigure: boolean;
+  canPost: boolean;
+  locale: CountryLanguage;
+  t: AccountingDashboardT;
+}
+
+/** Opens the accounting overview of a company with the pages and buttons of a role. */
 export class AccountingDashboardRepository {
-  static async getDashboard(
-    data: AccountingDashboardRequestOutput,
-    logger: EndpointLogger,
+  static async open(
+    { companyId, period, editing }: AccountingDashboardRequestOutput,
     user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<AccountingDashboardResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
-
+    const shared = {
+      shipped: accountingDashboard,
+      title: t("title"),
+      actor: { user, locale },
+      period,
+      editing,
+      logger,
+    };
     try {
-      const candidates = await getDocumentCompanies(user.id, data.companyId);
+      const candidates = await getDocumentCompanies(user.id, companyId);
       const [company] = candidates;
-      if (!company || (!data.companyId && candidates.length !== 1)) {
-        if (data.companyId) {
-          return fail({
-            message: t("dashboard.errors.forbidden.title"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
-        }
-
-        return success({
-          selectedCompanyId: null,
-          selectedCompanyName: null,
-          canConfigure: false,
-          currentPeriodId: null,
-          currentPeriodName: null,
-          currentPeriodStatus: null,
-          currentPeriodStartDate: null,
-          currentPeriodEndDate: null,
-          accountCount: 0,
-          draftEntryCount: 0,
-          postedThisMonthCount: 0,
-          hasSetup: false,
-          currency: "EUR",
-        });
+      if (!company || (!companyId && candidates.length > 1)) {
+        return companyId
+          ? fail({
+              message: t("get.errors.forbidden.title"),
+              errorType: ErrorResponseTypes.FORBIDDEN,
+            })
+          : await SenseDashboardRepository.open({
+              ...shared,
+              companyId: null,
+              canShare: false,
+              notice: {
+                title: t("get.selectCompany.title"),
+                message: t("get.selectCompany.message"),
+                action: {
+                  tool: COMPANIES_LIST_ALIAS,
+                  label: t("get.selectCompany.action"),
+                },
+              },
+            });
       }
-
-      const authResult = await CompanyAuthRepository.requireMember(
+      const access = await CompanyAuthRepository.requireMember(
         user.id,
         company.id,
         null,
         logger,
         locale,
       );
-      if (!authResult.success) {
-        return authResult;
+      if (!access.success) {
+        return access;
       }
-
-      const now = new Date();
-      // 1. Open period
-      const openPeriods = await db
-        .select({
-          id: accountingPeriods.id,
-          name: accountingPeriods.name,
-          status: accountingPeriods.status,
-          startDate: accountingPeriods.startDate,
-          endDate: accountingPeriods.endDate,
-        })
-        .from(accountingPeriods)
-        .where(
-          and(
-            eq(accountingPeriods.companyId, company.id),
-            eq(accountingPeriods.status, PeriodStatus.OPEN),
-            gte(accountingPeriods.endDate, accountingDay(now)),
-            lt(accountingPeriods.startDate, nextAccountingDay(now)),
-          ),
-        )
-        .orderBy(asc(accountingPeriods.startDate), asc(accountingPeriods.id))
-        .limit(1);
-
-      const openPeriod = openPeriods[0] ?? null;
-
-      // 2. Keep historical books accessible even if all accounts were archived.
-      const [accountCounts] = await db
-        .select({
-          all: count(),
-          active:
-            sql<number>`count(*) filter (where ${accountNodes.isActive})`.mapWith(
-              Number,
-            ),
-        })
-        .from(accountNodes)
-        .where(eq(accountNodes.companyId, company.id));
-      const accountCount = accountCounts?.active ?? 0;
-
-      // 3. Draft journal entries count
-      const draftCountRows = await db
-        .select({ cnt: count() })
-        .from(journalEntries)
-        .where(
-          and(
-            eq(journalEntries.companyId, company.id),
-            eq(journalEntries.status, JournalEntryStatus.DRAFT),
-          ),
-        );
-      const draftEntryCount = draftCountRows[0]?.cnt ?? 0;
-
-      // 4. Posted entries this calendar month
-      const monthStart = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
-      );
-      const monthEnd = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
-      );
-
-      const postedCountRows = await db
-        .select({ cnt: count() })
-        .from(journalEntries)
-        .where(
-          and(
-            eq(journalEntries.companyId, company.id),
-            inArray(journalEntries.status, ledgerEntryStatuses),
-            gte(journalEntries.date, monthStart),
-            lt(journalEntries.date, monthEnd),
-          ),
-        );
-      const postedThisMonthCount = postedCountRows[0]?.cnt ?? 0;
-      const currency = company.currency ?? "EUR";
-      const money = /^[A-Z]{3}$/.test(currency)
-        ? await AccountingDashboardRepository.getMoneySummary(
-            company.id,
-            currency,
-            monthStart,
-            nextAccountingDay(now),
-          )
-        : {};
-
-      const canConfigure =
-        authResult.data.role === CompanyMemberRole.ADMIN ||
-        authResult.data.role === CompanyMemberRole.OWNER;
-      const hasSetup = (accountCounts?.all ?? 0) > 0;
-      const canPost =
-        canConfigure || authResult.data.role === CompanyMemberRole.ACCOUNTANT;
-      let primaryActionAlias: AccountingDashboardResponseOutput["primaryActionAlias"];
-      const setupCountry = hasSetup
-        ? undefined
-        : getCompanySetupCountry(company.country);
-      const primaryActionArgs =
-        canConfigure && setupCountry
-          ? {
-              companyId: company.id,
-              country: setupCountry,
-              openFirstPeriod: String(true),
-              ...proposeOpeningMonth(locale, now),
-            }
-          : undefined;
-      if (!hasSetup) {
-        primaryActionAlias = primaryActionArgs
-          ? "companies_companyId_onboard_POST"
-          : undefined;
-      } else if (!openPeriod) {
-        primaryActionAlias = canConfigure ? "coa-period-create" : undefined;
-      } else if (canPost) {
-        primaryActionAlias = "coa-journal-create";
-      }
-
-      return success({
-        selectedCompanyId: company.id,
-        selectedCompanyName: company.name,
-        setupCountry,
-        canConfigure,
-        canPost,
-        primaryActionAlias,
-        primaryActionArgs,
-        currentPeriodId: openPeriod?.id ?? null,
-        currentPeriodName: openPeriod?.name ?? null,
-        currentPeriodStatus: openPeriod?.status ?? null,
-        currentPeriodStartDate:
-          openPeriod?.startDate?.toISOString().slice(0, 10) ?? null,
-        currentPeriodEndDate:
-          openPeriod?.endDate?.toISOString().slice(0, 10) ?? null,
-        accountCount,
-        draftEntryCount,
-        postedThisMonthCount,
-        hasSetup,
-        currency,
-        calculatedAt: now.toISOString(),
-        ...money,
+      const { role } = access.data;
+      const [openPeriod, [accounts]] = await Promise.all([
+        findOpenPeriod(db, company.id, new Date()),
+        // Archived accounts count: old books stay open.
+        db
+          .select({ count: count() })
+          .from(accountNodes)
+          .where(eq(accountNodes.companyId, company.id)),
+      ]);
+      const books: Books = {
+        companyId: company.id,
+        period: openPeriod && {
+          from: isoDay(openPeriod.startDate),
+          to: isoDay(openPeriod.endDate),
+        },
+        canConfigure:
+          role === CompanyMemberRole.OWNER || role === CompanyMemberRole.ADMIN,
+        canPost: canManageCompanyDocuments(role),
+        locale,
+        t,
+      };
+      const hasBooks = (accounts?.count ?? 0) > 0;
+      return await SenseDashboardRepository.open({
+        ...shared,
+        companyId: company.id,
+        canShare: books.canConfigure,
+        notice: hasBooks ? undefined : setupNotice(books, company.country),
+        actions: hasBooks ? headerActions(books) : [],
+        links: hasBooks ? pages(books) : [],
       });
     } catch (error) {
       logger.error("Error loading accounting dashboard", parseError(error));
       return fail({
-        message: t("dashboard.errors.server.title"),
+        message: t("get.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
   }
+}
 
-  private static async getMoneySummary(
-    companyId: string,
-    currency: string,
-    monthStart: Date,
-    tomorrow: Date,
-  ): Promise<
-    Pick<
-      AccountingDashboardResponseOutput,
-      | "openReceivables"
-      | "approvedPayables"
-      | "cashBalance"
-      | "cashUpdatedAt"
-      | "monthToDateProfit"
-    >
-  > {
-    const { payments, credits, paymentJoin, creditJoin, openAmount } =
-      getInvoiceOpenBalanceParts(db, companyId, currency);
-    const billPayments = db
-      .select({
-        billId: journalEntries.sourceId,
-        amount: sql`sum(${journalEntryLines.amount})`.as("paid_amount"),
-      })
-      .from(journalEntries)
-      .innerJoin(
-        journalEntryLines,
-        eq(journalEntryLines.journalEntryId, journalEntries.id),
-      )
-      .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
-      .where(
-        and(
-          eq(journalEntries.companyId, companyId),
-          eq(accountNodes.companyId, companyId),
-          eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-          eq(journalEntries.status, JournalEntryStatus.POSTED),
-          isNull(journalEntries.reversalOfId),
-          isNull(journalEntries.reversedById),
-          eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
-          eq(journalEntryLines.type, LineType.DEBIT),
-          eq(journalEntryLines.currency, currency),
-        ),
-      )
-      .groupBy(journalEntries.sourceId)
-      .as("dashboard_bill_payments");
+function setupNotice(
+  { companyId, canConfigure, locale, t }: Books,
+  companyCountry: string | null,
+): DashboardNotice {
+  const country = getCompanySetupCountry(companyCountry);
+  return {
+    title: t("get.setup.title"),
+    message: t(canConfigure ? "get.setup.message" : "get.setup.askAdmin"),
+    action:
+      canConfigure && country
+        ? {
+            tool: "companies_companyId_onboard_POST",
+            label: t("get.setup.action"),
+            urlPathParams: { companyId },
+            data: {
+              country,
+              openFirstPeriod: true,
+              ...proposeOpeningMonth(locale),
+            },
+          }
+        : undefined,
+  };
+}
 
-    const debitMovement = sql`case
-      when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount}
-      when ${journalEntryLines.type} = ${LineType.CREDIT} then -${journalEntryLines.amount}
-      else 0 end`;
-    const [[receivables], [payables], [ledger]] = await Promise.all([
-      db
-        .select({
-          amount: sql`coalesce(sum(${openAmount}), 0)`.mapWith(Number),
-        })
-        .from(paymentInvoices)
-        .leftJoin(payments, paymentJoin)
-        .leftJoin(credits, creditJoin)
-        .where(
-          and(
-            eq(paymentInvoices.companyId, companyId),
-            sql`${paymentInvoices.currency} = ${currency}`,
-            eq(paymentInvoices.status, InvoiceStatus.OPEN),
-            sql`${paymentInvoices.amount} > 0`,
-          ),
-        ),
-      db
-        .select({
-          amount:
-            sql`coalesce(sum(greatest(0, ${paymentBills.total} - coalesce(${billPayments.amount}, 0))), 0)`.mapWith(
-              Number,
-            ),
-        })
-        .from(paymentBills)
-        .leftJoin(billPayments, eq(billPayments.billId, paymentBills.id))
-        .where(
-          and(
-            eq(paymentBills.companyId, companyId),
-            sql`${paymentBills.currency} = ${currency}`,
-            eq(paymentBills.status, BillStatus.APPROVED),
-            isNull(paymentBills.paidAt),
-          ),
-        ),
-      db
-        .select({
-          cashBalance: sql`coalesce(sum(case
-            when ${accountNodes.type} = ${AccountType.ASSET}
-              and ${inArray(accountNodes.subtype, [AccountSubtype.CASH, AccountSubtype.BANK])}
-              then ${debitMovement}
-            else 0 end), 0)`.mapWith(Number),
-          cashUpdatedAt: sql<Date | string | null>`max(case
-            when ${accountNodes.type} = ${AccountType.ASSET}
-              and ${inArray(accountNodes.subtype, [AccountSubtype.CASH, AccountSubtype.BANK])}
-              then coalesce(${journalEntries.postedAt}, ${journalEntries.date})
-            else null end)`,
-          monthToDateProfit: sql`coalesce(sum(case
-            when ${inArray(accountNodes.type, [AccountType.REVENUE, AccountType.EXPENSE])}
-              and ${gte(journalEntries.date, monthStart)} then -(${debitMovement})
-            else 0 end), 0)`.mapWith(Number),
-        })
-        .from(journalEntryLines)
-        .innerJoin(
-          journalEntries,
-          eq(journalEntryLines.journalEntryId, journalEntries.id),
-        )
-        .innerJoin(
-          accountNodes,
-          eq(accountNodes.id, journalEntryLines.accountId),
-        )
-        .where(
-          and(
-            eq(journalEntries.companyId, companyId),
-            eq(accountNodes.companyId, companyId),
-            eq(journalEntryLines.currency, currency),
-            inArray(journalEntries.status, ledgerEntryStatuses),
-            lt(journalEntries.date, tomorrow),
-          ),
-        ),
-    ]);
-
-    const rawCashUpdatedAt = ledger?.cashUpdatedAt ?? null;
-    const parsedCashUpdatedAt =
-      rawCashUpdatedAt instanceof Date
-        ? rawCashUpdatedAt
-        : rawCashUpdatedAt
-          ? new Date(rawCashUpdatedAt)
-          : null;
-    const cashUpdatedAt =
-      parsedCashUpdatedAt && !Number.isNaN(parsedCashUpdatedAt.getTime())
-        ? parsedCashUpdatedAt.toISOString()
-        : null;
-
-    return {
-      openReceivables: receivables?.amount ?? 0,
-      approvedPayables: payables?.amount ?? 0,
-      cashBalance: ledger?.cashBalance ?? 0,
-      cashUpdatedAt,
-      monthToDateProfit: ledger?.monthToDateProfit ?? 0,
-    };
+function headerActions(books: Books): SenseLink[] {
+  const { companyId, period, canConfigure, canPost, locale, t } = books;
+  const data = { companyId };
+  const actions: SenseLink[] = [profitLoss(books)];
+  if (canPost) {
+    actions.push(journalExport(books), {
+      tool: "coa-year-end",
+      label: yearEndTranslation.scopedT(locale).t("title"),
+      data,
+    });
   }
+  if (period && canPost) {
+    actions.push({
+      tool: "coa-journal-create",
+      label: t("get.actions.newEntry"),
+      data,
+    });
+  } else if (!period && canConfigure) {
+    actions.push({
+      tool: "coa-period-create",
+      label: t("get.actions.createPeriod"),
+      data,
+    });
+  }
+  return actions;
+}
+
+function profitLoss({ companyId, period, t }: Books): DashboardLink {
+  return {
+    tool: "coa-profit-loss",
+    label: t("get.links.profitLoss"),
+    icon: "trending-up",
+    data: { companyId, ...period },
+  };
+}
+
+function journalExport({ companyId, period, t }: Books): DashboardLink {
+  return {
+    tool: "coa-journal-export",
+    label: t("get.links.journalExport"),
+    icon: "download",
+    data: {
+      companyId,
+      ...(period ? { dateFrom: period.from, dateTo: period.to } : {}),
+    },
+  };
+}
+
+function pages(books: Books): DashboardLink[] {
+  const { companyId, period, t } = books;
+  const data = { companyId };
+  const atPeriodEnd = {
+    companyId,
+    ...(period ? { asOfDate: period.to } : {}),
+  };
+  return [
+    ...inGroup(t("get.groups.daily"), [
+      {
+        tool: "payment-bill-list",
+        label: t("get.links.bills"),
+        icon: "file-text",
+        data,
+      },
+      {
+        tool: "payment-invoice-list",
+        label: t("get.links.invoices"),
+        icon: "receipt",
+        data,
+      },
+      {
+        tool: "bank-statement-lines",
+        label: t("get.links.bank"),
+        icon: "wallet",
+        data,
+      },
+      {
+        tool: "coa-journal-list",
+        label: t("get.links.journalEntries"),
+        icon: "pencil",
+        data,
+      },
+      {
+        tool: "coa-posting-review",
+        label: t("get.links.postingReview"),
+        icon: "shield",
+        data,
+      },
+      {
+        tool: "coa-period-list",
+        label: t("get.links.periods"),
+        icon: "calendar",
+        data,
+      },
+      {
+        tool: "supplier-evidence",
+        label: t("get.links.supplierEvidence"),
+        icon: "briefcase",
+        data,
+      },
+    ]),
+    ...inGroup(t("get.groups.reports"), [
+      profitLoss(books),
+      {
+        tool: "coa-trial-balance",
+        label: t("get.links.trialBalance"),
+        icon: "bar-chart",
+        data: atPeriodEnd,
+      },
+      {
+        tool: "coa-balance-sheet",
+        label: t("get.links.balanceSheet"),
+        icon: "scale",
+        data: atPeriodEnd,
+      },
+      {
+        tool: "coa-receivables-aging",
+        label: t("get.links.receivablesAging"),
+        icon: "clock",
+        data,
+      },
+      {
+        tool: "coa-payables-aging",
+        label: t("get.links.payablesAging"),
+        icon: "clock",
+        data,
+      },
+      {
+        tool: VAT_RETURN_ALIAS,
+        label: t("get.links.vatReturn"),
+        icon: "file-text",
+        data,
+      },
+      {
+        tool: "tax_report_GET",
+        label: t("get.links.taxReport"),
+        icon: "banknote",
+        data,
+      },
+      {
+        tool: "coa-statutory-statements",
+        label: t("get.links.statutoryStatements"),
+        icon: "file-text",
+        data,
+      },
+    ]),
+    ...inGroup(t("get.groups.setup"), [
+      journalExport(books),
+      {
+        tool: "coa-account-list",
+        label: t("get.links.chartOfAccounts"),
+        icon: "book-open",
+        data,
+      },
+      {
+        tool: "coa-exchange-rates",
+        label: t("get.links.exchangeRates"),
+        icon: "globe",
+      },
+      {
+        tool: COMPANIES_LIST_ALIAS,
+        label: t("get.links.companies"),
+        icon: "building",
+      },
+    ]),
+  ];
+}
+
+function inGroup(group: string, links: DashboardLink[]): DashboardLink[] {
+  return links.map((link) => ({ ...link, group }));
+}
+
+function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }

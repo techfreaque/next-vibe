@@ -95,6 +95,11 @@ const { GET } = createEndpoint({
               label: "response.path.content" as const,
               schema: z.string(),
             }),
+            title: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "response.title.content" as const,
+              schema: z.string().optional(),
+            }),
             // Restore it with cortex-restore and beforeChange true.
             revisionId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

@@ -43,9 +43,9 @@ import type { JSX } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CONTENT_DISPLAY } from "../../skills/enum";
-import { formatContextWindow } from "../context-window";
 import { ModelUtility } from "../enum";
 import { scopedTranslation as modelsScopedTranslation } from "../i18n";
+import { formatContextWindow } from "../limits/context-window";
 import { ModelCreditDisplay } from "../widget/model-credit-display";
 import type definition from "./definition";
 import type { ModelListItem } from "./definition";

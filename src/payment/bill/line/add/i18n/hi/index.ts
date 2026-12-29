@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "बिल एडिट नहीं हो सकता",
-        description: "सिर्फ़ DRAFT बिल में लाइन जोड़ी जा सकती है",
+        description: "सिर्फ़ बिल के मसौदे में लाइन जोड़ सकते हो।",
       },
       server: { title: "सर्वर एरर", description: "लाइन नहीं जोड़ी जा सकी" },
       unknown: {

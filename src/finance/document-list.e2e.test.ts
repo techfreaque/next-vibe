@@ -3,6 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
@@ -12,6 +13,8 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as controlPanelCopy } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import { scopedTranslation as statesCopy } from "next-vibe/unified-ui/templates/states/i18n";
 import { describe, expect } from "vitest";
 
 import { companies, companyMembers } from "@/companies/db";
@@ -20,15 +23,13 @@ import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { scopedTranslation as invoiceCopy } from "@/payment/invoice/list/i18n";
 
-import { scopedTranslation as documentCopy } from "./i18n";
-
 describe("E2E: mobile invoice list recovery and navigation", () => {
   const e2e = useE2E("finance/document-list");
 
   for (const locale of ["en-GLOBAL", "de-DE", "sk-SK"] as const) {
     e2e.it(
       `${locale}: retries a filtered list, reaches the last status, and opens the selected invoice`,
-      async ({ page, cleanup, uniqueEmail, loginAs, baseUrl }) => {
+      async ({ page, cleanup, uniqueEmail, loginAs, baseUrl, gotoReady }) => {
         const companyId = crypto.randomUUID();
         const invoiceId = crypto.randomUUID();
         const reference = `E2E-${invoiceId.slice(0, 8)}`;
@@ -80,7 +81,8 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
           status: InvoiceStatus.OPEN,
         });
 
-        const { t } = documentCopy.scopedT(locale);
+        const { t: panel } = controlPanelCopy.scopedT(locale);
+        const { t: states } = statesCopy.scopedT(locale);
         const { t: tInvoice } = invoiceCopy.scopedT(locale);
         const listPath = `/api/${locale}/payment/invoice/list`;
         const detailPath = `/api/${locale}/payment/invoice/${invoiceId}/get`;
@@ -114,44 +116,31 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
         });
         await page.setViewportSize({ width: 390, height: 844 });
         await page.emulateMedia({ reducedMotion: "reduce" });
-        await page.goto(
-          `${baseUrl}/${locale}/tools/payment-invoice-list?companyId=${companyId}`,
-        );
-        const row = page
+        const openInvoice = page
           .getByRole("button")
-          .filter({ hasText: reference })
-          .filter({
-            hasText: t("documents.openAction"),
-          });
-        await row.waitFor();
-        await page
-          .getByText(
-            t("documents.pageSingle", { page: 1, pages: 1, total: 1 }),
-            { exact: true },
-          )
-          .waitFor();
+          .filter({ hasText: new RegExp(`^${reference}$`, "u"), visible: true });
+        await gotoReady(
+          `/tools/payment-invoice-list?arg.companyId=${companyId}`,
+          async () => {
+            await waitForToolsShell(page);
+            await openInvoice.waitFor();
+          },
+          locale,
+        );
 
-        const filterLabel = tInvoice("widget.filters");
-        const activeLabel = t("documents.activeFilters", {
-          label: filterLabel,
-        });
-        await page
-          .getByRole("button", { name: filterLabel, exact: true })
-          .or(page.getByRole("button", { name: activeLabel, exact: true }))
-          .click();
         injectFailure = true;
-        await page
-          .getByRole("textbox", { name: tInvoice("search.label") })
-          .fill(reference);
+        const search = page.getByRole("textbox", {
+          name: panel("searchLabel"),
+          exact: true,
+        });
+        await search.fill(reference);
+        await search.press("Enter");
         const retry = page.getByRole("button", {
-          name: t("documents.retry"),
+          name: states("retry"),
           exact: true,
         });
         await retry.waitFor();
         expect(failures).toBeGreaterThan(0);
-        await page
-          .getByRole("button", { name: activeLabel, exact: true })
-          .waitFor();
         injectFailure = false;
         const retried = page.waitForResponse((response) => {
           const url = new URL(response.url());
@@ -163,10 +152,14 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
         });
         await retry.click();
         await retried;
-        await row.waitFor();
+        await openInvoice.waitFor();
 
+        await page.getByRole("button", {
+          name: panel("toggleSearchPanel"),
+          exact: true,
+        }).click();
         const status = page.getByRole("combobox", {
-          name: t("documents.status"),
+          name: tInvoice("status.label"),
           exact: true,
         });
         const finalStatus = tInvoice(InvoiceStatus.UNCOLLECTIBLE);
@@ -176,29 +169,33 @@ describe("E2E: mobile invoice list recovery and navigation", () => {
           return (
             response.ok() &&
             url.pathname === listPath &&
-            url.searchParams.get("status") === InvoiceStatus.UNCOLLECTIBLE
+            readFields(response.request()).get("status") === InvoiceStatus.UNCOLLECTIBLE
           );
         });
         await page
           .getByRole("option", { name: finalStatus, exact: true })
           .click();
+        await page.getByRole("button", {
+          name: panel("applyFilters"),
+          exact: true,
+        }).click();
         await filtered;
         expect(await status.textContent()).toContain(finalStatus);
-        await page
-          .getByText(t("documents.emptyTitle"), { exact: true })
-          .waitFor();
+        await page.keyboard.press("Escape");
+        await openInvoice.waitFor({ state: "hidden" });
+        await page.getByText(panel("noRecords"), { exact: true }).waitFor();
         const clear = page.getByRole("button", {
-          name: t("documents.clear"),
+          name: panel("clearAll"),
           exact: true,
         });
         await clear.click();
-        await row.waitFor();
+        await openInvoice.waitFor();
 
         const opened = page.waitForResponse(
           (response) =>
             response.ok() && new URL(response.url()).pathname === detailPath,
         );
-        await row.click();
+        await openInvoice.click();
         expect((await opened).ok()).toBe(true);
       },
     );

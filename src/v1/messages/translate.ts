@@ -5,7 +5,7 @@
  */
 
 import type { ModelMessage } from "ai";
-import { cacheOptions } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
+import { cacheOptions } from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
 
 import { anthropicErrorType } from "../shared/anthropic";
 import type {

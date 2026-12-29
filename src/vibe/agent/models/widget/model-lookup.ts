@@ -15,38 +15,45 @@ import {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import {
+  type EndedRoute,
+  isRouteProviderPaused,
+} from "../../availability/route-availability";
 import {
   getBestImageGenModel,
   ImageGenModelId,
   imageGenModelOptions,
-} from "../../image-generation/models";
+} from "../../media/image-generation/models";
 import {
   getBestMusicGenModel,
   MusicGenModelId,
   musicGenModelOptions,
-} from "../../music-generation/models";
-import { isRouteProviderPaused } from "../../route-availability";
-import { ModelSelectionType } from "../../skills/enum";
+} from "../../media/music-generation/models";
 import {
   getBestSttModel,
   SttModelId,
   sttModelOptions,
-} from "../../speech-to-text/models";
+} from "../../media/speech-to-text/models";
 import {
   getBestTtsModel,
   TtsModelId,
   ttsModelOptions,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   getBestVideoGenModel,
   VideoGenModelId,
   videoGenModelOptions,
-} from "../../video-generation/models";
-import type { AnyModelOptionWithVision } from "../all-models";
+} from "../../media/video-generation/models";
+import { ModelSelectionType } from "../../skills/enum";
+import {
+  type AnyModelOptionWithVision,
+  findModelDefinition,
+} from "../all-models";
 import type { ModelRole } from "../enum";
 import type { AnyModelId, AnyModelOption } from "../models";
-import type { AnyRoleModelSelection } from "../selection";
+import { endedChatModelRoute } from "../selection/model-retirement";
+import type { AnyRoleModelSelection } from "../selection/selection";
 
 /**
  * Look up a model option by ID across all roles.
@@ -229,8 +236,9 @@ export type UnservablePickReason =
 
 export interface UnservableManualPick {
   /** The saved model, for its name and icon on the card. */
-  model: AnyModelOption;
+  model: Pick<AnyModelOption, "name" | "icon"> & { id: AnyModelId };
   reason: UnservablePickReason;
+  ended?: EndedRoute;
   /** providerPaused: epoch ms the provider's hold on the last route ends. */
   until?: number;
 }
@@ -288,6 +296,7 @@ export function unservableManualPick(
   resolvedModel: AnyModelOptionWithVision | null,
   roles: readonly ModelRole[],
   availability?: AgentEnvAvailability,
+  user?: JwtPayloadType,
 ): UnservableManualPick | null {
   if (
     resolvedModel ||
@@ -301,11 +310,23 @@ export function unservableManualPick(
   const pickedId = selection.manualModelId;
   const model = catalogModelById(pickedId);
   if (!model) {
-    return null;
+    const definition = findModelDefinition(pickedId);
+    if (!definition) {
+      return null;
+    }
+    return {
+      model: { id: pickedId, name: definition.name, icon: definition.icon },
+      reason:
+        definition.enabled === false && !definition.enabledWithoutPrice
+          ? "retired"
+          : "noRoute",
+    };
   }
   const chat = chatModelOptionsIndex[pickedId];
-  if (chat && isRetiredChatModel(chat.id)) {
-    return { model, reason: "retired" };
+  const ended =
+    availability && endedChatModelRoute(pickedId, availability, user);
+  if (ended || (chat && isRetiredChatModel(chat.id))) {
+    return { model, reason: "retired", ended };
   }
   if (roles.some((role) => modelIdMatchesRole(pickedId, role))) {
     const until = availability

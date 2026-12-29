@@ -161,10 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Statistiques de parrainage",
       titleShort: "Programme de parrainage",
       description: "Les statistiques de votre programme de parrainage",
-      form: {
-        title: "Vos stats de parrainage",
-        description: "Consultez les performances de vos parrainages",
-      },
+      period: "Période",
     },
     success: {
       title: "Stats récupérées",
@@ -173,20 +170,19 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Le tableau de bord présente les activités de tout le programme.",
-      loading: "Chargement des statistiques de parrainage",
-      loadError: "Impossible de charger les statistiques de parrainage",
-      retry: "Réessayer",
       emptyTitle: "Aucune activité de parrainage",
       openCodes: "Ouvrir les codes de parrainage",
       revenueCoverage:
         "Montant initial renseigné pour {{measured}} achats sur {{total}}.",
-      revenueUnavailable: "Indisponible",
-      walletUnits: "{{amount}} crédits",
-      adminNotice:
-        "Ces chiffres concernent vos parrainages. Le tableau de bord couvre tout le programme.",
       openOverview: "Ouvrir la vue d'ensemble",
       emptyMessage:
         "Partagez un code pour suivre les inscriptions et les commissions.",
+    },
+    figures: {
+      title: "Chiffres de parrainage",
+      description:
+        "Vos inscriptions, achats, commissions et solde, en chiffres pour les tableaux de bord.",
+      only: "Seulement ces chiffres",
     },
     fields: {
       totalSignups: "Inscriptions totales",

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   fiscalReceipt: "Identificativo della ricevuta fiscale esterna",
   fiscalHelp:
     "Indica l’identificativo della ricevuta già emessa. È obbligatorio per incassi su fatture e accrediti a un conto di ricavo.",
-  journal: "Scrittura contabile",
+  journal: "Registrazione contabile",
   postedBy: "Registrato da",
   record: "Registra un movimento di cassa",
   recordDescription: "Annoti il contante ricevuto o pagato.",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       "Non è stato possibile contabilizzare. Controlla conti, periodo e tasso di cambio.",
   },
   emptyDesksHint:
-    "Conti il contante e apra una cassa con quell'importo. Poi registri qui ogni pagamento.",
+    "Conta il contante e apri la cassa con quell'importo. Poi registra qui ogni pagamento.",
   whichDesk: "Cassa",
   payment: "Pagamento",
   openingSection: "Cassa",

@@ -74,24 +74,50 @@ import {
   type VideoVisionModelSelection,
   videoVisionModelSelectionSchema,
 } from "../../../ai-stream/vision-models";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useChatSettings } from "../../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-client";
 import { CompactTriggerEdit } from "../../../chat/settings/widget";
 import { formatSkillId, parseSkillId } from "../../../chat/slugify";
-import type { AgentEnvAvailability } from "../../../env-availability";
-import { useProviderAvailability } from "../../../env-availability-store";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../media/image-generation/constants";
 import {
   getBestImageGenModel,
   type ImageGenModelSelection,
   imageGenModelSelectionSchema,
-} from "../../../image-generation/models";
+} from "../../../media/image-generation/models";
 import {
   inheritedMediaModel,
   studioImageModelSelection,
   studioVideoModelSelection,
-} from "../../../media-studio/defaults/apply";
-import { useStudioDefaults } from "../../../media-studio/defaults/hooks";
+} from "../../../media/media-studio/defaults/apply";
+import { useStudioDefaults } from "../../../media/media-studio/defaults/hooks";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../media/music-generation/constants";
+import {
+  getBestMusicGenModel,
+  type MusicGenModelSelection,
+  musicGenModelSelectionSchema,
+} from "../../../media/music-generation/models";
+import { DEFAULT_STT_MODEL_SELECTION } from "../../../media/speech-to-text/constants";
+import {
+  getBestSttModel,
+  type SttModelSelection,
+  sttModelSelectionSchema,
+} from "../../../media/speech-to-text/models";
+import { DEFAULT_TTS_MODEL_SELECTION } from "../../../media/text-to-speech/constants";
+import {
+  getBestTtsModel,
+  type VoiceModelSelection,
+  voiceModelSelectionSchema,
+} from "../../../media/text-to-speech/models";
+import { keepClonedVoice } from "../../../media/text-to-speech/voices/selection";
+import { ClonedVoiceSelectionPicker } from "../../../media/text-to-speech/voices/widget";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../../media/video-generation/constants";
+import {
+  getBestVideoGenModel,
+  type VideoGenModelSelection,
+  videoGenModelSelectionSchema,
+} from "../../../media/video-generation/models";
 import { EDITOR_SELECTOR_KIND } from "../../../models/widget/model-kind";
 import {
   ModelSlotField,
@@ -101,45 +127,19 @@ import {
   ModelSelector,
   ModelSelectorTrigger,
 } from "../../../models/widget/model-selector";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
-import {
-  getBestMusicGenModel,
-  type MusicGenModelSelection,
-  musicGenModelSelectionSchema,
-} from "../../../music-generation/models";
-import { DEFAULT_STT_MODEL_SELECTION } from "../../../speech-to-text/constants";
-import {
-  getBestSttModel,
-  type SttModelSelection,
-  sttModelSelectionSchema,
-} from "../../../speech-to-text/models";
-import { DEFAULT_TTS_MODEL_SELECTION } from "../../../text-to-speech/constants";
-import {
-  getBestTtsModel,
-  type VoiceModelSelection,
-  voiceModelSelectionSchema,
-} from "../../../text-to-speech/models";
-import { keepClonedVoice } from "../../../text-to-speech/voices/selection";
-import { ClonedVoiceSelectionPicker } from "../../../text-to-speech/voices/widget";
 import {
   type ToolEntry,
   ToolsConfigEdit,
   type ToolsConfigValue,
-} from "../../../tools/widget/tools-config-widget";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../../video-generation/constants";
-import {
-  getBestVideoGenModel,
-  type VideoGenModelSelection,
-  videoGenModelSelectionSchema,
-} from "../../../video-generation/models";
+} from "../../../tools/picker/widget/tools-config-widget";
 import { useSkill } from "../../[id]/hooks";
 import { scopedTranslation as skillIdTranslation } from "../../[id]/i18n";
 import { SkillVoteButtons } from "../../[id]/vote/vote-buttons";
 import { ModelGroup } from "../../[id]/widget";
-import { getBuiltInCompactTrigger } from "../../compact-trigger";
 import { NO_SKILL_ID } from "../../constants";
 import { ModelSelectionType, SkillOwnershipType } from "../../enum";
-import { pickSkillVariant } from "../../pick-variant";
+import { getBuiltInCompactTrigger } from "../../resolve/compact-trigger";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import definitionPatch, { getBestChatModelForFavorite } from "./definition";
 
 /**

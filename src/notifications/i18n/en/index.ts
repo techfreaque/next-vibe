@@ -69,6 +69,8 @@ export const translations = {
       emptyHint: "Finished tasks and earnings show up here.",
       markAllRead: "Mark all read",
       unread: "Unread",
+      search: "Search notifications",
+      status: "Read status",
       response: {
         notifications: {
           id: "ID",
@@ -81,10 +83,13 @@ export const translations = {
         },
         unreadCount: "Unread",
       },
-      paginationInfo: {
-        label: "Pagination",
-      },
     },
+  },
+
+  record: {
+    title: "Notification",
+    description: "See the message and open its result.",
+    openResult: "Open result",
   },
 
   unreadCount: {
@@ -151,10 +156,6 @@ export const translations = {
     notFound: {
       title: "Not Found",
       description: "Notification not found",
-    },
-    server: {
-      title: "Server Error",
-      description: "Internal server error occurred",
     },
     serverError: {
       title: "Server Error",

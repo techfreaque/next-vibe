@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       },
       provider: {
         label: "Zahlungsanbieter",
-        description: "Wählen Sie, wie Sie bezahlen möchten",
+        description: "Wähle aus, wie du bezahlen willst",
         placeholder: "Zahlungsanbieter auswählen",
       },
       metadata: {
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Nicht gespeicherte Änderungen",
-      description: "Sie haben nicht gespeicherte Änderungen",
+      description: "Du hast deine Änderungen noch nicht gespeichert",
     },
     conflict: {
       title: "Konflikt",
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Nicht gespeicherte Änderungen",
-        description: "Sie haben nicht gespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
       conflict: {
         title: "Konflikt",
@@ -282,6 +282,8 @@ export const translations: typeof enTranslations = {
       "Die Kartenzahlung ließ sich nicht öffnen. Versuch es erneut oder warte auf die Bestätigung deiner Zahlung.",
   },
   retry: {
+    pendingItem: "{{item}}: noch nicht bezahlt",
+    failedItem: "{{item}}: Zahlung nicht durchgegangen",
     failedTitle: "Deine Zahlung ist nicht durchgegangen",
     pendingTitle: "Dein Checkout ist nicht abgeschlossen",
     nothingCharged: "Es wurde nichts abgebucht.",

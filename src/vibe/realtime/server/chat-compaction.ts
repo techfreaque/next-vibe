@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 import {
+  COMPACTION_NOTICE_EVENT,
   type CompactionChoice,
   type CompactionNotice,
-  COMPACTION_NOTICE_EVENT,
-} from "../../agent/ai-stream/compaction-notice";
+} from "../../agent/ai-stream/compaction/compaction-notice";
 import type { EndpointLogger } from "../../logger/types";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 
@@ -39,6 +39,8 @@ export class ChatCompaction {
       envelope: AnyEndpointEventEnvelope,
     ) => void,
     private readonly logger: EndpointLogger,
+    /** A deploy waits for this node's runs, and nobody may be there to answer. */
+    private readonly draining: () => boolean,
   ) {}
 
   async wait(
@@ -131,7 +133,7 @@ export class ChatCompaction {
     if (this.pending.get(channel) !== pending) {
       return;
     }
-    if (!attends) {
+    if (!attends || this.draining()) {
       pending.finish("shorten");
     } else if (announce) {
       pending.announced = true;

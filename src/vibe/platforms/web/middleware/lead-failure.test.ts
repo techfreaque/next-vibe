@@ -545,7 +545,13 @@ it("gives an attested credentialless credits probe an identity bootstrap path", 
   const otherRoute = apiRequestFromAddress("credits/history", "198.51.100.232");
   otherRoute.headers.delete("cookie");
   otherRoute.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
-  for (const other of [browser, untrusted, crossOrigin, opaqueOrigin, otherRoute]) {
+  for (const other of [
+    browser,
+    untrusted,
+    crossOrigin,
+    opaqueOrigin,
+    otherRoute,
+  ]) {
     const response = await middleware(other, options);
     expect(response.status).toBe(401);
     expect(await response.json()).not.toHaveProperty("recoveryPath");
@@ -630,10 +636,9 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   const address = "198.51.100.241";
   // Prod 2026-12-07 15:45 scanner shape: bare UA, no cookie, no fetch metadata.
   const scan = (route: string, method = "GET"): NextRequest => {
-    const incoming = new NextRequest(
-      apiRequestFromAddress(route, address),
-      { method },
-    );
+    const incoming = new NextRequest(apiRequestFromAddress(route, address), {
+      method,
+    });
     incoming.headers.delete("cookie");
     incoming.headers.set("user-agent", "Mozilla/5.0");
     return incoming;
@@ -689,7 +694,10 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   const wrongPageMethod = scan("vibe/agent/ai-stream/stream");
   wrongPageMethod.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
   wrongPageMethod.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
-  wrongPageMethod.headers.set("referer", `${coreEnv.NEXT_PUBLIC_APP_URL}/en-US/threads`);
+  wrongPageMethod.headers.set(
+    "referer",
+    `${coreEnv.NEXT_PUBLIC_APP_URL}/en-US/threads`,
+  );
   wrongPageMethod.headers.set("cookie", "theme=dark");
   const wrongPageResponse = await middleware(wrongPageMethod, options);
   expect(wrongPageResponse.status).toBe(405);
@@ -793,7 +801,10 @@ it("keeps the rate-limit warning when a browser shared the refused address", asy
   browserRead.headers.set("sec-fetch-site", "same-origin");
   browserRead.headers.set("sec-fetch-mode", "cors");
   browserRead.headers.set("sec-fetch-dest", "empty");
-  browserRead.headers.set("user-agent", "Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36");
+  browserRead.headers.set(
+    "user-agent",
+    "Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36",
+  );
   await middleware(browserRead, options);
   for (let i = 0; i < 16; i++) {
     const incoming = apiRequestFromAddress(`probe-${String(i)}`, address);
@@ -1041,13 +1052,16 @@ it("handles attested Google user-triggered fetchers on private thread attachment
 
   // Non-Google IP, unattested Google IP, or Google IP with referer still warn.
   const privatePath = `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.png`;
-  const nonGoogle = new NextRequest(new URL(privatePath, "https://example.test"), {
-    headers: {
-      "x-request-id": requestId,
-      "x-forwarded-for": "198.51.100.12",
-      [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:198.51.100.12",
+  const nonGoogle = new NextRequest(
+    new URL(privatePath, "https://example.test"),
+    {
+      headers: {
+        "x-request-id": requestId,
+        "x-forwarded-for": "198.51.100.12",
+        [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:198.51.100.12",
+      },
     },
-  });
+  );
   const unattested = new NextRequest(
     new URL(privatePath, "https://example.test"),
     {
@@ -1251,7 +1265,10 @@ it("counts a link-preview bot opening a private thread file link instead of warn
     `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.png`,
   );
   preview.headers.delete("cookie");
-  preview.headers.set("user-agent", "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)");
+  preview.headers.set(
+    "user-agent",
+    "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+  );
   preview.headers.set("sec-fetch-mode", "navigate");
   preview.headers.set("sec-fetch-dest", "document");
   preview.headers.set("sec-fetch-site", "none");
@@ -1259,13 +1276,22 @@ it("counts a link-preview bot opening a private thread file link instead of warn
   const refused = await middleware(preview, options);
   expect(refused.status).toBe(401);
   expect(refused.headers.get("cache-control")).toBe("private, no-store");
-  expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED)).toEqual([
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    ),
+  ).toEqual([
     [
       OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
       expect.objectContaining({ method: "GET", fetcher: "meta-crawler" }),
     ],
   ]);
-  expect(warn.mock.calls.filter(([message]) => message === "API identity rejected in middleware")).toEqual([]);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual([]);
   expect(JSON.stringify(info.mock.calls)).not.toContain("example-file");
 });
 
@@ -1537,8 +1563,12 @@ it("names the in-app origin of a refused unsigned thread file link", async () =>
     (await middleware(iosDownload(path, "192.0.2.67"), options)).status,
   ).toBe(401);
   expect(
-    (await middleware(iosDownload(`${path}?via=elsewhere`, "192.0.2.68"), options))
-      .status,
+    (
+      await middleware(
+        iosDownload(`${path}?via=elsewhere`, "192.0.2.68"),
+        options,
+      )
+    ).status,
   ).toBe(401);
   expect(viaOf()).toEqual(["fallback", "md", "copy", null, "other"]);
 
@@ -1574,11 +1604,25 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     // Bare locale roots redirect guests to the story page before any lead
     // work (locale-redirect.test.ts), so the fallback is checked on pages.
     ["/en-US/models", "GET", "", "insert", "Query read timeout", 200],
-    ["/en-US/create", "GET", "", "insert", "Query read timeout", 200],
-    ["/pl-PL/create/video", "GET", "", "insert", "Query read timeout", 200],
-    ["/en-US/create/unknown", "GET", "", "insert", "Query read timeout", 503],
+    ["/en-US/media-studio", "GET", "", "insert", "Query read timeout", 200],
     [
-      "/en-US/create/video?et=fixture",
+      "/pl-PL/media-studio/video",
+      "GET",
+      "",
+      "insert",
+      "Query read timeout",
+      200,
+    ],
+    [
+      "/en-US/media-studio/unknown",
+      "GET",
+      "",
+      "insert",
+      "Query read timeout",
+      503,
+    ],
+    [
+      "/en-US/media-studio/video?et=fixture",
       "GET",
       "",
       "insert",
@@ -1658,7 +1702,14 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     ["/en-US/story?id=private", "GET", "", "insert", "Query read timeout", 503],
     ["/en-US/user/signup", "GET", "", "insert", "Query read timeout", 503],
     ["/en-US/subscription/buy", "GET", "", "insert", "Query read timeout", 503],
-    ["/en-US/subscription/buy", "POST", "", "insert", "Query read timeout", 503],
+    [
+      "/en-US/subscription/buy",
+      "POST",
+      "",
+      "insert",
+      "Query read timeout",
+      503,
+    ],
     [
       "/api/en-US/user/public/login",
       "POST",
@@ -1677,11 +1728,12 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     );
     const incoming = request(path, method, cookie);
     // Pages that need a guest answer a browser with one that loads again.
-    const isRetryPage = [
-      "/en-US/tools?cat=ai",
-      "/en-US/user/signup",
-      "/en-US/subscription/buy",
-    ].includes(path) && method === "GET";
+    const isRetryPage =
+      [
+        "/en-US/tools?cat=ai",
+        "/en-US/user/signup",
+        "/en-US/subscription/buy",
+      ].includes(path) && method === "GET";
     if (isRetryPage || method === "POST") {
       incoming.headers.set("Accept", "text/html");
     }
@@ -1828,44 +1880,47 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   );
 });
 
-it.each(["GET", "POST"])("serves a %s guest lookup past its budget when the edge has no other lane", async (method) => {
-  // Prod 2026-12-18 04:00 (r1218b): the peer was draining, so each guest
-  // lookup refused during a renderer stall reached the user as a 503.
-  const report = captureErrors();
-  spyOn(leadOps, "validateLeadIdExists").mockRejectedValue(
-    new leadDatabase.GuestLeadDatabaseDeadlineError("checkout", null),
-  );
-  const create = spyOn(leadOps, "createAnonymousLead");
-  const cookie = `${LEAD_ID_COOKIE_NAME}=${crypto.randomUUID()}`;
-  for (const lastLane of [false, true]) {
-    const incoming = request(`/api/${defaultLocale}/credits`, method, cookie);
-    if (lastLane) {
-      incoming.headers.set(EDGE_LAST_LANE_HEADER, "1");
+it.each(["GET", "POST"])(
+  "serves a %s guest lookup past its budget when the edge has no other lane",
+  async (method) => {
+    // Prod 2026-12-18 04:00 (r1218b): the peer was draining, so each guest
+    // lookup refused during a renderer stall reached the user as a 503.
+    const report = captureErrors();
+    spyOn(leadOps, "validateLeadIdExists").mockRejectedValue(
+      new leadDatabase.GuestLeadDatabaseDeadlineError("checkout", null),
+    );
+    const create = spyOn(leadOps, "createAnonymousLead");
+    const cookie = `${LEAD_ID_COOKIE_NAME}=${crypto.randomUUID()}`;
+    for (const lastLane of [false, true]) {
+      const incoming = request(`/api/${defaultLocale}/credits`, method, cookie);
+      if (lastLane) {
+        incoming.headers.set(EDGE_LAST_LANE_HEADER, "1");
+      }
+      const response = await middleware(incoming, options);
+      expect(response.status === 503).toBe(!lastLane);
+      expect(response.headers.get("X-HA-Lead-Failure")).toBe(
+        lastLane ? null : "lookup:checkout",
+      );
+      // The failure stays in the error log either way; the title says when the
+      // visitor was served.
+      expect(report).toHaveBeenLastCalledWith(
+        lastLane
+          ? "Anonymous lead lookup failed in middleware, request served with the lead it already had"
+          : "Anonymous lead lookup failed in middleware",
+        expect.objectContaining({
+          databaseDeadlinePhase: "checkout",
+          status: lastLane ? 200 : 503,
+          servedOnLastLane: lastLane ? true : undefined,
+        }),
+      );
     }
-    const response = await middleware(incoming, options);
-    expect(response.status === 503).toBe(!lastLane);
-    expect(response.headers.get("X-HA-Lead-Failure")).toBe(
-      lastLane ? null : "lookup:checkout",
-    );
-    // The failure stays in the error log either way; the title says when the
-    // visitor was served.
-    expect(report).toHaveBeenLastCalledWith(
-      lastLane
-        ? "Anonymous lead lookup failed in middleware, request served with the lead it already had"
-        : "Anonymous lead lookup failed in middleware",
-      expect.objectContaining({
-        databaseDeadlinePhase: "checkout",
-        status: lastLane ? 200 : 503,
-        servedOnLastLane: lastLane ? true : undefined,
-      }),
-    );
-  }
-  // Any other header value is no claim.
-  const forged = request(`/api/${defaultLocale}/credits`, method, cookie);
-  forged.headers.set(EDGE_LAST_LANE_HEADER, "true");
-  expect((await middleware(forged, options)).status).toBe(503);
-  expect(create).not.toHaveBeenCalled();
-});
+    // Any other header value is no claim.
+    const forged = request(`/api/${defaultLocale}/credits`, method, cookie);
+    forged.headers.set(EDGE_LAST_LANE_HEADER, "true");
+    expect((await middleware(forged, options)).status).toBe(503);
+    expect(create).not.toHaveBeenCalled();
+  },
+);
 
 it("bootstraps the lead and CSRF cookies before the first document POST", async () => {
   const leadId = crypto.randomUUID();
@@ -1910,7 +1965,9 @@ it("bootstraps the lead and CSRF cookies before the first document POST", async 
 it("recovers a guest lead for the first web vitals POST from a degraded public document", async () => {
   const leadId = crypto.randomUUID();
   spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
-  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+    leadId,
+  );
   const path = `/api/${defaultLocale}/analytics/web-vitals`;
   const beacon = (route = path): NextRequest => {
     const incoming = request(route, "POST", "theme=dark");
@@ -1948,7 +2005,9 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   const leadId = crypto.randomUUID();
   const csrf = crypto.randomUUID().replaceAll("-", "");
   spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
-  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+    leadId,
+  );
   const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
   const beacon = (token: string): NextRequest => {
     const incoming = request(
@@ -1957,7 +2016,10 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
       `${CSRF_TOKEN_COOKIE_NAME}=${csrf}`,
     );
     incoming.headers.set("origin", origin);
-    incoming.headers.set("referer", `${origin}/${defaultLocale}/threads/incognito/new`);
+    incoming.headers.set(
+      "referer",
+      `${origin}/${defaultLocale}/threads/incognito/new`,
+    );
     incoming.headers.set("sec-fetch-site", "same-origin");
     incoming.headers.set("sec-fetch-mode", "cors");
     incoming.headers.set("sec-fetch-dest", "empty");
@@ -1991,16 +2053,23 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   returningDocument.headers.set(DOCUMENT_EDGE_REQUEST_HEADER, "malformed");
   expect((await middleware(returningDocument, options)).status).toBe(401);
   expect(create).toHaveBeenCalledTimes(1);
-  returningDocument.headers.set(DOCUMENT_EDGE_REQUEST_HEADER, crypto.randomUUID());
+  returningDocument.headers.set(
+    DOCUMENT_EDGE_REQUEST_HEADER,
+    crypto.randomUUID(),
+  );
   const restored = await proxy(returningDocument);
   expect(restored.headers.get("x-middleware-next")).toBe("1");
-  expect(restored.headers.get("server-timing")).toContain(GUEST_LEAD_RECOVERED_TIMING_METRIC);
+  expect(restored.headers.get("server-timing")).toContain(
+    GUEST_LEAD_RECOVERED_TIMING_METRIC,
+  );
   expect(restored.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
   expect(restored.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
   expect(create).toHaveBeenCalledTimes(2);
 
   returningDocument.headers.delete(DOCUMENT_LEAD_HEADER);
-  expect((await proxy(returningDocument)).cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  expect(
+    (await proxy(returningDocument)).cookies.get(LEAD_ID_COOKIE_NAME)?.value,
+  ).toBe(leadId);
   returningDocument.headers.delete(CSRF_TOKEN_HEADER_NAME);
   expect((await middleware(returningDocument, options)).status).toBe(401);
   expect(create).toHaveBeenCalledTimes(3);
@@ -2011,18 +2080,26 @@ it.each(["story", "threads/incognito/new"])(
   async (path) => {
     const leadId = crypto.randomUUID();
     spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
-    const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+    const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+      leadId,
+    );
     const documentPath = `/${defaultLocale}/${path}`;
     const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
     const document = request(documentPath);
     document.headers.set("sec-fetch-mode", "navigate");
     const timing = (await proxy(document)).headers.get("server-timing");
-    const proof = timing?.split(/,\s*/).find((entry) =>
-      entry.startsWith(GUEST_DOCUMENT_PROOF_TIMING_METRIC),
-    )?.split('"')[1] ?? "";
+    const proof =
+      timing
+        ?.split(/,\s*/)
+        .find((entry) => entry.startsWith(GUEST_DOCUMENT_PROOF_TIMING_METRIC))
+        ?.split('"')[1] ?? "";
     expect(proof).toMatch(/^\d{13}\.[\w-]{43}$/);
 
-    const beacon = request(`/api/${defaultLocale}/analytics/web-vitals`, "POST", "theme=dark");
+    const beacon = request(
+      `/api/${defaultLocale}/analytics/web-vitals`,
+      "POST",
+      "theme=dark",
+    );
     beacon.headers.set("origin", origin);
     beacon.headers.set("referer", `${origin}${documentPath}`);
     beacon.headers.set("sec-fetch-site", "same-origin");
@@ -2032,7 +2109,10 @@ it.each(["story", "threads/incognito/new"])(
     expect((await middleware(beacon, options)).status).toBe(401);
     const [issuedAt, signature = ""] = proof.split(".");
     const changedSignature = signature.startsWith("A") ? "B" : "A";
-    beacon.headers.set(GUEST_DOCUMENT_PROOF_HEADER, `${issuedAt}.${changedSignature}${signature.slice(1)}`);
+    beacon.headers.set(
+      GUEST_DOCUMENT_PROOF_HEADER,
+      `${issuedAt}.${changedSignature}${signature.slice(1)}`,
+    );
     expect((await middleware(beacon, options)).status).toBe(401);
     beacon.headers.set(GUEST_DOCUMENT_PROOF_HEADER, proof);
     beacon.headers.set("referer", `${origin}/${defaultLocale}/models`);
@@ -2042,7 +2122,9 @@ it.each(["story", "threads/incognito/new"])(
     beacon.headers.set("referer", `${origin}${documentPath}`);
     const recovered = await proxy(beacon);
     expect(recovered.headers.get("x-middleware-next")).toBe("1");
-    expect(recovered.headers.get("server-timing")).toContain(GUEST_LEAD_RECOVERED_TIMING_METRIC);
+    expect(recovered.headers.get("server-timing")).toContain(
+      GUEST_LEAD_RECOVERED_TIMING_METRIC,
+    );
     expect(recovered.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
     expect(recovered.cookies.has(CSRF_TOKEN_COOKIE_NAME)).toBe(true);
     expect(create).toHaveBeenCalledTimes(2);
@@ -2053,8 +2135,12 @@ it.each(["story", "threads/incognito/new"])(
     expect((await middleware(beacon, options)).status).toBe(401);
     beacon.headers.set(CSRF_TOKEN_HEADER_NAME, csrf);
     const partialRecovery = await proxy(beacon);
-    expect(partialRecovery.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
-    expect(partialRecovery.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
+    expect(partialRecovery.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(
+      leadId,
+    );
+    expect(partialRecovery.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(
+      csrf,
+    );
     expect(create).toHaveBeenCalledTimes(3);
   },
 );
@@ -2066,7 +2152,10 @@ it("asks a stale chat document to refresh its identity without admitting the set
     "GET",
     `${CSRF_TOKEN_COOKIE_NAME}=${crypto.randomUUID().replaceAll("-", "")}`,
   );
-  settings.headers.set("referer", `${origin}/${defaultLocale}/threads/incognito/new`);
+  settings.headers.set(
+    "referer",
+    `${origin}/${defaultLocale}/threads/incognito/new`,
+  );
   settings.headers.set("sec-fetch-site", "same-origin");
   settings.headers.set("sec-fetch-mode", "cors");
   settings.headers.set("sec-fetch-dest", "empty");
@@ -2075,14 +2164,18 @@ it("asks a stale chat document to refresh its identity without admitting the set
 
   const response = await middleware(settings, options);
   expect(response.status).toBe(401);
-  expect(response.headers.get("server-timing")).toBe(CHAT_SETTINGS_IDENTITY_MISSING_METRIC);
+  expect(response.headers.get("server-timing")).toBe(
+    CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+  );
   expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
 
   settings.cookies.delete(CSRF_TOKEN_COOKIE_NAME);
   settings.headers.delete("cookie");
   const cookieless = await middleware(settings, options);
   expect(cookieless.status).toBe(401);
-  expect(cookieless.headers.get("server-timing")).toBe(CHAT_SETTINGS_IDENTITY_MISSING_METRIC);
+  expect(cookieless.headers.get("server-timing")).toBe(
+    CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
+  );
   expect(cookieless.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
 
   settings.cookies.set("theme", "dark");
@@ -2369,10 +2462,18 @@ it("renders public pages without a guest lead for unsolicited high-entropy clien
 
   // A browser without those hints, a request carrying a cookie, and a page
   // that needs an identity provision as before.
-  const { "sec-ch-ua-arch": _arch, "sec-ch-ua-full-version-list": _list, "sec-ch-ua-platform-version": _version, ...browser } = scraper;
+  const {
+    "sec-ch-ua-arch": _arch,
+    "sec-ch-ua-full-version-list": _list,
+    "sec-ch-ua-platform-version": _version,
+    ...browser
+  } = scraper;
   for (const [pathname, headers] of [
     ["/en-GB/models/compare/model-a/model-b", browser],
-    ["/en-GB/models/compare/model-a/model-b", { ...scraper, cookie: "theme=dark" }],
+    [
+      "/en-GB/models/compare/model-a/model-b",
+      { ...scraper, cookie: "theme=dark" },
+    ],
     ["/en-US/threads/private/new", scraper],
   ] as const) {
     const navigation = await createLeadId(
@@ -2465,9 +2566,9 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   const scriptResponse = await middleware(script, options);
   expect(scriptResponse.status).toBe(401);
   expect(scriptResponse.headers.get("cache-control")).toBe("private, no-store");
-  expect(errorResponseSchema.safeParse(await scriptResponse.json()).success).toBe(
-    true,
-  );
+  expect(
+    errorResponseSchema.safeParse(await scriptResponse.json()).success,
+  ).toBe(true);
 
   const head = apiRequestFromAddress("credits/history", "198.51.100.231");
   head.headers.delete("cookie");
@@ -2505,8 +2606,12 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     });
   };
   expect(
-    (await middleware(scriptedWrite("user/public/signup", "198.51.100.234"), options))
-      .status,
+    (
+      await middleware(
+        scriptedWrite("user/public/signup", "198.51.100.234"),
+        options,
+      )
+    ).status,
   ).toBe(401);
   // Prod 2026-12-18 _tYrq77lkma1gUnS: a coding agent's HTTP client POSTing
   // api-keys with only `sec-fetch-mode: cors` (no Sec-Fetch-Site: no browser).
@@ -2530,7 +2635,11 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
     }),
   );
 
-  expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_READ)).toEqual([
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+    ),
+  ).toEqual([
     [
       OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       expect.objectContaining({
@@ -2575,7 +2684,10 @@ it("counts a credentialless write posing as Chrome with a copied app Origin", as
     "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36";
   const post = (ip: string, extra: Record<string, string> = {}): NextRequest =>
     new NextRequest(
-      new URL(`/api/${defaultLocale}/vibe/agent/ai-stream/stream`, "https://example.test"),
+      new URL(
+        `/api/${defaultLocale}/vibe/agent/ai-stream/stream`,
+        "https://example.test",
+      ),
       {
         method: "POST",
         headers: {
@@ -2607,13 +2719,27 @@ it("counts a credentialless write posing as Chrome with a copied app Origin", as
   // without identity those stay visible.
   // (401, or 429 once the shared refusal guard of earlier cases trips.)
   for (const response of [
-    await middleware(post("198.51.100.242", { "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" }), options),
-    await middleware(post("198.51.100.243", { [PAGE_BUILD_HEADER_NAME]: "51c025510e38b5c565cfef971c87abf3a9bd2736" }), options),
+    await middleware(
+      post("198.51.100.242", {
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-dest": "empty",
+      }),
+      options,
+    ),
+    await middleware(
+      post("198.51.100.243", {
+        [PAGE_BUILD_HEADER_NAME]: "51c025510e38b5c565cfef971c87abf3a9bd2736",
+      }),
+      options,
+    ),
   ]) {
     expect([401, 429]).toContain(response.status);
   }
   expect(
-    info.mock.calls.filter(([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE),
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+    ),
   ).toHaveLength(1);
   expect(
     warn.mock.calls
@@ -2644,9 +2770,14 @@ it("counts a credentialless write from a non-browser client and warns for our ow
 
   // Prod 2026-12-11 03:16 j2vjoA_KH5zLqFn9: ai-stream POST from a datacenter
   // address, UA family "other", no cookie, Origin, Referer or fetch metadata.
-  const scanner = await middleware(write("Mozilla/5.0", "198.51.100.151"), options);
+  const scanner = await middleware(
+    write("Mozilla/5.0", "198.51.100.151"),
+    options,
+  );
   expect(scanner.status).toBe(401);
-  expect(errorResponseSchema.safeParse(await scanner.json()).success).toBe(true);
+  expect(errorResponseSchema.safeParse(await scanner.json()).success).toBe(
+    true,
+  );
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
     expect.objectContaining({
@@ -2684,14 +2815,17 @@ it("counts a credentialless write from a non-browser client and warns for our ow
       ([message]) => message === "API identity rejected in middleware",
     ),
   ).toEqual(
-    ["198.51.100.152", "198.51.100.153", "198.51.100.154", "198.51.100.155"].map(
-      (ip) => [
-        "API identity rejected in middleware",
-        expect.objectContaining({
-          httpCaller: expect.objectContaining({ ip }),
-        }),
-      ],
-    ),
+    [
+      "198.51.100.152",
+      "198.51.100.153",
+      "198.51.100.154",
+      "198.51.100.155",
+    ].map((ip) => [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip }),
+      }),
+    ]),
   );
 });
 
@@ -2787,9 +2921,9 @@ it("counts a browser-posing script replaying a session cookie that does not veri
   replay.headers.set("user-agent", chrome);
   const replayResponse = await middleware(replay, options);
   expect(replayResponse.status).toBe(401);
-  expect(errorResponseSchema.safeParse(await replayResponse.json()).success).toBe(
-    true,
-  );
+  expect(
+    errorResponseSchema.safeParse(await replayResponse.json()).success,
+  ).toBe(true);
 
   // The same cookie from curl.
   const curl = withSessionCookie("not-a-token", "198.51.100.235");
@@ -2845,8 +2979,15 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
     warn,
     info,
   });
-  const appPage = new URL(`/${defaultLocale}/threads/private`, coreEnv.NEXT_PUBLIC_APP_URL).href;
-  function appRead(ip: string, withBuild: boolean, cookie?: string): NextRequest {
+  const appPage = new URL(
+    `/${defaultLocale}/threads/private`,
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  ).href;
+  function appRead(
+    ip: string,
+    withBuild: boolean,
+    cookie?: string,
+  ): NextRequest {
     const incoming = apiRequestFromAddress("credits", ip);
     incoming.headers.delete("cookie");
     if (cookie) {
@@ -2858,7 +2999,10 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
     incoming.headers.set("sec-fetch-dest", "empty");
     incoming.headers.set("referer", appPage);
     if (withBuild) {
-      incoming.headers.set(PAGE_BUILD_HEADER_NAME, "06b4ceccf8b30cf6f283225c40cafa5c8ff47234");
+      incoming.headers.set(
+        PAGE_BUILD_HEADER_NAME,
+        "06b4ceccf8b30cf6f283225c40cafa5c8ff47234",
+      );
     }
     return incoming;
   }
@@ -2866,20 +3010,30 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   const cleared = await middleware(appRead("203.0.113.141", true), options);
   expect(cleared.status).toBe(401);
   expect(cleared.headers.get("cache-control")).toBe("private, no-store");
-  expect(errorResponseSchema.safeParse(await cleared.json()).success).toBe(true);
+  expect(errorResponseSchema.safeParse(await cleared.json()).success).toBe(
+    true,
+  );
 
   // Without the page build header the caller is not proven to be our page
   // after a cookie wipe: keep the warning.
-  expect((await middleware(appRead("203.0.113.142", false), options)).status).toBe(401);
+  expect(
+    (await middleware(appRead("203.0.113.142", false), options)).status,
+  ).toBe(401);
   // A cookie the page writes from script (theme) without any of the lead,
   // auth or CSRF cookies is still our page without its identity (prod
   // CUkIka1o6I-MdYkE 2026-12-19 06:43: a mobile story page's client-log POST).
-  expect((await middleware(appRead("203.0.113.148", true, "theme=dark"), options)).status).toBe(401);
+  expect(
+    (await middleware(appRead("203.0.113.148", true, "theme=dark"), options))
+      .status,
+  ).toBe(401);
 
   // The same page's telemetry POST without any cookie (prod 2026-12-06 18:05,
   // CUkIka1o6I-MdYkE: Firefox web-vitals after the document set the cookie).
   const telemetry = new NextRequest(
-    new URL(`/api/${defaultLocale}/analytics/web-vitals`, "https://example.test"),
+    new URL(
+      `/api/${defaultLocale}/analytics/web-vitals`,
+      "https://example.test",
+    ),
     { method: "POST", headers: appRead("203.0.113.144", true).headers },
   );
   expect((await middleware(telemetry, options)).status).toBe(401);
@@ -2893,12 +3047,19 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
       headers.set(DOCUMENT_LEAD_HEADER, "cookie-set");
     }
     return new NextRequest(
-      new URL(`/api/${defaultLocale}/analytics/web-vitals`, "https://example.test"),
+      new URL(
+        `/api/${defaultLocale}/analytics/web-vitals`,
+        "https://example.test",
+      ),
       { method: "POST", headers },
     );
   }
-  expect((await middleware(beacon("203.0.113.145", true), options)).status).toBe(401);
-  expect((await middleware(beacon("203.0.113.146", false), options)).status).toBe(401);
+  expect(
+    (await middleware(beacon("203.0.113.145", true), options)).status,
+  ).toBe(401);
+  expect(
+    (await middleware(beacon("203.0.113.146", false), options)).status,
+  ).toBe(401);
 
   // A client-log POST with the document receipt header alone (no build id,
   // no document-lead header, prod 2026-12-22 06:57 CUkIka1o6I-MdYkE) is also
@@ -2906,7 +3067,10 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   const receiptOnlyHeaders = appRead("203.0.113.149", false).headers;
   receiptOnlyHeaders.set(DOCUMENT_EDGE_REQUEST_HEADER, crypto.randomUUID());
   const receiptOnlyClientLog = new NextRequest(
-    new URL(`/api/${defaultLocale}/vibe/logger/error-monitor/client-log`, "https://example.test"),
+    new URL(
+      `/api/${defaultLocale}/vibe/logger/error-monitor/client-log`,
+      "https://example.test",
+    ),
     { method: "POST", headers: receiptOnlyHeaders },
   );
   expect((await middleware(receiptOnlyClientLog, options)).status).toBe(401);
@@ -2922,21 +3086,36 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   );
   expect((await middleware(sameOriginModeBeacon, options)).status).toBe(401);
 
-  expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED)).toEqual([
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+    ),
+  ).toEqual([
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
-      expect.objectContaining({ route: "credits", method: "GET", refererPage: "threads", telemetryEndpoint: null }),
+      expect.objectContaining({
+        route: "credits",
+        method: "GET",
+        refererPage: "threads",
+        telemetryEndpoint: null,
+      }),
     ],
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
       expect.objectContaining({
         route: "credits",
-        httpCaller: expect.objectContaining({ ip: "203.0.113.148", cookieHeaderPresent: true }),
+        httpCaller: expect.objectContaining({
+          ip: "203.0.113.148",
+          cookieHeaderPresent: true,
+        }),
       }),
     ],
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
-      expect.objectContaining({ method: "POST", telemetryEndpoint: "analytics/web-vitals" }),
+      expect.objectContaining({
+        method: "POST",
+        telemetryEndpoint: "analytics/web-vitals",
+      }),
     ],
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
@@ -3224,7 +3403,10 @@ it("names the shell and the /track page on a cookieless referral redirect read (
   // An Android WebView opened a /track link; its leads/tracking GET and
   // web-vitals came back without any Cookie header.
   const trackRead = new NextRequest(
-    new URL(`/api/${defaultLocale}/leads/tracking?ref=X`, "https://example.test"),
+    new URL(
+      `/api/${defaultLocale}/leads/tracking?ref=X`,
+      "https://example.test",
+    ),
     {
       method: "GET",
       headers: {
@@ -3389,9 +3571,7 @@ it("answers a script-shaped signup refusal with the public API and records its s
   // Every browser signal present: the plain auth answer stays.
   const browserShaped = await middleware(signup(true), options);
   expect(browserShaped.status).toBe(401);
-  expect(JSON.stringify(await browserShaped.json())).not.toContain(
-    "/docs/api",
-  );
+  expect(JSON.stringify(await browserShaped.json())).not.toContain("/docs/api");
 
   const evidence = warn.mock.calls
     .filter(([message]) => message === "API identity rejected in middleware")
@@ -3550,7 +3730,9 @@ it("counts identity refusals of foreign documents and keeps those of our own pag
   expect(outcomes).toContain(
     OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
   );
-  expect(outcomes).not.toContain(OperationalOutcome.API_SESSION_COOKIES_CLEARED);
+  expect(outcomes).not.toContain(
+    OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+  );
   // Who was turned away is part of the counted refusal.
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED,

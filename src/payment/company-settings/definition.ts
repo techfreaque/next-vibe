@@ -16,7 +16,7 @@ import { z } from "zod";
 import { companyAllowedRoles } from "@/companies/allowed-roles";
 
 import { PaymentProviderDB } from "../enum";
-import { scopedTranslation } from "../invoice/recurring/i18n";
+import { scopedTranslation } from "./i18n";
 
 const CompanyPaymentSettingsGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -24,9 +24,9 @@ const CompanyPaymentSettingsGetWidgetLazy = lazyWidget(() =>
   })),
 );
 
-const CompanyPaymentSettingsWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({
-    default: m.CompanyPaymentSettingsWidget,
+const CompanyPaymentSettingsFormLazy = lazyWidget(() =>
+  import("./form").then((m) => ({
+    default: m.CompanyPaymentSettingsForm,
   })),
 );
 
@@ -70,6 +70,11 @@ const errorTypes = {
 } as const;
 
 const settingsShape = {
+  canCreateInvoice: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    hidden: true,
+    schema: z.boolean().optional(),
+  }),
   selectedCompanyId: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "fields.companyId" as const,
@@ -134,7 +139,7 @@ const { GET } = createEndpoint({
   path: ["payment", "company-settings"],
   aliases: ["company-payment-settings"],
   title: "settings.title" as const,
-  titleShort: "settings.title" as const,
+  titleShort: "settings.titleShort" as const,
   description: "settings.description" as const,
   category: "payments",
   subCategory: "Transactions",
@@ -200,27 +205,23 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (ctx) => {
-        const [{ apiClient }, { default: recurringListDef }] =
-          await Promise.all([
+        const [{ apiClient }, { refreshRecurringInvoices }] = await Promise.all(
+          [
             import("next-vibe/unified-ui/hooks/store"),
-            import("../invoice/recurring/list/definition"),
-          ]);
+            import("../invoice/recurring/shared/refresh"),
+          ],
+        );
         await Promise.all([
           apiClient.refetchEndpoint(GET, ctx.logger, {
             requestData: { companyId: ctx.requestData.companyId },
           }),
-          apiClient.refetchEndpoint(recurringListDef.GET, ctx.logger, {
-            requestData: { companyId: ctx.requestData.companyId },
-          }),
-          apiClient.refetchEndpoint(recurringListDef.GET, ctx.logger, {
-            requestData: { companyId: undefined },
-          }),
+          refreshRecurringInvoices(ctx.logger),
         ]);
       },
     },
   },
   fields: customWidgetObject({
-    render: CompanyPaymentSettingsWidgetLazy,
+    render: CompanyPaymentSettingsFormLazy,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {

@@ -60,18 +60,9 @@ export const translations: typeof enTranslations = {
       description: "Prehľad období je pripravený.",
     },
     widget: {
-      back: "Späť",
-      loadFailed: "Účtovné obdobia sa nepodarilo načítať",
-      retry: "Skúsiť znova",
-      loading: "Načítavajú sa obdobia…",
       empty: "Zatiaľ nie sú vytvorené žiadne účtovné obdobia",
       emptyHint:
         "Pred zaúčtovaním zápisov alebo uzavretím mesiaca otvorte účtovné obdobie.",
-      emptyFiltered: "Žiadne obdobia nezodpovedajú filtru",
-      emptyFilteredHint:
-        "Zrušte filter stavu alebo firmy, aby sa zobrazili všetky obdobia.",
-      clearFilters: "Zobraziť všetky obdobia",
-      allStatuses: "Všetky",
       createButton: "Vytvoriť obdobie",
     },
   },

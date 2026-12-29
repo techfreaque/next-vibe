@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Tipologia" },
         excerpt: { content: "Corrispondenza" },
         score: { text: "Punteggio" },
+        match: { text: "Corrispondenza" },
         updatedAt: { content: "Aggiornato" },
       },
       total: { text: "Trovato" },

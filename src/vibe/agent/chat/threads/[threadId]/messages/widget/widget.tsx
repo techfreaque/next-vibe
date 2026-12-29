@@ -8,6 +8,9 @@
 
 "use client";
 
+import { buildMessagePath } from "next-vibe/agent/chat/threads/[threadId]/messages/thread-builder";
+import { useInputHeight } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
+import { LAYOUT } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { Div } from "next-vibe/ui/components/div";
@@ -23,9 +26,6 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
-
-import { LAYOUT, useInputHeight } from "@/_pages/chat/lib/config/constants";
-import { buildMessagePath } from "@/_pages/chat/lib/utils/thread-builder";
 
 import type { ChatMessage } from "../../../../db";
 import { NEW_MESSAGE_ID } from "../../../../enum";

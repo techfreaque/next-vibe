@@ -18,16 +18,14 @@ import { hrEmployees } from "@/hr/db";
 import { travelOrders } from "../../db";
 import { TravelOrderStatus, TravelTransport } from "../../enum";
 import {
-  calculateOrder,
   companyAssetExists,
   isTravelFinance,
   loadTravelCompany,
-  nextOrderNumber,
   ownEmployeeId,
   toCents,
-  toOrderView,
   travelFail,
-} from "../../shared";
+} from "../../shared/company";
+import { calculateOrder, nextOrderNumber, toOrderView } from "../shared/order";
 import type {
   TravelOrderCreateRequest,
   TravelOrderCreateResponse,

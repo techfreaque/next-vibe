@@ -9,8 +9,9 @@
  */
 
 import { parseSkillId } from "../../chat/slugify";
-import { pickSkillVariant } from "../pick-variant";
+import { pickSkillVariant } from "../variants/pick-variant";
 import type { FavoriteCard } from "./definition";
+import { distinctFavorites } from "./identical";
 
 export interface UserSkillVariantEntry<
   TVariant extends { id: string; isDefault?: boolean | null },
@@ -32,7 +33,7 @@ export function resolveUserSkillVariants<
 }): UserSkillVariantEntry<TVariant>[] {
   const { skillId, variants, favorites } = params;
   const entries: UserSkillVariantEntry<TVariant>[] = [];
-  const own = favorites
+  const own = distinctFavorites(favorites)
     .filter((f) => parseSkillId(f.skillId).skillId === skillId)
     .toSorted((a, b) => a.position - b.position);
   for (const favorite of own) {

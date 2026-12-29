@@ -28,7 +28,12 @@ export const Iframe = forwardRef<HTMLIFrameElement, IframeProps>(
     } = props;
 
     return (
-      <iframe ref={ref} title={title} sandbox={sandbox ?? undefined} {...restProps} />
+      <iframe
+        ref={ref}
+        title={title}
+        sandbox={sandbox ?? undefined}
+        {...restProps}
+      />
     );
   },
 );

@@ -3,35 +3,29 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     payment: "pago",
-    dashboard: "dashboard",
+    dashboard: "resumen",
   },
+  title: "Documentos comerciales",
   get: {
-    title: "Pago Dashboard",
-    titleShort: "Dashboard",
-    description: "Reseña de facturas, facturas y actividad de pago",
-    form: {
-      title: "Dashboard",
-      description: "Resumen de pagos para su empresa",
+    title: "Resumen de pagos",
+    titleShort: "Resumen",
+    description:
+      "Consulta las facturas emitidas, las facturas de proveedores y los pagos",
+    companyId: {
+      label: "Empresa",
+      description: "Empresa que quieres consultar",
     },
-    response: {
-      invoiceNumber: "Número de factura",
-      customerName: "Cliente",
-      amountDue: "Importe pendiente",
-      estimates: "Presupuestos",
-      byCurrency: "Totales por moneda",
-      openInvoices: "Invocaciones abiertas",
-      overdueInvoices: "Atrasados",
-      unpaidBills: "Billetes no pagados",
-      draftInvoices: "Proyecto de facturas",
-      currency: "Moneda",
-      recentInvoices: "Facturas recientes",
-      openCount: "Cuenta abierta",
-      openTotal: "Total abierto",
-      overdueCount: "Conteo atrasado",
-      overdueTotal: "Total atrasado",
-      unpaidCount: "Conteo impagado",
-      unpaidTotal: "Total impagado",
-      draftCount: "Proyecto de cuenta",
+    period: "Periodo",
+    noCompany:
+      "Todavía no perteneces a ninguna empresa. Crea una o pide que te inviten.",
+    actions: {
+      newQuote: "Nuevo presupuesto",
+      newInvoice: "Nueva factura",
+    },
+    links: {
+      invoices: "Facturas emitidas",
+      quotes: "Presupuestos",
+      bills: "Facturas de proveedores",
     },
     errors: {
       validation: {
@@ -48,11 +42,11 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser miembro de esta empresa",
+        description: "Debes pertenecer a esta empresa",
       },
       notFound: {
         title: "No encontrado",
-        description: "Compañía no encontrada",
+        description: "Empresa no encontrada",
       },
       server: {
         title: "Error del servidor",
@@ -64,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
       conflict: {
         title: "Conflicto",
@@ -73,65 +67,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operación completada",
-      description: "Datos de panel cargados",
-    },
-  },
-  companyId: {
-    label: "Empresa",
-    description: "La empresa para mostrar datos de panel de control",
-    placeholder: "Entrar en la empresa ID",
-  },
-  widget: {
-    allBills: "Facturas de proveedores",
-    validUntilLabel: "Válido hasta",
-    quoteSend: "Enviar",
-    quoteMakeInvoice: "Crear factura",
-    noCustomer: "Sin cliente",
-    creditNote: "Nota de crédito",
-    documentCountOne: "1 documento",
-    estimateDraftOne: "1 borrador",
-    documentCount: "{{count}} documentos",
-    draftHint: "Aún sin emitir",
-    noRecentEstimatesHint:
-      "Los presupuestos enviados aparecen aquí con la respuesta del cliente.",
-    columns: {
-      number: "Número",
-      customer: "Cliente",
-      status: "Estado",
-      total: "Total",
-      open: "Pendiente",
-    },
-    unnumberedInvoice: "Factura sin número",
-    estimatesSent: "Presupuestos enviados",
-    estimateDrafts: "{{count}} borradores",
-    recentEstimates: "Presupuestos recientes",
-    noRecentEstimates: "Aún no hay presupuestos",
-    validUntil: "Válido hasta el {{date}}",
-    noRecentInvoicesHint:
-      "Crea tu primera factura. Aquí verás cuándo vence y cuándo se ha pagado.",
-    commercialDocuments: "Documentos comerciales",
-    retry: "Volver a intentar",
-    loading: "Carga dashboard...",
-    noData: "Ninguna empresa seleccionada.",
-    noDataHint: "Seleccione una empresa para ver la vista general del pago.",
-    openInvoices: "Invocaciones abiertas",
-    overdue: "Atrasados",
-    unpaidBills: "Billetes no pagados",
-    draftInvoices: "Borradores de factura",
-    newInvoice: "Nueva factura",
-    allInvoices: "Todas las facturas",
-    newEstimate: "Nuevo presupuesto",
-    allEstimates: "Presupuestos",
-    recentInvoices: "Facturas recientes",
-    noRecentInvoices: "Aún no hay facturas emitidas",
-    view: "Vista",
-    due: "Sumas",
-    status: {
-      draft: "Borrador",
-      open: "Abierto",
-      paid: "Pagado",
-      void: "Vacío",
-      uncollectible: "Incolectible",
+      description: "Resumen de pagos cargado",
     },
   },
 };

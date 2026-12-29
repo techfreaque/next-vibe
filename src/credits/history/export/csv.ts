@@ -5,10 +5,17 @@
  * RFC 4180: CRLF line endings, fields quoted when they hold a comma, quote or
  * line break, quotes doubled. A UTF-8 BOM leads the file so Excel reads
  * non-Latin labels (hi, pl, sk) correctly.
+ * Times are written in the reader's zone (the header names it), in the form
+ * spreadsheets read as a date.
  * Spreadsheet formula injection: TEXT cells starting with = + - @ (or a tab /
  * carriage return) get a leading apostrophe. Number cells are never touched,
  * so negative amounts stay numbers.
  */
+
+import {
+  dateTimeInTimeZone,
+  dayInTimeZone,
+} from "next-vibe/core/utils/time-zone";
 
 /** Hard cap of rows per export file. */
 export const CREDIT_EXPORT_MAX_ROWS = 10_000;
@@ -66,6 +73,7 @@ export function csvNumberCell(value: number): string {
 export function buildCreditHistoryCsv(
   header: CreditCsvHeader,
   rows: readonly CreditCsvRow[],
+  timeZone: string,
 ): string {
   const lines = [
     [
@@ -80,7 +88,7 @@ export function buildCreditHistoryCsv(
       .join(","),
     ...rows.map((row) =>
       [
-        csvTextCell(row.createdAt.toISOString()),
+        csvTextCell(dateTimeInTimeZone(row.createdAt, timeZone)),
         csvTextCell(row.type),
         csvTextCell(row.detail),
         csvNumberCell(row.amount),
@@ -92,18 +100,14 @@ export function buildCreditHistoryCsv(
   return `${CSV_BOM}${lines.join(CRLF)}${CRLF}`;
 }
 
-/** UTC day (YYYY-MM-DD) of a timestamp. */
-export function utcDay(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-/** True when the timestamp's UTC day lies inside the inclusive range. */
+/** True when the timestamp's day in the zone lies inside the inclusive range. */
 export function inDayRange(
   date: Date,
   from: string | undefined,
   to: string | undefined,
+  timeZone: string,
 ): boolean {
-  const day = utcDay(date);
+  const day = dayInTimeZone(date, timeZone);
   return (from === undefined || day >= from) && (to === undefined || day <= to);
 }
 
@@ -112,9 +116,11 @@ export function creditExportFileName(
   today: Date,
   from: string | undefined,
   to: string | undefined,
+  timeZone: string,
 ): string {
+  const day = dayInTimeZone(today, timeZone);
   if (from || to) {
-    return `credit-history-${from ?? "start"}-to-${to ?? utcDay(today)}.csv`;
+    return `credit-history-${from ?? "start"}-to-${to ?? day}.csv`;
   }
-  return `credit-history-${utcDay(today)}.csv`;
+  return `credit-history-${day}.csv`;
 }

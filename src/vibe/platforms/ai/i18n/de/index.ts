@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Callback-Modus",
           description:
-            'Wie das asynchrone Ergebnis behandelt werden soll. "wait": warten bis fertig, "task-done": taskId sofort zurückgeben, "inject": Ergebnis in den aktuellen Thread einfügen.',
+            '"wait": sofort ausführen und das Ergebnis direkt zurückgeben (Standard). "detach": im Hintergrund starten und gleich {taskId} zurückgeben, das Ergebnis bei Bedarf später mit await-task holen. "wakeUp": im Hintergrund starten, das Ergebnis kommt von selbst in den Thread, sobald es fertig ist; await-task dann NICHT aufrufen. "endLoop": das Tool ausführen und damit deinen Zug beenden. Du siehst das Ergebnis nie und kannst danach nichts mehr schreiben, der Nutzer bekommt dazu also keine Antwort. Nur für einen letzten Aufruf nach deiner fertigen Antwort. Lass callbackMode weg, sobald der Nutzer etwas aus dem Ergebnis erwartet. "approve": vor dem Ausführen die Zustimmung des Nutzers einholen.',
         },
       },
       response: {

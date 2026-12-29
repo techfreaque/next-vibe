@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     plan: "Tarif",
     why: "Grund",
     needs: "Handlungsbedarf",
-    review: "Prüfe das Zahlungsrisiko und bestätige, ob Whop den Betrag abgebucht hat oder weiter reserviert.",
+    review:
+      "Prüfe das Zahlungsrisiko und bestätige, ob Whop den Betrag abgebucht hat oder weiter reserviert.",
     done: "Nichts weiter zu tun",
     voidNext: "Die Reservierung wurde aufgehoben. Es wurde nichts abgebucht.",
     handled: "Die Reservierung wurde bearbeitet.",

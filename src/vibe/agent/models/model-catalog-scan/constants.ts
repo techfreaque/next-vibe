@@ -1,22 +1,18 @@
-/**
- * Model Catalog Scan - tunables.
- * The scan runs from a daily cron but only does real work every
- * SCAN_INTERVAL_DAYS (guarded by the last stored scan), so a missed day or a
- * restart never shifts the cadence by more than one day.
- */
+/** Model Catalog Scan - tunables. */
 
 export const MODEL_CATALOG_SCAN_CRON_ID = "model-catalog-scan";
 
-/** Daily at 06:40 UTC; the repository skips unless the last scan is old enough. */
+/** Daily at 06:40 UTC. */
 export const MODEL_CATALOG_SCAN_CRON_SCHEDULE = "40 6 * * *";
 
-export const SCAN_INTERVAL_DAYS = 5;
+/** Daily: a price that rose or a discount that ended costs us from that hour. */
+export const SCAN_INTERVAL_DAYS = 1;
 
 /**
  * How many earlier scans (two months) are searched for one that saw a
  * provider's list, to tell a model that just left it from a known one.
  */
-export const EARLIER_SCANS_COMPARED = 12;
+export const EARLIER_SCANS_COMPARED = 60;
 
 /** Grace so a scan that ran a few minutes late yesterday does not slip a day. */
 export const SCAN_INTERVAL_GRACE_HOURS = 2;
@@ -58,6 +54,9 @@ export const OBSERVED_COST_ROUNDING_CREDITS = 0.1;
 
 /** Median observed/listed ratio from which a model is reported. */
 export const OBSERVED_COST_GAP_RATIO = 1.15;
+
+/** The use that says what a price rise costs us per day. */
+export const PRICE_RISE_USE_DAYS = 7;
 
 /** Per-fetcher timeout so one hanging provider never stalls the scan. */
 export const SOURCE_TIMEOUT_MS = 60_000;

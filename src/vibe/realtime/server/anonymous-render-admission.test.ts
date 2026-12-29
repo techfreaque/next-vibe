@@ -316,18 +316,99 @@ describe("admitAnonymousRender", () => {
     for (const slot of slots) slot.release();
     expect(anonymousRendersInFlight()).toBe(0);
   });
+
+  it("reserves app capacity when public pages have ordinary browser headers", async () => {
+    const request = (ip: string): Headers =>
+      new Headers({
+        "x-forwarded-for": ip,
+        "sec-fetch-mode": "navigate",
+        "user-agent": "Mozilla/5.0 Firefox/145.0",
+      });
+    const slots = [];
+    const publicLimit = ANONYMOUS_RENDERS_TOTAL - ANONYMOUS_RENDERS_PER_NETWORK;
+    for (let i = 0; i < publicLimit; i++) {
+      const octet = i < ANONYMOUS_RENDERS_PER_NETWORK ? 1 : i;
+      const admission = admitAnonymousRender(
+        request(`198.${String(octet)}.0.1`),
+        "public",
+      );
+      if (admission?.admitted) slots.push(admission.slot);
+    }
+
+    try {
+      expect(slots).toHaveLength(publicLimit);
+      const queuedPage = request("203.0.113.1");
+      const refusal = admitAnonymousRender(queuedPage, "public");
+      expect(refusal?.admitted).toBe(false);
+      if (!refusal || refusal.admitted) return;
+      const abort = new AbortController();
+      const queued = waitForAnonymousRender(queuedPage, refusal, abort.signal, "public");
+      try {
+        const chatHeaders = request("198.1.0.2");
+        chatHeaders.set("user-agent", "Mozilla/5.0 HeadlessChrome/145.0.0.0");
+        const chat = admitAnonymousRender(chatHeaders, "app");
+        expect(chat?.admitted).toBe(true);
+        if (chat?.admitted) chat.slot.release();
+        expect(anonymousRendersInFlight()).toBe(publicLimit);
+
+        slots.shift()?.release();
+        const admittedPage = await queued;
+        expect(admittedPage.admitted).toBe(true);
+        if (admittedPage.admitted) admittedPage.slot.release();
+      } finally {
+        abort.abort();
+      }
+    } finally {
+      for (const slot of slots) slot.release();
+    }
+  });
+
+  it("preserves the app reservation through an adaptive cut with public pages in flight", () => {
+    const slots = [];
+    for (let i = 0; i < ANONYMOUS_RENDERS_TOTAL / 2; i++) {
+      const admission = admitAnonymousRender(
+        new Headers({ "x-forwarded-for": `10.${String(i)}.0.1` }),
+        "public",
+      );
+      if (admission?.admitted) slots.push(admission.slot);
+    }
+    for (let i = 0; i < 7; i++) {
+      const admission = admitAnonymousRender(
+        new Headers({ "x-forwarded-for": `192.${String(i)}.0.1` }),
+      );
+      if (admission?.admitted) slots.push(admission.slot);
+    }
+
+    try {
+      reportAnonymousRenderLeadDelay(GUEST_LEAD_DB_BUDGET_MS, 80_000);
+      expect(anonymousRenderLimits().total).toBe(15);
+      const navigation = new Headers({ "x-forwarded-for": "203.0.113.1" });
+      expect(admitAnonymousRender(navigation, "public")?.admitted).toBe(false);
+      const chat = admitAnonymousRender(navigation);
+      expect(chat?.admitted).toBe(true);
+      if (chat?.admitted) slots.push(chat.slot);
+      const extra = admitAnonymousRender(navigation);
+      if (extra?.admitted) slots.push(extra.slot);
+      expect(extra?.admitted).toBe(false);
+    } finally {
+      resetAnonymousRenderLimit();
+      for (const slot of slots) slot.release();
+    }
+  });
 });
 
 describe("proxy admission", () => {
   let upstream: ReturnType<typeof Bun.serve>;
   let renders = 0;
+  let lastRenderedPath = "";
   let finishRenders = Promise.withResolvers<void>();
 
   beforeAll(() => {
     upstream = Bun.serve({
       port: 0,
-      fetch: async () => {
+      fetch: async (request) => {
         renders++;
+        lastRenderedPath = new URL(request.url).pathname;
         await finishRenders.promise;
         return new Response("<html>page</html>", {
           headers: {
@@ -484,6 +565,58 @@ describe("proxy admission", () => {
       await response.text();
     }
     expect(await Promise.all(pages)).toEqual(Array<number>(10).fill(200));
+    expect(anonymousRendersInFlight()).toBe(0);
+  });
+
+  it("dispatches a chat navigation while ordinary public requests are queued", async () => {
+    const ctx = {
+      nextPort: upstream.port ?? 0,
+      logger,
+      isShuttingDown: (): boolean => false,
+    };
+    const navigate = (path: string, network: number, agent: string): Promise<Response> =>
+      handleHttpProxy(
+        new Request(`http://127.0.0.1:3000${path}`, {
+          headers: {
+            "x-forwarded-for": `2001:db8:${network.toString(16)}::1`,
+            "sec-fetch-mode": "navigate",
+            "user-agent": agent,
+          },
+        }),
+        ctx,
+      );
+    const before = renders;
+    const publicLimit = ANONYMOUS_RENDERS_TOTAL - ANONYMOUS_RENDERS_PER_NETWORK;
+    const browser = "Mozilla/5.0 Firefox/145.0";
+    finishRenders = Promise.withResolvers<void>();
+    const pages = Array.from({ length: publicLimit }, (_, i) =>
+      navigate(`/en-GLOBAL/models/model-${String(i)}`, i, browser),
+    );
+    try {
+      while (renders < before + publicLimit) {
+        await Bun.sleep(5);
+      }
+      pages.push(navigate("/en-GLOBAL/story/about-us", 100, browser));
+      pages.push(navigate(
+        "/en-GLOBAL/threads/incognito/new",
+        101,
+        "Mozilla/5.0 HeadlessChrome/145.0.0.0",
+      ));
+      while (renders < before + publicLimit + 1) {
+        await Bun.sleep(5);
+      }
+      // The public page is waiting, and only the chat reached the origin.
+      expect(anonymousRendersInFlight()).toBe(publicLimit + 1);
+      expect(lastRenderedPath).toBe("/en-GLOBAL/threads/incognito/new");
+    } finally {
+      finishRenders.resolve();
+      const statuses = await Promise.all(pages.map(async (pending) => {
+        const response = await pending;
+        await response.text();
+        return response.status;
+      }));
+      expect(statuses).toEqual(Array<number>(publicLimit + 2).fill(200));
+    }
     expect(anonymousRendersInFlight()).toBe(0);
   });
 });

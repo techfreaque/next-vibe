@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,12 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  accountNodes,
-  journalEntries,
-  journalEntryLines,
-} from "@/chart-of-accounts/db";
-import { LineType } from "@/chart-of-accounts/enum";
+import { journalEntries } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -74,7 +69,6 @@ export class AssetLifecycleListRepository {
       const rows = await db
         .select({
           id: fixedAssetLifecycleEvents.id,
-          companyId: fixedAssetLifecycleEvents.companyId,
           assetId: fixedAssetLifecycleEvents.assetId,
           inventoryNumber: fixedAssets.inventoryNumber,
           assetName: fixedAssets.name,
@@ -82,16 +76,11 @@ export class AssetLifecycleListRepository {
           eventDate: fixedAssetLifecycleEvents.eventDate,
           currency: fixedAssetLifecycleEvents.currency,
           amountCents: fixedAssetLifecycleEvents.amountCents,
-          accumulatedDepreciationCents:
-            fixedAssetLifecycleEvents.accumulatedDepreciationCents,
-          proceedsCents: fixedAssetLifecycleEvents.proceedsCents,
           netBookValueCents: fixedAssetLifecycleEvents.netBookValueCents,
           gainOrLossCents: fixedAssetLifecycleEvents.gainOrLossCents,
           journalEntryId: fixedAssetLifecycleEvents.journalEntryId,
           journalEntryNumber: journalEntries.entryNumber,
           notes: fixedAssetLifecycleEvents.notes,
-          idempotencyKey: fixedAssetLifecycleEvents.idempotencyKey,
-          createdAt: fixedAssetLifecycleEvents.createdAt,
         })
         .from(fixedAssetLifecycleEvents)
         .innerJoin(
@@ -119,45 +108,6 @@ export class AssetLifecycleListRepository {
           desc(fixedAssetLifecycleEvents.id),
         );
 
-      const entryIds = rows.map((row) => row.journalEntryId);
-      const linesByEntryId = new Map<
-        string,
-        AssetLifecycleListResponse["events"][number]["lines"]
-      >();
-
-      if (entryIds.length > 0) {
-        const lineRows = await db
-          .select({
-            journalEntryId: journalEntryLines.journalEntryId,
-            accountId: journalEntryLines.accountId,
-            accountCode: accountNodes.code,
-            accountName: accountNodes.name,
-            type: journalEntryLines.type,
-            amount: journalEntryLines.amount,
-            currency: journalEntryLines.currency,
-          })
-          .from(journalEntryLines)
-          .innerJoin(
-            accountNodes,
-            eq(accountNodes.id, journalEntryLines.accountId),
-          )
-          .where(inArray(journalEntryLines.journalEntryId, entryIds))
-          .orderBy(asc(journalEntryLines.sortOrder), asc(journalEntryLines.id));
-
-        for (const line of lineRows) {
-          const existing = linesByEntryId.get(line.journalEntryId) ?? [];
-          existing.push({
-            accountId: line.accountId,
-            accountCode: line.accountCode,
-            accountName: line.accountName,
-            side: line.type === LineType.DEBIT ? "DEBIT" : "CREDIT",
-            amountCents: Math.round(line.amount * 100),
-            currency: line.currency,
-          });
-          linesByEntryId.set(line.journalEntryId, existing);
-        }
-      }
-
       return success({
         scopeCompanyId: data.companyId,
         currency: (company.currency ?? "EUR").toUpperCase(),
@@ -165,24 +115,18 @@ export class AssetLifecycleListRepository {
         total: rows.length,
         events: rows.map((row) => ({
           id: row.id,
-          companyId: row.companyId,
           assetId: row.assetId,
-          inventoryNumber: row.inventoryNumber,
+          journalEntryId: row.journalEntryId,
           assetName: row.assetName,
+          inventoryNumber: row.inventoryNumber,
           eventType: row.eventType,
           eventDate: row.eventDate,
           currency: row.currency,
-          amountCents: row.amountCents,
-          accumulatedDepreciationCents: row.accumulatedDepreciationCents,
-          proceedsCents: row.proceedsCents,
-          netBookValueCents: row.netBookValueCents,
-          gainOrLossCents: row.gainOrLossCents,
-          journalEntryId: row.journalEntryId,
+          amount: row.amountCents / 100,
+          netBookValue: row.netBookValueCents / 100,
+          gainOrLoss: row.gainOrLossCents / 100,
           journalEntryNumber: row.journalEntryNumber,
           notes: row.notes,
-          idempotencyKey: row.idempotencyKey,
-          lines: linesByEntryId.get(row.journalEntryId) ?? [],
-          createdAt: row.createdAt.toISOString(),
         })),
       });
     } catch (error) {

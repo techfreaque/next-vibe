@@ -45,7 +45,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: "story/privacy-policy",
     title: t("meta.title", { appName }),
     description: t("meta.description", { appName }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/privacy-hero.jpg`,
     category: t("meta.category"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords", { appName })],
@@ -308,6 +307,7 @@ export function TanstackPage({
                   t("sections.retention.items.guestMedia"),
                   t("sections.retention.items.leads"),
                   t("sections.retention.items.logs"),
+                  t("sections.retention.items.fetchReceipts"),
                   t("sections.retention.items.billing"),
                 ]}
               />

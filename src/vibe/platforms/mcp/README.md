@@ -97,7 +97,7 @@ only the rendering differs.
 ## Access
 
 The MCP session resolves its caller through the normal route executor, using the same role-based
-access control as every other surface: session file (`.vibe.session`) → `VIBE_ADMIN_USER_EMAIL` →
+access control as every other surface: session file (`chat-data/cli/session.json`) → `VIBE_ADMIN_USER_EMAIL` →
 public user. If `VIBE_ADMIN_USER_EMAIL` is set but no such user exists, the call fails rather than
 silently downgrading.
 

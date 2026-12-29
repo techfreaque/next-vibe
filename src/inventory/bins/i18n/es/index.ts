@@ -7,34 +7,28 @@ export const translations: typeof enTranslations = {
     bins: "ubicaciones",
   },
   list: {
-    title: "Ubicaciones de almacén",
+    title: "Ubicaciones del almacén",
     titleShort: "Ubicaciones",
     description:
-      "Consulte ubicaciones físicas, zonas, pasillos y estanterías por almacén.",
-    success: "Ubicaciones de almacén cargadas",
-    empty: "Todavía no se han creado ubicaciones para este ámbito.",
-    createAction: "Nueva ubicación",
+      "Estantes y sitios de tus almacenes, para que cualquiera encuentre la mercancía.",
+    success: "Ubicaciones cargadas",
+    empty: "Todavía no hay ubicaciones",
     back: "Atrás",
-    allStatuses: "Todos los estados",
-    activeOnly: "Solo activas",
-    inactiveOnly: "Solo inactivas",
-    pickCompany: "Seleccione una empresa para ver las ubicaciones de almacén.",
-    totalLabel: "Total de ubicaciones",
-    activeLabel: "Ubicaciones activas",
-    zonesLabel: "Zonas distintas",
-    statusActive: "Activa",
+    createAction: "Nueva ubicación",
     statusInactive: "Inactiva",
+    emptyHint:
+      "Pon a cada estante un código corto como A-01. Luego guardas ahí los lotes y los encuentras.",
   },
   create: {
-    title: "Crear ubicación de almacén",
+    title: "Nueva ubicación",
     titleShort: "Nueva ubicación",
     description:
-      "Defina un código de ubicación con coordenadas opcionales de zona, pasillo y estante.",
+      "Pon un código corto a un estante. La zona, el pasillo y el estante ayudan a encontrarlo.",
     success: "Ubicación creada",
     createdNotice:
       "La ubicación {{code}} ya está lista en el almacén {{warehouseName}}.",
     submitAction: "Crear ubicación",
-    sectionTitle: "Coordenadas de ubicación",
+    sectionTitle: "¿Dónde está?",
     backToList: "Todas las ubicaciones",
     createAnother: "Crear otra",
   },
@@ -44,7 +38,7 @@ export const translations: typeof enTranslations = {
     warehouseId: "Almacén",
     warehouseName: "Almacén",
     warehouseCode: "Código de almacén",
-    code: "Código de ubicación",
+    code: "Código",
     zone: "Zona",
     aisle: "Pasillo",
     shelf: "Estante",
@@ -55,6 +49,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     location: "Posición",
     status: "Estado",
+    search: "Buscar",
   },
   placeholders: {
     code: "p. ej. A-01-S2",
@@ -65,16 +60,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para acceder a las ubicaciones de almacén.",
+      description: "Inicia sesión para consultar las ubicaciones del almacén.",
     },
     validation: {
       title: "Datos de ubicación no válidos",
-      description: "Revise el almacén seleccionado y el código de ubicación.",
+      description:
+        "Revisa el almacén seleccionado y el código de la ubicación.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para gestionar las ubicaciones de esta empresa.",
+        "No tienes permiso para gestionar las ubicaciones de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -99,7 +95,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
   },
 };

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "GLM 4.7 Flash Heretic en ligne : quel modèle | {{appName}}",
     description:
       "GLM 4.7 Flash Heretic en ligne : les poids derrière le nom, ce que la fiche documente, fp8 hébergé ou GGUF local, et son format de chat sur un exemple.",
-    category: "Guide des modèles",
     imageAlt: "GLM 4.7 Flash Heretic : modèle de base, poids Heretic et GGUF",
     keywords:
       "glm 4.7 flash heretic, glm-4.7 flash heretic en ligne, glm 4.7 flash non censuré, GLM-4.7-Flash-heretic gguf, olafangensan glm heretic, ablitération heretic, template de chat glm 4.7 flash, format de prompt glm 4.7 flash, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide des modèles",
     readTime: "8 min de lecture",
     title: "GLM 4.7 Flash Heretic en ligne. Sachez quel checkpoint tourne.",
     subtitle:

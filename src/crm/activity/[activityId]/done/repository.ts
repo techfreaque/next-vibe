@@ -21,7 +21,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmActivities } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { authorizeCrmRecord } from "../../../shared/access";
-import { activitySummary } from "../../summary";
+import { activitySummary } from "../../shared/summary";
 import type { CrmActivityDoneResponseOutput } from "./definition";
 
 export class CrmActivityDoneRepository {

@@ -568,6 +568,8 @@ export const translations: typeof enTranslations = {
       securityHint: "Trzymaj konto pod kluczem.",
       data: "Dane i prywatność",
       dataHint: "Twoje dane, Twoja decyzja.",
+      cloudSync: "Synchronizacja z chmurą",
+      cloudSyncHint: "Synchronizuj czaty z własną instalacją",
       creatorHint: "Rozwijaj zasięg i zarobki.",
       basics: "Podstawowe dane",
       basicsHint: "Imię, e-mail do logowania i powiadomienia.",
@@ -601,7 +603,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Zobacz urządzenia i wyloguj je",
       apiKeys: "Klucze API",
       apiKeysHint:
-        "{{modelCount}} modeli w twoim kodzie, Codex albo Claude Code",
+        "{{modelCount}} modeli do czatu w twoim kodzie, Codex albo Claude Code",
       exportData: "Eksportuj moje dane",
       exportDataHint: "Pobierz kopię wszystkiego, co o Tobie przechowujemy",
       importChats: "Importuj czaty z ChatGPT i Claude",

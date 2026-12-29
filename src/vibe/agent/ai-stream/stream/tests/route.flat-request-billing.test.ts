@@ -252,8 +252,11 @@ it("settles two uncensored.ai requests at the quoted rate in the ledger and foot
     },
   ]);
   expect(turn.groupCost).toBe(twoRequestCharge);
+  // The second request is the last one the wallet can pay: it answers from
+  // the lookup without tools (turn-end.ts), and the card below the answer
+  // says why the tools stopped.
   expect(turn.finalAnswer).toContain("The lookup is complete.");
-  expect(turn.stoppedForCredits).toBe(false);
+  expect(turn.stoppedForCredits).toBe(true);
 }, 30_000);
 
 it("stops before a second request when the wallet can only pay for one", async () => {

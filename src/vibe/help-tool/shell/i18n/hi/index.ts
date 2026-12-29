@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
   account: "आपका खाता",
   company: "कंपनी",
   sessionPreview: "इस भूमिका से देखें",
-  backToTools: "लाइब्रेरी पर वापस",
+  backToTools: "ऐप्स पर वापस जाएँ",
   pinned: "पिन किए गए टूल",
   recent: "हाल में इस्तेमाल किए गए टूल",
   allPins: "सभी पिन किए गए टूल दिखाएँ",
@@ -49,4 +49,41 @@ export const translations: typeof enTranslations = {
   },
   appMenu: "{{app}} के पेज",
   overview: "अवलोकन",
+  title: "AI टूल्स",
+  backToChat: "चैट पर वापस",
+  description:
+    "तय करें कि AI के लिए कौन से टूल उपलब्ध हों। किसी टूल को पिन करें ताकि वह हमेशा कॉन्टेक्स्ट में रहे।",
+  openFullPage: "पूरा पेज खोलें",
+  modal: {
+    title: "AI टूल्स",
+    description:
+      "तय करें कि AI के लिए कौन से टूल उपलब्ध हों। किसी टूल को पिन करें ताकि वह हमेशा कॉन्टेक्स्ट में रहे।",
+  },
+  widget: {
+    toolBlocked: "AI के लिए बंद: इस स्लॉट में ब्लॉक है या आपकी टूल लाइब्रेरी में बंद है",
+    toolAlwaysOn: "AI के लिए हमेशा उपलब्ध",
+    tools: "टूल्स",
+    overrideForSlot: "इस स्लॉट के लिए टूल सेटिंग्स बदलें",
+    inheritedDefaults:
+      "अभी विरासत में मिले डिफ़ॉल्ट इस्तेमाल हो रहे हैं। अपनी पसंद लगाने के लिए चालू करें।",
+    customToolsConfigured: "इस स्लॉट के लिए कस्टम टूल सेट हैं।",
+    deselectAll: "सब हटाएँ",
+    selectAll: "सब चुनें",
+    reset: "रीसेट",
+    pinnedToContext: "कॉन्टेक्स्ट में पिन",
+    requiresConfirmation: "पुष्टि चाहिए",
+    loadingTools: "टूल्स लोड हो रहे हैं...",
+  },
+  guest: {
+    description: "अपना खाता संभालें, क्रेडिट का बैलेंस देखें और AI से कुछ नया बनाएँ।",
+    signIn: "अपने टूल देखने के लिए साइन इन करें",
+    publicTools: "बिना साइन इन किए देखें",
+  },
+  loadError: {
+    title: "एडमिन लोड नहीं हो सका",
+    message:
+      "आपका सेशन जाँचा नहीं जा सका। पेज रीलोड करें। फिर भी न चले तो दोबारा साइन इन करें।",
+    reload: "रीलोड करें",
+    signIn: "साइन इन करें",
+  },
 };

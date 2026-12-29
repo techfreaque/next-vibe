@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Pregunta a una IA sin censura: respuestas al instante",
     description:
       "Pregunta a una IA sin censura cualquier tema y recibe respuestas directas sin sermones. Elige el mejor modelo para hechos, política o ficción gratis online.",
-    category: "IA sin censura",
     imageAlt: "Una pregunta directa a un modelo de IA sin censura",
     keywords:
       "preguntar a IA sin censura, IA sin censura preguntas, preguntar lo que sea a una IA sin censura,IA sin censura responde todo, IA que responde cualquier pregunta, chat IA sin censura, ask uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "IA sin censura",
     readTime: "7 min de lectura",
     title:
       "Pregunta lo que quieras a una IA sin censura: respuestas, no sermones",

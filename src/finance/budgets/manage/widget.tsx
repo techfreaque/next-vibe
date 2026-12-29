@@ -1,461 +1,159 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Plus } from "next-vibe/ui/components/icons/Plus";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "next-vibe/ui/components/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "next-vibe/ui/components/table";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
-import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
   useWidgetNavigation,
-  useWidgetResponse,
-  useWidgetResponseOnly,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
-import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useEffect, useState } from "react";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
+import type { JSX, ReactNode } from "react";
 
-import {
-  ReportCompanyPicker,
-  ReportReadState,
-} from "@/chart-of-accounts/reports/balance-sheet/report-controls";
-import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
-
-import { BUDGET_STATUSES, type BudgetStatus } from "../enum";
+import variance from "../variance/definition";
+import type { BudgetsListResponse } from "./definition";
 import definitions from "./definition";
 
-const ALL_STATUSES = "__all__";
+type Budget = BudgetsListResponse["budgets"][number];
 
-function isBudgetStatus(value: string): value is BudgetStatus {
-  return BUDGET_STATUSES.some((item) => item === value);
+function BudgetBadge({ status }: { status: Budget["status"] }): JSX.Element {
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  return (
+    <StatusPill
+      status={status}
+      variant={
+        status === "ACTIVE"
+          ? "success"
+          : status === "DRAFT"
+            ? "warning"
+            : "muted"
+      }
+      label={t(`status.${status}`)}
+    />
+  );
 }
 
-function statusVariant(status: BudgetStatus): StatusPillVariant {
-  if (status === "ACTIVE") {
-    return "success";
-  }
-  if (status === "DRAFT") {
-    return "warning";
-  }
-  return "muted";
+function budgetBadge(status: Budget["status"]): JSX.Element {
+  return <BudgetBadge status={status} />;
+}
+
+export function BudgetsManageControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definitions.GET>();
+  const form = useWidgetForm<typeof definitions.GET>();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const { push } = useWidgetNavigation();
+  const companyId = form.watch("companyId") ?? data?.reportCompanyId;
+  const rows = new Map((data?.budgets ?? []).map((row) => [row.id, row]));
+  const create = (): void =>
+    push(definitions.POST, { data: { companyId }, popNavigationOnSuccess: 1 });
+  const dimensions = (): void => {
+    void import("@/chart-of-accounts/dimensions/manage/definition").then(
+      ({ default: endpoint }) => push(endpoint.GET, { data: { companyId } }),
+    );
+  };
+  const header =
+    data && !data.canWrite ? (
+      <Span className="text-sm text-muted-foreground">
+        {t("widget.readOnlyHint")}
+      </Span>
+    ) : undefined;
+  return (
+    <CollectionButtons
+      allowed={data?.canWrite}
+      main={{ label: t("manageActions.CREATE_BUDGET"), onClick: create }}
+      more={[
+        {
+          label: t("widget.openDimensions"),
+          onClick: dimensions,
+          everybody: true,
+        },
+        {
+          label: t("widget.openVariance"),
+          onClick: () => push(variance.GET, { data: { companyId } }),
+          everybody: true,
+        },
+      ]}
+      header={header}
+      renderCell={(...[column, , record]) => {
+        const row =
+          typeof record.id === "string" ? rows.get(record.id) : undefined;
+        if (!row) {
+          return undefined;
+        }
+        if (column === "fiscalYear") {
+          return String(row.fiscalYear);
+        }
+        if (column === "status") {
+          return budgetBadge(row.status);
+        }
+        if (column === "dimensionName") {
+          return row.dimensionId
+            ? `${row.dimensionCode ?? ""} ${row.dimensionName ?? ""}`.trim()
+            : t("widget.companyWide");
+        }
+        return undefined;
+      }}
+    >
+      {children}
+    </CollectionButtons>
+  );
 }
 
 export function BudgetsManageWidget(): JSX.Element {
   const data = useWidgetValue<typeof definitions.GET>();
-  const form = useWidgetForm<typeof definitions.GET>();
   const t = useWidgetTranslation<typeof definitions.GET>();
   const locale = useWidgetLocale();
-  const navigation = useWidgetNavigation();
-  const response = useWidgetResponse();
   const interactive = useWidgetIsInteractive();
-  const responseOnly = useWidgetResponseOnly();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
-  const toolCompanyId = useToolCompanyId();
-  const showInputs = interactive && !responseOnly;
-
-  const companyId = form.watch("companyId") ?? toolCompanyId;
-  const statusFilter = form.watch("status");
-
-  useEffect(() => {
-    if (!showInputs || !toolCompanyId) {
-      return;
-    }
-    if (form.getValues("companyId") !== toolCompanyId) {
-      form.setValue("companyId", toolCompanyId, {
-        shouldDirty: false,
-        shouldValidate: true,
-      });
-    }
-  }, [form, showInputs, toolCompanyId]);
-
-  const activeCompanyId = companyId || data?.reportCompanyId;
-  const hasCompany = Boolean(activeCompanyId);
-  const ready =
-    response?.success !== false &&
-    Boolean(data?.reportCompanyId) &&
-    (!companyId || data?.reportCompanyId === companyId);
-
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  const saveMutation = useApiMutation(
-    definitions.POST,
-    logger,
-    user,
-    definitions.POST.options?.mutationOptions,
-  );
-
-  const openBudget = (budgetId?: string): void =>
-    navigation.push(definitions.POST, {
-      data: { companyId: activeCompanyId, budgetId },
-    });
-
-  const handleSetStatus = async (
-    budgetId: string,
-    status: BudgetStatus,
-  ): Promise<void> => {
-    if (!activeCompanyId) {
-      return;
-    }
-    setActionError(null);
-    const result = await saveMutation.mutateAsync({
-      requestData: {
-        companyId: activeCompanyId,
-        action: "SET_STATUS",
-        budgetId,
-        status,
-      },
-    });
-    if (!result.success) {
-      setActionError(result.message);
-    }
-  };
-
-  const handleOpenVariance = (budgetId?: string): void => {
-    void import("../variance/definition").then((mod) =>
-      navigation.push(mod.default.GET, {
-        data: {
-          companyId: activeCompanyId,
-          budgetId,
-        },
-      }),
-    );
-  };
-
-  const handleOpenDimensions = (): void => {
-    void import("@/chart-of-accounts/dimensions/manage/definition").then(
-      (mod) =>
-        navigation.push(mod.default.GET, {
-          data: activeCompanyId ? { companyId: activeCompanyId } : undefined,
-        }),
-    );
-  };
-
+  const { push } = useWidgetNavigation();
+  const lines = data?.selectedBudgetLines ?? [];
+  const selected = data?.budgets.find(({ id }) => id === lines[0]?.budgetId);
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
+    <>
+      <CollectionResult
         title={t("manage.title")}
-        subtitle={t("manage.description")}
-        backButton={
-          interactive && navigation.canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => navigation.pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("widget.back")}
-            </Button>
-          ) : undefined
-        }
-        actions={
-          interactive ? (
-            <Div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleOpenDimensions}
-              >
-                {t("widget.openDimensions")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleOpenVariance()}
-              >
-                {t("widget.openVariance")}
-              </Button>
-              {data?.canWrite !== false && (
-                <Button type="button" size="sm" onClick={() => openBudget()}>
-                  <Plus className="mr-1 h-4 w-4" />
-                  {t("manage.saveTitle")}
-                </Button>
-              )}
-            </Div>
-          ) : undefined
-        }
+        description={t("manage.description")}
+        empty={t("widget.noBudgets")}
+        emptyHint={t("plan.emptyHint")}
+        rows={(data?.budgets ?? []).map((row) => ({
+          id: row.id,
+          title: row.name,
+          facts: [
+            String(row.fiscalYear),
+            row.dimensionName ?? t("widget.companyWide"),
+          ],
+          meta: formatMoney(row.revenueAmount, row.currency, locale),
+          badges: budgetBadge(row.status),
+          onClick: interactive
+            ? () =>
+                push(variance.GET, {
+                  data: { companyId: row.companyId, budgetId: row.id },
+                })
+            : undefined,
+        }))}
       />
-
-      {showInputs && (
-        <ReportControls collapsible={false}>
-          <ReportCompanyPicker
-            selectedId={companyId}
-            reportId={data?.reportCompanyId}
-            reportName={data?.reportCompanyName}
-            onChange={(id) =>
-              form.setValue("companyId", id, { shouldDirty: true })
-            }
-          />
-          <Div className="w-44">
-            <Select
-              value={statusFilter ?? ALL_STATUSES}
-              onValueChange={(value) => {
-                if (value === ALL_STATUSES) {
-                  form.setValue("status", undefined, { shouldDirty: true });
-                } else if (isBudgetStatus(value)) {
-                  form.setValue("status", value, { shouldDirty: true });
-                }
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t("widget.allStatuses")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_STATUSES}>
-                  {t("widget.allStatuses")}
-                </SelectItem>
-                {BUDGET_STATUSES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {t(`status.${item}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Div>
-        </ReportControls>
-      )}
-
-      {hasCompany && response?.success !== false && (
-        <FormAlertWidget field={{}} />
-      )}
-      {actionError && (
-        <Div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {actionError}
-        </Div>
-      )}
-
-      {ready && data ? (
-        <Div className="flex flex-col gap-5">
-          {showInputs && !data.canWrite && (
-            <Span className="text-xs text-muted-foreground">
-              {t("widget.readOnlyHint")}
-            </Span>
-          )}
-
-          <Div className="rounded-md border overflow-hidden">
-            <Div className="px-4 py-2.5 bg-muted/50 border-b">
-              <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("widget.budgetsSection", { count: data.budgets.length })}
-              </Span>
-            </Div>
-            {data.budgets.length === 0 ? (
-              <Div className="p-6">
-                <EmptyBlock
-                  title={t("widget.noBudgets")}
-                  message={t("plan.emptyHint")}
-                />
-              </Div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("widget.colName")}</TableHead>
-                    <TableHead>{t("widget.colYear")}</TableHead>
-                    <TableHead>{t("widget.colDimension")}</TableHead>
-                    <TableHead>{t("widget.colStatus")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colRevenueBudget")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colExpenseBudget")}
-                    </TableHead>
-                    {showInputs && (
-                      <TableHead className="text-right">
-                        {t("widget.colActions")}
-                      </TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.budgets.map((budget) => (
-                    <TableRow key={budget.id}>
-                      <TableCell className="font-medium">
-                        {showInputs && data.canWrite ? (
-                          <Button
-                            type="button"
-                            variant="link"
-                            className="h-auto p-0"
-                            onClick={() => openBudget(budget.id)}
-                          >
-                            {budget.name}
-                          </Button>
-                        ) : (
-                          budget.name
-                        )}
-                      </TableCell>
-                      <TableCell className="tabular-nums text-xs">
-                        {`${budget.fiscalYear} (${budget.currency})`}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {budget.dimensionCode
-                          ? `${budget.dimensionCode} ${budget.dimensionName ?? ""}`
-                          : t("widget.companyWide")}
-                      </TableCell>
-                      <TableCell>
-                        <StatusPill
-                          status={budget.status}
-                          variant={statusVariant(budget.status)}
-                          label={t(`status.${budget.status}`)}
-                        />
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(
-                          budget.totalRevenueBudget,
-                          budget.currency,
-                          locale,
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(
-                          budget.totalExpenseBudget,
-                          budget.currency,
-                          locale,
-                        )}
-                      </TableCell>
-                      {showInputs && (
-                        <TableCell className="text-right">
-                          <Div className="flex justify-end gap-1.5">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenVariance(budget.id)}
-                            >
-                              {t("widget.openVariance")}
-                            </Button>
-                            {data.canWrite && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => openBudget(budget.id)}
-                              >
-                                {t("plan.edit")}
-                              </Button>
-                            )}
-                            {data.canWrite && budget.status !== "ACTIVE" && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="default"
-                                disabled={saveMutation.isPending}
-                                onClick={() => {
-                                  void handleSetStatus(budget.id, "ACTIVE");
-                                }}
-                              >
-                                {budget.status === "ARCHIVED"
-                                  ? t("plan.reuse")
-                                  : t("widget.activateBtn")}
-                              </Button>
-                            )}
-                            {data.canWrite && budget.status === "ACTIVE" && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                disabled={saveMutation.isPending}
-                                onClick={() => {
-                                  void handleSetStatus(budget.id, "ARCHIVED");
-                                }}
-                              >
-                                {t("widget.archiveBtn")}
-                              </Button>
-                            )}
-                          </Div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Div>
-
-          {!showInputs && data.selectedBudgetLines.length > 0 && (
-            <Div className="rounded-md border overflow-hidden">
-              <Div className="px-4 py-2.5 bg-muted/50 border-b">
-                <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("widget.linesSection", {
-                    count: data.selectedBudgetLines.length,
-                  })}
-                </Span>
-              </Div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("widget.colAccount")}</TableHead>
-                    <TableHead>{t("widget.colMonth")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colBudget")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.selectedBudgetLines.map((line) => (
-                    <TableRow key={line.id}>
-                      <TableCell>
-                        <Span className="font-mono text-xs mr-2 text-muted-foreground">
-                          {line.accountCode}
-                        </Span>
-                        <Span>{line.accountName}</Span>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {t("widget.monthLabel", { month: line.month })}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(
-                          line.budgetAmount,
-                          data.budgets[0]?.currency ?? "EUR",
-                          locale,
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Div>
-          )}
-        </Div>
-      ) : (
-        <ReportReadState
-          hasCompany={hasCompany}
-          companyPrompt={t("widget.selectCompany")}
+      {selected && lines.length > 0 && (
+        <CollectionResult
+          title={t("widget.linesSection", { count: lines.length })}
+          empty={t("widget.noBudgets")}
+          description=""
+          emptyHint=""
+          rows={lines.map((line) => ({
+            id: line.id,
+            title: `${line.accountCode} ${line.accountName}`,
+            facts: [t("widget.monthLabel", { month: line.month })],
+            meta: formatMoney(line.budgetAmount, selected.currency, locale),
+          }))}
         />
       )}
-    </WidgetShell>
+    </>
   );
 }

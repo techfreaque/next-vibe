@@ -21,16 +21,16 @@ import { ThreadStreamingState } from "../../../chat/enum";
 import { splitThinking } from "../../../chat/threads/[threadId]/messages/widget/details-display";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool, getChatModelById } from "../../models";
-import { createNanoGPT } from "../../providers/nano-gpt";
-import { createOpenUncensored } from "../../providers/openuncensored";
-import { clearRouteStalls } from "../../providers/route-stall-breaker";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
+import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
+import { clearRouteStalls } from "../../providers/routing/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
 import {
   AbortReason,
   isStreamAbort,
   StreamAbortError,
-} from "../core/constants";
-import * as stream from "../core/stream";
+} from "../run-state/constants";
+import * as stream from "../run-state/stream";
 import { StreamLoop } from "./loop";
 
 const locale = "en-US";

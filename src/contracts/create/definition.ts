@@ -16,6 +16,14 @@ import {
 import { z } from "zod";
 
 import {
+  ContractKind,
+  ContractKindDB,
+  ContractKindOptions,
+  ContractStatus,
+  ContractStatusDB,
+} from "../enum";
+import { scopedTranslation } from "../i18n";
+import {
   amountSchema,
   companyPickerEndpoint,
   contractDateSchema,
@@ -28,15 +36,7 @@ import {
   EXAMPLE_PARTNER_ID,
   partnerPickerEndpoint,
   projectPickerEndpoint,
-} from "../definition-shared";
-import {
-  ContractKind,
-  ContractKindDB,
-  ContractKindOptions,
-  ContractStatus,
-  ContractStatusDB,
-} from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const ContractCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractCreateWidget })),

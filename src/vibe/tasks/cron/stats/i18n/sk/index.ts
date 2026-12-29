@@ -300,4 +300,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}} d",
     },
   },
+  figures: {
+    title: "Plánované úlohy",
+    description:
+      "Ako bežali plánované úlohy v porovnaní s predchádzajúcim obdobím.",
+    runs: "Spustenia úloh",
+    failedRuns: "Neúspešné spustenia úloh",
+    timedOut: "Spustenia, ktorým vypršal čas",
+    successRate: "Úspešné spustenia úloh",
+    slowRuns: "95 % spustení skončí do",
+    runsOverTime: "Spustenia úloh v čase",
+    failuresByTask: "Neúspešné spustenia podľa úlohy",
+    enabledOnly: "Iba zapnuté úlohy",
+  },
 };

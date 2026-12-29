@@ -98,6 +98,15 @@ function readProcStartMs(pid: number): number | undefined {
   }
 }
 
+/** On Linux, reject a recycled PID that was born after the file named it. */
+export function pidPredatesFile(pid: number, mtimeMs: number): boolean {
+  if (process.platform !== "linux") {
+    return true;
+  }
+  const startedAt = readProcStartMs(pid);
+  return startedAt !== undefined && startedAt <= mtimeMs + PID_START_SLACK_MS;
+}
+
 /**
  * Whether `pid` (read from a pid file or found on a port) is a different,
  * live process that may be killed as a stale instance of ours.
@@ -137,16 +146,7 @@ export function isForeignStaleCandidate(
   if (!isPidFromOurCwd(pid)) {
     return false;
   }
-  if (pidFileMtimeMs !== undefined) {
-    const startedAt = readProcStartMs(pid);
-    if (
-      startedAt === undefined ||
-      startedAt > pidFileMtimeMs + PID_START_SLACK_MS
-    ) {
-      return false;
-    }
-  }
-  return true;
+  return pidFileMtimeMs === undefined || pidPredatesFile(pid, pidFileMtimeMs);
 }
 
 /** mtime of a file in ms, or undefined. */

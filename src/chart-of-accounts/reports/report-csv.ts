@@ -183,6 +183,71 @@ export function buildBalanceSheetCsv(params: {
   };
 }
 
+export function buildPeriodReportCsv(params: {
+  report: "profit-loss" | "ledger-tax";
+  companyName?: string | null;
+  fromDate: string;
+  toDate: string;
+  currency: string;
+  headers: {
+    company: string;
+    from: string;
+    to: string;
+    currency: string;
+    section: string;
+    code: string;
+    account: string;
+    amount: string;
+  };
+  sections: readonly {
+    label: string;
+    rows: readonly { code?: string | null; label: string; amount: number }[];
+  }[];
+}): ReportCsvResult | null {
+  const company = params.companyName ?? "";
+  const makeRow = (
+    section: string,
+    code: string,
+    account: string,
+    amount: number,
+  ): CsvCell[] => [
+    { value: company },
+    { value: params.fromDate },
+    { value: params.toDate },
+    { value: params.currency },
+    { value: section },
+    { value: code },
+    { value: account },
+    { value: formatCsvAmount(amount), numeric: true },
+  ];
+
+  const rows = params.sections.flatMap((section) =>
+    section.rows.map(({ code, label, amount }) =>
+      makeRow(section.label, code ?? "", label, amount),
+    ),
+  );
+  const content = encodeJournalCsv(
+    [
+      params.headers.company,
+      params.headers.from,
+      params.headers.to,
+      params.headers.currency,
+      params.headers.section,
+      params.headers.code,
+      params.headers.account,
+      params.headers.amount,
+    ],
+    rows,
+  );
+  if (!content) {
+    return null;
+  }
+  return {
+    filename: `${params.report}-${slugifyReportCompany(params.companyName)}-${currencySlug(params.currency)}-${params.fromDate}-to-${params.toDate}.csv`,
+    content,
+  };
+}
+
 export function buildProfitLossCsv(params: {
   companyName?: string | null;
   fromDate: string;
@@ -219,75 +284,37 @@ export function buildProfitLossCsv(params: {
   summarySectionLabel: string;
   summaryRows: readonly { label: string; amount: number }[];
 }): ReportCsvResult | null {
-  const company = params.companyName ?? "";
-  const makeRow = (
-    section: string,
-    code: string,
-    account: string,
-    amount: number,
-  ): CsvCell[] => [
-    { value: company },
-    { value: params.fromDate },
-    { value: params.toDate },
-    { value: params.currency },
-    { value: section },
-    { value: code },
-    { value: account },
-    { value: formatCsvAmount(amount), numeric: true },
-  ];
-
-  const rows: CsvCell[][] = [
-    ...params.revenue.map((item) =>
-      makeRow(
-        params.revenueLabel,
-        item.code ?? item.accountId,
-        item.name,
-        item.amount,
-      ),
-    ),
-    makeRow(
-      params.revenueLabel,
-      "",
-      params.revenueTotalLabel,
-      params.totalRevenue,
-    ),
-    ...params.expenses.map((item) =>
-      makeRow(
-        params.expensesLabel,
-        item.code ?? item.accountId,
-        item.name,
-        item.amount,
-      ),
-    ),
-    makeRow(
-      params.expensesLabel,
-      "",
-      params.expensesTotalLabel,
-      params.totalExpenses,
-    ),
-    ...params.summaryRows.map((row) =>
-      makeRow(params.summarySectionLabel, "", row.label, row.amount),
-    ),
-  ];
-
-  const content = encodeJournalCsv(
-    [
-      params.headers.company,
-      params.headers.from,
-      params.headers.to,
-      params.headers.currency,
-      params.headers.section,
-      params.headers.code,
-      params.headers.account,
-      params.headers.amount,
+  return buildPeriodReportCsv({
+    report: "profit-loss",
+    companyName: params.companyName,
+    fromDate: params.fromDate,
+    toDate: params.toDate,
+    currency: params.currency,
+    headers: params.headers,
+    sections: [
+      {
+        label: params.revenueLabel,
+        rows: [
+          ...params.revenue.map(({ code, accountId, name, amount }) => ({
+            code: code ?? accountId,
+            label: name,
+            amount,
+          })),
+          { label: params.revenueTotalLabel, amount: params.totalRevenue },
+        ],
+      },
+      {
+        label: params.expensesLabel,
+        rows: [
+          ...params.expenses.map(({ code, accountId, name, amount }) => ({
+            code: code ?? accountId,
+            label: name,
+            amount,
+          })),
+          { label: params.expensesTotalLabel, amount: params.totalExpenses },
+        ],
+      },
+      { label: params.summarySectionLabel, rows: params.summaryRows },
     ],
-    rows,
-  );
-  if (!content) {
-    return null;
-  }
-  return {
-    filename: `profit-loss-${slugifyReportCompany(params.companyName)}-${currencySlug(params.currency)}-${params.fromDate}-to-${params.toDate}.csv`,
-    content,
-  };
+  });
 }

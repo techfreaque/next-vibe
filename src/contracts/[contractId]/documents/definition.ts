@@ -13,6 +13,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../../i18n";
 import {
   billPickerEndpoint,
   contractErrorTypes,
@@ -20,8 +21,7 @@ import {
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_DOCUMENT_ID,
   invoicePickerEndpoint,
-} from "../../definition-shared";
-import { scopedTranslation } from "../../i18n";
+} from "../../shared/endpoint-basics";
 
 const ContractDocumentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractDocumentWidget })),
@@ -44,7 +44,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const { refreshContractViews } = await import("../../refresh");
+        const { refreshContractViews } = await import("../../shared/refresh");
         await refreshContractViews(logger);
       },
     },

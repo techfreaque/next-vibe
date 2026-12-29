@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -11,6 +12,7 @@ import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -27,12 +29,18 @@ export function EmployeeGetWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const amount = useAmountLabel();
 
-  if (!data) {
+  const response = useWidgetResponse();
+
+  if (!data || response?.success === false) {
     return (
       <AdminRecordDetail
         title={t("employeeGet.title")}
         backButton={<HrBackButton />}
-        state={{ kind: "loading", label: t("widget.loading") }}
+        state={
+          response?.success === false
+            ? { kind: "error", title: response.message }
+            : { kind: "loading", label: t("widget.loading") }
+        }
       />
     );
   }
@@ -56,6 +64,23 @@ export function EmployeeGetWidget(): JSX.Element {
   const requestTimeOff = (): void => {
     void import("../../../time-off/request/create/definition").then((def) =>
       navigation.push(def.default.POST, { data: { employeeId } }),
+    );
+  };
+  const grantTimeOff = (): void => {
+    void import("../../../time-off/allocation/create/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.POST, {
+          data: { employeeId, year: data.year },
+          popNavigationOnSuccess: 1,
+        }),
+    );
+  };
+  const openAllowances = (): void => {
+    void import("../../../time-off/allocation/list/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.GET, {
+          data: { companyId: data.companyId, employeeId, year: data.year },
+        }),
     );
   };
   const openEmployee = (id: string): void => {
@@ -95,7 +120,7 @@ export function EmployeeGetWidget(): JSX.Element {
           : undefined
       }
       secondaryActions={
-        data.isActive
+        data.canRequestTimeOff
           ? [
               {
                 key: "time-off",
@@ -135,122 +160,137 @@ export function EmployeeGetWidget(): JSX.Element {
       ]}
     >
       <Div className="flex min-w-0 flex-col gap-4">
-          <SectionGroup title={t("widget.sectionWork")}>
-            <DetailGrid columns={2}>
-              {data.employeeNumber && (
-                <DetailField
-                  label={t("fields.employeeNumber.label")}
-                  value={data.employeeNumber}
-                />
-              )}
+        <SectionGroup title={t("widget.sectionWork")}>
+          <DetailGrid columns={2}>
+            {data.employeeNumber && (
               <DetailField
-                label={t("fields.employmentType.label")}
-                value={t(data.employmentType)}
+                label={t("fields.employeeNumber.label")}
+                value={data.employeeNumber}
               />
+            )}
+            <DetailField
+              label={t("fields.employmentType.label")}
+              value={t(data.employmentType)}
+            />
+            <DetailField
+              label={t("fields.departmentId.label")}
+              value={data.departmentName}
+            />
+            {data.managerName && (
               <DetailField
-                label={t("fields.departmentId.label")}
-                value={data.departmentName}
+                label={t("fields.managerId.label")}
+                value={data.managerName}
               />
-              {data.managerName && (
-                <DetailField
-                  label={t("fields.managerId.label")}
-                  value={data.managerName}
-                />
-              )}
+            )}
+            <DetailField
+              label={t("fields.weeklyHours.label")}
+              value={
+                data.weeklyHours === null ? null : String(data.weeklyHours)
+              }
+            />
+            <DetailField
+              label={t("fields.workWeek.label")}
+              value={
+                (data.workWeek ?? DEFAULT_WORK_WEEK)
+                  .map((value) => t(value))
+                  .join(", ") || t("widget.datedShiftsOnly")
+              }
+            />
+            {data.extraWorkDays.length > 0 && (
               <DetailField
-                label={t("fields.weeklyHours.label")}
+                label={t("fields.extraWorkDays.label")}
+                value={data.extraWorkDays.map(day).join(", ")}
+              />
+            )}
+            {data.daysOff.length > 0 && (
+              <DetailField
+                label={t("fields.daysOff.label")}
+                value={data.daysOff.map(day).join(", ")}
+              />
+            )}
+            {data.country && (
+              <DetailField
+                label={t("fields.country.label")}
                 value={
-                  data.weeklyHours === null ? null : String(data.weeklyHours)
+                  data.country
+                    ? formatCountryDisplayName(data.country, locale)
+                    : null
                 }
               />
+            )}
+            <DetailField
+              label={t("fields.startDate.label")}
+              value={day(data.startDate)}
+            />
+            {data.endDate && (
               <DetailField
-                label={t("fields.workWeek.label")}
-                value={
-                  (data.workWeek ?? DEFAULT_WORK_WEEK)
-                    .map((value) => t(value))
-                    .join(", ") || t("widget.datedShiftsOnly")
-                }
+                label={t("fields.endDate.label")}
+                value={day(data.endDate)}
               />
-              {data.extraWorkDays.length > 0 && (
-                <DetailField
-                  label={t("fields.extraWorkDays.label")}
-                  value={data.extraWorkDays.map(day).join(", ")}
-                />
-              )}
-              {data.daysOff.length > 0 && (
-                <DetailField
-                  label={t("fields.daysOff.label")}
-                  value={data.daysOff.map(day).join(", ")}
-                />
-              )}
-              {data.country && (
-                <DetailField
-                  label={t("fields.country.label")}
-                  value={
-                    data.country
-                      ? formatCountryDisplayName(data.country, locale)
-                      : null
-                  }
-                />
-              )}
+            )}
+            {data.workEmail && (
               <DetailField
-                label={t("fields.startDate.label")}
-                value={day(data.startDate)}
+                label={t("fields.workEmail.label")}
+                value={data.workEmail}
               />
-              {data.endDate && (
-                <DetailField
-                  label={t("fields.endDate.label")}
-                  value={day(data.endDate)}
-                />
-              )}
-              {data.workEmail && (
-                <DetailField
-                  label={t("fields.workEmail.label")}
-                  value={data.workEmail}
-                />
-              )}
-              {data.workPhone && (
-                <DetailField
-                  label={t("fields.workPhone.label")}
-                  value={data.workPhone}
-                />
-              )}
+            )}
+            {data.workPhone && (
+              <DetailField
+                label={t("fields.workPhone.label")}
+                value={data.workPhone}
+              />
+            )}
+            {(data.canWrite || data.loginEmail) && (
               <DetailField
                 label={t("fields.loginEmail.label")}
                 value={data.loginEmail ?? t("widget.noLogin")}
               />
+            )}
+          </DetailGrid>
+        </SectionGroup>
+        {data.canSeePrivate &&
+        (data.iban || data.hourlyCost !== null || data.notes) ? (
+          <SectionGroup title={t("widget.sectionPrivate")}>
+            <DetailGrid columns={2}>
+              {data.iban && (
+                <DetailField
+                  label={t("fields.iban.label")}
+                  value={data.iban}
+                  mono
+                />
+              )}
+              <DetailField
+                label={t("fields.hourlyCost.label")}
+                value={
+                  data.hourlyCost === null ? null : String(data.hourlyCost)
+                }
+              />
+              {data.notes && (
+                <DetailField
+                  label={t("fields.notes.label")}
+                  value={data.notes}
+                />
+              )}
             </DetailGrid>
           </SectionGroup>
-          {data.canSeePrivate &&
-          (data.iban || data.hourlyCost !== null || data.notes) ? (
-            <SectionGroup title={t("widget.sectionPrivate")}>
-              <DetailGrid columns={2}>
-                {data.iban && (
-                  <DetailField
-                    label={t("fields.iban.label")}
-                    value={data.iban}
-                    mono
-                  />
+        ) : null}
+        {data.balances.length > 0 || data.canWrite ? (
+          <SectionGroup
+            title={t("widget.sectionTimeOff", { year: String(data.year) })}
+          >
+            {data.canWrite && (
+              <Div className="mb-3 flex flex-wrap gap-2">
+                {data.isActive && (
+                  <Button size="sm" onClick={grantTimeOff}>
+                    {t("allocationCreate.title")}
+                  </Button>
                 )}
-                <DetailField
-                  label={t("fields.hourlyCost.label")}
-                  value={
-                    data.hourlyCost === null ? null : String(data.hourlyCost)
-                  }
-                />
-                {data.notes && (
-                  <DetailField
-                    label={t("fields.notes.label")}
-                    value={data.notes}
-                  />
-                )}
-              </DetailGrid>
-            </SectionGroup>
-          ) : null}
-          {data.balances.length > 0 ? (
-            <SectionGroup
-              title={t("widget.sectionTimeOff", { year: String(data.year) })}
-            >
+                <Button size="sm" variant="outline" onClick={openAllowances}>
+                  {t("allocationList.titleShort")}
+                </Button>
+              </Div>
+            )}
+            {data.balances.length > 0 && (
               <RecordTable
                 label={t("widget.sectionTimeOff", { year: String(data.year) })}
                 columns={[
@@ -293,35 +333,51 @@ export function EmployeeGetWidget(): JSX.Element {
                     {data.balances.map((balance) => (
                       <Div
                         key={balance.typeId}
-                        className="flex justify-between gap-3 px-3 py-2 text-sm"
+                        className="space-y-2 px-3 py-2 text-sm"
                       >
-                        <Span>{balance.typeName}</Span>
-                        <Span className="tabular-nums text-muted-foreground">
-                          {balance.remaining === null
-                            ? t("widget.unlimited")
-                            : amount(balance.remaining, balance.unit)}
-                        </Span>
+                        <Span className="font-medium">{balance.typeName}</Span>
+                        <DetailGrid columns={2}>
+                          {balance.remaining !== null && (
+                            <DetailField
+                              label={t("response.allocated")}
+                              value={amount(balance.allocated, balance.unit)}
+                            />
+                          )}
+                          <DetailField
+                            label={t("response.taken")}
+                            value={amount(balance.taken, balance.unit)}
+                          />
+                          <DetailField
+                            label={t("response.pending")}
+                            value={amount(balance.pending, balance.unit)}
+                          />
+                          <DetailField
+                            label={t("response.remaining")}
+                            value={
+                              balance.remaining === null
+                                ? t("widget.unlimited")
+                                : amount(balance.remaining, balance.unit)
+                            }
+                          />
+                        </DetailGrid>
                       </Div>
                     ))}
                   </Div>
                 }
               />
-            </SectionGroup>
-          ) : null}
+            )}
+          </SectionGroup>
+        ) : null}
         {data.directReports.length > 0 && (
           <SectionGroup title={t("response.directReports")}>
             <Div className="flex flex-col divide-y">
               {data.directReports.map((report) => (
-                <Div
+                <Button
                   key={report.id}
-                  tabIndex={0}
+                  type="button"
+                  variant="ghost"
                   onClick={() => openEmployee(report.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      openEmployee(report.id);
-                    }
-                  }}
-                  className="flex cursor-pointer flex-col py-2 text-sm hover:bg-muted/40"
+                  className="h-auto min-h-9 flex-col items-start whitespace-normal text-left"
                 >
                   <Span className="font-medium">{report.name}</Span>
                   {report.jobTitle ? (
@@ -329,7 +385,7 @@ export function EmployeeGetWidget(): JSX.Element {
                       {report.jobTitle}
                     </Span>
                   ) : null}
-                </Div>
+                </Button>
               ))}
             </Div>
           </SectionGroup>

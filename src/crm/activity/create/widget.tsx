@@ -17,10 +17,10 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
-import opportunityDefinition from "../../opportunity/[opportunityId]/get/definition";
 import { CrmActivityKind } from "../../enum";
+import opportunityDefinition from "../../opportunity/[opportunityId]/get/definition";
 import { CrmFields, CrmFormPage } from "../../shared/form-page";
-import { ActivityAssigneePicker } from "../assignee-picker";
+import { ActivityAssigneePicker } from "../shared/assignee-picker";
 import type definition from "./definition";
 
 export function CrmActivityCreateWidget({

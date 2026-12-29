@@ -45,7 +45,7 @@ export class LandedCostAllocateRepository {
       return await db.transaction(async (tx) => {
         const result = await allocateLandedCostInTx(
           tx,
-          data,
+          { ...data, date: data.date?.toISOString().slice(0, 10) },
           userId,
           logger,
           locale,

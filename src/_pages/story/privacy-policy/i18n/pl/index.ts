@@ -291,6 +291,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Dane odwiedzających bez konta (identyfikator przeglądarki, dane o wizytach, język i dane podane ewentualnie w formularzu kontaktowym): nie ustaliliśmy jeszcze terminu automatycznego usuwania. Napisz do nas, jeśli chcesz je usunąć.",
         logs: "Logi błędów, które mogą zawierać ID Twojego konta: 180 dni. Po usunięciu konta Twoje ID zastępujemy w nich losowym pseudonimem.",
+        fetchReceipts:
+          "Zgłoszenia nadużyć przy pobieraniu stron: Żeby sprawdzić zgłoszenia od dostawców usługi pobierania stron, zapisujemy tylko nadany przez dostawcę identyfikator żądania, czas żądania oraz identyfikator powiązanego konta lub odwiedzającego. Po 30 dniach automatycznie usuwamy ten zapis.",
         billing:
           "Nasi operatorzy płatności i nasza księgowość przechowują faktury oraz dokumenty płatności przez okres wymagany przepisami podatkowymi i handlowymi. U nas jest to 8 lat. Po usunięciu konta w dokumentacji zastępujemy jego identyfikator pseudonimem.",
         idCheck:

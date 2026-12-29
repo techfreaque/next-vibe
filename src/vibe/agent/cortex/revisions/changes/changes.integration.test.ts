@@ -16,12 +16,15 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { cronTasks } from "next-vibe/tasks/cron/db";
+import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
 import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { cortexNodes } from "../../db";
@@ -33,6 +36,8 @@ import { CortexMoveRepository } from "../../move/repository";
 import { scopedTranslation as writeT } from "../../write/i18n";
 import { CortexWriteRepository } from "../../write/repository";
 import { scopedTranslation } from "../i18n";
+import { lastChanges } from "../../revert/revisions";
+import { CortexRevisionSource } from "../enum";
 import { CortexRevisionsRepository } from "../repository";
 import { CortexTrashRepository } from "../trash/repository";
 import { CortexUndoRepository } from "../undo/repository";
@@ -181,6 +186,7 @@ describe("undo and trash", () => {
     expect(latest).toMatchObject({
       changeId,
       chatTitle: "Tidy up",
+      taskName: null,
       fileCount: 4,
     });
 
@@ -191,6 +197,38 @@ describe("undo and trash", () => {
 
     expect((await undo(undone.undoId ?? "")).left).toEqual([]);
     expect(await now()).toEqual(after);
+  }, 60_000);
+
+  it("names the background task that made a change", async () => {
+    const taskId = `task-${crypto.randomUUID()}`;
+    await db.insert(cronTasks).values({
+      id: taskId,
+      shortId: taskId,
+      userId: user.id,
+      routeId: AI_RUN_ALIAS,
+      displayName: "Weekly plan",
+      schedule: "0 2 * * *",
+      category: TaskCategory.SYSTEM,
+      priority: CronTaskPriority.LOW,
+      taskInput: {},
+    });
+    const context: ToolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      isConfirmedReExecution: true,
+      cronTaskId: taskId,
+    };
+    await write(context, "weekly.md", "planned");
+    const latest = async () =>
+      data(await CortexChangesRepository.list({ user, limit: 1 })).changes[0];
+    expect(await latest()).toMatchObject({
+      taskName: "Weekly plan",
+      chatTitle: null,
+    });
+
+    // The version outlives its task.
+    await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+    expect(await latest()).toMatchObject({ taskName: null, fileCount: 1 });
+    await remove(run(), `${ROOT}/weekly.md`);
   }, 60_000);
 
   it("takes back the last changes of the chat when none is named", async () => {
@@ -295,5 +333,86 @@ describe("undo and trash", () => {
     expect(await inTrash()).toBeDefined();
     expect(data(await empty(Platform.NEXT_API)).erased).toBe(1);
     expect(await inTrash()).toBeUndefined();
+  }, 60_000);
+
+  it("takes back what a person did to several files at once", async () => {
+    for (const name of ["many-a.md", "many-b.md", "many-c.md"]) {
+      await write(run(), name, name);
+    }
+    const before = await now();
+    const changeId = crypto.randomUUID();
+    const person = {
+      ...call(rootlessToolExecutionContext()),
+      platform: Platform.NEXT_API,
+      changeId,
+    };
+    data(
+      await CortexDeleteRepository.deleteNode({
+        ...person,
+        path: `${ROOT}/many-a.md`,
+        t: deleteT.scopedT(locale).t,
+      }),
+    );
+    data(
+      await CortexMoveRepository.moveNode({
+        ...person,
+        from: `${ROOT}/many-b.md`,
+        to: `${ROOT}/box/many-b.md`,
+        t: moveT.scopedT(locale).t,
+      }),
+    );
+    expect(await now()).not.toEqual(before);
+    expect((await undo(changeId)).left).toEqual([]);
+    expect(await now()).toEqual(before);
+
+    // A model's calls belong to its message, whatever id it sends.
+    data(
+      await CortexDeleteRepository.deleteNode({
+        ...call(run()),
+        changeId,
+        path: `${ROOT}/many-c.md`,
+        t: deleteT.scopedT(locale).t,
+      }),
+    );
+    const last = await lastChanges(user.id, [`${ROOT}/many-c.md`]);
+    expect([...last.values()].map((change) => change.changeId)).not.toContain(
+      changeId,
+    );
+  });
+
+  it("says who changed a file last, also after it moved", async () => {
+    const changeId = await say("write it down");
+    await write(run(), "origin.md", "from the assistant");
+    await write(run(), "mine.md", "from the assistant");
+    data(
+      await CortexWriteRepository.writeFile({
+        ...call(rootlessToolExecutionContext()),
+        platform: Platform.NEXT_API,
+        path: `${ROOT}/mine.md`,
+        content: "from me",
+        t: writeT.scopedT(locale).t,
+      }),
+    );
+    await move(run(), "origin.md", "moved.md");
+    // Another file at the old place starts a history of its own.
+    const other = await say("a new one there");
+    await write(run(), "origin.md", "second file");
+
+    const last = await lastChanges(
+      user.id,
+      ["moved.md", "origin.md", "mine.md", "none.md"].map(
+        (name) => `${ROOT}/${name}`,
+      ),
+    );
+    expect(last.get(`${ROOT}/moved.md`)).toMatchObject({
+      source: CortexRevisionSource.AI,
+      changeId,
+    });
+    // The way to the chat it was asked for in. What a person wrote has none.
+    expect(last.get(`${ROOT}/moved.md`)?.from).toMatch(/^\/threads\//);
+    expect(last.get(`${ROOT}/mine.md`)?.from).toBeUndefined();
+    expect(last.get(`${ROOT}/origin.md`)?.changeId).toBe(other);
+    expect(last.get(`${ROOT}/mine.md`)?.source).toBe(CortexRevisionSource.USER);
+    expect(last.has(`${ROOT}/none.md`)).toBe(false);
   }, 60_000);
 });

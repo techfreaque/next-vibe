@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Model Tanpa Sensor di Ollama: Cara Pilih Tag | {{appName}}",
     description:
       "Cari model tanpa sensor di Ollama yang muat di memori Anda. Cek ukuran tag sebelum pull, atur konteks, lalu uji hanya dengan perintah dari dokumentasi resmi.",
-    category: "Panduan Lokal",
     imageAlt: "Memilih tag model tanpa sensor di Ollama berdasarkan ukuran",
     keywords:
       "model uncensored ollama terbaik, model tanpa sensor ollama, llm tanpa sensor lokal, ai tanpa sensor offline, best uncensored ollama model, uncensored model ollama, ollama abliterated model, ukuran tag ollama, dolphin-mistral ollama, ollama run hf.co gguf, ollama context length, ollama ps gpu, ollama modelfile system prompt, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Lokal",
     readTime: "9 menit baca",
     title:
       "Model tanpa sensor di Ollama. Pilih tag yang sanggup dijalankan mesin Anda.",

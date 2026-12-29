@@ -11,7 +11,7 @@ import { describe, expect, it, spyOn } from "bun:test";
 
 import { withVerifiedEndpointDispatch, applyExpectedCostRouting } from "./expected-cost";
 import { withPriceLimitFallback } from "./price-limit";
-import { ROUTE_STALL_HOLD_MS } from "../route-stall-breaker";
+import { ROUTE_STALL_HOLD_MS } from "../routing/route-stall-breaker";
 import {
   type FetchFn,
   fetchWithReplacement,
@@ -592,7 +592,7 @@ describe("verified endpoint capacity recovery", () => {
     const dispatch = withVerifiedEndpointDispatch(
       Object.assign(fake, { preconnect: (): void => undefined }),
       serialize,
-      route,
+      route, logger,
     );
     try {
       const result = await run(withPriceLimitFallback(dispatch, { logger, serialize }), false, body);
@@ -631,7 +631,7 @@ describe("verified endpoint capacity recovery", () => {
       const result = await run(withVerifiedEndpointDispatch(
         Object.assign(fake, { preconnect: (): void => undefined }),
         serialize,
-        route,
+        route, logger,
       ), false, body);
       expect(result).toContain("Ready.");
       expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
@@ -664,7 +664,7 @@ it("avoids a repeated balance refusal for the same large reservation", async () 
   await run(withVerifiedEndpointDispatch(
     Object.assign(fake, { preconnect: (): void => undefined }),
     serialize,
-    route,
+    route, logger,
   ), false, body);
   expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
   expect(fake.bodies[1]?.["provider"]).toMatchObject({ only: ["wafer/fast"] });
@@ -696,7 +696,7 @@ it("uses the verified independent host when both Wafer endpoints report no capac
   const serialize = (value: JsonRecord): string => JSON.stringify(value);
   try {
     const dispatch = withVerifiedEndpointDispatch(
-      Object.assign(fake, { preconnect: (): void => undefined }), serialize, route,
+      Object.assign(fake, { preconnect: (): void => undefined }), serialize, route, logger,
     );
     const result = await run(withPriceLimitFallback(dispatch, { logger, serialize }), false, body);
     expect(result).toContain("Ready.");

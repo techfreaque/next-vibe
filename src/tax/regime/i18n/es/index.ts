@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Error de validación",
       description:
-        "Compruebe el país de la empresa, el régimen de IVA y la fecha de entrada en vigor.",
+        "Comprueba el país de la empresa, el régimen de IVA y la fecha de entrada en vigor.",
     },
     unauthorized: {
       title: "Se requiere autenticación",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     },
   },
   reviewDescription:
-    "Consulte el régimen de IVA aplicable a la empresa en la fecha seleccionada.",
+    "Consulta qué régimen de IVA se aplica a la empresa en la fecha elegida.",
   view: "Consultar el régimen de IVA",
   asOf: "A fecha de",
   change: "Cambiar régimen fiscal",
@@ -59,17 +59,17 @@ export const translations: typeof enTranslations = {
   },
   title: "Régimen de IVA de la empresa",
   description:
-    "Elija cómo se aplica el IVA a los documentos desde la fecha indicada.",
+    "Elige cómo aplicar el IVA a los documentos a partir de la fecha indicada.",
   company: "Empresa",
   from: "Vigente desde",
   save: "Guardar régimen fiscal",
   regime: "Tratamiento del IVA",
   saved: "El régimen se aplica desde la fecha seleccionada.",
-  conflict: "Elija otra fecha o revise el régimen ya registrado.",
+  conflict: "Elige otra fecha o revisa el régimen ya registrado.",
   foreign:
-    "Consulte con su asesor fiscal los servicios adquiridos en el extranjero. La inversión del sujeto pasivo también puede aplicarse a pequeñas empresas exentas.",
+    "Consulta con tu asesor fiscal cómo tratar los servicios que adquieras en el extranjero. La inversión del sujeto pasivo también puede aplicarse a pequeñas empresas exentas.",
   saleConflict:
-    "El IVA repercutido es incompatible con la exención. Revise las partidas antes de emitir la factura.",
+    "El IVA repercutido es incompatible con la exención. Revisa las líneas antes de emitir la factura.",
   choose: "Elige el régimen de IVA",
   back: "Volver",
   appliesOn: "Régimen de IVA a {{date}}",
@@ -89,8 +89,8 @@ export const translations: typeof enTranslations = {
     slovak:
       "Facturas sin IVA, porque la empresa no está registrada a efectos del IVA.",
     slovakSection7:
-      "Facturas nacionales sin IVA. Las adquisiciones de bienes en la UE por encima del umbral las tributa usted con su NIF-IVA SK.",
+      "Las facturas nacionales van sin IVA. Si superas el umbral de adquisiciones de bienes en la UE, declara el IVA con tu NIF-IVA SK.",
     slovakSection7a:
-      "Facturas nacionales sin IVA. Los servicios a empresas de la UE usan inversión del sujeto pasivo con su NIF-IVA SK.",
+      "Las facturas nacionales van sin IVA. Aplica la inversión del sujeto pasivo con tu NIF-IVA SK cuando prestes servicios a empresas de la UE.",
   },
 };

@@ -20,18 +20,19 @@ export const translations: typeof enTranslations = {
     empty: "Ancora nulla è ripartito per mese.",
     createAction: "Ripartisci un importo",
     runDueAction: "Registra il dovuto",
-    allKinds: "Tutti i tipi",
-    allStatuses: "Tutti gli stati",
-    back: "Indietro",
-    pickCompany: "Seleziona un’azienda per consultare i piani.",
     activeSchedules: "In corso",
     postedInstallments: "Mesi registrati",
     pendingInstallments: "Mesi rimanenti",
     autoPostOn: "Registrato in automatico",
-    autoPostOff: "Lo registra lei",
+    autoPostOff: "Registri tu le quote",
     progress: "{{posted}} di {{total}} registrati",
     installmentsTitle: "Mese per mese",
-    openJournal: "Apri registrazione",
+  },
+  get: {
+    title: "Importo ripartito sui mesi",
+    titleShort: "Importo ripartito",
+    description:
+      "Un importo, i suoi conti e ciò che è registrato mese per mese.",
   },
   create: {
     title: "Ripartire un importo per mese",
@@ -45,9 +46,10 @@ export const translations: typeof enTranslations = {
     accountsSection: "Conti di ogni mese",
     previewSection: "Mese per mese",
     previewEmpty:
-      "Inserisca importo, numero di mesi e primo mese per vedere ogni quota.",
+      "Indica l’importo, il numero di mesi e il mese iniziale per vedere la quota mensile.",
     previewTotal: "{{count}} mesi, {{total}} in totale",
-    autoPostHint: 'Disattivato: registra lei i mesi con "Registra il dovuto".',
+    autoPostHint:
+      'A registrazione automatica disattivata, contabilizzi le quote da "Registra il dovuto".',
     selectAccount: "Seleziona conto",
     viewSchedules: "Torna all'elenco",
     runDueAction: "Registra il dovuto",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
   run: {
     title: "Registrare i mesi dovuti",
     titleShort: "Registra il dovuto",
-    description: "Controlli prima le registrazioni, poi le registri.",
+    description: "Controlla le scritture prima di contabilizzarle.",
     success: "Fatto",
     previewRun: "Mostra prima",
     applyRun: "Registra ora",
@@ -66,7 +68,7 @@ export const translations: typeof enTranslations = {
     empty: "Fino a questo mese non c'è nulla di dovuto.",
     back: "Indietro",
     previewTitle:
-      "Non ancora registrato. Controlli l'elenco, poi prema Registra ora.",
+      "Le scritture sono ancora da contabilizzare. Controlla l’elenco, poi scegli «Registra ora».",
     summary: "Registrati: {{booked}}. Non riusciti: {{failed}}.",
   },
   kind: {
@@ -107,6 +109,9 @@ export const translations: typeof enTranslations = {
     creditAccountId: "Conto avere",
     currency: "Valuta",
     totalAmount: "Importo totale",
+    postedAmount: "Registrato finora",
+    remainingAmount: "Ancora da registrare",
+    createdAt: "Creato il",
     startMonth: "Primo mese",
     installmentCount: "Numero di mesi",
     autoPost: "Registra ogni mese in automatico",
@@ -182,7 +187,7 @@ export const translations: typeof enTranslations = {
       "Entrambi i conti devono essere conti attivi e movimentabili di questa azienda.",
     invalidAmount:
       "L’importo totale deve essere positivo (max 2 decimali) e almeno 0,01 per rata.",
-    invalidMonth: "Scelga mese e anno.",
+    invalidMonth: "Scegli il mese e l’anno.",
     periodClosed:
       "Nessun periodo contabile aperto copre la data di registrazione di questa rata.",
     scheduleNotFound: "Piano non trovato per questa azienda.",

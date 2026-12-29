@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 अनसेंसर्ड: बेस बनाम बदले बिल्ड | {{appName}}",
     description:
       "Google कोई अनसेंसर्ड Gemma 4 नहीं देता। Abliterated, heretic और fine-tuned बिल्ड बेस weights से कैसे अलग हैं, कौन-से यहाँ चलते हैं, और हर एक के लिए एक काम।",
-    category: "मॉडल गाइड",
     imageAlt: "Gemma 4 के बेस weights और दूसरों के बदले हुए अनसेंसर्ड बिल्ड साथ-साथ",
     keywords:
       "Gemma 4 अनसेंसर्ड, Gemma अनसेंसर्ड, Gemma 4 uncensored, Gemma uncensored, Gemma 4 abliterated, Gemma 4 26B uncensored, gemma-4-uncensored, Gemma 4 heretic, Gemma 4 रोलप्ले, अनसेंसर्ड Gemma ऑनलाइन, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट में पढ़ें",
     title: "Gemma 4 अनसेंसर्ड: Google क्या देता है, दूसरे क्या बदलते हैं",
     subtitle:

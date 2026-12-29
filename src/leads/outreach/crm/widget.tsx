@@ -417,6 +417,7 @@ export function OutreachCrmWidget({
                 url: contact.url ?? undefined,
                 refCode: contact.refCode ?? undefined,
                 channel: contact.channel ?? undefined,
+                campaignLinkId: contact.campaignLinkId ?? undefined,
                 notes: contact.notes ?? undefined,
               }
             : undefined,
@@ -441,6 +442,7 @@ export function OutreachCrmWidget({
                 currency: deal.currency,
                 status: deal.status,
                 channel: deal.channel ?? undefined,
+                campaignLinkId: deal.campaignLinkId ?? undefined,
                 refCode: deal.refCode ?? undefined,
                 utmCampaign: deal.utmCampaign ?? undefined,
                 notes: deal.notes ?? undefined,

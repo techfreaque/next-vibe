@@ -4,6 +4,8 @@ export const translations = {
   holdTiming: "Time from authorization to decision",
   holdMedian: "Median",
   holdSlowest: "Slowest",
+  search: "Account name, email, dispute reference or amount",
+  searchAction: "Search",
   listing: "Listing",
   page: "Page",
   limit: "Results per page",
@@ -34,6 +36,7 @@ export const translations = {
     disputes: "Disputes and chargebacks",
     idAppeals: "API ID appeals",
     refundAppeals: "Protective refund appeals",
+    cryptoRefunds: "Crypto to refund by hand",
   },
   error: {
     validation: "Check the listing and page parameters.",

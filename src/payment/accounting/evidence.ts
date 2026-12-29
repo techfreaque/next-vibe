@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { PaymentProvider } from "../enum";
 import { decimalToMinor } from "../money";
+import { whopCheckoutIdFromMetadata } from "../providers/whop/api";
 import type { paymentAccountingEvidence } from "./db";
 
 type Provider = typeof paymentAccountingEvidence.$inferInsert.provider;
@@ -396,6 +397,7 @@ const whopSale = z.object({
   variant_id: opaqueId.regex(/^plan_[a-zA-Z0-9_]+$/u),
   membership_id: opaqueId.regex(/^mem_[a-zA-Z0-9_]+$/u).nullish(),
   checkout_configuration_id: opaqueId.nullish(),
+  metadata: z.record(z.string(), z.json()).nullish(),
   currency: isoCurrency,
   paid_at: sourceTimestamp,
 });
@@ -730,7 +732,9 @@ function readWhopEvidence(
       checkoutId:
         sale.billing_reason === "subscription_cycle"
           ? undefined
-          : (sale.checkout_configuration_id ?? undefined),
+          : (sale.checkout_configuration_id ??
+            whopCheckoutIdFromMetadata(sale.metadata) ??
+            undefined),
       invoiceReference:
         sale.billing_reason === "subscription_cycle" ? sale.id : undefined,
       offerId: sale.variant_id,

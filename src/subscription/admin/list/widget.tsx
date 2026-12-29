@@ -32,6 +32,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useId, useState } from "react";
@@ -61,12 +62,14 @@ import {
   BillingIntervalAdminFilter,
   type BillingIntervalAdminFilterValue,
   ProviderAdminFilter,
+  ProviderAdminFilterOptions,
   type ProviderAdminFilterValue,
   SortOrder,
   SubscriptionSortField,
   SubscriptionStatusAdminFilter,
   type SubscriptionStatusAdminFilterValue,
 } from "../enum";
+import { SUBSCRIPTION_ADMIN_LIST_ALIAS } from "./constants";
 import type definition from "./definition";
 import type { SubscriptionListResponseOutput } from "./definition";
 import { SubscriptionFocus, type SubscriptionFocusValue } from "./enum";
@@ -125,10 +128,9 @@ const SORT_FIELDS = [
 const dayOf = (date: Date | undefined): string | undefined =>
   date ? new Date(date).toISOString().slice(0, 10) : undefined;
 
-const PROVIDERS = [
-  ProviderAdminFilter.STRIPE,
-  ProviderAdminFilter.NOWPAYMENTS,
-] as const;
+const PROVIDERS = ProviderAdminFilterOptions.filter(
+  (option) => option.value !== ProviderAdminFilter.ANY,
+);
 
 export function SubscriptionListContainer({
   field: { children },
@@ -146,7 +148,9 @@ export function SubscriptionListContainer({
   const response = useWidgetResponse();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
-  const openRelated = useRelatedEntityNavigation();
+  const openRelated = useRelatedEntityNavigation(
+    useDirectoryHistory(SUBSCRIPTION_ADMIN_LIST_ALIAS, form.getValues),
+  );
   const { pop, push } = useWidgetNavigation();
   const onPick = usePickerCallback<Subscription>();
   const platform = useWidgetPlatform();
@@ -686,8 +690,8 @@ export function SubscriptionListContainer({
                 options={[
                   { value: undefined, label: t("widget.all") },
                   ...PROVIDERS.map((option) => ({
-                    value: option,
-                    label: t(option),
+                    value: option.value,
+                    label: t(option.label),
                   })),
                 ]}
               />

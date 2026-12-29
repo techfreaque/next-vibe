@@ -26,6 +26,10 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "../../availability/env-availability";
 import { chatSettings } from "../../chat/settings/db";
 import { scopedTranslation as settingsScopedTranslation } from "../../chat/settings/i18n";
 import { ChatSettingsRepository } from "../../chat/settings/repository";
@@ -35,17 +39,13 @@ import {
   isUuid,
   parseSkillId,
 } from "../../chat/slugify";
-import {
-  type AgentEnvAvailability,
-  getEnvAvailability,
-} from "../../env-availability";
-import type { VoiceModelSelection } from "../../text-to-speech/models";
+import type { VoiceModelSelection } from "../../media/text-to-speech/models";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";
-import { pickSkillVariant } from "../pick-variant";
 import { SkillsRepository } from "../repository";
-import { getSkillVariantLabel } from "../variant-label";
+import { pickSkillVariant } from "../variants/pick-variant";
+import { getSkillVariantLabel } from "../variants/variant-label";
 import {
   chatFavorites,
   FAVORITE_CONFIG_COLUMNS,
@@ -54,6 +54,7 @@ import {
 import type { FavoriteCard, FavoritesListResponseOutput } from "./definition";
 import type { FavoriteSummaryItem } from "./favorites-formatter";
 import type { FavoritesT } from "./i18n";
+import { distinctFavorites, markIdenticalFavorites } from "./identical";
 import { publishFavoritesListChange } from "./list-invalidation";
 import reorderDefinitions from "./reorder/definition";
 import { ChatFavoritesRepositoryClient } from "./repository-client";
@@ -213,18 +214,23 @@ export class ChatFavoritesRepository {
         .orderBy(asc(chatFavorites.position));
 
       // Compute display fields for all favorites
-      const favoritesCards = await Promise.all(
-        favorites.map((favorite) =>
-          ChatFavoritesRepository.buildFavoriteCard({
-            favorite,
-            activeFavoriteId,
-            user,
-            logger,
-            locale,
-            availability,
-          }),
+      const allCards = markIdenticalFavorites(
+        await Promise.all(
+          favorites.map(async (favorite) => ({
+            card: await ChatFavoritesRepository.buildFavoriteCard({
+              favorite,
+              activeFavoriteId,
+              user,
+              logger,
+              locale,
+              availability,
+            }),
+            settings: favorite,
+          })),
         ),
       );
+      // Screens keep every id for lookups and hide the identical ones.
+      const favoritesCards = isCompact ? distinctFavorites(allCards) : allCards;
 
       // Apply search filter if query provided
       let filtered = favoritesCards;
@@ -399,18 +405,21 @@ export class ChatFavoritesRepository {
         )
         .orderBy(asc(chatFavorites.position)),
     ]);
-    return Promise.all(
-      rows.map((favorite) =>
-        ChatFavoritesRepository.buildFavoriteCard({
-          favorite,
-          // The client keeps each card's existing activeBadge on upsert; a
-          // create never changes which favorite is active.
-          activeFavoriteId: null,
-          user,
-          logger,
-          locale,
-          availability,
-        }),
+    return markIdenticalFavorites(
+      await Promise.all(
+        rows.map(async (favorite) => ({
+          card: await ChatFavoritesRepository.buildFavoriteCard({
+            favorite,
+            // The client keeps each card's existing activeBadge on upsert; a
+            // create never changes which favorite is active.
+            activeFavoriteId: null,
+            user,
+            logger,
+            locale,
+            availability,
+          }),
+          settings: favorite,
+        })),
       ),
     );
   }

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif CrushOn AI: roleplay tanpa sensor (2026)",
     description:
       "CrushOn.AI menjual lima paket kredit hingga $199.99 per bulan dan bisa melatih model dari chat Anda. Bandingkan {{appName}}, Janitor AI, SpicyChat, Chub.",
-    category: "Perbandingan",
     imageAlt: "Perbandingan alternatif CrushOn AI untuk chat karakter dewasa",
     keywords:
       "alternatif CrushOn AI, CrushOn AI alternative, situs seperti CrushOn AI, alternatif crushon.ai, chat karakter NSFW, alternatif pacar AI tanpa sensor, roleplay AI dewasa, CrushOn vs Janitor AI, CrushOn vs SpicyChat, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "9 menit baca",
     title: "Alternatif CrushOn AI untuk chat karakter dewasa",
     subtitle:

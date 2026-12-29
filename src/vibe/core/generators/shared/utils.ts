@@ -289,6 +289,9 @@ export function writeFileIfChanged(filePath: string, content: string): boolean {
   return true;
 }
 
+/** GitHub refuses a push with a file over 100 MB, so stop well before it. */
+const MAX_GENERATED_FILE_BYTES = 50_000_000;
+
 /**
  * Write generated content to file.
  *
@@ -300,6 +303,14 @@ export function writeGeneratedFile(
   content: string,
   dryRun = false,
 ): Promise<void> {
+  const bytes = Buffer.byteLength(content);
+  if (bytes > MAX_GENERATED_FILE_BYTES) {
+    return Promise.reject(
+      new Error(
+        `${filePath} would be ${Math.round(bytes / 1e6)} MB, the limit is ${MAX_GENERATED_FILE_BYTES / 1e6} MB. Not written. Find out in its generator what grew.`,
+      ),
+    );
+  }
   if (!dryRun) {
     writeFileIfChanged(filePath, content);
   }

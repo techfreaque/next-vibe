@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
     title: "Befehl ausführen",
     titleShort: "Befehl ausführen",
     description:
-      "Shell-Befehl auf einer Maschine ausführen. Nur für /ssh/-Pfade. Persistentes Terminal — Arbeitsverzeichnis bleibt erhalten. Neue Sitzungen starten im Standard-Einhängepunkt, falls konfiguriert.",
+      "Shell-Befehl auf einer Maschine ausführen. Nur für /ssh/-Pfade. Persistentes Terminal — Arbeitsverzeichnis bleibt erhalten. Neue Sitzungen starten im Standard-Einhängepunkt, falls konfiguriert. Verwende den vollständigen /ssh/-Pfad aus cortex-list. Um ein Terminal fortzusetzen, kopiere terminalId aus cortex-exec oder cortex-terminals. Ohne terminalId wird das Standardterminal verwendet.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Läuft...",

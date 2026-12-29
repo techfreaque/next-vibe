@@ -31,7 +31,7 @@ import {
   EXAMPLE_PDF_BASE64,
   EXAMPLE_PDF_SHA256,
   EXAMPLE_RECORD_TYPE,
-} from "../../definition-shared";
+} from "../../shared/definition-shared";
 
 const DownloadWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AttachmentDownloadWidget })),

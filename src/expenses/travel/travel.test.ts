@@ -1,3 +1,4 @@
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Travel orders, logbook and motor tax: pure calculator tests plus isolated
  * PGlite DB tests for request -> approve -> settle (asserting the expense
@@ -5,7 +6,6 @@
  * worksheet.
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
@@ -20,7 +20,11 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { expenseLines, expenseReports } from "@/expenses/db";
 import { ExpenseReportStatus } from "@/expenses/enum";
 
-import { computeMotorTax, computePerDiem, summarizeLogbook } from "./calculator";
+import {
+  computeMotorTax,
+  computePerDiem,
+  summarizeLogbook,
+} from "./shared/calculator";
 import {
   TravelDecision,
   TravelOrderStatus,
@@ -28,7 +32,7 @@ import {
   TripPurpose,
   VehicleFuel,
 } from "./enum";
-import { getTravelProfile } from "./profile";
+import { getTravelProfile } from "./shared/country-rules";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -41,17 +45,14 @@ const companyUs = crypto.randomUUID();
 const ownerUser = crypto.randomUUID();
 const travellerUser = crypto.randomUUID();
 const outsiderUser = crypto.randomUUID();
+const managerUser = crypto.randomUUID();
 const travellerEmployee = crypto.randomUUID();
+const managerEmployee = crypto.randomUUID();
 const car = crypto.randomUUID();
 const travelAccount = crypto.randomUUID();
 
 function travelMigrationSql(): string {
-  const dir = join(import.meta.dir, "../../../drizzle");
-  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
-    readFileSync(join(dir, "meta/_journal.json"), "utf8"),
-  );
-  for (const entry of journal.entries) {
-    const sqlText = readFileSync(join(dir, `${entry.tag}.sql`), "utf8");
+  for (const sqlText of readTestMigrations()) {
     if (sqlText.includes('CREATE TABLE "travel_orders"')) {
       return sqlText
         .split("--> statement-breakpoint")
@@ -89,7 +90,9 @@ describe("per diem", () => {
       foreignDailyRateCents: null,
     });
     // 14 + 28 + 14, breakfasts on the first two days: -5.60 each.
-    expect(multi.days.map((day) => day.allowanceCents)).toEqual([1400, 2800, 1400]);
+    expect(multi.days.map((day) => day.allowanceCents)).toEqual([
+      1400, 2800, 1400,
+    ]);
     expect(multi.totalCents).toBe(5600 - 2 * 560);
   });
 
@@ -137,9 +140,33 @@ describe("per diem", () => {
 describe("logbook and motor tax math", () => {
   it("finds gaps and overlaps and the business share", () => {
     const summary = summarizeLogbook([
-      { id: "a", tripDate: "2026-03-01", odometerStart: 100, odometerEnd: 200, business: true, fuelLitresMilli: 0, fuelCostCents: 0 },
-      { id: "b", tripDate: "2026-03-02", odometerStart: 210, odometerEnd: 260, business: false, fuelLitresMilli: 5000, fuelCostCents: 900 },
-      { id: "c", tripDate: "2026-03-03", odometerStart: 250, odometerEnd: 300, business: true, fuelLitresMilli: 0, fuelCostCents: 0 },
+      {
+        id: "a",
+        tripDate: "2026-03-01",
+        odometerStart: 100,
+        odometerEnd: 200,
+        business: true,
+        fuelLitresMilli: 0,
+        fuelCostCents: 0,
+      },
+      {
+        id: "b",
+        tripDate: "2026-03-02",
+        odometerStart: 210,
+        odometerEnd: 260,
+        business: false,
+        fuelLitresMilli: 5000,
+        fuelCostCents: 900,
+      },
+      {
+        id: "c",
+        tripDate: "2026-03-03",
+        odometerStart: 250,
+        odometerEnd: 300,
+        business: true,
+        fuelLitresMilli: 0,
+        fuelCostCents: 0,
+      },
     ]);
     expect(summary.findings.map((f) => [f.kind, f.tripId, f.km])).toEqual([
       ["GAP", "b", 10],
@@ -154,9 +181,36 @@ describe("logbook and motor tax math", () => {
       throw new Error("SK motor tax missing");
     }
     const result = computeMotorTax(sk.motorTax, 2026, [
-      { assetId: "a", name: "A", plate: "A1", fuel: "DIESEL", firstRegistration: "2024-06-01", businessUseFrom: "2024-06-01", businessUseTo: null, annualTaxBaseCents: 100_000 },
-      { assetId: "b", name: "B", plate: "B1", fuel: "PETROL", firstRegistration: "2010-01-01", businessUseFrom: "2026-10-15", businessUseTo: null, annualTaxBaseCents: 60_000 },
-      { assetId: "c", name: "C", plate: "C1", fuel: "ELECTRIC", firstRegistration: "2025-01-01", businessUseFrom: "2025-01-01", businessUseTo: null, annualTaxBaseCents: 50_000 },
+      {
+        assetId: "a",
+        name: "A",
+        plate: "A1",
+        fuel: "DIESEL",
+        firstRegistration: "2024-06-01",
+        businessUseFrom: "2024-06-01",
+        businessUseTo: null,
+        annualTaxBaseCents: 100_000,
+      },
+      {
+        assetId: "b",
+        name: "B",
+        plate: "B1",
+        fuel: "PETROL",
+        firstRegistration: "2010-01-01",
+        businessUseFrom: "2026-10-15",
+        businessUseTo: null,
+        annualTaxBaseCents: 60_000,
+      },
+      {
+        assetId: "c",
+        name: "C",
+        plate: "C1",
+        fuel: "ELECTRIC",
+        firstRegistration: "2025-01-01",
+        businessUseFrom: "2025-01-01",
+        businessUseTo: null,
+        annualTaxBaseCents: 50_000,
+      },
     ]);
     // A: 19 months old -> -25 %, 12 months: 750.00
     // B: 192 months old -> +20 %, Oct-Dec = 3 months: 720 * 3 / 12 = 180.00
@@ -164,13 +218,16 @@ describe("logbook and motor tax math", () => {
     expect(result.totalCents).toBe(93_000);
     expect(result.dueDate).toBe("2027-01-31");
     expect(result.nextYearFrequency).toBe("QUARTERLY");
-    expect(result.nextYearInstalments.reduce((sum, i) => sum + i.amountCents, 0)).toBe(93_000);
+    expect(
+      result.nextYearInstalments.reduce((sum, i) => sum + i.amountCents, 0),
+    ).toBe(93_000);
   });
 });
 
 let TravelOrderCreateRepository: (typeof import("./orders/create/repository"))["TravelOrderCreateRepository"];
 let TravelOrderDecideRepository: (typeof import("./orders/[orderId]/decide/repository"))["TravelOrderDecideRepository"];
 let TravelOrderSettleRepository: (typeof import("./orders/[orderId]/settle/repository"))["TravelOrderSettleRepository"];
+let TravelOrderGetRepository: (typeof import("./orders/[orderId]/get/repository"))["TravelOrderGetRepository"];
 let TravelOrdersListRepository: (typeof import("./orders/list/repository"))["TravelOrdersListRepository"];
 let FleetVehicleRepository: (typeof import("./vehicles/repository"))["FleetVehicleRepository"];
 let VehicleTripAddRepository: (typeof import("./logbook/add/repository"))["VehicleTripAddRepository"];
@@ -259,10 +316,11 @@ beforeAll(async () => {
     );
   `);
   await pg.exec(travelMigrationSql());
-  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3)`, [
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3), ($4)`, [
     ownerUser,
     travellerUser,
     outsiderUser,
+    managerUser,
   ]);
   await pg.query(
     `INSERT INTO companies (id, name, currency, country) VALUES
@@ -271,7 +329,7 @@ beforeAll(async () => {
   );
   await pg.query(
     `INSERT INTO company_members (company_id, user_id, role) VALUES
-      ($1, $2, $3), ($1, $4, $5), ($6, $7, $3)`,
+      ($1, $2, $3), ($1, $4, $5), ($6, $7, $3), ($1, $8, $5)`,
     [
       companySk,
       ownerUser,
@@ -280,24 +338,37 @@ beforeAll(async () => {
       CompanyMemberRole.MEMBER,
       companyUs,
       outsiderUser,
+      managerUser,
     ],
   );
   await pg.query(
-    `INSERT INTO hr_employees (id, company_id, user_id, name) VALUES ($1, $2, $3, 'Jana Traveller')`,
-    [travellerEmployee, companySk, travellerUser],
+    `INSERT INTO hr_employees (id, company_id, user_id, name, manager_id) VALUES
+      ($1, $2, $3, 'Mira Manager', NULL), ($4, $2, $5, 'Jana Traveller', $1)`,
+    [
+      managerEmployee,
+      companySk,
+      managerUser,
+      travellerEmployee,
+      travellerUser,
+    ],
   );
-  await pg.query(`INSERT INTO fixed_assets (id, company_id, name) VALUES ($1, $2, 'Octavia')`, [
-    car,
-    companySk,
-  ]);
+  await pg.query(
+    `INSERT INTO fixed_assets (id, company_id, name) VALUES ($1, $2, 'Octavia')`,
+    [car, companySk],
+  );
   await pg.query(
     `INSERT INTO account_nodes (id, company_id, code, name) VALUES ($1, $2, '512', 'Travel')`,
     [travelAccount, companySk],
   );
 
-  ({ TravelOrderCreateRepository } = await import("./orders/create/repository"));
-  ({ TravelOrderDecideRepository } = await import("./orders/[orderId]/decide/repository"));
-  ({ TravelOrderSettleRepository } = await import("./orders/[orderId]/settle/repository"));
+  ({ TravelOrderCreateRepository } =
+    await import("./orders/create/repository"));
+  ({ TravelOrderDecideRepository } =
+    await import("./orders/[orderId]/decide/repository"));
+  ({ TravelOrderSettleRepository } =
+    await import("./orders/[orderId]/settle/repository"));
+  ({ TravelOrderGetRepository } =
+    await import("./orders/[orderId]/get/repository"));
   ({ TravelOrdersListRepository } = await import("./orders/list/repository"));
   ({ FleetVehicleRepository } = await import("./vehicles/repository"));
   ({ VehicleTripAddRepository } = await import("./logbook/add/repository"));
@@ -366,6 +437,39 @@ describe("travel order workflow", () => {
     expect(created.success).toBe(false);
   });
 
+  it("the manager sees the team's trip and may decide, the traveller only looks", async () => {
+    for (const [userId, canDecide] of [
+      [managerUser, true],
+      [travellerUser, false],
+      [ownerUser, true],
+    ] as const) {
+      const list = await TravelOrdersListRepository.list(
+        { companyId: companySk },
+        userId,
+        logger,
+        defaultLocale,
+      );
+      expect(list.success && list.data.orders.map((row) => row.canDecide)).toEqual([
+        canDecide,
+      ]);
+      const trip = await TravelOrderGetRepository.get(
+        { orderId },
+        userId,
+        logger,
+        defaultLocale,
+      );
+      expect(trip.success && trip.data.canDecide).toBe(canDecide);
+      expect(trip.success && trip.data.total).toBe(119.6);
+    }
+    const outsider = await TravelOrderGetRepository.get(
+      { orderId },
+      outsiderUser,
+      logger,
+      defaultLocale,
+    );
+    expect(outsider.success).toBe(false);
+  });
+
   it("the traveller cannot approve the own trip; the owner can", async () => {
     const own = await TravelOrderDecideRepository.decide(
       { decision: TravelDecision.APPROVE },
@@ -432,10 +536,12 @@ describe("travel order workflow", () => {
       .select()
       .from(expenseLines)
       .where(eq(expenseLines.reportId, settled.data.expenseReportId));
-    expect(lines.map((line) => Number(line.amount)).toSorted((a, b) => a - b)).toEqual([
-      6.96, 110.7,
-    ]);
-    expect(lines.find((line) => Number(line.amount) === 6.96)?.accountId).toBe(travelAccount);
+    expect(
+      lines.map((line) => Number(line.amount)).toSorted((a, b) => a - b),
+    ).toEqual([6.96, 110.7]);
+    expect(lines.find((line) => Number(line.amount) === 6.96)?.accountId).toBe(
+      travelAccount,
+    );
 
     const again = await TravelOrderSettleRepository.settle(
       {},

@@ -241,7 +241,7 @@ interface PrettierConfigOptions {
   useTabs?: boolean;
   printWidth?: number;
   arrowParens?: "avoid" | "always";
-  endOfLine?: "lf" | "crlf" | "cr" | "auto";
+  endOfLine?: "lf" | "crlf" | "cr";
   bracketSpacing?: boolean;
   jsxSingleQuote?: boolean;
   jsxBracketSameLine?: boolean;
@@ -622,8 +622,11 @@ interface VSCodeConfigOptions {
       validateEnable?: boolean;
       suggestAutoImports?: boolean;
       preferTypeOnlyAutoImports?: boolean;
+      /** Use tsrs as the editor language server through the native-preview extension. */
+      useTsrs?: boolean;
+      /** @deprecated Use useTsrs. */
       useTsgo?: boolean;
-      /** @deprecated Use useTsgo. */
+      /** @deprecated Use useTsrs. */
       experimentalUseTsgo?: boolean;
     };
     /** File settings */

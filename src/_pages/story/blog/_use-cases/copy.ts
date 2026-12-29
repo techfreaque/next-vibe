@@ -2,13 +2,13 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
-import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { getPricingParams } from "@/products/repository-client";
 
 import {
@@ -108,13 +108,12 @@ export function buildUseCaseParams(
 export function getUseCaseSummary(
   subject: UseCase,
   locale: CountryLanguage,
-): Record<"title" | "excerpt" | "category" | "readTime", TranslatedKeyType> {
+): Record<"title" | "excerpt" | "readTime", TranslatedKeyType> {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const params = buildUseCaseParams(subject, locale);
   return {
     title: t(`posts.${subject}.title`, params),
     excerpt: t(`posts.${subject}.description`, params),
-    category: t("common.category"),
     readTime: t("common.readTime"),
   };
 }

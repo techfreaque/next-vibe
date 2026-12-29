@@ -26,6 +26,8 @@ let sessions: ChildProcess[];
 const env = (): NodeJS.ProcessEnv => ({
   ...process.env,
   HA_ROLLOUT_LOCK_DIR: dir,
+  // The script counts whole seconds, so 1 can end after a few milliseconds.
+  HA_ROLLOUT_STOP_WAIT: "2",
 });
 
 function client(tag: string): RolloutLock {
@@ -168,6 +170,52 @@ describe("rollout lock", () => {
     expect(await client("r2").acquire(true)).toEqual({ ok: true });
   });
 
+  /** A step that only waits, as the drains of ha-node-drain.sh do. */
+  async function waiting(lock: RolloutLock): Promise<ChildProcess> {
+    const child = spawn(
+      "sh",
+      [
+        "-c",
+        await lock.guard(
+          `: scripts/ha-node-drain.sh soft-drain; touch ${dir}/started; while [ -e "$HA_ROLLOUT_STEP" ]; do sleep 0.02; done; touch ${dir}/restored`,
+        ),
+      ],
+      { env: env(), stdio: "ignore" },
+    );
+    await until(() => existsSync(join(dir, "started")));
+    return child;
+  }
+
+  it("ends a waiting step on a stop and still runs the steps that recover", async () => {
+    const first = client("r1");
+    await first.acquire(false);
+    const child = await waiting(first);
+    await first.stop();
+    await until(() => child.exitCode !== null);
+    expect(existsSync(join(dir, "restored"))).toBe(true);
+    expect(await step(first, "echo recovered")).toBe("recovered\n");
+    await first.release();
+    const second = client("r2");
+    expect(await second.acquire(false)).toEqual({ ok: true });
+    expect(await step(second, "echo new")).toBe("new\n");
+  });
+
+  it("names the step a dead client left behind and ends it on a takeover", async () => {
+    const first = client("r1");
+    await first.acquire(false);
+    const child = await waiting(first);
+    await drop(sessions[0]);
+    const refused = await client("r2").acquire(false);
+    expect(refused).toMatchObject({ ok: false, reason: "step" });
+    expect(!refused.ok && refused.holder).toMatch(
+      /step=ha-node-drain\.sh soft-drain since \d{4}-\S+Z$/u,
+    );
+    expect(child.exitCode).toBeNull();
+    expect(await client("r2").acquire(true)).toEqual({ ok: true });
+    await until(() => child.exitCode !== null);
+    expect(existsSync(join(dir, "restored"))).toBe(true);
+  });
+
   it("keeps the login umask for steps and only its own files private", async () => {
     const lock = client("r1");
     await lock.acquire(false);
@@ -196,6 +244,8 @@ describe("rollout lock", () => {
       "heartbeat",
       "holder",
       "rollout.lock",
+      expect.stringMatching(/^step\.\d+$/u),
+      expect.stringMatching(/^step\.\d+$/u),
       "steps.lock",
     ]);
     expect(own.map((name) => mode(join(dir, name)))).toEqual(

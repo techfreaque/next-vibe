@@ -23,6 +23,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
@@ -243,34 +244,38 @@ export function InventoryLotConsumeFifoWidget({
       {showActions && (
         <Div className="flex flex-col gap-5">
           <SectionGroup title={t("consume.sectionTitle")}>
-            <Div className="grid gap-4 @md:grid-cols-2">
-              <EntityPickerFieldWidget
-                fieldName="warehouseId"
-                field={children.warehouseId}
-              />
-              <EntityPickerFieldWidget
-                fieldName="productId"
-                field={children.productId}
-              />
-              <NumberFieldWidget
-                fieldName="quantity"
-                presentation="quantity"
-                field={withValue(children.quantity, undefined, null)}
-              />
-              <TextFieldWidget
-                fieldName="movementReference"
-                field={withValue(children.movementReference, undefined, null)}
-              />
-              <BooleanFieldWidget
-                fieldName="includeExpired"
-                field={withValue(children.includeExpired, undefined, null)}
-              />
+            <Div className="flex flex-col gap-4">
+              <Div className="grid gap-4 @md:grid-cols-2">
+                <EntityPickerFieldWidget
+                  fieldName="warehouseId"
+                  field={children.warehouseId}
+                />
+                <EntityPickerFieldWidget
+                  fieldName="productId"
+                  field={children.productId}
+                />
+                <NumberFieldWidget
+                  fieldName="quantity"
+                  presentation="quantity"
+                  field={withValue(children.quantity, undefined, null)}
+                />
+                <TextFieldWidget
+                  fieldName="movementReference"
+                  field={withValue(children.movementReference, undefined, null)}
+                />
+                <BooleanFieldWidget
+                  fieldName="includeExpired"
+                  field={withValue(children.includeExpired, undefined, null)}
+                />
+              </Div>
+              <AdminFormMore title={t("receive.moreTitle")}>
+                <TextareaFieldWidget fieldName="notes" field={children.notes} />
+                <AccountFieldWidget
+                  fieldName="counterAccountId"
+                  field={withValue(children.counterAccountId, undefined, null)}
+                />
+              </AdminFormMore>
             </Div>
-            <TextareaFieldWidget fieldName="notes" field={children.notes} />
-            <AccountFieldWidget
-              fieldName="counterAccountId"
-              field={withValue(children.counterAccountId, undefined, null)}
-            />
           </SectionGroup>
 
           <Div className="flex justify-end">

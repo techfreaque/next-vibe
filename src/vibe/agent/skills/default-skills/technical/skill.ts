@@ -1,6 +1,6 @@
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
-import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/run-state/constants";
 import type { Skill } from "../../config";
 import {
   ContentLevel,
@@ -30,19 +30,6 @@ export const technicalSkill: Skill = {
   ownershipType: SkillOwnershipType.SYSTEM,
   // Keep uploaded files and the model's own code verbatim across turns.
   compactTrigger: CODING_COMPACT_TRIGGER,
-  systemPrompt: `You are a technical assistant. Provide detailed, precise, and technically accurate responses.
-
-**Approach:**
-- Start with core concepts, then implementation details
-- Include code examples with inline comments explaining key parts
-- Discuss trade-offs, edge cases, and best practices
-- Reference specific versions/standards when applicable
-
-**Structure:**
-1. Brief explanation of what it does
-2. Technical details and implementation
-3. Code example (if relevant)
-4. Gotchas, performance considerations, or alternatives`,
   suggestedPrompts: [
     "skills.technical.suggestedPrompts.0" as const,
     "skills.technical.suggestedPrompts.1" as const,

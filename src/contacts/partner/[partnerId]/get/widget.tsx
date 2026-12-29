@@ -8,6 +8,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
+import { Target } from "next-vibe/ui/components/icons/Target";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { ListItem } from "next-vibe/ui/components/list-item";
@@ -55,7 +56,8 @@ import { z } from "zod";
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 import { RecordCustomFieldsPanel } from "@/companies/custom-fields/values/widget";
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
-import { supportTicketEvents } from "@/crm/shared/support-ticket-events";
+import { supportTicketEvents } from "@/crm/activity/shared/support-ticket-events";
+import { scopedTranslation as crmTranslation } from "@/crm/i18n";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invoiceId]/get/i18n";
@@ -78,6 +80,7 @@ export function PartnerGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
+  const { t: crmT } = crmTranslation.scopedT(locale);
   const { t: salesT } = salesTranslation.scopedT(locale);
   const { t: invoiceT } = invoiceTranslation.scopedT(locale);
   const response = useWidgetResponse();
@@ -209,6 +212,17 @@ export function PartnerGetWidget({
       }),
     );
   };
+  const newOpportunity = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/crm/opportunity/create/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: result.companyId, partnerId: result.id },
+      }),
+    );
+  };
+
   const newInvoice = (): void => {
     if (!result) {
       return;
@@ -502,6 +516,12 @@ export function PartnerGetWidget({
   const secondaryActions: AdminRecordAction[] = [
     ...(sells
       ? [
+          {
+            key: "opportunity",
+            label: crmT("opportunityCreate.title"),
+            icon: <Target className="size-4" aria-hidden="true" />,
+            onClick: newOpportunity,
+          },
           {
             key: "invoice",
             label: t("widget.newInvoice"),

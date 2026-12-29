@@ -23,12 +23,18 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Dont utilisation du propriétaire",
     marginCause: "Pourquoi la marge est sous l’objectif",
     marginCauses: {
+      shownPrice: "Coût supérieur au prix affiché",
       paidPrice: "Le prix de l’usage payant ne couvre pas la marge cible",
       ledgerMargin: "Usage comptabilisé sous la marge cible",
       absorbed: "Requêtes échouées ou non facturées",
       unsettled: "Justificatifs du fournisseur absents du registre",
       unexplained: "Débits inexpliqués du portefeuille",
     },
+    host: "Hébergeur",
+    listedCost: "Coût au prix catalogue",
+    billedCost: "Coût facturé",
+    listPriceSubject:
+      "Hébergeurs qui facturent plus que notre prix catalogue : {{count}}",
     marginSubject:
       "{{count}} éléments sous l’objectif de marge nette de {{target}}",
     window: "Période (UTC)",
@@ -433,7 +439,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Pic de dépenses",
       refundSpike: "Pic de remboursements",
       disputeSpike: "Pic de litiges",
-      cancellationSpike: "Pic de résiliations",
+      cancellationSpike: "Hausse des fins d’abonnements payants",
       billingGap: "Écart de facturation",
       checkoutStall: "Paiements qui n’aboutissent pas",
     },
@@ -541,7 +547,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fin de période (UTC)",
       providersChecked: "Fournisseurs contrôlés",
       modelsChecked: "Modèles contrôlés",
-      belowTarget: "Sous 30 % net",
+      belowTarget: "Sous 30 % net ou au-dessus du prix catalogue",
       reconcile: "Rapprochement du portefeuille et coûts à notre charge",
       alertsSent: "Alertes envoyées",
     },
@@ -553,6 +559,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Le solde est inférieur au seuil de recharge automatique de {{amount}}. Vérifiez si la recharge a été créditée.",
+      autoTopUpFailed:
+        "La dernière recharge automatique a échoué. Vérifiez le moyen de paiement utilisé pour les recharges déclenchées sous {{amount}}.",
       balance:
         "Au rythme actuel de {{rate}} par heure, le solde de {{balance}} chez {{provider}} couvrira environ {{hours}} heures.",
       assigned:
@@ -743,7 +753,8 @@ export const translations: typeof enTranslations = {
       range: { label: "Plage", description: "Plage temporelle à récupérer" },
       lookback: {
         label: "Historique préalable",
-        description: "Intervalles de préchauffage avant la plage",
+        description:
+          "Intervalles de données avant la période sélectionnée, utilisés pour le calcul",
       },
       metric: { label: "Indicateur", description: "La série à afficher" },
       provider: {

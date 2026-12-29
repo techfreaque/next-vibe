@@ -8,17 +8,17 @@ export const translations: typeof enTranslations = {
     lines: "líneas",
   },
   post: {
-    title: "Quitar la línea de facturación",
-    titleShort: "Quitar la línea",
-    description: "Eliminar un artículo de línea de un proyecto de factura",
+    title: "Quitar línea de la factura",
+    titleShort: "Quitar línea",
+    description: "Quita una línea del borrador de una factura.",
     form: {
-      title: "Quitar la línea",
+      title: "Quitar línea",
       description: "Elimina permanentemente esta línea de la factura",
     },
     response: {
       invoiceId: "Factura",
-      success: "Línea removida",
-      message: "Mensaje de Estado",
+      success: "Línea eliminada",
+      message: "Mensaje de estado",
     },
     errors: {
       unauthorized: {
@@ -47,26 +47,26 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "No encontrado",
-        description: "Artículo de línea no encontrado",
+        description: "No se ha encontrado la línea",
       },
       conflict: {
         title: "Conflicto",
-        description: "La facturación no figura en el proyecto de estatuto",
+        description: "Solo puedes quitar líneas de un borrador",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
       title: "Operación completada",
-      description: "Tema de la línea retirado de la factura",
+      description: "Línea eliminada de la factura",
     },
   },
   lineId: {
-    label: "Línea ID",
-    description: "ID del artículo de la línea para eliminar",
-    placeholder: "Ingrese la línea ID",
+    label: "ID de línea",
+    description: "ID de la línea que quieres quitar",
+    placeholder: "Introduce el ID de la línea",
   },
   widget: {
     lineActions: "Acciones",
@@ -75,10 +75,9 @@ export const translations: typeof enTranslations = {
     cancel: "Cancelar",
     lineTotal: "Total de la línea",
     back: "Atrás",
-    submit: "Quitar la línea",
-    warning:
-      "Esto eliminará permanentemente el artículo de la línea de la factura.",
-    confirm: "Quitar la línea",
-    removed: "Tema de la línea eliminado",
+    submit: "Quitar línea",
+    warning: "La línea se eliminará definitivamente de la factura.",
+    confirm: "Quitar línea",
+    removed: "Línea eliminada",
   },
 };

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte Ollama-Modelle: das richtige Tag | {{appName}}",
     description:
       "Ein unzensiertes Ollama-Modell, das in deinen Speicher passt: Tag-Größen vor dem Download lesen, Kontext setzen, mit dokumentierten Befehlen testen.",
-    category: "Lokal-Guide",
     imageAlt: "Ein unzensiertes Modell-Tag in Ollama nach Größe auswählen",
     keywords:
       "bestes unzensiertes Ollama Modell, unzensiertes Modell Ollama, Ollama abliteriertes Modell, Ollama Tag Größe, dolphin-mistral Ollama, ollama run hf.co GGUF, Ollama Kontextlänge, ollama ps GPU, Ollama Modelfile Systemprompt, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Lokal-Guide",
     readTime: "9 Min. Lesezeit",
     title: "Unzensierte Modelle in Ollama. Das Tag, das dein Rechner stemmt.",
     subtitle:

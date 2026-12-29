@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBalanceSheetCsv,
   buildProfitLossCsv,
+  buildPeriodReportCsv,
   buildTrialBalanceCsv,
   formatCsvAmount,
   slugifyReportCompany,
@@ -137,6 +138,39 @@ describe("Financial report CSV builders", () => {
     );
     expect(csv?.content).toContain("Unclosed earnings");
     expect(csv?.content).toContain("4069.47");
+  });
+
+  it("exports the VAT evidence and signed totals with date and currency scope", () => {
+    const csv = buildPeriodReportCsv({
+      report: "ledger-tax",
+      companyName: "Demo Company",
+      fromDate: "2026-12-01",
+      toDate: "2026-12-31",
+      currency: "EUR",
+      headers: {
+        company: "Company",
+        from: "From",
+        to: "To",
+        currency: "Currency",
+        section: "Section",
+        code: "Code",
+        account: "Account",
+        amount: "Amount",
+      },
+      sections: [
+        {
+          label: "Input VAT",
+          rows: [{ code: "2500", label: "=Input account", amount: 25.1251 }],
+        },
+        {
+          label: "Summary",
+          rows: [{ label: "Net VAT", amount: -25.1251 }],
+        },
+      ],
+    });
+    expect(csv?.filename).toBe("ledger-tax-demo-company-eur-2026-12-01-to-2026-12-31.csv");
+    expect(csv?.content).toContain("'=Input account");
+    expect(csv?.content).toContain("-25.1251");
   });
 
   it("scopes profit and loss CSV to company and full date range", () => {

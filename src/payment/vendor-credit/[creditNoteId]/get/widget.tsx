@@ -1,6 +1,5 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -38,17 +37,15 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX, ReactNode } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
+import { DocumentLineItems } from "@/finance/document-line-items";
+
 import { VendorCreditAllocationKind, VendorCreditStatus } from "../../enum";
 import { vendorCreditStatus } from "../../status";
 import type definition from "./definition";
 
 const STAGES = [VendorCreditStatus.DRAFT, VendorCreditStatus.POSTED] as const;
-
-function quantity(value: number, locale: string): string {
-  return new Intl.NumberFormat(stableIntlLocale(locale), {
-    maximumFractionDigits: 4,
-  }).format(value);
-}
 
 export function VendorCreditGetWidget({
   field,
@@ -225,34 +222,49 @@ export function VendorCreditGetWidget({
     />
   );
 
-  const lineTable = (
-    <Div className="overflow-x-auto rounded-sm border">
-      {note.lines.length === 0 ? (
-        <Span className="block p-4 text-sm text-muted-foreground">
-          {t("get.widget.noLines")}
-        </Span>
-      ) : (
-        <Div className="min-w-[40rem] text-sm">
-          <Div className="grid grid-cols-[minmax(0,3fr)_repeat(4,minmax(0,1fr))] gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
-            <Span>{t("get.widget.colDescription")}</Span>
-            <Span className="text-right">{t("get.widget.colQuantity")}</Span>
-            <Span className="text-right">{t("get.widget.colPrice")}</Span>
-            <Span className="text-right">{t("get.widget.colTax")}</Span>
-            <Span className="text-right">{t("get.widget.colTotal")}</Span>
-          </Div>
-          {note.lines.map((line) => (
-            <Div
-              key={line.id}
-              className="grid grid-cols-[minmax(0,3fr)_repeat(4,minmax(0,1fr))] items-start gap-2 border-b px-3 py-2 last:border-b-0"
-            >
-              <Div className="flex min-w-0 flex-col gap-0.5">
-                <Span className="[overflow-wrap:anywhere]">
-                  {line.description}
-                </Span>
-                <Span className="text-xs text-muted-foreground">
-                  {line.accountName ?? t("get.widget.accountFromBill")}
-                </Span>
-                {interactive && isDraft && note.canWrite && (
+  const lineTable =
+    note.lines.length === 0 ? (
+      <Span className="block p-4 text-sm text-muted-foreground">
+        {t("get.widget.noLines")}
+      </Span>
+    ) : (
+      <DocumentLineItems
+        title={t("get.widget.tabLines")}
+        lines={note.lines.map((line) => ({
+          ...line,
+          detail: line.accountName ?? t("get.widget.accountFromBill"),
+        }))}
+        labels={{
+          description: t("get.widget.colDescription"),
+          quantity: t("get.widget.colQuantity"),
+          unitPrice: t("get.widget.colPrice"),
+          tax: t("get.widget.colTax"),
+          total: t("get.widget.colTotal"),
+        }}
+        money={money}
+        sums={[
+          {
+            key: "net",
+            label: t("response.subtotal"),
+            value: money(note.subtotal),
+          },
+          {
+            key: "vat",
+            label: t("response.taxAmount"),
+            value: money(note.taxAmount),
+          },
+          {
+            key: "total",
+            label: t("response.total"),
+            value: money(note.total),
+            strong: true,
+          },
+        ]}
+        action={
+          interactive && isDraft && note.canWrite
+            ? {
+                label: t("get.widget.removeLine"),
+                render: (line): JSX.Element => (
                   <Button
                     type="button"
                     variant="link"
@@ -262,37 +274,12 @@ export function VendorCreditGetWidget({
                   >
                     {t("get.widget.removeLine")}
                   </Button>
-                )}
-              </Div>
-              <Span className="text-right tabular-nums">
-                {quantity(line.quantity, locale)}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {money(line.unitPrice)}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {`${quantity(line.taxRate * 100, locale)} %`}
-              </Span>
-              <Span className="text-right font-medium tabular-nums">
-                {money(line.lineTotal)}
-              </Span>
-            </Div>
-          ))}
-          <Div className="flex flex-col items-end gap-1 border-t bg-muted/20 px-3 py-2">
-            <Span className="tabular-nums">
-              {t("response.subtotal")}: {money(note.subtotal)}
-            </Span>
-            <Span className="tabular-nums">
-              {t("response.taxAmount")}: {money(note.taxAmount)}
-            </Span>
-            <Span className="font-semibold tabular-nums">
-              {t("response.total")}: {money(note.total)}
-            </Span>
-          </Div>
-        </Div>
-      )}
-    </Div>
-  );
+                ),
+              }
+            : undefined
+        }
+      />
+    );
 
   const allocationsTab =
     note.allocations.length === 0 ? (
@@ -436,16 +423,41 @@ export function VendorCreditGetWidget({
               label: t("response.total"),
               value: money(note.total),
             },
-            {
-              id: "allocated",
-              label: t("response.allocated"),
-              value: money(note.allocated),
-            },
-            {
-              id: "remaining",
-              label: t("response.remaining"),
-              value: money(note.remaining),
-            },
+            // A draft is applied to nothing yet: it shows what posting changes.
+            ...(isDraft
+              ? []
+              : [
+                  {
+                    id: "allocated",
+                    label: t("response.allocated"),
+                    value: money(note.allocated),
+                  },
+                  {
+                    id: "remaining",
+                    label: t("response.remaining"),
+                    value: money(note.remaining),
+                  },
+                ]),
+            ...(note.originalBillOpen === null
+              ? []
+              : [
+                  {
+                    id: "billOpen",
+                    label: t("response.originalBillOpen"),
+                    value: money(note.originalBillOpen),
+                  },
+                  ...(isDraft
+                    ? [
+                        {
+                          id: "afterPosting",
+                          label: t("response.openAfterPosting"),
+                          value: money(
+                            Math.max(0, note.originalBillOpen - note.total),
+                          ),
+                        },
+                      ]
+                    : []),
+                ]),
             {
               id: "entry",
               label: t("response.journalEntryNumber"),
@@ -497,6 +509,16 @@ export function VendorCreditGetWidget({
     </RecordSheet>
   );
 
+  const documents = interactive ? (
+    <Div className="mt-4">
+      <RecordAttachmentsPanel
+        companyId={note.companyId}
+        recordType={AttachmentRecordType.VENDOR_CREDIT}
+        recordId={note.id}
+      />
+    </Div>
+  ) : null;
+
   if (recordPage) {
     return (
       <RecordFormView
@@ -506,6 +528,7 @@ export function VendorCreditGetWidget({
         statusbar={statusbar}
       >
         {sheet}
+        {documents}
       </RecordFormView>
     );
   }
@@ -528,6 +551,7 @@ export function VendorCreditGetWidget({
         {statusbar}
       </Div>
       {sheet}
+      {documents}
     </WidgetShell>
   );
 }

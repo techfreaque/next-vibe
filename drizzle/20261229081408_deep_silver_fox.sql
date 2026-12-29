@@ -1,0 +1,10 @@
+ALTER TABLE "tax_withholding_records" DROP CONSTRAINT "tax_withholding_amounts";--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD COLUMN "reversed_on" date;--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD COLUMN "reversal_reason" text;--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD COLUMN "reverses_record_id" uuid;--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD COLUMN "corrects_record_id" uuid;--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD CONSTRAINT "tax_withholding_records_reverses_record_id_tax_withholding_records_id_fk" FOREIGN KEY ("reverses_record_id") REFERENCES "public"."tax_withholding_records"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD CONSTRAINT "tax_withholding_records_corrects_record_id_tax_withholding_records_id_fk" FOREIGN KEY ("corrects_record_id") REFERENCES "public"."tax_withholding_records"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "tax_withholding_reverses_idx" ON "tax_withholding_records" USING btree ("reverses_record_id");--> statement-breakpoint
+CREATE INDEX "tax_withholding_corrects_idx" ON "tax_withholding_records" USING btree ("corrects_record_id");--> statement-breakpoint
+ALTER TABLE "tax_withholding_records" ADD CONSTRAINT "tax_withholding_amounts" CHECK ((("tax_withholding_records"."reverses_record_id" is null and "tax_withholding_records"."gross_cents" > 0 and "tax_withholding_records"."withheld_cents" >= 0 and "tax_withholding_records"."net_cents" >= 0) or ("tax_withholding_records"."reverses_record_id" is not null and "tax_withholding_records"."gross_cents" < 0 and "tax_withholding_records"."withheld_cents" <= 0 and "tax_withholding_records"."net_cents" <= 0)) and "tax_withholding_records"."withheld_cents" + "tax_withholding_records"."net_cents" = "tax_withholding_records"."gross_cents");

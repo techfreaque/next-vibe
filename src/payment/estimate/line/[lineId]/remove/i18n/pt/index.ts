@@ -41,8 +41,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Não encontrado", description: "Item não encontrado" },
       conflict: {
         title: "Conflito",
-        description:
-          "Só é possível remover itens de um orçamento com status DRAFT",
+        description: "Só é possível remover itens de um rascunho de orçamento.",
       },
       unsavedChanges: {
         title: "Alterações não salvas",

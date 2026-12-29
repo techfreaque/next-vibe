@@ -34,7 +34,7 @@ import {
   hrListResponseFields,
   hrPagingFields,
 } from "../../../shared/list-fields";
-import { allocationRowChildren } from "../fields";
+import { allocationRowChildren } from "../shared/fields";
 import { HR_ALLOCATIONS_ALIAS } from "./constants";
 
 const AllocationListWidgetLazy = lazyWidget(() =>
@@ -112,6 +112,9 @@ const { GET } = createEndpoint({
       rows: "allocations",
       identity: "id",
       title: "employeeName",
+      presentation: {
+        priority: ["amount", "typeName", "year"],
+      },
       empty: {
         title: "widget.emptyAllocations",
         hint: "widget.emptyAllocationsHint",

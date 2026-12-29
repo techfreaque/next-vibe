@@ -30,9 +30,9 @@ export const generator: GeneratorDefinition = {
     return [
       join(agentDir, "ai-stream", "models.ts"),
       join(agentDir, "ai-stream", "models-definitions.ts"),
-      join(agentDir, "image-generation", "models.ts"),
-      join(agentDir, "video-generation", "models.ts"),
-      join(agentDir, "music-generation", "models.ts"),
+      join(agentDir, "media", "image-generation", "models.ts"),
+      join(agentDir, "media", "video-generation", "models.ts"),
+      join(agentDir, "media", "music-generation", "models.ts"),
     ];
   },
   async generate(ctx) {
@@ -68,9 +68,9 @@ export const generator: GeneratorDefinition = {
     // Media-gen inline enums in the three generation model files.
     let mediaGenUpdated = 0;
     const targets: Array<[string, "image" | "video" | "audio"]> = [
-      ["image-generation/models.ts", "image"],
-      ["video-generation/models.ts", "video"],
-      ["music-generation/models.ts", "audio"],
+      ["media/image-generation/models.ts", "image"],
+      ["media/video-generation/models.ts", "video"],
+      ["media/music-generation/models.ts", "audio"],
     ];
     for (const [rel, modality] of targets) {
       const changed = updateMediaGenInlineEnum(

@@ -1,6 +1,6 @@
 "use client";
 
-import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { scopedTranslation as vibeScopedTranslation } from "next-vibe/core/i18n/shared";
 import {
@@ -27,7 +27,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import type contactDefinitions from "@/contact/definition";
@@ -37,8 +37,15 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { useUser } from "@/user/private/me/hooks";
 
 import { getChatModelForUser } from "../../../../../ai-stream/models";
-import { StreamErrorType } from "../../../../../ai-stream/repository/core/constants";
-import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
+import {
+  CUT_OFF_TURNS,
+  StreamErrorType,
+  TURN_PAUSES,
+} from "../../../../../ai-stream/repository/run-state/constants";
+import {
+  isClientOnly,
+  resolveSendParentId,
+} from "../../../../../ai-stream/stream/hooks/send-parent";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import { InferenceAccessCard } from "../../../../../ai-stream/stream/widget/inference-access-card";
 import {
@@ -46,9 +53,9 @@ import {
   recommendMediaModel,
 } from "../../../../../ai-stream/stream/widget/media-compatibility";
 import { OutOfCreditsCard } from "../../../../../ai-stream/stream/widget/out-of-credits-card";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import type { ChatMessage } from "../../../../db";
-import { useModelSelectorState } from "../../../../model-selector-state";
+import { useModelSelectorState } from "../../../../hooks/model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";
 import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
 import { getCachedMessages, removeMessage } from "../hooks/update-messages";
@@ -189,15 +196,7 @@ function VisibleErrorMessageBubble({
   const { locale } = useTranslation();
   const { t: ts } = scopedTranslation.scopedT(locale);
   // A paused turn displays its reason and a Continue action.
-  const isStepLimit =
-    message.errorType === StreamErrorType.TURN_OUTPUT_LIMIT ||
-    message.errorType === StreamErrorType.TURN_STEP_LIMIT ||
-    message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS ||
-    message.errorType === StreamErrorType.TURN_CREDIT_LIMIT ||
-    message.errorType === StreamErrorType.TURN_REPEATED_TOOL_CALL ||
-    message.errorType === StreamErrorType.TURN_TRUNCATED_TOOL_CALL ||
-    message.errorType === StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE ||
-    message.errorType === StreamErrorType.TURN_ANNOUNCED_ACTION;
+  const isStepLimit = TURN_PAUSES.has(message.errorType ?? "");
   // `errorType.errorKey` is keyed to the framework's own shared scope, not the
   // app's, so it has to be rendered by that scope's translator.
   const { t: vibeT } = vibeScopedTranslation.scopedT(locale);
@@ -229,6 +228,7 @@ function VisibleErrorMessageBubble({
   const [contactPrefill, setContactPrefill] =
     useState<Partial<ContactRequest> | null>(null);
   const retryMessage = useErrorRetry();
+  const savedRetryInFlight = useRef(false);
   const continueAfterError = useErrorContinue();
   const setModelSelectorOpen = useModelSelectorState(
     (state) => state.setModelSelectorOpen,
@@ -305,8 +305,7 @@ function VisibleErrorMessageBubble({
       isStepLimit ||
       inferenceAccess.success ||
       reportedErrorMessageIds.has(message.id) ||
-      message.errorType === StreamErrorType.STREAM_INTERRUPTED ||
-      message.errorType === StreamErrorType.REPETITION_LOOP
+      CUT_OFF_TURNS.has(message.errorType ?? "")
     ) {
       return;
     }
@@ -422,20 +421,41 @@ function VisibleErrorMessageBubble({
     );
   }
 
-  // The turn that failed: nearest user message up the parent chain. Retry
-  // re-sends it through the same op as the user-message retry button.
+  const answerNotStarted =
+    message.errorType === StreamErrorType.ANSWER_NOT_STARTED;
   const handleRetry = (): void => {
-    if (retryMessage && failedUserMessageId) {
-      void retryMessage(failedUserMessageId, undefined);
+    if (!retryMessage || !failedUserMessageId) {
+      return;
     }
+    if (!answerNotStarted) {
+      void retryMessage(failedUserMessageId, undefined);
+      return;
+    }
+    if (savedRetryInFlight.current) {
+      return;
+    }
+    savedRetryInFlight.current = true;
+    void retryMessage(failedUserMessageId, undefined, true).finally(() => {
+      savedRetryInFlight.current = false;
+    });
   };
 
   // The turn broke off after writing something (time limit, malformed tool
   // call, restart): Continue picks it up, Retry would start over.
   const handleContinue = (): void => {
     if (continueAfterError) {
+      // The incognito send reads storage, where an in-memory error may be absent.
+      const parentId =
+        rootFolderId === DefaultFolderId.INCOGNITO &&
+        message.metadata?.isLocalOnly === true
+          ? (resolveSendParentId({
+              threadMessages: [...readThread(), message],
+              explicitParentId: message.id,
+              leafMessageId: null,
+            }) ?? message.id)
+          : message.id;
       void continueAfterError(
-        message.id,
+        parentId,
         message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS,
       );
     }
@@ -481,10 +501,8 @@ function VisibleErrorMessageBubble({
 
   // Stopped streams (user stop, server restart mid-answer) get a compact
   // "stopped" indicator with a retry, not an error bubble.
-  if (
-    message.errorType === StreamErrorType.STREAM_INTERRUPTED ||
-    message.errorType === StreamErrorType.REPETITION_LOOP
-  ) {
+  if (CUT_OFF_TURNS.has(message.errorType ?? "")) {
+    const notice = answerNotStarted ? "answerNotStarted" : "streamInterrupted";
     return (
       <Div className={cn("flex items-start gap-3", group)}>
         <Div className="max-w-full">
@@ -498,10 +516,17 @@ function VisibleErrorMessageBubble({
               <StopCircle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
               <Div className="flex-1">
                 <Span className="text-sm font-medium text-muted-foreground">
-                  {ts("streamInterrupted.label")}
+                  {ts(`${notice}.label`)}
                 </Span>
-                <Span className="text-xs text-muted-foreground/70 ml-2">
-                  {ts("streamInterrupted.hint")}
+                <Span
+                  className={cn(
+                    "text-xs ml-2",
+                    answerNotStarted
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground/70",
+                  )}
+                >
+                  {ts(`${notice}.hint`)}
                 </Span>
               </Div>
               {canContinue && (
@@ -569,8 +594,7 @@ function VisibleErrorMessageBubble({
       reported:
         logClassification.reported &&
         !isStepLimit &&
-        message.errorType !== StreamErrorType.STREAM_INTERRUPTED &&
-        message.errorType !== StreamErrorType.REPETITION_LOOP,
+        !CUT_OFF_TURNS.has(message.errorType ?? ""),
     });
   let errorTypeDisplay: string | null = null;
   if (isContentFiltered) {

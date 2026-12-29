@@ -12,13 +12,12 @@ import {
   type ReportCsvResult,
   slugifyReportCompany,
 } from "@/chart-of-accounts/reports/report-csv";
+import type { RecurringFrequency } from "@/payment/invoice/recurring/enum";
 import {
-  addUtcDays,
-  diffUtcDays,
-  formatIsoDate,
-  lastDayOfMonth,
-  parseIsoDate,
-} from "@/tax/calendar/model";
+  advanceRecurringDate,
+  recurringTotalCents,
+} from "@/payment/invoice/recurring/shared/schedule-math";
+import { addUtcDays, diffUtcDays } from "@/tax/calendar/model";
 
 export const CASH_FORECAST_BUCKETS = [
   "overdue",
@@ -50,8 +49,6 @@ export type CashForecastConfidence = (typeof CASH_FORECAST_CONFIDENCES)[number];
 export const CASH_FORECAST_DIRECTIONS = ["inflow", "outflow"] as const;
 export type CashForecastDirection = (typeof CASH_FORECAST_DIRECTIONS)[number];
 
-export type RecurringFrequency = "MONTHLY" | "QUARTERLY" | "YEARLY";
-
 export const MAX_CUSTOMER_DELAY_DAYS = 90;
 export const FORECAST_HORIZON_DAYS = 90;
 
@@ -69,24 +66,6 @@ export function roundLedgerUnitsToCents(units: bigint): number {
 
 export function centsToMajor(cents: number): number {
   return Math.round(cents) / 100;
-}
-
-/**
- * Pure date advancement matching `src/payment/invoice/recurring/engine.ts`.
- * Advances YYYY-MM-DD by 1, 3, or 12 months, clamping to the target month's last day.
- */
-export function advanceScheduleDate(
-  isoDate: string,
-  frequency: RecurringFrequency,
-): string {
-  const { year, month, day } = parseIsoDate(isoDate);
-  const monthsToAdd =
-    frequency === "YEARLY" ? 12 : frequency === "QUARTERLY" ? 3 : 1;
-  const totalMonths = year * 12 + (month - 1) + monthsToAdd;
-  const targetYear = Math.floor(totalMonths / 12);
-  const targetMonth = (totalMonths % 12) + 1;
-  const clampedDay = Math.min(day, lastDayOfMonth(targetYear, targetMonth));
-  return formatIsoDate(targetYear, targetMonth, clampedDay);
 }
 
 export function normalizeCustomerKey(params: {
@@ -208,6 +187,7 @@ export interface RecurringScheduleForecastInput {
   customerName: string;
   frequency: RecurringFrequency;
   nextRunDate: string;
+  anchorDay: number | null;
   endDate: string | null;
   dueDays: number;
   lineTemplates: readonly RecurringScheduleLineTemplate[];
@@ -278,20 +258,6 @@ export interface CashForecastComputation {
   buckets: CashForecastBucketSummary[];
   excludedOtherCurrencies: ExcludedCurrencySummary[];
   items: CashForecastItem[];
-}
-
-/** Computes total gross cents for a recurring invoice schedule's line templates. */
-export function computeRecurringScheduleTotalCents(
-  lineTemplates: readonly RecurringScheduleLineTemplate[],
-): number {
-  let totalCents = 0;
-  for (const line of lineTemplates) {
-    const net = Math.round(line.quantity * line.unitPrice * 100) / 100;
-    const tax = Math.round(net * line.taxRate * 100) / 100;
-    const grossCents = Math.round((net + tax) * 100);
-    totalCents += grossCents;
-  }
-  return Math.max(0, totalCents);
 }
 
 interface InternalForecastEvent {
@@ -425,14 +391,14 @@ export function computeCashForecast(params: {
   // 2. Active Recurring Invoice Schedules within 90 days
   const horizon90End = addUtcDays(params.asOfDate, FORECAST_HORIZON_DAYS);
   for (const sched of params.recurringSchedules) {
-    const grossCents = computeRecurringScheduleTotalCents(sched.lineTemplates);
+    const grossCents = recurringTotalCents(sched.lineTemplates);
     if (grossCents <= 0) {
       continue;
     }
     let runDate = sched.nextRunDate;
     let safety = 0;
     while (runDate < params.asOfDate && safety < 120) {
-      runDate = advanceScheduleDate(runDate, sched.frequency);
+      runDate = advanceRecurringDate(runDate, sched.frequency, sched.anchorDay);
       safety += 1;
     }
     let occurrenceIndex = 0;
@@ -473,7 +439,7 @@ export function computeCashForecast(params: {
         },
       });
 
-      runDate = advanceScheduleDate(runDate, sched.frequency);
+      runDate = advanceRecurringDate(runDate, sched.frequency, sched.anchorDay);
       occurrenceIndex += 1;
     }
   }

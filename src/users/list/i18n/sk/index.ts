@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     audience: {
+      directory: "Adresár",
       all: "Všetci",
       humans: "Iba ľudia",
     },
@@ -272,63 +273,31 @@ export const translations: typeof enTranslations = {
   widget: {
     directoryHint:
       "Vyhľadajte zákazníka podľa mena alebo e-mailu a otvorte jeho účet.",
-    rankingHint:
-      "Poradie podľa celkovej sumy úspešných platieb od založenia účtu. Sumy sú približné v USD.",
-    planStatus: "Program",
     accountActive: "Aktívny",
     accountInactive: "Neaktívny",
-    none: "Žiadne",
     creditAmount: "{{count}} kred.",
     spent30d: "{{count}} za 30 dní",
     notTracked: "nesleduje sa",
     oneOff: "Iba kredity",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Platba",
-      signedUp: "Registrácia",
-      spentCredits: "Čerpanie kreditov",
-      remove: "Odstrániť filter {{label}}",
-    },
-    creditsAny: "Ľubovoľné",
-    titleWithCount: "Používatelia ({{count}})",
-    loading: "Načítavajú sa používatelia…",
     never: "Nikdy",
     referredBy: "cez {{email}}",
     actions: {
-      open: "Otvoriť",
-      select: "Vybrať",
-      openUser: "Otvoriť účet {{email}}",
-      selectUser: "Vybrať {{email}}",
+      exportMatches: "Exportovať vyhovujúce účty",
       stats: "Prehľad registrácií",
       refresh: "Obnoviť",
       newUser: "Nový používateľ",
-      clearFilters: "Vymazať filtre",
-      moreFilters: "Filtre",
     },
     kpi: {
-      activeSpentHint: "Minuté kredity za 30 dní: {{credits}}",
-      matchingHint:
-        "Registrácie za posledných 12 úplných týždňov. Minulý týždeň: {{last}}, tento týždeň zatiaľ: {{count}}.",
       verified: "Overený e-mail",
-      verifiedHint: "Overené účty: {{count}}",
       active: "Aktívni za 30 dní",
-      matching: "Používatelia podľa filtrov",
-      paying: "Platiaci",
-      payingShare: "{{percent}} % z vybraných používateľov",
-      revenue: "Tržby za celé obdobie",
       revenueHint: "Úspešné platby v USD",
-      credits: "Kredity v peňaženkách",
-      creditsHint: "Súčet zostatkov v peňaženkách",
     },
     quick: {
       freeBurn: "Aspoň {{min}} minutých kreditov bez platby ({{count}})",
       banned: "Zablokovaní ({{count}})",
-      humans: "Iba ľudia",
       paying: "Platiaci ({{count}})",
       free: "Bez platby",
-      activeWeek: "Aktívni za 7 dní",
-      dormant: "Bez aktivity aspoň 30 dní",
-      never: "Bez doterajšej aktivity",
     },
     columns: {
       flags: "Príznaky",
@@ -345,27 +314,17 @@ export const translations: typeof enTranslations = {
     compact: {
       joined: "registrácia {{date}}",
       active: "posledná aktivita {{when}}",
-      neverActive: "bez doterajšej aktivity",
-      paid: "zaplatené {{amount}}",
-      free: "bez platby",
-      spent: "minuté kredity: {{count}}",
     },
     flags: {
       freeBurn: "Čerpanie bez platby",
       admin: "správca",
       banned: "Zablokovaný",
-      verified: "Overený",
       unverified: "Neoverený",
     },
     empty: {
       none: "Zatiaľ žiadni používatelia",
       filtered: "Zadaným filtrom nezodpovedá žiadny používateľ",
       filteredHint: "Skontrolujte meno alebo e-mail, prípadne zrušte filtre.",
-    },
-    pagination: {
-      previous: "Predchádzajúca strana",
-      next: "Nasledujúca strana",
-      showing: "{{start}} až {{end}} z {{total}}",
     },
     text: {
       subheader:

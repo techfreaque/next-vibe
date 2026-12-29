@@ -7,7 +7,7 @@
  * models/models.ts exports base types & utilities (ApiProvider, calculateCreditCost, …).
  * Each domain's models.ts (ai-stream, image-generation, …) imports those base types.
  * This file imports the built option lists from every domain and re-exports
- * aggregate helpers (getModelCost, getAvailableModelCount, …).
+ * aggregate helpers (getModelCost, getAvailableChatModelCount, …).
  */
 
 import {
@@ -20,26 +20,29 @@ import {
   type ImageVisionModelOption,
   type VideoVisionModelOption,
 } from "../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import {
   imageGenModelDefinitions,
   imageGenModelOptions,
-} from "../image-generation/models";
+} from "../media/image-generation/models";
 import {
   musicGenModelDefinitions,
   musicGenModelOptions,
-} from "../music-generation/models";
-import { ContentLevel } from "../skills/enum";
-import { sttModelDefinitions, sttModelOptions } from "../speech-to-text/models";
+} from "../media/music-generation/models";
+import {
+  sttModelDefinitions,
+  sttModelOptions,
+} from "../media/speech-to-text/models";
 import {
   getTtsEngineId,
   ttsModelDefinitions,
   ttsModelOptions,
-} from "../text-to-speech/models";
+} from "../media/text-to-speech/models";
 import {
   videoGenModelDefinitions,
   videoGenModelOptions,
-} from "../video-generation/models";
+} from "../media/video-generation/models";
+import { ContentLevel } from "../skills/enum";
 import { ModelUtility } from "./enum";
 import {
   type AnyModelId,
@@ -48,11 +51,9 @@ import {
   apiProviderDisplayNames,
   calculateCreditCost,
   isApiProviderAvailable,
-  isModelProviderAvailable,
   isProviderSellable,
   type ModelDefinition,
   type ModelOptionBase,
-  modelProviders,
 } from "./models";
 
 /**
@@ -80,14 +81,25 @@ const allModelOptions: AnyModelOption[] = [
   ...sttModelOptions,
 ];
 
-export const allModelDefinitions: ModelDefinition[] = [
-  ...Object.values(chatModelDefinitions),
-  ...Object.values(imageGenModelDefinitions),
-  ...Object.values(musicGenModelDefinitions),
-  ...Object.values(videoGenModelDefinitions),
-  ...Object.values(ttsModelDefinitions),
-  ...Object.values(sttModelDefinitions),
+const modelCatalogs: ReadonlyArray<
+  Readonly<Record<string, ModelDefinition | undefined>>
+> = [
+  chatModelDefinitions,
+  imageGenModelDefinitions,
+  musicGenModelDefinitions,
+  videoGenModelDefinitions,
+  ttsModelDefinitions,
+  sttModelDefinitions,
 ];
+
+export const allModelDefinitions = modelCatalogs.flatMap((catalog) =>
+  Object.values(catalog).filter((definition) => definition !== undefined),
+);
+
+/** Catalog metadata is available even when a model has no routes. */
+export function findModelDefinition(id: string): ModelDefinition | undefined {
+  return modelCatalogs.find((catalog) => Object.hasOwn(catalog, id))?.[id];
+}
 
 /**
  * Ids of models (every role: chat, image, video, music, voice, transcription)
@@ -99,7 +111,7 @@ export function getUnavailableModelIds(
   availability: AgentEnvAvailability,
 ): ReadonlySet<string> {
   const available = new Set<string>();
-  const all = new Set<string>();
+  const all = new Set(modelCatalogs.flatMap((catalog) => Object.keys(catalog)));
   // Every route of every model, straight from the definitions: the option
   // lists keep one (cheapest) route per model, which may be the unconfigured one.
   for (const def of allModelDefinitions) {
@@ -114,6 +126,15 @@ export function getUnavailableModelIds(
     }
   }
   return new Set([...all].filter((id) => !available.has(id)));
+}
+
+const modelNames = new Map<string, string>(
+  allModelOptions.map(({ id, name }) => [id, name]),
+);
+
+/** Plain name of any model id, whatever the model makes. */
+export function findModelName(modelId: string): string | undefined {
+  return modelNames.get(modelId);
 }
 
 export function getModelDisplayName(
@@ -174,96 +195,10 @@ export function getModelCost(
   );
 }
 
-/**
- * Counts every model definition across all modalities (chat, image, video,
- * music, TTS, STT). Not a user-facing figure: public "N models" copy uses
- * {@link getAvailableChatModelCount}.
- */
-export function getAvailableModelCount(
-  isAdmin: boolean,
-  availability: AgentEnvAvailability,
-): number {
-  return allModelDefinitions.filter((def) => {
-    const visibleProviders = isAdmin
-      ? def.providers
-      : def.providers.filter((p) => !p.adminOnly);
-    if (visibleProviders.length === 0) {
-      return false;
-    }
-    if (isAdmin) {
-      return true;
-    }
-    return visibleProviders.some((p) => {
-      const option = allModelOptions.find((m) => m.id === p.id);
-      return option ? isModelProviderAvailable(option, availability) : false;
-    });
-  }).length;
-}
-
-export function getAvailableProviderCount(
-  isAdmin: boolean,
-  availability: AgentEnvAvailability,
-): number {
-  if (isAdmin) {
-    return Object.keys(modelProviders).length;
-  }
-  const availableProviderIds = new Set<string>();
-  for (const def of allModelDefinitions) {
-    const publicProviders = def.providers.filter((p) => !p.adminOnly);
-    for (const p of publicProviders) {
-      const option = allModelOptions.find((m) => m.id === p.id);
-      if (option && isModelProviderAvailable(option, availability)) {
-        availableProviderIds.add(def.by);
-        break;
-      }
-    }
-  }
-  return availableProviderIds.size;
-}
-
 export interface ModelCountsByContentLevel {
   mainstream: number;
   open: number;
   uncensored: number;
-}
-
-export function getAvailableModelCountsByContentLevel(
-  isAdmin: boolean,
-  availability: AgentEnvAvailability,
-): ModelCountsByContentLevel {
-  const counts: ModelCountsByContentLevel = {
-    mainstream: 0,
-    open: 0,
-    uncensored: 0,
-  };
-
-  for (const def of allModelDefinitions) {
-    const visibleProviders = isAdmin
-      ? def.providers
-      : def.providers.filter((p) => !p.adminOnly);
-    if (visibleProviders.length === 0) {
-      continue;
-    }
-    if (
-      !isAdmin &&
-      !visibleProviders.some((p) => {
-        const option = allModelOptions.find((m) => m.id === p.id);
-        return option ? isModelProviderAvailable(option, availability) : false;
-      })
-    ) {
-      continue;
-    }
-
-    if (def.content === ContentLevel.MAINSTREAM) {
-      counts.mainstream++;
-    } else if (def.content === ContentLevel.OPEN) {
-      counts.open++;
-    } else if (def.content === ContentLevel.UNCENSORED) {
-      counts.uncensored++;
-    }
-  }
-
-  return counts;
 }
 
 // ============================================

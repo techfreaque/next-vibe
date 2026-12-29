@@ -1,12 +1,4 @@
-/**
- * Coding-tool setup snippets. THE one place every tool config is written:
- * the API key page (./widget.tsx), /docs/api and the coding-tools blog post
- * all render from buildCodingToolSnippets(). Fix a snippet here and every
- * surface follows.
- *
- * Client-safe: no server-only imports. Language-independent: captions and
- * prose live in ./i18n (codingTools.*).
- */
+/** Shared editor and terminal setup for API Keys, API docs and the coding tools guide. */
 
 import {
   chatModelDefinitions,
@@ -15,12 +7,7 @@ import {
 
 import { API_KEY_PREFIX } from "./constants";
 
-/**
- * Default model in every snippet. Passed real Codex CLI and Claude Code runs
- * (read, edit, run) and calls tools reliably at a low output price.
- * Not DeepSeek V4.1 Flash: OpenRouter spreads it over dozens of fp4/fp8
- * hosts and some return garbled text inside long agent contexts.
- */
+/** Default model for the shared coding setup. */
 export const CODING_TOOL_MODEL = ChatModelId.GLM_5_3;
 /** Background / "haiku" slot: session titles, summaries, quick lookups. */
 export const CODING_TOOL_SMALL_MODEL = ChatModelId.GLM_5_3_FLASH;
@@ -80,6 +67,7 @@ export type SnippetKind =
   | "config"
   | "run"
   | "fields"
+  | "credentials"
   | "check"
   | "request";
 
@@ -303,7 +291,7 @@ opencode`,
       blocks: [
         {
           kind: "config",
-          filename: "config.yaml",
+          filename: "~/.continue/config.yaml",
           language: "yaml",
           code: `name: unbottled
 version: 1.0.0
@@ -317,11 +305,17 @@ models:
     roles: [chat, edit, apply]`,
         },
         {
+          kind: "credentials",
+          filename: "~/.continue/.env",
+          language: "bash",
+          code: `${API_KEY_ENV}="${key}"`,
+        },
+        {
           kind: "run",
           filename: "terminal",
           language: "bash",
           code: `${exportKey}
-cn --config ./config.yaml`,
+cn --config ~/.continue/config.yaml`,
         },
       ],
     },
@@ -349,6 +343,15 @@ aider --model openai/${model} --edit-format diff --no-show-model-warnings`,
       wire: "chat",
       tested: CODING_TOOLS_TESTED.cline,
       blocks: [
+        {
+          kind: "fields",
+          filename: "VS Code · Cline",
+          language: "text",
+          code: `API Provider: OpenAI Compatible
+Base URL: ${url}
+API Key: ${key}
+Model ID: ${model}`,
+        },
         {
           kind: "oneCommand",
           filename: "terminal",

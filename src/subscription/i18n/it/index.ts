@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Frequenza di fatturazione",
     currentPeriodStart: "Inizio del periodo attuale",
     currentPeriodEnd: "Fine del periodo attuale",
+    renewalCharge: "Prossimo addebito",
+    accountCurrency: "Valuta dell’account",
     cancelAtPeriodEnd: "Disdici a fine periodo",
     cancelAt: "Disdetta prevista il",
     canceledAt: "Disdetto il",
@@ -502,6 +504,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Recente autenticazione della carta non riuscita",
     oneTime: "Pagato una volta",
     canPayAgain: "Si può pagare di nuovo",
+    canKeep: "Si può mantenere",
     upiAvailable: "UPI disponibile",
     checkoutProviders: "Metodi di pagamento disponibili",
     nowPaymentsAcceptsCards: "Il pagamento crypto accetta carte",
@@ -651,13 +654,13 @@ export const translations: typeof enTranslations = {
       headline: "Ci sei. Senza censura, zero prediche.",
       subject: "Il tuo abbonamento a {{appName}} è attivo",
       previewText:
-        "{{privateName}}, ci sei. {{subscriptionCredits}} crediti al mese, {{modelCount}} modelli, zero restrizioni.",
+        "{{privateName}}, ci sei. {{subscriptionCredits}} crediti al mese, {{modelCount}} modelli di chat, zero restrizioni.",
       activeBadge: "Attivo",
       greeting: "Ciao {{privateName}},",
       intro:
-        "Il tuo abbonamento a {{appName}} è attivo. Da subito hai a disposizione tutti i {{modelCount}} modelli di IA.",
+        "Il tuo abbonamento a {{appName}} è attivo. Da subito hai a disposizione tutti i {{modelCount}} modelli di chat.",
       models: {
-        title: "{{modelCount}} modelli di IA in tre categorie",
+        title: "{{modelCount}} modelli di chat in tre categorie",
         sample: "Una selezione dei modelli disponibili:",
         mainstream: "Mainstream",
         mainstreamHint: "Modelli di IA di fornitori noti.",
@@ -895,12 +898,41 @@ export const translations: typeof enTranslations = {
     error: "Impossibile aprire la pagina di pagamento. Riprova.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Per cambiare la frequenza dei pagamenti, annulla prima la modifica programmata nel tuo piano attuale.",
+      nextAfterCheckout:
+        "Se paghi oggi, il prossimo rinnovo è previsto il {{date}} al costo di {{price}}. Vedrai le condizioni definitive al momento del pagamento.",
+      replacesSchedule:
+        "Se procedi al pagamento, la modifica già programmata verrà annullata.",
+      checking: "Verifica del prezzo al rinnovo…",
+      laterUpgrade: "Passa al piano superiore il {{date}}",
+      heading: "Quando vuoi cambiare piano?",
+      downgradeHeading:
+        "Il nuovo piano partirà alla fine del periodo di fatturazione in corso.",
+      now: "Passa subito al piano superiore",
+      nowBody:
+        "Paghi {{price}} oggi. Il nuovo periodo di fatturazione inizia oggi con {{credits}} crediti. I giorni rimanenti del piano attuale vanno persi. I crediti che hai già mantengono le loro scadenze.",
+      later: "Cambia il {{date}}",
+      laterBody:
+        "Oggi non paghi nulla. Il {{date}} pagherai {{price}} e riceverai {{credits}} crediti. Fino a quel momento mantieni il piano e i crediti attuali.",
+      planned: "Passaggio a {{plan}} il {{date}} · {{price}}",
+      nowInstead: "Passa ora al piano superiore",
+      cancel: "Annulla il cambio",
+      canceled: "Il cambio programmato è stato annullato.",
+      unavailable: "Al momento il cambio al rinnovo non è disponibile.",
+      notPossible:
+        "Questo piano non può cambiare da solo. Disdicilo: resta tuo fino all’ultimo giorno pagato. Poi scegli qui quello nuovo. Fino ad allora non paghi nulla.",
+      cancelFailed:
+        "Non ha funzionato. Il cambio è ancora in programma. Riprova tra un attimo.",
+      keepCurrent: "Mantieni il piano attuale",
+    },
     examples: {
       heading: "Cosa ottieni con {{credits}} crediti al mese",
       subheading: "Messaggi al mese con alcuni modelli popolari.",
       perMessage: "circa {{credits}} crediti a messaggio",
       messages: "circa {{amount}} messaggi",
-      note: "Stima per un messaggio tipico: {{input}} token in ingresso (la chat fin qui) e {{output}} in uscita. Le chat brevi costano meno, quelle lunghe e i file di più.",
+      note: "Misurato sulle chat reali dei nostri abbonati. Le chat lunghe costano di più, le domande brevi di meno.",
     },
     faq: {
       heading: "Domande prima di pagare",
@@ -964,6 +996,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Paghi la differenza per il resto del periodo e ricevi subito i crediti extra. Dal prossimo rinnovo pagherai {{price}} al mese per {{credits}} crediti.",
       upgradeButton: "Paga e passa al nuovo piano",
+      downgradeAt: "Cambia piano il {{date}}",
+      downgradeAtBody:
+        "Mantieni il piano e i crediti attuali fino al {{date}}. Oggi non paghi nulla. Da quella data paghi {{price}} {{period}} e ricevi {{credits}} crediti al mese invece di {{previousCredits}}. Continui ad accedere alle stesse funzionalità.",
       downgradeTitle: "Vuoi passare a {{plan}}?",
       downgradeBody:
         "Il nuovo piano parte al prossimo rinnovo, il {{date}}. Fino ad allora mantieni il piano e i crediti attuali. Da quel giorno pagherai {{price}} al mese per {{credits}} crediti.",
@@ -973,9 +1008,9 @@ export const translations: typeof enTranslations = {
         "Il periodo di fatturazione riparte oggi. Stripe calcola la differenza in base al tempo rimanente. Nuovo piano: {{plan}}, {{price}}{{period}}, {{credits}} crediti al mese.",
       intervalButton: "Cambia la fatturazione",
       checkoutNowBody:
-        "Si apre il pagamento con carta per {{plan}}: {{price}} {{period}}. Il nuovo piano parte oggi con {{credits}} crediti al mese. I crediti che hai già restano fino alla scadenza e il piano attuale non si rinnova più.",
+        "Paghi {{price}} {{period}} con carta. Il piano {{plan}} parte oggi e include {{credits}} crediti al mese. I crediti che hai già mantengono la loro scadenza e il vecchio piano non si rinnova più.",
       checkoutLaterBody:
-        "Si apre il pagamento con carta per {{plan}}: {{price}} {{period}}. Paghi ora, il nuovo piano parte il {{date}}, alla fine del periodo attuale. Fino ad allora mantieni piano e crediti attuali. Nessun giorno viene addebitato due volte.",
+        "Paghi oggi {{price}} {{period}} con carta. Il piano {{plan}} parte il {{date}}, alla fine del periodo già pagato. Fino a quel giorno mantieni il piano e i crediti attuali.",
       checkoutButton: "Vai al pagamento",
       cancel: "Non ora",
       working: "Cambio in corso…",

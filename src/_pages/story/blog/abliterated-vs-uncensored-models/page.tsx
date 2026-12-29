@@ -13,9 +13,22 @@
 import type { Metadata } from "next";
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import type { UncensoredModelMethod } from "next-vibe/agent/models/models";
+import { ABLITERATED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  getModelFacts,
+  listModelFacts,
+  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  compareHref,
+  formatMoney,
+  priceFootnote,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -42,26 +55,13 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { ABLITERATED_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import {
-  getModelFacts,
-  listModelFacts,
-  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
-} from "@/_pages/models/_shared/model-facts";
-import {
-  compareHref,
-  formatMoney,
-  priceFootnote,
-  tierName,
-} from "@/_pages/models/_shared/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -83,6 +83,7 @@ import {
 } from "../../_shared/marketing";
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import { ABLITERATION_SOURCES } from "../../compare/_shared/platforms";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -238,7 +239,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", {
       guestCredits: new Intl.NumberFormat(stableIntlLocale(locale)).format(
         FREE_CREDIT_ALLOWANCE.guest,
@@ -310,7 +311,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Bagian ini tidak termuat",
+      notLoadedOffline:
+        "Anda sedang offline. Bagian ini dimuat begitu koneksi kembali.",
+      notLoadedOnline: "Coba lagi. Jika masih sama, muat ulang halaman.",
+      retry: "Coba lagi",
       title: "Terjadi kesalahan",
       defaultMessage: "Terjadi kesalahan yang tidak terduga",
       errorDetails: "Detail kesalahan",
@@ -49,9 +54,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Lihat dulu",
     },
     toolUnavailable: {
-      permissionTitle: "Anda tidak punya akses ke alat ini",
+      permissionTitle: "Anda tidak punya akses ke ini",
       permissionMessage:
-        "Peran Anda tidak mengizinkan penggunaan alat ini. Minta akses kepada pemilik ruang kerja.",
+        "Ini milik perusahaan lain, atau peran Anda tidak bisa membukanya. Minta akses kepada pemiliknya.",
       instanceTitle: "Alat ini tidak tersedia di instans ini",
       instanceMessage:
         "Alat ini berjalan di instans lain yang terhubung. Ganti instans di bilah samping untuk membukanya.",
@@ -133,6 +138,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Pilih file",
         enterPhoneNumber: "Masukkan nomor telepon",
         required: "Wajib diisi",
         selectDate: "Pilih tanggal",
@@ -216,6 +222,8 @@ export const translations: typeof enTranslations = {
         "Anda sudah keluar dari akun di halaman ini. Muat ulang, lalu masuk lagi.",
       cookiesBlocked:
         "Browser Anda atau salah satu ekstensinya memblokir cookie situs ini. Tanpa cookie, tidak ada yang bisa dikirim. Izinkan cookie untuk situs ini, lalu muat ulang halaman.",
+      frameCookiesBlocked:
+        "Sesi chat tidak dapat disimpan. Buka chat langsung di tab baru, atau izinkan cookie untuk situs chat lalu muat ulang halaman ini.",
       connectionLost: "Koneksi terputus. Periksa koneksi Anda lalu coba lagi.",
       requestFailed: "Permintaan ke {{path}} gagal: {{error}}",
       /**

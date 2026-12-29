@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Converse e crie no mesmo chat",
     description:
       "A atualização de abril do unbottled trouxe novos modelos e companheiros de IA com opinião própria. Crie imagens, vídeos e músicas sem sair da conversa.",
-    category: "Novidades do produto",
     imageAlt: "unbottled.ai: novidades do produto de abril de 2026",
     keywords:
       "unbottled ai, IA multimodal, catálogo de modelos de IA, companheiros de IA, economia de skills, geração de imagens, IA de liberdade de expressão, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Novidades do produto",
     readTime: "7 min de leitura",
     title: "Converse e crie no mesmo chat",
     subtitle:

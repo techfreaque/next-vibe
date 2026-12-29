@@ -53,6 +53,11 @@ export const translations: typeof enTranslations = {
         description:
           "Configurer la base de données et exécuter les migrations au démarrage",
       },
+      taskStandby: {
+        title: "Relève des tâches",
+        description:
+          "Reprend les tâches planifiées qu'un autre serveur a laissées en retard. Sans effet si l'exécuteur de tâches est actif",
+      },
       taskRunner: {
         title: "Task runner",
         description: "Démarrer le système de task runner",

@@ -13,6 +13,13 @@ import {
 import { z } from "zod";
 
 import {
+  ContractKind,
+  ContractStatus,
+  ExpiryState,
+  MilestoneStatus,
+} from "../enum";
+import { scopedTranslation } from "../i18n";
+import {
   contractErrorTypes,
   contractRoles,
   EXAMPLE_COMPANY_ID,
@@ -20,13 +27,7 @@ import {
   EXAMPLE_LINE_ID,
   EXAMPLE_MILESTONE_ID,
   EXAMPLE_PARTNER_ID,
-} from "../definition-shared";
-import {
-  ContractKind,
-  ContractStatus,
-  ExpiryState,
-  MilestoneStatus,
-} from "../enum";
+} from "../shared/endpoint-basics";
 import {
   contractHeaderSchema,
   documentSchema,
@@ -35,8 +36,7 @@ import {
   priceLineSchema,
   profitabilitySchema,
   revisionSchema,
-} from "../fields";
-import { scopedTranslation } from "../i18n";
+} from "../shared/fields";
 
 const ContractDetailWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContractDetailWidget })),

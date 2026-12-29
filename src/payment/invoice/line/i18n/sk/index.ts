@@ -7,5 +7,8 @@ export const translations: typeof enTranslations = {
     revenueAccount:
       "Vyberte aktívny výnosový účet tejto firmy, na ktorý sa dá účtovať.",
     dimension: "Vyberte aktívne nákladové stredisko alebo projekt tejto firmy.",
+    product: "Vyberte produkt zo zoznamu tejto firmy.",
+    noPrice: "„{{item}}“ ešte nemá cenu. Zadajte ju.",
+    amount: "Skontrolujte množstvo a cenu tejto položky.",
   },
 };

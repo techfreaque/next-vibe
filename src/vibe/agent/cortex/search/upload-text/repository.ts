@@ -3,21 +3,23 @@ import "server-only";
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
+import { attachmentStorageKeyTag } from "next-vibe/logger/attachment-target";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
   extractDocumentText,
   hasZipEndOfCentralDirectory,
   isDocumentMimeType,
-} from "../../../ai-stream/repository/handlers/attachments";
+} from "../../../ai-stream/repository/attachments/attachments";
+import { decodeStrictAttachmentText } from "../../../ai-stream/repository/context/attachment-text";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { bufferStoredFile, getStorageAdapter } from "../../../chat/storage";
 import { storedFileOwners } from "../../../chat/storage/owner-index/db";
 import { parseStorageFileRef } from "../../../chat/storage/storage-url";
-import { decodeUtf8, mimeTypeForPath } from "../../../run-code/file-types";
+import { mimeTypeForPath } from "../../../tools/run-code/file-types";
 import { listThreadUploads, uploadPath } from "../../mounts/uploads";
-import { atOrUnderPath } from "../../workspace-index";
+import { atOrUnderPath } from "../../store/workspace-index";
 import { cortexUploadText } from "./db";
 import {
   POWERPOINT_MIME,
@@ -35,6 +37,8 @@ interface UploadTextBudget {
   maxFiles: number;
   maxInputBytes: number;
 }
+
+type UploadTextTrigger = "turn" | "backfill";
 
 interface UploadTextRun {
   dryRun: boolean;
@@ -90,13 +94,27 @@ function uploadMime(filename: string, value: string): string {
 async function extract(
   bytes: Buffer,
   mime: string,
+  ref: { threadId: string; filename: string },
+  trigger: UploadTextTrigger,
   logger: EndpointLogger,
 ): Promise<string | null> {
-  if (isTextMime(mime)) {
-    return decodeUtf8(bytes);
-  }
-  if (mime === POWERPOINT_MIME) {
-    return readPowerPointText(bytes);
+  if (isTextMime(mime) || mime === POWERPOINT_MIME) {
+    const { text, encoding } =
+      mime === POWERPOINT_MIME
+        ? { text: readPowerPointText(bytes), encoding: null }
+        : decodeStrictAttachmentText(bytes);
+    if (text === null) {
+      logger.error("Upload text extraction rejected the file", {
+        mime,
+        occurrenceEvidence: {
+          mime,
+          encoding,
+          trigger,
+          attachmentTargetTag: await attachmentStorageKeyTag(ref),
+        },
+      });
+    }
+    return text;
   }
   if (mime.startsWith("application/vnd.openxmlformats-officedocument.")) {
     // A renamed legacy file, a password-protected (OLE) file or a truncated
@@ -127,11 +145,13 @@ export async function indexThreadUploadText(
     threadId,
     run = newUploadTextRun(false),
     budget = { maxFiles: LIVE_MAX_FILES, maxInputBytes: LIVE_MAX_INPUT_BYTES },
+    trigger = "turn",
   }: {
     userId: string;
     threadId: string;
     run?: UploadTextRun;
     budget?: UploadTextBudget;
+    trigger?: UploadTextTrigger;
   },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -276,12 +296,11 @@ export async function indexThreadUploadText(
       }
       const bytes = await bufferStoredFile(stored, logger);
       stage = "extract";
-      const decoded = bytes ? await extract(bytes, mime, logger) : null;
+      const decoded = bytes
+        ? await extract(bytes, mime, ref, trigger, logger)
+        : null;
       if (decoded === null) {
         run.failed++;
-        if (bytes && (isTextMime(mime) || mime === POWERPOINT_MIME)) {
-          logger.error("Upload text extraction rejected the file", { mime });
-        }
         continue;
       }
       const content = decoded

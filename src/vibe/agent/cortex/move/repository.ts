@@ -40,7 +40,7 @@ import {
   isProtectionRefusal,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import moveDefinitions from "./definition";
 import { type CortexMoveT, scopedTranslation } from "./i18n";
 
@@ -56,7 +56,10 @@ export class CortexMoveRepository {
     relayed = false,
     toolExecutionContext,
     platform,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     userId: string;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -96,6 +99,7 @@ export class CortexMoveRepository {
     }
 
     const caller = await cortexCaller({
+      changeId,
       userId,
       user,
       locale,

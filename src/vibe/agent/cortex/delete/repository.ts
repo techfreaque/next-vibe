@@ -49,10 +49,10 @@ import {
   keepMountVersion,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import deleteDefinitions from "./definition";
 import { type CortexDeleteT, scopedTranslation } from "./i18n";
-
+import { isDeletePathInput } from "./target";
 /**
  * What exists near a delete target that does not, without logging any path:
  * whether its folder exists, whether the same path exists with other letter
@@ -103,6 +103,56 @@ async function describeNearMiss(
 }
 
 export class CortexDeleteRepository {
+  static async inspectNativeTarget(
+    userId: string,
+    locale: CountryLanguage,
+    path: string,
+  ): Promise<{
+    exists: boolean;
+    isFolder: boolean;
+    templateFiles: string[];
+  }> {
+    const node = await getNode(userId, path);
+    const templates = await getVirtualTemplateEntries(userId, locale, path);
+    const nodeType =
+      node?.nodeType ??
+      templates.find((entry) => entry.path === path)?.nodeType;
+    return {
+      exists: node !== null || templates.length > 0,
+      isFolder: nodeType !== CortexNodeType.FILE,
+      templateFiles: templates
+        .filter((entry) => entry.nodeType === CortexNodeType.FILE)
+        .map((entry) => entry.path),
+    };
+  }
+
+  static async wasDeleted(
+    userId: string,
+    path: string,
+  ): Promise<boolean | null> {
+    return db
+      .select({ id: cortexNodes.id })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, userId),
+          eq(cortexNodes.path, path),
+          eq(cortexNodes.isDeleted, true),
+        ),
+      )
+      .limit(1)
+      .then(
+        (rows) => rows.length > 0,
+        () => null,
+      );
+  }
+
+  static isRoot(path: string): boolean {
+    return (
+      path === "/" || path === DOCUMENTS_PREFIX || path === MEMORIES_PREFIX
+    );
+  }
+
   static async deleteNode({
     userId,
     user,
@@ -114,7 +164,10 @@ export class CortexDeleteRepository {
     relayed = false,
     toolExecutionContext,
     platform,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     userId: string;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -140,8 +193,9 @@ export class CortexDeleteRepository {
     }>
   > {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
-
-    const pathError = getPathValidationError(path);
+    const pathError = isDeletePathInput(rawPath)
+      ? getPathValidationError(path)
+      : "reference-instead-of-path";
     if (pathError !== null) {
       logger.warn("Cortex delete rejected invalid path", {
         pathError,
@@ -161,6 +215,7 @@ export class CortexDeleteRepository {
     }
 
     const caller = await cortexCaller({
+      changeId,
       userId,
       user,
       locale,
@@ -254,7 +309,7 @@ export class CortexDeleteRepository {
     // Each refusal names its reason and the call that works: a bare "No
     // Access" left qwen4 retrying the root delete (prod 2026-12-19 E-8z7vEg)
     // before it deleted the memory files one by one.
-    if (path === "/" || path === DOCUMENTS_PREFIX || path === MEMORIES_PREFIX) {
+    if (this.isRoot(path)) {
       return fail({
         message: t("delete.errors.rootFolder", {
           path,
@@ -271,31 +326,9 @@ export class CortexDeleteRepository {
       });
     }
 
-    const node = await getNode(userId, path);
-    // Platform templates (memory scaffolds, document templates, default dirs)
-    // are virtual: list/read show them without a row. Delete hides them with
-    // tombstones so it agrees with what the user sees.
-    const virtualEntries = await getVirtualTemplateEntries(
-      userId,
-      locale,
-      path,
-    );
-    if (!node && virtualEntries.length === 0) {
-      const tombstoneFound = await db
-        .select({ id: cortexNodes.id })
-        .from(cortexNodes)
-        .where(
-          and(
-            eq(cortexNodes.userId, userId),
-            eq(cortexNodes.path, path),
-            eq(cortexNodes.isDeleted, true),
-          ),
-        )
-        .limit(1)
-        .then(
-          (rows) => rows.length > 0,
-          () => null,
-        );
+    const target = await this.inspectNativeTarget(userId, locale, path);
+    if (!target.exists) {
+      const tombstoneFound = await this.wasDeleted(userId, path);
       const mountPrefix = getMountPrefix(path, locale);
       if (tombstoneFound === true) {
         // The path existed and is already deleted: the state the caller asked
@@ -336,11 +369,7 @@ export class CortexDeleteRepository {
     }
 
     // Directories require recursive=true
-    const isDir = node
-      ? node.nodeType === CortexNodeType.DIR
-      : virtualEntries.find((entry) => entry.path === path)?.nodeType !==
-        CortexNodeType.FILE;
-    if (isDir && !recursive) {
+    if (target.isFolder && !recursive) {
       return withRouteFailureSource(
         fail({
           message: t("delete.errors.recursiveRequired"),

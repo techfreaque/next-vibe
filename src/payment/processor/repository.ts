@@ -36,6 +36,7 @@ import {
   RefundStatus,
 } from "../enum";
 import { canStartStripeRefund } from "../refund/eligibility";
+import type { ProcessorTransaction } from "./[transactionId]/definition";
 import {
   paymentCollectionColumns,
   paymentCollectionRow,
@@ -140,7 +141,97 @@ function refundedOf(row: {
   return { refundedAmount: null, refundedAt: null };
 }
 
+const refundAmount = sql`(
+      select sum(${paymentRefunds.amount}) from ${paymentRefunds}
+      where ${paymentRefunds.transactionId} = ${paymentTransactions.id}
+        and ${paymentRefunds.status} = ${RefundStatus.SUCCEEDED}
+    )`;
+// Timestamps are stored in UTC without a zone: hand out ISO with "Z".
+const refundedAt = sql<string | null>`(
+      select to_char(max(${paymentRefunds.createdAt}), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+      from ${paymentRefunds}
+      where ${paymentRefunds.transactionId} = ${paymentTransactions.id}
+        and ${paymentRefunds.status} = ${RefundStatus.SUCCEEDED}
+    )`;
+
+// oxlint-disable-next-line typescript/explicit-function-return-type -- inferred Drizzle selection preserves the projected column types
+function transactionRows(where: SQL | undefined) {
+  return db
+    .select({
+      id: paymentTransactions.id,
+      userId: users.id,
+      userEmail: users.email,
+      amount: paymentTransactions.amount,
+      currency: paymentTransactions.currency,
+      status: paymentTransactions.status,
+      provider: paymentTransactions.provider,
+      mode: paymentTransactions.mode,
+      renewal: isRenewal,
+      providerInvoiceId: paymentTransactions.providerInvoiceId,
+      providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
+      providerSessionId: paymentTransactions.providerSessionId,
+      refundedAmount: sql<string | null>`${refundAmount}`,
+      refundedAt,
+      createdAt: paymentTransactions.createdAt,
+      updatedAt: paymentTransactions.updatedAt,
+    })
+    .from(paymentTransactions)
+    .innerJoin(users, eq(paymentTransactions.userId, users.id))
+    .where(where);
+}
+
+function toTransaction(
+  row: Awaited<ReturnType<typeof transactionRows>>[number],
+): ProcessorTransaction {
+  return {
+    id: row.id,
+    userId: row.userId,
+    userEmail: row.userEmail,
+    amount: Number(row.amount),
+    currency: row.currency,
+    status: row.status,
+    provider: row.provider,
+    mode: row.mode,
+    renewal: row.renewal,
+    kind: rowKind(row.mode, row.renewal),
+    providerInvoiceId: row.providerInvoiceId,
+    refundEligible: canStartStripeRefund(row),
+    refundBlock: refundBlockFor(row),
+    ...refundedOf(row),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
 export class PaymentProcessorRepository {
+  static async getTransaction(
+    transactionId: string,
+    customerId: string,
+    logger: EndpointLogger,
+    t: PaymentProcessorT,
+  ): Promise<ResponseType<ProcessorTransaction>> {
+    try {
+      const [row] = await transactionRows(
+        and(
+          eq(paymentTransactions.id, transactionId),
+          eq(paymentTransactions.userId, customerId),
+        ),
+      ).limit(1);
+      return row
+        ? success(toTransaction(row))
+        : fail({
+            message: t("errors.notFound"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+    } catch (error) {
+      logger.error("Failed to load processor transaction", parseError(error));
+      return fail({
+        message: t("errors.server"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
   static async list(
     input: PaymentProcessorRequest,
     logger: EndpointLogger,
@@ -215,21 +306,10 @@ export class PaymentProcessorRepository {
       status ? eq(paymentTransactions.status, status) : undefined,
     );
     const charged = sql`${paymentTransactions.status} in (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})`;
-    const refundAmount = sql`(
-      select sum(${paymentRefunds.amount}) from ${paymentRefunds}
-      where ${paymentRefunds.transactionId} = ${paymentTransactions.id}
-        and ${paymentRefunds.status} = ${RefundStatus.SUCCEEDED}
-    )`;
-    // Timestamps are stored in UTC without a zone: hand out ISO with "Z".
-    const refundedAt = sql<string | null>`(
-      select to_char(max(${paymentRefunds.createdAt}), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-      from ${paymentRefunds}
-      where ${paymentRefunds.transactionId} = ${paymentTransactions.id}
-        and ${paymentRefunds.status} = ${RefundStatus.SUCCEEDED}
-    )`;
     const orderColumns = {
       customer: users.email,
       amount: paymentTransactions.amount,
+      refunded: sql`coalesce(${refundAmount}, case when ${paymentTransactions.status} = ${PaymentStatus.REFUNDED} then ${paymentTransactions.amount} end)`,
       currency: paymentTransactions.currency,
       status: paymentTransactions.status,
       provider: paymentTransactions.provider,
@@ -244,31 +324,6 @@ export class PaymentProcessorRepository {
     const order = sortColumn
       ? [direction(sortColumn), desc(paymentTransactions.id)]
       : [desc(paymentTransactions.createdAt), desc(paymentTransactions.id)];
-    // oxlint-disable-next-line typescript/explicit-function-return-type -- inferred Drizzle selection preserves the projected column types
-    const transactionRows = () =>
-      db
-        .select({
-          id: paymentTransactions.id,
-          userId: users.id,
-          userEmail: users.email,
-          amount: paymentTransactions.amount,
-          currency: paymentTransactions.currency,
-          status: paymentTransactions.status,
-          provider: paymentTransactions.provider,
-          mode: paymentTransactions.mode,
-          renewal: isRenewal,
-          providerInvoiceId: paymentTransactions.providerInvoiceId,
-          providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
-          providerSessionId: paymentTransactions.providerSessionId,
-          refundedAmount: sql<string | null>`${refundAmount}`,
-          refundedAt,
-          createdAt: paymentTransactions.createdAt,
-          updatedAt: paymentTransactions.updatedAt,
-        })
-        .from(paymentTransactions)
-        .innerJoin(users, eq(paymentTransactions.userId, users.id))
-        .where(where)
-        .orderBy(...order);
     const gross = sql<string>`coalesce(sum(${paymentTransactions.amount}) filter (where ${charged}), 0)`;
     const refunded = sql<string>`coalesce(sum(coalesce(${refundAmount},
       case when ${paymentTransactions.status} = ${PaymentStatus.REFUNDED} then ${paymentTransactions.amount} else 0 end
@@ -301,11 +356,14 @@ export class PaymentProcessorRepository {
         .where(and(where, ne(paymentTransactions.mode, CheckoutMode.SETUP)))
         .groupBy(paymentTransactions.currency)
         .orderBy(paymentTransactions.currency),
-      transactionRows()
+      transactionRows(where)
+        .orderBy(...order)
         .limit(limit)
         .offset((page - 1) * limit),
       collection?.export
-        ? transactionRows().limit(COLLECTION_EXPORT_LIMIT + 1)
+        ? transactionRows(where)
+            .orderBy(...order)
+            .limit(COLLECTION_EXPORT_LIMIT + 1)
         : undefined,
     ]);
     const total = counts[0]?.total ?? 0;
@@ -334,26 +392,18 @@ export class PaymentProcessorRepository {
               },
             )
           : undefined,
-      transactions: rows.map((row) => ({
-        id: row.id,
-        userId: row.userId,
-        userEmail: row.userEmail,
-        amount: Number(row.amount),
-        currency: row.currency,
-        status: row.status,
-        provider: row.provider,
-        mode: row.mode,
-        renewal: row.renewal,
-        kind: rowKind(row.mode, row.renewal),
-        providerInvoiceId: row.providerInvoiceId,
-        refundEligible: canStartStripeRefund(row),
-        refundBlock: refundBlockFor(row),
-        ...refundedOf(row),
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-      })),
+      transactions: rows.map(toTransaction),
       webhooks: [],
       statusCounts,
+      failedCount:
+        statusCounts.find((row) => row.status === PaymentStatus.FAILED)
+          ?.count ?? 0,
+      pendingCount:
+        statusCounts.find((row) => row.status === PaymentStatus.PENDING)
+          ?.count ?? 0,
+      refundedCount:
+        statusCounts.find((row) => row.status === PaymentStatus.REFUNDED)
+          ?.count ?? 0,
       totals: totals.map((row) => ({
         currency: row.currency,
         collected: Number(row.gross) - Number(row.refundedAmount),
@@ -424,6 +474,9 @@ export class PaymentProcessorRepository {
       transactions: [],
       webhooks,
       totals: [],
+      failedCount: 0,
+      pendingCount: 0,
+      refundedCount: 0,
       currentPage: page,
       pageCount: Math.ceil(total / limit),
       total,

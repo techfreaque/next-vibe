@@ -17,6 +17,7 @@ import "../../../platforms/cli/runtime/environment";
 import { Glob } from "bun";
 
 import { assertTestEnvironment } from "../production-guard.mjs";
+import { createTestTempDirectory } from "../test-temp-directory";
 
 assertTestEnvironment();
 
@@ -35,7 +36,9 @@ const specs = [...new Glob("src/**/*.e2e.test.ts").scanSync(".")]
 const failed: string[] = [];
 for (const [index, spec] of specs.entries()) {
   process.stdout.write(`\n[e2e ${index + 1}/${specs.length}] ${spec}\n`);
+  using scratch = createTestTempDirectory();
   const run = Bun.spawnSync(["bun", "test", "--isolate", spec], {
+    env: { ...process.env, TMPDIR: scratch.path },
     stdout: "inherit",
     stderr: "inherit",
   });

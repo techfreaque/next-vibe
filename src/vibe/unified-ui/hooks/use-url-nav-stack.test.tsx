@@ -1,0 +1,58 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- include the shared ambient jsdom types in scoped checks
+/// <reference path="./jsdom.d.ts" />
+
+/** Back from a record that a form in a modal has created leads to the page below the modal. */
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { JSDOM } from "jsdom";
+import definition from "next-vibe/help-tool/definition";
+import type { JSX } from "react";
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>");
+beforeAll(() => {
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+});
+afterAll(() => {
+  dom.window.close();
+});
+
+describe("replacing the current view in the tool pane", () => {
+  it("adds a history entry over a modal and rewrites it over a page", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { useUrlNavStack } = await import("./use-url-nav-stack");
+    const calls: string[] = [];
+    let navigation: ReturnType<typeof useUrlNavStack>;
+    function Probe(): JSX.Element | null {
+      navigation = useUrlNavStack({
+        enabled: true,
+        history: {
+          pushState: () => void calls.push("push"),
+          replaceState: () => void calls.push("replace"),
+          back: () => void calls.push("back"),
+        },
+        buildUrl: () => "/tools/x",
+        readActiveEntry: () => null,
+        onPopState: () => () => undefined,
+      });
+      return null;
+    }
+    const root = createRoot(dom.window.document.createElement("div"));
+    await act(async () => root.render(<Probe />));
+
+    await act(async () =>
+      navigation?.push(definition.GET, { renderInModal: true }),
+    );
+    expect(calls).toEqual([]);
+    await act(async () => navigation?.replace(definition.GET));
+    expect(calls).toEqual(["push"]);
+    expect(navigation?.stack).toHaveLength(1);
+
+    await act(async () => navigation?.replace(definition.GET));
+    expect(calls).toEqual(["push", "replace"]);
+    await act(async () => root.unmount());
+  });
+});

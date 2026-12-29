@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import type { FormatConfig } from "oxfmt";
 import { z } from "zod";
 
 import { coreEnv, getPackageDlxRunner } from "../../../core/env";
@@ -262,9 +263,9 @@ export default checkConfig.eslint?.buildFlatConfig?.(
 `;
   }
 
-  private static buildOxfmtConfig(
+  static buildOxfmtConfig(
     prettierConfig: CheckConfig["prettier"] & { enabled: true },
-  ): Record<string, boolean | string | number> {
+  ): FormatConfig {
     return {
       semi: prettierConfig.semi ?? true,
       singleQuote: prettierConfig.singleQuote ?? false,
@@ -276,6 +277,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       endOfLine: prettierConfig.endOfLine ?? "lf",
       bracketSpacing: prettierConfig.bracketSpacing ?? true,
       jsxSingleQuote: prettierConfig.jsxSingleQuote ?? false,
+      bracketSameLine: prettierConfig.jsxBracketSameLine ?? false,
+      proseWrap: prettierConfig.proseWrap ?? "preserve",
     };
   }
 
@@ -362,13 +365,12 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       settings["typescript.preferences.preferTypeOnlyAutoImports"] =
         ts.preferTypeOnlyAutoImports;
     }
-    const useTsgo = ts.useTsgo ?? ts.experimentalUseTsgo;
-    if (useTsgo !== undefined) {
+    const useTsrs = ts.useTsrs ?? ts.useTsgo ?? ts.experimentalUseTsgo;
+    if (useTsrs !== undefined) {
       delete settings["typescript.experimental.useTsgo"];
-      settings["js/ts.experimental.useTsgo"] = useTsgo;
-      if (useTsgo) {
-        // The native-preview extension runs `<tsdk>/tsgo --lsp`; tsrs ships a
-        // drop-in there, so editors use the same checker as `vibe check`.
+      settings["js/ts.experimental.useTsgo"] = useTsrs;
+      if (useTsrs) {
+        // Point the editor extension at the language server shipped with tsrs.
         settings["typescript.native-preview.tsdk"] = "node_modules/tsrs/tsdk";
       }
     }
@@ -594,12 +596,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
         // Generate .prettierignore from oxlint ignore patterns for oxfmt --ignore-path.
         // Always include nonExtensiveIgnorePatterns (generated/test files should never
         // be auto-formatted regardless of --extensive flag).
-        const ignorePatterns = config.oxlint.enabled
-          ? [
-              ...(config.oxlint.ignorePatterns ?? []),
-              ...(config.oxlint.nonExtensiveIgnorePatterns ?? []),
-            ]
-          : [];
+        const ignorePatterns =
+          ConfigRepositoryImpl.formatIgnorePatterns(config);
         if (config.prettier.ignoreFilePath && ignorePatterns.length > 0) {
           await ConfigRepositoryImpl.generatePrettierIgnore(
             logger,
@@ -866,7 +864,16 @@ export default checkConfig.eslint?.buildFlatConfig?.(
   // Private Methods
   // --------------------------------------------------------
 
-  private static async loadCheckConfig(
+  private static formatIgnorePatterns(config: CheckConfig): string[] {
+    return config.oxlint.enabled
+      ? [
+          ...(config.oxlint.ignorePatterns ?? []),
+          ...(config.oxlint.nonExtensiveIgnorePatterns ?? []),
+        ]
+      : [];
+  }
+
+  static async loadCheckConfig(
     logger: EndpointLogger,
   ): Promise<ResponseType<{ config: CheckConfig; configMtimeMs: number }>> {
     const configPath = ConfigRepositoryImpl.getConfigFilePath();

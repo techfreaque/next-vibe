@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Tu IA delega el trabajo en Claude Code: {{appName}}",
     description:
       "Con coding-agent tu IA delega cambios reales de código a Claude Code u OpenCode: en segundo plano o en terminal en directo. Ahora entre instancias.",
-    category: "Agente de programación",
     imageAlt: "Agente de programación interactivo: Claude Code en un terminal",
     keywords:
       "agente de programación, Claude Code, OpenCode, terminal con IA, MCP complete-task, IA autoalojada, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Agente de programación",
     readTime: "5 min de lectura",
     title: "Tu IA abre una terminal y le pasa el trabajo a Claude Code.",
     subtitle:
@@ -29,7 +27,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Predeterminado",
       title: "Batch",
-      body: "Se ejecuta sin interfaz. Recoge todo lo que imprime el agente y lo devuelve en la conversación. Se detiene a los 30 minutos.",
+      body: "Se ejecuta sin interfaz. Recoge todo lo que imprime el agente y lo devuelve en la conversación. Sin límite de tiempo. Ponle un nombre y podrás escribirle, detenerlo o continuarlo más tarde.",
     },
     interactive: {
       label: "Mira y dirige",
@@ -69,7 +67,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Una sesión lanzada desde la máquina local puede informar sobre cualquier tarea de su propia instancia.",
     item5:
-      "¿No hay canal en directo para informar? El modo interactivo pasa a batch, así quien llama recibe igualmente una respuesta.",
+      "¿No hay tarea a la que informar? Quien llama sabe que la ventana está abierta, y el resultado se queda en el terminal.",
   },
   tryIt: {
     title: "Pruébalo",

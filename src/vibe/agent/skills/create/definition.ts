@@ -37,12 +37,12 @@ import {
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
 } from "../../ai-stream/vision-models";
-import { getClientAvailability } from "../../env-availability-store";
-import { imageGenModelSelectionSchema } from "../../image-generation/models";
-import { musicGenModelSelectionSchema } from "../../music-generation/models";
-import { sttModelSelectionSchema } from "../../speech-to-text/models";
-import { voiceModelSelectionSchema } from "../../text-to-speech/models";
-import { videoGenModelSelectionSchema } from "../../video-generation/models";
+import { getClientAvailability } from "../../availability/env-availability-state";
+import { imageGenModelSelectionSchema } from "../../media/image-generation/models";
+import { musicGenModelSelectionSchema } from "../../media/music-generation/models";
+import { sttModelSelectionSchema } from "../../media/speech-to-text/models";
+import { voiceModelSelectionSchema } from "../../media/text-to-speech/models";
+import { videoGenModelSelectionSchema } from "../../media/video-generation/models";
 import { SKILL_CREATE_ALIAS } from "../constants";
 import {
   skillToolGuardrailsSchema,

@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       protectionMode: {
         label: "सुरक्षा मोड",
         description:
-          "कोई नहीं AI संपादन की अनुमति देता है। पुष्टि चैट में स्वीकृति मांगती है। ब्लॉक सभी AI संपादन रोकता है।",
+          "AI को संपादन की अनुमति देने के लिए “असुरक्षित”, चैट में मंज़ूरी लेने के लिए “पुष्टि” या संपादन रोकने के लिए “लॉक” चुनें।",
       },
     },
     response: {
@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
     },
     modes: {
       none: "असुरक्षित",
-      confirm: "चैट में पुष्टि",
-      block: "AI के लिए अवरुद्ध",
+      confirm: "पुष्टि",
+      block: "लॉक",
     },
     submitButton: {
       label: "सुरक्षा सहेजें",

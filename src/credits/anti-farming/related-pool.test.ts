@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -18,7 +19,8 @@ const db = drizzle(pg);
 void mock.module("next-vibe/database", () => ({ db }));
 void mock.module("@/leads/geo/asn/lookup", () => ({
   hostingAsnForIp: (): Promise<null> => Promise.resolve(null),
-  hostingIdentityLookup: (): Promise<() => null> => Promise.resolve((): null => null),
+  hostingIdentityLookup: (): Promise<() => null> =>
+    Promise.resolve((): null => null),
 }));
 const forwarding = new Map<string, string>();
 void mock.module("@/user/public/signup/disposable-mx", () => ({
@@ -28,7 +30,9 @@ void mock.module("@/user/public/signup/disposable-mx", () => ({
 }));
 const aliases = new Map<string, Array<{ id: string; createdAt: Date }>>();
 void mock.module("@/user/public/signup/email-guard", () => ({
-  findAliasAccounts: (email: string): Promise<Array<{ id: string; createdAt: Date }>> =>
+  findAliasAccounts: (
+    email: string,
+  ): Promise<Array<{ id: string; createdAt: Date }>> =>
     Promise.resolve(aliases.get(email) ?? []),
 }));
 void mock.module("./events", () => ({
@@ -70,9 +74,10 @@ beforeAll(async () => {
       UNIQUE (kind, period, pool_key)
     );
   `);
-  await pg.exec(
-    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
-      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
+  await applyTestMigrations(
+    pg,
+    "20261220002617_public_onslaught",
+    "20261220023421_powerful_magdalene",
   );
 });
 
@@ -400,8 +405,20 @@ it("shares an exact historical signup IP across months while preserving a buyer'
     null,
     "Example User",
   );
-  const next = await addAccount(10, "::ffff:203.0.113.190", "Firefox/129.0", null, "Example User");
-  const unrelated = await addAccount(1900, "203.0.113.192", "Firefox/129.0", null, "Example User");
+  const next = await addAccount(
+    10,
+    "::ffff:203.0.113.190",
+    "Firefox/129.0",
+    null,
+    "Example User",
+  );
+  const unrelated = await addAccount(
+    1900,
+    "203.0.113.192",
+    "Firefox/129.0",
+    null,
+    "Example User",
+  );
   const reassigned = await addAccount(
     previousMonth,
     "203.0.113.195",
@@ -409,35 +426,60 @@ it("shares an exact historical signup IP across months while preserving a buyer'
     null,
     "Another User",
   );
-  const independent = await addAccount(3800, "203.0.113.195", "Firefox/129.0", null, "Third User");
+  const independent = await addAccount(
+    3800,
+    "203.0.113.195",
+    "Firefox/129.0",
+    null,
+    "Third User",
+  );
   const wallet = crypto.randomUUID();
-  await pg.query("INSERT INTO credit_wallets (id, user_id) VALUES ($1, $2)", [wallet, buyer.id]);
+  await pg.query("INSERT INTO credit_wallets (id, user_id) VALUES ($1, $2)", [
+    wallet,
+    buyer.id,
+  ]);
   await pg.query("INSERT INTO credit_packs (wallet_id, type) VALUES ($1, $2)", [
     wallet,
     CreditPackType.PERMANENT,
   ]);
 
-  expect((await resolveRelatedFreePool(next.member, logger, afterSignup(1900)))?.anchor).toBe(
-    old.member,
-  );
-  expect((await resolveRelatedFreePool(old.member, logger, afterSignup(1900)))?.anchor).toBe(
-    old.member,
-  );
-  expect((await resolveRelatedFreePool(unrelated.member, logger, afterSignup(4000)))?.anchor).toBe(
-    unrelated.member,
-  );
   expect(
-    (await resolveRelatedFreePool(independent.member, logger, afterSignup(4000)))?.anchor,
+    (await resolveRelatedFreePool(next.member, logger, afterSignup(1900)))
+      ?.anchor,
+  ).toBe(old.member);
+  expect(
+    (await resolveRelatedFreePool(old.member, logger, afterSignup(1900)))
+      ?.anchor,
+  ).toBe(old.member);
+  expect(
+    (await resolveRelatedFreePool(unrelated.member, logger, afterSignup(4000)))
+      ?.anchor,
+  ).toBe(unrelated.member);
+  expect(
+    (
+      await resolveRelatedFreePool(
+        independent.member,
+        logger,
+        afterSignup(4000),
+      )
+    )?.anchor,
   ).toBe(independent.member);
-  expect((await resolveRelatedFreePool(reassigned.member, logger, afterSignup(4000)))?.anchor).toBe(
-    reassigned.member,
-  );
+  expect(
+    (await resolveRelatedFreePool(reassigned.member, logger, afterSignup(4000)))
+      ?.anchor,
+  ).toBe(reassigned.member);
 });
 
 it("counts the same IPv6 /64 across months and ignores malformed historical addresses", async () => {
   const { resolveRelatedFreePool } = await import("./related-pool");
   const previousMonth = -60 * 24 * 60 * 60;
-  const old = await addAccount(previousMonth, "2001:db8:5::1", "Firefox/129.0", null, "IPv6 User");
+  const old = await addAccount(
+    previousMonth,
+    "2001:db8:5::1",
+    "Firefox/129.0",
+    null,
+    "IPv6 User",
+  );
   await addAccount(previousMonth, "invalid", "Firefox/129.0");
   const next = await addAccount(
     10,
@@ -446,17 +488,33 @@ it("counts the same IPv6 /64 across months and ignores malformed historical addr
     null,
     "IPv6 User",
   );
-  expect((await resolveRelatedFreePool(next.member, logger, afterSignup(1900)))?.anchor).toBe(
-    old.member,
-  );
+  expect(
+    (await resolveRelatedFreePool(next.member, logger, afterSignup(1900)))
+      ?.anchor,
+  ).toBe(old.member);
 });
 
 it("moves existing catch-all members into the shared mail pool across IPs and TLDs", async () => {
-  const { lockCurrentRelatedFreePool, resolveRelatedFreePool } = await import("./related-pool");
+  const { lockCurrentRelatedFreePool, resolveRelatedFreePool } =
+    await import("./related-pool");
   const { db: appDb } = await import("next-vibe/database");
-  const first = await addAccount(0, "203.0.113.144", "Firefox/129.0", "case@forward-a.biz.id");
-  const second = await addAccount(10, "198.51.100.146", "Chrome/143.0", "other@forward-b.my.id");
-  const existing = await resolveRelatedFreePool(first.member, logger, afterSignup(1900));
+  const first = await addAccount(
+    0,
+    "203.0.113.144",
+    "Firefox/129.0",
+    "case@forward-a.biz.id",
+  );
+  const second = await addAccount(
+    10,
+    "198.51.100.146",
+    "Chrome/143.0",
+    "other@forward-b.my.id",
+  );
+  const existing = await resolveRelatedFreePool(
+    first.member,
+    logger,
+    afterSignup(1900),
+  );
   expect(existing?.anchor).toBe(first.member);
   if (!existing) {
     return;
@@ -464,8 +522,16 @@ it("moves existing catch-all members into the shared mail pool across IPs and TL
   forwarding.set("forward-a.biz.id", "mx-fwd:cloudflare");
   forwarding.set("forward-b.my.id", "mx-fwd:cloudflare");
   try {
-    const after = await resolveRelatedFreePool(first.member, logger, afterSignup(1900));
-    const rotating = await resolveRelatedFreePool(second.member, logger, afterSignup(1900));
+    const after = await resolveRelatedFreePool(
+      first.member,
+      logger,
+      afterSignup(1900),
+    );
+    const rotating = await resolveRelatedFreePool(
+      second.member,
+      logger,
+      afterSignup(1900),
+    );
     expect(after?.anchor).toBe("mx-fwd:cloudflare");
     expect(rotating?.anchor).toBe(after?.anchor);
     const reservedBeforeMove = await appDb.transaction((tx) =>
@@ -481,9 +547,24 @@ it("reconciles one Gmail inbox across existing ASN pools without moving other VP
   const { resolveRelatedFreePool } = await import("./related-pool");
   const firstEmail = "fixture.test+first@gmail.com";
   const secondEmail = "fixturetest+second@googlemail.com";
-  const first = await addAccount(0, "203.0.113.201", "Firefox/129.0", firstEmail);
-  const second = await addAccount(10, "198.51.100.146", "Chrome/143.0", secondEmail);
-  const other = await addAccount(20, "203.0.113.202", "Chrome/143.0", "unrelated@gmail.com");
+  const first = await addAccount(
+    0,
+    "203.0.113.201",
+    "Firefox/129.0",
+    firstEmail,
+  );
+  const second = await addAccount(
+    10,
+    "198.51.100.146",
+    "Chrome/143.0",
+    secondEmail,
+  );
+  const other = await addAccount(
+    20,
+    "203.0.113.202",
+    "Chrome/143.0",
+    "unrelated@gmail.com",
+  );
   aliases.set(firstEmail, [{ id: second.id, createdAt: afterSignup(10) }]);
   aliases.set(secondEmail, [{ id: first.id, createdAt: afterSignup(0) }]);
   const period = "2026-12";
@@ -492,14 +573,20 @@ it("reconciles one Gmail inbox across existing ASN pools without moving other VP
     [period, first.member, second.member, other.member],
   );
   try {
-    const pool = await resolveRelatedFreePool(second.member, logger, afterSignup(1900));
+    const pool = await resolveRelatedFreePool(
+      second.member,
+      logger,
+      afterSignup(1900),
+    );
     expect(pool?.anchor).toBe(`inbox:${first.member}`);
-    expect((await resolveRelatedFreePool(first.member, logger, afterSignup(1900)))?.anchor).toBe(
-      pool?.anchor,
-    );
-    expect((await resolveRelatedFreePool(other.member, logger, afterSignup(1900)))?.anchor).toBe(
-      "asn:64496",
-    );
+    expect(
+      (await resolveRelatedFreePool(first.member, logger, afterSignup(1900)))
+        ?.anchor,
+    ).toBe(pool?.anchor);
+    expect(
+      (await resolveRelatedFreePool(other.member, logger, afterSignup(1900)))
+        ?.anchor,
+    ).toBe("asn:64496");
   } finally {
     aliases.clear();
   }

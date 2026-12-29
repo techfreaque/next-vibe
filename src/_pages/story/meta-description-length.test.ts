@@ -8,13 +8,13 @@ import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
-import { scopedTranslation as createT } from "../create/i18n";
-import { scopedTranslation as docsApiT } from "../docs/api/i18n";
+import { scopedTranslation as createT } from "next-vibe/agent/media/media-studio/i18n";
+import { scopedTranslation as docsApiT } from "@/v1/reference/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
-import { scopedTranslation as layoutT } from "../layout-i18n";
-import { scopedTranslation as changelogT } from "../models/changelog/i18n";
-import { scopedTranslation as modelsT } from "../models/i18n";
-import { videoCopyParams } from "../models/_shared/uncensored-video/copy";
+import { scopedTranslation as layoutT } from "@/seo/i18n";
+import { scopedTranslation as changelogT } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import { scopedTranslation as modelsT } from "next-vibe/agent/models/public-catalog/i18n";
+import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import { scopedTranslation as skillsT } from "../skills/i18n";
 import { scopedTranslation as subscriptionT } from "../subscription/i18n";
 import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";
@@ -75,7 +75,7 @@ import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compati
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as paymentCensorshipT } from "./blog/payment-censorship/i18n";
 import { PAYMENT_CENSORSHIP_INCIDENT } from "./blog/payment-censorship/incident";
-import { hasBlogPostTranslation } from "./blog/posts-meta";
+import { hasBlogPostTranslation } from "@/seo/blog-posts";
 import { scopedTranslation as referralProsT } from "./blog/referral-for-affiliate-pros/i18n";
 import { scopedTranslation as referralBeginnersT } from "./blog/referral-for-beginners/i18n";
 import { scopedTranslation as referralDevsT } from "./blog/referral-for-developers/i18n";
@@ -761,7 +761,7 @@ const ANSWER_PAGE_FILES = [
   "src/_pages/story/blog/uncensored-ai-image-generator/page.tsx",
   "src/_pages/story/blog/ai-video-generators-compared/page.tsx",
   "src/_pages/story/blog/uncensored-ai-alternatives/page.tsx",
-  "src/_pages/create/_shared/create-answer.tsx",
+  "src/_pages/media-studio/_shared/create-answer.tsx",
 ] as const;
 
 describe("Answer-first pages copy and link hygiene", () => {
@@ -787,6 +787,7 @@ describe("Answer-first pages copy and link hygiene", () => {
         freeCredits: "40",
         maxCredits: "90",
         subPrice: "$8",
+        ownModel: "UncensoredLM",
         uncensoredPrice: "$0.01",
         uncensoredName: "Model",
         cheapestPrice: "$0.05",

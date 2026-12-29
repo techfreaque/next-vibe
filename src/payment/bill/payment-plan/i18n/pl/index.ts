@@ -21,57 +21,61 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Plan płatności",
-    titleShort: "Plan",
+    titleShort: "Plan płatności",
     description:
       "Kiedy i ile płacisz za każdy otwarty rachunek dostawcy. Rachunki ze skontem idą w ostatnim dniu skonta, reszta w terminie płatności.",
     success: "Plan płatności wczytany",
-    show: "Pokaż plan",
     release: "Utwórz paczkę przelewów",
     batches: "Paczki przelewów",
     empty: "Nic do zapłaty",
     emptyMessage:
       "Nie ma otwartych przyjętych ani zaakceptowanych rachunków dostawców.",
-    notApproved: "jeszcze niezaakceptowany",
-    change: "Zmień",
-    hold: "Wstrzymaj",
-    unhold: "Odblokuj",
+    addIban: "Dodaj konto bankowe",
+    dueBy: "Do zapłaty do {{date}}",
   },
   schedule: {
     title: "Zmień płatność",
-    titleShort: "Płatność",
+    titleShort: "Zmień",
     description:
       "Przesuń dzień zapłaty, zapłać tylko część albo wstrzymaj rachunek. Puste pole zostaje bez zmian.",
     success: "Zapisano",
     submit: "Zapisz",
+    noIban: "Ten dostawca nie ma jeszcze konta bankowego",
+    noIbanHint:
+      "Rachunek nie trafi do żadnej paczki, dopóki go nie dodasz. Potem konto obowiązuje dla wszystkich rachunków tego dostawcy.",
   },
   release: {
     title: "Utwórz paczkę przelewów",
     titleShort: "Paczka przelewów",
     description:
-      "Wszystkie zaakceptowane rachunki zaplanowane do wybranego dnia trafiają do jednej paczki. Druga osoba ją akceptuje, zanim wyeksportujesz plik do banku.",
+      "Zaznaczone rachunki trafiają do jednej paczki. Druga osoba ją akceptuje, zanim wyeksportujesz plik do banku.",
     success: "Paczka przelewów utworzona",
     submit: "Utwórz paczkę",
     created:
-      "{{count}} rachunków, {{amount}}, data realizacji {{date}}. Czeka teraz na akceptację.",
+      "Rachunki: {{count}}, {{amount}}, data realizacji {{date}}. Paczka czeka teraz na akceptację.",
     openBatch: "Otwórz paczkę",
-    skippedTitle: "Pominięto {{count}} rachunków",
     reasons: {
       held: "wstrzymany",
       notApproved: "jeszcze niezaakceptowany",
-      noIban: "brak numeru konta (IBAN) na rachunku",
+      noIban: "brak konta bankowego",
     },
+    summary: "Rachunki: {{count}}, {{amount}}",
+    nothing: "Do tego dnia nie można zapłacić żadnego rachunku",
+    nothingHint:
+      "Rachunek musi być zaakceptowany i zaplanowany do tego dnia, a dostawca musi mieć konto bankowe.",
+    leftOut: "Pominięte: {{count}}",
   },
   fields: {
     companyId: "Firma",
     until: "Planuj do",
     untilHint:
-      "Pokazuje rachunki do zapłaty do tego dnia (RRRR-MM-DD). Puste oznacza cztery tygodnie naprzód.",
+      "Pokazuje rachunki do zapłaty do tego dnia. Puste oznacza cztery tygodnie naprzód.",
     totals: "Sumy",
     days: "Płatności na dzień",
     bills: "Rachunki",
     billId: "Rachunek",
     plannedDate: "Zapłać dnia",
-    plannedDateHint: "Dzień, w którym przelew ma wyjść (RRRR-MM-DD).",
+    plannedDateHint: "Dzień, w którym przelew ma wyjść.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Kwota do zapłaty",
     plannedAmountHint:
@@ -84,24 +88,29 @@ export const translations: typeof enTranslations = {
     reset: "Wróć do automatu",
     resetHint:
       "Usuwa Twoje zmiany; plan znów bierze termin płatności albo termin skonta.",
-    payDate: "Zapłać wszystko zaplanowane do",
+    payDate: "Zapłać dnia",
     payDateHint:
-      "Wszystkie zaakceptowane rachunki zaplanowane na ten dzień lub wcześniej (RRRR-MM-DD).",
+      "Dzień, w którym bank wysyła pieniądze. Pokazuje wszystkie rachunki zaplanowane do tego dnia.",
     currency: "Waluta",
     currencyHint: "Jedna paczka na walutę. Puste oznacza walutę firmy.",
     batchNumber: "Paczka przelewów",
     billCount: "Rachunki",
     executionDate: "Data realizacji",
     skipped: "Pominięte",
-    due: "Do zapłaty",
     overdue: "W tym po terminie",
     discounts: "Skonto do wykorzystania",
     amount: "Kwota",
     supplier: "Dostawca",
     billNumber: "Numer rachunku",
     dueDate: "Termin",
+    open: "Do zapłaty",
     dateSource: "Skąd ten dzień",
     status: "Status",
+    blocked: "Nie można jeszcze zapłacić",
+    blockedHint:
+      "Rachunki wstrzymane, niezaakceptowane albo bez konta bankowego.",
+    billIdsHint:
+      "Tylko te rachunki, bez względu na dzień zapłaty. Puste bierze wszystko zaplanowane do wybranego dnia.",
   },
   errors: {
     validation: {

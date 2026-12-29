@@ -25,6 +25,7 @@ export interface ProviderReadingOk {
   cumulativeUsageUsd: number | null;
   /** Provider-reported spend for the last completed UTC day, in native credits. */
   previousDaySpendNative?: number;
+  autoTopUp?: { triggerUsd: number; failed: boolean };
   /** How the figure was obtained when it is not a plain provider balance. */
   note?: string;
 }

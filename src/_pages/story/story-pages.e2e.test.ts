@@ -9,7 +9,7 @@
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
-import { BLOG_POST_DATES } from "./blog/posts-meta";
+import { BLOG_POSTS } from "@/seo/blog-posts";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "./self-host/subscription-path";
 
 const PHONE = { width: 390, height: 844 } as const;
@@ -37,39 +37,56 @@ const PAGES: readonly string[] = [
   "/story/security",
   "/story/newsletter",
   "/story/newsletter/unsubscribe",
-  ...Object.keys(BLOG_POST_DATES).map((slug) => `/story/blog/${slug}`),
+  ...Object.keys(BLOG_POSTS).map((slug) => `/story/blog/${slug}`),
 ];
 
 describe("E2E: story subpages", () => {
   const e2e = useE2E("story/subpages");
 
   for (const path of PAGES) {
-    e2e.it(`${path} renders on a phone without overflow`, async ({ page, gotoReady }) => {
-      await page.setViewportSize(PHONE);
-      const heading = page.locator("main h1, h1").first();
-      await gotoReady(path, async () => {
-        await heading.waitFor({ state: "visible" });
-      });
+    e2e.it(
+      `${path} renders on a phone without overflow`,
+      async ({ page, gotoReady }) => {
+        await page.setViewportSize(PHONE);
+        const heading = page.locator("main h1, h1").first();
+        await gotoReady(path, async () => {
+          await heading.waitFor({ state: "visible" });
+        });
 
-      const title = (await heading.innerText()).trim();
-      expect(title.length, `${path}: empty H1`).toBeGreaterThan(0);
+        const title = (await heading.innerText()).trim();
+        expect(title.length, `${path}: empty H1`).toBeGreaterThan(0);
 
-      const bodyText = await page.locator("body").innerText();
-      expect(bodyText, `${path}: unrendered translation placeholder`).not.toMatch(/\{\{\w+\}\}/);
+        const bodyText = await page.locator("body").innerText();
+        expect(
+          bodyText,
+          `${path}: unrendered translation placeholder`,
+        ).not.toMatch(/\{\{\w+\}\}/);
 
-      const [scrollWidth, clientWidth] = await page.evaluate<[number, number]>(
-        "[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
-      );
-      expect(scrollWidth, `${path}: horizontal overflow at ${PHONE.width}px`).toBeLessThanOrEqual(clientWidth);
-    });
+        const [scrollWidth, clientWidth] = await page.evaluate<
+          [number, number]
+        >(
+          "[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+        );
+        expect(
+          scrollWidth,
+          `${path}: horizontal overflow at ${PHONE.width}px`,
+        ).toBeLessThanOrEqual(clientWidth);
+      },
+    );
   }
 
   // The hero answer is the real chat UI: the owner footer must render from
   // the demo's usage-meter metadata (subscription source, $0 cash cost).
-  e2e.it("/story/self-host demo answer shows the owner usage footer", async ({ page, gotoReady }) => {
-    await gotoReady("/story/self-host", async () => {
-      await page.getByText(/via Codex subscription/).first().waitFor();
-    });
-    expect(await page.getByText(/cost \$0\.00/).count()).toBeGreaterThan(0);
-  });
+  e2e.it(
+    "/story/self-host demo answer shows the owner usage footer",
+    async ({ page, gotoReady }) => {
+      await gotoReady("/story/self-host", async () => {
+        await page
+          .getByText(/via Codex subscription/)
+          .first()
+          .waitFor();
+      });
+      expect(await page.getByText(/cost \$0\.00/).count()).toBeGreaterThan(0);
+    },
+  );
 });

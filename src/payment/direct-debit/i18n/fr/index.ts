@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Récurrent",
     },
     itemStatus: {
-      submitted: "Envoyé à la banque",
+      submitted: "En attente du paiement",
       returned: "Rejeté",
     },
     mandateAction: {
@@ -43,24 +43,23 @@ export const translations: typeof enTranslations = {
     description:
       "Encaissez les factures ouvertes des clients qui ont signé un mandat SEPA. Créez ici le fichier de remise et déposez-le à votre banque. L'encaissement est comptabilisé au rapprochement de la ligne de relevé.",
     success: "Prélèvements chargés",
-    show: "Afficher",
-    createCollection: "Créer une remise",
     addMandate: "Ajouter un mandat",
-    settings: "ICS",
     notAvailableTitle: "Prélèvement indisponible",
     setupTitle: "Configuration incomplète",
     setupMessage:
-      "Renseignez votre identifiant créancier SEPA (ICS) et votre compte bancaire (IBAN dans les paramètres de paiement) avant de créer une remise.",
+      "La banque n’accepte une remise qu’avec votre ICS et votre compte bancaire.",
     rules:
-      "Prévenir le client {{notice}} jours avant, déposer à la banque {{lead}} jour ouvré avant, mandat caduc après {{months}} mois sans utilisation.",
-    change: "Modifier",
-    revoke: "Révoquer",
+      "Prévenez le client {{notice}} jours avant. Délai de la banque en jours ouvrés : {{lead}}. Un mandat devient caduc après {{months}} mois sans utilisation.",
     markReturned: "Marquer comme rejeté",
-    nextTitle: "{{count}} factures à prélever le {{date}}, {{total}}",
-    noMandates: "Aucun mandat pour l’instant",
-    openFile: "Ouvrir le fichier",
     enterCreditorId: "Saisir l’ICS",
     enterIban: "Ajouter votre compte bancaire",
+    empty: "Aucune remise pour l’instant",
+    emptyHint:
+      "Votre client signe un mandat, vous le saisissez ici. Ensuite, une seule remise encaisse toutes ses factures échues.",
+    readyFor: "À prélever le {{date}}",
+    nothingReady: "Rien pour le moment",
+    setupOthers:
+      "L’ICS ou le compte bancaire manque. Un propriétaire ou un administrateur de la société peut les saisir.",
   },
   mandate: {
     title: "Mandat SEPA",
@@ -90,6 +89,19 @@ export const translations: typeof enTranslations = {
         "Ce client a déjà un mandat actif pour ce schéma. Modifiez-le ou révoquez-le.",
     },
     more: "Référence, titulaire et note",
+    loaded: "Mandat chargé",
+    recordDescription:
+      "Un mandat avec ses coordonnées bancaires, son état et tout ce qui a été prélevé.",
+    change: "Modifier",
+    changeTitle: "Modifier le mandat",
+    signAgain: "Ajouter un nouveau mandat",
+    lapsedTitle: "Ce mandat est caduc",
+    lapsedHint:
+      "Rien n’a été prélevé depuis trop longtemps. Demandez au client d’en signer un nouveau.",
+    revokedOn: "Révoqué le {{date}}",
+    nothingCollected: "Rien de prélevé pour l’instant",
+    nothingCollectedHint:
+      "Les factures échues du client partiront dans la prochaine remise.",
   },
   settings: {
     title: "Identifiant créancier SEPA",
@@ -114,13 +126,13 @@ export const translations: typeof enTranslations = {
       "Reprend toutes les factures ouvertes des clients avec un mandat actif, échues à la date de prélèvement. Vérifiez d'abord l'aperçu, puis désactivez-le pour créer le fichier.",
     success: "Terminé",
     submit: "Calculer",
-    download: "Télécharger {{fileName}}",
+    download: "Télécharger le fichier",
     copy: "Copier le XML",
     copied: "Copié",
     copyFailed: "Échec de la copie",
     created: "Remise {{number}} créée",
     previewTitle: "Aperçu : aucun fichier créé",
-    summary: "{{count}} factures, {{total}}",
+    summary: "Factures : {{count}}, {{total}}",
     errors: {
       tooEarly:
         "La banque doit recevoir le fichier plus tôt. Première date de prélèvement possible : {{date}}.",
@@ -128,23 +140,28 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "L'IBAN ou le BIC de la société manque dans les paramètres de paiement, ou il est erroné.",
       nothingToCollect: "Rien à prélever le {{date}}.",
-      notFound: "Ce fichier de prélèvement n’existe pas dans l’entreprise.",
+      notFound: "Cette remise n’existe pas.",
     },
-    create: "Créer le fichier de prélèvement",
+    create: "Créer une remise",
     uploadHint:
-      "{{count}} factures, {{total}}. Téléchargez le fichier puis déposez-le dans votre banque en ligne.",
+      "Téléchargez-le puis déposez-le dans votre banque en ligne. D’ici là, aucun argent ne bouge.",
     nothing: "Aucune facture ne peut être prélevée ce jour-là",
     nothingHint:
       "Le client doit avoir un mandat actif et la facture être échue à la date du prélèvement.",
     leftOut: "Non incluses : {{count}}",
     intro:
-      "Choisissez le jour et les factures. Le fichier va à votre banque, qui prélève l’argent sur les comptes de vos clients.",
+      "Choisissez le jour et les factures. La remise va à votre banque, qui prélève l’argent sur les comptes de vos clients.",
+    loaded: "Remise chargée",
+    recordDescription:
+      "Une remise avec ses factures. Téléchargez-la pour la banque et enregistrez les rejets.",
+    uploadTitle: "Ce fichier est pour votre banque",
+    moneyReceived: "Argent reçu",
   },
   returned: {
     title: "Prélèvement rejeté",
     titleShort: "Rejet",
     description:
-      "La banque a rejeté un prélèvement. Saisissez le code motif du relevé : la facture redevient ouverte, et un compte clôturé ou un mandat absent met fin au mandat.",
+      "La banque a rejeté un prélèvement. Choisissez le motif indiqué sur le relevé.",
     success: "Rejet enregistré",
     submit: "Enregistrer le rejet",
     done: "Rejet de {{invoice}} enregistré",
@@ -156,6 +173,27 @@ export const translations: typeof enTranslations = {
       notFound: "Cette ligne de remise n'existe pas.",
       alreadyReturned: "Ce prélèvement est déjà marqué comme rejeté.",
     },
+    question: "Que dit la banque ?",
+    endsMandate:
+      "Ce motif met fin au mandat. Le client doit en signer un nouveau.",
+    pickTitle: "Quelle facture a été rejetée ?",
+    pickHint:
+      "Ouvrez la remise et cliquez sur « Marquer comme rejeté » à côté de la facture.",
+    stillPaid:
+      "La facture est encore marquée comme payée. Annulez-y le paiement pour pouvoir la prélever à nouveau.",
+    reasons: {
+      am04: "Provision insuffisante",
+      md06: "Le client a demandé le remboursement",
+      ms02: "Le client a refusé le prélèvement",
+      ac04: "Compte clôturé",
+      md01: "Pas de mandat valable",
+      ac01: "IBAN erroné",
+      ac06: "Compte bloqué",
+      ac13: "Compte de particulier, exclu du B2B",
+      md07: "Titulaire décédé",
+      ms03: "Motif non précisé par la banque",
+      sl01: "La banque du client bloque vos prélèvements",
+    },
   },
   fields: {
     companyId: "Société",
@@ -163,14 +201,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Jour du débit (AAAA-MM-JJ). Vide : le premier jour possible.",
     datePlaceholder: "2026-12-31",
-    profile: "Règles",
     rules: "Règles",
     creditorId: "ICS",
     creditorIdHint:
       "Code pays, clé de contrôle, code activité et identifiant national.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Encaissé sur",
-    mandates: "Mandats",
     candidates: "Factures à cette date",
     collections: "Remises",
     items: "Factures prélevées",
@@ -211,20 +247,24 @@ export const translations: typeof enTranslations = {
     itemId: "Ligne de remise",
     itemIdHint: "La facture prélevée que la banque a rejetée.",
     reasonCode: "Code motif",
-    reasonCodeHint:
-      "Quatre caractères du relevé bancaire, par exemple AM04 (provision insuffisante) ou MD01 (pas de mandat).",
+    reasonCodeHint: "Quatre caractères du relevé, s’il indique un autre motif.",
     reasonCodePlaceholder: "AM04",
     status: "Statut",
     invoiceNumber: "Facture",
-    invoiceDate: "Date de facture",
     dueDate: "Échéance",
     amount: "Montant",
     mandateRevoked: "Mandat révoqué",
     lastCollection: "Dernier prélèvement",
     sequence: "Type de prélèvement",
-    existingCollectionId: "Prélèvement précédent",
-    existingCollectionIdHint:
-      "Renvoie le fichier enregistré de ce prélèvement au lieu d’en créer un nouveau.",
+    createdAt: "Créée le",
+    currency: "Devise",
+    returnedCount: "Rejets",
+    revokedOn: "Révoqué le",
+    withReturns: "Avec rejets",
+    withReturnsHint:
+      "Seulement les remises dont la banque a rejeté une partie.",
+    collectionIdHint: "La remise qui contient la facture.",
+    invoicePaid: "Facture payée",
   },
   errors: {
     validation: {
@@ -266,5 +306,16 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Le prélèvement SEPA n'est pas disponible pour les sociétés situées en {{country}}. Il faut une société dans un pays SEPA et des factures en euros.",
+    noCountry:
+      "Cette société n'a pas encore de pays. Indiquez-le dans ses informations : le prélèvement fonctionne dans tous les pays SEPA.",
+  },
+  mandates: {
+    title: "Mandats",
+    description:
+      "Les clients qui vous autorisent à prélever leur compte, et si leur accord est encore valable.",
+    success: "Mandats chargés",
+    empty: "Aucun mandat pour l’instant",
+    emptyHint:
+      "Faites signer le formulaire de mandat au client, puis saisissez ici la date et l’IBAN.",
   },
 };

@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Manual",
       AR_INVOICE: "Fatura a receber",
       AR_PAYMENT: "Recebimento de fatura",
+      AR_REFUND: "Reembolso ao cliente",
       AP_BILL: "Fatura a pagar",
       AP_PAYMENT: "Pagamento a fornecedor",
       SUPPLIER_EVIDENCE: "Comprovante do fornecedor",
@@ -128,6 +129,7 @@ export const translations: typeof enTranslations = {
     optional: "Escolher conta (opcional)",
     loading: "Carregando",
     search: "Número ou nome",
+    financialExpenseHint: "Tarifas bancárias, manutenção de conta, juros",
   },
   accountGet: {
     title: "Consultar conta",
@@ -435,7 +437,7 @@ export const translations: typeof enTranslations = {
       description: "O lançamento consta na contabilidade",
     },
     errorAlreadyPosted: "Este lançamento já foi contabilizado",
-    errorNotDraft: "Só é possível contabilizar lançamentos com status DRAFT",
+    errorNotDraft: "Só é possível contabilizar lançamentos em rascunho",
   },
   journalReverse: {
     errorManaged: "Estorne este lançamento pelo documento de origem.",
@@ -621,6 +623,8 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange: "A data final tem de ser igual ou posterior à inicial.",
+    partialLedgerTotals: "Totais das contas ou da moeda selecionadas",
     switchReport: "Relatórios",
     currency: "Moeda",
     mixedCurrency:
@@ -942,6 +946,8 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint:
+        "Confere os valores a declarar no rascunho da declaração de IVA.",
       filters: "Período e moeda",
       window: "{{from}} a {{to}}",
       dateRange: "Período",

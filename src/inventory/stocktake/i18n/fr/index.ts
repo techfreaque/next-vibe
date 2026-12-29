@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Brouillon",
-    COUNTING: "En cours",
-    POSTED: "Comptabilisé",
+    COUNTING: "Compté",
+    POSTED: "Corrigé",
     CANCELLED: "Annulé",
   },
   list: {
@@ -17,17 +17,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Inventaires",
     description:
       "Comptez ce qui se trouve vraiment en rayon, puis corrigez le stock et la comptabilité.",
-    success: "Sessions d'inventaire chargées",
-    empty: "Aucun inventaire pour l'instant.",
-    pickCompany: "Sélectionnez une entreprise pour voir les inventaires.",
+    success: "Inventaires chargés",
+    empty: "Aucun inventaire pour l'instant",
     createAction: "Nouvel inventaire",
-    postAction: "Corriger le stock et la comptabilité",
-    openJournal: "Ouvrir l'écriture",
-    allStatuses: "Tous les statuts",
     back: "Retour",
-    totalLabel: "Inventaires",
-    postedLabel: "Sessions comptabilisées",
-    openLabel: "Sessions ouvertes",
+    openLabel: "Comptés, stock à corriger",
   },
   create: {
     title: "Nouvel inventaire",
@@ -51,6 +45,8 @@ export const translations: typeof enTranslations = {
     noStock:
       "Cet entrepôt n'a pas encore de stock. Ajoutez les produits trouvés.",
     defaultAccount: "Compte standard",
+    uncountedOnly: "Uniquement les produits à compter",
+    noMatchingRows: "Aucun produit ne correspond à ces filtres.",
     searchProducts: "Rechercher un produit ou une référence",
   },
   post: {
@@ -104,7 +100,7 @@ export const translations: typeof enTranslations = {
     idempotentReplay: "Relecture idempotente",
     postedAt: "Comptabilisé le",
     createdAt: "Créé le",
-    sessions: "Sessions",
+    sessions: "Inventaires",
     total: "Total",
     actions: "Actions",
   },

@@ -1,17 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { closeSync, mkdirSync, openSync } from "node:fs";
-import { join } from "node:path";
-import type * as NodeSqlite from "node:sqlite";
 
-import type * as BunSqlite from "bun:sqlite";
+import { openLocalSqlite } from "next-vibe/core/utils/local-sqlite";
 import { z } from "zod";
 
 import { type NewErrorLog, RECENT_EVIDENCE_LIMIT } from "./error-monitor/db";
-
-interface LoadSqliteBuiltin {
-  (name: "bun:sqlite"): typeof BunSqlite;
-  (name: "node:sqlite"): typeof NodeSqlite;
-}
 
 const storedRow = z.object({
   fingerprint: z.string(),
@@ -53,26 +45,6 @@ interface ErrorSpool {
   oldest(): StoredEntry | null;
   acknowledge(seq: number): void;
   close(): void;
-}
-
-/** Open (or create) an owner-only SQLite file in WAL mode, on Bun or Node. */
-export function openLocalSqlite(
-  directory: string,
-  file: string,
-): NodeSqlite.DatabaseSync | BunSqlite.Database {
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const path = join(directory, file);
-  closeSync(openSync(path, "a", 0o600));
-  // Resolve the runtime's SQLite driver without webpack treating it as an app import.
-  const loadBuiltin: LoadSqliteBuiltin = process
-    .getBuiltinModule("node:module")
-    .createRequire(join(process.cwd(), "package.json"));
-  if (process.versions.bun) {
-    const { Database }: typeof BunSqlite = loadBuiltin("bun:sqlite");
-    return new Database(path, { strict: true });
-  }
-  const { DatabaseSync }: typeof NodeSqlite = loadBuiltin("node:sqlite");
-  return new DatabaseSync(path);
 }
 
 export function openErrorSpool(directory: string): ErrorSpool {

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Dos formas de ganar. No tienes que elegir una.",
     description:
       "El programa de referidos de {{appName}}, fácil. Comparte un enlace y gana un {{directPct}}. Crea una skill y gana un {{skillBonusPct}} aunque la compartan otros. Sin experiencia.",
-    category: "Programa de afiliados",
     imageAlt: "Una persona comparte un enlace y gana dinero sin esfuerzo",
     keywords:
       "programa de referidos, marketing de afiliados para principiantes, ingresos pasivos con IA, ingresos con habilidades",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Para principiantes",
     readTime: "5 min de lectura",
     title: "Dos formas de ganar. No tienes que elegir una.",
     subtitle:

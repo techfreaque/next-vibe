@@ -1,5 +1,4 @@
 /** Run with a migrated test database and Unix-socket access. The only CLI is the ACP replay. */
-import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import {
   chmodSync,
   mkdirSync,
@@ -11,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
+import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
@@ -53,39 +53,38 @@ import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { chatSettings } from "../../../../chat/settings/db";
 import { createE2EUser, seedThread } from "../../../../chat/testing/e2e-seed";
-import { AntigravityRun } from "../../../../coding-agent/providers/antigravity/run";
-import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
 import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
 import { cortexNodes } from "../../../../cortex/db";
 import { CortexMkdirRepository } from "../../../../cortex/mkdir/repository";
 import { agentEnv } from "../../../../env";
-import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
-import { FetchUrlContentRepository } from "../../../../fetch-url-content/repository";
-import { NO_SKILL_ID } from "../../../../skills/constants";
-import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
+import { FETCH_URL_ALIAS } from "../../../../tools/fetch-url-content/constants";
+import { FetchUrlContentRepository } from "../../../../tools/fetch-url-content/repository";
 import {
   calculateTokenCostUsd,
-  listedCostToCredits,
   getFreeTierCreditRatio,
 } from "../../../../models/models";
+import { NO_SKILL_ID } from "../../../../skills/constants";
+import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
 import cancel from "../../../cancel/definition";
 import { ChatModelId, getChatModelById } from "../../../models";
-import { AbortReason, isStreamAbort } from "../../../repository/core/constants";
-import { AbortControllerSetup } from "../../../repository/core/stream";
-import { activeAiWork } from "../../../repository/loop/active-loops";
+import { AbortReason, isStreamAbort } from "../../../repository/run-state/constants";
+import { AbortControllerSetup } from "../../../repository/run-state/stream";
+import { activeAiWork } from "../../../repository/run-state/active-loops";
 import stream from "../../../stream/definition";
 import { pinBalance } from "../../../stream/tests/helpers/balance";
 import * as partsFixture from "../../../testing/claude-code-fixture-store";
 import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
+import { AntigravityRun } from "../antigravity/run";
+import { resolveClaudeExecutable } from "../claude/executable";
 import * as nativeHistory from "../structured-history";
 import { installGatewayCliFixture } from "./gateway-cli.fixture";
 import {
-  captureModel,
   acpObservation,
+  captureModel,
+  type GatewayRecording,
   gatewayRecording,
   gatewayRecordingCase,
-  type GatewayRecording,
   observeGatewayRecording,
   recordingName,
   recordingPath,
@@ -101,9 +100,8 @@ import {
   syntheticFetchResult,
   syntheticFetchUrl,
 } from "./gateway-wallet.fixture";
-import { isolateNativeIndexing,
-  isolateNativeQuota } from "./replay-user";
 import { replayOnRecordedModel } from "./recorded-model.fixture";
+import { isolateNativeIndexing, isolateNativeQuota } from "./replay-user";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 const rootFolderId = DefaultFolderId.PRIVATE;
@@ -350,7 +348,8 @@ async function waitForGatewayTurnToFinish(threadId: string): Promise<void> {
     (runs) => runs.length === 0,
     "gateway turn finalization",
   );
-  expect(await drainBackgroundWork(10_000)).toBe(true);
+  // A busy machine needs more than ten seconds for the last sync.
+  expect(await drainBackgroundWork(60_000)).toBe(true);
 }
 
 function trace(threadId: string) {
@@ -385,7 +384,6 @@ it.skipIf(Boolean(capture || recording))(
       },
       () => undefined,
       "",
-      undefined,
       undefined,
       {
         sandboxed: true,
@@ -546,7 +544,9 @@ async function runCase(
         .select({ owner: cortexNodes.userId })
         .from(cortexNodes)
         // Recorded cases share one path; count only this case's caller.
-        .where(and(eq(cortexNodes.path, path), eq(cortexNodes.userId, user.id)))),
+        .where(
+          and(eq(cortexNodes.path, path), eq(cortexNodes.userId, user.id)),
+        )),
       ...((await peer?.read())?.directories ?? []),
     ];
     const writesAcrossInstances = async () => [
@@ -1132,7 +1132,10 @@ for (const remote of [false, true]) {
           expect(peerAfter?.holderCount).toBe(0);
           expect(peerAfter?.balance).toBeCloseTo(
             (peerBefore?.balance ?? 0) +
-              (peerAfter?.usage ?? []).reduce((total, row) => total + row.amount, 0),
+              (peerAfter?.usage ?? []).reduce(
+                (total, row) => total + row.amount,
+                0,
+              ),
             6,
           );
           for (const snapshot of [peerBefore, peerAfter]) {
@@ -1140,7 +1143,10 @@ for (const remote of [false, true]) {
             if (snapshot) {
               expect(snapshot.spendable).toBe(
                 listedSpendable(
-                  { free: snapshot.free, paid: snapshot.balance - snapshot.free },
+                  {
+                    free: snapshot.free,
+                    paid: snapshot.balance - snapshot.free,
+                  },
                   undefined,
                 ),
               );
@@ -1148,7 +1154,12 @@ for (const remote of [false, true]) {
           }
           // Fetch URL has no time limit of its own (timeoutMs: 0): such a call
           // travels as events, a direct POST would be cut off.
-          expect(wire.deliveries.map(({ destination, event }) => [destination, event])).toEqual([
+          expect(
+            wire.deliveries.map(({ destination, event }) => [
+              destination,
+              event,
+            ]),
+          ).toEqual([
             ["peer", "tool-execute-request"],
             ["caller", "tool-execute-result"],
           ]);

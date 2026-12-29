@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "टाइप" },
         excerpt: { content: "मैच" },
         score: { text: "स्कोर" },
+        match: { text: "मेल" },
         updatedAt: { content: "अपडेट हुआ" },
       },
       total: { text: "मिले" },

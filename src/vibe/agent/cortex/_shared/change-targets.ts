@@ -14,7 +14,7 @@ import { z } from "zod";
 import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
-} from "../../fetch-url-content/constants";
+} from "../../tools/fetch-url-content/constants";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -27,11 +27,12 @@ import {
   CORTEX_UNDO_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../constants";
+import { isDeletePathInput } from "../delete/target";
 import { normalizePath, normalizeToCanonicalPath } from "../repository";
 import { currentRevisionPath, getCortexRevision } from "../revert/revisions";
-import type { CortexTarget } from "../store";
-import { MEMORIES_PREFIX } from "./roots";
+import type { CortexTarget } from "../store/store";
 import { requestVersions } from "./change-request";
+import { MEMORIES_PREFIX } from "./roots";
 
 type Input = Record<string, WidgetData>;
 interface Asker {
@@ -104,7 +105,13 @@ const TARGETS = new Map<
       ...withContents(to),
     ],
   ],
-  [CORTEX_DELETE_ALIAS, ({ path }): CortexTarget[] => withContents(path)],
+  [
+    CORTEX_DELETE_ALIAS,
+    ({ path }): CortexTarget[] =>
+      typeof path === "string" && isDeletePathInput(path)
+        ? withContents(path)
+        : [],
+  ],
   [CORTEX_RESTORE_ALIAS, versionTarget],
   [CORTEX_REVERT_ALIAS, versionTarget],
   [CORTEX_UNDO_ALIAS, undoTargets],

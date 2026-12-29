@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Od martwego bota do silnika monitoringu | next-vibe",
     description:
       "Porzuciłem bota tradingowego, ale jego potok DataSource, Indicator, Evaluator, Action działa w każdym biznesie. Przebudowałem go w next-vibe.",
-    category: "Vibe Sense",
     imageAlt: "Pipeline monitorowania Vibe Sense: next-vibe",
     keywords:
       "vibe sense, monitoring, bot tradingowy, endpointy, EMA, pipeline, next-vibe, TypeScript",
@@ -19,7 +18,6 @@ export const translations: typeof enTranslations = {
   },
   backToBlog: "Powrót do bloga",
   hero: {
-    eyebrow: "Vibe Sense",
     title: "To twoja platforma obserwująca samą siebie.",
     subtitle:
       "Lata temu porzuciłem bota tradingowego. Jego architektura stała się najciekawszą częścią next-vibe. Każdy węzeł w grafie jest endpointem: wywoływalnym z CLI, wykrywalnym przez AI, wbudowanym w twoją platformę.",

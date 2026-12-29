@@ -9,6 +9,7 @@ interface SendNavigation {
   activeThreadId: string | null;
   currentRootFolderId: string;
   currentSubFolderId: string | null;
+  isEmbedded?: boolean;
 }
 
 /** A late send may roll back only the composer that adopted its provisional thread. */
@@ -56,6 +57,7 @@ export function getCommittedThreadUrl(
 ): string | null {
   const { createdThreadId } = result;
   if (
+    current.isEmbedded ||
     !result.success ||
     !createdThreadId ||
     current.activeThreadId !== createdThreadId

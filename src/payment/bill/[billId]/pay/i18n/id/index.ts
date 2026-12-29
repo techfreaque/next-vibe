@@ -1,10 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  tags: { payment: "payment", bill: "bill", ap: "accounts-payable" },
+  tags: { payment: "pembayaran", bill: "tagihan pemasok", ap: "utang usaha" },
   post: {
-    title: "Bayar tagihan",
-    titleShort: "Bayar tagihan",
+    title: "Catat pembayaran",
+    titleShort: "Catat pembayaran",
     description:
       "Bayar tagihan yang disetujui secara penuh atau sebagian. Hapus selisih kecil atau simpan kelebihan sebagai uang muka.",
     billId: {
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Pilih rekening",
       special: "Membayar jumlah atau mata uang lain?",
-      reviewPayment: "Bayar tagihan",
+      reviewPayment: "Catat pembayaran",
       bookingSummary:
         "Pembayaran sebesar {{amount}} akan dicatat untuk {{bill}}.",
       fxSection: "Mata uang lain",
@@ -143,6 +143,12 @@ export const translations: typeof enTranslations = {
     label: "Akun penghapusan selisih",
     description:
       "Akun untuk selisih, misalnya biaya bank atau diskon pembayaran awal yang Anda berikan. Kosongkan jika sisanya tetap terbuka.",
+  },
+  reference: {
+    label: "Berita transfer",
+    description:
+      "Teks pada transfer. Tersimpan di jurnal supaya pembayarannya mudah Anda temukan.",
+    placeholder: "Opsional",
   },
   writeOffReason: {
     label: "Alasan penghapusan",

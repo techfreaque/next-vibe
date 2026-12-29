@@ -11,11 +11,15 @@ export function getPublicApiRoutePath(sourcePath: string): string {
   const vibeDir = relative(getApiDir(), getVibeDir()).replaceAll("\\", "/");
   const agentPrefix = vibeDir ? `${vibeDir}/agent/` : "agent/";
   if (path.startsWith(agentPrefix)) {
-    const agentPath = path.slice(agentPrefix.length);
-    // Keep the published HTTP paths and canonical route IDs after the move.
+    // "media/" and "tools/" only sort the source: published addresses and
+    // canonical route IDs do not name them.
+    const agentPath = path
+      .slice(agentPrefix.length)
+      .replace(/^(media|tools)\//, "");
     if (agentPath.startsWith("browser/") || agentPath.startsWith("desktop/")) {
       return agentPath;
     }
+    return agentPrefix + agentPath;
   }
   return path;
 }

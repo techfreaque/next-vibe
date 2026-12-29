@@ -12,8 +12,19 @@
  */
 
 import type { Metadata } from "next";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  formatMoney,
+  formatNumber,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Div } from "next-vibe/ui/components/div";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
@@ -31,14 +42,9 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import {
-  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
-  toModelSlug,
-} from "@/_pages/models/_shared/model-facts";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -72,12 +78,12 @@ import {
 } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { scopedTranslation as compareScopedTranslation } from "../../compare/i18n";
+import { blogPostCategoryTitle } from "../posts-cards";
 import type { RelatedModelLink } from "../related-models-data";
 import type { UncensoredRow } from "../uncensored-rows";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const SLUG = "free-uncensored-ai";
 
@@ -125,6 +131,7 @@ export interface FreeUncensoredAiPageData {
   relatedModels: RelatedModelLink[];
   /** The cheapest live uncensored chat models, cheapest first. */
   budget: UncensoredRow[];
+  averages: AnswerAverages | null;
 }
 
 export async function tanstackLoader({
@@ -135,16 +142,20 @@ export async function tanstackLoader({
     await import("../../compare/_shared/us-facts");
   const { loadUncensoredRows } = await import("../uncensored-rows-data");
   const { loadRelatedModels } = await import("../related-models-data");
-  const [facts, uncensoredRows, relatedModels] = await Promise.all([
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [facts, uncensoredRows, relatedModels, averages] = await Promise.all([
     loadUsFacts(locale),
     loadUncensoredRows(locale),
     loadRelatedModels(SLUG),
+    readAnswerAverages(createEndpointLogger(false, locale)),
   ]);
   return {
     locale,
     us: usParams(facts),
     relatedModels,
     budget: uncensoredRows.slice(0, BUDGET_ROWS),
+    averages,
   };
 }
 
@@ -158,29 +169,19 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });
 };
 
-/** Whole reference messages a credit allowance buys on one model. */
-function messagesFor(
-  credits: string | number,
-  row: UncensoredRow | undefined,
-): number {
-  const allowance = Number(credits);
-  return row === undefined || !(row.creditsPerMessage > 0)
-    ? 0
-    : Math.floor(allowance / row.creditsPerMessage);
-}
-
 export function TanstackPage({
   locale,
   us,
   relatedModels,
   budget,
+  averages,
 }: FreeUncensoredAiPageData): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
@@ -191,8 +192,21 @@ export function TanstackPage({
     ...us,
     date: formatCompareDate(COMPARE_LATEST_CHECK_DATE, locale),
     count: FREE_OPTIONS.length,
-    cheapName: modelFact(budget[0], (m) => m.name),
-    cheapMessages: messagesFor(us.guestCredits, budget[0]),
+  };
+  const showAverage = budget.some((row) => averages?.[row.id] !== undefined);
+  const answerCount = (
+    credits: number,
+    average: number | undefined,
+  ): string | null => {
+    if (average === undefined) {
+      return null;
+    }
+    const count = averageUses(credits, average);
+    return count > 0
+      ? modelsT("plans.averageCount", { count: formatNumber(count, locale) })
+      : credits < average
+        ? modelsT("plans.underOne")
+        : null;
   };
   const rows = [
     usRow(locale, compareT, us),
@@ -225,7 +239,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}
@@ -320,39 +333,54 @@ export function TanstackPage({
                         {t("budget.colModel")}
                       </TableHead>
                       <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        {t("budget.colPrice")}
+                        {modelsT("plans.shortReply")}
                       </TableHead>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        {t("budget.colGuest", stats)}
-                      </TableHead>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        {t("budget.colAccount", stats)}
-                      </TableHead>
+                      {showAverage && (
+                        <>
+                          <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                            {modelsT("plans.membersAverage")}
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                            {t("budget.colGuest", stats)}
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                            {t("budget.colAccount", stats)}
+                          </TableHead>
+                        </>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {budget.map((row) => (
-                      <TableRow key={row.id} data-model={row.id}>
-                        <TableCell className="align-top text-sm">
-                          <Link href={row.chatHref} className={LINK_CLASS}>
-                            {row.name}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
-                          {row.messagePrice}
-                        </TableCell>
-                        <TableCell className="align-top text-sm tabular-nums text-foreground">
-                          {t("budget.messages", {
-                            count: messagesFor(us.guestCredits, row),
-                          })}
-                        </TableCell>
-                        <TableCell className="align-top text-sm tabular-nums text-foreground">
-                          {t("budget.messages", {
-                            count: messagesFor(us.freeCredits, row),
-                          })}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {budget.map((row) => {
+                      const average = averages?.[row.id];
+                      return (
+                        <TableRow key={row.id} data-model={row.id}>
+                          <TableCell className="align-top text-sm">
+                            <Link href={row.chatHref} className={LINK_CLASS}>
+                              {row.name}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                            {row.messagePrice}
+                          </TableCell>
+                          {showAverage && (
+                            <>
+                              <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                                {average === undefined
+                                  ? null
+                                  : formatMoney(average, locale)}
+                              </TableCell>
+                              <TableCell className="align-top text-sm tabular-nums text-foreground">
+                                {answerCount(Number(us.guestCredits), average)}
+                              </TableCell>
+                              <TableCell className="align-top text-sm tabular-nums text-foreground">
+                                {answerCount(Number(us.freeCredits), average)}
+                              </TableCell>
+                            </>
+                          )}
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </Div>

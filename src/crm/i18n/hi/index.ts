@@ -99,8 +99,12 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "खोजें",
-      description: "टाइटल, ग्राहक, कॉन्टैक्ट या ईमेल।",
-      placeholder: "डील खोजें",
+      description: "सौदा, ग्राहक या रकम",
+      placeholder: "सौदा, ग्राहक या रकम",
+    },
+    activitySearch: {
+      description: "सारांश, सौदे के नाम या नोट से गतिविधि खोजें।",
+      placeholder: "गतिविधि, सौदा या नोट",
     },
     stageId: {
       first: "पहला स्टेज",
@@ -185,7 +189,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "डील बंद होने की तारीख",
       description: "फ़ैसला कब तक आने की उम्मीद है।",
-      placeholder: "2026-12-31",
+      placeholder: "तारीख़ चुनें",
     },
     source: {
       label: "सोर्स",
@@ -252,7 +256,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "आखिरी तारीख",
       description: "कब तक करना है।",
-      placeholder: "2026-12-10",
+      placeholder: "तारीख़ चुनें",
     },
     assignedUserId: {
       self: "मुझे सौंपें",
@@ -273,12 +277,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "से",
       description: "जीती और हारी डील के लिए अवधि का पहला दिन।",
-      placeholder: "2026-01-01",
+      placeholder: "तारीख़ चुनें",
     },
     to: {
       label: "तक",
       description: "जीती और हारी डील के लिए अवधि का आखिरी दिन।",
-      placeholder: "2026-12-31",
+      placeholder: "तारीख़ चुनें",
     },
   },
   response: {
@@ -579,6 +583,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "बिक्री पाइपलाइन के आँकड़े",
+    period: "रिपोर्ट की अवधि",
+    allSalespeople: "सभी बिक्री प्रतिनिधि",
     title: "पाइपलाइन एनालिसिस",
     titleShort: "एनालिसिस",
     description:

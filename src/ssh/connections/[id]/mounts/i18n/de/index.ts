@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Eingehängte Verzeichnisse",
     titleShort: "Einhängepunkte",
     description:
-      "Benannte Verzeichnis-Abkürzungen für diese Verbindung. Jeder Einhängepunkt erscheint als /ssh/<verbindung>/<name>/ im Cortex. Terminals starten im Standard-Verzeichnis.",
+      "Benannte Verzeichnis-Abkürzungen für diese Verbindung. Jeder Einhängepunkt erscheint als /ssh/<verbindung>/<name>/ im Cortex. Terminals starten im Standard-Verzeichnis. Gib die UUID der Verbindung als id an.",
     fields: {
       connectionId: {
         label: "Verbindung",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     title: "Einhängepunkt hinzufügen",
     titleShort: "Hinzufügen",
     description:
-      "Benannte Verzeichnis-Abkürzung hinzufügen. Der Name wird zum Pfadsegment: /ssh/<verbindung>/<name>/",
+      "Lege eine Ordnerverknüpfung an. Gib die UUID der Verbindung als id und den absoluten Pfad auf dem Zielrechner als path an. Der letzte Ordnername wird zum Namen der Verknüpfung.",
     fields: {
       connectionId: {
         label: "Verbindungs-ID",

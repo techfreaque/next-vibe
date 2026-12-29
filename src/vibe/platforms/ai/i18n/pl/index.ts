@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Tryb wywołania zwrotnego",
           description:
-            'Jak obsługiwać wynik asynchroniczny. "wait": czekaj aż gotowe, "task-done": zwróć taskId natychmiast, "inject": wstaw wynik do bieżącego wątku.',
+            '"wait": wykonaj od razu i zwróć wynik (domyślnie). "detach": uruchom w tle i od razu zwróć {taskId}, wynik w razie potrzeby odbierz później przez await-task. "wakeUp": uruchom w tle, gotowy wynik sam trafi do wątku; NIE wywołuj await-task. "endLoop": wykonaj narzędzie i zakończ nim swoją turę. Nigdy nie zobaczysz wyniku i nic już po nim nie napiszesz, więc użytkownik nie dostanie o nim żadnej odpowiedzi. Tylko do ostatniego wywołania po gotowej odpowiedzi. Pomiń callbackMode, gdy użytkownik czeka na coś z wyniku. "approve": przed wykonaniem poproś użytkownika o zgodę.',
         },
       },
       response: {

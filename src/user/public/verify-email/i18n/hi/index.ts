@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
     dismiss: "बंद करें",
   },
   creditsPrompt: {
+    titleCredits: "ईमेल की पुष्टि करें और हर महीने {{count}} तक मुफ़्त क्रेडिट पाएं",
+    descriptionCredits: "ईमेल में भेजा गया लिंक खोलें। नहीं मिला? नया लिंक मंगाएं।",
     title: "मेरे ईमेल की पुष्टि करें",
     description: "ईमेल में भेजा गया लिंक खोलें, फिर अपने उपलब्ध क्रेडिट देखें।",
     resend: "लिंक दोबारा भेजें",

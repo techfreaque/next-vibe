@@ -84,6 +84,46 @@ async function upsertAttempt(
   /** A kept row never overwrites one whose end was already written. */
   keptEarlier = false,
 ): Promise<void> {
+  const nanoGptProvider: string = ApiProvider.NANO_GPT;
+  if (row.apiProvider === nanoGptProvider) {
+    const insert = db.insert(providerGenerationAttempts).values(row);
+    if (!row.endedBy) {
+      await insert.onConflictDoNothing({
+        target: providerGenerationAttempts.id,
+      });
+      return;
+    }
+    const refund = row.costSource === "provider-refund";
+    await insert.onConflictDoUpdate({
+      target: providerGenerationAttempts.id,
+      set: {
+        endedBy: row.endedBy,
+        finishReason: row.finishReason,
+        endedAt: sql`coalesce(${providerGenerationAttempts.endedAt}, excluded.ended_at)`,
+        // A refund records net cost. A supplier lookup reports the gross charge.
+        ...(refund
+          ? {
+              providerCostUsd: row.providerCostUsd,
+              costSource: row.costSource,
+              ledgered: row.ledgered,
+              lookupState: row.lookupState,
+              lastLookupFailure: row.lastLookupFailure,
+              settledAt: row.settledAt,
+            }
+          : row.reportedCostUsd === undefined
+            ? {}
+            : {
+                reportedCostUsd: row.reportedCostUsd,
+                providerCostUsd: sql`coalesce(${providerGenerationAttempts.providerCostUsd}, excluded.provider_cost_usd)`,
+                costSource: sql`coalesce(${providerGenerationAttempts.costSource}, excluded.cost_source)`,
+              }),
+      },
+      setWhere: sql`${providerGenerationAttempts.costSource} is distinct from 'provider-refund'
+        and (${!keptEarlier || refund} or ${providerGenerationAttempts.endedBy} is null)`,
+    });
+    return;
+  }
+  const receiptSettled = sql`${providerGenerationAttempts.lookupState} = 'settled' and ${providerGenerationAttempts.costSource} = 'generation-lookup'`;
   await db
     .insert(providerGenerationAttempts)
     .values(row)
@@ -95,12 +135,12 @@ async function upsertAttempt(
         endedBy: row.endedBy,
         finishReason: row.finishReason,
         reportedCostUsd: row.reportedCostUsd,
-        providerCostUsd: row.providerCostUsd,
-        costSource: row.costSource,
-        lookupState: row.lookupState,
-        settledAt: row.settledAt,
-        // A job already known to be uncharged (settleRefusedJobSoon) keeps
-        // its early lookup when this write lands after it.
+        // A receipt can settle while the provider's end write is still queued.
+        providerCostUsd: sql`case when ${receiptSettled} then ${providerGenerationAttempts.providerCostUsd} else excluded.provider_cost_usd end`,
+        costSource: sql`case when ${receiptSettled} then ${providerGenerationAttempts.costSource} else excluded.cost_source end`,
+        lookupState: sql`case when ${receiptSettled} then ${providerGenerationAttempts.lookupState} else excluded.lookup_state end`,
+        settledAt: sql`case when ${receiptSettled} then ${providerGenerationAttempts.settledAt} else excluded.settled_at end`,
+        // A known uncharged request keeps its early lookup.
         nextLookupAt: sql`case when ${providerGenerationAttempts.ledgered} = false then ${providerGenerationAttempts.nextLookupAt} else excluded.next_lookup_at end`,
         endedAt: row.endedAt,
       },
@@ -139,6 +179,34 @@ export async function writeKeptAttempt(
       error: parseError(error).message,
     });
     return "unavailable";
+  }
+}
+
+/** Keep a NanoGPT start or terminal row through a database outage. */
+export async function writeNanoGptAttempt(
+  row: AttemptRow,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await upsertAttempt(row);
+  } catch (error) {
+    logger.error(
+      row.endedBy
+        ? "[ProviderCosts] Failed to record a NanoGPT request end"
+        : "[ProviderCosts] Failed to record NanoGPT request receipt",
+      {
+        generationId: row.generationId,
+        endedBy: row.endedBy,
+        // A replay of the start can already be in progress when the end is kept.
+        kept: keepWrite(
+          "provider-attempt",
+          `${row.id}:${row.endedBy ? "end" : "start"}`,
+          JSON.stringify(row),
+          logger,
+        ),
+        error: parseError(error).message,
+      },
+    );
   }
 }
 
@@ -192,40 +260,58 @@ export function createDbGenerationAttemptRecorder(
 }
 
 /**
- * A refused media job with no wallet charge has no ledger row. Mark it
- * unledgered and look its cost
- * up on the next settle run instead of after the 2 h turn-billing delay, so
- * the hourly provider drain check sees what OpenRouter billed for it (prod
- * 2026-12-09 `he2xT44SoB-uVypN`: five refused xAI videos, $1.65, were still
- * waiting for their lookup and raised a CRITICAL key-compromise alert).
+ * A confirmed uncharged request does not need the turn-billing delay. Read
+ * its supplier cost on the next settle run and preserve an existing retry
+ * schedule.
  */
-export async function settleRefusedJobSoon(
-  generationId: string,
+export async function scheduleUnchargedProviderReceipt(
+  request: {
+    apiProvider: ApiProvider;
+    generationId: string;
+    reason?: NewProviderGenerationAttempt["absorptionReason"];
+    afterAttemptRecorded?: Promise<void>;
+  },
   logger: EndpointLogger,
 ): Promise<void> {
+  const { apiProvider, generationId, reason, afterAttemptRecorded } = request;
   try {
+    await afterAttemptRecorded;
     await db
       .update(providerGenerationAttempts)
       // Due since it started: sorts ahead of any backlog of later rows.
       .set({
         ledgered: false,
-        nextLookupAt: sql`${providerGenerationAttempts.startedAt}`,
+        ...(reason ? { absorptionReason: reason } : {}),
+        nextLookupAt: sql`case when ${providerGenerationAttempts.lookupAttempts} = 0 then ${providerGenerationAttempts.startedAt} else ${providerGenerationAttempts.nextLookupAt} end`,
       })
       .where(
         and(
+          eq(providerGenerationAttempts.apiProvider, apiProvider),
           eq(providerGenerationAttempts.generationId, generationId),
           eq(providerGenerationAttempts.lookupState, "pending"),
+          sql`${providerGenerationAttempts.ledgered} is distinct from true`,
         ),
       );
   } catch (error) {
     logger.error(
-      "[ProviderCosts] Failed to schedule a refused job's cost lookup",
+      "[ProviderCosts] Failed to schedule an uncharged request's cost lookup",
       {
+        apiProvider,
         generationId,
         error: parseError(error).message,
       },
     );
   }
+}
+
+export function settleRefusedJobSoon(
+  generationId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  return scheduleUnchargedProviderReceipt(
+    { apiProvider: ApiProvider.OPENROUTER, generationId },
+    logger,
+  );
 }
 
 /**

@@ -3,7 +3,12 @@ import { join } from "node:path";
 
 import { getCountryProfile } from "../compliance/profiles";
 import { VatXmlValidation } from "./enum";
-import { defaultVatPeriod, parseVatPeriod, recentVatPeriods } from "./period";
+import {
+  defaultVatPeriod,
+  exactVatPeriod,
+  parseVatPeriod,
+  recentVatPeriods,
+} from "./period";
 import { buildSkDphReturn, dphLineAmount } from "./sk-dph";
 import { buildKvDphXml, kvInvoiceNumber } from "./sk-kvdph";
 import { prepareVatXmlExport, validateVatFilingXml } from "./xml-validation";
@@ -74,7 +79,14 @@ describe("Slovak DPH return lines", () => {
 
   it("reports an excess deduction", () => {
     const refund = buildSkDphReturn(
-      [{ direction: "purchases", rate: 0.23, taxableAmount: 100, taxAmount: 23 }],
+      [
+        {
+          direction: "purchases",
+          rate: 0.23,
+          taxableAmount: 100,
+          taxAmount: 23,
+        },
+      ],
       { euGoods: 0, exports: 0, otherExempt: 0 },
     );
     expect(dphLineAmount(refund, "r32")).toBe(0);
@@ -188,7 +200,10 @@ describe("KV DPH XML", () => {
   });
 
   it("selects KVDPHv25 beginning with January and Q1 2025", async () => {
-    const january = buildKvDphXml({ ...filing, period: { year: 2025, month: 1 } });
+    const january = buildKvDphXml({
+      ...filing,
+      period: { year: 2025, month: 1 },
+    });
     const firstQuarter = buildKvDphXml({
       ...filing,
       period: { year: 2025, quarter: 1 },
@@ -245,12 +260,16 @@ describe("KV DPH XML", () => {
       xmlSchemaVersion: "KVDPHv25",
     });
     expect(
-      await validateVatFilingXml(xml.replace("2026-10-15", "2026-02-31"), SCHEMA),
+      await validateVatFilingXml(
+        xml.replace("2026-10-15", "2026-02-31"),
+        SCHEMA,
+      ),
     ).toBe(VatXmlValidation.INVALID);
   });
 
   it("rejects malformed or partial XML and XML declaring external entities", async () => {
-    const namespace = "https://ekr.financnasprava.sk/Formulare/XSD/kv_dph_2025.xsd";
+    const namespace =
+      "https://ekr.financnasprava.sk/Formulare/XSD/kv_dph_2025.xsd";
     expect(await validateVatFilingXml(xml.slice(0, -20), SCHEMA)).toBe(
       VatXmlValidation.INVALID,
     );
@@ -276,5 +295,14 @@ describe("KV DPH XML", () => {
     expect(
       await validateVatFilingXml(xml, SCHEMA, "missing-vat-validator"),
     ).toBe(VatXmlValidation.VALIDATOR_UNAVAILABLE);
+  });
+});
+
+describe("VAT filing period from report dates", () => {
+  it("carries only complete calendar periods", () => {
+    expect(exactVatPeriod("2024-02-01", "2024-02-29")).toBe("2024-02");
+    expect(exactVatPeriod("2026-10-01", "2026-12-31")).toBe("2026-Q4");
+    expect(exactVatPeriod("2026-01-01", "2026-12-31")).toBe("2026");
+    expect(exactVatPeriod("2026-02-02", "2026-02-28")).toBeUndefined();
   });
 });

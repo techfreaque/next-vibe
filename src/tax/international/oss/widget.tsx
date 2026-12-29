@@ -1,29 +1,34 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Pre } from "next-vibe/ui/components/pre";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { P } from "next-vibe/ui/components/typography";
+import {
+  formatDocDate,
+  formatMoney,
+  formatPercent,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordFieldGroup } from "next-vibe/unified-ui/templates/record/form-view";
 import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
+import { DocumentTextExportButton } from "@/finance/document-text-export";
+
+import { scopedTranslation as calendarTranslation } from "../../calendar/i18n";
+import { taxPeriodName } from "../../filings/shared/period-name";
+import { TaxPeriodSelect } from "../../filings/shared/period-select";
+import { OssExclusion, OssScheme } from "../enum";
 import type definition from "./definition";
-
-function percent(bps: number | null): string {
-  return bps === null ? "-" : `${(bps / 100).toFixed(2)} %`;
-}
 
 type Row = NonNullable<
   typeof definition.POST.types.ResponseOutput
@@ -37,12 +42,41 @@ export function OssReturnWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
+  const { t: exportT } = calendarTranslation.scopedT(locale);
   const c = field.children;
-  const companyId = useWidgetForm<typeof definition.POST>().watch("companyId");
+  const form = useWidgetForm<typeof definition.POST>();
+  const [companyId, scheme, period] = form.watch([
+    "companyId",
+    "scheme",
+    "period",
+  ]);
+  const only = scheme === OssScheme.IMPORT ? "month" : "quarter";
+  // A quarter means nothing to the monthly import scheme, and the other way round.
+  const chosen =
+    period && period.includes("Q") === (only === "quarter")
+      ? period
+      : undefined;
+  useEffect(() => {
+    if (period && !chosen) {
+      form.setValue("period", undefined);
+    }
+  }, [form, period, chosen]);
+
+  const percent = (bps: number | null): string =>
+    bps === null ? "-" : formatPercent(bps / 10_000, locale);
+  const country = (code: string): string =>
+    formatCountryDisplayName(code, locale);
+  const missingCountry =
+    data?.excluded.find(({ reason }) => reason === OssExclusion.NO_COUNTRY)
+      ?.count ?? 0;
+
+  // The missing countries have their own warning above.
+  const notIncluded =
+    data?.excluded.filter(({ reason }) => reason !== OssExclusion.NO_COUNTRY) ??
+    [];
 
   const money = (cents: number, currency: string): string =>
-    formatMoney(cents / 100, currency, intlLocale);
+    formatMoney(cents / 100, currency, locale);
   const table = (
     label: string,
     rows: readonly (Row & { period?: string })[],
@@ -54,7 +88,7 @@ export function OssReturnWidget({
           {rows.map((row) => (
             <DetailField
               key={`${row.period ?? ""}${row.currency}${row.country}${row.rateBps}`}
-              label={`${row.period ? `${row.period} ` : ""}${row.country} ${percent(row.rateBps)}`}
+              label={`${row.period ? `${taxPeriodName(row.period, locale)} ` : ""}${country(row.country)} ${percent(row.rateBps)}`}
               value={money(row.vatCents, row.currency)}
             />
           ))}
@@ -72,8 +106,8 @@ export function OssReturnWidget({
         id: `${row.period ?? ""}${row.currency}${row.country}${row.rateBps}`,
         cells: {
           country: row.period
-            ? `${row.country} (${t("fields.correctedPeriod")} ${row.period})`
-            : row.country,
+            ? `${country(row.country)} (${t("fields.correctedPeriod")} ${taxPeriodName(row.period, locale)})`
+            : country(row.country),
           rate:
             row.standardRateBps !== null && row.standardRateBps !== row.rateBps
               ? `${percent(row.rateBps)} *`
@@ -91,18 +125,35 @@ export function OssReturnWidget({
     <AdminReport
       title={t("oss.title")}
       description={t("oss.description")}
-      runFor={companyId}
+      runFor={companyId ? `${companyId} ${scheme} ${chosen ?? ""}` : undefined}
       filters={
         <>
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
           <SelectFieldWidget fieldName="scheme" field={c.scheme} />
-          <TextFieldWidget fieldName="period" field={c.period} />
+          <TaxPeriodSelect
+            value={chosen}
+            onChange={(next) => form.setValue("period", next)}
+            label={t("fields.period")}
+            emptyLabel={t("oss.currentPeriod")}
+            locale={locale}
+            only={only}
+          />
         </>
       }
-      submit={
-        <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "oss.submit" }}
-        />
+      submit={null}
+      actions={
+        data && (data.rows.length > 0 || data.corrections.length > 0) ? (
+          <DocumentTextExportButton
+            variant="outline"
+            filename={`oss-${data.reportPeriod}.csv`}
+            content={data.csv}
+            mimeType="text/csv;charset=utf-8"
+            downloadLabel={exportT("widget.downloadCsv")}
+            copyLabel={exportT("widget.copyCsv")}
+            copiedLabel={exportT("widget.copiedCsv")}
+            copyErrorLabel={exportT("widget.copyFailed")}
+          />
+        ) : undefined
       }
       notice={
         <ResultBanner
@@ -117,15 +168,11 @@ export function OssReturnWidget({
           <DetailGrid columns={2}>
             <DetailField
               label={t("fields.period")}
-              value={`${data.reportPeriod} (${data.from} / ${data.through})`}
+              value={`${taxPeriodName(data.reportPeriod, locale)} (${formatDocDate(data.from, locale)} – ${formatDocDate(data.through, locale)})`}
             />
             <DetailField
               label={t("fields.totalVat")}
               value={money(data.totalVatCents, data.filingCurrency)}
-            />
-            <DetailField
-              label={t("fields.legalBasis")}
-              value={data.legalBasis}
             />
           </DetailGrid>
           {data.thresholdExceededInPeriod ? (
@@ -141,6 +188,12 @@ export function OssReturnWidget({
           ) ? (
             <ResultBanner variant="warning" title={t("oss.rateMismatch")} />
           ) : null}
+          {missingCountry > 0 ? (
+            <ResultBanner
+              variant="warning"
+              title={t("oss.missingCountry", { count: missingCountry })}
+            />
+          ) : null}
           {data.rows.length === 0 && data.corrections.length === 0 ? (
             <ResultBanner variant="info" title={t("oss.noSupplies")} />
           ) : (
@@ -149,18 +202,19 @@ export function OssReturnWidget({
           {data.corrections.length > 0
             ? table(t("fields.corrections"), data.corrections)
             : null}
-          {data.excluded.length > 0 ? (
-            <DetailGrid columns={2}>
-              {data.excluded.map((item) => (
-                <DetailField
-                  key={item.reason}
-                  label={t(item.reason)}
-                  value={String(item.count)}
-                />
-              ))}
-            </DetailGrid>
+          {notIncluded.length > 0 ? (
+            <RecordFieldGroup
+              title={t("fields.excluded")}
+              fields={notIncluded.map((item) => ({
+                id: item.reason,
+                label: t(item.reason),
+                value: String(item.count),
+              }))}
+            />
           ) : null}
-          <Pre>{data.csv}</Pre>
+          <P className="text-xs text-muted-foreground">
+            {`${t("fields.legalBasis")}: ${data.legalBasis}`}
+          </P>
         </>
       ) : null}
     </AdminReport>

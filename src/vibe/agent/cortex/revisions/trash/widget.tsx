@@ -5,7 +5,7 @@
 
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatRelativeDate } from "next-vibe/core/i18n/core/language-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +32,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -39,20 +40,26 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
 
-import { CortexNav } from "../../_shared/cortex-nav";
+import { CortexNav, parentDir } from "../../_shared/cortex-nav";
 import { formatBytes } from "../../_shared/format-bytes";
+import { readableFileName } from "../../_shared/readable-file-name";
+import { cortexFolderName } from "../../_shared/roots";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
+import { CortexRevisionSource } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { LoadFailed } from "../load-failed";
 import { RestoreVersionButton } from "../restore/widget";
-import { CORTEX_REVISION_SOURCE_LABELS } from "../source-labels";
 import definitions from "./definition";
 
 /** Delete one file, or without `file` everything in the trash, for good. */
 function DeleteForGoodButton({
   file,
 }: {
-  file?: { revisionId: string; path: string };
+  file?: { revisionId: string; path: string; title?: string };
 }): JSX.Element | null {
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: tw } = widgetTranslation.scopedT(locale);
   const user = useWidgetUser();
   const erase = useApiMutation(
     definitions.DELETE,
@@ -60,6 +67,9 @@ function DeleteForGoodButton({
     user,
     definitions.DELETE.options?.mutationOptions ?? {},
   );
+  const name = file && (file.title ?? readableFileName(file.path, locale));
+  const label = file ? t("widget.deleteForGood") : t("widget.emptyTrash");
+  const connected = useIsOnline();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -91,12 +101,14 @@ function DeleteForGoodButton({
         type="button"
         variant="ghost"
         size="xs"
-        disabled={pending}
+        disabled={pending || !connected}
+        title={connected ? undefined : tw("needsConnection")}
+        aria-label={name ? `${label}: ${name}` : undefined}
         onClick={() => setAsking(true)}
-        className="gap-1.5 text-destructive"
+        className="gap-1.5 text-muted-foreground hover:text-destructive"
       >
         <Trash2 className="h-3.5 w-3.5" />
-        {file ? t("widget.deleteForGood") : t("widget.emptyTrash")}
+        {label}
       </Button>
       {problem ? (
         <Span className="text-xs text-destructive">{problem}</Span>
@@ -110,14 +122,15 @@ function DeleteForGoodButton({
                 : t("widget.confirmEmptyTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {file
-                ? t("widget.confirmEraseDescription", { path: file.path })
+              {name
+                ? t("widget.confirmEraseDescription", { path: name })
                 : t("widget.confirmEmptyDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={!connected}
               onClick={() => {
                 setAsking(false);
                 void run();
@@ -141,8 +154,10 @@ export function CortexTrashWidget(): JSX.Element {
   return (
     <Div className="flex flex-col gap-4">
       <CortexNav actions={[]} actionData={{}} />
-      <Div className="flex flex-col gap-3 px-4 pb-4">
-        {failed ? <FormAlertWidget field={{}} /> : null}
+      <Div className="flex flex-col px-4 pb-4">
+        {failed ? (
+          <LoadFailed endpoint={definitions.GET} name={t("trash.title")} />
+        ) : null}
         {!value && !failed ? (
           <Div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -157,42 +172,40 @@ export function CortexTrashWidget(): JSX.Element {
           />
         ) : null}
         {value && value.total > 0 ? (
-          <Div className="flex flex-wrap items-center justify-between gap-2">
+          <Div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2">
             <Span className="text-xs text-muted-foreground">
               {t("response.deletedTotal.text")}: {value.total}
             </Span>
             <DeleteForGoodButton />
           </Div>
         ) : null}
-        {value?.files.map((file) => {
-          const date = new Date(file.deletedAt).toLocaleString(
-            stableIntlLocale(locale),
-          );
-          return (
-            <ListItem
-              key={file.revisionId}
-              title={file.path}
-              subtitle={
-                file.source
-                  ? `${date} · ${t(CORTEX_REVISION_SOURCE_LABELS[file.source])}`
-                  : date
-              }
-              meta={
-                <>
-                  <Span>{formatBytes(file.size)}</Span>
-                  <RestoreVersionButton
-                    revisionId={file.revisionId}
-                    path={file.path}
-                    date={date}
-                    beforeChange
-                    label={t("widget.restore")}
-                  />
-                  <DeleteForGoodButton file={file} />
-                </>
-              }
-            />
-          );
-        })}
+        {value?.files.map((file) => (
+          <ListItem
+            key={file.revisionId}
+            title={file.title ?? readableFileName(file.path, locale)}
+            subtitle={[
+              cortexFolderName(parentDir(file.path), locale),
+              formatRelativeDate(file.deletedAt, locale),
+              formatBytes(file.size),
+              ...(file.source && file.source !== CortexRevisionSource.USER
+                ? [t(file.source)]
+                : []),
+            ].join(" · ")}
+            className="rounded-none border-0 border-b border-border/60 px-0 py-2.5"
+            actions={
+              <>
+                <RestoreVersionButton
+                  revisionId={file.revisionId}
+                  path={file.path}
+                  beforeChange
+                  label={t("widget.restore")}
+                  name={file.title}
+                />
+                <DeleteForGoodButton file={file} />
+              </>
+            }
+          />
+        ))}
       </Div>
     </Div>
   );

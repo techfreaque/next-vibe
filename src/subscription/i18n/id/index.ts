@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Periode tagihan",
     currentPeriodStart: "Awal periode ini",
     currentPeriodEnd: "Akhir periode ini",
+    renewalCharge: "Tagihan berikutnya",
+    accountCurrency: "Mata uang akun",
     cancelAtPeriodEnd: "Batalkan di akhir periode",
     cancelAt: "Jadwal pembatalan",
     canceledAt: "Waktu pembatalan",
@@ -498,6 +500,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Gagal autentikasi kartu baru-baru ini",
     oneTime: "Dibayar Sekali",
     canPayAgain: "Bisa Dibayar Lagi",
+    canKeep: "Bisa Dilanjutkan",
     upiAvailable: "UPI Tersedia",
     checkoutProviders: "Metode pembayaran yang tersedia",
     nowPaymentsAcceptsCards: "Pembayaran kripto menerima kartu",
@@ -646,13 +649,13 @@ export const translations: typeof enTranslations = {
       headline: "Langganan aktif. Bebas mengobrol tanpa sensor.",
       subject: "Langganan {{appName}} Anda sudah aktif",
       previewText:
-        "{{privateName}}, langganan sudah aktif. {{subscriptionCredits}} kredit per bulan, {{modelCount}} model, tanpa batasan.",
+        "{{privateName}}, langganan sudah aktif. {{subscriptionCredits}} kredit per bulan, {{modelCount}} model chat, tanpa batasan.",
       activeBadge: "Aktif",
       greeting: "Halo, {{privateName}}!",
       intro:
-        "Langganan {{appName}} Anda sudah aktif. Mulai sekarang semua {{modelCount}} model AI bisa Anda pakai.",
+        "Langganan {{appName}} Anda sudah aktif. Mulai sekarang semua {{modelCount}} model chat bisa Anda pakai.",
       models: {
-        title: "{{modelCount}} model AI dalam tiga kategori",
+        title: "{{modelCount}} model chat dalam tiga kategori",
         sample: "Sebagian model yang tersedia:",
         mainstream: "Arus utama",
         mainstreamHint: "Model AI dari penyedia ternama.",
@@ -889,12 +892,41 @@ export const translations: typeof enTranslations = {
     error: "Halaman pembayaran gagal dibuka. Coba lagi.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Sebelum mengubah frekuensi pembayaran, batalkan dulu perubahan yang dijadwalkan di paketmu saat ini.",
+      nextAfterCheckout:
+        "Jika kamu membayar hari ini, perpanjangan berikutnya diperkirakan pada {{date}} dengan biaya {{price}}. Ketentuan akhir akan ditampilkan saat pembayaran.",
+      replacesSchedule:
+        "Membuka halaman pembayaran akan membatalkan perubahan yang sudah dijadwalkan.",
+      checking: "Memeriksa harga perpanjangan…",
+      laterUpgrade: "Upgrade pada {{date}}",
+      heading: "Kapan Anda ingin mengganti paket?",
+      downgradeHeading:
+        "Paket baru mulai berlaku saat periode penagihan saat ini berakhir.",
+      now: "Upgrade sekarang",
+      nowBody:
+        "Bayar {{price}} hari ini. Periode tagihan baru dimulai hari ini dengan {{credits}} kredit. Sisa hari pada paket saat ini hangus. Kredit yang sudah Anda miliki tetap berlaku hingga tanggal kedaluwarsanya.",
+      later: "Ganti pada {{date}}",
+      laterBody:
+        "Tidak ada tagihan hari ini. Pada {{date}}, Anda membayar {{price}} dan mendapat {{credits}} kredit. Sampai saat itu, paket dan kredit Anda saat ini tetap berlaku.",
+      planned: "Beralih ke {{plan}} pada {{date}} · {{price}}",
+      nowInstead: "Upgrade sekarang saja",
+      cancel: "Batalkan perubahan",
+      canceled: "Perubahan yang dijadwalkan telah dibatalkan.",
+      unavailable: "Perubahan saat perpanjangan belum tersedia.",
+      notPossible:
+        "Paket ini tidak bisa berganti sendiri. Hentikan paketnya: Anda tetap memakainya sampai hari terakhir yang sudah dibayar. Setelah itu, pilih paket baru di sini. Sampai saat itu tidak ada tagihan.",
+      cancelFailed:
+        "Belum berhasil. Pergantian paket masih dijadwalkan. Coba lagi sebentar lagi.",
+      keepCurrent: "Pertahankan paket saat ini",
+    },
     examples: {
       heading: "Cukup untuk apa {{credits}} kredit per bulan?",
       subheading: "Perkiraan jumlah pesan per bulan di beberapa model populer.",
       perMessage: "sekitar {{credits}} kredit per pesan",
       messages: "sekitar {{amount}} pesan",
-      note: "Perkiraan per pesan memakai {{input}} token masukan (riwayat obrolan) dan {{output}} token keluaran. Obrolan singkat lebih hemat. Obrolan panjang dan berkas menambah biaya.",
+      note: "Diukur dari obrolan nyata para pelanggan kami. Obrolan panjang lebih mahal, pertanyaan singkat lebih murah.",
     },
     faq: {
       heading: "Pertanyaan sebelum berlangganan",
@@ -959,6 +991,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Bayar selisih untuk sisa periode ini dan kredit tambahan langsung masuk. Mulai perpanjangan berikutnya, biayanya {{price}} per bulan untuk {{credits}} kredit.",
       upgradeButton: "Bayar dan naikkan paket",
+      downgradeAt: "Ubah paket pada {{date}}",
+      downgradeAtBody:
+        "Paket dan kredit saat ini tetap berlaku sampai {{date}}. Tidak ada tagihan hari ini. Mulai tanggal itu, Anda membayar {{price}} {{period}} dan menerima {{credits}} kredit per bulan, dari sebelumnya {{previousCredits}}. Akses ke fitur tetap sama.",
       downgradeTitle: "Beralih ke {{plan}}?",
       downgradeBody:
         "Paket baru mulai saat perpanjangan pada {{date}}. Paket dan kredit saat ini tetap berlaku sampai saat itu. Setelahnya, biayanya {{price}} per bulan untuk {{credits}} kredit.",
@@ -968,9 +1003,9 @@ export const translations: typeof enTranslations = {
         "Periode tagihan dimulai ulang hari ini. Stripe menghitung selisih sesuai sisa periode. Paket baru {{plan}} seharga {{price}}{{period}} dengan {{credits}} kredit tiap bulan.",
       intervalButton: "Ubah periode tagihan",
       checkoutNowBody:
-        "Pembayaran kartu untuk {{plan}} akan terbuka: {{price}} {{period}}. Paket baru mulai hari ini dengan {{credits}} kredit per bulan. Kredit yang sudah kamu punya tetap ada sampai kedaluwarsa, dan paket saat ini tidak diperpanjang lagi.",
+        "Bayar {{price}} {{period}} dengan kartu. Paket {{plan}} mulai hari ini dengan {{credits}} kredit per bulan. Masa berlaku kredit yang sudah Anda miliki tetap sama, dan paket lama berhenti diperpanjang.",
       checkoutLaterBody:
-        "Pembayaran kartu untuk {{plan}} akan terbuka: {{price}} {{period}}. Kamu bayar sekarang, paket baru mulai pada {{date}} saat periode ini berakhir. Sampai saat itu paket dan kredit saat ini tetap berlaku. Tidak ada hari yang ditagih dua kali.",
+        "Hari ini Anda membayar {{price}} {{period}} dengan kartu. Paket {{plan}} mulai pada {{date}}, saat periode yang sudah dibayar berakhir. Sampai saat itu, paket dan kredit Anda saat ini tetap berlaku.",
       checkoutButton: "Lanjut ke pembayaran",
       cancel: "Nanti saja",
       working: "Mengganti paket…",

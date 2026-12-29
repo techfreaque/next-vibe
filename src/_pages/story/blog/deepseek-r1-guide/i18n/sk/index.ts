@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek R1 (2026): parametre, chat a nástupcovia V4",
     description:
       "Parametre DeepSeek R1 a jeho nástupcovia: prečo V4 Pro a V4.1 Flash prekonávajú R1 v kontexte aj rýchlosti a ako skúsiť DeepSeek bez cenzúry zadarmo.",
-    category: "Sprievodca modelmi",
     imageAlt: "DeepSeek R1 vedľa aktuálnych modelov DeepSeek V4",
     keywords:
       "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 bez cenzúry, alternatíva k DeepSeek R1, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek bez obmedzení, DeepSeek abliterovaný, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "6 min čítania",
     title: "DeepSeek R1 v roku 2026: držať sa ho, alebo prejsť ďalej?",
     subtitle:

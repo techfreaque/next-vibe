@@ -29,11 +29,10 @@ export const translations: typeof enTranslations = {
     title: "FIFO-Bewertung & Lageralterung",
     titleShort: "Bewertung & Alter",
     description:
-      "Was Ihre Chargen wert sind, wie lange sie liegen und welche bald ablaufen.",
+      "Was deine Chargen wert sind, wie lange sie schon auf Lager sind und welche bald ablaufen.",
     success: "Bestandsbewertung geladen",
     empty: "Noch keine Waren als Charge gebucht",
-    pickCompany:
-      "Wählen Sie ein Unternehmen aus, um die FIFO-Bewertung anzuzeigen.",
+    pickCompany: "Wähle ein Unternehmen, um die FIFO-Bewertung zu sehen.",
     back: "Zurück",
     receiveLotAction: "Charge einlagern",
     consumeFifoAction: "FIFO auslagern",
@@ -52,7 +51,7 @@ export const translations: typeof enTranslations = {
     daysLeft: "noch {{days}} T.",
     daysPast: "{{days}} T. überfällig",
     emptyHint:
-      "Dieser Bericht zeigt, wie alt Chargen sind und welche ablaufen. Den Wert des übrigen Bestands finden Sie unter den Beständen.",
+      "Dieser Bericht zeigt, wie alt Chargen sind und welche ablaufen. Den Wert des übrigen Bestands findest du in der Bestandsübersicht.",
     stockLevels: "Bestände",
   },
   fields: {
@@ -87,17 +86,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Melden Sie sich an, um auf Bestandsbewertungen zuzugreifen.",
+      description: "Melde dich an, um die Bestandsbewertung zu sehen.",
     },
     validation: {
       title: "Ungültige Filter",
-      description: "Prüfen Sie Unternehmen, Stichtag und Ablauffrist.",
+      description:
+        "Prüfe das Unternehmen, den Stichtag und die Frist bis zum Ablauf.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, die Bestandsbewertung dieses Unternehmens einzusehen.",
+        "Du darfst die Bestandsbewertung dieses Unternehmens nicht einsehen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -123,8 +122,8 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Filteränderungen.",
+      description: "Du hast Änderungen an den Filtern noch nicht gespeichert.",
     },
-    invalidDate: "Geben Sie ein gültiges Kalenderdatum (JJJJ-MM-TT) ein.",
+    invalidDate: "Gib ein gültiges Kalenderdatum (JJJJ-MM-TT) ein.",
   },
 };

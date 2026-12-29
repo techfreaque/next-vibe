@@ -49,6 +49,10 @@ export const translations: typeof enTranslations = {
     dismiss: "Tutup",
   },
   creditsPrompt: {
+    titleCredits:
+      "Konfirmasi email, dapatkan hingga {{count}} kredit gratis per bulan",
+    descriptionCredits:
+      "Buka tautan yang kami kirim. Belum masuk? Minta yang baru.",
     title: "Konfirmasi email saya",
     description:
       "Buka tautan di email yang kami kirim, lalu cek kredit yang tersedia.",

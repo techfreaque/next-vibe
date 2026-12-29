@@ -1,7 +1,9 @@
 import { formatSkillId } from "next-vibe/agent/chat/slugify";
-import type { UncensoredModelMethod } from "next-vibe/agent/models/models";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
-import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
+import { SignedInActions } from "next-vibe/agent/skills/[id]/landing/action-islands";
+import { scopedTranslation } from "next-vibe/agent/skills/[id]/landing/i18n";
+import { LANDING_ACTION_CLASS } from "next-vibe/agent/skills/[id]/landing/landing-action-style";
+import type { SkillLandingPageData } from "next-vibe/agent/skills/[id]/landing/loader";
 import type { FavoriteCreateRequestOutput } from "next-vibe/agent/skills/favorites/create/definition";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -11,52 +13,11 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
 
-import { LeadCaptureIsland, SignedInActions } from "./action-islands";
+import { LeadCaptureIsland } from "./action-islands";
 import { LaunchpadDesign } from "./design-launchpad";
-import { scopedTranslation } from "./i18n";
-import { LANDING_ACTION_CLASS } from "./landing-action-style";
 import type { LandingView } from "./landing-parts";
-import type { SkillLandingPageData } from "./loader";
-import type { SkillMessagePrice } from "./message-price";
-
-export interface ResolvedVariantInfo {
-  id: string;
-  displayName: string | null;
-  description: string | null;
-  strength: string | null;
-  weakness: string | null;
-  isDefault: boolean;
-  chatModelName: string | null;
-  /** Public /models/<slug> page of the chat model, null when it has none. */
-  chatModelSlug: string | null;
-  chatModelContent: typeof ContentLevelValue | null;
-  chatModelUncensoredMethod: UncensoredModelMethod | null;
-  chatMessagePrice: SkillMessagePrice | null;
-}
-
-export interface ResolvedSkillModels {
-  variants: ResolvedVariantInfo[];
-}
-
-export interface LeadMagnetConfigData {
-  headline: string | null;
-  buttonText: string | null;
-}
-
-export interface SkillFaqItem {
-  question: string;
-  answer: string;
-}
-
-export interface RelatedSkill {
-  id: string;
-  name: string;
-  tagline: string | null;
-  icon: IconKey | null;
-}
 
 function favoriteDataFor(
   skillId: string,

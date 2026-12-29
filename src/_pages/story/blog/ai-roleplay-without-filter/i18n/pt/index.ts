@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Roleplay IA sem censura: zero recusas, teste grátis online",
     description:
       "Faça roleplay com IA sem censura e sem recusas no navegador. Compare os modelos sem censura em memória, voz do personagem e preço. Sem cadastro.",
-    category: "Guia",
     imageAlt: "{{appName}}: roleplay com IA sem censura",
     keywords:
       "roleplay com IA sem censura, alternativa ao Character AI, alternativa ao Character AI sem censura, roleplay IA sem censura, chat de IA sem censura, roleplay NSFW com IA, roleplay sombrio com IA, roleplay com IA sem restrições, chat com personagens de IA sem censura, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia",
     readTime: "8 min de leitura",
     title: "Roleplay com IA sem censura. A história vai aonde você levar.",
     subtitle:
@@ -56,7 +54,7 @@ export const translations: typeof enTranslations = {
     no: "Não",
     credits: "{{credits}} créditos",
     footnote:
-      "O preço por resposta considera uma cena longa: um bom trecho de história na entrada, uma resposta completa na saída. Trocas curtas custam menos. Os preços incluem nossa margem e vêm do provedor mais barato de cada modelo.",
+      "A tabela mostra o preço de uma resposta curta sem histórico no provedor mais barato. A média dos usuários inclui o histórico e o uso de ferramentas.",
   },
   models: {
     uncensoredLm: "Sombrio e tabu, visão de mundo própria",
@@ -141,9 +139,9 @@ export const translations: typeof enTranslations = {
     title: "Quanto custa o roleplay sem censura",
     intro: "Créditos por resposta. Um saldo para todos os modelos.",
     perReply:
-      "Cada resposta custa créditos conforme o modelo e o tamanho da cena. A tabela mostra uma cena longa. 1 crédito = {{creditValue}}.",
-    cheapest:
-      "Resposta mais barata: {{cheapestName}} a {{cheapestPrice}}, cerca de {{cheapestPerUnit}} respostas por {{unit}}. Mais barata sem censura: {{uncensoredName}} a {{uncensoredPrice}}, cerca de {{uncensoredPerUnit}} respostas por {{unit}}.",
+      "O custo da resposta depende do modelo e da duração da conversa. Um crédito vale {{creditValue}}.",
+    averagePerUnit:
+      "No {{model}}, {{unit}} rende cerca de {{count}} respostas pela média dos usuários.",
     free: "Grátis: {{guestCredits}} créditos por mês sem conta, {{freeCredits}} com uma conta grátis, {{maxCredits}} com a newsletter. Dá para uma primeira campanha longa em um modelo barato.",
     sub: "Planos mensais: quatro tamanhos, a partir de {{subCredits}} créditos por {{subPrice}}.",
     pack: "Pacotes de créditos: uma recarga para assinantes, {{packCredits}} créditos por {{packPrice}}. Nunca expiram. Aceitamos agora: {{payment}}.",
@@ -169,7 +167,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Roleplay com IA sem censura é grátis?",
-      a: "Você pode começar de graça: {{guestCredits}} créditos por mês sem conta, {{freeCredits}} com uma conta grátis, {{maxCredits}} com a newsletter. Uma resposta no {{uncensoredName}} custa cerca de {{uncensoredCredits}} créditos em uma cena longa. Depois disso: um plano, a partir de {{subPrice}} por mês.",
+      a: "Por mês, você recebe {{guestCredits}} créditos como visitante, {{freeCredits}} com conta grátis ou {{maxCredits}} com a newsletter. Uma resposta curta sem histórico no {{uncensoredName}} custa cerca de {{uncensoredCredits}} créditos. Os planos começam em {{subPrice}} por mês.",
     },
     nsfw: {
       q: "Posso fazer roleplay NSFW?",

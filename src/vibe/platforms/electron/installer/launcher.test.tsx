@@ -75,6 +75,7 @@ function createStubBridge(info: InstallerInfo): InstallerBridge {
     setAutostart: async (enabled) => enabled,
     pullUpdates: async () => ({ ok: true, error: "" }),
     resetPassword: async () => ({ ok: true, error: "" }),
+    openApp: async () => undefined,
     openUrl: async () => undefined,
     openFolder: async () => undefined,
     quit: async () => undefined,

@@ -7,26 +7,47 @@
  * handlers registered via subscribe() (used by StreamControl, ControlSignals,
  * and other server-to-server signal mechanisms).
  *
- * subscribe()/unsubscribe() maintain a server-side handler map keyed by
- * channel. A channel may have at most ONE handler at a time (all current
- * callers — StreamControl, ControlSignals — subscribe, race, then cancel).
+ * Each subscriber owns its listener on the channel until it tears it down.
  */
 
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
 import { MemoryReplayBuffer, type ReplayPrepareResult } from "../replay-buffer";
 import { broadcastLocalToAll } from "../server";
-import type { PubSubAdapter, PubSubMessageHandler } from "./types";
+import type {
+  PubSubAdapter,
+  PubSubMessageHandler,
+  PubSubUnsubscribe,
+} from "./types";
 
 export class LocalPubSubAdapter implements PubSubAdapter {
   // publish() below calls broadcastLocalToAll() itself — the WS server must
   // not add its per-channel relay handler on top (see PubSubAdapter docs).
   readonly deliversToLocalSockets = true;
 
-  private readonly serverHandlers = new Map<string, PubSubMessageHandler>();
+  private readonly serverHandlers = new Map<
+    string,
+    Set<{ handle: PubSubMessageHandler }>
+  >();
 
-  constructor(
-    private readonly replay: MemoryReplayBuffer = new MemoryReplayBuffer(),
-  ) {}
+  private replayStore: MemoryReplayBuffer | null;
+
+  constructor(replay: MemoryReplayBuffer = new MemoryReplayBuffer()) {
+    this.replayStore = replay;
+  }
+
+  /** A store made after the last one ended calls everything older unknown. */
+  private get replay(): MemoryReplayBuffer {
+    this.replayStore ??= new MemoryReplayBuffer();
+    return this.replayStore;
+  }
+
+  /**
+   * Events emitted while no hub runs reach nobody and are recorded nowhere, so
+   * the next hub must not vouch for that time.
+   */
+  endReplayHistory(): void {
+    this.replayStore = null;
+  }
 
   publish(
     channel: string,
@@ -37,22 +58,28 @@ export class LocalPubSubAdapter implements PubSubAdapter {
     // Deliver to WS clients subscribed to this channel.
     broadcastLocalToAll(channel, event, data, seq);
     // Deliver to server-side subscribers (StreamControl, ControlSignals, etc.).
-    const handler = this.serverHandlers.get(channel);
-    if (handler) {
-      handler(event, data, seq);
+    for (const listener of [...(this.serverHandlers.get(channel) ?? [])]) {
+      listener.handle(event, data, seq);
     }
   }
 
-  subscribe(channel: string, handler: PubSubMessageHandler): void {
-    this.serverHandlers.set(channel, handler);
+  subscribe(channel: string, handle: PubSubMessageHandler): PubSubUnsubscribe {
+    const listeners =
+      this.serverHandlers.get(channel) ??
+      new Set<{ handle: PubSubMessageHandler }>();
+    const listener = { handle };
+    listeners.add(listener);
+    this.serverHandlers.set(channel, listeners);
+    return (onUnsubscribed): void => {
+      if (listeners.delete(listener) && listeners.size === 0) {
+        this.serverHandlers.delete(channel);
+      }
+      onUnsubscribed?.();
+    };
   }
 
   whenSubscribed(): Promise<void> {
     return Promise.resolve();
-  }
-
-  unsubscribe(channel: string): void {
-    this.serverHandlers.delete(channel);
   }
 
   prepareReplay(

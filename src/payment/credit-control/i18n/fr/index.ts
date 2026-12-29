@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     planNotFound:
       "Plan d'échelonnement introuvable dans l'entreprise sélectionnée.",
     invoiceNotOpen:
-      "Les échéanciers ne peuvent être créés que pour des factures OUVERTES.",
+      "Vous pouvez créer un échéancier uniquement pour une facture qui reste à encaisser.",
     invoiceAlreadySettled: "La facture n'a plus de solde ouvert.",
     duplicateActivePlan:
       "Cette facture dispose déjà d'un plan d'échelonnement actif.",
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
     oldestFirst: "Le plus ancien d'abord",
     bookTitle: "Ceci ne met à jour que le plan",
     bookHint:
-      "La facture {{invoice}} reste ouverte tant que l'argent n'y est pas aussi enregistré.",
+      "La facture {{invoice}} reste à encaisser tant que vous n’y enregistrez pas aussi le règlement.",
     bookAction: "L'enregistrer sur la facture",
   },
   instalmentActions: {
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
     summaryWaived: "Non facturés",
     summaryOverdueInvoices: "Factures en retard",
     invoiceNotOpen:
-      "Les pénalités de retard ne peuvent être calculées que pour des factures OUVERTES.",
+      "Les pénalités de retard ne peuvent être calculées que pour les factures restant à encaisser.",
     invoiceNotOverdue:
       "La facture n'est pas encore échue à la date sélectionnée (ou sans date d'échéance).",
     invoiceAlreadySettled:

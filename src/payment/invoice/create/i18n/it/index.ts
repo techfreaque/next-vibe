@@ -19,19 +19,19 @@ export const translations: typeof enTranslations = {
       success: "Fattura creata",
       message: "Messaggio di stato",
       invoice: {
-        title: "Fatturato",
+        title: "Fattura",
         subtitle: "Fattura creata",
-        id: "Fatturazione ID",
-        companyId: "Società ID",
-        customerId: "Cliente ID",
-        invoiceSequenceNumber: "Numero di fatturazione",
+        id: "ID fattura",
+        companyId: "ID azienda",
+        customerId: "ID cliente",
+        invoiceSequenceNumber: "Numero fattura",
         currency: "Valuta",
         status: "Stato",
         dueDate: "Data di scadenza",
         notes: "Osservazioni",
         amount: "Importo",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        createdAt: "Creata il",
+        updatedAt: "Aggiornata il",
       },
     },
     errors: {
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Parametri di fattura non valida",
+        description: "Parametri della fattura non validi",
       },
       server: {
         title: "Errore del server",
@@ -57,12 +57,11 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description:
-          "Deve essere un amministratore o contabile di questa società",
+        description: "Devi essere amministratore o contabile di questa azienda",
       },
       notFound: {
         title: "Non trovato",
-        description: "Società non trovata",
+        description: "Azienda non trovata",
       },
       conflict: {
         title: "Conflitto",
@@ -70,15 +69,14 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Fattura Creata",
-      description: "Fattura creata in progetto di stato",
+      title: "Fattura creata",
+      description: "Fattura salvata come bozza",
     },
     widget: {
-      linePlaceholder: "Cosa fatturi?",
       sendNow: "Invia al cliente",
       customerMissing: "Scegli chi riceve questa fattura.",
       closeDefaults: "Fatto",
@@ -91,32 +89,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} giorni",
       draftSaved: "Bozza della fattura salvata",
       draftSavedNumber: "Bozza della fattura n. {{number}} salvata",
-      details: "Dati della fattura",
       draftHint: "Salva una bozza da rivedere prima dell’emissione.",
       items: "Righe",
       itemsDescription:
         "Righe di bozza facoltative. Usa un’aliquota IVA decimale tra 0 e 1.",
-      itemsHint:
-        "Aggiungi beni o servizi per calcolare il totale della fattura.",
-      item: "Descrizione",
-      quantity: "Quantità",
-      unitPrice: "Prezzo unitario",
-      manualTaxRate: "Altra aliquota",
-      taxRate: "IVA %",
-      addItem: "Aggiungi riga",
-      removeItem: "Rimuovi riga",
-      itemError:
-        "Inserisci una descrizione, una quantità positiva, un prezzo e un’aliquota IVA tra 0 e 100%.",
       itemsTotalError: "Il totale è troppo alto per una sola fattura.",
-      summary: "Riepilogo",
-      net: "Imponibile",
-      tax: "IVA",
-      total: "Totale",
       customerSelected: "Cliente selezionato",
       clearCustomer: "Rimuovi cliente",
-      lineTotal: "Totale riga",
-      companyCurrencyValue: "Valuta aziendale: {{currency}}",
-      companyCurrency: "Se non scegli una valuta, si applica quella aziendale.",
       back: "Indietro",
       submit: "Salva bozza",
       saving: "Salvataggio della bozza…",
@@ -127,15 +106,32 @@ export const translations: typeof enTranslations = {
       viewButton: "Visualizza Fattura",
     },
   },
+  update: {
+    title: "Modifica bozza",
+    titleShort: "Modifica",
+    description:
+      "Cambia cliente, date, righe o note prima di inviare la fattura.",
+    submit: "Salva modifiche",
+    notFound: "Questa fattura non esiste.",
+    onlyDrafts:
+      "Questa fattura è già emessa. Annullala o crea una nota di credito per correggerla.",
+    invoiceId: { label: "Fattura", description: "La bozza da modificare" },
+    linesDescription:
+      "L'elenco completo delle righe. Una riga con id viene modificata, senza id viene aggiunta, una mancante viene eliminata.",
+    success: {
+      title: "Bozza salvata",
+      description: "La fattura mostra le tue modifiche.",
+    },
+  },
   companyId: {
     label: "Azienda",
-    description: "L'azienda emette questa fattura",
-    placeholder: "Entra in azienda ID",
+    description: "Azienda che emette la fattura",
+    placeholder: "Inserisci l’ID azienda",
   },
   partnerId: {
     label: "Cliente",
     description:
-      "Scelga il cliente dai contatti. Nome, email e termini di pagamento vengono ripresi.",
+      "Scegli il cliente dai tuoi contatti. Verranno copiati il nome, l'indirizzo email e i termini di pagamento.",
   },
   paymentTermsId: {
     label: "Termini di pagamento",
@@ -145,13 +141,13 @@ export const translations: typeof enTranslations = {
   customerId: {
     label: "Account cliente (registrato online)",
     description: "Cerca un cliente per nome.",
-    placeholder: "Inserisci il cliente ID",
+    placeholder: "Inserisci l’ID cliente",
   },
   dueDate: {
     label: "Data di scadenza",
     description:
       "Lascia vuoto per usare i termini di pagamento del cliente, oppure 30 giorni se non ne ha.",
-    placeholder: "Selezionare la data",
+    placeholder: "Scegli la data di scadenza",
   },
   currency: {
     code: "{{code}}",

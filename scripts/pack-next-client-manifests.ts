@@ -7,6 +7,8 @@ import { runInNewContext } from "node:vm";
 
 import { z } from "zod";
 
+import { NEXT_PROD_DIST_DIR } from "../src/vibe/working-paths";
+
 // Match only Next's generated initializer and a JSON assignment. New output
 // shapes are left to Next rather than interpreted as arbitrary JavaScript.
 const assignment =
@@ -143,7 +145,7 @@ async function main(directory: string): Promise<void> {
 }
 
 if (import.meta.main) {
-  void main(process.argv[2] ?? ".next-prod/server/app").catch(
+  void main(process.argv[2] ?? `${NEXT_PROD_DIST_DIR}/server/app`).catch(
     (error: Error) => {
       process.stderr.write(`${error.message}\n`);
       process.exitCode = 1;

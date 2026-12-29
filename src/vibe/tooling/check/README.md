@@ -28,7 +28,7 @@ All of them run in parallel. Total time = slowest tool, not the sum.
 
 The TypeScript step runs `tsrs --noEmit --skipLibCheck --pretty false --project <tsconfig>`.
 Set `typecheck.useLspDaemon: true` to keep the tsrs language server warm between checks.
-Set `TSRS_PATH` to use a specific tsrs executable. This setting replaces `TSGO_PATH`.
+Set `TSRS_PATH` to use a specific tsrs executable.
 
 ## Install
 
@@ -191,7 +191,7 @@ Write your own oxlint JS plugins and reference them by path in `jsPlugins`.
 
 ### VSCode Integration
 
-Set `vscode.enabled: true` and `vscode.autoGenerateSettings: true`. On each run, `vibe-check` writes `.vscode/settings.json` with oxlint, oxfmt, and TypeScript settings pre-configured.
+Set `vscode.enabled: true` and `vscode.autoGenerateSettings: true`. On each run, `vibe-check` writes `.vscode/settings.json` with oxlint, oxfmt, and TypeScript settings pre-configured. Set `vscode.settings.typescript.useTsrs: true` and install the TypeScript Native Preview extension to use tsrs for editor diagnostics in VS Code or Cursor. Run the package install before opening the workspace so the extension can find the tsrs SDK.
 
 ## Migrating an Existing Setup
 
@@ -262,7 +262,7 @@ Package manager: [bun / npm / pnpm]
 
 Built from the [next-vibe](https://github.com/techfreaque/next-vibe) open-source monorepo.
 
-Run `bash scripts/checker-package-smoke.sh` from the monorepo root to verify an existing `.dist/checker` package in a clean npm project. Pass a directory argument to check a different package output.
+Run `bash scripts/checker-package-smoke.sh` from the monorepo root to verify an existing `.tmp/package/checker` package in a clean npm project. Pass a directory argument to check a different package output.
 
 - [Source code](https://github.com/techfreaque/next-vibe/tree/main/src/app/api/%5Blocale%5D/system/check)
 - [Issues](https://github.com/techfreaque/next-vibe/issues)

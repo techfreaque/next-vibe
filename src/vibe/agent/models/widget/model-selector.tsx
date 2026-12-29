@@ -44,6 +44,8 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import {
   ChatModelId,
   chatModelOptions,
@@ -64,22 +66,43 @@ import {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { useProviderAvailability } from "../../env-availability-store";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { useProviderAvailability } from "../../availability/env-availability-store";
 import {
   filterImageGenModels,
   getBestImageGenModel,
   ImageGenModelId,
   imageGenModelOptions,
-} from "../../image-generation/models";
+} from "../../media/image-generation/models";
+import type { MediaModelSource } from "../../media/media-studio/defaults/apply";
 import {
   filterMusicGenModels,
   getBestMusicGenModel,
   MusicGenModelId,
   musicGenModelOptions,
-} from "../../music-generation/models";
-import type { MediaModelSource } from "../../media-studio/defaults/apply";
-import { baseSpeechLanguage } from "../../shared/speech-language";
+} from "../../media/music-generation/models";
+import { baseSpeechLanguage } from "../../media/shared/speech-language";
+import {
+  filterSttModels,
+  getBestSttModel,
+  hasVariableSttPrice,
+  SttModelId,
+  sttModelOptions,
+} from "../../media/speech-to-text/models";
+import { supportsTtsLanguage } from "../../media/text-to-speech/language";
+import {
+  filterTtsModels,
+  getBestTtsModel,
+  TtsModelId,
+  type TtsModelOption,
+  ttsModelOptions,
+} from "../../media/text-to-speech/models";
+import {
+  filterVideoGenModels,
+  getBestVideoGenModel,
+  VideoGenModelId,
+  videoGenModelOptions,
+} from "../../media/video-generation/models";
 import {
   CONTENT_DISPLAY,
   INTELLIGENCE_DISPLAY,
@@ -89,27 +112,6 @@ import {
   ModelSortFieldOptions,
   PRICE_DISPLAY,
 } from "../../skills/enum";
-import {
-  filterSttModels,
-  getBestSttModel,
-  hasVariableSttPrice,
-  SttModelId,
-  sttModelOptions,
-} from "../../speech-to-text/models";
-import { supportsTtsLanguage } from "../../text-to-speech/language";
-import {
-  filterTtsModels,
-  getBestTtsModel,
-  TtsModelId,
-  type TtsModelOption,
-  ttsModelOptions,
-} from "../../text-to-speech/models";
-import {
-  filterVideoGenModels,
-  getBestVideoGenModel,
-  VideoGenModelId,
-  videoGenModelOptions,
-} from "../../video-generation/models";
 import { type AnyModelOptionWithVision } from "../all-models";
 import { CommercialUseBadge } from "../commercial-use/widget/commercial-use-label";
 import type { Modality, ModelRole } from "../enum";
@@ -131,12 +133,22 @@ import {
   PRICE_TIER_CHEAP_MAX_CREDITS,
   PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
+import {
+  formatAnswerPriceLabel,
+  formatChatPriceLabel,
+} from "../pricing/price-label";
+import {
+  availableFreeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "../selection/model-retirement";
 import type {
   AnyRoleModelSelection,
   FiltersModelSelection,
-} from "../selection";
-import { formatChatPriceLabel } from "../price-label";
-import { ModelCreditDisplay } from "./model-credit-display";
+} from "../selection/selection";
+import {
+  ChatPriceComparisonNote,
+  ModelCreditDisplay,
+} from "./model-credit-display";
 import {
   MODEL_KIND_PROFILES,
   type ModelFact,
@@ -153,7 +165,6 @@ import {
   type VoiceGender,
 } from "./model-kind-ui";
 import {
-  lookupModelById,
   modelIdMatchesRole,
   resolveManualPick,
   type UnservableManualPick,
@@ -449,6 +460,8 @@ interface ModelCardProps {
   facts?: readonly ModelFact[];
   /** Show which media the model reads (chat lists only) */
   showInputIcons?: boolean;
+  /** Chat models: the estimate stands in the line under the name. */
+  priceInSubtitle: boolean;
 }
 
 export function ModelCard({
@@ -467,6 +480,7 @@ export function ModelCard({
   priceModel,
   facts = [],
   showInputIcons = true,
+  priceInSubtitle,
 }: ModelCardProps): JSX.Element {
   const isUnavailable = disabled || Boolean(setupRequired);
 
@@ -506,15 +520,36 @@ export function ModelCard({
           </>
         }
         subtitle={
-          <ModelSubtitle
-            maker={modelProviders[model.provider]?.name ?? model.provider}
-            facts={facts}
-            locale={locale}
-          />
+          <>
+            <ModelSubtitle
+              maker={modelProviders[model.provider]?.name ?? model.provider}
+              facts={facts}
+              locale={locale}
+            />
+            {priceInSubtitle && !setupRequired && (
+              <Span className="whitespace-nowrap">
+                {
+                  // oxlint-disable-next-line i18n/no-literal-string
+                  " · "
+                }
+                <ModelCreditDisplay
+                  modelId={model.id}
+                  modelOption={priceModel ?? model}
+                  perAnswer
+                  variant="text"
+                  className="text-xs text-muted-foreground"
+                  locale={locale}
+                  viewerIsOwner={viewerIsOwner}
+                />
+              </Span>
+            )}
+          </>
         }
         // Narrow cards (phones, the nested skill editor): price and preview
         // button move to their own line, so the name keeps the full width.
-        trailingClassName="@max-sm:basis-full @max-sm:justify-end"
+        trailingClassName={
+          priceInSubtitle ? undefined : "@max-sm:basis-full @max-sm:justify-end"
+        }
         trailing={
           <>
             {!isUnavailable && (
@@ -527,7 +562,7 @@ export function ModelCard({
               >
                 {t("selector.setupRequired")}
               </Badge>
-            ) : (
+            ) : priceInSubtitle ? null : (
               <ModelCreditDisplay
                 modelId={model.id}
                 modelOption={priceModel ?? model}
@@ -541,8 +576,13 @@ export function ModelCard({
                 viewerIsOwner={viewerIsOwner}
               />
             )}
-            {selected && !setupRequired && (
-              <Check className="h-4 w-4 text-primary" />
+            {(priceInSubtitle || (selected && !setupRequired)) && (
+              <Check
+                className={cn(
+                  "h-4 w-4 shrink-0 text-primary",
+                  (!selected || setupRequired) && "invisible",
+                )}
+              />
             )}
           </>
         }
@@ -663,11 +703,16 @@ function ProviderChips({
                 ? t("creditDisplay.subscription.badge")
                 : hasVariableSttPrice(e.id, e.apiProvider)
                   ? t("kind.price.approxPerMinute", {
-                      cost: sttMinuteCredits(e) ?? getModelPrice(e),
+                      cost: formatCreditPrice(
+                        sttMinuteCredits(e) ?? getModelPrice(e),
+                        locale,
+                      ),
                     })
                   : pooled.length > 0 && typeof e.creditCost === "function"
                     ? formatChatPriceLabel(getModelPrice(e), "short", locale)
-                    : t("selector.creditsExact", { cost: getModelPrice(e) });
+                    : t("selector.creditsExact", {
+                        cost: formatCreditPrice(getModelPrice(e), locale),
+                      });
             return `${apiProviderDisplayNames[e.apiProvider]}: ${price}${setup ? ` - ${setup}` : ""}`;
           })
           .join("\n");
@@ -690,16 +735,6 @@ function ProviderChips({
             )}
           >
             {label}
-            <ModelCreditDisplay
-              modelId={option.id}
-              modelOption={routed}
-              variant="text"
-              interactive={false}
-              showMoney={false}
-              className="tabular-nums opacity-80"
-              locale={locale}
-              viewerIsOwner
-            />
           </Button>
         );
       })}
@@ -1118,6 +1153,7 @@ export function ModelSelector({
   }, [allowedRoles]);
   const [modelTypeTab, setModelTypeTab] =
     useState<ModelType>(defaultModelTypeTab);
+  const isChatList = kind === "chat" && modelTypeTab === "text";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -1589,7 +1625,12 @@ export function ModelSelector({
 
   const bestModel = useMemo(() => {
     if (mode === ModelSelectionType.MANUAL && manualModelId) {
-      return lookupModelById(manualModelId) ?? null;
+      return resolveManualPick(
+        manualModelId,
+        allowedRoles ?? ["llm"],
+        user,
+        availability,
+      );
     } else if (mode === ModelSelectionType.CHARACTER_BASED) {
       if (characterModelSelection) {
         return getBestModelByRoleDispatch(
@@ -1842,14 +1883,18 @@ export function ModelSelector({
           return {
             value: minute ?? cost,
             label: hasVariableSttPrice(priced.id, priced.apiProvider)
-              ? t("kind.price.approxPerMinute", { cost: minute ?? cost })
+              ? t("kind.price.approxPerMinute", {
+                  cost: formatCreditPrice(minute ?? cost, locale),
+                })
               : typeof priced.creditCost === "function"
-                ? formatChatPriceLabel(cost, "short", locale)
+                ? formatAnswerPriceLabel(cost, locale)
                 : cost === 0
                   ? t("selector.free")
                   : cost === 1
                     ? t("selector.creditsSingle")
-                    : t("selector.creditsExact", { cost }),
+                    : t("selector.creditsExact", {
+                        cost: formatCreditPrice(cost, locale),
+                      }),
           };
         }
         case ModelSortField.CONTENT: {
@@ -2027,6 +2072,7 @@ export function ModelSelector({
           viewerIsOwner={isAdmin}
           facts={modelFactsFor(model, kind)}
           showInputIcons={profile.inputIcons}
+          priceInSubtitle={isChatList}
         />
       ));
     }
@@ -2069,6 +2115,7 @@ export function ModelSelector({
             }
             facts={modelFactsFor(representative, kind)}
             showInputIcons={profile.inputIcons}
+            priceInSubtitle={isChatList}
           />
           {group.options.length > 1 && (
             <ProviderChips
@@ -2096,7 +2143,26 @@ export function ModelSelector({
         null,
         allowedRoles ?? ["llm"],
         availability,
+        user,
       );
+  const offerAlternatives =
+    unservableCurrentPick?.reason === "retired"
+      ? availableFreeOfferAlternatives(
+          unservableCurrentPick.model.id,
+          user,
+          availability,
+        )
+          .filter(
+            (model) =>
+              !allowedRoles ||
+              allowedRoles.some((role) => modelIdMatchesRole(model.id, role)),
+          )
+          .filter(
+            (model) =>
+              !requiredInputs ||
+              requiredInputs.every((input) => model.inputs.includes(input)),
+          )
+      : [];
 
   const hasFilters =
     profile.filters.intelligence ||
@@ -2119,6 +2185,8 @@ export function ModelSelector({
     onRemovePrimarySort: handleRemovePrimarySort,
     onRemoveSecondarySort: handleRemoveSecondarySort,
   });
+
+  const hasDisplayModels = Object.keys(displayModels).length > 0;
 
   return (
     <TooltipProvider>
@@ -2246,21 +2314,21 @@ export function ModelSelector({
                   locale={locale}
                 />
               </Span>
-              {/* The price sits under the name, so a narrow card (390 px)
-                  never squeezes the name to a few letters. */}
-              <ModelCreditDisplay
-                modelId={bestModel.id}
-                modelOption={
-                  getOwnerChatPriceRoute(bestModel.id, user, availability) ??
-                  bestModel
-                }
-                variant="badge"
-                badgeVariant="secondary"
-                className="mt-1.5 flex h-5 w-fit max-w-full text-xs bg-background/60"
-                moneyClassName="hidden @3xs:inline"
-                locale={locale}
-                viewerIsOwner={isAdmin}
-              />
+              {!isChatList && (
+                <ModelCreditDisplay
+                  modelId={bestModel.id}
+                  modelOption={
+                    getOwnerChatPriceRoute(bestModel.id, user, availability) ??
+                    bestModel
+                  }
+                  variant="badge"
+                  badgeVariant="secondary"
+                  className="mt-1.5 flex h-5 w-fit max-w-full text-xs bg-background/60"
+                  moneyClassName="hidden @3xs:inline"
+                  locale={locale}
+                  viewerIsOwner={isAdmin}
+                />
+              )}
             </Div>
             <VoiceSampleButton
               voiceId={bestModel.id}
@@ -2282,6 +2350,32 @@ export function ModelSelector({
                   ? t("selector.selectModelBelow")
                   : t("selector.noModelsWarning")}
             </Span>
+          </Div>
+        )}
+
+        {offerAlternatives.length > 0 && (
+          <Div className="flex flex-wrap gap-2">
+            {offerAlternatives.map((model) => (
+              <Div key={model.id} className="flex flex-col items-start gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto whitespace-normal text-left"
+                  disabled={readOnly}
+                  onClick={() => handleModelSelect(model.id)}
+                >
+                  {model.name}
+                </Button>
+                <ModelCreditDisplay
+                  modelId={model.id}
+                  modelOption={model}
+                  locale={locale}
+                  variant="text"
+                  perAnswer
+                />
+              </Div>
+            ))}
           </Div>
         )}
 
@@ -2563,7 +2657,10 @@ export function ModelSelector({
 
         {/* Models list */}
         <Div className="flex flex-col gap-3">
-          {Object.keys(displayModels).length === 0 ? (
+          {isChatList && (hasDisplayModels || searchExtraModels.length > 0) && (
+            <ChatPriceComparisonNote locale={locale} />
+          )}
+          {!hasDisplayModels ? (
             <Div className="p-4 text-center text-sm text-muted-foreground border rounded-lg">
               {searchQuery.trim()
                 ? t("selector.noSearchResults", { query: searchQuery.trim() })
@@ -2691,9 +2788,13 @@ function unservablePickMessage(
   locale: CountryLanguage,
 ): string {
   if (pick.reason === "retired") {
-    return streamTranslation.scopedT(locale).t("errors.modelRetired", {
-      model: pick.model.name,
-    });
+    const modelId = pick.model.id;
+    return (
+      freeOfferEndedMessage(modelId, locale, pick.ended) ??
+      streamTranslation.scopedT(locale).t("errors.modelRetired", {
+        model: pick.model.name,
+      })
+    );
   }
   return t(UNSERVABLE_PICK_MESSAGE_KEY[pick.reason], {
     time:
@@ -2794,6 +2895,7 @@ export function ModelSelectorTrigger({
         resolvedModel,
         allowedRoles ?? ["llm"],
         availability,
+        user,
       ),
     [
       modelSelection,
@@ -2802,6 +2904,7 @@ export function ModelSelectorTrigger({
       resolvedModel,
       allowedRoles,
       availability,
+      user,
     ],
   );
 
@@ -2891,6 +2994,7 @@ export function ModelSelectorTrigger({
                       ) ?? resolvedModel
                     }
                     variant="text"
+                    perAnswer
                     className="text-xs text-muted-foreground"
                     locale={locale}
                     viewerIsOwner={viewerIsOwner}

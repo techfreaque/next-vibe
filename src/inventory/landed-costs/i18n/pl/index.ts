@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "koszty zakupu",
   },
   list: {
+    page: "Strona",
+    pageSize: "Pozycje na stronie",
+    search: "Szukaj według numeru lub dostawcy",
+    eligibleLots: "Partie dostępne do rozliczenia",
     title: "Koszty zakupu",
     titleShort: "Koszty zakupu",
     description:
       "Transport, cło i inne koszty zakupu doliczone do przyjętego towaru. Towar na stanie dostaje wyższy koszt jednostkowy, a część już sprzedana trafia w koszt własny sprzedaży.",
     success: "Koszty zakupu wczytane",
-    show: "Pokaż",
     add: "Dolicz transport lub cło",
     addCost: "Dodaj koszt",
     empty: "Brak kosztów zakupu",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Niezaksięgowane",
   },
   allocate: {
+    openAllocation: "Otwórz rozliczenie",
+    retry: "Spróbuj ponownie",
+    noMatchingLots: "Żadna partia nie pasuje do wyszukiwania.",
     title: "Dolicz transport lub cło do towaru",
     titleShort: "Dolicz koszt zakupu",
     description:
       "Transport, cło lub przeładunek podnoszą koszt towaru. Wybierz, którego towaru dotyczą.",
     success: "Koszt zakupu zapisany",
-    submit: "Oblicz",
     done: "{{reference}} doliczono do towaru",
     previewTitle: "Jeszcze nie zaksięgowano. Sprawdź podział.",
     summary:

@@ -23,8 +23,8 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
-import { refreshPosRegister } from "../../order/refresh";
-import { refreshPosTills } from "../../terminal/refresh";
+import { refreshPosRegister } from "../../order/shared/refresh";
+import { refreshPosTills } from "../../terminal/shared/refresh";
 
 const PosSessionCloseWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosSessionCloseWidget })),
@@ -86,7 +86,7 @@ const { POST } = createEndpoint({
         children: {
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.response.currency",
+            label: "shared.currency",
             schema: z.string().optional(),
           }),
           id: responseField(scopedTranslation, {

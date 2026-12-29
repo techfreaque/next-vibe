@@ -15,7 +15,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
 
 import { scopedTranslation } from "../../recurring/i18n";
-import { prepareInvoiceStripeCheckout } from "../../stripe-checkout";
+import { prepareInvoiceStripeCheckout } from "../../shared/stripe-checkout";
 import type {
   InvoiceCheckoutPath,
   InvoiceCheckoutResponse,

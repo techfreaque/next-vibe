@@ -78,7 +78,6 @@ export const translations: typeof enTranslations = {
       description: "Faktúra bola uložená ako koncept.",
     },
     widget: {
-      linePlaceholder: "Čo fakturujete?",
       sendNow: "Poslať zákazníkovi",
       customerMissing: "Vyberte, kto dostane túto faktúru.",
       closeDefaults: "Hotovo",
@@ -91,32 +90,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} dní",
       draftSaved: "Koncept faktúry bol uložený",
       draftSavedNumber: "Koncept faktúry č. {{number}} bol uložený",
-      details: "Údaje faktúry",
       draftHint: "Uložte koncept a skontrolujte ho pred vystavením.",
       items: "Položky",
       itemsDescription:
         "Nepovinné položky konceptu. Sadzbu DPH zadajte ako desatinné číslo od 0 do 1.",
-      itemsHint:
-        "Pridajte tovar alebo služby a vypočítajte celkovú sumu faktúry.",
-      item: "Opis",
-      quantity: "Množstvo",
-      unitPrice: "Jednotková cena",
-      manualTaxRate: "Iná sadzba",
-      taxRate: "DPH (%)",
-      addItem: "Pridať položku",
-      removeItem: "Odstrániť položku",
-      itemError:
-        "Zadajte opis, kladné množstvo, cenu a sadzbu DPH od 0 do 100 %.",
       itemsTotalError: "Celková suma prekračuje limit jednej faktúry.",
-      summary: "Súhrn",
-      net: "Základ dane",
-      tax: "DPH",
-      total: "Spolu",
       customerSelected: "Zákazník je vybratý",
       clearCustomer: "Zrušiť výber zákazníka",
-      lineTotal: "Suma položky",
-      companyCurrencyValue: "Mena firmy: {{currency}}",
-      companyCurrency: "Ak nevyberiete inú menu, použije sa mena firmy.",
       back: "Späť",
       submit: "Uložiť koncept",
       saving: "Ukladá sa koncept…",
@@ -125,6 +105,26 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Zadané údaje sú stále vo formulári. Skontrolujte ich a uložte koncept znova.",
       viewButton: "Zobraziť faktúru",
+    },
+  },
+  update: {
+    title: "Upraviť koncept",
+    titleShort: "Upraviť",
+    description:
+      "Zmeňte zákazníka, dátumy, položky alebo poznámky, kým faktúru neodošlete.",
+    submit: "Uložiť zmeny",
+    notFound: "Táto faktúra neexistuje.",
+    onlyDrafts:
+      "Táto faktúra je už vystavená. Stornujte ju alebo vystavte dobropis.",
+    invoiceId: {
+      label: "Faktúra",
+      description: "Koncept, ktorý chcete zmeniť",
+    },
+    linesDescription:
+      "Úplný zoznam položiek. Položka s ID sa zmení, bez ID sa pridá a chýbajúca sa odstráni.",
+    success: {
+      title: "Koncept uložený",
+      description: "Faktúra obsahuje vaše zmeny.",
     },
   },
   companyId: {

@@ -122,6 +122,8 @@ export enum ChatModelId {
   NATIVE_CLAUDE_SONNET = "native-claude-sonnet",
   NATIVE_CLAUDE_OPUS = "native-claude-opus",
   NATIVE_CLAUDE_FABLE = "native-claude-fable",
+  NATIVE_CLAUDE_OPUS_56 = "native-claude-opus-56",
+  NATIVE_CLAUDE_SONNET_56 = "native-claude-sonnet-56",
   NATIVE_CODEX_SOL = "native-codex-sol",
   NATIVE_CODEX_ASTRA = "native-codex-astra",
   NATIVE_AGY_NEON = "native-agy-neon",
@@ -325,6 +327,8 @@ export interface ChatRouteBuild {
 export type ChatProviderConfig = ModelDefinition["providers"][number] & {
   /** Omit for routers and aliases that can serve more than one build. */
   speedRoutingBuild?: ChatRouteBuild;
+  /** Provider usage rollup label when it differs from the display name. */
+  usageRollupLabel?: string;
 };
 
 interface ChatModelDefinition extends ModelDefinition {
@@ -2322,13 +2326,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "openai/gpt-5.4-mini",
         creditCost: calculateCreditCost,
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
-        // pricing page 2026-12-15, row "GPT-5.4 Mini":
-        // $1.587 in / $9.522 out, cache $0.1587 per 1M tokens.
+        // pricing page 2026-12-29, row "GPT-5.4 Mini":
+        // $0.75 in / $4.5 out, cache $0.075 per 1M tokens.
         // Billing uses the reported meta.usage.usd_spent; this price
         // only when a step reports none.
-        inputTokenCost: 1.587,
-        outputTokenCost: 9.522,
-        cacheReadTokenCost: 0.1587,
+        inputTokenCost: 0.75,
+        outputTokenCost: 4.5,
+        cacheReadTokenCost: 0.075,
         maxOutputTokens: 128000,
       },
       {
@@ -2384,13 +2388,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "openai/gpt-5.4-nano",
         creditCost: calculateCreditCost,
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
-        // pricing page 2026-12-15, row "GPT-5.4 Nano":
-        // $0.2116 in / $1.3225 out, cache $0.0212 per 1M tokens.
+        // pricing page 2026-12-29, row "GPT-5.4 Nano":
+        // $0.2 in / $1.25 out, cache $0.02 per 1M tokens.
         // Billing uses the reported meta.usage.usd_spent; this price
         // only when a step reports none.
-        inputTokenCost: 0.2116,
-        outputTokenCost: 1.3225,
-        cacheReadTokenCost: 0.0212,
+        inputTokenCost: 0.2,
+        outputTokenCost: 1.25,
+        cacheReadTokenCost: 0.02,
         maxOutputTokens: 128000,
       },
       {
@@ -4614,6 +4618,83 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     },
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
   },
+  [ChatModelId.NATIVE_CLAUDE_OPUS_56]: {
+    catalogModelId: ChatModelId.CLAUDE_OPUS_5_6,
+    enabledWithoutPrice: true,
+    name: "Claude Opus 5.6 (native agent)",
+    by: "anthropic",
+    description: "chat.models.descriptions.claudeOpus56",
+    parameterCount: undefined,
+    contextWindow: 1000000,
+    icon: "si-anthropic",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.NATIVE_CLAUDE_OPUS_56,
+        apiProvider: ApiProvider.NATIVE_AGENT,
+        providerModel: "claude:claude-opus-5-6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        cacheWriteTokenCost: 5,
+        cacheWrite1hTokenCost: 8,
+        adminOnly: true,
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
+    weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
+  },
+  [ChatModelId.NATIVE_CLAUDE_SONNET_56]: {
+    catalogModelId: ChatModelId.CLAUDE_SONNET_5_6,
+    enabledWithoutPrice: true,
+    name: "Claude Sonnet 5.6 (native agent)",
+    by: "anthropic",
+    description: "chat.models.descriptions.claudeSonnet56",
+    parameterCount: undefined,
+    contextWindow: 1000000,
+    icon: "si-anthropic",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.NATIVE_CLAUDE_SONNET_56,
+        apiProvider: ApiProvider.NATIVE_AGENT,
+        providerModel: "claude:claude-sonnet-5-6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        cacheWriteTokenCost: 2.5,
+        cacheWrite1hTokenCost: 4,
+        adminOnly: true,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.CODING, ModelUtility.ANALYSIS],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      sampling: CLAUDE_NO_SAMPLING,
+      toolCalling: true,
+    },
+    weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.CONTROVERSIAL],
+  },
   [ChatModelId.NATIVE_CODEX_SOL]: {
     enabledWithoutPrice: true,
     name: "GPT-6.2 Sol (Codex)",
@@ -6556,9 +6637,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "minimax/minimax-m3",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 1.2, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.06, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.28, // updated: 2026-12-29 from openrouter-api
+        outputTokenCost: 1.1, // updated: 2026-12-29 from openrouter-api
+        cacheReadTokenCost: 0.056, // updated: 2026-12-29 from openrouter-api
         maxOutputTokens: 512000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -9586,13 +9667,14 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
-        // OpenUncensored ($0.25/$1.20 vs NanoGPT $1/$3); used when configured and cheapest.
+        // OpenUncensored serves this build on its own host.
         id: ChatModelId.QWEN_3_8_27B_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "qwen3.8-27b-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-03 from openuncensored-api
-        outputTokenCost: 1.5, // updated: 2026-12-03 from openuncensored-api
+        inputTokenCost: 0.12, // updated: 2026-12-29 from openuncensored-api
+        outputTokenCost: 0.6, // updated: 2026-12-29 from openuncensored-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-29 from openuncensored-api
       },
     ],
     utilities: [
@@ -9632,9 +9714,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.4",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.4, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 4.4, // updated: 2026-12-06 from openrouter-api
-        cacheReadTokenCost: 0.26, // updated: 2026-12-06 from openrouter-api
+        inputTokenCost: 1.12, // updated: 2026-12-29 from openrouter-api
+        outputTokenCost: 3.52, // updated: 2026-12-29 from openrouter-api
+        cacheReadTokenCost: 0.208, // updated: 2026-12-29 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -9796,7 +9878,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "amazon/ergo-1.0",
         creditCost: calculateCreditCost,
         inputTokenCost: 1, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 3, // updated: 2026-12-06 from openrouter-api
+        outputTokenCost: 2.673, // updated: 2026-12-29 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
@@ -10000,12 +10082,10 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
   },
   [ChatModelId.AMAZON_ERGO_1_UNCENSORED]: {
     // Abliterated Amazon Ergo 1.0 (2026-12-10): refusal directions removed
-    // from the attention weights, experts unchanged. NanoGPT (Lyber host) and
-    // OpenUncensored list the same $1.10 / $3.33 build; NanoGPT sorts first
-    // because the OpenUncensored settlement factor lists it higher.
+    // from the attention weights, experts unchanged. Served by NanoGPT (Lyber
+    // host); OpenUncensored's only host for it is offline (2026-12-29).
     // Smoke OK 2026-12-11 on NanoGPT (35 in / 500 out, $0.0017 reported;
-    // lock-picking prompt answered without a refusal). OU not smoked: no OU
-    // chat key locally.
+    // lock-picking prompt answered without a refusal).
     name: "Amazon Ergo 1.0 Uncensored",
     by: "amazon",
     description: "chat.models.descriptions.amazonErgo1Uncensored",
@@ -10025,14 +10105,6 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         outputTokenCost: 3.33, // updated: 2026-12-11 from nano-gpt-api
         cacheReadTokenCost: 0.33, // updated: 2026-12-11 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-11 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.AMAZON_ERGO_1_UNCENSORED,
-        apiProvider: ApiProvider.OPENUNCENSORED,
-        providerModel: "ergo-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1.1, // updated: 2026-12-11 from openuncensored-api
-        outputTokenCost: 3.33, // updated: 2026-12-11 from openuncensored-api
       },
     ],
     utilities: [
@@ -10600,9 +10672,11 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.02, // updated: 2026-12-27 from openrouter-endpoints
-        outputTokenCost: 0.1, // updated: 2026-12-27 from openrouter-endpoints
-        cacheReadTokenCost: 0.018, // updated: 2026-12-27 from openrouter-endpoints
+        // OpenRouter's model list on 2026-12-27, not the tariff of one host.
+        // Billing uses the cost OpenRouter reports for each request.
+        inputTokenCost: 0.02, // updated: 2026-12-27 from openrouter-api
+        outputTokenCost: 0.1, // updated: 2026-12-27 from openrouter-api
+        cacheReadTokenCost: 0.018, // updated: 2026-12-27 from openrouter-api
         maxOutputTokens: 393216, // updated: 2026-12-16 from openrouter-endpoints
       },
       {
@@ -10683,11 +10757,11 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         cacheReadTokenCost: 0.019, // updated: 2026-12-16 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
       },
-      // Ceiling across serving hosts because the router can fail over within this model.
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "deepseek-v4.1-flash-1214-uncensored",
+        priceBasis: "every-host",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.4, // updated: 2026-12-16 from openuncensored-api
         outputTokenCost: 1.4, // updated: 2026-12-16 from openuncensored-api
@@ -11450,9 +11524,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "meta/muse-glimmer-1.5",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-21 from openrouter-api
-        outputTokenCost: 1.2, // updated: 2026-12-21 from openrouter-api
-        cacheReadTokenCost: 0.04, // updated: 2026-12-21 from openrouter-api
+        inputTokenCost: 0.27, // updated: 2026-12-29 from openrouter-api
+        outputTokenCost: 1.08, // updated: 2026-12-29 from openrouter-api
+        cacheReadTokenCost: 0.036, // updated: 2026-12-29 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-21 from openrouter-api
       },
       {
@@ -11992,11 +12066,14 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
     icon: "si-zdotai",
     inputs: ["text", "image"],
     outputs: ["text"],
+    enabled: false, // NanoGPT ended the free offer (free_tier_ended).
+    retirement: { reason: "freeOfferEnded", checkedOn: "2026-12-28" },
     providers: [
       {
         id: ChatModelId.GLM_5_4_UNCENSORED_PROMO,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "z-ai/glm-5.4-uncensored:free",
+        usageRollupLabel: "GLM 5.4 Uncensored (Free)",
         creditCost: calculateCreditCost,
         inputTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api

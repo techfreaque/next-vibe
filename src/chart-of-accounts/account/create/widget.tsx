@@ -11,6 +11,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -36,7 +37,7 @@ export function CoaAccountCreateWidget({
   const handleView = (accountId: string): void => {
     void (async (): Promise<void> => {
       const def = await import("../[accountId]/get/definition");
-      navigation.push(def.default.GET, {
+      navigation.replace(def.default.GET, {
         urlPathParams: { accountId },
       });
     })();
@@ -48,6 +49,8 @@ export function CoaAccountCreateWidget({
       navigation.push(def.default.POST, {});
     })();
   };
+
+  useOpenSaved(data?.id, handleView);
 
   if (data?.id) {
     return (

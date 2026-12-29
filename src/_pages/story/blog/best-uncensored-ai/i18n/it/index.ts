@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Migliore IA senza censura 2026: chat, immagini, video",
     description:
       "La migliore IA senza censura per ogni lavoro: chat, codice, roleplay, immagini e video. Scelte da un catalogo dal vivo, prezzi veri. Prova gratis.",
-    category: "IA senza censura",
     imageAlt: "Le migliori IA senza censura, una scelta per ogni lavoro",
     keywords:
       "migliore IA senza censura, migliore AI senza censura, migliore IA senza censura 2026, migliori IA senza censura, migliore chat IA senza censura, miglior generatore di immagini senza censura, miglior modello IA senza censura, strumenti IA senza censura, migliore IA NSFW, best uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "IA senza censura",
     readTime: "7 min di lettura",
     title: "La migliore IA senza censura, scelta in base a cosa crei",
     subtitle:

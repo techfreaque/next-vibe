@@ -327,6 +327,23 @@ describe("selectExportEntriesToRemove", () => {
       ]),
     );
   });
+
+  it("uses export directory times and gives orphan markers no retention slot", () => {
+    const entries = [
+      { ...exportDir("b"), mtimeMs: 20 },
+      { ...exportDir("c"), mtimeMs: 10 },
+      { ...exportFile(`${exportSha("c")}.checked`), mtimeMs: 30 },
+      { ...exportFile(`${exportSha("d")}.done`), mtimeMs: 40 },
+    ];
+    expect(
+      selectExportEntriesToRemove({ entries, currentSha: exportSha("a") }),
+    ).toEqual(
+      new Map([
+        [exportSha("c"), [exportSha("c"), `${exportSha("c")}.checked`]],
+        [exportSha("d"), [`${exportSha("d")}.done`]],
+      ]),
+    );
+  });
 });
 
 describe("remotePinnedTags", () => {

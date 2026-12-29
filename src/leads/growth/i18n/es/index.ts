@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
   },
   links: {
     get: {
+      search: "Buscar enlaces de campaña",
+      searchSubmit: "Buscar",
+      noMatches: "No hay enlaces de campaña que coincidan con la búsqueda",
       title: "Campaign Links",
       titleShort: "Campaign Links",
       description:
@@ -104,7 +107,6 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         title: "Enlaces de campaña",
-        subtitle: "Etiqueta cada prueba de canal. Juzgadlo por quien paga.",
         create: "Nuevo enlace",
         refresh: "Actualizar",
         loading: "Cargando enlaces...",

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     firstSteps:
       "Mulai dari tugas yang selama ini tertunda karena AI lain selalu menolaknya. Langsung dapatkan hasil, tanpa pembatasan atau ceramah.",
     modelChoice:
-      "Ada {{modelCount}} model yang bisa Anda gunakan. Kalau masih bingung memilih, mulai dari model bawaan. Anda bisa berganti kapan saja.",
+      "Ada {{modelCount}} model chat yang bisa Anda gunakan. Kalau masih bingung memilih, mulai dari model bawaan. Anda bisa berganti kapan saja.",
     signature: "Tim unbottled.ai",
   },
   followup1: {

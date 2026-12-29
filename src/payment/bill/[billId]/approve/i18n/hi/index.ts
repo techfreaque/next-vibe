@@ -14,6 +14,10 @@ export const translations: typeof enTranslations = {
   },
   approvalIntent: "बिल पर कार्रवाई",
   statusChanged: "बिल की स्थिति बदल गई है। बिल फिर से खोलकर उसकी मौजूदा स्थिति जाँचें।",
+  approveNow: "तुरंत मंज़ूर करें",
+  approveNowHelp:
+    "सिर्फ़ मिलना दर्ज करने के बजाय ड्राफ़्ट को एक ही बार में बही में दर्ज करता है।",
+  receiveOnly: "सिर्फ़ मिला हुआ दर्ज करें",
   receiveBill: "बिल प्राप्त चिह्नित करें",
   supplierDocument: {
     confirmMissing: "पुष्टि करें कि सप्लायर का कोई दस्तावेज़ उपलब्ध नहीं है",
@@ -131,8 +135,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "जर्नल एंट्री ID",
     },
     widget: {
-      receiveDescription:
-        "दर्ज करता है कि बिल मिल गया है। मंज़ूरी से पहले कुछ भी बही में नहीं जाता।",
       back: "वापस",
       submit: "बिल मंज़ूर करें",
       confirmTitle: "यह बिल मंज़ूर करें?",

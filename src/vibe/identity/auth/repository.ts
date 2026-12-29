@@ -13,6 +13,7 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
@@ -32,6 +33,7 @@ import {
 } from "next-vibe/identity/lead/middleware-ops";
 import { findRotatedLead } from "next-vibe/identity/lead/rotated-lead";
 import { setVisitorCookies } from "next-vibe/identity/lead/visitor-cookies";
+import { watchRequestVisitor } from "next-vibe/identity/lead/visitor-watch";
 import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import { cookies, headers } from "next-vibe/ui/lib/headers";
 
@@ -50,10 +52,15 @@ import { throwErrorResponse } from "../../core/route/error-response-error";
 import type {
   ErrorResponseType,
   ResponseType,
+  SuccessResponseType,
 } from "../../core/route/response.schema";
-import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
+import {
+  foreignScriptRejectionOutcome,
+  presentedLeadDiagnosticTag,
+} from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
+  httpRefusalOccurrenceForLogger,
   httpValidationEvidence,
   setHttpGuestAuthReason,
 } from "../../logger/security-event";
@@ -81,6 +88,7 @@ import {
 import { scopedTranslation as sessionScopedTranslation } from "../session/i18n";
 import { SESSION_IDLE_HEADER } from "../session/idle";
 import { SessionRepository } from "../session/repository";
+import type { UserRole as UserRoleRow } from "../user/db";
 import { users } from "../user/db";
 import { UserDetailLevel } from "../user/enum";
 import { UserRepository } from "../user/repository";
@@ -95,6 +103,11 @@ import type {
 } from "./types";
 
 export { isAccountSuspended } from "./account-access";
+
+/** The roles were read for this request, so its check needs no second read. */
+type AccountWithRoles = SuccessResponseType<JwtPayloadType> & {
+  liveRoles?: readonly UserRoleRow[];
+};
 
 /**
  * Contains all authentication business logic consolidated from handlers and core
@@ -258,6 +271,17 @@ export class AuthRepository {
         locale,
         logger,
       );
+      if (leadId) {
+        trackBackgroundWork(
+          watchRequestVisitor({
+            platform,
+            headerLeadId,
+            sessionUserId: userId,
+            leadId,
+            logger,
+          }),
+        );
+      }
       return { leadId, shouldUpdateCookie: false };
     }
 
@@ -278,32 +302,52 @@ export class AuthRepository {
       // visitor's lead instead of rotating their cookie on a DB hiccup. The
       // failure itself is logged by validateLeadId.
       if (isValid !== false) {
+        trackBackgroundWork(
+          watchRequestVisitor({
+            platform,
+            headerLeadId,
+            sessionUserId: null,
+            leadId: existingLeadId,
+            logger,
+          }),
+        );
         return { leadId: existingLeadId, shouldUpdateCookie: false };
       }
       // A lead id made up by a script gets a fresh lead like any other; there
       // is no visitor whose lead was lost (prod dN2gvvVVd9vulOC4 and
       // ONN-l4W_wLrC0x-F 2026-12-25: one address sending random bearer ids).
-      const scriptedOutcome = foreignScriptRejectionOutcome(
-        httpCallerForLogger(logger),
-      );
+      const caller = httpCallerForLogger(logger);
+      const scriptedOutcome = foreignScriptRejectionOutcome(caller);
+      const leadIdSource = headerLeadId ? "bearer-suffix" : "cookie";
+      const refusalDetail = {
+        leadCookiePresent: cookieLeadId !== undefined,
+        leadCookieMatchesBearer:
+          headerLeadId && cookieLeadId ? headerLeadId === cookieLeadId : null,
+        replacementAlreadyPending:
+          AuthRepository.pendingLeadCreations.has(existingLeadId),
+      };
       const evidence = {
-        invalidLeadId: existingLeadId,
         platform,
-        leadIdSource: headerLeadId ? "bearer-suffix" : "cookie",
+        leadIdSource,
         ...httpValidationEvidence(logger),
-        refusalDetail: {
-          leadCookiePresent: cookieLeadId !== undefined,
-          leadCookieMatchesBearer:
-            headerLeadId && cookieLeadId ? headerLeadId === cookieLeadId : null,
-          replacementAlreadyPending:
-            AuthRepository.pendingLeadCreations.has(existingLeadId),
-        },
+        refusalDetail,
       };
       if (scriptedOutcome === null) {
-        logger.warn(
-          "Guest lead reference missing, creating replacement",
-          evidence,
-        );
+        logger.warn("Guest lead reference missing, creating replacement", {
+          ...evidence,
+          occurrenceEvidence: {
+            ...(caller &&
+              httpRefusalOccurrenceForLogger(logger, caller, {
+                stage: "guest-lead-lookup",
+              })),
+            platform: platform ?? null,
+            leadIdSource,
+            staleLeadTag:
+              presentedLeadDiagnosticTag({ presentedLeadId: existingLeadId }) ??
+              null,
+            ...refusalDetail,
+          },
+        });
       } else {
         logger.info(scriptedOutcome, {
           reason: "missing-lead-reference",
@@ -445,6 +489,7 @@ export class AuthRepository {
     requiredRoles: readonly UserRoleValue[],
     logger: EndpointLogger,
     locale: CountryLanguage,
+    liveRoles?: readonly UserRoleRow[],
   ): Promise<UserRoleValue[]> {
     try {
       const roles: UserRoleValue[] = [];
@@ -455,11 +500,9 @@ export class AuthRepository {
       }
 
       // Check for other roles in database (e.g., ADMIN, MODERATOR)
-      const userRolesResponse = await UserRolesRepository.findByUserId(
-        userId,
-        logger,
-        locale,
-      );
+      const userRolesResponse = liveRoles
+        ? success(liveRoles)
+        : await UserRolesRepository.findByUserId(userId, logger, locale);
       if (userRolesResponse.success) {
         const dbRoles = userRolesResponse.data
           .map((r) => r.role)
@@ -508,8 +551,8 @@ export class AuthRepository {
     jwtLeadId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    exists: boolean | null,
   ): Promise<string> {
-    const exists = await validateLeadIdExists(jwtLeadId);
     if (exists !== false) {
       return jwtLeadId;
     }
@@ -759,6 +802,7 @@ export class AuthRepository {
     requiredRoles: TRoles,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    liveRoles?: readonly UserRoleRow[],
   ): Promise<InferUserType<TRoles>> {
     // Filter to get only actual permission roles (not platform markers)
     const permissionRoles = filterUserPermissionRoles(requiredRoles);
@@ -778,6 +822,7 @@ export class AuthRepository {
         requiredRoles,
         logger,
         locale,
+        liveRoles,
       );
       return AuthRepository.createPrivateUser<TRoles>(
         userId,
@@ -810,6 +855,7 @@ export class AuthRepository {
       requiredRoles,
       logger,
       locale,
+      liveRoles,
     );
 
     // Customer role is allowed for any authenticated user
@@ -823,11 +869,9 @@ export class AuthRepository {
 
     // For other roles (ADMIN, etc.), check the user's roles
     try {
-      const userRolesResponse = await UserRolesRepository.findByUserId(
-        userId,
-        logger,
-        locale,
-      );
+      const userRolesResponse = liveRoles
+        ? success(liveRoles)
+        : await UserRolesRepository.findByUserId(userId, logger, locale);
       if (!userRolesResponse.success) {
         // If we can't get user roles, but the user is authenticated,
         // treat them as a CUSTOMER (all authenticated users have CUSTOMER role)
@@ -1053,7 +1097,9 @@ export class AuthRepository {
     context: AuthContext,
     logger: EndpointLogger,
   ): Promise<
-    ResponseType<JwtPayloadType> | (ErrorResponseType & { idleSession: true })
+    | ResponseType<JwtPayloadType>
+    | AccountWithRoles
+    | (ErrorResponseType & { idleSession: true })
   > {
     try {
       // Get platform-specific storage handler
@@ -1184,6 +1230,22 @@ export class AuthRepository {
         return success(AuthRepository.createPublicUser(leadId || ""));
       }
 
+      // None of these needs the session's answer, so they travel with it. The
+      // session still decides first, and a failed read fails where it is used.
+      const account = verifyResult.data.isPublic
+        ? null
+        : Promise.all([
+            isAccountSuspended(verifyResult.data.id),
+            // Never trust roles from JWT/cookies - they may be stale
+            UserRolesRepository.findByUserId(
+              verifyResult.data.id,
+              logger,
+              context.locale,
+            ),
+            validateLeadIdExists(verifyResult.data.leadId),
+          ]);
+      account?.catch(() => undefined);
+
       if (
         context.platform === Platform.NEXT_PAGE ||
         context.platform === Platform.NEXT_API
@@ -1262,7 +1324,7 @@ export class AuthRepository {
       }
 
       // For public users, return directly (no roles to fetch)
-      if (verifyResult.data.isPublic) {
+      if (verifyResult.data.isPublic || !account) {
         if ((await validateLeadIdExists(verifyResult.data.leadId)) !== false) {
           return success(verifyResult.data);
         }
@@ -1287,7 +1349,8 @@ export class AuthRepository {
 
       // A suspended (banned) or deactivated account loses every live token
       // at once, on every platform: its requests run as a guest.
-      if (await isAccountSuspended(verifyResult.data.id)) {
+      const [suspended, userRolesResponse, leadExists] = await account;
+      if (suspended) {
         setHttpGuestAuthReason(logger, "suspended-account");
         logger.debug("Suspended account token - treating as public", {
           userId: verifyResult.data.id,
@@ -1301,13 +1364,6 @@ export class AuthRepository {
         return success(AuthRepository.createPublicUser(leadId || ""));
       }
 
-      // For authenticated users, always refetch roles from database
-      // Never trust roles from JWT/cookies - they may be stale
-      const userRolesResponse = await UserRolesRepository.findByUserId(
-        verifyResult.data.id,
-        logger,
-        context.locale,
-      );
       const roles = userRolesResponse.success
         ? userRolesResponse.data.map((r) => r.role)
         : [UserPermissionRole.CUSTOMER];
@@ -1321,6 +1377,7 @@ export class AuthRepository {
         verifyResult.data.leadId,
         context.locale,
         logger,
+        leadExists,
       );
 
       // Construct JWT payload with fresh roles from database
@@ -1331,7 +1388,13 @@ export class AuthRepository {
         roles,
       };
 
-      return success(payload);
+      return {
+        success: true,
+        data: payload,
+        liveRoles: userRolesResponse.success
+          ? userRolesResponse.data
+          : undefined,
+      } satisfies AccountWithRoles;
     } catch (error) {
       logger.error("Authentication failed", parseError(error));
       const { leadId, shouldUpdateCookie } =
@@ -1425,7 +1488,8 @@ export class AuthRepository {
       !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
       !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
       roles.includes(UserRole.PUBLIC) &&
-      isPublicStatusApiRead(request.nextUrl.pathname, request.method)
+      (context.identitylessPublicRead ||
+        isPublicStatusApiRead(request.nextUrl.pathname, request.method))
     ) {
       return AuthRepository.createPublicUser<TRoles>("");
     }
@@ -1529,6 +1593,7 @@ export class AuthRepository {
         roles,
         context.locale,
         logger,
+        "liveRoles" in authResult ? authResult.liveRoles : undefined,
       );
     } catch (error) {
       logger.debug("debug.errorInUnifiedGetAuthMinimalUser", parseError(error));
@@ -1575,6 +1640,7 @@ export class AuthRepository {
     roles: TRoles,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    liveRoles?: readonly UserRoleRow[],
   ): Promise<InferUserType<TRoles>> {
     try {
       logger.debug("Authenticating user with payload", {
@@ -1611,6 +1677,7 @@ export class AuthRepository {
         roles,
         logger,
         locale,
+        liveRoles,
       );
     } catch (error) {
       logger.error(

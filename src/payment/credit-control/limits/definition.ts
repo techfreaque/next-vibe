@@ -1,25 +1,34 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import {
   CREDIT_LIMIT_ACTIONS,
-  CREDIT_LIMIT_ALERT_STATUSES,
   DEFAULT_WARNING_THRESHOLD_PERCENT,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import limit from "./[id]/definition";
+import {
+  allowedRoles,
+  creditLimitItemSchema,
+  creditLimitStatusOptions,
+  creditLimitSummarySchema,
+  errorTypes,
+} from "./[id]/shared/fields";
+import { refreshLimits } from "./[id]/shared/refresh";
 
 const CreditLimitsGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -33,81 +42,158 @@ const CreditLimitsPostWidgetLazy = lazyWidget(() =>
   })),
 );
 
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
+const CreditLimitControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.CreditLimitControls })),
+);
 
-const allowedRoles = [
-  UserRole.ADMIN,
-  UserRole.CUSTOMER,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
-
-const creditLimitSummarySchema = z.object({
-  totalCustomers: z.number().int().nonnegative(),
-  breachedCount: z.number().int().nonnegative(),
-  warningCount: z.number().int().nonnegative(),
-  onHoldCount: z.number().int().nonnegative(),
-});
-
-const creditLimitItemSchema = z.object({
-  id: z.uuid(),
-  customerEmail: z.string(),
-  customerName: z.string().nullable(),
-  currency: z.string(),
-  creditLimit: z.string(),
-  warningThresholdPercent: z.number().int().min(1).max(100),
-  creditHold: z.boolean(),
-  holdReason: z.string().nullable(),
-  openExposure: z.string(),
-  overdueExposure: z.string(),
-  availableCredit: z.string(),
-  excessAmount: z.string(),
-  utilizationPercent: z.number().nonnegative(),
-  isWarning: z.boolean(),
-  isBreached: z.boolean(),
-  alertStatus: z.enum(CREDIT_LIMIT_ALERT_STATUSES),
-  openInvoiceCount: z.number().int().nonnegative(),
-  overdueInvoiceCount: z.number().int().nonnegative(),
-  otherCurrencyOpenCount: z.number().int().nonnegative(),
-  updatedByUserId: z.uuid().nullable(),
-  updatedAt: z.string(),
+const fields = customWidgetObject({
+  render: CreditLimitsGetWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    currency: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.CURRENCY_SELECT,
+      label: "fields.currency" as const,
+      includeInCacheKey: true,
+      schema: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{3}$/u)
+        .optional(),
+    }),
+    onlyAlerts: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "fields.onlyAlerts" as const,
+      includeInCacheKey: true,
+      schema: z.coerce.boolean().optional(),
+    }),
+    asOfDate: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATE,
+      label: "fields.asOfDate" as const,
+      includeInCacheKey: true,
+      schema: z.iso.date().optional(),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      schema: z.uuid(),
+    }),
+    canManage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.canManage" as const,
+      schema: z.boolean(),
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.summary" as const,
+      schema: creditLimitSummarySchema,
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.items",
+      schema: z.coerce.number().int().min(1).optional(),
+      includeInCacheKey: true,
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.items",
+      schema: z.coerce.number().int().min(1).max(100).optional(),
+      includeInCacheKey: true,
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().nonnegative(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().positive(),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().positive(),
+    }),
+    items: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          asOfDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.iso.date(),
+          }),
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.customerEmail",
+            schema: creditLimitItemSchema.shape.id,
+            hidden: true,
+          }),
+          displayName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.customerEmail",
+            schema: z.string(),
+          }),
+          customerName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.customerName",
+            schema: creditLimitItemSchema.shape.customerName,
+            hidden: true,
+          }),
+          customerEmail: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.customerEmail",
+            schema: creditLimitItemSchema.shape.customerEmail,
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency",
+            schema: creditLimitItemSchema.shape.currency,
+            hidden: true,
+          }),
+          creditLimit: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.creditLimit",
+            schema: creditLimitItemSchema.shape.creditLimit,
+          }),
+          openExposure: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.openExposure",
+            schema: creditLimitItemSchema.shape.openExposure,
+          }),
+          utilizationPercent: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.utilizationPercent",
+            schema: creditLimitItemSchema.shape.utilizationPercent,
+          }),
+          alertStatus: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.alertStatus",
+            options: creditLimitStatusOptions,
+            schema: creditLimitItemSchema.shape.alertStatus,
+          }),
+        },
+      }),
+    }),
+  },
 });
 
 const { GET } = createEndpoint({
@@ -127,68 +213,54 @@ const { GET } = createEndpoint({
     "tags.receivables" as const,
   ],
   allowedRoles,
-  fields: customWidgetObject({
-    render: CreditLimitsGetWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  ui: {
+    kind: "collection",
+    recordOf: "credit-limit",
+    scope: "company",
+    view: {
+      rows: "items",
+      identity: "id",
+      title: "displayName",
+      columns: [
+        "displayName",
+        "customerEmail",
+        "creditLimit",
+        "openExposure",
+        "utilizationPercent",
+        "alertStatus",
+      ],
+      presentation: {
+        reference: "customerEmail",
+        priority: ["openExposure", "creditLimit", "alertStatus"],
+      },
+      filters: ["currency", "onlyAlerts", "asOfDate"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      money: [
+        { field: "creditLimit", currency: "currency" },
+        { field: "openExposure", currency: "currency" },
+      ],
+      open: resourceViewRef(fields, "items", limit.GET, {
+        urlPathParams: { id: "id" },
+        data: { asOfDate: "asOfDate" },
       }),
-      currency: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.CURRENCY_SELECT,
-        label: "fields.currency" as const,
-        includeInCacheKey: true,
-        schema: z
-          .string()
-          .trim()
-          .toUpperCase()
-          .regex(/^[A-Z]{3}$/u)
-          .optional(),
-      }),
-      onlyAlerts: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "fields.onlyAlerts" as const,
-        includeInCacheKey: true,
-        schema: z.coerce.boolean().optional(),
-      }),
-      asOfDate: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.asOfDate" as const,
-        includeInCacheKey: true,
-        schema: z.iso.date().optional(),
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        schema: z.uuid(),
-      }),
-      canManage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.canManage" as const,
-        schema: z.boolean(),
-      }),
-      summary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.summary" as const,
-        schema: creditLimitSummarySchema,
-      }),
-      items: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.items" as const,
-        schema: z.array(creditLimitItemSchema),
-      }),
+      empty: { title: "limits.empty" },
+      controls: CreditLimitControlsLazy,
+      create: false,
     },
-  }),
+  },
+  options: {
+    autoFetchRequires: ["companyId"],
+    formOptions: { autoSubmit: true, debounceMs: 250, persistForm: false },
+  },
+  fields,
   errorTypes,
   examples: {
     requests: {
@@ -206,6 +278,9 @@ const { GET } = createEndpoint({
           warningCount: 0,
           onHoldCount: 0,
         },
+        total: 0,
+        currentPage: 1,
+        pageSizeApplied: 20,
         items: [],
       },
     },
@@ -234,14 +309,7 @@ const { POST } = createEndpoint({
   ],
   allowedRoles,
   options: {
-    mutationOptions: {
-      onSuccess: async (ctx) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, ctx.logger, {
-          requestData: { companyId: ctx.requestData.companyId },
-        });
-      },
-    },
+    mutationOptions: { onSuccess: ({ logger }) => refreshLimits(logger) },
   },
   fields: customWidgetObject({
     render: CreditLimitsPostWidgetLazy,

@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     moderation: "Moderazione",
   },
   get: {
+    loading: "Caricamento delle competenze segnalate",
+    retry: "Riprova",
+    previous: "Indietro",
+    next: "Avanti",
+    emptyPage: "Non ci sono segnalazioni in questa pagina.",
+    firstPage: "Vai alla prima pagina",
     title: "Competenze segnalate",
     titleShort: "Skill segnalate",
     description:
@@ -86,6 +92,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Rimuovi dal catalogo pubblico",
+      clear: "Cancella le segnalazioni",
+    },
     title: "Modera skill",
     titleShort: "Modera skill",
     description: "Nascondere un'abilità segnalata o chiarirne i rapporti",
@@ -97,7 +107,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Azione",
         description:
-          "nascondi = stato impostato a UNLISTED, chiaro = numero di report di reset a 0",
+          "Scegli come gestire le segnalazioni per questa competenza.",
       },
     },
     response: {

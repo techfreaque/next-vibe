@@ -50,6 +50,11 @@ export const translations: typeof enTranslations = {
         title: "डेटाबेस सेटअप",
         description: "स्टार्टअप पर डेटाबेस सेटअप और माइग्रेशन चलाएँ",
       },
+      taskStandby: {
+        title: "कार्यों का स्टैंडबाय",
+        description:
+          "दूसरे सर्वर के छूटे हुए निर्धारित कार्य संभालता है। टास्क रनर चालू हो तो इसका असर नहीं होता",
+      },
       taskRunner: {
         title: "टास्क रनर",
         description: "टास्क रनर सिस्टम शुरू करें",

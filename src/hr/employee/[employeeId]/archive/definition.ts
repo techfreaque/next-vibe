@@ -26,7 +26,7 @@ import {
   hrDateSchema,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
-import { employeeSummaryResponse } from "../../fields";
+import { employeeSummaryResponse } from "../../shared/fields";
 
 const EmployeeArchiveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.EmployeeArchiveWidget })),

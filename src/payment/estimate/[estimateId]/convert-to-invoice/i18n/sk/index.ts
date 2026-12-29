@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflikt",
         description:
-          "Faktúru možno vytvoriť iba z cenovej ponuky v stave SENT alebo ACCEPTED.",
+          "Faktúru možno vytvoriť iba z odoslanej alebo prijatej cenovej ponuky.",
       },
       unsavedChanges: {
         title: "Neuložené zmeny",

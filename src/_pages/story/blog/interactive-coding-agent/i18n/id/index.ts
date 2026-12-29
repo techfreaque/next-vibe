@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Anda serahkan kerja ke Claude Code: {{appName}}",
     description:
       "Tool coding-agent membuat AI menyerahkan perubahan kode ke Claude Code atau OpenCode: headless atau live di terminal yang melapor balik. Kini lintas instance.",
-    category: "Agen coding",
     imageAlt: "Coding agent interaktif: Claude Code di jendela terminal",
     keywords:
       "coding agent, Claude Code, OpenCode, terminal AI, MCP complete-task, AI self-hosted, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Agen coding",
     readTime: "5 menit baca",
     title: "AI Anda membuka terminal dan menyerahkan tugasnya ke Claude Code.",
     subtitle:
@@ -28,7 +26,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Bawaan",
       title: "Batch",
-      body: "Berjalan headless. Mengumpulkan semua yang dicetak agent dan mengembalikannya ke percakapan. Berhenti setelah 30 menit.",
+      body: "Berjalan headless. Mengumpulkan semua yang dicetak agent dan mengembalikannya ke percakapan. Tanpa batas waktu. Beri nama, lalu kamu bisa mengiriminya pesan, menghentikannya, atau melanjutkannya nanti.",
     },
     interactive: {
       label: "Pantau dan arahkan",
@@ -68,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Sesi yang diluncurkan oleh mesin lokal boleh melapor untuk task apa pun milik instance-nya sendiri.",
     item5:
-      "Tidak ada kanal live untuk melapor balik? Mode interaktif beralih ke batch, jadi pemanggil tetap mendapat jawaban.",
+      "Tidak ada tugas untuk dilapori? Pemanggil diberi tahu bahwa jendelanya sudah terbuka, dan hasilnya tetap di terminal.",
   },
   tryIt: {
     title: "Coba",

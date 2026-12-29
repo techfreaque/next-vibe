@@ -8,6 +8,8 @@
 "use client";
 
 import { useTheme } from "next-themes";
+import { ChatBootProvider } from "next-vibe/agent/chat/hooks/chat-boot-provider";
+import { ChatNavigationProvider } from "next-vibe/agent/chat/hooks/chat-navigation-provider";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -29,6 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { scopedTranslation as pageT } from "../../[...notFound]/i18n";
+import type { VibeFramePageData } from "./page";
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -37,11 +40,11 @@ interface VibeFramePageClientProps {
   locale: CountryLanguage;
   frameId: string;
   theme: FrameTheme;
-  authToken?: string;
   urlPathParams: Record<string, string>;
   data: Record<string, string>;
   user: JwtPayloadType;
   platform: Platform;
+  chat: VibeFramePageData["chat"];
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -53,6 +56,7 @@ export function VibeFramePageClient({
   theme: initialTheme,
   user,
   platform,
+  chat,
 }: VibeFramePageClientProps): JSX.Element {
   const { setTheme: setNextTheme } = useTheme();
   // scopedT builds a fresh closure per call; memoize so `t` stays a stable
@@ -225,15 +229,46 @@ export function VibeFramePageClient({
     DELETE?: CreateApiEndpointAny;
   } = { [endpointDef.method]: endpointDef };
 
+  const content = (
+    <EndpointsPage
+      logger={logger}
+      endpoint={wrappedEndpoint}
+      locale={locale}
+      user={user}
+      platform={platform}
+    />
+  );
   return (
     <Div ref={rootRef}>
-      <EndpointsPage
-        logger={logger}
-        endpoint={wrappedEndpoint}
-        locale={locale}
-        user={user}
-        platform={platform}
-      />
+      {chat ? (
+        <ChatNavigationProvider
+          activeThreadId={null}
+          currentRootFolderId={chat.rootFolderId}
+          currentSubFolderId={null}
+          leafMessageId={null}
+          isEmbedded
+        >
+          <ChatBootProvider
+            activeThreadId={null}
+            currentRootFolderId={chat.rootFolderId}
+            currentSubFolderId={null}
+            initialCredits={undefined}
+            rootFolderPermissions={chat.permissions}
+            initialFoldersData={null}
+            initialThreadsData={null}
+            initialMessagesData={null}
+            initialPathData={null}
+            initialSettingsData={null}
+            initialSkillData={null}
+            initialPublicFeedData={null}
+            initialFolderContentsData={null}
+          >
+            {content}
+          </ChatBootProvider>
+        </ChatNavigationProvider>
+      ) : (
+        content
+      )}
     </Div>
   );
 }

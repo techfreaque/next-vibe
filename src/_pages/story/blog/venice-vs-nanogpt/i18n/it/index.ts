@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Venice o NanoGPT: prezzi, privacy e API (dic. 2026)",
     description:
       "Venice offre chat privata e API. NanoGPT riunisce 600+ modelli a consumo e senza account. Piani, pagamenti, privacy e prezzi di GLM 5.3 a confronto.",
-    category: "Confronto",
     imageAlt: "Venice o NanoGPT: due fornitori a consumo a confronto",
     keywords:
       "Venice vs NanoGPT, NanoGPT vs Venice, Venice AI o NanoGPT, NanoGPT ZDR, prezzi API Venice, NanoGPT PRO, GLM 5.3 Flash Uncensored NanoGPT, GLM 5.3 Flash Uncensored Venice, API LLM senza censura, IA a consumo, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Confronto",
     readTime: "8 min di lettura",
     title: "Venice o NanoGPT: a chi pagare i token",
     subtitle:

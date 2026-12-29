@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Run HTTP and browser sync replays on two disposable copies of the CI app.
+# run-app-replays.sh [browsers]: HTTP and browser replays against two app instances of the
+# release export. `browsers` runs the browser tests that are not in the release list below.
 set -euo pipefail
+
+if [[ "${VIBE_RELEASE_TESTS:-}" != 1 ]]; then
+  echo "run-release.sh starts this. Use the shared Atlas and Hermes servers for local browser replays." >&2
+  exit 2
+fi
 
 root=$(git rev-parse --show-toplevel)
 cd "$root"
@@ -9,9 +15,17 @@ export VIBE_TEST_ATLAS_URL=http://localhost:3150
 export VIBE_TEST_HERMES_URL=http://localhost:3160
 export VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0
 export NEXT_PUBLIC_VIBE_MODE=dev
+# The test guard covers the test processes only. Without these the browser tools of the two
+# apps attach to the browser the people and agents of this machine share.
+export CHROME_REMOTE_DEBUG_PORT=3170 CHROME_EXECUTABLE_PATH=/nonexistent/no-browser-in-replays
+# The browser aborts speech generation. A fixture key lets the app render the voice form.
+export ELEVENLABS_API_KEY=local-replay-fixture
+# The chat suites answer from recordings of these two providers. Without a key the
+# app offers no model at all, so nothing can be sent.
+export OPENROUTER_API_KEY=local-replay-fixture UNCENSORED_AI_API_KEY=local-replay-fixture
 
-# The workflow already migrated and seeded the caller. Clone it for the peer
-# before either server opens a pool. The workflow owns the PostgreSQL service.
+# run-release.sh already migrated and seeded the caller. Clone it for the peer
+# before either server opens a pool.
 HERMES_DATABASE_URL=$(bun -e '
   import { Client } from "pg";
   import { assertTestEnvironment } from "./src/vibe/tooling/testing/production-guard.mjs";
@@ -70,43 +84,160 @@ for app_root in "$atlas_root" "$hermes_root"; do
   git init -q "$app_root"
   ln -s "$root/node_modules" "$app_root/node_modules"
   cp -a "$root/src/generated/." "$app_root/src/generated/"
+  # Without it the app takes the .env of a folder above.
+  : > "$app_root/.env"
 done
 
 start_app() {
   local app_root=$1 app_url=$2 port=$3 database=$4 instance=$5 redis_url=$6
+  shift 6
   cd "$app_root"
   exec env DATABASE_URL="$database" VIBE_INSTANCE_ID="$instance" REDIS_URL="$redis_url" \
     NEXT_PUBLIC_APP_URL="$app_url" NEXT_PUBLIC_PROJECT_URL="$app_url" \
-    bun src/vibe/platforms/cli/vibe-runtime.ts dev \
-      --port="$port" --watch=false --skipTaskRunner=true --skipDbSetup=true
+    bun src/vibe/platforms/cli/vibe-runtime.ts "$@" dev \
+      --port="$port" --watch="${watch_sources:-false}" --skipTaskRunner=true --skipDbSetup=true
 }
 start_app "$atlas_root" "$VIBE_TEST_ATLAS_URL" 3150 "$DATABASE_URL" atlas "$atlas_redis_url" > "$fixture_root/atlas.log" 2>&1 &
 atlas_pid=$!
-start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" hermes "$hermes_redis_url" > "$fixture_root/hermes.log" 2>&1 &
+start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" hermes "$hermes_redis_url" --hermes > "$fixture_root/hermes.log" 2>&1 &
 hermes_pid=$!
 
-for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
-  until curl --fail --silent "$url/robots.txt" > /dev/null; do
-    if ! kill -0 "$atlas_pid" "$hermes_pid"; then
-      tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
-      exit 1
+wait_for_app() { # <url> <pid> <log>
+  until curl --fail --silent --max-time 10 "$1/robots.txt" > /dev/null; do
+    if ! kill -0 "$2"; then
+      tail -n 60 "$3"
+      return 1
     fi
     sleep 1
   done
-  # A static robots response precedes the renderer's first application load.
-  curl --fail --silent --show-error "$url/en-GLOBAL/user/login" > /dev/null
-done
-cp "$hermes_root/.tmp/.atlas.pid" "$atlas_root/.tmp/.hermes-dev.pid"
+  # A static robots response precedes the renderer's first application load. The
+  # proxy answers 502 to 504 until that is done; any other error is a real one.
+  local status try
+  for try in {1..15}; do
+    status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$1/en-GLOBAL/user/login") || true
+    [[ "$status" == 50[234] ]] || break
+    sleep 2
+  done
+  [[ "$status" == 200 ]] && return
+  tail -n 60 "$3"
+  echo "(fail) $1/en-GLOBAL/user/login answers $status after $try tries"
+  return 1
+}
+wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$fixture_root/atlas.log" || exit 1
+wait_for_app "$VIBE_TEST_HERMES_URL" "$hermes_pid" "$fixture_root/hermes.log" || exit 1
+cp "$hermes_root/.tmp/.hermes-dev.pid" "$atlas_root/.tmp/.hermes-dev.pid"
 cd "$atlas_root"
 export NEXT_PUBLIC_APP_URL="$VIBE_TEST_ATLAS_URL"
 export NEXT_PUBLIC_PROJECT_URL="$VIBE_TEST_ATLAS_URL"
-export E2E_BASE_URL="$VIBE_TEST_ATLAS_URL"
+export E2E_BASE_URL="$VIBE_TEST_ATLAS_URL" SEO_CONTRACT_ORIGIN="$VIBE_TEST_ATLAS_URL"
+
+# Runs one suite and leaves its output in $suite_log. A time limit says as much about
+# the load as about the code, so such a suite runs once more. One that skips every
+# test proves nothing and counts as red.
+suite_log="$fixture_root/suite.log"
+run_suite() { # <file>
+  local try
+  for try in first repeat; do
+    if timeout 1800 bun test --isolate --timeout=20000 "./$1" > "$suite_log" 2>&1; then
+      grep -qE '^ *[1-9][0-9]* pass$' "$suite_log" && return
+      echo "(fail) $1 ran no test" >> "$suite_log"
+      return 1
+    fi
+    [[ "$try" == first ]] &&
+      grep -qE 'Timeout [0-9]+ms exceeded|timed out after [0-9]+ms' "$suite_log" || return 1
+    echo "REPEATING after a time limit: $1"
+    sed 's/^(fail)/(time limit)/' "$suite_log"
+  done
+}
+
+# The run folder goes away with the next run. What explains a red suite stays with the logs
+# until the suite runs again.
+evidence_of() { local name=${1#src/}; echo "$VIBE_RELEASE_LOGS/red-${name//\//-}"; }
+keep_evidence() { # <file> <first line of the app's log>
+  local kept
+  kept=$(evidence_of "$1")
+  mkdir -p "$kept"
+  cp "$suite_log" "$kept/suite.log"
+  tail -n "+$2" "$fixture_root/atlas.log" > "$kept/app.log"
+  if [[ -d "$atlas_root/.tmp/e2e/artifacts" ]]; then mv "$atlas_root/.tmp/e2e/artifacts" "$kept/"; fi
+  echo "KEPT $kept"
+}
+
+release_files=(
+  src/user/public/login/login.e2e.test.ts
+  src/user/public/signup/signup.e2e.test.ts
+  src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts
+  src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts
+  src/vibe/agent/ai-stream/stream/stream.e2e.test.ts
+  src/vibe/agent/ai-stream/run/run.e2e.test.ts
+  src/vibe/agent/skills/favorites/sync-browser.test.ts
+  src/vibe/agent/cortex/tests/cortex-sync.test.ts
+  src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts
+  src/_pages/story/story-pages.e2e.test.ts
+  src/_pages/seo-route-contract.e2e.test.ts
+  src/vibe/agent/media/media-studio/history/lost-response.e2e.test.ts
+)
 
 failed=0
-bun test --isolate --timeout=20000 ./src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts || failed=1
-bun test --isolate --timeout=20000 ./src/vibe/agent/skills/favorites/sync-browser.test.ts || failed=1
-bun test --isolate --timeout=20000 \
-  ./src/vibe/agent/cortex/cortex-sync.test.ts || failed=1
+if [[ "${1:-}" == browsers ]]; then
+  record="$VIBE_RELEASE_LOGS/record.tsv"
+  mapfile -t files < <(cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts next "$record" "${release_files[@]}")
+  free_gb() { awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo; }
+  for file in "${files[@]}"; do
+    # Somebody may work on this machine: one file more never takes the last 20 GB.
+    waited=$SECONDS
+    until (($(free_gb) >= 24 || SECONDS - waited > 1800)); do sleep 30; done
+    if (($(free_gb) < 24)); then
+      echo "STOPPED: too little free memory for half an hour. The next run goes on here."
+      break
+    fi
+    if [[ -e "$VIBE_RELEASE_LOGS/../context.wanted" ]]; then
+      echo "STOPPED: a build needs the export or the time is up. The next run goes on here."
+      break
+    fi
+    if ! kill -0 "$atlas_pid" || ! kill -0 "$hermes_pid"; then
+      echo "(fail) an app server ended before $file"
+      tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+      failed=1
+      break
+    fi
+    app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1)) started=$SECONDS result=green
+    find "$(evidence_of "$file")" -delete 2>/dev/null || true
+    run_suite "$file" || { result=red failed=1; keep_evidence "$file" "$app_line"; }
+    cat "$suite_log"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$file" "$result" \
+      "$((SECONDS - started))" "$VIBE_RELEASE_COMMIT" >> "$record"
+  done
+  (cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts report "$record" "${release_files[@]}") \
+    > "$VIBE_RELEASE_LOGS/report.md"
+  exit "$failed"
+fi
+
+for file in "${release_files[@]}"; do
+  app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
+  run_suite "$file" || { failed=1; keep_evidence "$file" "$app_line"; }
+  cat "$suite_log"
+done
+
+# A generation after a merge rewrites hundreds of files at once. A dev server that
+# watches its sources reloads once for all of them and keeps answering.
+# On trial: a red result is reported and does not stop the release.
+kill -TERM "$atlas_pid" "$hermes_pid" 2>/dev/null || true
+wait "$atlas_pid" "$hermes_pid" 2>/dev/null || true
+hermes_pid=
+watch_log="$fixture_root/watch.log"
+watch_sources=true start_app "$atlas_root" "$VIBE_TEST_ATLAS_URL" 3150 "$DATABASE_URL" atlas "$atlas_redis_url" > "$watch_log" 2>&1 &
+atlas_pid=$!
+state=red started=$SECONDS
+if wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$watch_log"; then
+  started=$SECONDS
+  find "$atlas_root/src/generated/app-tanstack/routes" -type f -exec touch {} +
+  until grep -q 'files changed at once, one reload for all' "$watch_log" || ((SECONDS - started > 60)); do sleep 1; done
+  if grep -q 'files changed at once, one reload for all' "$watch_log" &&
+    wait_for_app "$VIBE_TEST_ATLAS_URL" "$atlas_pid" "$watch_log"; then state=green; fi
+fi
+grep -a 'files changed at once' "$watch_log" || true
+echo "TRIAL $state $((SECONDS - started))s all route files changed at once"
 if [[ "$failed" == 1 ]]; then
   # The tail holds only the last test file. A sync test that waited for a change
   # in vain (favorites FSB8) needs what the pair's socket, bridge and sync

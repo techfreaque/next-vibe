@@ -2,6 +2,17 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} non risponde tramite {{provider}}",
+    outageEvidence:
+      "In {{hours}} ore si sono registrate {{count}} richieste fallite e nessun completamento confermato su questa rotta.",
+    outageConcurrency:
+      "HTTP 429 dal servizio a monte. Raggiunto il limite di richieste simultanee.",
+    outageContext:
+      "HTTP 400. La richiesta ha superato la finestra di contesto del fornitore.",
+    outageWorker: "HTTP 546. Il fornitore ha raggiunto il limite dei processi.",
+    outageStream:
+      "La risposta del fornitore è terminata con un errore di streaming.",
+    outageHttp: "Il fornitore ha restituito HTTP {{status}}.",
     action: "Cosa fare",
     dailySpend: "Spesa di oggi",
     dailyCap: "Limite giornaliero",
@@ -171,5 +182,19 @@ export const translations: typeof enTranslations = {
       title: "Conflitto",
       description: "Nel frattempo i dati sono cambiati.",
     },
+  },
+  figures: {
+    title: "Affidabilità API",
+    description:
+      "Quante richieste API sono arrivate, quante sono riuscite e quanto sono durate.",
+    requests: "Richieste API",
+    successRate: "Richieste API riuscite",
+    slowRequests: "Il 95% delle richieste API finisce entro",
+    firstToken: "Il 95% delle risposte API inizia entro",
+    overTime: "Richieste API nel tempo",
+    byModel: "Richieste API per modello",
+    succeeded: "Riuscite",
+    failed: "Non riuscite",
+    callerError: "Errore di chi chiama",
   },
 };

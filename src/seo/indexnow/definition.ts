@@ -8,21 +8,30 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
-  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  objectField,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { INDEXNOW_ALIAS } from "./constants";
-import { IndexNowStatus, IndexNowStatusOptions } from "./enum";
+import {
+  IndexNowStatus,
+  IndexNowStatusOptions,
+  IndexNowUrlStatus,
+  IndexNowUrlStatusOptions,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
+
+const render = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.IndexNowWidget })),
+);
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -38,14 +47,17 @@ const { POST } = createEndpoint({
   tags: ["post.tag"],
   allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    title: "post.container.title",
-    description: "post.container.description",
-    layoutType: LayoutType.GRID,
-    columns: 12,
+  fields: customWidgetObject({
+    render,
     usage: { request: "data", response: true },
     children: {
+      url: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "widget.url",
+        description: "widget.urlHelp",
+        schema: z.string().trim().max(2048).optional(),
+      }),
       force: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
@@ -60,13 +72,24 @@ const { POST } = createEndpoint({
         label: "post.fields.dryRun.label",
         description: "post.fields.dryRun.description",
         columns: 6,
-        schema: z.boolean().default(false),
+        schema: z.boolean().default(true),
       }),
       status: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         label: "post.response.status",
         enumOptions: IndexNowStatusOptions,
         schema: z.enum(IndexNowStatus),
+      }),
+      checkedUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.checkedUrl",
+        schema: z.string().optional(),
+      }),
+      urlStatus: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        label: "post.response.status",
+        enumOptions: IndexNowUrlStatusOptions,
+        schema: z.enum(IndexNowUrlStatus).optional(),
       }),
       host: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -54,11 +54,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, listDef] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(listDef.default.GET, logger);
+        const { refreshFindings } = await import("../shared/refresh");
+        await refreshFindings(logger);
       },
     },
   },

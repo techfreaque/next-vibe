@@ -21,6 +21,10 @@ export const translations: typeof enTranslations = {
   unavailable: "मॉड्यूल की सेटिंग उपलब्ध नहीं है।",
   denied: "{{module}} मॉड्यूल बंद है। एडमिन इसे सेटिंग > मॉड्यूल में चालू कर सकते हैं।",
   preview: "बदलाव देखें",
+  back: "वापस",
+  continue: "आगे बढ़ें",
+  skip: "अभी छोड़ें",
+  retry: "फिर से कोशिश करें",
   modules: {
     invoicing: {
       name: "ग्राहक और इनवॉइस",

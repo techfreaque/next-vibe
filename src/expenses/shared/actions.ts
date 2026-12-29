@@ -29,7 +29,7 @@ import {
   loadReportAccess,
   type ReportAccess,
 } from "./access";
-import { RECEIPT_REQUIRED_ABOVE } from "./definition-shared";
+import { RECEIPT_REQUIRED_ABOVE } from "./endpoint-basics";
 import {
   type ExpenseReportSummary,
   type ExpensesTransaction,

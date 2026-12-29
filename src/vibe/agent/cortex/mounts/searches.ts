@@ -6,19 +6,21 @@ import "server-only";
  * Reconstructed from the chat messages that hold a web search, called by its
  * own name or through execute-tool
  */
-import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { unwrapExecutedToolCall } from "../../chat/storage/tool-media-result";
+import { storedMediaCallCandidates } from "../../chat/storage/video-result-filter";
+import { newestMessagesFirst } from "./newest-first";
 import type {
   LiveMountIndex,
   VirtualListEntry,
   VirtualReadResult,
 } from "./resolver";
-import { newestMessagesFirst } from "./newest-first";
+import { originChat } from "./threads";
 
 interface SearchResult {
   title: string;
@@ -55,6 +57,7 @@ interface SearchRow {
   results: SearchResult[];
   threadId: string;
   threadTitle: string;
+  rootFolderId: string;
   searchedAt: Date;
 }
 
@@ -91,7 +94,7 @@ const SEARCH_TOOL_NAMES = [
   "v1_core_agent_brave-search_GET",
 ] as const;
 
-/** The indexed expression of chat_messages_tool_name_idx. */
+/** The indexed tool name in chat_messages_thread_tool_call_idx. */
 const TOOL_NAME = sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`;
 
 /** Newest search messages one listing reads. */
@@ -112,6 +115,7 @@ async function loadUserSearches(
       createdAt: chatMessages.createdAt,
       threadId: chatMessages.threadId,
       threadTitle: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
@@ -147,6 +151,7 @@ async function loadUserSearches(
       results: result.results ?? [],
       threadId: row.threadId,
       threadTitle: row.threadTitle ?? "Untitled",
+      rootFolderId: row.rootFolderId,
       searchedAt: row.createdAt,
     });
   }
@@ -241,6 +246,11 @@ export async function readSearchPath(
     content: contentLines.join("\n"),
     nodeType: "file",
     updatedAt: search.searchedAt.toISOString(),
+    chat: originChat({
+      id: search.threadId,
+      title: search.threadTitle,
+      rootFolderId: search.rootFolderId,
+    }),
   };
 }
 
@@ -267,6 +277,7 @@ export async function indexSearches(
     const slug = `${slugify(search.query)}-${search.messageId}`;
     files.push({
       name: `${slug}.md`,
+      title: search.query,
       path: `/searches/${month}/${slug}.md`,
       nodeType: "file",
       size: null,
@@ -280,19 +291,14 @@ export async function indexSearches(
 export function chatSearches(userId: string): SQL | undefined {
   return and(
     eq(chatThreads.userId, userId),
-    // Match the partial index predicate even in a generic prepared plan.
-    sql`${chatMessages.role} = 'tool'`,
+    storedMediaCallCandidates(SEARCH_TOOL_NAMES),
     or(
-      inArray(TOOL_NAME, SEARCH_TOOL_NAMES),
-      and(
-        eq(TOOL_NAME, EXECUTE_TOOL_ALIAS),
-        inArray(
-          sql`TRIM(${chatMessages.metadata}->'toolCall'->'args'->>'toolName')`,
-          SEARCH_TOOL_NAMES,
-        ),
+      ne(TOOL_NAME, EXECUTE_TOOL_ALIAS),
+      inArray(
+        sql`TRIM(${chatMessages.metadata}->'toolCall'->'args'->>'toolName')`,
+        SEARCH_TOOL_NAMES,
       ),
     ),
-    sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
   );
 }
 

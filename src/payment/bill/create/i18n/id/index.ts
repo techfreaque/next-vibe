@@ -85,7 +85,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "Total per baris",
       addItem: "Tambah baris",
       removeItem: "Hapus baris",
-      itemError: "Periksa deskripsi, jumlah, harga, dan tarif PPN.",
       supplierTotalReview:
         "Bandingkan total ini dengan faktur pemasok. Jika berbeda, periksa dokumen aslinya sebelum menyimpan.",
       summary: "Ringkasan tagihan",

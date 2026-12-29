@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         "Aktifkan produk dan isi kode barang untuk menautkan penawaran.",
       revenueAccount: "Akun pendapatan",
       liabilityAccount: "Akun pendapatan diterima di muka",
-      edit: "Edit",
+      edit: "Ubah",
       deactivate: "Nonaktifkan",
       activate: "Aktifkan",
       active: "Aktif",

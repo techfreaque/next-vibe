@@ -49,6 +49,7 @@ import {
   lte,
   not,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import {
@@ -66,6 +67,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import {
+  nextDay,
+  normalizeTimeZone,
+  startOfDayInTimeZone,
+} from "next-vibe/core/utils/time-zone";
 import {
   db,
   describeAppPoolCheckouts,
@@ -108,6 +114,7 @@ import { ProductIds, productsRepository } from "../products/repository-client";
 import { payoutRequests, referralCodes } from "../referral/db";
 import { PayoutStatus } from "../referral/enum";
 import { payoutStillReserved } from "../referral/payout-reservation";
+import { V1_EMBEDDING_MODELS } from "../v1/embeddings/models";
 import {
   type ChatModelId,
   chatModelOptionsIndex,
@@ -118,12 +125,13 @@ import type {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../vibe/agent/ai-stream/vision-models";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/media-refusal";
+import { findModelName } from "../vibe/agent/models/all-models";
 import {
   ApiProvider,
   getFreeTierCreditRatio,
   getProviderMarkupFactor,
 } from "../vibe/agent/models/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/pricing/media-refusal";
 import {
   type DbTransaction,
   withTransaction,
@@ -222,6 +230,7 @@ import {
   computeLegacyFreeAllowance,
   FREE_GRANT_TIER_VERSION,
   type FreeTier,
+  poolNewsletterConfirmedAt,
 } from "./free-allowance";
 import {
   cryptoFundedPack,
@@ -262,6 +271,7 @@ import {
   recordNativeWalletDebit,
   recordNativeWalletHold,
 } from "./native-wallet/settlement";
+import { type PaidFor, readPaidFor } from "./paid-for";
 import {
   claimPaymentGrant,
   creditsBookedForPayment,
@@ -418,9 +428,13 @@ export interface CreditTransactionOutput {
   typeKey?: string;
   /** Processor payment behind a pack-backed entry (admin ledger link) */
   paymentId?: string | null;
+  /** Which plan or pack a payment entry was, and what was paid for it */
+  paidFor?: PaidFor | null;
   modelId?: string | null;
   messageId: string | null;
   createdAt: Date;
+  /** Grouped ledger: this row stands for several entries */
+  group?: { count: number; oldestId: string } | null;
   /** Admin ledger only: who issued an admin grant (credit_grant_audit) */
   grantedBy?: {
     actorUserId: string | null;
@@ -433,14 +447,38 @@ export interface CreditTransactionOutput {
 /**
  * History filters for every viewer. Transaction type and pack are admin-only.
  */
+/** What an account can spend now, as its balance shows it. */
+interface OwnBalance {
+  total: number;
+  free: number;
+}
+
 interface LedgerFilter {
   type?: typeof CreditTransactionTypeValue;
   from?: string;
   to?: string;
+  /** Zone of the from and to days, UTC when not set. */
+  timeZone?: string;
   packId?: string;
   direction?: typeof CreditHistoryDirectionValue;
   usageKind?: typeof CreditHistoryUsageKindValue;
   source?: typeof CreditHistorySourceValue;
+  /** Bursts of the same small charge count and page as one row. */
+  grouped?: boolean;
+  /** Only the entries that stand in one row with this entry. */
+  groupOf?: string;
+}
+
+/** Longest pause between two neighbours of one ledger row. */
+const LEDGER_ROW_GAP = "5 minutes";
+
+/** One row of a grouped ledger page: a run of entries, or a summary row. */
+interface LedgerRowGroup {
+  entryId: string | null;
+  summaryId: string | null;
+  oldestId: string | null;
+  entries: number;
+  amount: number;
 }
 
 /** A lead pool's credits: all of them, and the free ones among them. */
@@ -512,19 +550,15 @@ export class CreditRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<CreditPool>> {
     try {
-      // Get user wallet
-      const userWalletResult = await CreditRepository.getOrCreateUserWallet(
-        userId,
-        logger,
-        t,
-      );
+      const [userWalletResult, linkedLeadIds] = await Promise.all([
+        CreditRepository.getOrCreateUserWallet(userId, logger, t),
+        // Every lead in the account's free pool (linked, converted, and guest
+        // leads connected to them)
+        CreditRepository.findUserPoolLeadIds(userId),
+      ]);
       if (!userWalletResult.success) {
         return userWalletResult;
       }
-
-      // Every lead in the account's free pool (linked, converted, and guest
-      // leads connected to them)
-      const linkedLeadIds = await CreditRepository.findUserPoolLeadIds(userId);
 
       let leadWallets =
         linkedLeadIds.length > 0
@@ -1665,11 +1699,17 @@ export class CreditRepository {
       };
     }
 
-    const access = await resolveAccountFreeAccess(userId);
+    const [access, newsletterConfirmedAt] = await Promise.all([
+      resolveAccountFreeAccess(userId),
+      poolNewsletterConfirmedAt({ userId, leadIds }),
+    ]);
     // Newsletter bonus is account-only, one new bonus per network per month
     const hasConfirmedNewsletter =
       access === "active"
-        ? await resolveNewsletterBonus({ userId, leadIds }, logger)
+        ? await resolveNewsletterBonus(
+            { userId, confirmedAt: newsletterConfirmedAt },
+            logger,
+          )
         : false;
     const accountInput = { isUserPool: true, hasConfirmedNewsletter };
     // What the pre-2026-11 rules granted stays until the next refill
@@ -1857,41 +1897,6 @@ export class CreditRepository {
   }
 
   /**
-   * Free credits granted to these lead wallets in the period under the
-   * pre-2026-11 tiers (no tierVersion stamp; admin grants excluded).
-   */
-  private static async sumLegacyFreeGrantedThisPeriod(
-    leadWalletIds: string[],
-    periodId: string,
-  ): Promise<number> {
-    if (leadWalletIds.length === 0) {
-      return 0;
-    }
-    const grants = await db
-      .select({
-        amount: creditTransactions.amount,
-        metadata: creditTransactions.metadata,
-      })
-      .from(creditTransactions)
-      .where(
-        and(
-          inArray(creditTransactions.walletId, leadWalletIds),
-          eq(creditTransactions.freePeriodId, periodId),
-          eq(creditTransactions.type, CreditTransactionType.FREE_GRANT),
-        ),
-      );
-    return grants.reduce(
-      (sum, row) =>
-        "reason" in row.metadata &&
-        row.metadata.reason !== "admin_grant" &&
-        !("tierVersion" in row.metadata && row.metadata.tierVersion)
-          ? sum + row.amount
-          : sum,
-      0,
-    );
-  }
-
-  /**
    * Keep the pool's free credits current and return its monthly allowance.
    * 1. New calendar month -> reset the pool to the allowance.
    * 2. Allowance rose mid-month (signup, newsletter confirmed) -> top up the difference once.
@@ -1938,24 +1943,13 @@ export class CreditRepository {
       tier,
       logger,
     );
-    // Tier cut (2026-11): a pool already granted the old, higher cap this month
-    // keeps it until its next monthly refill. Only pools whose tier went down
-    // pay for the extra lookup.
-    let cap = allowance;
-    if (legacyAllowance > allowance) {
-      const now = new Date();
-      const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      cap = computeGrandfatheredFreeCap({
-        allowance,
-        legacyAllowance,
-        legacyGrantedThisPeriod:
-          await CreditRepository.sumLegacyFreeGrantedThisPeriod(
-            pool.leadWallets.map((w) => w.id),
-            periodId,
-          ),
-      });
-    }
-    await CreditRepository.topUpFreeAllowanceForPool(pool, cap, tier, logger);
+    const cap = await CreditRepository.topUpFreeAllowanceForPool(
+      pool,
+      allowance,
+      legacyAllowance,
+      tier,
+      logger,
+    );
     return {
       cap,
       access,
@@ -2006,22 +2000,25 @@ export class CreditRepository {
    */
   private static async topUpFreeAllowanceForPool(
     pool: CreditPool,
-    allowance: number,
+    currentAllowance: number,
+    legacyAllowance: number,
     tier: FreeTier,
     logger: EndpointLogger,
-  ): Promise<void> {
+  ): Promise<number> {
     const leadWalletIds = pool.leadWallets.map((w) => w.id);
     if (leadWalletIds.length === 0) {
-      return;
+      return currentAllowance;
     }
     const now = new Date();
     const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const topUpKey = `free:${CreditRepository.poolGrantKey(pool)}:${periodId}:topup-${String(allowance)}`;
+    const poolGrantKey = CreditRepository.poolGrantKey(pool);
 
     const readTopUp = async (
       tx: Pick<Parameters<Parameters<typeof db.transaction>[0]>[0], "select">,
       lock: boolean,
     ): Promise<{
+      allowance: number;
+      topUpKey: string;
       topUp: number;
       grantAmount: number;
       target: CreditWallet | undefined;
@@ -2030,10 +2027,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(inArray(creditWallets.id, leadWalletIds));
-      const wallets = lock
-        ? await walletsQuery.for("no key update")
-        : await walletsQuery;
-      const periodTxs = await tx
+      const periodQuery = tx
         .select({
           type: creditTransactions.type,
           amount: creditTransactions.amount,
@@ -2051,6 +2045,30 @@ export class CreditRepository {
             ]),
           ),
         );
+      // Under the lock the rows count only once the wallets are held.
+      const [wallets, periodTxs] = lock
+        ? [await walletsQuery.for("no key update"), await periodQuery]
+        : await Promise.all([walletsQuery, periodQuery]);
+
+      const legacyGrantedThisPeriod =
+        legacyAllowance > currentAllowance
+          ? periodTxs.reduce(
+              (sum, { type, metadata, amount }) =>
+                type === CreditTransactionType.FREE_GRANT &&
+                "reason" in metadata &&
+                metadata.reason !== "admin_grant" &&
+                !("tierVersion" in metadata && metadata.tierVersion)
+                  ? sum + amount
+                  : sum,
+              0,
+            )
+          : 0;
+      const allowance = computeGrandfatheredFreeCap({
+        allowance: currentAllowance,
+        legacyAllowance,
+        legacyGrantedThisPeriod,
+      });
+      const topUpKey = `free:${poolGrantKey}:${periodId}:topup-${String(allowance)}`;
 
       let spentThisPeriod = 0;
       let grantedThisPeriod = 0;
@@ -2108,19 +2126,20 @@ export class CreditRepository {
       const target = wallets.toSorted(
         (a, b) => a.freePeriodStart.getTime() - b.freePeriodStart.getTime(),
       )[0];
-      return { topUp, grantAmount, target };
+      return { allowance, topUpKey, topUp, grantAmount, target };
     };
 
     // Cheap unlocked check first - the hot path almost always ends here
     const probe = await readTopUp(db, false);
     if (probe.grantAmount <= 0) {
-      return;
+      return probe.allowance;
     }
 
-    await withTransaction(logger, async (tx) => {
-      const { topUp, grantAmount, target } = await readTopUp(tx, true);
+    return await withTransaction(logger, async (tx) => {
+      const { allowance, topUpKey, topUp, grantAmount, target } =
+        await readTopUp(tx, true);
       if (grantAmount <= 0 || !target) {
-        return;
+        return allowance;
       }
       const freeAfter = target.freeCreditsRemaining + topUp;
       // The grant row goes first: its unique grantKey (pool + month + cap reached)
@@ -2146,7 +2165,7 @@ export class CreditRepository {
         .onConflictDoNothing()
         .returning({ id: creditTransactions.id });
       if (!grantRow || topUp <= 0) {
-        return;
+        return allowance;
       }
       // Compare-and-swap on the value we read: a concurrent top-up or deduction
       // makes this a no-op (retried on the next read) instead of a double grant.
@@ -2165,7 +2184,7 @@ export class CreditRepository {
         await tx
           .delete(creditTransactions)
           .where(eq(creditTransactions.id, grantRow.id));
-        return;
+        return allowance;
       }
       logger.debug("Topped up pool free allowance", {
         poolId: pool.poolId,
@@ -2173,6 +2192,7 @@ export class CreditRepository {
         topUp,
         allowance,
       });
+      return allowance;
     });
   }
 
@@ -4490,16 +4510,20 @@ export class CreditRepository {
       let modelShadowCredits = 0;
       let clusterLimited = false;
       let availableForFullCharge = 0;
-      const onInsufficientCredits = (): ResponseType<DeductCreditsResult> => {
+      const logInsufficientCredits = (
+        available: number,
+        holds?: { settling: number; other: number; free: number; paid: number },
+      ): void => {
         logger.warn("Insufficient credits for tool/endpoint", {
           requested: amount,
-          available: availableForFullCharge,
+          available,
           poolId: pool.poolId,
           feature,
-          rolledBack: true,
-          shortfall: Math.max(0, amount - availableForFullCharge),
+          rolledBack: holds === undefined,
+          shortfall: Math.max(0, amount - available),
           refusalDetail: {
             engine: "transactional-settlement",
+            ...(holds ? { phase: "hold-check", holds } : {}),
             walletCount: walletsForDeduction.length,
             hasAccountWallet: Boolean(pool.userWallet),
             hasLinkedFreePool: Boolean(pool.relatedFreePool),
@@ -4517,6 +4541,9 @@ export class CreditRepository {
               ? "shared-allowance"
               : "wallet-balance",
         });
+      };
+      const onInsufficientCredits = (): ResponseType<DeductCreditsResult> => {
+        logInsufficientCredits(availableForFullCharge);
         return fail({
           message: paidOnly
             ? t("errors.purchasedModel", {
@@ -4725,6 +4752,14 @@ export class CreditRepository {
               );
           chargeable = Math.min(amount, Math.max(0, roundHoldCredits(limit)));
           if (requiresFullAmountWithHolds && chargeable < amount) {
+            if (settlingPreReserved && (ownHeld === 0 || ownHeld >= amount)) {
+              logInsufficientCredits(chargeable, {
+                settling: ownHeld,
+                other: reserved,
+                free: wallet.free,
+                paid: wallet.paid,
+              });
+            }
             return fail({
               message: t("errors.insufficientCredits", { cost: amount }),
               errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
@@ -5550,11 +5585,12 @@ export class CreditRepository {
     locale: CountryLanguage,
     readOnly: boolean,
     filter?: LedgerFilter,
+    ownBalance?: OwnBalance | null,
   ): Promise<
     ResponseType<{
       transactions: CreditTransactionOutput[];
       totalCount: number;
-      totals: { spent: number; granted: number };
+      totals: { spent: number; granted: number; gone?: number };
     }>
   > {
     try {
@@ -5613,6 +5649,7 @@ export class CreditRepository {
           locale,
           filter,
           adminView: readOnly,
+          ownBalance,
         }),
       );
     } catch (error) {
@@ -5731,17 +5768,24 @@ export class CreditRepository {
   private static freeGrantLabel(
     metadata: CreditTransactionMetadata,
     t: CreditsT,
+    /** Someone with an account reads it: "no account" would confuse them. */
+    hasAccount: boolean,
   ): string | null {
+    const guest = hasAccount
+      ? t("historyLabels.freeBeforeSignup")
+      : t("historyLabels.freeGuest");
     if (!("reason" in metadata)) {
       return null;
     }
     const tier = "tier" in metadata ? metadata.tier : undefined;
     switch (metadata.reason) {
       case "initial_grant":
-        return t("historyLabels.freeGuest");
+        return guest;
       case "monthly_reset":
         return tier === "guest"
-          ? t("historyLabels.monthlyGuest")
+          ? hasAccount
+            ? guest
+            : t("historyLabels.monthlyGuest")
           : tier === "account"
             ? t("historyLabels.monthlyAccount")
             : tier === "accountNewsletter"
@@ -5752,15 +5796,183 @@ export class CreditRepository {
           ? t("historyLabels.newsletterBonus")
           : tier === "account"
             ? t("historyLabels.accountUpgrade")
-            : t("historyLabels.freeGuest");
+            : guest;
       default:
         return null;
     }
   }
 
   /**
+   * Balance after each listed row, counted back from the balance of today.
+   * Free credits don't carry over, so in earlier months their share is what
+   * that month had granted minus what it had used up to the row.
+   */
+  private static async runningBalances({
+    ids,
+    listed,
+    userWalletId,
+    ownBalance,
+    periodId,
+    summaries,
+  }: {
+    ids: string[];
+    listed: SQL | undefined;
+    userWalletId: string | null;
+    ownBalance: OwnBalance;
+    periodId: string;
+    summaries: { amount: number; createdAt: Date }[];
+  }): Promise<Map<string, number>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const paid = userWalletId
+      ? sql`${creditTransactions.walletId} = ${userWalletId}`
+      : sql`false`;
+    const month = sql`to_char(${creditTransactions.createdAt}, 'YYYY-MM')`;
+    const newestFirst = sql`order by ${creditTransactions.createdAt} desc, ${creditTransactions.id} desc rows between unbounded preceding and 1 preceding`;
+    const ledger = db
+      .select({
+        id: creditTransactions.id,
+        createdAt: creditTransactions.createdAt,
+        month: sql<string>`${month}`.as("ledger_month"),
+        newer:
+          sql<number>`coalesce(sum(${creditTransactions.amount}) over (${newestFirst}), 0)::float8`.as(
+            "newer",
+          ),
+        newerPaid:
+          sql<number>`coalesce(sum(${creditTransactions.amount}) filter (where ${paid}) over (${newestFirst}), 0)::float8`.as(
+            "newer_paid",
+          ),
+        monthFree:
+          sql<number>`coalesce(sum(${creditTransactions.amount}) filter (where not ${paid}) over (partition by ${month} order by ${creditTransactions.createdAt}, ${creditTransactions.id} rows unbounded preceding), 0)::float8`.as(
+            "month_free",
+          ),
+      })
+      .from(creditTransactions)
+      .where(listed)
+      .as("ledger");
+    const rows = await db.select().from(ledger).where(inArray(ledger.id, ids));
+    return new Map(
+      rows.map((row) => {
+        const after =
+          row.month === periodId
+            ? ownBalance.total -
+              row.newer -
+              summaries
+                .filter(({ createdAt }) => createdAt >= row.createdAt)
+                .reduce((sum, { amount }) => sum + amount, 0)
+            : ownBalance.total -
+              ownBalance.free -
+              row.newerPaid +
+              Math.max(0, row.monthFree);
+        return [row.id, roundHoldCredits(Math.max(0, after))];
+      }),
+    );
+  }
+
+  /**
+   * The rows a reader sees: neighbouring charges for the same thing (model,
+   * feature, surface, charged or not) at most five minutes apart stand as one.
+   * Built before paging, so a run is never cut by a page and the count is the
+   * number of rows. A summary row stands on its own and ends a run.
+   */
+  private static async ledgerRows({
+    visible,
+    summaries,
+    groupOf,
+    limit,
+    offset,
+  }: {
+    visible: SQL | undefined;
+    summaries: { id: string; createdAt: Date; amount: number }[];
+    groupOf: string | undefined;
+    limit: number;
+    offset: number;
+  }): Promise<{ rows: LedgerRowGroup[]; count: number }> {
+    const summaryRows = summaries.map(
+      (summary, index) => sql`
+        union all select
+          null::uuid,
+          ${summary.id}::text,
+          -- Newer than the entries of its own millisecond, as it is placed
+          (${summary.createdAt.toISOString()}::timestamptz at time zone 'UTC') + interval '999 microseconds',
+          ${summary.amount}::numeric,
+          ${summaries.length - index}::int,
+          false,
+          null::text`,
+    );
+    const numbered = sql`
+      with entries as (
+        select
+          ${creditTransactions.id} as id,
+          null::text as summary_id,
+          ${creditTransactions.createdAt} as at,
+          ${creditTransactions.amount} as amount,
+          0 as rank,
+          ${creditTransactions.type} = ${CreditTransactionType.USAGE}
+            and coalesce(${creditTransactions.modelId}, ${creditTransactions.feature}) is not null as usage,
+          (
+            ${creditTransactions.modelId},
+            ${creditTransactions.feature},
+            ${creditTransactions.metadata}->>'channel',
+            coalesce(${creditTransactions.metadata}->>'waived', 'false') <> 'false',
+            ${creditTransactions.amount} = 0
+          )::text as same
+        from ${creditTransactions}
+        where ${visible}
+        ${sql.join(summaryRows, sql` `)}
+      ),
+      marked as (
+        select *,
+          case when usage and lag(usage) over newest
+            and same = lag(same) over newest
+            and lag(at) over newest - at <= ${LEDGER_ROW_GAP}::interval
+          then 0 else 1 end as starts,
+          row_number() over newest as place
+        from entries
+        window newest as (order by at desc, rank desc, id desc)
+      ),
+      numbered as (
+        select *, sum(starts) over (order by place) as run from marked
+      )`;
+    const result = await db.execute<{
+      entry_id: string | null;
+      summary_id: string | null;
+      oldest_id: string | null;
+      entries: number;
+      amount: number;
+      total: number;
+    }>(
+      groupOf
+        ? sql`${numbered}
+          select id as entry_id, null::text as summary_id, null::uuid as oldest_id,
+            1 as entries, amount::float8 as amount, (count(*) over ())::int as total
+          from numbered
+          where run = (select run from numbered where id = ${groupOf}::uuid)
+          order by place limit ${limit} offset ${offset}`
+        : sql`${numbered}
+          select (array_agg(id order by place))[1] as entry_id,
+            max(summary_id) as summary_id,
+            (array_agg(id order by place desc))[1] as oldest_id,
+            count(*)::int as entries, sum(amount)::float8 as amount,
+            (select coalesce(max(run), 0)::int from numbered) as total
+          from numbered group by run order by run limit ${limit} offset ${offset}`,
+    );
+    return {
+      rows: result.rows.map((row) => ({
+        entryId: row.entry_id,
+        summaryId: row.summary_id,
+        oldestId: row.oldest_id,
+        entries: row.entries,
+        amount: roundHoldCredits(row.amount),
+      })),
+      count: result.rows[0]?.total ?? 0,
+    };
+  }
+
+  /**
    * One page of pool history: own wallets itemized, every pool grant, and this
-   * month's spending on the pool's other wallets as one summary row (page 1).
+   * month's spending on the pool's other wallets as one summary row.
    */
   private static async buildPoolHistory({
     pool,
@@ -5775,6 +5987,7 @@ export class CreditRepository {
     locale,
     filter,
     adminView,
+    ownBalance = null,
     archived = false,
   }: {
     pool: CreditPool;
@@ -5797,10 +6010,15 @@ export class CreditRepository {
     filter?: LedgerFilter;
     /** Admin ledger read: rows carry who issued an admin grant */
     adminView: boolean;
+    /**
+     * The viewer's own spendable balance. "Balance after" then counts back
+     * from it, so the newest row ends at the balance the account shows.
+     */
+    ownBalance?: OwnBalance | null;
   }): Promise<{
     transactions: CreditTransactionOutput[];
     totalCount: number;
-    totals: { spent: number; granted: number };
+    totals: { spent: number; granted: number; gone?: number };
   }> {
     const now = new Date();
     const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -5842,9 +6060,12 @@ export class CreditRepository {
       ),
     );
 
+    // The running balance needs the summary rows even where a filter hides them.
+    const withSummaries = !isFiltered || ownBalance !== null;
+
     // This month's free-credit usage across the pool, split own / other devices
     const periodUsage =
-      !isFiltered && poolLeadWalletIds.length > 0
+      withSummaries && poolLeadWalletIds.length > 0
         ? await db
             .select({
               amount: creditTransactions.amount,
@@ -5875,7 +6096,7 @@ export class CreditRepository {
     // monthly cap: what was granted above it this month is not spendable.
     let overCap = 0;
     let lastGrantAt: Date | null = null;
-    if (!isFiltered && cap !== null && poolLeadWalletIds.length > 0) {
+    if (withSummaries && cap !== null && poolLeadWalletIds.length > 0) {
       const grants = await db
         .select({
           amount: creditTransactions.amount,
@@ -5914,40 +6135,130 @@ export class CreditRepository {
       null,
     );
 
-    const syntheticCount = isFiltered
-      ? 0
-      : (otherSpending > 0 ? 1 : 0) + (overCap > 0 ? 1 : 0);
-    const adjustedOffset =
-      offset > 0 ? Math.max(0, offset - syntheticCount) : offset;
-    const adjustedLimit = offset === 0 ? limit - syntheticCount : limit;
-
+    const listed = or(
+      archived ? inArray(creditTransactions.walletId, ownWalletIds) : ownRow,
+      poolLeadWalletIds.length > 0
+        ? and(
+            inArray(creditTransactions.walletId, poolLeadWalletIds),
+            eq(creditTransactions.type, CreditTransactionType.FREE_GRANT),
+          )
+        : undefined,
+    );
+    const filterZone = normalizeTimeZone(filter?.timeZone);
     const visible = and(
-      or(
-        archived ? inArray(creditTransactions.walletId, ownWalletIds) : ownRow,
-        poolLeadWalletIds.length > 0
-          ? and(
-              inArray(creditTransactions.walletId, poolLeadWalletIds),
-              eq(creditTransactions.type, CreditTransactionType.FREE_GRANT),
-            )
-          : undefined,
-      ),
+      listed,
       filter?.type ? eq(creditTransactions.type, filter.type) : undefined,
       filter?.packId ? eq(creditTransactions.packId, filter.packId) : undefined,
       filter?.from
-        ? sql`${creditTransactions.createdAt} >= ${filter.from}::date`
+        ? gte(
+            creditTransactions.createdAt,
+            startOfDayInTimeZone(filter.from, filterZone),
+          )
         : undefined,
       filter?.to
-        ? sql`${creditTransactions.createdAt} < (${filter.to}::date + interval '1 day')`
+        ? lt(
+            creditTransactions.createdAt,
+            startOfDayInTimeZone(nextDay(filter.to), filterZone),
+          )
         : undefined,
       directionCondition(filter?.direction),
       usageKindCondition(filter?.usageKind),
       sourceCondition(filter?.source),
     );
 
+    // Summary rows stand among the others at their own date.
+    const balanceNow =
+      ownBalance?.total ??
+      summaryBalance +
+        (cap === null
+          ? 0
+          : computeFreeAvailable({
+              allowance: cap,
+              spentThisPeriod: freeSpentThisPeriod,
+              remainingInWallets: pool.leadWallets.reduce(
+                (sum, w) => sum + w.freeCreditsRemaining,
+                0,
+              ),
+            }));
+    const summaries = [
+      ...(otherSpending > 0
+        ? [
+            {
+              id: "other-devices-summary",
+              amount: -otherSpending,
+              type: othersLabel,
+              createdAt: lastOtherUse ?? now,
+            },
+          ]
+        : []),
+      ...(overCap > 0
+        ? [
+            {
+              id: "shared-limit-adjustment",
+              amount: -overCap,
+              type: t("historyLabels.sharedLimit"),
+              createdAt: lastGrantAt ?? now,
+            },
+          ]
+        : []),
+    ].toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    let summaryTotal = 0;
+    const summariesById = new Map<string, CreditTransactionOutput>();
+    const placedSummaries: (CreditTransactionOutput & { position: number })[] =
+      [];
+    for (const [index, summary] of summaries.entries()) {
+      const [newer] = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+          amount: sql<number>`coalesce(sum(${creditTransactions.amount}), 0)::float8`,
+        })
+        .from(creditTransactions)
+        .where(
+          and(
+            listed,
+            sql`date_trunc('milliseconds', ${creditTransactions.createdAt}) > ${summary.createdAt.toISOString()}::timestamptz at time zone 'UTC'`,
+          ),
+        );
+      const shown: CreditTransactionOutput = {
+        ...summary,
+        messageId: null,
+        balanceAfter: ownBalance
+          ? roundHoldCredits(balanceNow - (newer?.amount ?? 0) - summaryTotal)
+          : balanceNow,
+      };
+      summariesById.set(shown.id, shown);
+      placedSummaries.push({
+        ...shown,
+        position: (newer?.count ?? 0) + index,
+      });
+      summaryTotal += summary.amount;
+    }
+    const shownSummaries = isFiltered ? [] : placedSummaries;
+    const pageSummaries = shownSummaries.filter(
+      ({ position }) => position >= offset && position < offset + limit,
+    );
+    const adjustedOffset =
+      offset -
+      shownSummaries.filter(({ position }) => position < offset).length;
+    const adjustedLimit = limit - pageSummaries.length;
+
+    const rows =
+      filter?.grouped || filter?.groupOf
+        ? await CreditRepository.ledgerRows({
+            visible,
+            summaries: shownSummaries,
+            groupOf: filter.groupOf,
+            limit,
+            offset,
+          })
+        : null;
+    const rowEntryIds = rows?.rows.flatMap(({ entryId }) => entryId ?? []);
+
     const transactions = await db
       .select({
         transaction: creditTransactions,
         packSource: creditPacks.source,
+        packKey: sql<string | null>`${creditPacks.metadata}->>'sessionId'`,
         grantActorUserId: creditGrantAudit.actorUserId,
         grantSurface: creditGrantAudit.surface,
         grantRemoteInstanceId: creditGrantAudit.remoteInstanceId,
@@ -5975,13 +6286,18 @@ export class CreditRepository {
         creditGrantAudit,
         eq(creditGrantAudit.transactionId, creditTransactions.id),
       )
-      .where(visible)
+      .where(
+        rowEntryIds ? inArray(creditTransactions.id, rowEntryIds) : visible,
+      )
       .orderBy(desc(creditTransactions.createdAt), desc(creditTransactions.id))
-      .limit(adjustedLimit)
-      .offset(adjustedOffset);
+      .limit(rowEntryIds ? rowEntryIds.length : adjustedLimit)
+      .offset(rowEntryIds ? 0 : adjustedOffset);
 
-    const [{ count, spent, granted }] = await db
+    const [{ count, spent, granted, gone }] = await db
       .select({
+        gone: sql<
+          string | number
+        >`coalesce(sum(-${creditTransactions.amount}) filter (where ${creditTransactions.amount} < 0 and ${creditTransactions.type} <> ${CreditTransactionType.USAGE}), 0)`,
         count: sql<string | number>`count(*)`,
         spent: sql<
           string | number
@@ -5992,6 +6308,30 @@ export class CreditRepository {
       })
       .from(creditTransactions)
       .where(visible);
+
+    const runningBalances = ownBalance
+      ? await CreditRepository.runningBalances({
+          ids: transactions.map(({ transaction }) => transaction.id),
+          listed,
+          userWalletId: pool.userWallet?.id ?? null,
+          ownBalance,
+          periodId,
+          summaries: placedSummaries,
+        })
+      : null;
+
+    const paidFor = pool.userWallet?.userId
+      ? await readPaidFor(
+          pool.userWallet.userId,
+          transactions.map(({ transaction, packKey }) => ({
+            id: transaction.id,
+            type: transaction.type,
+            createdAt: transaction.createdAt,
+            metadata: transaction.metadata,
+            packKey,
+          })),
+        )
+      : null;
 
     const featureLabels = await creditFeatureLabels(
       transactions.flatMap(({ transaction }) =>
@@ -6017,7 +6357,11 @@ export class CreditRepository {
         const grantLabel = isBonusGrant
           ? t("history.get.bonusGrant")
           : transaction.type === CreditTransactionType.FREE_GRANT
-            ? CreditRepository.freeGrantLabel(transaction.metadata, t)
+            ? CreditRepository.freeGrantLabel(
+                transaction.metadata,
+                t,
+                pool.userWallet !== null,
+              )
             : "signupCarryover" in transaction.metadata &&
                 transaction.metadata.signupCarryover
               ? t("historyLabels.signupCarryover")
@@ -6047,16 +6391,22 @@ export class CreditRepository {
         return {
           id: transaction.id,
           amount: transaction.amount,
-          balanceAfter: transaction.balanceAfter,
+          balanceAfter:
+            runningBalances?.get(transaction.id) ?? transaction.balanceAfter,
           type: withNote(type) ?? type,
           label: grantLabel ?? t(transaction.type),
           detail: withNote(
-            CreditRepository.detailLabel(transaction.modelId, feature),
+            CreditRepository.detailLabel(
+              transaction.modelId,
+              feature,
+              adminView && ownBalance === null,
+            ),
           ),
           typeKey: transaction.type,
           channel: attribution?.channel,
           usageAttribution: adminView ? attribution : undefined,
           paymentId,
+          paidFor: isBonusGrant ? null : (paidFor?.get(transaction.id) ?? null),
           modelId: transaction.modelId,
           messageId: transaction.messageId,
           createdAt: transaction.createdAt,
@@ -6074,55 +6424,66 @@ export class CreditRepository {
       },
     );
 
-    // Synthetic rows sit at the top of page 1: "balance after" = balance now
-    const balanceNow =
-      summaryBalance +
-      (cap === null
-        ? 0
-        : computeFreeAvailable({
-            allowance: cap,
-            spentThisPeriod: freeSpentThisPeriod,
-            remainingInWallets: pool.leadWallets.reduce(
-              (sum, w) => sum + w.freeCreditsRemaining,
-              0,
-            ),
-          }));
-    if (!isFiltered && offset === 0 && overCap > 0) {
-      result.unshift({
-        id: "shared-limit-adjustment",
-        amount: -overCap,
-        balanceAfter: balanceNow,
-        type: t("historyLabels.sharedLimit"),
-        messageId: null,
-        createdAt: lastGrantAt ?? now,
-      });
+    const totals = {
+      spent: Number(spent),
+      granted: Number(granted),
+      ...(Number(gone) > 0 ? { gone: Number(gone) } : {}),
+    };
+    if (rows) {
+      const entries = new Map(result.map((entry) => [entry.id, entry]));
+      return {
+        transactions: rows.rows.flatMap((row) => {
+          const summary = row.summaryId
+            ? summariesById.get(row.summaryId)
+            : undefined;
+          if (summary) {
+            return summary;
+          }
+          const newest = row.entryId ? entries.get(row.entryId) : undefined;
+          if (!newest) {
+            return [];
+          }
+          return row.entries > 1 && row.oldestId
+            ? {
+                ...newest,
+                amount: row.amount,
+                group: { count: row.entries, oldestId: row.oldestId },
+              }
+            : newest;
+        }),
+        totalCount: rows.count,
+        totals,
+      };
     }
-    if (!isFiltered && offset === 0 && otherSpending > 0) {
-      result.unshift({
-        id: "other-devices-summary",
-        amount: -otherSpending,
-        balanceAfter: balanceNow,
-        type: othersLabel,
-        messageId: null,
-        createdAt: lastOtherUse ?? now,
-      });
+
+    for (const { position, ...summary } of pageSummaries) {
+      result.splice(position - offset, 0, summary);
     }
 
     return {
       transactions: result,
-      totalCount: Number(count) + syntheticCount,
-      totals: { spent: Number(spent), granted: Number(granted) },
+      totalCount: Number(count) + shownSummaries.length,
+      totals,
     };
   }
 
-  /** Admin ledger detail: feature and model when both are recorded. */
+  /**
+   * Ledger detail: feature and model when both are recorded. A model without a
+   * name (an embedding or search route) shows its id to admins only.
+   */
   private static detailLabel(
     modelId: UsageAttribution["modelId"] | null,
     featureName: string | null,
+    adminView: boolean,
   ): string | null {
-    const modelName = modelId
-      ? (chatModelOptionsIndex[modelId]?.name ?? modelId)
-      : null;
+    const knownName = modelId
+      ? (findModelName(modelId) ??
+        // Beside a feature name the text index behind it says nothing more.
+        (featureName
+          ? undefined
+          : V1_EMBEDDING_MODELS.find(({ id }) => id === modelId)?.name))
+      : undefined;
+    const modelName = knownName ?? (featureName && !adminView ? null : modelId);
     if (featureName && modelName) {
       return `${featureName} · ${modelName}`;
     }
@@ -6202,6 +6563,7 @@ export class CreditRepository {
       detail: CreditRepository.detailLabel(
         row.modelId,
         row.feature ? (featureLabels[row.feature] ?? row.feature) : null,
+        true,
       ),
       email: row.email,
       userId: row.userId,
@@ -6354,6 +6716,7 @@ export class CreditRepository {
               source: data.source,
               from: data.from,
               to: data.to,
+              timeZone: data.timeZone,
               type: data.typeFilter,
               packId: data.packId,
             },
@@ -6439,17 +6802,29 @@ export class CreditRepository {
     // When admin views a specific user, use the target lead if provided,
     // otherwise undefined means show all leads in the user's pool
     const effectiveLeadId = isAdmin ? data.targetLeadId : user.leadId;
+    // Someone else's ledger keeps the raw figures, entry by entry.
+    const isOwn = isAdmin
+      ? !user.isPublic && data.targetUserId === user.id && !data.targetLeadId
+      : true;
     const ledgerFilter: LedgerFilter = {
+      grouped: isOwn && data.grouped,
+      groupOf: isOwn ? data.groupOf : undefined,
       direction: data.direction,
       usageKind: data.usageKind,
       source: data.source,
       from: data.from,
       to: data.to,
-      type: isAdmin ? data.typeFilter : undefined,
+      timeZone: data.timeZone,
+      type: data.typeFilter,
       packId: isAdmin ? data.packId : undefined,
     };
     const effectiveUserId =
       (isAdmin ? data.targetUserId : user.id) || undefined;
+
+    const ownRead = isOwn
+      ? await CreditRepository.getBalance(user, logger, t, locale)
+      : null;
+    const ownBalance = ownRead?.success ? ownRead.data : null;
 
     const result =
       effectiveUserId !== undefined
@@ -6463,6 +6838,7 @@ export class CreditRepository {
             locale,
             isAdmin,
             ledgerFilter,
+            ownBalance,
           )
         : effectiveLeadId !== undefined
           ? await CreditRepository.getTransactionsByLeadId(
@@ -6474,6 +6850,7 @@ export class CreditRepository {
               locale,
               isAdmin,
               ledgerFilter,
+              ownBalance,
             )
           : fail({
               message: t("errors.invalidIdentifier"),
@@ -6550,11 +6927,12 @@ export class CreditRepository {
     locale: CountryLanguage,
     readOnly: boolean,
     filter?: LedgerFilter,
+    ownBalance?: OwnBalance | null,
   ): Promise<
     ResponseType<{
       transactions: CreditTransactionOutput[];
       totalCount: number;
-      totals: { spent: number; granted: number };
+      totals: { spent: number; granted: number; gone?: number };
     }>
   > {
     try {
@@ -6613,6 +6991,7 @@ export class CreditRepository {
           t,
           locale,
           adminView: readOnly,
+          ownBalance,
         }),
       );
     } catch (error) {
@@ -6646,19 +7025,33 @@ export class CreditRepository {
 
       let expiredCount = 0;
 
-      for (const pack of expiredPacks) {
+      for (const expired of expiredPacks) {
         try {
-          // Wrap each pack expiration in a transaction for atomicity
-          await withTransaction(logger, async (tx) => {
+          const removed = await withTransaction(logger, async (tx) => {
+            // Use the same wallet-before-pack order as deductions and refunds.
+            const [wallet] = await tx
+              .select()
+              .from(creditWallets)
+              .where(eq(creditWallets.id, expired.walletId))
+              .for("no key update")
+              .limit(1);
+            // The list was read without a lock. Another run, a balance read
+            // or a refund may have settled this pack since.
+            const [pack] = await tx
+              .select()
+              .from(creditPacks)
+              .where(
+                and(
+                  eq(creditPacks.id, expired.id),
+                  lt(creditPacks.expiresAt, new Date()),
+                ),
+              )
+              .for("update")
+              .limit(1);
+            if (!pack) {
+              return false;
+            }
             if (pack.remaining > 0) {
-              // Lock wallet to prevent concurrent modifications
-              const [wallet] = await tx
-                .select()
-                .from(creditWallets)
-                .where(eq(creditWallets.id, pack.walletId))
-                .for("no key update")
-                .limit(1);
-
               if (wallet) {
                 // Atomic balance update with floor
                 await tx
@@ -6695,17 +7088,20 @@ export class CreditRepository {
 
             // Delete the expired pack
             await tx.delete(creditPacks).where(eq(creditPacks.id, pack.id));
+            return true;
           });
 
-          expiredCount++;
+          if (removed) {
+            expiredCount++;
+          }
         } catch (packError) {
           // Log individual pack failure but continue with other packs
           logger.error(
             "Failed to expire individual pack",
             parseError(packError),
             {
-              packId: pack.id,
-              walletId: pack.walletId,
+              packId: expired.id,
+              walletId: expired.walletId,
             },
           );
         }

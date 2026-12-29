@@ -12,7 +12,7 @@
 export const ERROR_SOURCES = [
   /** Top frame is one of our script chunks (same origin). */
   "our-bundle",
-  /** A chrome-/moz-/safari-extension:// frame or file. */
+  /** A chrome-/moz-/safari-extension:// frame or file, or only WebKit user scripts. */
   "browser-extension",
   /** The message names a global that only an injected script defines. */
   "injected-global",
@@ -174,6 +174,23 @@ export interface ErrorSourceResult {
    * translator signature: which check failed, so the row explains itself.
    */
   chromeIosTranslatorMiss?: string;
+}
+
+/**
+ * WebKit names scripts that the browser app or an extension put into the page
+ * `user-script:<number>`. A script of the page never has such a location (prod
+ * 3Z3S3ncvm0N5YFg5: the ad blocker of Aloha Browser for iOS).
+ */
+export const WEBKIT_USER_SCRIPT_SCHEME = "user-script";
+const WEBKIT_USER_SCRIPT_FRAME =
+  /^[^@()]*@user-script:\d{1,8}:\d{1,8}:\d{1,8}$/;
+
+/** Every frame is such a script: nothing of ours called it. */
+export function isUserScriptOnlyStack(stack: string): boolean {
+  return stack
+    .trim()
+    .split("\n")
+    .every((line) => WEBKIT_USER_SCRIPT_FRAME.test(line.trim()));
 }
 
 const EXTENSION_URL =
@@ -452,6 +469,15 @@ export function classifyErrorSource(
         ? "stack-url"
         : "event-filename",
       extensionName,
+    };
+  }
+
+  if (isUserScriptOnlyStack(stack)) {
+    return {
+      ...base,
+      errorSource: "browser-extension",
+      extensionOrigin: WEBKIT_USER_SCRIPT_SCHEME,
+      extensionScheme: WEBKIT_USER_SCRIPT_SCHEME,
     };
   }
 

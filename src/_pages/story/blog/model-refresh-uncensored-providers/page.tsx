@@ -3,11 +3,11 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
 import {
   countOfferedChatModels,
   type ModelCountsByContentLevel,
@@ -47,6 +47,7 @@ import {
   FeatureCard,
   FeatureGrid,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 
@@ -67,7 +68,10 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/model-refresh-uncensored-providers",
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(
+      "model-refresh-uncensored-providers",
+      locale,
+    ),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -255,7 +259,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "model-refresh-uncensored-providers", locale }}
         title={t("hero.title")}

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Seedream 4.5 NSFW? O que ele aceita e o que usar",
     description:
       "O Seedream é sem censura? Como o 4.5 e o 5.5 lidam com prompts NSFW, por que os listamos como Abertos e quais modelos de imagem usar para conteúdo explícito.",
-    category: "Modelos de imagem",
     imageAlt:
       "Modelos de imagem Seedream ao lado de modelos de imagem sem censura",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Modelos de imagem",
     readTime: "6 min de leitura",
     title:
       "Seedream sem censura? O que o 4.5 e o 5.5 aceitam e o que usar no lugar",

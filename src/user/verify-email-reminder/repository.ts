@@ -1,15 +1,25 @@
 /**
  * Verify-Email Reminder Repository
  * Free account credits need a verified email. Accounts that did not click the
- * signup link get ONE reminder 24 h later. Stateless and idempotent per run:
- * the hourly run picks the accounts created in the one-hour window that is
- * REMINDER_DELAY_HOURS old (windows are aligned to the hour), and skips any
- * address that already got a mail in the last few hours (guards double runs).
+ * signup link get ONE reminder a day later. Who is due follows from the account
+ * alone: old enough, unverified and without a stored challenge. The challenge is
+ * stored before the mail leaves, so a run that died is carried on by the next
+ * one and nobody is mailed twice.
  */
 
 import "server-only";
 
-import { and, eq, gte, inArray, lt, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -35,7 +45,7 @@ import type {
   VerifyEmailReminderPostResponseOutput,
 } from "./definition";
 import type { UserVerifyEmailReminderT } from "./i18n";
-import { HOUR_MS, RECENT_MAIL_GUARD_HOURS, reminderWindow } from "./window";
+import { HOUR_MS, RECENT_MAIL_GUARD_HOURS, reminderDueRange } from "./window";
 
 /** Under the task's 5 min timeout with one paced send still in flight. */
 const RUN_BUDGET_MS = 3 * 60_000;
@@ -47,7 +57,7 @@ export class VerifyEmailReminderRepository {
     t: UserVerifyEmailReminderT,
   ): Promise<ResponseType<VerifyEmailReminderPostResponseOutput>> {
     try {
-      const { from, to } = reminderWindow(new Date());
+      const { from, to } = reminderDueRange(new Date());
       const deferredDomains = signupVerificationDeferredDomains();
       const due = await db
         .select({
@@ -101,6 +111,7 @@ export class VerifyEmailReminderRepository {
               : undefined,
           ),
         )
+        .orderBy(asc(users.createdAt))
         .limit(data.batchSize);
 
       if (due.length === 0) {

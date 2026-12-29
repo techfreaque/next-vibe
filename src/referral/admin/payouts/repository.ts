@@ -22,6 +22,7 @@ import {
 import { PayoutStatusDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { ReferralRepository } from "../../repository";
+import type { GET as PayoutDetailGet } from "./[requestId]/definition";
 import type {
   AdminPayoutsGetRequestOutput,
   AdminPayoutsGetResponseOutput,
@@ -80,6 +81,9 @@ export const AdminPayoutsRepository = {
           ? [{ status, count: row.count, amountCents: row.amountCents }]
           : [];
       }),
+      statusCounts: Object.fromEntries(
+        summary.map(({ status, count }) => [status, count]),
+      ),
       items: result.data.requests.map((request) => {
         const balance = balances.get(request.userId);
         const identity = identities.get(request.userId);
@@ -113,6 +117,28 @@ export const AdminPayoutsRepository = {
       resultPage: data.page,
       pageSize: data.limit,
     });
+  },
+
+  async getPayout(
+    requestId: string,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<typeof PayoutDetailGet.types.ResponseOutput>> {
+    const result = await AdminPayoutsRepository.listPayouts(
+      { requestId, page: 1, limit: 1 },
+      locale,
+      logger,
+    );
+    if (!result.success) {
+      return result;
+    }
+    const payout = result.data.items[0];
+    return payout
+      ? success({ payout })
+      : fail({
+          message: scopedTranslation.scopedT(locale).t("errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
   },
 
   async processAction(

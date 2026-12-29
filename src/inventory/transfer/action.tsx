@@ -11,6 +11,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
@@ -21,12 +22,16 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX, ReactNode } from "react";
 import { z } from "zod";
 
 import { TransferStatus, type TransferStatusDbValue } from "../enum";
+import type cancelDefinition from "./[transferId]/cancel/definition";
+import type dispatchDefinition from "./[transferId]/dispatch/definition";
 import getDefinition from "./[transferId]/get/definition";
+import type receiveDefinition from "./[transferId]/receive/definition";
 import { transferStatusVariant } from "./status";
 
 export function TransferAction({
@@ -39,7 +44,10 @@ export function TransferAction({
   action: "dispatch" | "receive" | "cancel";
   transferId: string;
   completed: boolean;
-  picker: ReactNode;
+  picker:
+    | (typeof cancelDefinition.POST)["fields"]["children"]["transferId"]
+    | (typeof dispatchDefinition.POST)["fields"]["children"]["transferId"]
+    | (typeof receiveDefinition.POST)["fields"]["children"]["transferId"];
   submit: ReactNode;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof getDefinition.GET>();
@@ -59,7 +67,7 @@ export function TransferAction({
   const transfer =
     query.data?.result.id === transferId ? query.data?.result : undefined;
   const dispatch = action === "dispatch";
-  const expected: readonly TransferStatusDbValue[] =
+  const eligibleStatuses: TransferStatusDbValue[] =
     action === "cancel"
       ? [TransferStatus.DRAFT, TransferStatus.IN_TRANSIT]
       : [dispatch ? TransferStatus.DRAFT : TransferStatus.IN_TRANSIT];
@@ -121,6 +129,14 @@ export function TransferAction({
         }
       />
       <FormAlertWidget field={{}} />
+      {!completed && (
+        <EntityPickerFieldWidget
+          fieldName="transferId"
+          field={withValue(picker, undefined, null)}
+          listData={{ eligibleStatuses }}
+          selectedLabel={transfer?.reference ?? undefined}
+        />
+      )}
       {completed ? (
         <ResultBanner variant="success" title={t(copy[action].success)}>
           {interactive && (
@@ -129,9 +145,7 @@ export function TransferAction({
             </Button>
           )}
         </ResultBanner>
-      ) : !valid ? (
-        picker
-      ) : query.error ? (
+      ) : !valid ? null : query.error ? (
         <EmptyBlock
           title={query.error.message}
           action={{
@@ -180,7 +194,7 @@ export function TransferAction({
               ))}
             </Div>
           )}
-          {!expected.includes(transfer.status) ? (
+          {!eligibleStatuses.includes(transfer.status) ? (
             <EmptyBlock title={t(copy[action].conflict)} />
           ) : !transfer.canManage ? (
             <EmptyBlock

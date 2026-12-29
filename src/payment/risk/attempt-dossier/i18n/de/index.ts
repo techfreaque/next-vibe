@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Übersicht der Zahlungsversuche",
   description:
-    "Gespeicherte Stripe- und Whop-Zahlungsnachweise für ein Konto abrufen.",
+    "Zeigt die gespeicherten Zahlungen und Kartenzahlungsversuche eines Kontos.",
+  amount: "Betrag",
   userId: "Konto-ID",
   page: "Seite",
   next: "Nächste Seite",

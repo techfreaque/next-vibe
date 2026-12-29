@@ -7,10 +7,10 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { renderRich } from "@/v1/reference/_components/doc-blocks";
 
-import { renderRich } from "../../../docs/api/_components/doc-blocks";
 import { CardLink, Cta, PageHero, PageSection } from "../../_shared/marketing";
 import { scopedTranslation } from "../i18n";
 import {

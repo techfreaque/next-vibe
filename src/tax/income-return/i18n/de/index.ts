@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Einkommen- und Körperschaftsteuererklärung",
   description:
-    "Erstellen Sie ein Arbeitsblatt aus Buchungen oder Steueraufzeichnungen und belegen Sie die offenen Angaben.",
+    "Erstelle ein Arbeitsblatt aus Buchungen oder Steueraufzeichnungen und belege die fehlenden Angaben.",
   worksheet: "Arbeitsblatt zur Ertragsteuer",
   xmlWithheld:
     "Für dieses Arbeitsblatt steht keine XML-Datei zur Einreichung bereit.",
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   remaining: "Vor der Abgabe prüfen",
   template: "Belegvorlage einfügen",
   personalHelp:
-    "Nur der aktive Firmeninhaber kann ein persönliches Arbeitsblatt erstellen. Verwenden Sie Belegverweise ohne persönliche Kennnummern.",
+    "Nur der aktive Firmeninhaber kann ein persönliches Arbeitsblatt erstellen. Verwende Belegverweise ohne persönliche Kennnummern.",
   prepare: "Arbeitsblatt erstellen",
   fields: {
     company: "Unternehmen",
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     kind: "Erklärungsart",
     evidence: "Belegnachweise",
     evidenceHelp:
-      "Optionale JSON-Angaben. Verweisen Sie je Betrag auf einen eindeutigen Belegposten. Eine leere Liste mit Prüfverweis bestätigt null. Für Pauschalausgaben geben Sie flat, den Umsatzsteuerstatus none oder partYear und die Belege zum Anspruch und zu gezahlten Beiträgen an.",
+      "Die JSON-Angaben sind optional. Verweise je Betrag auf einen eindeutigen Belegposten. Eine leere Liste mit Prüfverweis bestätigt null. Gib für Pauschalausgaben flat, den Umsatzsteuerstatus none oder partYear und die Belege zum Anspruch und zu gezahlten Beiträgen an.",
   },
   kind: {
     original: "Ersterklärung",
@@ -38,9 +38,11 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     forbidden:
-      "Sie haben keinen Zugriff auf dieses Unternehmen oder diese steuerpflichtige Person.",
-    invalid: "Prüfen Sie den Umfang, die Jahre und doppelte Belegverweise.",
-    evidence: "Prüfen Sie Format, Beträge und erforderliche Belegverweise.",
+      "Du hast keinen Zugriff auf dieses Unternehmen oder diese steuerpflichtige Person.",
+    invalid:
+      "Prüfe den Umfang, die Jahre und ob Belegverweise doppelt vorkommen.",
+    evidence:
+      "Prüfe das Format, die Beträge und die erforderlichen Belegverweise.",
     server: "Das Arbeitsblatt konnte nicht erstellt werden.",
   },
   sources: {
@@ -80,70 +82,70 @@ export const translations: typeof enTranslations = {
   },
   blockers: {
     ledgerPeriods:
-      "Prüfen Sie Buchungsdatum, zugeordnete Periode und Unternehmen für jeden Beleg.",
+      "Prüfe für jeden Beleg das Buchungsdatum, die zugeordnete Periode und das Unternehmen.",
     ledgerBalance:
-      "Gleichen Sie Soll und Haben jeder Buchung in der funktionalen Währung ab.",
+      "Gleiche Soll und Haben jeder Buchung in der funktionalen Währung ab.",
     ledgerTaxAccounts:
-      "Prüfen Sie die Ertragsteuerkonten sowie Gewinn- oder Verlustübertragungen an Gesellschafter.",
+      "Prüfe die Ertragsteuerkonten sowie Gewinn- oder Verlustübertragungen an Gesellschafter.",
     corporatePeriod:
-      "Belegen Sie die genauen Daten des Steuerzeitraums. Die Berechnung deckt den 1. Januar bis zum 31. Dezember ab.",
+      "Belege die genauen Daten des Steuerzeitraums. Die Berechnung deckt den 1. Januar bis zum 31. Dezember ab.",
     cashVatConflict:
-      "Gleichen Sie den angegebenen Umsatzsteuerstatus mit den Einträgen des Unternehmens für das ganze Jahr ab.",
+      "Gleiche den angegebenen Umsatzsteuerstatus mit den Einträgen des Unternehmens für das ganze Jahr ab.",
     unsupportedCountry:
-      "Das Länderprofil liefert Quelldaten. Beschaffen Sie das örtliche Formular und die Steuersätze separat.",
+      "Das Länderprofil liefert die Ausgangsdaten. Besorg dir das örtliche Formular und die Steuersätze separat.",
     unsupportedYear:
-      "Verwenden Sie Formular und Regeln für das gewählte Jahr. Die slowakische Berechnung gilt für 2025.",
+      "Verwende das Formular und die Regeln für das gewählte Jahr. Die slowakische Berechnung gilt für 2025.",
     nonCalendar:
-      "Lassen Sie die Erklärung für das abweichende Geschäftsjahr fachlich prüfen.",
+      "Lass die Erklärung für das abweichende Geschäftsjahr fachlich prüfen.",
     corporateScope:
-      "Belegen Sie eine gewöhnliche slowakische Gesellschaft mit Sitz im Land und gesetzlicher doppelter Buchführung.",
+      "Belege, dass es sich um eine reguläre slowakische Gesellschaft mit Sitz im Land und gesetzlicher doppelter Buchführung handelt.",
     openBooks:
-      "Bereinigen Sie Buchungsentwürfe und schließen Sie die Perioden für das ganze Jahr.",
+      "Bereinige die Buchungsentwürfe und schließe die Buchungsperioden für das ganze Jahr ab.",
     ledgerReview:
-      "Verweisen Sie auf die Abschlussprüfung und bestätigen Sie die Ertragsteuerkonten.",
+      "Verweise auf die Abschlussprüfung und bestätige die Ertragsteuerkonten.",
     mixedCurrency:
-      "Stimmen Sie die Währungen und Beträge in funktionaler Währung ab.",
+      "Gleiche die Währungen und Beträge in funktionaler Währung ab.",
     noLedger:
-      "Buchen und prüfen Sie die Ertrags- und Aufwandskonten für das gewählte Jahr.",
+      "Buche und prüfe die Ertrags- und Aufwandskonten für das gewählte Jahr.",
     reconciliation:
-      "Belegen Sie alle Korrekturen und prüfen Sie Sonderregeln, Vergünstigungen, Auslandsposten und Abzüge.",
+      "Belege alle Korrekturen und prüfe Sonderregeln, Vergünstigungen, Auslandsposten und Abzüge.",
     revenueReview:
-      "Stimmen Sie die steuerpflichtigen Einnahmen für Zeile 560 getrennt von den Bucherträgen ab.",
+      "Gleiche die steuerpflichtigen Einnahmen für Zeile 560 getrennt von den Erträgen laut Buchhaltung ab.",
     lossReview:
-      "Nennen Sie die eingereichten Erklärungen und bestätigen Sie die verbleibenden Verluste oder einen Nullbetrag.",
+      "Nenne die eingereichten Erklärungen und bestätige die verbleibenden Verluste oder einen Nullbetrag.",
     lossEligibility:
-      "Lassen Sie verfallene, besondere oder unterjährige Verluste prüfen.",
+      "Lass verfallene, besondere oder unterjährige Verluste prüfen.",
     minimumTaxReview:
-      "Belegen Sie die volle oder halbe Mindeststeuer oder die Befreiung.",
+      "Belege die volle oder halbe Mindeststeuer oder die Befreiung.",
     advancesReview:
-      "Gleichen Sie Vorauszahlungen und Erstattungen mit Zahlungsbelegen ab. Bestätigen Sie null, falls keine Zahlungen vorliegen.",
+      "Gleiche Vorauszahlungen und Erstattungen mit den Zahlungsbelegen ab. Bestätige null, wenn keine Zahlungen vorliegen.",
     corporateFiling:
-      "Lassen Sie Identität, sämtliche Formularabschnitte und Anlagen im amtlichen Portal prüfen.",
+      "Lass im amtlichen Portal die Identität, alle Formularabschnitte und die Anlagen prüfen.",
     cashReview:
-      "Belegen Sie den Steuerpflichtigen, die vollständigen gewerblichen Einkünfte und die Ausgabenmethode.",
+      "Belege die steuerpflichtige Person, die vollständigen gewerblichen Einkünfte und die Methode zur Ermittlung der Ausgaben.",
     noCashMethod:
-      "Prüfen Sie die Jahresmethode und die Zahlungsaufzeichnungen des Unternehmens.",
+      "Prüfe die Methode für das ganze Jahr und die Zahlungsaufzeichnungen des Unternehmens.",
     cashMethodMismatch:
-      "Stimmen Sie Aufzeichnungsmethode und Land vor der Berechnung ab.",
+      "Stimme die Aufzeichnungsmethode und das Land vor der Berechnung ab.",
     cashInsuranceOverlap:
-      "Verwenden Sie für Pflichtbeiträge eine einzige Quelle, die Aufzeichnungen oder separate Belege.",
+      "Verwende für Pflichtbeiträge nur eine Quelle: die Aufzeichnungen oder separate Belege.",
     personalEmployment:
-      "Erfassen Sie Arbeitslohn und Bescheinigungen über den Steuerabzug nach § 5.",
+      "Erfasse den Arbeitslohn und die Bescheinigungen über den Steuerabzug nach § 5.",
     personalRentalRoyalties:
-      "Prüfen Sie Vermietungs- und Lizenzeinkünfte nach § 6 Abs. 3 und 4.",
-    personalCapital: "Prüfen Sie Kapitaleinkünfte nach § 7.",
-    personalOther: "Prüfen Sie sonstige steuerpflichtige Einkünfte nach § 8.",
+      "Prüfe Vermietungs- und Lizenzeinkünfte nach § 6 Abs. 3 und 4.",
+    personalCapital: "Prüfe Kapitaleinkünfte nach § 7.",
+    personalOther: "Prüfe sonstige steuerpflichtige Einkünfte nach § 8.",
     personalForeignSpecial:
-      "Prüfen Sie Auslandseinkünfte, Dividenden und besondere Bemessungsgrundlagen.",
+      "Prüfe Auslandseinkünfte, Dividenden und besondere Bemessungsgrundlagen.",
     personalAllowances:
-      "Prüfen Sie Freibeträge, Gutschriften, Abzüge, Ermäßigungen und ausländische Steueranrechnungen.",
+      "Prüfe Freibeträge, Gutschriften, Abzüge, Ermäßigungen und ausländische Steueranrechnungen.",
     personalFiling:
-      "Ergänzen Sie Identität, alle persönlichen Abschnitte und Pflichtanlagen im amtlichen Portal.",
+      "Ergänze im amtlichen Portal die Angaben zur Identität, alle persönlichen Abschnitte und die Pflichtanlagen.",
     previousReturn:
-      "Verweisen Sie auf die letzte Erklärung für dieselbe steuerpflichtige Person oder Gesellschaft und dasselbe Steuerjahr.",
+      "Verweise auf die letzte Erklärung für dieselbe steuerpflichtige Person oder Gesellschaft und dasselbe Steuerjahr.",
     correctiveFiling:
-      "Prüfen Sie die Abgabefrist und vergleichen Sie die Berichtigung mit der letzten Erklärung.",
+      "Prüfe die Abgabefrist und vergleiche die Berichtigung mit der letzten Erklärung.",
     supplementaryFiling:
-      "Erfassen Sie das Feststellungsdatum und stimmen Sie Änderungen gegen die letzte Festsetzung ab.",
+      "Erfasse das Feststellungsdatum und gleiche die Änderungen mit der letzten Festsetzung ab.",
   },
 };

@@ -84,13 +84,10 @@ export const translations: typeof enTranslations = {
       nextPage: "अगला पेज",
       debitSide: "Dr",
       creditSide: "Cr",
-      loading: "अकाउंट लोड हो रहे हैं...",
       empty: "अभी कोई अकाउंट नहीं। टेम्पलेट से भरने के लिए सेटअप चलाएँ।",
       createButton: "नया अकाउंट",
       inactive: "निष्क्रिय",
       setupButton: "सेटअप चलाएँ",
-      selectCompany: "अकाउंट देखने के लिए कंपनी ID डालें",
-      back: "वापस",
     },
   },
   enums: {

@@ -18,7 +18,13 @@ export const translations: typeof enTranslations = {
     members: "Anggota",
     list: "Daftar",
   },
+  record: {
+    title: "Anggota tim",
+    description: "Lihat peran dan akses anggota ini.",
+    notFound: "Anggota tidak ditemukan",
+  },
   get: {
+    search: "Cari anggota tim",
     title: "Anggota tim",
     titleShort: "Anggota tim",
     description: "Lihat semua anggota perusahaan ini",
@@ -78,11 +84,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Bergabung",
     },
     widget: {
-      back: "Kembali",
-      loading: "Memuat anggota…",
       title: "Anggota tim",
-      memberSingular: "anggota",
-      memberPlural: "anggota",
       invite: "Undang anggota",
       updateRole: "Ubah peran",
       remove: "Keluarkan",
@@ -91,7 +93,6 @@ export const translations: typeof enTranslations = {
       empty: {
         title: "Belum ada anggota tim",
         hint: "Undang rekan kerja untuk menangani pembukuan dan operasional perusahaan bersama.",
-        cta: "Undang anggota pertama",
       },
     },
   },

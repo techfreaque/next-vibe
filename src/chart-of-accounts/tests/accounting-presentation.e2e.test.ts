@@ -113,30 +113,33 @@ describe("Accounting presentation on Atlas", () => {
       const { t: journal } = journalT.scopedT(locale);
       const chartPath = `${baseUrl}/${locale}/tools/coa-account-list?arg.companyId=${companyId}`;
       await page.goto(chartPath, { waitUntil: "domcontentloaded" });
-      const parent = page.getByRole("button", { name: "Liquid assets", exact: true });
-      const child = page.getByRole("button", { name: "Settlement bank", exact: true });
+      const openAccount = (name: string) => page.getByText(name, { exact: true }).filter({ visible: true }).first();
+      const parent = openAccount("Liquid assets");
+      const child = openAccount("Settlement bank");
       await child.waitFor();
-      const positions = await page.getByRole("row").allTextContents();
-      expect(positions.findIndex((row) => row.includes("Liquid assets"))).toBeLessThan(
-        positions.findIndex((row) => row.includes("Settlement bank")),
-      );
+      await parent.waitFor();
+      const parentPosition = await parent.boundingBox();
+      const childPosition = await child.boundingBox();
+      expect(parentPosition?.y ?? Infinity).toBeLessThan(childPosition?.y ?? 0);
       const amount = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(150);
       await page.getByText(amount, { exact: false }).first().waitFor();
-      const search = page.getByRole("textbox", { name: String(account("get.widget.searchPage")), exact: true });
+      const search = page.getByPlaceholder(account("get.widget.searchPage"), { exact: true });
       await search.fill("1010");
+      await search.press("Enter");
       await parent.waitFor();
       await child.waitFor();
-      expect(await page.getByRole("button", { name: "Service income", exact: true }).count()).toBe(0);
+      await openAccount("Service income").waitFor({ state: "hidden" });
       await search.fill("No account matches this search");
-      await page.getByText(String(account("get.widget.noMatches")), { exact: true }).waitFor();
+      await search.press("Enter");
+      await child.waitFor({ state: "hidden" });
       await search.clear();
-      await page.getByRole("button", { name: "Service income", exact: true }).waitFor();
+      await search.press("Enter");
+      await openAccount("Service income").waitFor();
       await saveViews(page, "coa-account-list", language, () => child.waitFor());
 
       const balanced = page.getByText(String(journal("journalCreate.widget.balanced")), { exact: true });
       const prepareDraft = async (): Promise<void> => {
         await page.goto(`${baseUrl}/${locale}/tools/coa-journal-create?arg.companyId=${companyId}`, { waitUntil: "domcontentloaded" });
-        const add = page.getByRole("button", { name: String(journal("journalCreate.widget.addLine")), exact: true });
         const description = page.locator("input[name=description]:visible");
         await description.fill("Fixture transfer");
         const date = page.getByRole("textbox", { name: String(journal("journalCreate.date.label")), exact: true });
@@ -144,8 +147,6 @@ describe("Accounting presentation on Atlas", () => {
         await date.fill(localizedDate);
         await date.press("Tab");
         expect(await page.locator('input[type="hidden"][name="date"]').last().inputValue()).toBe("2026-11-20");
-        await add.click();
-        await add.click();
         const picks = page.getByRole("combobox", { name: String(journal("journalCreate.widget.account")), exact: true });
         await picks.nth(0).click();
         await page.getByRole("option", { name: "1010 Settlement bank", exact: true }).click();

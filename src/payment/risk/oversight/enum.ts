@@ -11,6 +11,7 @@ export const {
   DISPUTES: "view.disputes",
   ID_APPEALS: "view.idAppeals",
   REFUND_APPEALS: "view.refundAppeals",
+  CRYPTO_REFUNDS: "view.cryptoRefunds",
 });
 
 export const OversightViewDB = [
@@ -18,4 +19,5 @@ export const OversightViewDB = [
   OversightView.DISPUTES,
   OversightView.ID_APPEALS,
   OversightView.REFUND_APPEALS,
+  OversightView.CRYPTO_REFUNDS,
 ] as const;

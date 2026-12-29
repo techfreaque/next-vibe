@@ -44,8 +44,6 @@ export const translations: typeof enTranslations = {
   },
 
   workflow: {
-    backToSessionOrders: "Wróć do zamówień sesji",
-    receiptTitle: "Paragon",
     amountDue: "Do zapłaty",
     ledgerCurrencyMismatch:
       "Waluta zamówienia różni się od waluty ksiąg. Przed przyjęciem płatności użyj kasy lub zamówienia w walucie ksiąg.",
@@ -69,116 +67,13 @@ export const translations: typeof enTranslations = {
     stockUnavailable:
       "W magazynie tej kasy brakuje dostępnych towarów. Przed zakończeniem sprzedaży sprawdź stan.",
   },
-  dashboard: {
-    get: {
-      title: "Kasy i sprzedaż dnia",
-      titleShort: "Przegląd",
-      description:
-        "Otwieraj i zamykaj kasy, sprawdzaj zmiany oraz kwoty sprzedaży i zwrotów w każdej walucie.",
-      widget: {
-        title: "Kasy i sprzedaż dnia",
-        subtitle:
-          "Otwórz kasę, sprzedawaj, zamknij zmianę z liczeniem gotówki.",
-        salesHistory: "Sprzedaż i paragony",
-        newTill: "Nowa kasa",
-        kpiSalesToday: "Sprzedaż przed zwrotami",
-        kpiSalesCount: "Sprzedaże: {{count}}",
-        kpiOpenTills: "Otwarte kasy",
-        kpiTillsTotal: "Aktywne: {{active}} z {{total}}",
-        kpiRefunds: "Zwroty dziś",
-        kpiRefundsCount: "Zwroty: {{count}}",
-        netUnavailable: "Niedostępne",
-        kpiNet: "Sprzedaż po zwrotach",
-        kpiNetHint: "Zakończona sprzedaż pomniejszona o zwroty z tego dnia.",
-        salesDayLabel: "Dzień sprzedaży",
-        salesDay: "Sprzedaż z {{date}} (UTC)",
-        viewDaySales: "Zobacz sprzedaż dnia",
-        tillsTitle: "Kasy",
-        manageTills: "Zarządzaj kasami",
-        emptyTitle: "Brak kas",
-        emptyMessage: "Dodaj kasę, aby sprzedawać przy ladzie.",
-        createTill: "Dodaj kasę",
-        tillSelling: "Sprzedaje",
-        tillReady: "Gotowa",
-        tillInactive: "Nieaktywna",
-        openRegister: "Otwórz ekran kasy",
-        openTill: "Otwórz kasę",
-        closeTill: "Zamknij kasę",
-        loading: "Ładowanie panelu...",
-        loadingHint: "Pobieranie danych kasy.",
-        kpiTerminals: "Terminale (aktywne / łącznie)",
-        kpiOpenSessions: "Otwarte sesje",
-        kpiTodayOrders: "Dzisiejsze zamówienia",
-        kpiTodaySales: "Dzisiejszy przychód",
-        terminalsHeading: "Terminale",
-        refresh: "Odśwież",
-        openSession: "Otwórz sesję",
-        viewOrders: "Zamówienia",
-        viewSession: "Sprawdź zmianę",
-        allTerminals: "Wszystkie terminale",
-        statusActive: "Aktywny",
-        statusInactive: "Nieaktywny",
-        statusSessionOpen: "Sesja otwarta",
-        emptyTerminals: "Brak skonfigurowanych terminali.",
-        emptyTerminalsHint:
-          "Skontaktuj się z administratorem, aby skonfigurować terminale POS.",
-      },
-      errors: {
-        validation: {
-          title: "Błąd walidacji",
-          description: "Sprawdź wymagane pola",
-        },
-        unauthorized: {
-          title: "Nie zalogowano",
-          description: "Zaloguj się, aby wyświetlić panel POS",
-        },
-        forbidden: {
-          title: "Brak dostępu",
-          description: "Brak dostępu do danych kasy",
-        },
-        conflict: { title: "Konflikt", description: "Konflikt danych" },
-        server: {
-          title: "Błąd serwera",
-          description: "Nie udało się załadować panelu",
-        },
-        unknown: {
-          title: "Nieznany błąd",
-          description: "Wystąpił nieoczekiwany błąd",
-        },
-        network: {
-          title: "Błąd sieci",
-          description: "Sprawdź połączenie i spróbuj ponownie",
-        },
-        notFound: {
-          title: "Nie znaleziono",
-          description: "Brak danych kasy",
-        },
-        unsavedChanges: {
-          title: "Niezapisane zmiany",
-          description: "Masz niezapisane zmiany",
-        },
-      },
-      success: {
-        title: "Panel załadowany",
-        description: "Przegląd POS pobrany",
-      },
-      response: {
-        terminalsTotal: "Łącznie terminali",
-        terminalsActive: "Aktywne terminale",
-        openSessionsCount: "Otwarte sesje",
-        todayOrderCount: "Dzisiejsze zamówienia",
-        todaySalesTotal: "Dzisiejszy przychód",
-        refundsToday: "Zwroty dzisiaj",
-        currency: "Waluta",
-        terminalId: "ID terminala",
-        terminalName: "Nazwa terminala",
-        terminalLocation: "Lokalizacja",
-        terminalCurrency: "Waluta",
-        terminalIsActive: "Aktywny",
-        terminalHasOpenSession: "Sesja otwarta",
-        terminalOpenSessionId: "ID otwartej sesji",
-      },
-    },
+  shared: {
+    currency: "Waluta",
+    salesDate: "Dzień sprzedaży",
+    salesOfDay: "Sprzedaż z {{date}} (UTC)",
+    openTill: "Otwórz kasę",
+    openRegister: "Otwórz ekran kasy",
+    reviewShift: "Sprawdź zmianę",
   },
 
   terminalCreate: {
@@ -377,6 +272,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Edytuj kasę",
+    description:
+      "Zmień nazwę, miejsce, konto kasowe lub magazyn albo wyłącz kasę.",
+    active: "W użyciu",
+    activeHint:
+      "Wyłączonej kasy nikt nie otworzy. Jej sprzedaż i zmiany zostają.",
+    save: "Zapisz kasę",
+    saved: "Kasa zapisana",
+    openShift: "Najpierw zamknij otwartą zmianę na tej kasie.",
+    switchedOff: "Ta kasa jest wyłączona.",
+    notSaved: "Nie zapisano kasy",
+    adminsOnly: "Tylko administratorzy firmy mogą zmieniać kasy.",
+  },
+
+  shiftList: {
+    title: "Zmiany",
+    description:
+      "Każda zmiana na kasie: kto sprzedawał, za ile i czy gotówka się zgadzała.",
+    salesTotal: "Sprzedaż",
+    difference: "Różnica kasowa",
+    empty: "Nie ma jeszcze zmian",
+    emptyHint: "Otwórz kasę, a zmiana pojawi się tutaj.",
+  },
+
   sessionOpen: {
     post: {
       title: "Otwórz kasę",
@@ -469,8 +389,8 @@ export const translations: typeof enTranslations = {
         "Nie udało się zaksięgować różnicy kasowej. Sprawdź otwarty okres księgowy, konto kasy tej szuflady oraz konto kosztów i przychodów na różnice kasowe.",
       mixedCash:
         "Przed zamknięciem kasy rozlicz płatności gotówkowe w innej walucie.",
-      title: "Zamknij sesję",
-      titleShort: "Zamknij sesję",
+      title: "Zamknij kasę",
+      titleShort: "Zamknij kasę",
       description: "Zamknij sesję kasjera i zarejestruj stan końcowy kasy.",
       widget: {
         openCashDifference: "Otwórz zapis różnicy kasowej",
@@ -498,6 +418,7 @@ export const translations: typeof enTranslations = {
         short: "Brakuje {{amount}}",
         openSaleBlocks:
           "Na tej kasie jest jeszcze otwarta sprzedaż. Zakończ ją lub anuluj na ekranie kasy, potem zamknij kasę.",
+        noOpenTills: "Wszystkie kasy są zamknięte",
         backToPos: "Wróć do POS",
       },
       sessionId: { label: "ID sesji", description: "Sesja do zamknięcia" },
@@ -1377,7 +1298,8 @@ export const translations: typeof enTranslations = {
       },
       accountNodeId: {
         label: "Węzeł konta",
-        description: "Konto odbiorcze (nadpisuje domyślne terminala)",
+        description:
+          "Konto, na którym zaksięgujesz płatność. Zastępuje domyślne konto kasy.",
       },
       errors: {
         validation: {

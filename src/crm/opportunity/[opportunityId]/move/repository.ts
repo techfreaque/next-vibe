@@ -16,8 +16,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { crmOpportunities, crmStages } from "../../../db";
 import { OpportunityStatus } from "../../../enum";
-import { companyStage, moveValues } from "../../../shared/opportunity";
-import { runOpportunityAction } from "../../action";
+import { findStage } from "../../../stage/shared/stages";
+import { runOpportunityAction } from "../../shared/action";
+import { moveValues } from "../../shared/records";
 import type {
   CrmOpportunityMoveRequestOutput,
   CrmOpportunityMoveResponseOutput,
@@ -44,7 +45,7 @@ export class CrmOpportunityMoveRepository {
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
-        const target = await companyStage(tx, companyId, data.stageId);
+        const target = await findStage(tx, companyId, data.stageId, t);
         if (!target) {
           return fail({
             message: t("errors.stageNotFound"),

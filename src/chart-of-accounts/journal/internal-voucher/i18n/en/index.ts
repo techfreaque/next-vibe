@@ -12,13 +12,7 @@ export const translations = {
     empty: "No internal vouchers have been posted for this company yet.",
     createAction: "New internal voucher",
     openJournal: "Open journal entry",
-    allTypes: "All voucher types",
-    allStatuses: "All statuses",
-    previous: "Previous",
-    next: "Next",
     back: "Back",
-    pickCompany: "Select a company to view internal vouchers.",
-    totalLabel: "Total vouchers",
     postedLabel: "Posted vouchers",
   },
   create: {

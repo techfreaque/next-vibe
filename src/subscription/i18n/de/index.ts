@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Abrechnungsintervall",
     currentPeriodStart: "Aktuelle Periode Start",
     currentPeriodEnd: "Aktuelle Periode Ende",
+    renewalCharge: "Nächste Abbuchung",
+    accountCurrency: "Währung des Kontos",
     cancelAtPeriodEnd: "Am Periodenende kündigen",
     cancelAt: "Kündigung am",
     canceledAt: "Gekündigt am",
@@ -502,6 +504,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Kürzlich fehlgeschlagene Kartenbestätigung",
     oneTime: "Einmalig bezahlt",
     canPayAgain: "Kann erneut bezahlt werden",
+    canKeep: "Kündigung lässt sich zurücknehmen",
     upiAvailable: "UPI verfügbar",
     checkoutProviders: "Verfügbare Zahlungsarten",
     nowPaymentsAcceptsCards: "Krypto-Checkout nimmt Karten",
@@ -653,13 +656,13 @@ export const translations: typeof enTranslations = {
       headline: "Du bist dabei. Unzensiert, ohne Belehrungen.",
       subject: "Dein {{appName}}-Abo ist aktiv. Unzensiert. Ohne Belehrungen.",
       previewText:
-        "{{privateName}}, du bist live. {{subscriptionCredits}} Credits/Monat, {{modelCount}} Modelle, null Einschränkungen.",
+        "{{privateName}}, du bist live. {{subscriptionCredits}} Credits/Monat, {{modelCount}} Chat-Modelle, null Einschränkungen.",
       activeBadge: "Abo aktiv",
       greeting: "Hallo {{privateName}},",
       intro:
-        "Dein {{appName}}-Abo ist aktiv. Ab sofort stehen dir alle {{modelCount}} KI-Modelle zur Verfügung.",
+        "Dein {{appName}}-Abo ist aktiv. Ab sofort stehen dir alle {{modelCount}} Chat-Modelle zur Verfügung.",
       models: {
-        title: "{{modelCount}} KI-Modelle aus drei Kategorien",
+        title: "{{modelCount}} Chat-Modelle aus drei Kategorien",
         sample: "Eine Auswahl der verfügbaren Modelle:",
         mainstream: "Mainstream",
         mainstreamHint: "KI-Modelle bekannter Anbieter.",
@@ -896,12 +899,42 @@ export const translations: typeof enTranslations = {
     error: "Checkout ließ sich nicht öffnen. Bitte erneut versuchen.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Storniere zuerst die geplante Änderung bei deinem aktuellen Abo. Danach kannst du den Abrechnungszeitraum ändern.",
+      nextAfterCheckout:
+        "Wenn du heute zahlst, wird dein Abo voraussichtlich am {{date}} für {{price}} verlängert. Die endgültigen Konditionen siehst du beim Bezahlen.",
+      replacesSchedule:
+        "Sobald du zur Kasse gehst, wird die bisherige geplante Änderung storniert.",
+      checking: "Preis für die Verlängerung wird geprüft…",
+      laterUpgrade: "Am {{date}} upgraden",
+      heading: "Wann möchtest du deinen Tarif wechseln?",
+      downgradeHeading:
+        "Dein neuer Tarif beginnt am Ende deines aktuellen Abrechnungszeitraums.",
+      now: "Jetzt upgraden",
+      nowBody:
+        "Du zahlst heute {{price}}. Dein neuer Abrechnungszeitraum beginnt heute mit {{credits}} Credits. Die restlichen Tage deines aktuellen Tarifs verfallen. Deine bisherigen Credits behalten ihr Ablaufdatum.",
+      later: "Am {{date}} wechseln",
+      laterBody:
+        "Heute zahlst du nichts. Am {{date}} zahlst du {{price}} und erhältst {{credits}} Credits. Bis dahin behältst du deinen aktuellen Tarif und deine Credits.",
+      planned: "Wechsel zu {{plan}} am {{date}} · {{price}}",
+      nowInstead: "Stattdessen jetzt upgraden",
+      cancel: "Wechsel stornieren",
+      canceled: "Dein geplanter Wechsel wurde storniert.",
+      unavailable:
+        "Ein Wechsel bei der nächsten Verlängerung ist derzeit nicht möglich.",
+      notPossible:
+        "Dieses Abo kann nicht von selbst wechseln. So geht es: Du kündigst und behältst es bis zum letzten bezahlten Tag. Danach wählst du hier das neue. Bis dahin zahlst du nichts.",
+      cancelFailed:
+        "Das hat gerade nicht geklappt. Der Wechsel ist weiter geplant. Versuch es gleich noch mal.",
+      keepCurrent: "Aktuellen Tarif behalten",
+    },
     examples: {
       heading: "Was {{credits}} Credits im Monat bringen",
       subheading: "Nachrichten pro Monat mit ein paar beliebten Modellen.",
       perMessage: "ca. {{credits}} Credits pro Nachricht",
       messages: "ca. {{amount}} Nachrichten",
-      note: "Geschätzt für eine typische Nachricht: {{input}} Tokens rein (dein bisheriger Chat) und {{output}} raus. Kurze Chats kosten weniger, lange Chats und Dateien mehr.",
+      note: "Gemessen an echten Chats unserer Mitglieder. Lange Chats kosten mehr, kurze Fragen weniger.",
     },
     faq: {
       heading: "Fragen vor dem Kauf",
@@ -965,6 +998,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Du zahlst jetzt die Differenz für den Rest dieses Zeitraums, die zusätzlichen Credits sind sofort da. Ab der nächsten Verlängerung: {{price}} im Monat für {{credits}} Credits.",
       upgradeButton: "Zahlen und upgraden",
+      downgradeAt: "Am {{date}} wechseln",
+      downgradeAtBody:
+        "Bis zum {{date}} behältst du dein aktuelles Abo und deine Credits. Heute wird nichts abgebucht. Ab diesem Datum zahlst du {{price}} {{period}} und erhältst monatlich {{credits}} statt {{previousCredits}} Credits. Deine Funktionen bleiben verfügbar.",
       downgradeTitle: "Zu {{plan}} wechseln?",
       downgradeBody:
         "Gilt ab deiner nächsten Verlängerung am {{date}}. Bis dahin behältst du dein Abo und deine Credits. Danach: {{price}} im Monat für {{credits}} Credits.",
@@ -974,9 +1010,9 @@ export const translations: typeof enTranslations = {
         "Dein Abrechnungszeitraum startet heute neu, Stripe verrechnet die Differenz anteilig. Neues Abo: {{plan}}, {{price}}{{period}}, {{credits}} Credits im Monat.",
       intervalButton: "Abrechnung wechseln",
       checkoutNowBody:
-        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Das neue Abo startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits bleiben bis zu ihrem Ablauf, dein bisheriges Abo verlängert sich nicht mehr.",
+        "Du zahlst {{price}} {{period}} beim Checkout mit Karte. {{plan}} startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits behalten ihr Ablaufdatum und dein bisheriges Abo verlängert sich nicht mehr.",
       checkoutLaterBody:
-        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Du zahlst jetzt, das neue Abo startet am {{date}}, wenn dein aktueller Zeitraum endet. Bis dahin behältst du Abo und Credits. Kein Tag wird doppelt berechnet.",
+        "Du zahlst heute {{price}} {{period}} beim Checkout mit Karte. {{plan}} startet am {{date}}, wenn dein bezahlter Zeitraum endet. Bis dahin behältst du dein aktuelles Abo und deine Credits.",
       checkoutButton: "Weiter zum Checkout",
       cancel: "Jetzt nicht",
       working: "Wird gewechselt...",

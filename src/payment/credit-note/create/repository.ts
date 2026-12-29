@@ -35,6 +35,7 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { readCustomerCreditCents } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -47,8 +48,8 @@ import {
   groupRevenue,
   splitProportionally,
   tagPostedLines,
-} from "../../invoice/line/accounting";
-import { calculateInvoiceLine } from "../../invoice/line/amounts";
+} from "../../invoice/line/shared/accounting";
+import { calculateInvoiceLine } from "../../invoice/line/shared/amounts";
 import type {
   CreditNoteCreateRequestOutput,
   CreditNoteCreateResponseOutput,
@@ -480,6 +481,7 @@ export class CreditNoteCreateRepository {
         const metadata = z
           .object({
             customerId: z.string().optional(),
+            customerName: z.string().optional(),
             taxExemptionNotice: z.string().optional(),
           })
           .safeParse(original.metadata);
@@ -487,6 +489,7 @@ export class CreditNoteCreateRepository {
           id: creditNoteId,
           userId,
           companyId: data.companyId,
+          partnerId: original.partnerId,
           providerInvoiceId: `CN-${data.companyId.slice(0, 8)}-${String(invoiceSequenceNumber).padStart(6, "0")}`,
           invoiceNumber,
           invoiceSequenceNumber,
@@ -498,6 +501,9 @@ export class CreditNoteCreateRepository {
             originalInvoiceId: original.id,
             reason: data.reason,
             customerId: metadata.success ? metadata.data.customerId : undefined,
+            customerName: metadata.success
+              ? metadata.data.customerName
+              : undefined,
             taxExemptionNotice: metadata.success
               ? metadata.data.taxExemptionNotice
               : undefined,
@@ -521,9 +527,16 @@ export class CreditNoteCreateRepository {
           amount,
           journalEntryId,
         });
+        const customerCredit =
+          (await readCustomerCreditCents(tx, {
+            id: original.id,
+            companyId: data.companyId,
+            currency,
+          })) / 100;
         return success({
           success: true,
           message: null,
+          customerCredit,
           creditNote: {
             id: creditNoteId,
             invoiceNumber,

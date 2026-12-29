@@ -10,7 +10,6 @@
 
 # system temporary files
 /.tmp
-/srv.pid
 __pycache__/
 # run_code Python wheels (baked into the prod image, fetched once in dev)
 /.pyodide-packages
@@ -25,7 +24,10 @@ __pycache__/
 # react native
 /.expo
 
-# vibe env decryption key
+# Vibe Frame bundles (every `vibe build` makes them, build.config.ts)
+/public/vibe-frame
+
+# Legacy project-local key. Current keys live outside the checkout.
 /.vibe.key
 
 # personal local agent docs (Claude/agent notes, not shared)

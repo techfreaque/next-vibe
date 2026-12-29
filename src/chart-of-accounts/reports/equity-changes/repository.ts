@@ -35,11 +35,13 @@ import {
   type LedgerReportCurrencyScope,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
-import { accountingYearClosings } from "../../year-end/db";
+import { labelTemplateAccounts } from "../../templates/labels";
 import {
   annualOpeningBoundary,
+  carriedIntoPeriod,
   excludeAnnualClosingJournals,
   excludeAnnualOpeningBridgeLines,
+  isAnnualOpeningJournal,
 } from "../../year-end/report-ledger";
 import type {
   EquityChangesRequestOutput,
@@ -68,18 +70,6 @@ const EQUITY_AND_PNL_TYPES = [
   AccountType.REVENUE,
   AccountType.EXPENSE,
 ];
-
-function isAnnualOpeningJournal(): SQL {
-  return sql`exists (
-    select 1
-    from ${accountingYearClosings}
-    where ${accountingYearClosings.id} = ${journalEntries.sourceId}
-      and ${accountingYearClosings.companyId} = ${journalEntries.companyId}
-      and ${accountingYearClosings.postings} @> jsonb_build_array(
-        jsonb_build_object('entryId', ${journalEntries.id}, 'stage', 'opening'::text)
-      )
-  )`;
-}
 
 function internalEquityDebitUnits(
   scope: LedgerReportCurrencyScope,
@@ -234,6 +224,8 @@ export async function computeEquityChangesInTx(
   params: {
     companyId: string;
     companyCurrency: string | null;
+    country: string | null;
+    locale: CountryLanguage;
     fromDate: Date;
     toDate: Date;
     requestedCurrency?: string;
@@ -243,7 +235,6 @@ export async function computeEquityChangesInTx(
   scope: LedgerReportCurrencyScope;
   computation: EquityChangesComputation;
 } | null> {
-  const nextFromDay = nextAccountingDay(params.fromDate);
   const nextToDay = nextAccountingDay(params.toDate);
 
   const baseConditions = [
@@ -276,7 +267,7 @@ export async function computeEquityChangesInTx(
     [
       ...scopedConditions,
       annualOpeningBoundary(params.companyId, params.fromDate),
-      sql`(${journalEntries.date} < ${params.fromDate} or (${journalEntries.date} >= ${params.fromDate} and ${journalEntries.date} < ${nextFromDay} and ${isAnnualOpeningJournal()}))`,
+      carriedIntoPeriod(params.fromDate),
     ],
     scope,
     false,
@@ -307,9 +298,9 @@ export async function computeEquityChangesInTx(
   );
 
   const mergedAccounts = mergeEquityAccountRows(
-    openingRows,
-    closingRows,
-    periodRows,
+    labelTemplateAccounts(params, openingRows, params.locale),
+    labelTemplateAccounts(params, closingRows, params.locale),
+    labelTemplateAccounts(params, periodRows, params.locale),
   );
 
   return {
@@ -383,6 +374,8 @@ export class EquityChangesRepository {
           computeEquityChangesInTx(tx, {
             companyId: company.id,
             companyCurrency: company.currency,
+            country: company.country,
+            locale,
             fromDate,
             toDate,
             requestedCurrency: data.currency,

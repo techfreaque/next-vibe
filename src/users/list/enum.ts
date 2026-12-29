@@ -137,6 +137,15 @@ export const {
   HUMANS: "enums.audience.humans",
 });
 
+/** The directory can search all accounts while browsing human accounts. */
+export const {
+  enum: UsersDirectoryAudience,
+  options: UsersDirectoryAudienceOptions,
+} = createEnumOptions(scopedTranslation, {
+  DEFAULT: "enums.audience.directory",
+  ...UsersAudience,
+});
+
 /**
  * First-touch channel type (growth_journeys.first_channel_type)
  */

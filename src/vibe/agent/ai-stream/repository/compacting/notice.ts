@@ -13,12 +13,11 @@ import {
 import { localHubHttpUrl } from "next-vibe/realtime/server/keyed-signal";
 
 import {
-  compactionChoiceSchema,
   COMPACTION_HUB_PATH,
+  compactionChoiceSchema,
   type CompactionHubRequest,
-} from "../../compaction-notice";
-
-import type { TurnTiming } from "../core/turn-timing";
+} from "../../compaction/compaction-notice";
+import type { TurnTiming } from "../timing/turn-timing";
 
 export type SaveCompactingState = (
   id: string,

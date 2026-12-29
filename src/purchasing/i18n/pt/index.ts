@@ -2,18 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Pago neste mês",
     paidYear: "Pago em {{year}}",
+    paid: "Pago no ano",
     billsYear: "Contas em {{year}}",
     withoutBill: "Pagamentos sem conta",
-    withoutBillHint:
-      "Pagamentos bancários a fornecedores em {{year}} ainda sem conta anexada",
-    topVendors: "Maiores fornecedores {{year}}",
-    recentBills: "Contas mais recentes",
-    noSpend:
-      "Ainda não há contas de fornecedores nem pagamentos bancários em {{year}}.",
-    colSupplier: "Fornecedor",
-    colPaid: "Pago",
     colBills: "Contas",
     colMissing: "Sem conta",
     colDate: "Data",
@@ -22,7 +14,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Status",
     colText: "Histórico bancário",
     colAmount: "Valor",
-    allBills: "Todas as contas",
     year: "Ano",
     yearHint: "Ano civil para gastos e contas. Vazio significa o ano atual.",
     billCount: "Contas",
@@ -288,7 +279,7 @@ export const translations: typeof enTranslations = {
           "Consulte os prazos e os contatos de quem fornece para sua empresa.",
         filterAll: "Todos",
         statusFilter: "Status do fornecedor",
-        search: "Busque por nome, código, e-mail ou número de IVA",
+        search: "Nome, código, e-mail, telefone ou número fiscal",
         colVendor: "Fornecedor",
         colContact: "E-mail",
         colCurrency: "Moeda",
@@ -380,10 +371,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "Pagamento no recebimento",
         netDays: "Pagamento em {{days}} dias",
         address: "Endereço",
-        deactivateTitle: "Desativar {{name}}?",
-        deactivateMessage:
-          "Você não poderá fazer novos pedidos a este fornecedor. Os pedidos de compra e as contas a pagar já registrados continuam valendo.",
-        deactivateFailed: "Não foi possível desativar o fornecedor",
         loadFailed: "Não foi possível carregar os dados deste fornecedor",
         retry: "Tentar de novo",
         loading: "Carregando dados do fornecedor",
@@ -827,6 +814,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Pedidos",
       description:
         "Liste os pedidos de compra de uma empresa. Você pode filtrar por status.",
+      lateDeliveries: "Entregas atrasadas",
       widget: {
         newOrder: "Novo pedido de compra",
         empty: "Nenhum pedido de compra encontrado.",
@@ -1466,8 +1454,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "Busque produtos por nome ou SKU",
-        search: "Buscar",
-        noProducts: "Nenhum produto corresponde à busca.",
         clearProduct: "Limpar seleção de produto",
         backToOrder: "Voltar ao pedido",
         lineAdded: "Item adicionado",
@@ -1628,91 +1614,6 @@ export const translations: typeof enTranslations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "Visão geral de compras",
-      titleShort: "Visão geral",
-      description:
-        "Acompanhe em tempo real os pedidos de compra e a atividade dos fornecedores da sua empresa.",
-      widget: {
-        openValue: "Valor dos pedidos em aberto",
-        settledBills: "Contas pagas neste mês",
-        deliveries: "Próximas entregas",
-        order: "Pedido",
-        supplier: "Fornecedor",
-        expected: "Previsto",
-        orderTotal: "Total do pedido",
-        noDeliveries:
-          "Nenhuma entrega pendente. Pedidos enviados e confirmados aparecem aqui até o recebimento da mercadoria.",
-        overdue: "Entregas atrasadas",
-        dueSeven: "Entrega nos próximos 7 dias",
-        kpiDraft: "Rascunhos",
-        kpiConfirmed: "Confirmado",
-        kpiAwaitingReceipt: "Aguardando recebimento",
-        kpiActiveVendors: "Fornecedores ativos",
-        warningDueThisWeek:
-          "Há uma entrega prevista para esta semana. Confira a data.",
-        warningDueThisWeekPlural:
-          "Há {{count}} pedidos de compra com entrega prevista para esta semana. Confira as datas.",
-        navNewPo: "Novo pedido de compra",
-        navAllPos: "Todos os pedidos de compra",
-        navVendors: "Fornecedores",
-        navNewVendor: "Novo fornecedor",
-        loading: "Carregando…",
-      },
-      companyId: {
-        label: "Empresa",
-        description:
-          "Empresa cujas estatísticas de compras você quer ver (opcional)",
-      },
-      errors: {
-        validation: {
-          title: "Erro de validação",
-          description: "Confira os campos obrigatórios",
-        },
-        unauthorized: {
-          title: "Login necessário",
-          description: "Entre na sua conta para ver a visão geral de compras",
-        },
-        forbidden: {
-          title: "Acesso negado",
-          description: "Você não tem acesso a esta empresa",
-        },
-        conflict: { title: "Conflito", description: "Conflito de dados" },
-        server: {
-          title: "Erro no servidor",
-          description: "Não foi possível carregar a visão geral de compras",
-        },
-        unknown: {
-          title: "Erro desconhecido",
-          description: "Ocorreu um erro inesperado",
-        },
-        network: {
-          title: "Erro de conexão",
-          description: "Confira sua conexão e tente de novo",
-        },
-        notFound: {
-          title: "Não encontrado",
-          description: "Empresa não encontrada",
-        },
-        unsavedChanges: {
-          title: "Alterações não salvas",
-          description: "Você tem alterações que ainda não salvou",
-        },
-      },
-      success: {
-        title: "Painel carregado",
-        description: "A visão geral de compras está disponível",
-      },
-      response: {
-        draftCount: "Pedidos de compra em rascunho",
-        confirmedCount: "Pedidos de compra confirmados",
-        awaitingReceiptCount: "Aguardando recebimento",
-        activeVendorCount: "Fornecedores ativos",
-        dueThisWeekCount: "Entregas previstas para esta semana",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "V jednom čete sa rozprávaš aj tvoríš",
     description:
       "Aprílová aktualizácia unbottled priniesla nové modely, AI spoločníkov, ktorí ti vedia oponovať, a tvorbu obrázkov, videí aj hudby priamo v čete.",
-    category: "Novinky v aplikácii",
     imageAlt: "unbottled.ai: novinky za apríl 2026",
     keywords:
       "unbottled ai, multimodálna AI, katalóg modelov AI, spoločníci AI, zárobok zo zručností, tvorba obrázkov, sloboda prejavu AI, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Späť na blog",
-    category: "Novinky v aplikácii",
     readTime: "Čítanie na 7 minút",
     title: "V jednom čete sa rozprávaš aj tvoríš",
     subtitle:

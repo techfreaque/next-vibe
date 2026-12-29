@@ -25,8 +25,8 @@ import { SalesOrderStatus } from "@/sales/enum";
 
 import { paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import { readPortalState } from "../../portal-state";
-import { verifyEstimateViewToken } from "../../token";
+import { readPortalState } from "../../shared/portal-state";
+import { verifyEstimateViewToken } from "../../shared/token";
 import { EstimateAcceptRepository } from "../accept/repository";
 import { isEstimateExpired } from "../public-view/repository";
 import type { EstimatePublicAcceptResponseOutput } from "./definition";

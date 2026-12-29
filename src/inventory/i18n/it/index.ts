@@ -3,9 +3,12 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Inventario",
   shared: {
+    search: "Cerca",
+    clearFilters: "Azzera filtri",
     errors: {
-      failedToRecordMovement: "Non ha registrato il movimento azionario",
-      failedToApplyMovement: "Non è possibile applicare il movimento azionario",
+      failedToRecordMovement:
+        "Impossibile registrare il movimento di magazzino",
+      failedToApplyMovement: "Impossibile applicare il movimento di magazzino",
     },
   },
   tags: {
@@ -16,17 +19,17 @@ export const translations: typeof enTranslations = {
     transfer: "Trasferimento",
     create: "Creare",
     list: "Elenco",
-    get: "Vai!",
+    get: "Consulta",
     update: "Aggiornamento",
     adjust: "Regolare",
     receive: "Ricevi",
     issue: "Fascicolo",
-    dispatch: "Dispiace",
+    dispatch: "Spedisci",
   },
   endpointCategories: {
     inventory: "Inventario",
     warehouses: "Magazzini",
-    stock: "Livelli di stock",
+    stock: "Giacenze",
     transfers: "Trasferimenti",
   },
   enums: {
@@ -94,7 +97,7 @@ export const translations: typeof enTranslations = {
       address: {
         label: "Indirizzo",
         description: "Indirizzo fisico del magazzino",
-        placeholder: "123 Lane di stoccaggio",
+        placeholder: "Via del Magazzino 123",
       },
       isActive: {
         label: "Attivo",
@@ -112,10 +115,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per creare magazzini",
         },
         forbidden: {
@@ -128,7 +131,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito a creare magazzino. riprovare",
+          description: "Impossibile creare il magazzino. Riprova",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -136,7 +139,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         unsavedChanges: {
@@ -152,7 +155,7 @@ export const translations: typeof enTranslations = {
         id: "Magazzino ID",
         name: "Nome del magazzino",
         code: "Codice",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         isActive: "Attivo",
         isDefault: "Predefinito",
         negativeStockPolicy: "Regola giacenza negativa",
@@ -183,7 +186,12 @@ export const translations: typeof enTranslations = {
         loading: "Caricamento di magazzini...",
         load: "Carico",
         viewStock: "Visualizza stock",
-        selectCompany: "Immettere una società ID per caricare i magazzini.",
+        selectCompany:
+          "Inserisci l'ID dell'azienda per caricare i suoi magazzini.",
+      },
+      search: {
+        placeholder: "Cerca per nome, codice o indirizzo",
+        empty: "Nessun magazzino corrisponde alla ricerca.",
       },
       companyId: {
         label: "Società",
@@ -192,10 +200,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per elencare i magazzini",
         },
         forbidden: {
@@ -205,7 +213,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non elencato i magazzini",
+          description: "Impossibile caricare l'elenco dei magazzini",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -213,7 +221,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         unsavedChanges: {
@@ -254,7 +262,7 @@ export const translations: typeof enTranslations = {
         back: "Indietro",
         edit: "Modifica del magazzino",
         viewStock: "Visualizza stock",
-        select: "Selezionare il magazzino",
+        select: "Seleziona il magazzino",
       },
       warehouseId: {
         label: "Magazzino",
@@ -263,10 +271,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Deposito non valido ID",
+          description: "ID del magazzino non valido",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per visualizzare i magazzini",
         },
         forbidden: {
@@ -276,7 +284,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non caricare il magazzino",
+          description: "Impossibile caricare il magazzino",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -284,7 +292,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Magazzino non trovato",
@@ -301,7 +309,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "Magazzino ID",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         name: "Nome",
         code: "Codice",
         address: "Indirizzo",
@@ -309,7 +317,7 @@ export const translations: typeof enTranslations = {
         isDefault: "Predefinito",
         negativeStockPolicy: "Regola giacenza negativa",
         createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        updatedAt: "Ultimo aggiornamento",
       },
     },
   },
@@ -342,7 +350,7 @@ export const translations: typeof enTranslations = {
       address: {
         label: "Indirizzo",
         description: "Indirizzo fisico",
-        placeholder: "123 Lane di stoccaggio",
+        placeholder: "Via del Magazzino 123",
       },
       isActive: {
         label: "Attivo",
@@ -360,10 +368,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per aggiornare i magazzini",
         },
         forbidden: {
@@ -376,7 +384,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito ad aggiornare il magazzino",
+          description: "Impossibile aggiornare il magazzino",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -384,7 +392,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Magazzino non trovato",
@@ -415,20 +423,20 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Cerca",
-        description: "Prodotto, SKU o magazzino",
-        placeholder: "Cerca un prodotto o un magazzino",
+        description: "Prodotto, codice, magazzino o costo unitario",
+        placeholder: "Prodotto, codice, magazzino o costo unitario",
       },
       status: {
         label: "Stato scorte",
         description: "Mostra solo le scorte in questo stato",
       },
-      title: "Livelli di stock",
-      titleShort: "Livelli di stock",
+      title: "Giacenze",
+      titleShort: "Giacenze",
       description:
-        "Visualizza i livelli di stock per un magazzino con disponibilità e indicatori di basso contenuto di scorte.",
+        "Controlla le disponibilità di un magazzino e vedi quali prodotti stanno per esaurirsi.",
       widget: {
         unnamedProduct: "Nome prodotto non disponibile",
-        search: "Cerca prodotti o magazzini",
+        search: "Prodotto, codice, magazzino o costo unitario",
         stockStatus: "Stato scorte",
         actions: "Azioni",
         noMatches: "Nessuna giacenza corrispondente",
@@ -443,19 +451,17 @@ export const translations: typeof enTranslations = {
           "Il valore delle scorte è dato dalla quantità a magazzino × il costo unitario non arrotondato. I costi visualizzati sono arrotondati a due decimali.",
         lowStock: "Basso stock",
         available: "Disponibile",
-        onHand: "Sulla mano",
+        onHand: "Giacenza",
         reserved: "Riservato",
         onOrder: "In ordine",
-        reorderPoint: "Punto di riferimento",
-        empty: "Non ci sono ancora documenti.",
-        emptyHint:
-          "Ricevere magazzino in un magazzino per vedere i livelli qui.",
+        reorderPoint: "Punto di riordino",
+        empty: "Nessuna giacenza registrata.",
+        emptyHint: "Registra un carico di merce per vedere qui le giacenze.",
         emptyIcon: "📦",
         loading: "Caricamento dei livelli di stock...",
         filterProduct: "Filtra per prodotto",
         load: "Carico",
-        selectWarehouse:
-          "Inserisci un magazzino ID per visualizzare i livelli di stock.",
+        selectWarehouse: "Inserisci l'ID del magazzino per vedere le giacenze.",
         total: "Articolo",
         adjust: "Regolare",
         transfer: "Trasferimento",
@@ -467,7 +473,7 @@ export const translations: typeof enTranslations = {
       },
       warehouseId: {
         label: "Magazzino",
-        description: "Magazzino per query stock",
+        description: "Magazzino di cui vuoi vedere le giacenze",
       },
       productId: {
         label: "Prodotto",
@@ -476,11 +482,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
-          description: "Accedi per visualizzare le azioni",
+          title: "Accedi",
+          description: "Accedi per vedere le giacenze",
         },
         forbidden: {
           title: "Accesso negato",
@@ -489,7 +495,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non caricate i livelli di stock",
+          description: "Impossibile caricare le giacenze",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -497,7 +503,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Magazzino non trovato",
@@ -520,15 +526,15 @@ export const translations: typeof enTranslations = {
         warehouseName: "magazzino",
         productId: "Prodotto ID",
         productName: "Prodotto",
-        quantityOnHand: "Sulla mano",
+        quantityOnHand: "Giacenza",
         quantityReserved: "Riservato",
         quantityOnOrder: "Su ordine",
         quantityAvailable: "Disponibile",
-        reorderPoint: "Punto di riferimento",
+        reorderPoint: "Punto di riordino",
         reorderQuantity: "Qtà di riordino",
         unitCost: "Costo unitario",
         isLowStock: "Basso stock",
-        updatedAt: "Aggiornato At",
+        updatedAt: "Ultimo aggiornamento",
       },
     },
   },
@@ -547,7 +553,7 @@ export const translations: typeof enTranslations = {
           "Conto registrato in contropartita alle rimanenze. Lascia vuoto per usare il conto costo del venduto.",
       },
       posted: "Registrato",
-      journalEntryId: "Scrittura contabile",
+      journalEntryId: "Registrazione contabile",
       reason: "Non registrato perché",
     },
     errors: {
@@ -570,20 +576,21 @@ export const translations: typeof enTranslations = {
   },
   stockAdjust: {
     post: {
-      title: "Regolare le azioni",
-      titleShort: "Regolare le azioni",
-      description: "Corregga la quantità realmente presente.",
+      title: "Rettificare le giacenze",
+      titleShort: "Rettificare le giacenze",
+      description:
+        "Allinea la giacenza alla quantità che hai effettivamente in magazzino.",
       widget: {
         backToStock: "Torna a magazzino",
         reserved: "Riservato",
         preview: "Anteprima",
         quantityChange: "Variazione della quantità",
-        positiveHint: "Quantità positiva aggiunge azione",
-        negativeHint: "Quantità negativa rimuove le scorte",
+        positiveHint: "Una quantità positiva aumenta la giacenza",
+        negativeHint: "Una quantità negativa riduce la giacenza",
       },
       warehouseId: {
         label: "Magazzino",
-        description: "Magazzino per regolare le scorte in",
+        description: "Magazzino in cui vuoi rettificare le giacenze",
       },
       productId: { label: "Prodotto", description: "Prodotto per regolare" },
       quantity: {
@@ -604,10 +611,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per regolare lo stock",
         },
         forbidden: {
@@ -621,7 +628,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito a regolare lo stock",
+          description: "Impossibile rettificare la giacenza",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -629,7 +636,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Non trovato",
@@ -641,8 +648,8 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Aggiustazioni delle scorte",
-        description: "Regolazione delle scorte",
+        title: "Rettifica delle giacenze",
+        description: "Rettifica delle giacenze registrata",
       },
       response: {
         movementId: "Movimento ID",
@@ -659,13 +666,14 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Ricevimento",
       titleShort: "Ricevimento",
-      description: "È arrivata merce. Inserisca quantità e costo unitario.",
+      description:
+        "È arrivata merce. Inserisci la quantità e il costo unitario.",
       widget: {
         backToStock: "Torna a magazzino",
       },
       warehouseId: {
         label: "Magazzino",
-        description: "Magazzino che riceve il magazzino",
+        description: "Magazzino che riceve la merce",
       },
       productId: { label: "Prodotto", description: "Prodotto ricevuto" },
       quantity: {
@@ -686,11 +694,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
-          description: "Accedi per ricevere azioni",
+          title: "Accedi",
+          description: "Accedi per registrare il carico di merce",
         },
         forbidden: {
           title: "Accesso negato",
@@ -699,7 +707,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non ricevete le azioni",
+          description: "Impossibile registrare il carico di merce",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -707,7 +715,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Non trovato",
@@ -720,7 +728,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Azioni ricevute",
-        description: "Ricevuta d'appalto",
+        description: "Carico di merce registrato",
       },
       response: {
         movementId: "Movimento ID",
@@ -738,18 +746,18 @@ export const translations: typeof enTranslations = {
       title: "Titolo",
       titleShort: "Titolo",
       description:
-        "Emettere azioni da un magazzino. Convalida quantità sufficiente disponibile.",
+        "Registra uno scarico. Il sistema controlla che ci sia merce a sufficienza in magazzino.",
       widget: {
         backToStock: "Torna a magazzino",
       },
       warehouseId: {
         label: "Magazzino",
-        description: "Magazzino emissione stock da",
+        description: "Magazzino da cui esce la merce",
       },
-      productId: { label: "Prodotto", description: "Prodotto da emettere" },
+      productId: { label: "Prodotto", description: "Prodotto da prelevare" },
       quantity: {
         label: "Quantità",
-        description: "Numero di unità da emettere",
+        description: "Numero di unità da prelevare",
         placeholder: "10",
       },
       reference: {
@@ -766,11 +774,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
-          description: "Accedi per emettere azioni",
+          title: "Accedi",
+          description: "Accedi per registrare lo scarico di merce",
         },
         forbidden: {
           title: "Accesso negato",
@@ -778,11 +786,11 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Azione insufficiente",
-          description: "Non abbastanza stock disponibile per emettere",
+          description: "La merce a magazzino non basta per questo scarico",
         },
         server: {
           title: "Errore del server",
-          description: "Non rilasciate azioni",
+          description: "Impossibile registrare lo scarico di merce",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -790,7 +798,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Non trovato",
@@ -802,7 +810,7 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Emissione di azioni",
+        title: "Scarico di merce",
         description: "Stock rilasciato con successo",
       },
       response: {
@@ -821,7 +829,7 @@ export const translations: typeof enTranslations = {
       title: "Creare un trasferimento",
       titleShort: "Nuovo trasferimento",
       description:
-        "Creare una richiesta di trasferimento magazzino. Comincia in Situazione di progetto.",
+        "Crea una richiesta di trasferimento tra magazzini. Viene salvata come bozza.",
       widget: {
         itemsTitle: "Articoli da spostare",
         pickSource: "Scegli il magazzino di origine per vederne le giacenze.",
@@ -834,14 +842,14 @@ export const translations: typeof enTranslations = {
       },
       companyId: {
         label: "Società",
-        description: "Società questo trasferimento appartiene a",
+        description: "Azienda a cui appartiene il trasferimento",
       },
       fromWarehouseId: {
-        label: "Dal magazzino",
-        description: "Magazzino invio magazzino",
+        label: "Magazzino di origine",
+        description: "Magazzino di origine",
       },
       toWarehouseId: {
-        label: "A magazzino",
+        label: "Magazzino di destinazione",
         description: "Magazzino che riceve",
       },
       reference: {
@@ -861,10 +869,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per creare trasferimenti",
         },
         forbidden: {
@@ -877,11 +885,11 @@ export const translations: typeof enTranslations = {
           invalidItems:
             "Ogni prodotto una sola volta, con quantità maggiore di zero (fino a 4 decimali).",
           title: "Stesso magazzino",
-          description: "Da e per il magazzino deve essere diverso",
+          description: "Scegli magazzini diversi per la partenza e l'arrivo",
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito a creare il trasferimento",
+          description: "Impossibile creare il trasferimento",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -889,7 +897,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Non trovato",
@@ -902,14 +910,14 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Trasferimento Creato",
-        description: "Progetto di trasferimento creato",
+        description: "Bozza di trasferimento creata",
       },
       response: {
-        id: "Trasferimento ID",
+        id: "ID trasferimento",
         status: "Stato",
         reference: "Riferimento",
-        fromWarehouseId: "Dal magazzino",
-        toWarehouseId: "A magazzino",
+        fromWarehouseId: "Magazzino di origine",
+        toWarehouseId: "Magazzino di destinazione",
       },
     },
   },
@@ -924,13 +932,13 @@ export const translations: typeof enTranslations = {
         back: "Indietro",
         newTransfer: "Nuovo trasferimento",
         empty: "Non ci sono ancora trasferimenti.",
-        emptyHint:
-          "Creare un trasferimento per spostare lo stock tra i magazzini.",
+        emptyHint: "Crea un trasferimento per spostare la merce tra magazzini.",
         emptyIcon: "🔄",
-        loading: "Trasferimenti di carico...",
+        loading: "Caricamento dei trasferimenti…",
         load: "Carico",
-        selectCompany: "Inserire una società ID per caricare i trasferimenti.",
-        total: "bonifici",
+        selectCompany:
+          "Inserisci l'ID dell'azienda per caricare i suoi trasferimenti.",
+        total: "trasferimenti",
         view: "Vista",
         draft: "Bozza",
         inTransit: "In transito",
@@ -943,21 +951,20 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Cerca",
-        description: "Riferimento o nome del magazzino",
-        placeholder: "Cerca per riferimento o magazzino",
+        placeholder: "Cerca per riferimento, nome o codice del magazzino",
+        empty: "Nessun trasferimento corrisponde ai filtri.",
       },
       companyId: {
         label: "Società",
-        description: "Società di elencare i trasferimenti per",
+        description: "Azienda di cui vuoi consultare i trasferimenti",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per elencare i trasferimenti",
         },
         forbidden: {
@@ -967,7 +974,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non elencare i trasferimenti",
+          description: "Impossibile caricare l'elenco dei trasferimenti",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -975,7 +982,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         unsavedChanges: {
@@ -984,19 +991,19 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Trasferimenti Caricati",
-        description: "Elenco di trasferimento recuperato",
+        title: "Trasferimenti caricati",
+        description: "Elenco dei trasferimenti disponibile",
       },
       response: {
-        id: "Trasferimento ID",
-        fromWarehouseId: "Dal magazzino ID",
+        id: "ID trasferimento",
+        fromWarehouseId: "ID magazzino di origine",
         fromWarehouseName: "Da",
-        toWarehouseId: "A magazzino ID",
+        toWarehouseId: "ID magazzino di destinazione",
         toWarehouseName: "A",
         status: "Stato",
         reference: "Riferimento",
         createdAt: "Creato a",
-        completedAt: "Completo a",
+        completedAt: "Completato il",
       },
     },
   },
@@ -1004,10 +1011,9 @@ export const translations: typeof enTranslations = {
   // Transfer get
   transferGet: {
     get: {
-      title: "Ottieni trasferimento",
+      title: "Consulta trasferimento",
       titleShort: "Trasferimento",
-      description:
-        "Recuperare un trasferimento con tutti i suoi articoli di linea.",
+      description: "Consulta il trasferimento con tutte le sue righe.",
       widget: {
         cancel: "Annulla trasferimento",
         retry: "Riprova",
@@ -1017,22 +1023,22 @@ export const translations: typeof enTranslations = {
         receivedOf: "{{received}} di {{requested}} ricevuti",
         newTransfer: "Nuovo trasferimento",
         back: "Indietro",
-        dispatch: "Trasferimenti di spedizione",
-        receive: "Mark ricevuto",
+        dispatch: "Spedisci trasferimento",
+        receive: "Segna come ricevuto",
         status: "Stato",
-        select: "Selezionare il trasferimento",
+        select: "Seleziona il trasferimento",
       },
       transferId: {
         label: "Trasferimento",
-        description: "Trasferimenti per recuperare",
+        description: "Trasferimento da consultare",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Trasferimento non valido ID",
+          description: "ID del trasferimento non valido",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per visualizzare i trasferimenti",
         },
         forbidden: {
@@ -1042,7 +1048,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non caricate il trasferimento",
+          description: "Impossibile caricare il trasferimento",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1050,7 +1056,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Transfer Non trovato",
@@ -1062,16 +1068,16 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Trasferimento Caricato",
-        description: "Trasferire i dettagli recuperati",
+        title: "Trasferimento caricato",
+        description: "Dettagli del trasferimento disponibili",
       },
       response: {
-        id: "Trasferimento ID",
-        companyId: "Società ID",
-        fromWarehouseId: "Dal magazzino",
-        fromWarehouseName: "Dal magazzino",
-        toWarehouseId: "A magazzino",
-        toWarehouseName: "A magazzino",
+        id: "ID trasferimento",
+        companyId: "ID azienda",
+        fromWarehouseId: "Magazzino di origine",
+        fromWarehouseName: "Magazzino di origine",
+        toWarehouseId: "Magazzino di destinazione",
+        toWarehouseName: "Magazzino di destinazione",
         status: "Stato",
         reference: "Riferimento",
         notes: "Osservazioni",
@@ -1152,24 +1158,24 @@ export const translations: typeof enTranslations = {
   },
   transferDispatch: {
     post: {
-      title: "Trasferimento della posta",
-      titleShort: "Dispiace",
+      title: "Spedisci trasferimento",
+      titleShort: "Spedisci",
       description:
-        "Trasferimento di marca come in transito. La scorta lascia il magazzino di origine.",
+        "Segna il trasferimento come in transito. La merce esce dal magazzino di origine.",
       widget: {
         backToTransfer: "Ritorno al trasferimento",
       },
       transferId: {
         label: "Trasferimento",
-        description: "Trasferimento alla spedizione",
+        description: "Trasferimento da spedire",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Trasferimento non valido ID",
+          description: "ID del trasferimento non valido",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per inviare i trasferimenti",
         },
         forbidden: {
@@ -1180,7 +1186,7 @@ export const translations: typeof enTranslations = {
           insufficientStock:
             "Giacenza insufficiente nel magazzino di origine per almeno un articolo.",
           title: "Non un progetto",
-          description: "Possono essere spediti solo bozze di bozzetti",
+          description: "Puoi spedire solo i trasferimenti in bozza",
         },
         server: {
           title: "Errore del server",
@@ -1192,7 +1198,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Transfer Non trovato",
@@ -1204,11 +1210,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Trasferimento Dispattraverso",
+        title: "Trasferimento spedito",
         description: "Il trasferimento è ora in transito",
       },
       response: {
-        id: "Trasferimento ID",
+        id: "ID trasferimento",
         status: "Stato",
       },
     },
@@ -1217,24 +1223,24 @@ export const translations: typeof enTranslations = {
   // Transfer receive
   transferReceive: {
     post: {
-      title: "Ricevere il trasferimento",
-      titleShort: "Ricevere il trasferimento",
+      title: "Ricevi trasferimento",
+      titleShort: "Ricevi trasferimento",
       description:
-        "Trasferimento di marca come ricevuto. Crea movimenti azionari e aggiorna l'inventario su entrambe le estremità.",
+        "Segna il trasferimento come ricevuto. Il sistema registra i movimenti di merce e aggiorna le giacenze in entrambi i magazzini.",
       widget: {
         backToTransfer: "Ritorno al trasferimento",
       },
       transferId: {
         label: "Trasferimento",
-        description: "Trasferimenti per ricevere",
+        description: "Trasferimento da ricevere",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Trasferimento non valido ID",
+          description: "ID del trasferimento non valido",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per ricevere i trasferimenti",
         },
         forbidden: {
@@ -1248,7 +1254,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non ricevete il trasferimento",
+          description: "Impossibile registrare l'arrivo del trasferimento",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1256,7 +1262,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Transfer Non trovato",
@@ -1272,92 +1278,17 @@ export const translations: typeof enTranslations = {
         description: "Movimenti di stock creati e aggiornati",
       },
       response: {
-        id: "Trasferimento ID",
+        id: "ID trasferimento",
         status: "Stato",
-        completedAt: "Completo a",
+        completedAt: "Completato il",
       },
     },
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Panoramica dell'inventario",
-      titleShort: "Panoramica",
-      description:
-        "snapshot dal vivo della salute delle scorte, dei trasferimenti in sospeso e dei conteggi di magazzino.",
-      widget: {
-        navStockLevelsHint: "Quantità, valore e punti di riordino",
-        navTransfersHint: "In transito: {{count}}",
-        navWarehousesHint: "Sedi: {{count}}",
-        noWarehouses: "Nessun magazzino",
-        noWarehousesHint: "Crea un magazzino per ricevere e spostare merce.",
-        kpiInStock: "In stock",
-        kpiOutOfStock: "Fuori dal magazzino",
-        kpiLowStock: "Basso stock",
-        kpiWarehouses: "Magazzini",
-        attention: "Scorte da controllare",
-        noAttention: "Nessun articolo da riordinare.",
-        newPurchaseOrder: "Nuovo ordine",
-        kpiTransfersInTransit: "Trasferimenti in transito",
-        alertOutOfStock: "Prodotto {{count}} esaurito",
-        alertOutOfStockPlural: "Prodotti {{count}} esauriti",
-        navStockLevels: "Livelli di stock",
-        navTransfers: "Trasferimenti",
-        navWarehouses: "Magazzini",
-        loading: "Caricamento…",
-        pendingTransfers: "Trasferimento {{count}} in transito",
-        pendingTransfersPlural: "Trasferimenti {{count}} in transito",
-        openReorder: "Da riordinare",
-      },
-      companyId: {
-        label: "Società",
-        description:
-          "Società per mostrare le statistiche di inventario per (opzionale)",
-      },
-      errors: {
-        validation: {
-          title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
-        },
-        unauthorized: {
-          title: "Non firmata",
-          description: "Accedi per visualizzare la panoramica dell'inventario",
-        },
-        forbidden: {
-          title: "Accesso negato",
-          description: "Nessun accesso a questa azienda",
-        },
-        conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
-        server: {
-          title: "Errore del server",
-          description: "Non caricare la panoramica dell'inventario",
-        },
-        unknown: {
-          title: "Errore sconosciuto",
-          description: "Si è verificato un errore imprevisto",
-        },
-        network: {
-          title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
-        },
-        notFound: { title: "Non trovato", description: "Società non trovata" },
-        unsavedChanges: {
-          title: "Modifiche non salvate",
-          description: "Hai modifiche non salvate",
-        },
-      },
-      success: {
-        title: "Dashboard Caricato",
-        description: "Panoramica dell'inventario recuperato",
-      },
-      response: {
-        inStockCount: "In stock",
-        outOfStockCount: "Fuori dal magazzino",
-        lowStockCount: "Basso stock",
-        pendingTransferCount: "Trasferimenti",
-        warehouseCount: "Magazzini",
-      },
-    },
+  company: {
+    label: "Società",
+    description:
+      "Società per mostrare le statistiche di inventario per (opzionale)",
   },
 };

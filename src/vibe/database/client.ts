@@ -1,7 +1,6 @@
 import "server-only";
 
 import { existsSync, mkdirSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Worker } from "node:worker_threads";
@@ -14,6 +13,7 @@ import type { Pool } from "pg";
 import { defaultLocale } from "../core/i18n/core/config";
 import { parseError } from "../core/utils/parse-error";
 import { processManagesShutdown } from "../core/utils/process-shutdown";
+import { findProjectEnvironment } from "../env/project-environment";
 import { createLogger } from "../logger/create-logger";
 import { serverFileLog } from "../logger/file";
 import type { LoggerMetadata } from "../logger/types";
@@ -45,9 +45,15 @@ import {
   startHostHeartbeat,
 } from "./pglite-host";
 import {
+  pgliteDataPath,
+  pglitePortIdentity,
+  pgliteStatePath,
+} from "./pglite-location";
+import {
   observePgliteQueryFailures,
   PglitePoolClient,
 } from "./pglite-pool-client";
+import { pglitePort } from "./pglite-port";
 import {
   APP_POOL_KEY,
   createStandardPool,
@@ -59,6 +65,7 @@ import {
   observePgPoolCheckouts,
   PG_APP_NAME_ENV,
   processSharedPool,
+  REPORT_PARALLEL_QUERIES,
   ResilientPool,
   resolveConnectRetryOptions,
   resolvePgApplicationName,
@@ -115,43 +122,34 @@ const pgliteLogger = createLogger(
 
 // ─── Path helpers ─────────────────────────────────────────────────────────────
 
-/**
- * Convert a DATABASE_URL (`file:./rel`, `file:///abs`, or a malformed
- * `file://./rel` / `file://C:\abs`) to an OS path. Only well-formed absolute
- * file URLs go through fileURLToPath, which throws on anything else.
- */
-function pgliteUrlToOsPath(url: string): string {
-  if (url.startsWith("file:///") || url.startsWith("file://localhost/")) {
-    return fileURLToPath(url);
-  }
-  return url.replace(/^file:(\/\/)?/, "");
-}
+const databaseProjectRoot =
+  findProjectEnvironment(process.cwd()).projectRoot ?? process.cwd();
 
 function resolvePgliteUrl(url: string): string {
-  return pathToFileURL(resolvePath(pgliteUrlToOsPath(url))).href;
+  return pathToFileURL(pgliteDataPath(url)).href;
 }
 
-/**
- * Return the state DIRECTORY for PGlite. Created alongside the data dir;
- * currently unused for ownership (that's TCP-port-bind based, see above)
- * but kept for the port-hash namespace and heal/reset bookkeeping.
- */
-function getPgliteSocketDir(dbUrl: string): string {
-  return `${resolvePath(pgliteUrlToOsPath(dbUrl))}.pg`;
+function getPgliteStateDir(dbUrl: string): string {
+  return pgliteStatePath(pgliteDataPath(dbUrl), databaseProjectRoot);
 }
 
-/**
- * Deterministic TCP loopback port for the wire-protocol proxy, derived from
- * the resolved data-dir path so every process pointed at the same
- * DATABASE_URL agrees on it without a discovery round-trip.
- */
+/** Where processes with code from before the move keep the host's state. */
+function getOlderPgliteStateDir(dbUrl: string): string {
+  return pglitePortIdentity(pgliteDataPath(dbUrl), databaseProjectRoot);
+}
+
 function getPglitePort(dbUrl: string): number {
-  const path = getPgliteSocketDir(dbUrl);
-  let hash = 0;
-  for (let i = 0; i < path.length; i++) {
-    hash = (Math.imul(hash, 31) + path.charCodeAt(i)) | 0;
-  }
-  return 40000 + (Math.abs(hash) % 10000);
+  return pglitePort(getOlderPgliteStateDir(dbUrl), getPgliteStateDir(dbUrl));
+}
+
+/** Elect a host, then connect where the host now is: it can be on another port. */
+async function reelectPgliteHost(
+  resolvedUrl: string,
+  socketPool: Pool,
+  reason: "connection-recovery" | "idle-recovery",
+): Promise<void> {
+  await ensurePgliteOwner(getPglitePort(resolvedUrl), resolvedUrl, reason);
+  socketPool.options.port = getPglitePort(resolvedUrl);
 }
 
 // ─── Pool factory ─────────────────────────────────────────────────────────────
@@ -167,12 +165,21 @@ export function createPool(): Pool {
 }
 
 /**
- * Separate pool for work that legitimately runs statements past the normal
- * statement timeout (admin SQL, embedding backfills, bulk maintenance).
- * Same keepalive / dead-client handling, longer statement timeout.
- * Real Postgres only: PGlite callers use the main pool.
+ * Separate pool for reports and for work that legitimately runs statements
+ * past the normal statement timeout (admin SQL, embedding backfills, bulk
+ * maintenance). Same keepalive / dead-client handling, longer statement
+ * timeout. PGlite answers one statement at a time, so there its size is how
+ * many statements of all reports a request can find in front of it.
  */
 export function createLongRunningPool(): Pool {
+  if (isPglite) {
+    const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
+    return createSocketPool(
+      getPglitePort(resolvedUrl),
+      resolvedUrl,
+      "long-running",
+    );
+  }
   return createStandardPool({
     connectionString: DATABASE_URL,
     max: LONG_RUNNING_POOL_MAX,
@@ -192,15 +199,18 @@ export function createGuestLeadPool(): Pool {
   });
 }
 
-function resolvePgliteProxyApplicationName(
-  poolName: "app" | "guest-lead",
-): string {
+const PGLITE_POOLS = {
+  app: { max: 10, suffix: "" },
+  "guest-lead": { max: 2, suffix: ":guest" },
+  "long-running": { max: REPORT_PARALLEL_QUERIES, suffix: ":long" },
+} as const;
+type PglitePoolName = keyof typeof PGLITE_POOLS;
+
+function resolvePgliteProxyApplicationName(poolName: PglitePoolName): string {
   const envName =
     process.env[PG_APP_NAME_ENV]?.trim() || process.env["PGAPPNAME"]?.trim();
   const base = envName ? `vibe-pglite-proxy:${envName}` : "vibe-pglite-proxy";
-  return sanitizePgApplicationName(
-    poolName === "guest-lead" ? `${base}:guest` : base,
-  );
+  return sanitizePgApplicationName(`${base}${PGLITE_POOLS[poolName].suffix}`);
 }
 
 function pgliteConnectionErrorDetails(error: Error): LoggerMetadata {
@@ -218,26 +228,29 @@ function pgliteConnectionErrorDetails(error: Error): LoggerMetadata {
 }
 
 async function recoverPgliteAfterIdleError(
-  port: number,
   resolvedUrl: string,
-  poolName: "app" | "guest-lead",
+  poolName: PglitePoolName,
   socketPool: Pool,
 ): Promise<void> {
   try {
-    await ensurePgliteOwner(port, resolvedUrl, "idle-recovery");
+    await reelectPgliteHost(resolvedUrl, socketPool, "idle-recovery");
     // The old owner can drop idle clients before it releases the listening
     // port. Recheck once after it has had time to finish closing.
     if (!hostsPgliteEngine() && !socketPool.ending) {
       await delay(250);
       if (!socketPool.ending) {
-        await ensurePgliteOwner(port, resolvedUrl, "idle-recovery");
+        await reelectPgliteHost(resolvedUrl, socketPool, "idle-recovery");
       }
     }
   } catch (error) {
     pgliteLogger.error(
       "[pglite] Loopback recovery after idle connection failure failed",
       pgliteConnectionErrorDetails(parseError(error)),
-      { port, poolName, processId: process.pid },
+      {
+        port: socketPool.options.port,
+        poolName,
+        processId: process.pid,
+      },
     );
   }
 }
@@ -245,7 +258,7 @@ async function recoverPgliteAfterIdleError(
 function createSocketPool(
   port: number,
   resolvedUrl: string,
-  poolName: "app" | "guest-lead" = "app",
+  poolName: PglitePoolName = "app",
 ): Pool {
   // Database connection errors must reach the dev archive without trying to
   // persist them through the connection that just failed.
@@ -258,7 +271,7 @@ function createSocketPool(
       user: "postgres",
       password: "postgres",
       application_name: resolvePgliteProxyApplicationName(poolName),
-      max: poolName === "guest-lead" ? 2 : 10,
+      max: PGLITE_POOLS[poolName].max,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 30_000,
     },
@@ -269,7 +282,7 @@ function createSocketPool(
           "[pglite] Connection checkout failed. Retrying.",
           pgliteConnectionErrorDetails(error),
           {
-            port,
+            port: socketPool.options.port,
             poolName,
             processId: process.pid,
             ownsListener: hostsPgliteEngine(),
@@ -277,7 +290,12 @@ function createSocketPool(
             delayMs,
             // A blocked host accepts no connection; its heartbeat says so.
             ...describePgliteHost(
-              diagnosePgliteHost(getPgliteSocketDir(resolvedUrl), port),
+              diagnosePgliteHost(
+                getPgliteStateDir(resolvedUrl),
+                getPglitePort(resolvedUrl),
+                Date.now(),
+                getOlderPgliteStateDir(resolvedUrl),
+              ),
             ),
           },
         );
@@ -285,7 +303,7 @@ function createSocketPool(
       // A previous owner can accept TCP and exit before completing the pg
       // handshake. Re-elect on that path too, before spending another attempt.
       recover: () =>
-        ensurePgliteOwner(port, resolvedUrl, "connection-recovery"),
+        reelectPgliteHost(resolvedUrl, socketPool, "connection-recovery"),
     }),
   );
   socketPool.on("error", (error, client) => {
@@ -293,7 +311,7 @@ function createSocketPool(
       "[pglite] Idle connection failed and was discarded",
       pgliteConnectionErrorDetails(error),
       {
-        port,
+        port: socketPool.options.port,
         poolName,
         processId: process.pid,
         ownsListener: hostsPgliteEngine(),
@@ -312,10 +330,10 @@ function createSocketPool(
       !globalThis.__vibePgliteOwnership &&
       isTransientConnectError(error)
     ) {
-      void recoverPgliteAfterIdleError(port, resolvedUrl, poolName, socketPool);
+      void recoverPgliteAfterIdleError(resolvedUrl, poolName, socketPool);
     }
   });
-  observePgliteQueryFailures(socketPool, port);
+  observePgliteQueryFailures(socketPool);
   observePgPoolCheckouts(socketPool);
   return socketPool;
 }
@@ -451,13 +469,14 @@ async function hostPgliteInWorker(
   selfHeal: boolean,
 ): Promise<boolean> {
   const { Worker } = await import("node:worker_threads");
-  const stateDir = getPgliteSocketDir(resolvedUrl);
+  const stateDir = getPgliteStateDir(resolvedUrl);
   const startedAt = Date.now();
   const worker = new Worker(PGLITE_WORKER_URL, {
     workerData: {
       port,
       resolvedUrl,
       stateDir,
+      olderStateDir: getOlderPgliteStateDir(resolvedUrl),
       selfHeal,
     } satisfies PgliteWorkerData,
   });
@@ -584,11 +603,7 @@ async function waitForHandOffTarget(port: number): Promise<void> {
 async function ensurePgliteOwner(
   port: number,
   resolvedUrl: string,
-  reason:
-    | "startup"
-    | "connection-recovery"
-    | "idle-recovery"
-    | "operation-recovery",
+  reason: "startup" | "connection-recovery" | "idle-recovery",
 ): Promise<void> {
   if (!hostsPgliteEngine()) {
     globalThis.__vibePgliteOwnership ??= (async (): Promise<void> => {
@@ -608,12 +623,13 @@ async function ensurePgliteOwner(
         return;
       }
       const { servePgliteOn } = await import("./pglite-server");
-      const stateDir = getPgliteSocketDir(resolvedUrl);
+      const stateDir = getPgliteStateDir(resolvedUrl);
       const preferred = isPreferredPgliteHost();
       const { claimed, tookOver } = await claimPgliteHostPort(
         port,
         stateDir,
         preferred,
+        getOlderPgliteStateDir(resolvedUrl),
       );
       if (!claimed) {
         return;
@@ -636,7 +652,7 @@ async function ensurePgliteOwner(
         registerStepDownSignal();
         if (preferred) {
           const engine = fresh;
-          schedulePgliteAnalyze(
+          void schedulePgliteAnalyze(
             engine,
             () => globalThis.__vibe_pglite_client__ === engine,
           );
@@ -673,36 +689,6 @@ function logOwnership(
     pgliteLogger.debug("[pglite] Loopback ownership acquired", ownership);
   } else {
     pgliteLogger.info("[pglite] Loopback ownership recovered", ownership);
-  }
-}
-
-/** Replay a read or an explicitly idempotent statement once after transport loss. */
-export async function retryPgliteOperation<T>(
-  operation: () => PromiseLike<T>,
-  onRetry: (error: Error) => void,
-): Promise<T> {
-  if (!isPglite) {
-    return operation();
-  }
-  try {
-    return await operation();
-  } catch (error) {
-    if (!(error instanceof Error)) {
-      return Promise.reject(error);
-    }
-    const driver = error.cause instanceof Error ? error.cause : error;
-    if (!isTransientConnectError(driver)) {
-      return Promise.reject(error);
-    }
-
-    onRetry(error);
-    const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
-    await ensurePgliteOwner(
-      getPglitePort(resolvedUrl),
-      resolvedUrl,
-      "operation-recovery",
-    );
-    return operation();
   }
 }
 
@@ -758,7 +744,7 @@ export async function prepareDevPgliteHost(): Promise<void> {
     await ensurePgliteOwner(port, resolvedUrl, "startup");
     return undefined;
   }
-  const stateDir = getPgliteSocketDir(resolvedUrl);
+  const stateDir = getPgliteStateDir(resolvedUrl);
   const heartbeat = readHostHeartbeat(stateDir);
   if (engine && (heartbeat?.pid !== process.pid || !heartbeat.preferred)) {
     globalThis.__vibePgliteStopHeartbeat?.();
@@ -767,7 +753,7 @@ export async function prepareDevPgliteHost(): Promise<void> {
       port,
       true,
     );
-    schedulePgliteAnalyze(
+    void schedulePgliteAnalyze(
       engine,
       () => globalThis.__vibe_pglite_client__ === engine,
     );
@@ -815,7 +801,7 @@ export const pgliteReady: Promise<Error | undefined> = isPglite
 
 if (isPglite) {
   const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
-  const socketDir = getPgliteSocketDir(DATABASE_URL);
+  const socketDir = getPgliteStateDir(DATABASE_URL);
   const port = getPglitePort(DATABASE_URL);
 
   // Ensure the state directory exists (heal/reset bookkeeping lives here).

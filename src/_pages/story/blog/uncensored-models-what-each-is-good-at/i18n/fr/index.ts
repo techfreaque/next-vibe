@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles IA sans censure (2026) : code, fiction et chat",
+    title: "Modèles d’IA sans censure pour coder, écrire et discuter",
     description:
-      "Comparez {{uncensoredCount}} modèles IA sans censure sur {{appName}} : GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 et UncensoredLM avec tarifs réels.",
-    category: "Guide des modèles",
+      "Comparez les modèles sans censure et les modèles ablatés selon votre usage : code, analyse, discussion, fiction et confrontation de points de vue.",
     imageAlt: "Guide des modèles non censurés de {{appName}}",
     keywords:
       "{{appName}}, modèles d'IA non censurés, modèles ablitérés, ablitéré vs non censuré, Venice, GLM non censuré, DeepSeek non censuré, Gab Arya, FreedomGPT, UncensoredLM, jeu de rôle non censuré, IA de jeu de rôle sombre, IA non censurée pour la politique, IA liberté d'expression",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide des modèles",
     readTime: "7 min de lecture",
     title: "Modèles d’IA sans censure : les points forts de chacun",
     subtitle:
       "Points forts, fenêtre de contexte et coût par message, en un coup d’œil.",
   },
   intro: {
-    lead: "Quel modèle d'IA sans censure choisir ? Nous en proposons {{uncensoredCount}} en ce moment, et tout dépend de la tâche. Code et analyse : un modèle de raisonnement comme {{reasoningModel}} ou {{coderModel}}. Gros volume à petit prix : {{flashModel}}. Politique, opinions à contre-courant et fiction la plus sombre : {{ownModel}}, le modèle qui a sa propre vision du monde.",
+    lead: "Choisissez votre modèle sans censure en fonction de votre usage. Essayez {{coderModel}} pour le code, {{reasoningModel}} pour les problèmes qui demandent du raisonnement et {{flashModel}} pour les échanges courants. Pour écrire une fiction ou explorer un autre avis politique, soumettez la même demande à {{ownModel}} et à un modèle ablaté.",
     p2: "Voici la visite honnête. De vrais fournisseurs, de vraies forces, de vraies faiblesses. Et deux sortes de non-censure. La plupart des modèles ici sont des modèles grand public dont on a retiré les refus : même entraînement, même vision du monde, ils arrêtent simplement d'esquiver. UncensoredLM est l'autre sorte : entraîné sur des livres et des documents bannis de l'internet grand public, avec des positions politiques à contre-courant. Cette différence décide lequel emmener sur la politique, les opinions hors du courant dominant et la fiction la plus sombre. Pour tout le reste, choisissez selon le travail à faire, pas selon l'étiquette la plus tapageuse.",
     ranking: "Pour une recommandation par usage, consultez notre guide du",
     rankingLink: "meilleur LLM sans censure",

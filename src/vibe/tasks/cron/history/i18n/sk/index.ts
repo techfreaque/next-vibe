@@ -168,6 +168,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     nothingNew: "Nič nové, nič sa neúčtovalo",
+    standby: "Spustil záložný server",
     runDetails: "Podrobnosti spustenia",
     runId: "ID spustenia",
     emptyFiltered:

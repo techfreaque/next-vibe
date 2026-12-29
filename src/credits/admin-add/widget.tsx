@@ -796,7 +796,14 @@ export function AdminAddCreditsContainer({
             <>
               <Div className="flex flex-col items-start gap-1">
                 <ActionFieldSource locale={locale} source="fromRecord" />
-                <Span className="break-all font-medium">{recipient.email}</Span>
+                {recipient.name && (
+                  <Span className="font-medium [overflow-wrap:anywhere]">
+                    {recipient.name}
+                  </Span>
+                )}
+                <Span className="break-all text-sm text-muted-foreground">
+                  {recipient.email}
+                </Span>
                 <Button
                   type="button"
                   variant="outline"

@@ -90,6 +90,18 @@ export const translations: typeof enTranslations = {
     validity: "Platnosť",
     always: "Vždy",
   },
+  prices: {
+    title: "Koľko platí zákazník",
+    titleShort: "Overiť cenu",
+    description:
+      "Cena, ktorú dostane položka ponuky, objednávky alebo faktúry, s cenníkom zákazníka a množstevnými zľavami.",
+    customer: "Zákazník",
+    customerHint: "Prázdne = cena bez zákazníka.",
+    items: "Produkty",
+    itemsHint: "Produkt a množstvo každej položky.",
+    quantity: "Množstvo",
+    none: "Bez ceny",
+  },
   list: {
     title: "Cenníky",
     titleShort: "Cenníky",

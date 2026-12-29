@@ -3,7 +3,8 @@
  *
  * Every payment went back to the customer (our refund confirmed, or the card
  * issuer took it back: a lost dispute, or one settled by refunding the charge;
- * the provider then refuses our refund) and every membership has ended.
+ * the provider then refuses our refund, or a refund made outside the case) and
+ * every membership has ended.
  */
 
 import "server-only";
@@ -14,21 +15,38 @@ import {
   exists,
   inArray,
   isNull,
+  lt,
   ne,
   not,
   notExists,
+  notInArray,
   or,
   type SQL,
 } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { paymentDisputes } from "../../db";
-import { DisputeStatus } from "../../enum";
+import { paymentDisputes, paymentTransactions } from "../../db";
+import { DisputeStatus, PaymentStatus } from "../../enum";
 import {
   protectiveRefundCases,
   protectiveRefundMemberships,
   protectiveRefundPayments,
 } from "./db";
+
+/** A dispute of this case payment, by its verdict. */
+function disputed(verdict: SQL): SQL {
+  return exists(
+    db
+      .select({ id: paymentDisputes.id })
+      .from(paymentDisputes)
+      .where(
+        and(
+          eq(paymentDisputes.transactionId, protectiveRefundPayments.paymentId),
+          verdict,
+        ),
+      ),
+  );
+}
 
 /** The money of this case payment is back with the customer. */
 function paymentReturned(): SQL | undefined {
@@ -37,25 +55,83 @@ function paymentReturned(): SQL | undefined {
     and(
       // A refund still in flight keeps its own verdict.
       inArray(protectiveRefundPayments.status, ["failed", "unsupported"]),
-      exists(
-        db
-          .select({ id: paymentDisputes.id })
-          .from(paymentDisputes)
-          .where(
-            and(
-              eq(
-                paymentDisputes.transactionId,
-                protectiveRefundPayments.paymentId,
+      or(
+        disputed(
+          inArray(paymentDisputes.status, [
+            DisputeStatus.LOST,
+            DisputeStatus.CHARGE_REFUNDED,
+          ]),
+        ),
+        exists(
+          db
+            .select({ id: paymentTransactions.id })
+            .from(paymentTransactions)
+            .where(
+              and(
+                eq(paymentTransactions.id, protectiveRefundPayments.paymentId),
+                eq(paymentTransactions.status, PaymentStatus.REFUNDED),
               ),
-              inArray(paymentDisputes.status, [
-                DisputeStatus.LOST,
-                DisputeStatus.CHARGE_REFUNDED,
-              ]),
             ),
-          ),
+        ),
       ),
     ),
   );
+}
+
+/**
+ * What cases opened before `before` still owe: refunds that did not reach the
+ * customer and plans that still run. A payment the card issuer is deciding on
+ * is left out until the dispute is closed.
+ */
+export async function listOverdueCaseWork(
+  before: Date,
+): Promise<{ caseId: string; item: string; status: string }[]> {
+  const returned = paymentReturned();
+  if (!returned) {
+    return [];
+  }
+  const overdue = and(
+    isNull(protectiveRefundCases.completedAt),
+    lt(protectiveRefundCases.createdAt, before),
+  );
+  const payments = await db
+    .select({
+      caseId: protectiveRefundPayments.caseId,
+      item: protectiveRefundPayments.paymentId,
+      status: protectiveRefundPayments.status,
+    })
+    .from(protectiveRefundPayments)
+    .innerJoin(
+      protectiveRefundCases,
+      eq(protectiveRefundCases.id, protectiveRefundPayments.caseId),
+    )
+    .where(
+      and(
+        overdue,
+        not(returned),
+        not(
+          disputed(
+            notInArray(paymentDisputes.status, [
+              DisputeStatus.WON,
+              DisputeStatus.WARNING_CLOSED,
+            ]),
+          ),
+        ),
+      ),
+    );
+  const memberships = await db
+    .select({
+      caseId: protectiveRefundMemberships.caseId,
+      item: protectiveRefundMemberships.membershipKey,
+      status: protectiveRefundMemberships.status,
+    })
+    .from(protectiveRefundMemberships)
+    .innerJoin(
+      protectiveRefundCases,
+      eq(protectiveRefundCases.id, protectiveRefundMemberships.caseId),
+    )
+    .where(and(overdue, ne(protectiveRefundMemberships.status, "canceled")));
+  return [...payments, ...memberships];
 }
 
 /**

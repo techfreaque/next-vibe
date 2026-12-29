@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: chat de IA sem censura grátis e sem cadastro",
     description:
       "Abra o {{appName}} como visitante, escolha um modelo sem censura e comece a conversar. Veja como funcionam os créditos e onde o chat anônimo fica salvo.",
-    category: "Guia",
     imageAlt: "Chat de IA sem censura que começa sem formulário de cadastro",
     keywords:
       "chat de IA sem censura sem cadastro, chat de IA sem cadastro, chat de IA sem conta, chat de IA anônimo, chat de IA sem login, chat de IA privado, chat de IA grátis sem registro, chat de IA anônimo no navegador, chatbot de IA sem e-mail, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia",
     readTime: "6 min de leitura",
     title: "Use o {{appName}} sem se cadastrar",
     subtitle:
@@ -63,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Os dois modelos de texto mais baratos de cada nível, lidos do nosso registro. Barato não quer dizer fraco: são os que fazem {{guestCredits}} créditos renderem mais.",
     footnote:
-      "Por mensagem significa uma troca de referência na rota mais barata. No {{cheapestModel}}, {{guestCredits}} créditos de visitante cobrem cerca de {{guestMessages}} mensagens curtas. Conversas e respostas longas custam mais.",
+      "Os preços são para uma resposta curta sem histórico no provedor mais barato. Conversas mais longas podem custar mais.",
   },
   table: {
     model: "Modelo",

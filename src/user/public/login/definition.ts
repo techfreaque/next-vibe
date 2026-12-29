@@ -97,6 +97,14 @@ const { POST } = createEndpoint({
           }),
       }),
 
+      installerGrant: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        hidden: true,
+        label: "tag",
+        schema: z.boolean().optional(),
+      }),
+
       peerCredential: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

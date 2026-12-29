@@ -15,6 +15,11 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
+import { DEEPSEEK_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -25,10 +30,8 @@ import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { DEEPSEEK_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -43,6 +46,7 @@ import {
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { blogPostCategoryTitle } from "../posts-cards";
 import {
   type ComparePair,
   pickRow,
@@ -122,7 +126,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -167,7 +171,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

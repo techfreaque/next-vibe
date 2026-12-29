@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
         description: "Nieprawidłowe parametry żądania",
       },
       network: {
-        title: "Błąd sieci",
+        title: "Wiadomość nie została usunięta",
         description: "Nie można połączyć się z serwerem",
       },
       unauthorized: {

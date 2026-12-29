@@ -21,57 +21,61 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Piano pagamenti",
-    titleShort: "Piano",
+    titleShort: "Piano pagamenti",
     description:
       "Quando e quanto paghi ogni fattura fornitore aperta. Gli sconti si pagano l'ultimo giorno utile, il resto alla scadenza.",
     success: "Piano pagamenti caricato",
-    show: "Mostra piano",
     release: "Crea lotto di pagamento",
     batches: "Lotti di pagamento",
     empty: "Niente da pagare",
     emptyMessage:
       "Non ci sono fatture fornitori ricevute o approvate ancora aperte.",
-    notApproved: "non ancora approvata",
-    change: "Modifica",
-    hold: "Sospendi",
-    unhold: "Togli sospensione",
+    addIban: "Aggiungi conto bancario",
+    dueBy: "Da pagare entro il {{date}}",
   },
   schedule: {
     title: "Modifica pagamento",
-    titleShort: "Pagamento",
+    titleShort: "Modifica",
     description:
       "Sposta la data, paga solo una parte o sospendi la fattura. Un campo vuoto resta com'è.",
     success: "Salvato",
     submit: "Salva",
+    noIban: "Questo fornitore non ha ancora un conto bancario",
+    noIbanHint:
+      "La fattura resta fuori dai lotti finché non lo aggiungi. Poi vale per tutte le fatture di questo fornitore.",
   },
   release: {
     title: "Crea lotto di pagamento",
     titleShort: "Lotto di pagamento",
     description:
-      "Mette in un unico lotto tutte le fatture approvate pianificate fino alla data scelta. Una seconda persona lo approva prima dell'export del file per la banca.",
+      "Le fatture spuntate vanno in un unico lotto. Una seconda persona lo approva prima dell’export del file per la banca.",
     success: "Lotto di pagamento creato",
     submit: "Crea lotto",
     created:
-      "{{count}} fatture, {{amount}}, esecuzione il {{date}}. Ora attende l'approvazione.",
+      "Fatture: {{count}}, {{amount}}, esecuzione il {{date}}. Ora attende l’approvazione.",
     openBatch: "Apri lotto",
-    skippedTitle: "{{count}} fatture escluse",
     reasons: {
       held: "sospesa",
       notApproved: "non ancora approvata",
-      noIban: "nessun conto (IBAN) sulla fattura",
+      noIban: "manca il conto bancario",
     },
+    summary: "Fatture: {{count}}, {{amount}}",
+    nothing: "Entro questo giorno non si può pagare nessuna fattura",
+    nothingHint:
+      "La fattura deve essere approvata e pianificata entro questo giorno, e il fornitore deve avere un conto bancario.",
+    leftOut: "Escluse: {{count}}",
   },
   fields: {
     companyId: "Azienda",
     until: "Pianifica fino al",
     untilHint:
-      "Mostra le fatture da pagare fino a questo giorno (AAAA-MM-GG). Vuoto significa quattro settimane.",
+      "Mostra le fatture da pagare fino a questo giorno. Vuoto significa quattro settimane.",
     totals: "Totali",
     days: "Pagamenti per giorno",
     bills: "Fatture",
     billId: "Fattura",
     plannedDate: "Paga il",
-    plannedDateHint: "Giorno in cui parte il pagamento (AAAA-MM-GG).",
+    plannedDateHint: "Giorno in cui parte il pagamento.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Importo da pagare",
     plannedAmountHint:
@@ -84,9 +88,9 @@ export const translations: typeof enTranslations = {
     reset: "Torna automatico",
     resetHint:
       "Annulla le tue modifiche; il piano torna alla scadenza o al termine dello sconto.",
-    payDate: "Paga tutto ciò che è pianificato fino al",
+    payDate: "Paga il",
     payDateHint:
-      "Tutte le fatture approvate pianificate in questo giorno o prima (AAAA-MM-GG).",
+      "Giorno in cui la banca invia il denaro. Mostra tutte le fatture pianificate fino a quel giorno.",
     currency: "Valuta",
     currencyHint:
       "Un lotto per valuta. Vuoto significa la valuta dell'azienda.",
@@ -94,15 +98,19 @@ export const translations: typeof enTranslations = {
     billCount: "Fatture",
     executionDate: "Data di esecuzione",
     skipped: "Escluse",
-    due: "Da pagare",
     overdue: "Di cui scadute",
     discounts: "Sconti ancora possibili",
     amount: "Importo",
     supplier: "Fornitore",
     billNumber: "N. fattura",
     dueDate: "Scadenza",
+    open: "Ancora da pagare",
     dateSource: "Perché questo giorno",
     status: "Stato",
+    blocked: "Non ancora pagabile",
+    blockedHint: "Fatture sospese, non approvate o senza conto bancario.",
+    billIdsHint:
+      "Solo queste fatture, qualunque sia la data di pagamento. Vuoto prende tutto ciò che è pianificato fino alla data scelta.",
   },
   errors: {
     validation: {

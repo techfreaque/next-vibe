@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exporte o commit e rode as verificações de segurança antes do build (detecção de divergências com vibe gen e análise do repositório inteiro com vibe check). Em caso de aprovação, grave o marcador .checked e pare antes de gerar ou publicar a imagem Docker.",
       },
+      browserTests: {
+        title: "Testes no navegador",
+        description:
+          "Com checkOnly: executa os testes no navegador que nenhuma versão executa, em vez das verificações da versão. Se um build ou uma verificação precisar da exportação, a execução termina após o arquivo atual e a próxima continua dali. O relatório fica em .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Sucesso",
       },
@@ -248,7 +253,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Não foi possível assumir: a implantação em {{target}} está ativa ou estava há pouco: {{holder}}. Ela precisa ficar 120 s em silêncio.",
         rolloutLockStep:
-          "Uma etapa da implantação anterior ainda roda em {{target}}: {{holder}}. Espere ela terminar.",
+          "Uma etapa da implantação anterior ainda roda em {{target}}: {{holder}}. Espere ela terminar ou encerre-a com --takeover.",
+        rolloutStopped:
+          "Parando a implantação. Uma etapa que só espera devolve o servidor ao serviço. Continue com `vibe ops-deploy --mode=resume` ou volte com `--mode=rollback`.",
         rolloutLockUnreachable:
           "Não foi possível obter o bloqueio de implantação em {{target}}: o nó está inacessível ou não tem flock.",
         drainStepFailed:
@@ -315,6 +322,11 @@ export const translations: typeof enTranslations = {
           "Implantação bloqueada. vibe check falhou para o commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Implantação bloqueada. vibe check não terminou para o commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Executando os testes da versão {{sha}}, logs em {{dir}} ...",
+        gateTestsPassed: "✅ Testes da versão aprovados para o commit {{sha}}",
+        gateTestsFailed:
+          "Implantação bloqueada: os testes do commit {{sha}} falharam (logs em {{dir}}): {{error}}",
         gateMigrationJournal:
           "Implantação bloqueada. As migrações do commit {{sha}} não batem com o journal: {{error}}. Faça o commit de drizzle/<tag>.sql junto com drizzle/meta/_journal.json.",
         gateSetupFailed:

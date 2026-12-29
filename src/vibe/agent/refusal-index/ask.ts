@@ -22,9 +22,9 @@ import { AiStreamRepository } from "../ai-stream/repository";
 import type { AiStreamPostRequestOutput } from "../ai-stream/stream/definition";
 import { scopedTranslation as aiStreamScopedTranslation } from "../ai-stream/stream/i18n";
 import { ChatMessageRole } from "../chat/enum";
+import { stripThinkTags } from "../media/text-to-speech/content-processing";
 import { NO_SKILL_ID } from "../skills/constants";
 import { buildFavoriteConfig } from "../skills/favorites/repository";
-import { stripThinkTags } from "../text-to-speech/content-processing";
 
 export type AskOk = {
   cost: number;

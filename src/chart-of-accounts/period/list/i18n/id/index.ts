@@ -60,18 +60,9 @@ export const translations: typeof enTranslations = {
       description: "Periode akuntansi sudah dimuat",
     },
     widget: {
-      back: "Kembali",
-      loadFailed: "Gagal memuat periode akuntansi",
-      retry: "Coba lagi",
-      loading: "Memuat periode…",
       empty: "Belum ada periode akuntansi",
       emptyHint:
         "Buka periode sebelum membukukan jurnal atau melakukan tutup buku bulanan.",
-      emptyFiltered: "Tidak ada periode yang cocok dengan filter ini",
-      emptyFilteredHint:
-        "Atur ulang filter status atau perusahaan untuk melihat semua periode.",
-      clearFilters: "Tampilkan semua periode",
-      allStatuses: "Semua",
       createButton: "Buat periode",
     },
   },

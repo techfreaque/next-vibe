@@ -10,7 +10,7 @@ import {
   getCDPPageWebSocketUrl,
   getSessionCDPTargetId,
   setCookiesViaCDP,
-} from "next-vibe/agent/browser/repository";
+} from "next-vibe/agent/tools/browser/repository";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
@@ -153,9 +153,9 @@ export async function sendBrowserTestRequest<
 
     // ── 4. Lazy-import browser tool definitions ────────────────────────────
     const [newPageDefs, evalDefs, closePageDefs] = await Promise.all([
-      import("next-vibe/agent/browser/new-page/definition"),
-      import("next-vibe/agent/browser/evaluate-script/definition"),
-      import("next-vibe/agent/browser/close-page/definition"),
+      import("next-vibe/agent/tools/browser/new-page/definition"),
+      import("next-vibe/agent/tools/browser/evaluate-script/definition"),
+      import("next-vibe/agent/tools/browser/close-page/definition"),
     ]);
 
     const newPageEndpoint = newPageDefs.default.POST;
@@ -186,7 +186,7 @@ export async function sendBrowserTestRequest<
         });
       }
       pageOpened = true;
-      const cdpTargetId = await getSessionCDPTargetId(sessionId);
+      const cdpTargetId = getSessionCDPTargetId(sessionId);
       if (!cdpTargetId) {
         abortTest("Could not locate the Chromium test page.");
       }
@@ -325,7 +325,7 @@ export async function sendBrowserTestRequest<
       // ── 8. Screenshot (always) ────────────────────────────────────────────
       {
         const screenshotDefs =
-          await import("next-vibe/agent/browser/take-screenshot/definition");
+          await import("next-vibe/agent/tools/browser/take-screenshot/definition");
         const screenshotPath = join(
           process.cwd(),
           ".tmp",

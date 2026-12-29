@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: chat de IA sin censura gratis y sin registro",
     description:
       "Entra en {{appName}} como invitado y elige un modelo sin censura. Descubre cómo funcionan los créditos y dónde se guarda el historial de incógnito.",
-    category: "Guía",
     imageAlt:
       "Un chat de IA sin censura que empieza sin formulario de registro",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía",
     readTime: "6 min de lectura",
     title: "Usa {{appName}} sin registrarte",
     subtitle:
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Los dos modelos de texto más baratos de cada categoría, sacados de nuestro registro. Barato no significa flojo: son los que hacen rendir más {{guestCredits}} créditos.",
     footnote:
-      "Por mensaje significa un intercambio de referencia en la ruta más barata. Con {{cheapestModel}}, {{guestCredits}} créditos de invitado dan para unos {{guestMessages}} mensajes cortos. Los chats largos y las respuestas largas cuestan más.",
+      "Los precios corresponden a una respuesta corta sin historial con el proveedor más barato. Los chats más largos pueden costar más.",
   },
   table: {
     model: "Modelo",

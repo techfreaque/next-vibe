@@ -19,20 +19,20 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
-import { formatContextWindow } from "../../../models/context-window";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
+import { formatContextWindow } from "../../../models/limits/context-window";
 import { isModelProviderAvailable } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
+import { suggestChatModels } from "../model-choice/suggest-models";
 import {
   CONTEXT_REFUSAL_CAUSES,
   type ContextRefusalCause,
-} from "../core/constants";
-import { suggestChatModels } from "../core/suggest-models";
+} from "../run-state/constants";
 import { scopedTranslation } from "./i18n";
 import { minimumOutputTokens, promptFitsContextWindow } from "./token-budget";
 
-export { CONTEXT_REFUSAL_CAUSES } from "../core/constants";
+export { CONTEXT_REFUSAL_CAUSES } from "../run-state/constants";
 
 /**
  * Models this user may run here whose window fits `promptTokens` plus the

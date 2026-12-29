@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Affiliazioni IA: cosa cambia con gli abbonamenti",
     description:
       "Per marketer di affiliazione esperti: perché i referral su abbonamenti IA rendono meglio nel lungo periodo rispetto alla maggior parte dei programmi.",
-    category: "Programma di affiliazione",
     imageAlt:
       "Un grafico che mostra la crescita delle entrate ricorrenti nel tempo",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Per chi fa affiliazione",
     readTime: "6 min di lettura",
     title: "Lavoro con le affiliazioni. Cosa cambia con gli abbonamenti IA?",
     subtitle:

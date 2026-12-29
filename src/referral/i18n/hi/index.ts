@@ -149,10 +149,7 @@ export const translations: typeof enTranslations = {
       title: "रेफ़रल आँकड़े",
       titleShort: "रेफ़रल प्रोग्राम",
       description: "अपने रेफ़रल प्रोग्राम के आँकड़े देखें",
-      form: {
-        title: "आपके रेफ़रल आँकड़े",
-        description: "अपने रेफ़रल की परफ़ॉर्मेंस के आँकड़े देखें",
-      },
+      period: "अवधि",
     },
     success: {
       title: "आँकड़े मिल गए",
@@ -160,18 +157,17 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       emptyAdminMessage: "पूरे प्रोग्राम की गतिविधि देखने के लिए ओवरव्यू खोलें।",
-      loading: "रेफ़रल आँकड़े लोड हो रहे हैं",
-      loadError: "रेफ़रल आँकड़े लोड नहीं हो सके",
-      retry: "दोबारा कोशिश करें",
       emptyTitle: "अभी तक कोई रेफ़रल गतिविधि नहीं",
       openCodes: "रेफ़रल कोड खोलें",
       revenueCoverage:
         "{{total}} में से {{measured}} खरीदारियों की मूल खरीद राशि दर्ज है।",
-      revenueUnavailable: "उपलब्ध नहीं",
-      walletUnits: "{{amount}} क्रेडिट",
-      adminNotice: "ये आँकड़े आपके रेफ़रल के हैं। प्रोग्राम के कुल आँकड़ों के लिए ओवरव्यू खोलें।",
       openOverview: "रेफ़रल ओवरव्यू खोलें",
       emptyMessage: "साइन अप और कमीशन ट्रैक करने के लिए कोई रेफ़रल कोड शेयर करें।",
+    },
+    figures: {
+      title: "रेफ़रल के आँकड़े",
+      description: "डैशबोर्ड के लिए आपके साइन अप, खरीद मूल्य, कमीशन और बैलेंस के आँकड़े।",
+      only: "केवल ये आँकड़े",
     },
     fields: {
       totalSignups: "कुल साइन अप",

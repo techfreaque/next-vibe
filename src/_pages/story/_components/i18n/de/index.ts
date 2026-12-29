@@ -733,7 +733,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Chatten, erschaffen, verbinden. Text, Bilder, Videos und Musik.",
     privacyTagline:
-      "Datenschutzorientierte KI mit {{modelCount}} Modellen für Chat, Bilder, Videos und Musik.",
+      "KI mit Datenschutz: {{modelCount}} Chat-Modelle, dazu Bilder, Videos und Musik.",
     platform: {
       title: "Plattform",
       features: "Funktionen",

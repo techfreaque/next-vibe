@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       description:
         "Was das Team kaufen möchte, wer es freigibt und was daraus wurde.",
       success: "Bestellanforderungen geladen",
-      show: "Anforderungen anzeigen",
+      toOrder: "Freigegeben, noch zu bestellen",
       new: "Neue Anforderung",
       empty: "Keine Bestellanforderungen",
       emptyMessage:
@@ -60,11 +60,11 @@ export const translations: typeof enTranslations = {
       title: "Neue Bestellanforderung",
       titleShort: "Neue Anforderung",
       description:
-        "Geben Sie an, was Sie brauchen und wofür. Ein Inhaber oder Admin gibt die Anforderung frei, bevor bestellt wird.",
+        "Sag, was du brauchst und wofür. Ein Inhaber oder Admin gibt die Anforderung frei, bevor bestellt wird.",
       success: "Anforderung gesendet",
       submit: "Zur Freigabe senden",
       next: "Jetzt entscheidet ein Inhaber oder Admin.",
-      what: "Was Sie brauchen",
+      what: "Was du brauchst",
       addLine: "Position hinzufügen",
       removeLine: "Position entfernen",
     },
@@ -79,13 +79,13 @@ export const translations: typeof enTranslations = {
       openOrder: "Bestellung öffnen",
       openRfq: "Angebotsanfrage öffnen",
       waiting:
-        "Wartet auf einen Inhaber oder Admin. Eigene Anforderungen können Sie nicht selbst freigeben.",
+        "Wartet auf einen Inhaber oder Admin. Eigene Anforderungen kannst du nicht selbst freigeben.",
     },
     decide: {
       title: "Über Anforderung entscheiden",
       titleShort: "Entscheidung",
       description:
-        "Geben Sie die Anforderung frei oder lehnen Sie sie ab. Eine Ablehnung braucht eine Begründung, die der Anforderer lesen kann.",
+        "Gib die Anforderung frei oder lehne sie ab. Eine Ablehnung braucht eine Begründung, die der Anforderer lesen kann.",
       success: "Entscheidung gespeichert",
       submit: "Entscheidung speichern",
     },
@@ -97,9 +97,9 @@ export const translations: typeof enTranslations = {
       success: "Angelegt",
       submit: "Anlegen",
       orderNext:
-        "Die Bestellung ist ein Entwurf. Prüfen Sie sie und senden Sie sie an den Lieferanten.",
+        "Die Bestellung ist ein Entwurf. Prüfe sie und schicke sie an den Lieferanten.",
       rfqNext:
-        "Laden Sie Lieferanten ein und erfassen Sie deren Preise, sobald sie antworten.",
+        "Lade Lieferanten ein und trage ihre Preise ein, sobald sie antworten.",
     },
   },
   rfqs: {
@@ -109,22 +109,21 @@ export const translations: typeof enTranslations = {
       description:
         "Preise bei mehreren Lieferanten anfragen, Angebote vergleichen und beim besten bestellen.",
       success: "Angebotsanfragen geladen",
-      show: "Angebotsanfragen anzeigen",
       new: "Neue Angebotsanfrage",
       empty: "Keine Angebotsanfragen",
       emptyMessage:
-        "Legen Sie eine an oder starten Sie mit einer freigegebenen Bestellanforderung.",
+        "Lege eine an oder beginne mit einer freigegebenen Bestellanforderung.",
       open: "Öffnen",
     },
     create: {
       title: "Neue Angebotsanfrage",
       titleShort: "Neue Angebotsanfrage",
       description:
-        "Führen Sie auf, wofür Sie Preise brauchen. Danach laden Sie Lieferanten ein und erfassen jede Antwort.",
+        "Schreib auf, wofür du Preise brauchst. Danach lädst du Lieferanten ein und trägst jede Antwort ein.",
       success: "Angebotsanfrage angelegt",
       submit: "Angebotsanfrage anlegen",
       next: "Als Nächstes Lieferanten einladen.",
-      what: "Wofür brauchen Sie Preise?",
+      what: "Wofür brauchst du Preise?",
       addLine: "Position hinzufügen",
       removeLine: "Position entfernen",
     },
@@ -140,13 +139,13 @@ export const translations: typeof enTranslations = {
       enterQuote: "Angebot erfassen",
       updateQuote: "Angebot aktualisieren",
       noVendors:
-        "Noch kein Lieferant eingeladen. Laden Sie mindestens zwei ein, um Preise zu vergleichen.",
+        "Noch kein Lieferant eingeladen. Lade mindestens zwei ein, damit du Preise vergleichen kannst.",
     },
     invite: {
       title: "Lieferant einladen",
       titleShort: "Lieferant",
       description:
-        "Fügt einen Lieferanten zur Angebotsanfrage hinzu. Die Positionsliste schicken Sie ihm wie gewohnt.",
+        "Nimmt einen Lieferanten in die Angebotsanfrage auf. Die Positionsliste schickst du ihm wie gewohnt.",
       success: "Lieferant eingeladen",
       submit: "Einladen",
     },
@@ -154,7 +153,7 @@ export const translations: typeof enTranslations = {
       title: "Angebot erfassen",
       titleShort: "Antwort des Lieferanten",
       description:
-        "Tragen Sie die Preise aus dem Angebot des Lieferanten ein. Erneutes Speichern ersetzt die vorherige Antwort.",
+        "Trage die Preise aus dem Angebot des Lieferanten ein. Speicherst du noch einmal, ersetzt das die vorherige Antwort.",
       success: "Angebot gespeichert",
       submit: "Angebot speichern",
     },
@@ -173,7 +172,7 @@ export const translations: typeof enTranslations = {
         "Noch kein Angebot enthält Preise für alle Positionen. Deshalb gibt es noch keine Reihenfolge.",
       empty: "Noch keine Antworten",
       emptyMessage:
-        "Erfassen Sie zuerst die Angebote der Lieferanten in der Angebotsanfrage.",
+        "Trage zuerst die Angebote der Lieferanten in der Angebotsanfrage ein.",
       changeWeights: "Festlegen, was am meisten zählt",
     },
     award: {
@@ -260,7 +259,7 @@ export const translations: typeof enTranslations = {
       "Lieferadresse, Spezifikationen, alles, was den Preis beeinflusst.",
     vendors: "Lieferanten",
     vendorsHint:
-      "IDs der Lieferanten, die sofort eingeladen werden. Sie können sie auch später einladen.",
+      "IDs der Lieferanten, die sofort eingeladen werden. Einladen geht auch später.",
     invited: "Eingeladen",
     inviteHint: "Nur aktive Lieferanten dieses Unternehmens.",
     quoteVendorHint:
@@ -272,7 +271,7 @@ export const translations: typeof enTranslations = {
     leadTimeHint: "Tage von der Bestellung bis zur Lieferung.",
     prices: "Stückpreise",
     pricesHint:
-      "Ein Preis pro Position. Lassen Sie eine Position leer, wenn der Lieferant dafür keinen Preis genannt hat.",
+      "Ein Preis pro Position. Hat der Lieferant für eine Position keinen Preis genannt, lass sie leer.",
     quoteNotes: "Notizen",
     quoteTotal: "Summe",
     quotedLines: "Positionen mit Preis",
@@ -322,7 +321,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Gewicht Preis",
     quoteLeadTimeWeight: "Gewicht Lieferzeit",
     quotePerformanceWeight: "Gewicht bisherige Leistung",
-    fromProducts: "Aus Ihren Produkten",
+    fromProducts: "Aus deinen Produkten",
   },
   errors: {
     validation: {
@@ -331,15 +330,15 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Bitte melden Sie sich an, um fortzufahren.",
+      description: "Melde dich an, um weiterzumachen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Dafür fehlt Ihnen die nötige Rolle in diesem Unternehmen.",
+      description: "Dafür fehlt dir in dieser Firma die nötige Rolle.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -348,43 +347,42 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Etwas ist schiefgelaufen",
-      description:
-        "Die Änderung wurde nicht gespeichert. Bitte erneut versuchen.",
+      description: "Die Änderung wurde nicht gespeichert. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+      description: "Etwas Unerwartetes ist passiert. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+      description: "Du hast Änderungen, die noch nicht gespeichert sind.",
     },
     conflict: {
       title: "Gerade nicht möglich",
       description:
         "Der Datensatz hat sich geändert oder hat den falschen Status. Neu laden und erneut versuchen.",
     },
-    noLines: "Fügen Sie mindestens eine Position hinzu.",
+    noLines: "Füge mindestens eine Position hinzu.",
     vendorInvalid:
       "Dieser Lieferant gehört nicht zum Unternehmen oder ist inaktiv.",
     productInvalid: "Eines der Produkte gehört nicht zum Unternehmen.",
     approverOnly: "Das darf nur ein Inhaber oder Admin.",
     selfApproval:
-      "Eigene Anforderungen können Sie weder freigeben noch ablehnen. Bitten Sie einen anderen Inhaber oder Admin.",
+      "Eigene Anforderungen kannst du weder freigeben noch ablehnen. Bitte einen anderen Inhaber oder Admin.",
     notWaiting: "Über diese Anforderung wurde bereits entschieden.",
     reasonRequired:
-      "Nennen Sie einen Grund, damit der Anforderer weiß, was er ändern soll.",
+      "Nenne einen Grund, damit der Anforderer weiß, was er ändern soll.",
     requisitionClosed: "Diese Anforderung ist bereits abgeschlossen.",
     notApproved: "Bestellt werden können nur freigegebene Anforderungen.",
-    vendorRequired: "Wählen Sie einen Lieferanten für die Bestellung.",
+    vendorRequired: "Wähle einen Lieferanten für die Bestellung.",
     priceMissing:
-      "Kein Preis für {{item}}. Tragen Sie zuerst einen Schätzpreis oder einen Lieferantenpreis ein.",
+      "Kein Preis für {{item}}. Trage zuerst einen Schätzpreis oder einen Lieferantenpreis ein.",
     amountOutOfRange: "Ein Positionsbetrag ist zu hoch.",
     rfqClosed: "Diese Angebotsanfrage ist abgeschlossen.",
     lineInvalid:
       "Ein Preis bezieht sich auf eine Position, die nicht in dieser Angebotsanfrage steht.",
     noPrices:
-      "Tragen Sie mindestens einen Preis ein oder markieren Sie das Angebot als abgesagt.",
+      "Trage mindestens einen Preis ein oder markiere das Angebot als abgesagt.",
     quoteIncomplete:
       "Den Zuschlag kann nur ein Lieferant bekommen, der alle Positionen bepreist hat.",
     rangeInvalid: "Das Startdatum liegt nach dem Enddatum.",

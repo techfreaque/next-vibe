@@ -35,8 +35,7 @@ export const translations = {
     errors: {
       creditLines:
         "Enter credit lines with positive quantities and VAT rates from the original invoice.",
-      creditLimit:
-        "This credit would exceed the remaining net, VAT or total from the original invoice.",
+      creditLimit: "That is more than can still be credited on this invoice.",
       originalPosting:
         "Reconcile the original invoice posting before issuing a credit.",
       posting:
@@ -94,13 +93,26 @@ export const translations = {
       changeInvoice: "Change invoice",
       openNamedNote: "Open credit note {{reference}}",
       openNote: "Open credit note",
+      itemsHint:
+        "Change quantity or price to what you credit. You check everything before it is issued.",
+      remainsAfter: "After this, {{amount}} of the invoice remains.",
+      settleCredit: "Pay back or keep",
       reviewCredit: "Review credit",
       backToItems: "Back to items",
       reviewStep: "Items to credit",
       openNamedSource: "Open invoice {{reference}}",
       openSource: "Open source invoice",
       chooseInvoice: "Choose an issued invoice",
-      full: "Full invoice",
+      modes: {
+        amount: "An amount",
+        items: "Selected items",
+        full: "Full invoice",
+      },
+      amountQuestion: "How much was too much?",
+      amountHint: "Including VAT. The VAT is corrected with it.",
+      amountLimit:
+        "The most you can credit is {{amount}}. Enter a smaller amount.",
+      amountLine: "Price correction for {{reference}}",
       partial: "Selected items",
       creditTotal: "Credit to issue",
       unavailable: "This invoice has no amount available to credit.",

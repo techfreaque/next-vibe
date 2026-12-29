@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -20,14 +20,14 @@ import type { JSX } from "react";
 
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildBreadcrumbList } from "../_components/structured-data";
 import {
   BreadcrumbTrail,
   buildBreadcrumbTrail,
 } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
-import type { BlogPostSlug } from "../story/blog/posts-meta";
 import { SITE_CONTAINER } from "../story/constants";
 import { scopedTranslation as pageT } from "./i18n";
 import HelpPageClient from "./page-client";

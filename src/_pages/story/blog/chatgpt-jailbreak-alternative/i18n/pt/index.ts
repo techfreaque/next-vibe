@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternativa ao jailbreak do ChatGPT (2026): IA sem censura",
     description:
       "Chega de jailbreak do ChatGPT que para de funcionar. Converse grátis com modelos sem censura e abliterados no {{appName}} ou Venice, ou local no Ollama.",
-    category: "Guia de modelos",
     imageAlt:
       "Prompts de jailbreak do ChatGPT comparados com modelos sem censura",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia de modelos",
     readTime: "7 min de leitura",
     title: "Alternativas ao jailbreak do ChatGPT: IA sem censura e sem truques",
     subtitle:

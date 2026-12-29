@@ -21,6 +21,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../../i18n";
 import {
   examplePricelist,
   examplePricelistItem,
@@ -29,8 +30,7 @@ import {
   pricelistErrorTypes,
   pricelistItemChildren,
   pricelistSummaryChildren,
-} from "../../definition-shared";
-import { scopedTranslation } from "../../i18n";
+} from "../../shared/endpoint-basics";
 
 const PricelistGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistGetWidget })),

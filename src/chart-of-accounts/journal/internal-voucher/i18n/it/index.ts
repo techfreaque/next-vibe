@@ -15,13 +15,7 @@ export const translations: typeof enTranslations = {
       "Nessun documento interno è stato ancora contabilizzato per questa azienda.",
     createAction: "Nuovo documento interno",
     openJournal: "Apri registrazione giornale",
-    allTypes: "Tutti i tipi di documento",
-    allStatuses: "Tutti gli stati",
-    previous: "Precedente",
-    next: "Successivo",
     back: "Indietro",
-    pickCompany: "Seleziona un’azienda per visualizzare i documenti interni.",
-    totalLabel: "Totale documenti",
     postedLabel: "Documenti contabilizzati",
   },
   create: {

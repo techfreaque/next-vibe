@@ -4,11 +4,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Vyčistiť záznamy vyhľadávania",
     titleShort: "Vyčistiť",
-    description: "Spočíta alebo odstráni záznamy vyhľadávania Cortex, ktorých chat, súbor, skill alebo úloha už neexistuje.",
+    description:
+      "Spočíta alebo odstráni záznamy vyhľadávania Cortex, ktorých chat, súbor, skill alebo úloha už neexistuje.",
     status: { loading: "Prebieha...", done: "Hotovo" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Iba spočítať", description: "Ukáže, čo by zmizlo, a nič nezmení. Na odstránenie vypnite." },
+      dryRun: {
+        label: "Iba spočítať",
+        description:
+          "Ukáže, čo by zmizlo, a nič nezmení. Na odstránenie vypnite.",
+      },
     },
     submitButton: { label: "Spustiť", loadingText: "Prebieha..." },
     response: {
@@ -63,7 +68,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Hotovo",
-      description: "Spočíta alebo odstráni záznamy vyhľadávania Cortex, ktorých chat, súbor, skill alebo úloha už neexistuje.",
+      description:
+        "Spočíta alebo odstráni záznamy vyhľadávania Cortex, ktorých chat, súbor, skill alebo úloha už neexistuje.",
     },
   },
 };

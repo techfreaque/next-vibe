@@ -41,7 +41,7 @@ import type {
   ManualPayoutRequest,
   ManualPayoutResponse,
 } from "./admin/payouts/manual/definition";
-import { queryCodeMetrics, queryPartnerBalances } from "./analytics/queries";
+import { queryCodeMetrics } from "./analytics/queries";
 import type {
   CodesListGetResponseOutput,
   ReferralCode,
@@ -51,6 +51,7 @@ import { REFERRAL_CONFIG, referralSubscriptionBonusKey } from "./config";
 import {
   leadReferrals,
   payoutRequests,
+  REFERRAL_EARNING_CURRENCY,
   referralCodes,
   referralEarnings,
   userReferrals,
@@ -72,7 +73,6 @@ import type { ReferralT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { getAdminPayoutActions } from "./payout-actions";
 import { payoutDeductionOf, payoutStillReserved } from "./payout-reservation";
-import type { StatsGetResponseOutput } from "./stats/definition";
 
 /** Placeholder until a lock's release resolver is assigned */
 function noop(): void {
@@ -625,86 +625,6 @@ export class ReferralRepository {
   }
 
   /**
-   * Get referral stats for a user
-   * Returns signups, recorded purchases, earned credits and available payout credits.
-   */
-  static async getReferralStats(
-    userId: string,
-    logger: EndpointLogger,
-    t: ReferralT,
-  ): Promise<ResponseType<StatsGetResponseOutput>> {
-    try {
-      logger.debug("Getting referral stats", { userId });
-
-      // A purchase can produce more than one earning for an upstream partner.
-      // Its original USD base is recorded on the earning, independently of its
-      // commission rate. Legacy credit bases cannot establish purchase revenue.
-      const [{ rows }, balances] = await Promise.all([
-        db.execute<{
-          revenue_cents: number;
-          measured_purchases: number;
-          total_purchases: number;
-          earned_credits: number;
-        }>(sql`
-          WITH purchases AS (
-            SELECT
-              MAX(${referralEarnings.baseAmountUsdCents}) AS usd_cents,
-              SUM(${referralEarnings.amountCents})
-                FILTER (WHERE ${referralEarnings.currency} = ${PayoutCurrency.CREDITS}) AS earned
-            FROM ${referralEarnings}
-            WHERE ${referralEarnings.earnerUserId} = ${userId}
-              AND ${referralEarnings.status} <> ${ReferralEarningStatus.CANCELED}
-            GROUP BY ${referralEarnings.transactionId}
-          )
-          SELECT COALESCE(SUM(usd_cents), 0)::float8 AS revenue_cents,
-            COUNT(usd_cents)::int AS measured_purchases,
-            COUNT(*)::int AS total_purchases,
-            COALESCE(SUM(earned), 0)::float8 AS earned_credits
-          FROM purchases
-        `),
-        queryPartnerBalances([userId]),
-      ]);
-      const [totals] = rows;
-      const balance = balances.get(userId);
-      const totalSignups = balance?.referredUsers ?? 0;
-      const availableCredits = Math.max(0, balance?.freeCents ?? 0);
-
-      return success({
-        totalSignupsTitle: "stats.fields.totalSignups",
-        totalSignupsValue: totalSignups,
-        totalSignupsDescription: "stats.fields.totalSignupsDescription",
-
-        totalRevenueTitle: "stats.fields.totalRevenue",
-        totalRevenueValue: totals?.revenue_cents ?? 0,
-        totalRevenueMeasuredPurchases: totals?.measured_purchases ?? 0,
-        totalRevenuePurchaseCount: totals?.total_purchases ?? 0,
-        totalRevenueDescription: "stats.fields.totalRevenueDescription",
-
-        totalEarnedTitle: "stats.fields.totalEarned",
-        totalEarnedValue: totals?.earned_credits ?? 0,
-        totalEarnedDescription: "stats.fields.totalEarnedDescription",
-
-        availableCreditsTitle: "stats.fields.availableBalance",
-        availableCreditsValue: availableCredits,
-        availableCreditsDescription:
-          availableCredits >= REFERRAL_CONFIG.MIN_PAYOUT_CENTS
-            ? "stats.fields.availableBalanceDescription"
-            : "stats.fields.availableBalanceDescriptionLow",
-        availableCreditsReadyForPayout:
-          availableCredits >= REFERRAL_CONFIG.MIN_PAYOUT_CENTS,
-      });
-    } catch (error) {
-      logger.error("Failed to get referral stats", parseError(error));
-      return fail({
-        message: t("errors.serverError.detail", {
-          error: parseError(error).message,
-        }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-  }
-
-  /**
    * Get referral earnings for the authorized scope.
    */
   static async getReferralEarnings(
@@ -822,7 +742,7 @@ export class ReferralRepository {
             amountCents: share.amountCents, // Credits earned (1 credit = 1 USD cent)
             baseCredits: grantedCredits,
             baseAmountUsdCents: revenueUsdCents,
-            currency: "CREDITS", // Paid out as earned credits
+            currency: REFERRAL_EARNING_CURRENCY,
             status: ReferralEarningStatus.PENDING,
             ...(paidAt && { createdAt: paidAt }),
           })

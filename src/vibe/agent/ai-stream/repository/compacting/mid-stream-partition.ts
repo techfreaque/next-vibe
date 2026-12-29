@@ -8,7 +8,7 @@
 
 import type { ModelMessage } from "ai";
 
-import { findUnansweredToolCalls } from "../loop/tool-pairing";
+import { findUnansweredToolCalls } from "../tools/tool-pairing";
 
 /** How many recent non-system messages to preserve verbatim (not summarized). */
 export const RECENT_TURNS_TO_KEEP = 8;

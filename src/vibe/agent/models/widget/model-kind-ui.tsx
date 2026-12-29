@@ -24,8 +24,8 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
-import { formatContextWindow } from "../context-window";
 import { scopedTranslation } from "../i18n";
+import { formatContextWindow } from "../limits/context-window";
 import {
   MODEL_KIND_PROFILES,
   type ModelFact,

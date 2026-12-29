@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { isCreateKind } from "../../../agent/media/media-studio/create-kinds";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 
 interface RendererRequest {
@@ -33,19 +34,21 @@ function requestSurface(url: string | undefined): string {
     return "next-asset";
   }
   const localized = path.replace(/^\/[a-z]{2}-[A-Z]+(?=\/|$)/, "");
-  const studio =
-    /^\/create\/(image|video|music|sound|speech|transcribe)\/?$/.exec(
-      localized,
-    );
-  if (studio) {
-    return `create/${studio[1]}`;
+  const [, page, kind, extra] = localized.replace(/\/+$/, "").split("/");
+  if (
+    page === "media-studio" &&
+    kind &&
+    extra === undefined &&
+    isCreateKind(kind)
+  ) {
+    return `media-studio/${kind}`;
   }
   if (localized.startsWith("/models/")) {
     return localized.startsWith("/models/compare")
       ? "models/compare"
       : "models/detail";
   }
-  const section = /^\/(create|models|story|threads|help)(?:\/|$)/.exec(
+  const section = /^\/(media-studio|models|story|threads|help)(?:\/|$)/.exec(
     localized,
   );
   return (

@@ -1,211 +1,123 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { Input } from "next-vibe/ui/components/input";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "next-vibe/ui/components/table";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
-import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
-  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
-  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useEffect, useMemo, useState } from "react";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
+import type { JSX, ReactNode } from "react";
 
-import revaluationDefinitions from "../../revaluation/definition";
-import setRateDefinitions from "../set/definition";
-import syncEcbDefinitions from "../sync-ecb/definition";
+import revaluation from "../../revaluation/definition";
+import setRate from "../set/definition";
+import syncEcb from "../sync-ecb/definition";
+import record from "./[id]/definition";
 import type definition from "./definition";
+import { refreshExchangeRates } from "./shared/refresh";
+import { formatExchangeRate } from "./shared/schema";
 
-export function ExchangeRateListWidget(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _props: {
-    field: (typeof definition.GET)["fields"];
-  },
-): JSX.Element {
+function RateSource({ source }: { source: string }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
-  const data = useWidgetValue<typeof definition.GET>();
-  const form = useWidgetForm<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const navigation = useWidgetNavigation();
-  const responseOnly = useWidgetResponseOnly();
-  const interactive = useWidgetIsInteractive() && !responseOnly;
-  const serverCurrency = form?.watch("currency") ?? "";
-  const [filter, setFilter] = useState(serverCurrency);
-
-  // Push exact 3-letter currency codes to the server query so filtering runs BEFORE LIMIT 50.
-  useEffect(() => {
-    if (!interactive || !form) {
-      return;
-    }
-    const upper = filter.trim().toUpperCase();
-    const serverCode =
-      /^[A-Z]{3}$/u.test(upper) && upper !== "ECB" ? upper : "";
-    const current = (form.getValues("currency") ?? "").toUpperCase();
-    if (serverCode !== current) {
-      form.setValue("currency", serverCode || undefined, {
-        shouldDirty: false,
-      });
-    }
-  }, [filter, form, interactive]);
-
-  const rateFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat(locale.replace(/-GLOBAL$/u, ""), {
-        minimumFractionDigits: 4,
-        maximumFractionDigits: 6,
-      }),
-    [locale],
-  );
-
-  const query = filter.trim().toUpperCase();
-  const visibleRates = useMemo(() => {
-    const rates = data?.rates ?? [];
-    if (!query) {
-      return rates;
-    }
-    return rates.filter(
-      (r) =>
-        r.baseCurrency.toUpperCase().includes(query) ||
-        r.quoteCurrency.toUpperCase().includes(query) ||
-        r.source.toUpperCase().includes(query),
-    );
-  }, [data?.rates, query]);
-
-  const actions = interactive ? (
-    <Div className="flex flex-wrap gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => navigation.push(revaluationDefinitions.POST, {})}
-      >
-        {t("list.revalueAction")}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          navigation.push(setRateDefinitions.POST, { renderInModal: true })
-        }
-      >
-        {t("list.setManualAction")}
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        onClick={() =>
-          navigation.push(syncEcbDefinitions.POST, { renderInModal: true })
-        }
-      >
-        {t("list.syncEcbAction")}
-      </Button>
-    </Div>
-  ) : undefined;
-
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("list.title")}
-        subtitle={t("list.description")}
-        actions={actions}
-      />
-      <FormAlertWidget field={{}} />
-      {data && (
-        <>
-          <Div className="grid gap-3 @sm:grid-cols-2">
-            <MetricCard
-              label={t("list.countLabel")}
-              value={String(data.rates.length)}
-            />
-            <MetricCard
-              label={t("list.latestDate")}
-              value={
-                data.latestDate ? formatDocDate(data.latestDate, locale) : "-"
-              }
-            />
-          </Div>
-          {interactive &&
-            (data.rates.length > 0 || filter.trim().length > 0) && (
-              <Div className="max-w-xs">
-                <Input
-                  type="text"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                  placeholder={t("fields.currency")}
-                  aria-label={t("fields.currency")}
-                />
-              </Div>
-            )}
-          {visibleRates.length === 0 ? (
-            <EmptyBlock title={t("list.empty")} />
-          ) : (
-            <Div className="rounded-md border">
-              <Table scrollLabel={t("list.title")}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("fields.rateDate")}</TableHead>
-                    <TableHead>{t("fields.baseCurrency")}</TableHead>
-                    <TableHead>{t("fields.quoteCurrency")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("fields.rate")}
-                    </TableHead>
-                    <TableHead>{t("fields.source")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleRates.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="tabular-nums whitespace-nowrap">
-                        {formatDocDate(r.rateDate, locale)}
-                      </TableCell>
-                      <TableCell className="font-mono">
-                        {r.baseCurrency}
-                      </TableCell>
-                      <TableCell className="font-mono">
-                        {r.quoteCurrency}
-                      </TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">
-                        {rateFormatter.format(r.rate)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusPill
-                          status={r.source}
-                          label={
-                            r.source === "MANUAL"
-                              ? t("list.sourceManual")
-                              : t("list.sourceEcb")
-                          }
-                          variant={r.source === "MANUAL" ? "info" : "muted"}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Div>
-          )}
-        </>
+    <StatusPill
+      status={source}
+      variant={source === "MANUAL" ? "info" : "muted"}
+      label={t(source === "MANUAL" ? "list.sourceManual" : "list.sourceEcb")}
+    />
+  );
+}
+
+function rateSource(source: string): JSX.Element {
+  return <RateSource source={source} />;
+}
+
+export function ExchangeRateListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { push } = useWidgetNavigation();
+  const logger = useWidgetLogger();
+  const onSuccessCallback = (): void => void refreshExchangeRates(logger);
+  const header = data && (
+    <Div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <Span>
+        {t("list.countLabel")} {data.rates.length}
+      </Span>
+      {data.latestDate && (
+        <Span>
+          {t("list.latestDate")} {formatDocDate(data.latestDate, locale)}
+        </Span>
       )}
-    </WidgetShell>
+    </Div>
+  );
+  return (
+    <CollectionButtons
+      allowed
+      main={{
+        label: t("list.syncEcbAction"),
+        onClick: () =>
+          push(syncEcb.POST, { renderInModal: true, onSuccessCallback }),
+      }}
+      more={[
+        {
+          label: t("list.setManualAction"),
+          onClick: () =>
+            push(setRate.POST, { renderInModal: true, onSuccessCallback }),
+        },
+        {
+          label: t("list.revalueAction"),
+          onClick: () => push(revaluation.POST, {}),
+        },
+      ]}
+      header={header}
+      renderCell={(column, value) => {
+        if (column === "source" && typeof value === "string") {
+          return rateSource(value);
+        }
+        return column === "rate" && typeof value === "number"
+          ? formatExchangeRate(value, locale)
+          : undefined;
+      }}
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
+
+export function ExchangeRateListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { push } = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  return (
+    <CollectionResult
+      title={t("list.title")}
+      description={t("list.description")}
+      empty={t("list.empty")}
+      emptyHint=""
+      rows={(data?.rates ?? []).map((row) => ({
+        id: row.id,
+        title: `${row.baseCurrency} / ${row.quoteCurrency}`,
+        facts: [formatDocDate(row.rateDate, locale)],
+        meta: formatExchangeRate(row.rate, locale),
+        badges: rateSource(row.source),
+        onClick: interactive
+          ? () => push(record.GET, { urlPathParams: { id: row.id } })
+          : undefined,
+      }))}
+    />
   );
 }

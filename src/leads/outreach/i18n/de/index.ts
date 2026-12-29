@@ -227,9 +227,9 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "Kampagnenlink-ID",
+          label: "Kampagnenlink",
           description:
-            "utm_id ihres Tracking-Links. Unbekannte IDs werden verworfen",
+            "Wähle den Link, den du mit diesem Kontakt geteilt hast.",
         },
         subject: {
           label: "E-Mail-Betreff",
@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Zurück",
-        hint: "Ein Aufruf pro gesendeter E-Mail. Gleiche Adresse, gleicher Kontakt.",
+        hint: "Speichern Sie den Kontakt mit seinem Kampagnenlink. Unter „Diese E-Mail“ können Sie eine frühere Nachricht erfassen.",
         touchSection: "Diese E-Mail",
         contactSection: "Kontakt",
         submit: "Kontakt speichern",
@@ -317,12 +317,11 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "Kampagnenlink-ID",
-          description:
-            "utm_id des Tracking-Links. Bleibt leer, wenn der Link auf dieser Instanz fehlt",
+          label: "Kampagnenlink",
+          description: "Wähle den Link für diese Vereinbarung.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Kampagnenkennung (UTM)",
           description: "Kampagnenwert im Tracking-Link",
           placeholder: "moemoe-2026-11-14",
         },
@@ -353,8 +352,8 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Zurück",
-        hint: "Zugesagte oder bezahlte Deals setzen den Kontakt auf Deal.",
-        submit: "Deal speichern",
+        hint: "Wählen Sie einen Kampagnenlink, um Besuche, Registrierungen und Umsatz der Kooperation zuzuordnen.",
+        submit: "Kooperation speichern",
       },
     },
   },
@@ -416,6 +415,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "Pfad außerhalb von .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Dieser Kampagnenlink ist nicht mehr verfügbar. Wählen Sie einen anderen Link.",
     validation: {
       title: "Ungültige Eingabe",
       description: "Markierte Felder prüfen",

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Übernehmen",
     acceptMany: "{{count}} Vorschläge übernehmen",
     confirmSummary:
-      "Angehakte Zahlungen werden wie gezeigt gebucht. Nehmen Sie den Haken bei allem weg, was nicht stimmt. Danach können Sie es sofort wieder rückgängig machen.",
+      "Jeder markierte Umsatz wird mit dem gezeigten Eintrag verknüpft. Was schon gebucht ist, wird nicht noch einmal gebucht. Entferne den Haken, wo es nicht passt. Du kannst es direkt danach rückgängig machen.",
     partial:
       "{{count}} übernommen. {{remaining}} haben sich geändert und müssen geprüft werden.",
     target: {
@@ -22,57 +22,60 @@ export const translations: typeof enTranslations = {
   },
   adjustment: {
     confirmHint:
-      "Bestätigen Sie den Abgleich, um die Bankbuchung zu verknüpfen und die angegebenen Korrekturen zu buchen.",
+      "Bestätige den Abgleich, um den Bankumsatz zu verknüpfen und die angegebenen Korrekturen zu buchen.",
     autoMatch: "Bestätigte Lieferantenzahlungen automatisch abgleichen",
     autoMatched: "Automatisch zugeordnet",
     followup: "Bankumsatz weiterbearbeiten",
     followupHint:
-      "Prüfen Sie den vorläufigen Rechnungsentwurf oder lösen Sie eine bestätigte Zuordnung.",
+      "Prüfe den vorläufigen Rechnungsentwurf oder löse eine bestätigte Zuordnung.",
     vendor: "Lieferant",
     expenseAccount: "Aufwandskonto",
     reversalDate: "Stornodatum (JJJJ-MM-TT)",
     reason: "Grund für die Aufhebung",
     openDraft: "Lieferantenrechnung öffnen",
-    settings: "Einstellungen für den Bankabgleich",
+    settings: "Regeln für die Zuordnung",
     settingsHint:
-      "Legen Sie Kontowährung, zulässiges Währungspaar, Datumsfenster und Grenzen fest.",
-    settingsSaved: "Einstellungen gespeichert",
+      "Lege fest, wann ein Bankumsatz und eine Rechnung als dieselbe Zahlung gelten.",
+    settingsSaved: "Regeln gespeichert",
     save: "Einstellungen speichern",
-    foreignCurrency: "Rechnungswährung für Kursdifferenzen",
-    absTolerance: "Maximale Kursdifferenz in Kontowährung",
-    bpsTolerance: "Maximale Kursdifferenz in Basispunkten",
-    days: "Datumsfenster für den Abgleich in Tagen",
-    gainAccount: "Konto für Kursgewinne",
-    lossAccount: "Konto für Kursverluste",
-    feeAccount: "Aufwandskonto für belegte Gebühren",
+    foreignCurrency: "Währung der Rechnungen",
+    absTolerance: "Größte Abweichung als Betrag",
+    bpsTolerance: "Größte Abweichung in Hundertstel Prozent (100 = 1 %)",
+    days: "Tage zwischen Rechnung und Zahlung",
+    gainAccount: "Kursgewinne buchen auf",
+    lossAccount: "Kursverluste buchen auf",
+    feeAccount: "Bankgebühren buchen auf",
     invalidSettings:
-      "Prüfen Sie Währungspaar, Grenzen und aktive Konten dieses Unternehmens.",
+      "Prüfe Währungspaar, Grenzen und aktive Konten dieses Unternehmens.",
     description: "Ausgleichsbuchung {{reference}}",
     unavailable:
-      "Die Ausgleichsbuchung war nicht möglich. Prüfen Sie Datum, offene Periode und Konten.",
+      "Die Ausgleichsbuchung ist fehlgeschlagen. Prüfe das Datum, die offene Buchungsperiode und die Konten.",
     journal: "Ausgleichsbuchung",
     kind: "Art des Abgleichs",
     fxDifference: "Kursgewinn oder Kursverlust",
     release: "Bankabgleich aufheben",
     releaseHint:
-      "Lösen Sie die Zuordnung und stornieren Sie die Ausgleichsbuchung in einer offenen Periode.",
+      "Löse die Zuordnung und storniere die Ausgleichsbuchung in einer offenen Periode.",
     releaseSuccess: "Bankabgleich aufgehoben",
     draft: "Lieferantenrechnung dazu anlegen",
     draftHint:
-      "Verwenden Sie den Buchungsbetrag als vorläufigen Nachweis. Ergänzen Sie für den Steuerabzug die Originalrechnung.",
+      "Nutze den Buchungsbetrag als vorläufigen Nachweis. Ergänze für den Steuerabzug die Originalrechnung.",
     draftReady: "Lieferantenentwurf erstellt",
     confirmDraft: "Vorläufige Lieferantenrechnung erstellen",
     sourceMemo:
       "Kontoauszug {{reference}} als Nachweis. Originalrechnung steht aus.",
+    otherCurrency: "Zahlungen in anderer Währung",
+    otherCurrencyHint:
+      "Nur nötig, wenn du Rechnungen in einer anderen Währung als der deines Kontos bezahlst.",
   },
   statement: {
     textColumnHint:
-      "Wählen Sie die Spalte mit Zahler oder Verwendungszweck. Ohne sie lassen sich Zahlungen keiner Rechnung zuordnen.",
+      "Wähle die Spalte mit dem Zahler oder dem Verwendungszweck. Ohne sie lassen sich Zahlungen keiner Rechnung zuordnen.",
     changeFormat: "Format ändern",
     readAs: "Datei erkannt. Datum oder Betrag falsch?",
     otherFile: "Andere Datei wählen",
     dropHint:
-      "Kontoauszug hier ablegen: CSV, CAMT.053, MT940 oder PDF von Ihrer Bank. Das Format wird automatisch erkannt.",
+      "Zieh einen Kontoauszug deiner Bank hierher: CSV, CAMT.053, MT940 oder PDF. Das Format wird automatisch erkannt.",
     projected: "Bereit zum Import",
     localPreview:
       "Die Dateivorschau zeigt Datum und Betrag vor der Datenschutzprüfung.",
@@ -90,7 +93,7 @@ export const translations: typeof enTranslations = {
     commaDecimal: "Dezimalkomma",
     unmapped: "Keine Spalte",
     overlap:
-      "Mögliche Überschneidung mit einem anderen Kontoauszug. Prüfen Sie die ursprünglichen Bankreferenzen.",
+      "Die Umsätze könnten sich mit einem anderen Kontoauszug überschneiden. Prüfe die ursprünglichen Bankreferenzen.",
     columns: {
       counterpartyIban: "IBAN des Zahlungspartners",
       id: "Bankreferenz",
@@ -122,7 +125,7 @@ export const translations: typeof enTranslations = {
     pdfAccount: "Konto laut Auszug",
     pdfRows: "Ausgelesene Umsätze",
     pdfReadyHint:
-      "PDF geladen. Prüfen Sie die ausgelesenen Seiten, Salden und Umsätze in der Vorschau vor dem Import.",
+      "Das PDF ist geladen. Prüfe vor dem Import in der Vorschau, ob Seiten, Salden und Umsätze vollständig und korrekt sind.",
   },
   tags: {
     bank: "Bank",
@@ -170,39 +173,38 @@ export const translations: typeof enTranslations = {
     splitMatched: "Aufgeteilt",
     selectAccount: "Konto öffnen",
     csvHelp:
-      "Wählen Sie einen Bankexport oder ordnen Sie die CSV-Spalten zu. Buchungsdatum und Betrag mit Vorzeichen sind Pflicht.",
+      "Wähle einen Bankexport oder ordne die CSV-Spalten zu. Buchungsdatum und Betrag mit Vorzeichen sind Pflicht.",
     pdfHelp:
       "Der PDF-Import unterstützt mehrseitige Text-PDFs mit Anfangs- und Endsaldo, Auszugszeitraum, Währung und datierten Buchungszeilen.",
     unsupported:
-      "Verwenden Sie CSV, CAMT.053-XML, MT940-Text oder Text-PDF-Kontoauszüge. Gescannte Bild-PDFs und Tabellen werden nicht unterstützt.",
-    chooseScope: "Wählen Sie ein Unternehmen und ein aktives Bankkonto.",
+      "Nutze CSV, CAMT.053-XML, MT940-Text oder einen PDF-Kontoauszug mit Text. Gescannte PDFs und Tabellen werden nicht unterstützt.",
+    chooseScope: "Wähle ein Unternehmen und ein aktives Bankkonto.",
     chooseScopeHint:
-      "Wählen Sie oben ein Unternehmen und ein Bankkonto oder verbinden Sie eine Bank für Kontoauszüge.",
+      "Wähle oben ein Unternehmen und ein Bankkonto oder verbinde eine Bank, um Kontoauszüge abzurufen.",
     chooseScopeHintImport:
-      "Hier sehen Sie die Umsätze eines Bankkontos und ordnen sie Rechnungen und Belegen zu. Wählen Sie oben das Konto und laden Sie einen Kontoauszug Ihrer Bank hoch: CSV, CAMT.053, MT940 oder PDF.",
+      "Hier ordnest du Kontoumsätze Rechnungen und Belegen zu. Wähle oben das Konto und lade den Kontoauszug deiner Bank als CSV, CAMT.053, MT940 oder PDF hoch.",
     allMatchedTitle: "Alle Auszugszeilen sind zugeordnet",
     allMatchedHint:
-      "Jede importierte Zeile dieses Bankkontos ist abgestimmt. Wechseln Sie auf Alle, um zugeordnete Buchungen zu prüfen.",
+      "Alle importierten Umsätze dieses Bankkontos sind abgestimmt. Wechsle zu „Alle“, um die Zuordnungen zu prüfen.",
     showAllLines: "Alle Zeilen anzeigen",
     pickLineTitle: "Bankzeile zur Zuordnung wählen",
-    pickLineHint:
-      "Öffnen Sie die Bankumsätze und wählen Sie einen offenen Umsatz aus.",
+    pickLineHint: "Öffne die Bankumsätze und wähle einen offenen Umsatz aus.",
     search: "Suchen",
-    searchPlaceholder: "Name, Buchungstext oder Referenz",
+    searchPlaceholder: "Name, Text, Referenz oder Betrag",
     noMatchedLines: "Keine zugeordneten Umsätze in diesem Auszug",
     noSearchResults: "Keine Bankumsätze für diese Suche",
     downloadPage: "Diese Seite als CSV herunterladen",
     clearSearch: "Suche löschen",
     noAccounts: "Noch kein Bankkonto in der Buchhaltung",
     noAccountsHint:
-      "Richten Sie Ihre Buchhaltung ein oder fügen Sie dort ein Bankkonto hinzu. Danach können Sie einen Kontoauszug importieren.",
+      "Richte zuerst deine Buchhaltung ein oder füge dort ein Bankkonto hinzu. Danach kannst du einen Kontoauszug importieren.",
     openAccounting: "Buchhaltung öffnen",
     noTransactions: "Noch keine Bankumsätze",
     empty: "Keine offenen Bankzeilen",
-    emptyHint: "Importieren Sie zum Abgleich einen Kontoauszug.",
+    emptyHint: "Importiere einen Kontoauszug, um die Umsätze abzugleichen.",
     review: "Passende Buchungen prüfen",
     noCandidates: "Keine passenden Buchungszeilen",
-    noCandidatesHint: "Prüfen Sie Bankkonto, Währung und Betrag der Buchung.",
+    noCandidatesHint: "Prüfe Bankkonto, Währung und Betrag der Buchung.",
     alreadyMatched: "Diese Zeile ist bereits abgeglichen.",
     importAction: "Kontoauszug importieren",
     connectionsAction: "Verbundene Banken",
@@ -218,41 +220,40 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Eingabe prüfen",
       description:
-        "Wählen Sie ein Unternehmen und ein aktives, bebuchbares Bankkonto in dessen Währung.",
+        "Wähle ein Unternehmen und ein aktives, bebuchbares Bankkonto in dessen Währung.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Verbindung und versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich für den Bankabgleich an.",
+      description: "Melde dich für den Bankabgleich an.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Ihre Unternehmensrolle erlaubt diese Aktion nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Bankzeile oder Konto nicht verfügbar",
-      description: "Prüfen Sie Unternehmen und Bankkonto.",
+      description: "Prüfe das Unternehmen und das Bankkonto.",
     },
     server: {
       title: "Bankvorgang fehlgeschlagen",
       description:
-        "Versuchen Sie es erneut. Bei einem Fehler bleiben die Daten unverändert.",
+        "Versuch es erneut. Bei einem Fehler bleiben die Daten unverändert.",
     },
     unknown: {
       title: "Unerwarteter Bankfehler",
-      description: "Versuchen Sie es erneut.",
+      description: "Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihre Änderungen stehen noch im Formular.",
+      description: "Deine Änderungen stehen noch im Formular.",
     },
     conflict: {
       title: "Konflikt beim Bankabgleich",
-      description:
-        "Aktualisieren Sie den Kontoauszug und prüfen Sie die Buchung.",
+      description: "Aktualisiere den Kontoauszug und prüfe die Buchung.",
     },
   },
   balances: {
@@ -273,39 +274,37 @@ export const translations: typeof enTranslations = {
     periodLedger: "Buchungen im Zeitraum prüfen",
     reviewUnmatched: "Offene Bankumsätze prüfen",
     differenceHint:
-      "Die Abweichung ist der Banksaldo abzüglich des Hauptbuchsaldos. Weicht schon der Anfangssaldo ab, prüfen Sie frühere Buchungen.",
+      "Die Abweichung ist der Banksaldo abzüglich des Hauptbuchsaldos. Weicht schon der Anfangssaldo ab, prüfe frühere Buchungen.",
   },
   check: {
     balanceDetails:
-      "Prüfen Sie Datum und Währung im Auszug. Die Saldenprüfung braucht vollständige Buchungstage.",
+      "Prüfe Datum und Währung im Auszug. Die Saldenprüfung braucht vollständige Buchungstage.",
     balanceMismatch:
-      "Anfangssaldo und gebuchte Umsätze ergeben nicht den Endsaldo. Prüfen Sie den Originalauszug auf fehlende oder doppelte Zeilen.",
+      "Anfangssaldo und gebuchte Umsätze ergeben nicht den Endsaldo. Prüfe, ob im Originalauszug Zeilen fehlen oder doppelt vorkommen.",
     balanceOverlap:
-      "Der Zeitraum überschneidet sich mit einem geprüften Auszug. Vergleichen Sie vor dem Import Daten, Salden und Umsätze.",
+      "Der Zeitraum überschneidet sich mit einem geprüften Auszug. Vergleiche vor dem Import die Daten, Salden und Umsätze.",
     balanceContinuity:
-      "Endsaldo und folgender Anfangssaldo stimmen nicht überein. Prüfen Sie beide Auszüge am Übergang.",
+      "Endsaldo und nächster Anfangssaldo stimmen nicht überein. Vergleiche beide Auszüge am Übergang.",
     duplicateStatementLines:
-      "Im Auszug kommt dieselbe Transaktions-ID mehrfach vor. Prüfen Sie die Quelldatei vor dem Import.",
-    pdfFormat: "Laden Sie eine gültige PDF-Kontoauszugsdatei hoch.",
-    pdfSize:
-      "Verwenden Sie einen PDF-Kontoauszug mit höchstens 4 MB und 100 Seiten.",
+      "Im Auszug kommt dieselbe Transaktions-ID mehrfach vor. Prüfe vor dem Import die Quelldatei.",
+    pdfFormat: "Lade einen gültigen PDF-Kontoauszug hoch.",
+    pdfSize: "Nutze einen PDF-Kontoauszug mit höchstens 4 MB und 100 Seiten.",
     pdfScanned:
       "Unlesbare oder gescannte PDF-Datei: Eine durchsuchbare Textebene ist erforderlich.",
     pdfIncompletePages:
-      "Im PDF-Kontoauszug fehlen eine oder mehrere Seiten. Laden Sie den vollständigen mehrseitigen Auszug hoch.",
+      "Im PDF-Kontoauszug fehlen Seiten. Lade den vollständigen Auszug hoch.",
     pdfUnsupportedLayout:
-      "Salden und Umsätze konnten aus diesem PDF-Layout nicht eindeutig ausgelesen werden. Prüfen Sie Anfangssaldo, Endsaldo, Daten und vorzeichenbehaftete Beträge.",
-    encoding: "Speichern Sie die Datei als UTF-8-CSV.",
+      "Salden und Umsätze ließen sich in diesem PDF nicht eindeutig erkennen. Prüfe Anfangssaldo, Endsaldo, Buchungsdaten und Beträge mit Vorzeichen.",
+    encoding: "Speichere die Datei als UTF-8-CSV.",
     mappingHeader:
-      "Wählen Sie das Trennzeichen. Die Kopfzeile braucht mindestens vier benannte Spalten.",
-    mapping: "Wählen Sie für jedes Pflichtfeld eine eigene CSV-Spalte.",
+      "Wähle das Trennzeichen. Die Kopfzeile braucht mindestens vier benannte Spalten.",
+    mapping: "Wähle für jedes Pflichtfeld eine eigene CSV-Spalte.",
     columns: "Zeile {{row}} muss dieselben Spalten wie die Kopfzeile haben.",
     value: "Zeile {{row}} enthält einen ungültigen Wert im Feld {{field}}.",
-    size: "Verwenden Sie eine CSV mit höchstens 256 KB und 1.000 Datenzeilen.",
-    header:
-      "Verwenden Sie genau die CSV-Spalten transactionId,date,amount,currency.",
-    empty: "Fügen Sie mindestens eine Transaktionszeile hinzu.",
-    row: "Prüfen Sie Transaktions-ID, Datum, vorzeichenbehafteten Betrag und Währung in Zeile {{row}}.",
+    size: "Nutze eine CSV-Datei mit höchstens 256 KB und 1.000 Datenzeilen.",
+    header: "Nutze genau die CSV-Spalten transactionId,date,amount,currency.",
+    empty: "Füge mindestens eine Transaktionszeile hinzu.",
+    row: "Prüfe in Zeile {{row}} die Transaktions-ID, das Datum, den Betrag mit Vorzeichen und die Währung.",
     duplicate:
       "Zeile {{row}} verwendet dieselbe Transaktions-ID mit abweichenden Daten.",
     storedDuplicate:
@@ -313,14 +312,14 @@ export const translations: typeof enTranslations = {
     currency: "Alle Zeilen müssen die Unternehmenswährung verwenden.",
     journalTaken: "Die gewählte Buchungszeile ist bereits zugeordnet.",
     journalMatch:
-      "Wählen Sie eine offene Buchungszeile für dasselbe Bankkonto, denselben Betrag und dieselbe Währung.",
-    confirmation: "Bestätigen Sie den Abgleich vor dem Speichern.",
+      "Wähle eine offene Buchungszeile mit demselben Bankkonto, demselben Betrag und derselben Währung.",
+    confirmation: "Bestätige den Abgleich vor dem Speichern.",
     splitTotalMismatch:
       "Die Teilbeträge müssen exakt dem Betrag der Bankzeile entsprechen.",
     splitMissingRate:
-      "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen und teilen Sie die Zeile dann erneut auf.",
+      "Für den {{date}} fehlt der Wechselkurs von {{from}} zu {{to}}. Hinterlege ihn bei den Wechselkursen und teile die Zeile erneut auf.",
     splitTargetInvalid:
-      "Prüfen Sie, ob jede Rechnung, Eingangsrechnung oder jedes Konto zu dieser Firma und Zahlungsrichtung passt.",
+      "Prüfe, ob alle Ausgangsrechnungen, Eingangsrechnungen und Konten zum Unternehmen und zur Zahlungsrichtung passen.",
   },
   reconciliation: {
     statusTitle: "Abgleichsstatus",
@@ -334,12 +333,12 @@ export const translations: typeof enTranslations = {
   autoMatch: {
     undoReason: "Übernommener Vorschlag zurückgenommen",
     undoChanged:
-      "Einer dieser Umsätze wurde inzwischen geändert. Es wurde nichts zurückgenommen. Öffnen Sie ihn und lösen Sie die Zuordnung dort.",
+      "Einer dieser Umsätze wurde inzwischen geändert. Es wurde nichts zurückgenommen. Öffne den Umsatz und löse die Zuordnung dort.",
     undone: "Zurückgenommen: {{count}}. Die Umsätze sind wieder offen.",
     undo: "Rückgängig machen",
-    title: "Bankzeilen automatisch abgleichen",
+    title: "Vorgeschlagene Zuordnungen",
     description:
-      "Offene Bankzeilen anhand von Betrag, Referenz, IBAN, Datumsfenster und FX-Toleranz mit Rechnungen, Belegen und Zahlungen abgleichen.",
+      "Diese Bankumsätze passen eindeutig zu einer Rechnung, Eingangsrechnung oder Buchung. Prüfe die Liste und übernimm dann alle zusammen.",
     success: "Automatischer Abgleich abgeschlossen",
     action: "Auto-Abgleich",
     dryRun: "Nur Vorschau",
@@ -360,7 +359,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Kriterium",
     emptyTitle: "Keine automatischen Treffer gefunden",
     emptyHint:
-      "Prüfen Sie offene Zeilen manuell oder passen Sie Datumsfenster und FX-Einstellungen an.",
+      "Ordne die offenen Umsätze von Hand zu oder erlaube in den Zuordnungsregeln mehr Tage zwischen Rechnung und Zahlung.",
     targets: {
       journal_line: "Buchungszeile",
       invoice: "Rechnung",
@@ -391,7 +390,7 @@ export const translations: typeof enTranslations = {
       journal_line: "Buchungszeile",
       invoice: "Offene Rechnung",
       bill: "Offener Beleg",
-      account: "Sachkonto",
+      account: "Konto",
     },
   },
   import: {
@@ -400,30 +399,45 @@ export const translations: typeof enTranslations = {
     success: "Kontoauszug verarbeitet",
   },
   list: {
-    title: "Bankumsätze",
+    title: "Kontoumsätze",
     description:
-      "Prüfen Sie importierte Bankzeilen und gleichen Sie sie mit gebuchten Einträgen ab.",
+      "Prüfe die importierten Bankumsätze und gleiche sie mit den Buchungen ab.",
     success: "Bankzeilen geladen",
   },
   candidates: {
     title: "Bankumsatz zuordnen",
-    description:
-      "Bestätigen Sie den Vorschlag oder buchen Sie den Umsatz anders.",
+    description: "Bestätige den Vorschlag oder buche den Umsatz anders.",
     success: "Passende Buchungen geladen",
   },
   match: {
     title: "Bankabgleich bestätigen",
-    description: "Ordnen Sie diese Bankzeile einer gebuchten Zeile zu.",
+    description: "Ordne diesen Bankumsatz einer Buchungszeile zu.",
     success: "Bankzeile abgeglichen",
   },
   reconcile: {
     others: "Andere offene Belege zeigen ({{count}})",
     progress: "{{done}} von {{total}} zugeordnet",
     list: "Alle Umsätze",
+    linkedEntry: "Verknüpfte Buchung",
+    linked: "Zugeordnet: {{line}} zu {{target}}",
+    booked: "Gebucht: {{line}} auf {{target}}",
+    show: "Ansehen",
+    open: "Öffnen",
+    openEntry: "Buchung öffnen",
+    linkedTo: "Verknüpft mit {{entry}}",
+    undoHint:
+      "{{line}} ist danach wieder offen. Was beim Zuordnen gebucht wurde, wird mit dem heutigen Datum storniert.",
+    undoReason: "Falsch zugeordnet",
+    undone:
+      "{{line}} ist wieder offen. Ordne den Umsatz neu zu oder buche ihn anders.",
+    linksOnly:
+      "Diese Buchung gibt es schon. Beim Bestätigen wird sie nur verknüpft, nichts wird doppelt gebucht.",
+    undoOtherDate: "Mit anderem Datum aufheben",
     nextLine: "Nächster Umsatz",
     allDone: "Alle Umsätze dieses Kontos sind zugeordnet.",
     suggested: "Bester Treffer zuerst",
-    noSuggestionHint: "In Ihren Büchern passt noch nichts dazu. Was war das?",
+    noSuggestionHint:
+      "In deiner Buchhaltung gibt es noch keine passende Buchung. Worum ging es bei diesem Umsatz?",
     confirm: "Zuordnung bestätigen",
     skip: "Überspringen",
     otherwise: "Etwas anderes? Direkt buchen",

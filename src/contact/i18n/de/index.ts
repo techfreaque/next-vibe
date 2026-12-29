@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   summary: "Kontaktformular-Einreichungen mit Lead-Tracking verarbeiten",
   tags: {
     contactForm: "Kontaktformular",
-    contactUs: "Kontaktieren Sie uns",
+    contactUs: "Schreib uns",
     contactSubmission: "Kontakt-Einreichung",
     helpSupport: "Hilfe & Support",
   },
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       shareThread: {
         label: "Diesen Thread mit dem Support teilen",
         description:
-          "Hängen Sie den ganzen Chat an, damit wir genau sehen, was Sie gesehen haben.",
+          "Häng den ganzen Chat an, damit wir genau sehen, was du gesehen hast.",
       },
     },
     submitButton: {
@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
     feedback: "Feedback",
     complaint: "Beschwerde",
     partnership: "Partnerschaft",
+    investment: "Investment",
     other: "Sonstiges",
   },
 
@@ -112,9 +113,9 @@ export const translations: typeof enTranslations = {
 
   response: {
     successTicket:
-      "Der Support hat Ihre Nachricht als Ticket {{ticketRef}}. Antworten sehen Sie auf Ihrer Support-Seite und per E-Mail.",
+      "Der Support hat deine Nachricht als Ticket {{ticketRef}} erhalten. Antworten findest du auf deiner Support-Seite und per E-Mail.",
     label: "Kontakt-Einreichung Antwort",
-    description: "Status-Updates für Ihre Kontakt-Einreichung",
+    description: "Stand deiner Anfrage",
     success: "Deine Nachricht ist bei unserem Support-Team angekommen.",
     messageId: "Nachrichten-ID zur Verfolgung",
     status: "Aktueller Status des Kontakts",
@@ -141,7 +142,7 @@ export const translations: typeof enTranslations = {
     createFailed: {
       title: "Kontakteinreichung fehlgeschlagen",
       description:
-        "Ihr Kontaktformular kann derzeit nicht verarbeitet werden. Bitte versuchen Sie es später erneut.",
+        "Wir können deine Anfrage gerade nicht verarbeiten. Versuch es später noch einmal.",
     },
     repositoryCreateFailed:
       "Kontaktanfrage konnte nicht erstellt werden: {{error}}",
@@ -150,31 +151,30 @@ export const translations: typeof enTranslations = {
     repositoryCreateFailedWithDetails:
       "Kontaktanfrage konnte nicht erstellt werden: {{error}}. {{details}}",
     repositoryCreateDetails:
-      "Ihr Kontaktformular kann derzeit nicht verarbeitet werden. Bitte versuchen Sie es später erneut.",
+      "Wir können deine Anfrage gerade nicht verarbeiten. Versuch es später noch einmal.",
     noContactReturned:
       "Nach der Erstellung wurde kein Kontaktdatensatz zurückgegeben",
     validation: {
       messageEmpty: "Gib eine Nachricht ein, bevor du sie abschickst.",
       title: "Validierungsfehler",
-      description:
-        "Bitte überprüfen Sie Ihre Eingabe und versuchen Sie es erneut",
+      description: "Prüfe deine Eingabe und versuch es noch einmal",
       nameMinLength: "Der Name muss mindestens 2 Zeichen lang sein",
-      emailInvalid: "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+      emailInvalid: "Gib eine gültige E-Mail-Adresse ein",
       emailRequired:
-        "Bitte geben Sie eine E-Mail-Adresse an, damit wir antworten können",
+        "Gib eine E-Mail-Adresse an, damit wir dir antworten können",
       subjectRequired: "Betreff ist erforderlich",
       messageMinLength: "Die Nachricht muss mindestens 10 Zeichen lang sein",
-      priorityInvalid: "Bitte wählen Sie eine gültige Prioritätsstufe",
+      priorityInvalid: "Wähle eine gültige Priorität",
       statusInvalid: "Ungültiger Statuswert",
     },
     network: {
       title: "Netzwerkfehler",
       description:
-        "Ein Netzwerkfehler ist bei der Verarbeitung Ihrer Anfrage aufgetreten",
+        "Deine Anfrage konnte wegen eines Verbindungsfehlers nicht verarbeitet werden",
     },
     unauthorized: {
       title: "Nicht autorisiert",
-      description: "Sie sind nicht berechtigt, diese Aktion durchzuführen",
+      description: "Du hast keine Berechtigung für diese Aktion",
     },
     forbidden: {
       title: "Verboten",
@@ -194,12 +194,12 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Nicht gespeicherte Änderungen",
-      description: "Sie haben nicht gespeicherte Änderungen",
+      description: "Du hast ungespeicherte Änderungen",
     },
     conflict: {
       title: "Konflikt",
       description:
-        "Ein Konflikt ist bei der Verarbeitung Ihrer Anfrage aufgetreten",
+        "Deine Anfrage konnte wegen eines Konflikts nicht verarbeitet werden",
     },
     email_generation_failed: "E-Mail konnte nicht generiert werden",
   },
@@ -294,7 +294,7 @@ export const translations: typeof enTranslations = {
 
   threadAttachment: {
     privacy:
-      "Den geteilten Thread liest nur Thea, unsere Support-Assistentin, und nur, um den Fehler zu finden. Er wird gelöscht, sobald Ihr Fall abgeschlossen ist, spätestens nach 30 Tagen.",
+      "Nur Thea, unsere Support-Assistentin, liest den geteilten Chat, um den Fehler zu finden. Der Chat wird gelöscht, sobald dein Fall abgeschlossen ist, spätestens nach 30 Tagen.",
     errors: {
       invalidUpload: "Der angehängte Thread ließ sich nicht lesen.",
       tooLarge: "Der Thread ist zu groß zum Anhängen.",
@@ -364,7 +364,7 @@ export const translations: typeof enTranslations = {
     warning: {
       title: "Keine Antwortadresse",
       description:
-        "Ohne E-Mail können wir Ihre Nachricht lesen – aber nicht antworten. Senden Sie trotzdem, wenn das in Ordnung ist.",
+        "Ohne E-Mail-Adresse können wir deine Nachricht lesen, dir aber nicht antworten. Du kannst sie trotzdem senden.",
       addEmail: "E-Mail hinzufügen",
       sendAnyway: "Trotzdem senden",
     },
@@ -379,9 +379,9 @@ export const translations: typeof enTranslations = {
     confirmBeforeSend:
       "Vor dem Absenden eines Kontaktformulars immer die Bestätigung des Nutzers einholen.",
     humanHelp:
-      "Wenn der Nutzer frustriert, verärgert oder nicht weiterkommt – proaktiv anbieten, ihn über das Kontaktformular mit einem echten Supportmitarbeiter zu verbinden.",
+      "Wenn der Nutzer frustriert oder verärgert ist oder nicht weiterkommt, biete von dir aus an, über das Kontaktformular jemanden vom Support zu erreichen.",
     emailFallback:
-      "Wenn der Nutzer angemeldet ist, ist seine E-Mail-Adresse bereits hinterlegt – er muss sie nicht erneut angeben.",
+      "Ist der Nutzer angemeldet, liegt seine E-Mail-Adresse bereits vor. Er muss sie nicht erneut angeben.",
   },
 
   email: {
@@ -455,8 +455,7 @@ export const translations: typeof enTranslations = {
       leadId: "Lead-ID",
       status: "Status",
       actionRequired: "Aktion erforderlich",
-      actionInfo:
-        "Bitte prüfen und beantworten Sie diese Anfrage so schnell wie möglich.",
+      actionInfo: "Prüfe und beantworte diese Anfrage so schnell wie möglich.",
       viewInAdmin: "Im Admin-Panel anzeigen",
       replyToContact: "Auf Kontakt antworten",
       footer: "Dies ist eine automatische Benachrichtigung von {{appName}}",

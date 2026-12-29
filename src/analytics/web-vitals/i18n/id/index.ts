@@ -129,4 +129,14 @@ export const translations: typeof enTranslations = {
       description: "Data telah berubah sejak terakhir dimuat.",
     },
   },
+  figures: {
+    title: "Kecepatan halaman",
+    description:
+      "Seberapa cepat halaman dimuat dan bereaksi bagi pengunjung sungguhan, menurut jenis halaman.",
+    phones: "Kecepatan halaman di ponsel",
+    desktop: "Kecepatan halaman di desktop",
+    visible: "Waktu muat",
+    reaction: "Waktu respons",
+    shift: "Pergeseran tata letak",
+  },
 };

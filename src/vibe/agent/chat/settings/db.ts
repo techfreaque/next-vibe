@@ -18,7 +18,7 @@ import { users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 
 import type { ChatModelId } from "../../ai-stream/models";
-import type { SearchProviderValue } from "../../web-search/enum";
+import type { SearchProviderValue } from "../../tools/web-search/enum";
 import type { ViewModeValue } from "../enum";
 import { DetailsDisplayDB } from "./enum";
 import type { ToolPreferences } from "./tool-preferences";

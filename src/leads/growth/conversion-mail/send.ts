@@ -10,13 +10,13 @@ import "server-only";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 
 import { type ConversionMailInput, loadConversionContext } from "./context";
 import { composeConversionSubject } from "./conversion.email";
-import { renderConversionLayout } from "./layout";
 import { scopedTranslation } from "./i18n";
+import { renderConversionLayout } from "./layout";
 import {
   canReceiveCardholderAttempts,
   conversionMailRecipients,

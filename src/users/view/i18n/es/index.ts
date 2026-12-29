@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Detalles del usuario",
     titleShort: "Usuario",
     description:
-      "Una cuenta finaliza: ingresos por vida, billetera de crédito, suscripción, pagos, atribución, derivaciones, actividad y errores. Editar, otorgar créditos, cambiar roles o prohibir desde aquí.",
+      "Consulta el total pagado, el saldo de créditos, la suscripción, los pagos, el origen, las recomendaciones, la actividad y los errores de una cuenta. Desde aquí puedes editarla, asignar créditos, cambiar roles o bloquear el acceso.",
     userId: {
       label: "Usuario ID",
     },
@@ -26,17 +26,15 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Inicia sesión para continuar",
-      description: "Inicie sesión para ver detalles del usuario",
+      description: "Inicia sesión para ver los datos del usuario",
     },
     forbidden: {
       title: "Admins only",
-      description:
-        "Necesitas el papel de administrador para ver a este usuario",
+      description: "Necesitas el rol de administrador para ver esta cuenta",
     },
     notFound: {
       title: "Usuario no encontrado",
-      description:
-        "Esta cuenta ya no figura en el directorio. Seleccione otra cuenta.",
+      description: "Esta cuenta ya no figura en el directorio. Elige otra.",
     },
     serverError: {
       title: "No se puede cargar el usuario",
@@ -52,7 +50,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto de datos",
-      description: "El usuario cambió. Refrescos y reingresos",
+      description:
+        "Los datos del usuario han cambiado. Recarga la página e inténtalo de nuevo.",
     },
   },
   success: {
@@ -84,7 +83,7 @@ export const translations: typeof enTranslations = {
     lastSeen: "Última vista",
     payments: "{{ok}} pagó, {{failed}} falló",
     actions:
-      "Acciones: vibe user-update --id= {{id}} ANTERIVISO VENDIDOS-ROLE-add --id= {{id}} --role= <role> TEN VENDO DE REMOVISIÓN DE USUARIO --id= {{id}} --role= <role>",
+      "Acciones: vibe user-update --id={{id}} | vibe user-role-add --id={{id}} --role=<role> | vibe user-role-remove --id={{id}} --role=<role>",
   },
   kpi: {
     paid: "Total pagado",
@@ -115,7 +114,7 @@ export const translations: typeof enTranslations = {
     permanent: "Créditos adquiridos",
     bonus: "Créditos de bonificación",
     free: "Créditos gratis",
-    expires: "Expires {{date}}",
+    expires: "Caduca el {{date}}",
     purchased: "Créditos comprados",
     earnedTotal: "Créditos obtenidos (referenciales)",
     spentTotal: "Créditos gastados (todas las carteras)",
@@ -136,8 +135,8 @@ export const translations: typeof enTranslations = {
   referrals: {
     noReferrer: "No se refiere a la cuenta",
     referredBy: "Referido por",
-    viaCode: "Code {{code}}",
-    signups: "Signups referred",
+    viaCode: "Código {{code}}",
+    signups: "Altas por recomendación",
     paying: "Remisiones de pago",
     activeCodes: "Códigos activos",
     earnings: "Ingresos de referencia",
@@ -172,7 +171,7 @@ export const translations: typeof enTranslations = {
     inspectNamed: "Transmisión abierta para {{amount}} en {{date}}",
     refund: "Repaso de reembolso",
     refundNamed: "Repaso de devolución para {{amount}} en {{date}}",
-    openSubscriptions: "Abra las suscripciones de esta cuenta",
+    openSubscriptions: "Ver las suscripciones de esta cuenta",
     churnExperienceTitle: "Lo que vivió esta cuenta (solo metadatos)",
     startedOn: "Inicio {{date}}",
     periodEndsOn: "Puntos finales {{date}}",
@@ -195,7 +194,7 @@ export const translations: typeof enTranslations = {
   },
   errorsTab: {
     title: "Errores que involucran a este usuario",
-    none: "No hay errores registrados que mencionar a este usuario.",
+    none: "No hay errores registrados para este usuario.",
     resolved: "Resolved",
     open: "Abierto",
     openMonitor: "Monitor de error abierto",
@@ -203,7 +202,7 @@ export const translations: typeof enTranslations = {
   widget: {
     creditAmount: "{{count}} créditos",
     unavailable: "Cuenta no disponible",
-    chooseUser: "Elija una cuenta para ver",
+    chooseUser: "Elige la cuenta que quieres ver",
     loading: "Cargando usuario...",
     never: "Nunca.",
     actions: {
@@ -221,9 +220,9 @@ export const translations: typeof enTranslations = {
     unbanUser: "Unban",
   },
   roles: {
-    removeNamed: "Eliminar el papel {{role}}",
-    add: "Añádase el papel",
-    remove: "Eliminar el papel",
+    removeNamed: "Quitar el rol {{role}}",
+    add: "Asignar rol",
+    remove: "Quitar rol",
   },
   tabs: {
     section: "Sección del perfil",
@@ -233,7 +232,7 @@ export const translations: typeof enTranslations = {
     credits: "Historia del crédito",
     referrals: "Remisiones",
     activity: "Actividad",
-    connections: "Líderes vinculados",
+    connections: "Contactos vinculados",
     favorites: "Favoritos",
     skills: "Skills",
   },
@@ -259,13 +258,13 @@ export const translations: typeof enTranslations = {
   },
   connections: {
     viewNamedUser: "Cuenta abierta para {{name}}",
-    viewNamedLead: "Open lead {{name}}",
-    leadsTitle: "Líderes vinculados",
+    viewNamedLead: "Abrir el contacto {{name}}",
+    leadsTitle: "Contactos vinculados",
     leadsCapped:
-      "{{shown}} de {{total}} leads vinculados, primero los directos",
-    usersTitle: "Usuarios que comparten una pista",
-    noLeads: "No hay cables conectados",
-    noUsers: "No hay otros usuarios que compartan estas pistas",
+      "{{shown}} de {{total}} contactos vinculados, primero los directos",
+    usersTitle: "Usuarios con un contacto en común",
+    noLeads: "No hay contactos vinculados",
+    noUsers: "Ningún otro usuario está vinculado a estos contactos",
     viewLead: "Ver el contacto",
     viewUser: "Ver usuario",
   },

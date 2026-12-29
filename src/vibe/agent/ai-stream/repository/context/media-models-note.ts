@@ -2,21 +2,21 @@
 import {
   IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
-} from "../../../image-generation/constants";
-import type { ImageGenModelOption } from "../../../image-generation/models";
-import { getImagePromptLimit } from "../../../image-generation/prompt-limits";
-import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
+} from "../../../media/image-generation/constants";
+import type { ImageGenModelOption } from "../../../media/image-generation/models";
+import { getImagePromptLimit } from "../../../media/image-generation/prompt-limits";
+import { MUSIC_GEN_ALIAS } from "../../../media/music-generation/constants";
 import {
   type MusicGenModelOption,
   musicModelTakesReference,
-} from "../../../music-generation/models";
-import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
-import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
+} from "../../../media/music-generation/models";
+import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import {
   type VideoGenModelOption,
   videoGenModelRequiresImage,
-} from "../../../video-generation/models";
-import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
+} from "../../../media/video-generation/models";
+import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
 
 /**
  * What to do when the set model cannot do it. A model the person picked is
@@ -35,10 +35,7 @@ function otherModelRule(
       : "use no other model: the user picked this one and nobody can approve a change here. Stop, and say in your answer what it cannot do and which model could, with its price";
 }
 
-function imageLine(
-  model: ImageGenModelOption,
-  someoneToAsk: boolean,
-): string {
+function imageLine(model: ImageGenModelOption, someoneToAsk: boolean): string {
   const created = getImagePromptLimit(model.id, false);
   if (!model.inputs.includes("image")) {
     const edit = someoneToAsk
@@ -94,9 +91,7 @@ export function mediaModelsNote(params: {
   const rule = (model: string | undefined): string =>
     otherModelRule(model, params.someoneToAsk);
   const lines = [
-    image &&
-      mayCall(IMAGE_GEN_ALIAS) &&
-      imageLine(image, someoneToAsk),
+    image && mayCall(IMAGE_GEN_ALIAS) && imageLine(image, someoneToAsk),
     video && mayCall(VIDEO_GEN_ALIAS) && videoLine(video, rule(picked.video)),
     music && mayCall(MUSIC_GEN_ALIAS) && musicLine(music, rule(picked.music)),
   ].filter((line): line is string => typeof line === "string");

@@ -13,6 +13,7 @@ import type {
   ObjectChildrenConstraint,
 } from "../../unified-ui/_shared/types";
 import type { WidgetData } from "../utils/json";
+import type { DeepPartial } from "../utils/type-utils";
 
 // Re-export UnifiedField from configs.ts where it's now defined
 export type { UnifiedField } from "../../unified-ui/_shared/configs";
@@ -407,7 +408,7 @@ export interface NavigationStackEntry<
   endpoint: TEndpoint;
   params: {
     urlPathParams?: Partial<TEndpoint["types"]["UrlVariablesOutput"]>;
-    data?: Partial<TEndpoint["types"]["RequestOutput"]>;
+    data?: DeepPartial<TEndpoint["types"]["RequestOutput"]>;
   };
   timestamp: number;
   getEndpoint?: CreateApiEndpointAny;

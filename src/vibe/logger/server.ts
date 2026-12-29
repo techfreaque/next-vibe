@@ -161,6 +161,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "profiledHotFrames",
   "hotFrameCode",
   "hostCpuWindowMs",
+  "hostCpuMinWindowMs",
   "profileWindowStartedAt",
   "profileWindowEndedAt",
   "pgResultDecodes",
@@ -221,6 +222,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "parserFailureKind",
   "upstreamResponseKind",
   "nativeBodyReads",
+  "nativeWsUpgrades",
   "rendererStallSamples",
   "imageTransportCounts",
   // The reason belongs in the fingerprint. The nested usage sample repeats
@@ -323,7 +325,10 @@ export function createEndpointLogger(
               ? [...metadata, { requestId, node: SERVER_NODE }]
               : [...metadata, { node: SERVER_NODE }],
             loc,
-            { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
+            {
+              fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
+              requestId,
+            },
           );
         }
       : undefined,

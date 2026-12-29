@@ -30,6 +30,7 @@ import { dirname, relative, resolve } from "node:path";
 
 import type { RestrictedSyntaxPluginConfig } from "../../../../../config/types";
 import type {
+  JSXAttribute,
   OxlintASTNode,
   OxlintComment,
   OxlintRuleContext,
@@ -2688,6 +2689,89 @@ const noServerOnlyInClientRule = createBanRule({
   },
 });
 
+interface TooltipJsxTag extends OxlintASTNode {
+  name: { name?: string };
+  attributes: OxlintASTNode[];
+}
+
+interface TooltipJsxElement extends OxlintASTNode {
+  openingElement: TooltipJsxTag;
+}
+
+function isJsxElementNode(node: OxlintASTNode): node is TooltipJsxElement {
+  return node.type === "JSXElement";
+}
+
+function isTooltipJsxTag(node: OxlintASTNode): node is TooltipJsxTag {
+  return (
+    node.type === "JSXOpeningElement" || node.type === "JSXSelfClosingElement"
+  );
+}
+
+function isJsxAttribute(node: OxlintASTNode): node is JSXAttribute {
+  return node.type === "JSXAttribute";
+}
+
+function isTitleJsxAttribute(node: OxlintASTNode): boolean {
+  return isJsxAttribute(node) && node.name.name === "title";
+}
+
+const noTooltipTitleRule = createBanRule({
+  name: "no-tooltip-title",
+  description: "Disallow native title tooltips around a TooltipTrigger",
+  isEnabled: () => true,
+  createVisitors: ({ report }) => {
+    const reported = new WeakSet<OxlintASTNode>();
+    const reportTitle = (node: OxlintASTNode): void => {
+      if (!reported.has(node)) {
+        reported.add(node);
+        report(
+          node,
+          "Use TooltipContent for the tooltip and aria-label for the control's accessible name. A title here also shows a browser tooltip.",
+        );
+      }
+    };
+    const checkTriggerAncestors = (node: OxlintASTNode): void => {
+      if (
+        !isTooltipJsxTag(node) ||
+        !node.name.name?.endsWith("TooltipTrigger")
+      ) {
+        return;
+      }
+      for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+        if (isJsxElementNode(ancestor)) {
+          for (const attribute of ancestor.openingElement.attributes) {
+            if (isTitleJsxAttribute(attribute)) {
+              reportTitle(attribute);
+            }
+          }
+        }
+      }
+    };
+    return {
+      JSXAttribute: (node: OxlintASTNode): void => {
+        if (!isTitleJsxAttribute(node)) {
+          return;
+        }
+        for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+          const tag = isJsxElementNode(ancestor)
+            ? ancestor.openingElement
+            : ancestor;
+          if (
+            isTooltipJsxTag(tag) &&
+            tag.name.name?.endsWith("TooltipTrigger")
+          ) {
+            reportTitle(node);
+            return;
+          }
+        }
+      },
+      JSXOpeningElement: checkTriggerAncestors,
+      JSXSelfClosingElement: checkTriggerAncestors,
+    };
+  },
+});
+
 // ============================================================
 // Plugin Export
 // ============================================================
@@ -2703,6 +2787,7 @@ export default {
     "no-throw": noThrowRule,
     "no-jsx-in-object-literal": noJsxInObjectLiteralRule,
     "no-raw-fetch": noRawFetchRule,
+    "no-tooltip-title": noTooltipTitleRule,
     "no-as-assertion": noAsAssertionRule,
     "no-browser-globals": noBrowserGlobalsRule,
     "no-endpoints-page-in-server-entry": noEndpointsPageInServerEntryRule,

@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/de";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Selbst getragene Anbieterkosten",
   titleShort: "Selbst getragen",
   description:
@@ -17,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Bis (UTC)",
     totalAbsorbedUsd: "Selbst getragen",
     totalAttempts: "Nicht belastete Versuche",
-    sharePct: "Anteil an den Versuchskosten",
+    sharePct: "Unbezahlter Anteil an den Nutzungskosten",
     unsettledAttempts: "Ledger-Prüfung ausstehend",
     days: "Je Tag und Anbieter",
     waived: "Keine Antwort geliefert, nicht berechnet",
@@ -28,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Selbst getragene Kosten werden geladen",
     window: "{{from}} bis {{to}} (UTC)",
     shareHint:
-      "Selbst getragene Kosten geteilt durch die Kosten aller geprüften Versuche",
+      "Anteil unbezahlter Versuche an ihren Kosten und den im Guthabenbuch gedeckten Nutzungskosten. Fehlbeträge und erlassene Abbuchungen zählen getrennt.",
     unsettledHint: "Der Abgleich-Task prüft sie etwa 2 Stunden nach ihrem Ende",
     waivedTotal: "{{amount}} · Anfragen: {{charges}}",
     waiver: {
@@ -63,7 +66,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Zeitraum prüfen",
-      description: "Wählen Sie 1 bis 90 Tage.",
+      description: "Wähle 1 bis 90 Tage.",
     },
     forbidden: {
       title: "Admin-Zugang erforderlich",
@@ -71,7 +74,13 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Selbst getragene Anbieterkosten konnten nicht geladen werden",
-      description: "Laden Sie den Bericht erneut.",
+      description: "Lade den Bericht erneut.",
     },
+  },
+  figures: {
+    absorbed: "Anbieterkosten, die niemand bezahlt hat",
+    share: "Anteil der Anbieterkosten, die niemand bezahlt hat",
+    overTime: "Unbezahlte Anbieterkosten im Verlauf",
+    byModel: "Unbezahlte Anbieterkosten nach Modell",
   },
 };

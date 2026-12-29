@@ -23,12 +23,18 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "W tym użycie właściciela",
     marginCause: "Przyczyna spadku poniżej celu",
     marginCauses: {
+      shownPrice: "Koszt powyżej wyświetlonej ceny",
       paidPrice: "Cena płatnego użycia nie zapewnia docelowej marży",
       ledgerMargin: "Zaksięgowane użycie poniżej docelowej marży",
       absorbed: "Nieudane lub nienaliczone żądania",
       unsettled: "Brak rozliczeń dostawcy w rejestrze",
       unexplained: "Niewyjaśnione obciążenia portfela",
     },
+    host: "Host",
+    listedCost: "Koszt według cennika",
+    billedCost: "Naliczony koszt",
+    listPriceSubject:
+      "Hosty naliczające więcej niż nasza cena katalogowa: {{count}}",
     marginSubject:
       "Liczba pozycji poniżej docelowej marży netto {{target}}: {{count}}",
     window: "Okres (UTC)",
@@ -426,7 +432,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Skok wydatków",
       refundSpike: "Skok zwrotów",
       disputeSpike: "Skok sporów",
-      cancellationSpike: "Skok anulowań",
+      cancellationSpike: "Wzrost liczby wygasających płatnych subskrypcji",
       billingGap: "Luka w rozliczeniu",
       checkoutStall: "Płatności nie dochodzą do skutku",
     },
@@ -532,7 +538,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Koniec okresu (UTC)",
       providersChecked: "Sprawdzeni dostawcy",
       modelsChecked: "Sprawdzone modele",
-      belowTarget: "Poniżej 30% netto",
+      belowTarget: "Poniżej 30% netto lub powyżej ceny katalogowej",
       reconcile: "Uzgodnienie portfela i koszty pokryte przez nas",
       alertsSent: "Wysłane alerty",
     },
@@ -543,6 +549,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Saldo spadło poniżej progu automatycznego doładowania wynoszącego {{amount}}. Sprawdź, czy środki już wpłynęły.",
+      autoTopUpFailed:
+        "Ostatnie automatyczne doładowanie nie powiodło się. Sprawdź metodę płatności za doładowania uruchamiane poniżej {{amount}}.",
       balance:
         "Przy wydatkach rzędu {{rate}} na godzinę saldo {{provider}} wynoszące {{balance}} wystarczy na około {{hours}} godz.",
       assigned:
@@ -726,8 +736,9 @@ export const translations: typeof enTranslations = {
       resolution: { label: "Rozdzielczość", description: "Rozmiar przedziału" },
       range: { label: "Zakres", description: "Zakres czasu do pobrania" },
       lookback: {
-        label: "Wsteczny zapas",
-        description: "Słupki rozgrzewkowe przed zakresem",
+        label: "Wcześniejsze dane",
+        description:
+          "Przedziały danych sprzed wybranego okresu, używane do obliczeń",
       },
       metric: { label: "Metryka", description: "Którą serię rysować" },
       provider: {

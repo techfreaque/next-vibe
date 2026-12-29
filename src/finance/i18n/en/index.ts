@@ -21,12 +21,17 @@ export const translations = {
     ownerUsageIncluded: "Of which owner usage",
     marginCause: "What pushed margin below target",
     marginCauses: {
+      shownPrice: "Cost above the shown price",
       paidPrice: "Paid price below target",
       ledgerMargin: "Booked usage below target",
       absorbed: "Failed or uncharged requests",
       unsettled: "Provider receipts missing from the ledger",
       unexplained: "Unexplained wallet debits",
     },
+    host: "Host",
+    listedCost: "Cost at list price",
+    billedCost: "Billed cost",
+    listPriceSubject: "Hosts billing above our list price: {{count}}",
     marginSubject: "{{count}} entries below the {{target}} net margin target",
     window: "Period (UTC)",
     provider: "Provider",
@@ -420,7 +425,7 @@ export const translations = {
       spendSpike: "Spend spike",
       refundSpike: "Refund spike",
       disputeSpike: "Dispute spike",
-      cancellationSpike: "Cancellation spike",
+      cancellationSpike: "Paid subscription exit spike",
       billingGap: "Billing gap",
       checkoutStall: "Checkouts not completing",
     },
@@ -518,7 +523,7 @@ export const translations = {
       windowTo: "Window end (UTC)",
       providersChecked: "Providers checked",
       modelsChecked: "Models checked",
-      belowTarget: "Below 30% net",
+      belowTarget: "Below 30% net or above list price",
       reconcile: "Wallet reconcile and absorbed cost",
       alertsSent: "Alerts sent",
     },
@@ -529,6 +534,10 @@ export const translations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "The balance is below the {{amount}} automatic top-up trigger. Check whether the refill has posted.",
+      autoTopUpFailed:
+        "The last automatic top-up failed. Check the payment method for refills triggered below {{amount}}.",
       balance:
         "At the current rate of {{rate}} per hour, the {{provider}} balance of {{balance}} will last about {{hours}} hours.",
       assigned:

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Berulang",
     },
     itemStatus: {
-      submitted: "Dikirim ke bank",
+      submitted: "Menunggu uang masuk",
       returned: "Dikembalikan",
     },
     mandateAction: {
@@ -43,24 +43,23 @@ export const translations: typeof enTranslations = {
     description:
       "Tarik pembayaran faktur terbuka dari pelanggan yang sudah menandatangani mandat SEPA. Buat file penarikan di sini lalu unggah ke bank Anda. Uangnya dijurnal saat baris mutasi rekening dicocokkan.",
     success: "Debit langsung dimuat",
-    show: "Lihat",
-    createCollection: "Buat file penarikan",
     addMandate: "Tambah mandat",
-    settings: "ID kreditur",
     notAvailableTitle: "Debit langsung tidak tersedia",
     setupTitle: "Pengaturan belum lengkap",
     setupMessage:
-      "Isi ID kreditur SEPA dan rekening bank Anda (IBAN di pengaturan pembayaran) sebelum membuat file penarikan.",
+      "Bank hanya menerima file penarikan yang memuat ID kreditur dan rekening bank Anda.",
     rules:
-      "Beri tahu pelanggan {{notice}} hari sebelumnya, kirim file ke bank {{lead}} hari kerja sebelumnya, mandat kedaluwarsa setelah {{months}} bulan tidak dipakai.",
-    change: "Ubah",
-    revoke: "Cabut",
+      "Beri tahu pelanggan {{notice}} hari sebelumnya. Bank perlu file lebih awal, dalam hari kerja: {{lead}}. Mandat kedaluwarsa setelah {{months}} bulan tidak dipakai.",
     markReturned: "Tandai dikembalikan",
-    nextTitle: "{{count}} faktur ditagih pada {{date}}, {{total}}",
-    noMandates: "Belum ada mandat",
-    openFile: "Buka file",
     enterCreditorId: "Isi ID kreditur",
     enterIban: "Tambahkan rekening bank",
+    empty: "Belum ada file penarikan",
+    emptyHint:
+      "Pelanggan menandatangani mandat, Anda memasukkannya di sini. Setelah itu satu file menarik semua fakturnya yang jatuh tempo.",
+    readyFor: "Siap ditarik pada {{date}}",
+    nothingReady: "Belum ada",
+    setupOthers:
+      "ID kreditur atau rekening bank belum ada. Pemilik atau admin perusahaan bisa mengisinya.",
   },
   mandate: {
     title: "Mandat SEPA",
@@ -88,6 +87,19 @@ export const translations: typeof enTranslations = {
         "Pelanggan ini sudah punya mandat aktif untuk skema ini. Ubah atau cabut mandat itu.",
     },
     more: "Referensi, pemilik rekening, dan catatan",
+    loaded: "Mandat dimuat",
+    recordDescription:
+      "Satu mandat dengan data rekening, status, dan semua penarikannya.",
+    change: "Ubah",
+    changeTitle: "Ubah mandat",
+    signAgain: "Tambah mandat baru",
+    lapsedTitle: "Mandat ini sudah kedaluwarsa",
+    lapsedHint:
+      "Sudah terlalu lama tidak dipakai. Minta pelanggan menandatangani yang baru.",
+    revokedOn: "Dicabut pada {{date}}",
+    nothingCollected: "Belum ada penarikan",
+    nothingCollectedHint:
+      "Faktur pelanggan yang jatuh tempo masuk ke file penarikan berikutnya.",
   },
   settings: {
     title: "ID kreditur SEPA",
@@ -111,13 +123,13 @@ export const translations: typeof enTranslations = {
       "Mengambil semua faktur terbuka milik pelanggan dengan mandat aktif yang jatuh tempo sampai tanggal penarikan. Periksa pratinjau dulu, lalu matikan pratinjau untuk membuat file.",
     success: "Selesai",
     submit: "Hitung",
-    download: "Unduh {{fileName}}",
+    download: "Unduh file",
     copy: "Salin XML",
     copied: "Tersalin",
     copyFailed: "Gagal menyalin",
     created: "Penarikan {{number}} dibuat",
     previewTitle: "Pratinjau: file belum dibuat",
-    summary: "{{count}} faktur, {{total}}",
+    summary: "Faktur: {{count}}, {{total}}",
     errors: {
       tooEarly:
         "Bank perlu file ini lebih awal. Tanggal penarikan paling cepat adalah {{date}}.",
@@ -125,23 +137,28 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "IBAN atau BIC perusahaan di pengaturan pembayaran kosong atau salah.",
       nothingToCollect: "Tidak ada yang bisa ditarik pada {{date}}.",
-      notFound: "File penagihan ini tidak ada di perusahaan.",
+      notFound: "File penarikan ini tidak ada.",
     },
-    create: "Buat file penagihan",
+    create: "Buat file penarikan",
     uploadHint:
-      "{{count}} faktur, {{total}}. Unduh file lalu unggah di perbankan online Anda.",
-    nothing: "Tidak ada faktur yang bisa ditagih pada hari ini",
+      "Unduh lalu unggah di perbankan online Anda. Sebelum itu tidak ada uang yang berpindah.",
+    nothing: "Tidak ada faktur yang bisa ditarik pada hari ini",
     nothingHint:
-      "Pelanggan perlu mandat aktif dan faktur harus sudah jatuh tempo pada tanggal penagihan.",
+      "Pelanggan perlu mandat aktif dan faktur harus sudah jatuh tempo pada tanggal penarikan.",
     leftOut: "Tidak disertakan: {{count}}",
     intro:
       "Pilih hari dan fakturnya. File dikirim ke bank Anda, yang menarik uang dari rekening pelanggan.",
+    loaded: "File penarikan dimuat",
+    recordDescription:
+      "Satu file penarikan beserta fakturnya. Unduh untuk bank dan catat pengembaliannya.",
+    uploadTitle: "File ini untuk bank Anda",
+    moneyReceived: "Uang diterima",
   },
   returned: {
     title: "Debit langsung dikembalikan",
     titleShort: "Pengembalian",
     description:
-      "Bank mengembalikan sebuah penarikan. Isi kode alasan dari mutasi rekening: faktur kembali terbuka, dan rekening yang ditutup atau mandat yang tidak ada mengakhiri mandatnya.",
+      "Bank mengembalikan sebuah penarikan. Pilih alasannya dari mutasi rekening.",
     success: "Pengembalian dicatat",
     submit: "Catat pengembalian",
     done: "Pengembalian untuk {{invoice}} dicatat",
@@ -153,6 +170,27 @@ export const translations: typeof enTranslations = {
       notFound: "Baris penarikan ini tidak ada.",
       alreadyReturned: "Penarikan ini sudah ditandai dikembalikan.",
     },
+    question: "Apa kata bank?",
+    endsMandate:
+      "Alasan ini mengakhiri mandat. Pelanggan harus menandatangani yang baru.",
+    pickTitle: "Faktur mana yang dikembalikan?",
+    pickHint:
+      "Buka file penarikan lalu tekan “Tandai dikembalikan” di sebelah fakturnya.",
+    stillPaid:
+      "Faktur masih tercatat lunas. Batalkan pembayarannya di sana, lalu bisa ditarik lagi.",
+    reasons: {
+      am04: "Saldo tidak cukup",
+      md06: "Pelanggan minta uangnya kembali",
+      ms02: "Pelanggan menolak",
+      ac04: "Rekening ditutup",
+      md01: "Tidak ada mandat yang sah",
+      ac01: "IBAN salah",
+      ac06: "Rekening diblokir",
+      ac13: "Rekening pribadi, tidak boleh untuk B2B",
+      md07: "Pemilik rekening meninggal",
+      ms03: "Bank tidak memberi alasan",
+      sl01: "Bank pelanggan memblokir penarikan Anda",
+    },
   },
   fields: {
     companyId: "Perusahaan",
@@ -160,14 +198,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Hari dana ditarik (YYYY-MM-DD). Kosong berarti hari paling cepat.",
     datePlaceholder: "2026-12-31",
-    profile: "Aturan",
     rules: "Aturan",
     creditorId: "ID kreditur",
     creditorIdHint:
       "Kode negara, digit pemeriksa, kode bisnis, dan ID nasional.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Masuk ke",
-    mandates: "Mandat",
     candidates: "Faktur untuk tanggal ini",
     collections: "File penarikan",
     items: "Faktur yang ditarik",
@@ -209,20 +245,23 @@ export const translations: typeof enTranslations = {
     itemId: "Baris penarikan",
     itemIdHint: "Faktur yang sudah ditarik lalu dikembalikan bank.",
     reasonCode: "Kode alasan",
-    reasonCodeHint:
-      "Empat karakter dari mutasi rekening, misalnya AM04 (saldo tidak cukup) atau MD01 (tidak ada mandat).",
+    reasonCodeHint: "Empat karakter dari mutasi rekening, jika alasannya lain.",
     reasonCodePlaceholder: "AM04",
     status: "Status",
     invoiceNumber: "Faktur",
-    invoiceDate: "Tanggal faktur",
     dueDate: "Jatuh tempo",
     amount: "Jumlah",
     mandateRevoked: "Mandat dicabut",
     lastCollection: "Penarikan terakhir",
     sequence: "Jenis penarikan",
-    existingCollectionId: "Penagihan sebelumnya",
-    existingCollectionIdHint:
-      "Mengembalikan file tersimpan dari penagihan ini, bukan membuat yang baru.",
+    createdAt: "Dibuat pada",
+    currency: "Mata uang",
+    returnedCount: "Dikembalikan",
+    revokedOn: "Dicabut pada",
+    withReturns: "Ada pengembalian",
+    withReturnsHint: "Hanya file yang sebagian penarikannya dikembalikan bank.",
+    collectionIdHint: "File penarikan yang memuat faktur ini.",
+    invoicePaid: "Faktur lunas",
   },
   errors: {
     validation: {
@@ -264,5 +303,16 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Debit langsung SEPA tidak tersedia untuk perusahaan di {{country}}. Perlu perusahaan di negara SEPA dan faktur dalam euro.",
+    noCountry:
+      "Negara perusahaan ini belum diisi. Isi di data perusahaan: debit langsung berlaku di semua negara SEPA.",
+  },
+  mandates: {
+    title: "Mandat",
+    description:
+      "Pelanggan yang mengizinkan Anda menarik dana dari rekeningnya, dan apakah izinnya masih berlaku.",
+    success: "Mandat dimuat",
+    empty: "Belum ada mandat",
+    emptyHint:
+      "Minta pelanggan menandatangani formulir mandat, lalu isi tanggal dan IBAN di sini.",
   },
 };

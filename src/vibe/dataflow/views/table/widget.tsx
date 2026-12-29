@@ -9,6 +9,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
+import { scopedTranslation as controlPanelCopy } from "../../../unified-ui/templates/control-panel/i18n";
 import { scopedTranslation } from "./i18n";
 import { SenseTableRows, SenseTableSelectionControl } from "./rows";
 import {
@@ -234,7 +235,17 @@ export function SenseTable({
       pageSelection={pageSelection}
       sort={query.sort}
       isLoading={isLoading}
-      emptyAction={emptyAction}
+      emptyAction={
+        search
+          ? {
+              label: t("clearSearch"),
+              onClick: () => changeQuery({ search: "", page: 1 }),
+            }
+          : emptyAction
+      }
+      emptyHint={
+        search ? controlPanelCopy.scopedT(locale).t("noRecordsHint") : undefined
+      }
     />
   );
 

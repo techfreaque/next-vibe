@@ -54,7 +54,7 @@ import {
 import { scopedTranslation } from "../../i18n";
 import partnerDetail from "../[partnerId]/get/definition";
 import bulkUpdate, { PARTNER_BULK_FIELDS } from "../bulk-update/definition";
-import { partnerErrorTypes } from "../errors";
+import { partnerErrorTypes } from "../shared/errors";
 import { CONTACTS_PARTNER_LIST_ALIAS } from "./constants";
 
 const PartnerListWidget = lazyWidget(() =>

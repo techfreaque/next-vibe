@@ -161,6 +161,28 @@ describe("page lifecycle", () => {
     });
   });
 
+  it("classifies a request the unload cut as teardown also when its failure arrives after pagehide", () => {
+    const page = fakePage();
+    const startedAt = page.now();
+    page.advance(765);
+    page.fire("pagehide", false);
+    page.advance(9);
+    const failedAt = page.now();
+    expect(page.lifecycle.lifecycleCause({ startedAt, failedAt })).toEqual({
+      reason: "teardown",
+      evidence: { failureAfterPagehideMs: 9 },
+    });
+    // Started after the pagehide, or the page came back: not this unload.
+    expect(
+      page.lifecycle.lifecycleCause({ startedAt: failedAt, failedAt }),
+    ).toBeNull();
+    page.fire("pageshow", true);
+    page.advance(5);
+    expect(
+      page.lifecycle.lifecycleCause({ startedAt, failedAt: page.now() }),
+    ).toBeNull();
+  });
+
   it("keeps a failure 1.5 s before pagehide unexplained unless the browser cancelled the load", () => {
     const page = fakePage();
     const startedAt = page.now();
@@ -310,5 +332,14 @@ describe("page lifecycle", () => {
     });
     page.fire("pagehide");
     expect(seen).not.toBeNull();
+  });
+
+  it("says how long the page's own timer has not run", () => {
+    const page = fakePage();
+    page.advance(LIFECYCLE_TICK_MS);
+    expect(page.lifecycle.msSinceTimerRan()).toBe(0);
+    // A busy page: time passes, no timer runs.
+    page.stall(8_000);
+    expect(page.lifecycle.msSinceTimerRan()).toBe(8_000);
   });
 });

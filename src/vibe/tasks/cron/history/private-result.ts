@@ -23,6 +23,8 @@ export function withoutPrivateContent(
         ...memoryRun,
         changeId: null,
         changed: [],
+        ...(memoryRun.lines && { lines: [] }),
+        ...(memoryRun.documents && { documents: [] }),
         changedCount: memoryRun.changed.length,
       },
     }),

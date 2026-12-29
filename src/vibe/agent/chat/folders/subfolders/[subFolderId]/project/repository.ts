@@ -23,12 +23,12 @@ import {
 import {
   fetchAncestorBranch,
   findLatestThreadMessage,
-} from "../../../../../ai-stream/repository/core/tree-walk";
+} from "../../../../../ai-stream/repository/context/tree-walk";
 import { cortexNodes } from "../../../../../cortex/db";
 import { buildMessageEmbedText } from "../../../../../cortex/embeddings/message-embed";
 import { computeEmbeddingHash } from "../../../../../cortex/embeddings/service";
 import { CortexNodeType } from "../../../../../cortex/enum";
-import { commitCortex, cortexCaller } from "../../../../../cortex/store";
+import { commitCortex, cortexCaller } from "../../../../../cortex/store/store";
 import { scopedTranslation as cortexWriteTranslation } from "../../../../../cortex/write/i18n";
 import { CortexWriteRepository } from "../../../../../cortex/write/repository";
 import {

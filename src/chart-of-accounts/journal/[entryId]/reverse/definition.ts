@@ -60,7 +60,7 @@ const { POST } = createEndpoint({
           apiClient.refetchEndpoint(detail.GET, logger, {
             urlPathParams: { entryId: pathParams.entryId },
           }),
-          apiClient.refetchEndpoint(list.GET, logger),
+          apiClient.refetchEndpointVariants(list.GET, logger),
         ]);
       },
     },

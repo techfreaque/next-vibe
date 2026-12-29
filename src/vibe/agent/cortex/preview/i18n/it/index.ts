@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Caricamento anteprima...", done: "Anteprima pronta" },
     fields: {
       change: { label: "Modifica" },
-      path: { label: "Percorso" },
+      path: {
+        label: "Percorso",
+        description:
+          "Per verificare l’eliminazione, inserisci un percorso Cortex, un link Cortex o l’URL multimediale di una copia salvata.",
+      },
       to: { label: "Nuovo percorso" },
       find: { label: "Testo da sostituire" },
       replace: { label: "Nuovo testo" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Chat" },
     },
     response: {
+      eligibility: { content: "Possibilità di eliminazione" },
       path: { content: "Percorso" },
       files: { content: "File" },
       fileCount: { content: "Numero di file" },
@@ -50,7 +55,31 @@ export const translations: typeof enTranslations = {
       failed:
         "Impossibile caricare l'anteprima. I campi qui sotto mostrano che cosa è stato richiesto.",
     },
+    eligibility: {
+      eligible: "Si può spostare nel cestino.",
+      confirmationRequired: "Per eliminare serve la tua conferma.",
+      confirmationUnavailable:
+        "Per eliminare serve una conferma. Questa chiamata non può chiederla.",
+      blocked:
+        "La protezione impedisce a questa chiamata di eliminare l’elemento.",
+      needsProposal: "L’assistente deve prima proporre l’eliminazione.",
+    },
+    protection: {
+      confirm:
+        "Gli assistenti devono chiederti conferma per eliminare {{path}}.",
+      block: "Gli assistenti non possono eliminare {{path}}.",
+    },
     problems: {
+      invalidPath:
+        "Inserisci un percorso Cortex valido o un riferimento a una copia salvata.",
+      root: "Questa cartella principale resta. Puoi eliminare gli elementi al suo interno.",
+      readOnly: "Questa posizione è di sola lettura.",
+      alreadyDeleted:
+        "Questo elemento è già nel cestino o è stato eliminato definitivamente.",
+      ambiguousMedia:
+        "Più file Cortex puntano a questo contenuto. Usa il percorso esatto della copia che vuoi eliminare.",
+      mount:
+        "Verifica l’elemento nella sua posizione. Questa anteprima riguarda i documenti e i ricordi di Cortex.",
       unreachable:
         "Il file si trova su {{instance}} e quell'istanza non ne ha mostrato il contenuto. Qui la modifica non si vede. Se approvi, verrà fatta comunque.",
       missing: "Questo file non esiste. Se approvi, non cambia nulla.",

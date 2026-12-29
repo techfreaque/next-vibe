@@ -26,6 +26,7 @@ import {
 } from "../../enum";
 import { customFieldErrorTypes } from "../../errors";
 import { scopedTranslation } from "../../i18n";
+import { refreshCustomFields } from "../../refresh";
 import { EXAMPLE_COMPANY_ID, EXAMPLE_RECORD_ID } from "../../schema";
 
 const CustomFieldSaveWidget = lazyWidget(() =>
@@ -54,13 +55,7 @@ const { PUT } = createEndpoint({
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const [{ apiClient }, valuesDef] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(valuesDef.default.GET, logger);
-      },
+      onSuccess: ({ logger }) => refreshCustomFields(logger),
     },
   },
   fields: customWidgetObject({

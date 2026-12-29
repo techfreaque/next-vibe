@@ -91,9 +91,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Do zapłaty temu dostawcy łącznie",
+    supplierStillOwed:
+      "Masz jeszcze {{amount}} do zapłaty temu dostawcy z innych faktur.",
+    supplierOwedTotal: "Do zapłaty temu dostawcy zostało łącznie {{amount}}.",
+    showSupplierOpen: "Pokaż otwarte faktury",
     paymentOn: "Płatność z {{date}}",
     approveNext: "Po zatwierdzeniu można ją opłacić.",
-    draftNext: "Porównaj z oryginałem i potwierdź, że wpłynęła.",
+    draftNext: "Porównaj z oryginałem, a potem zatwierdź.",
     stillOpen: "Do zapłaty pozostało {{amount}}.",
     overdueSince: "{{amount}} po terminie od {{date}}.",
     stillOpenDue: "Do zapłaty pozostało {{amount}}, termin {{date}}.",
@@ -125,7 +130,6 @@ export const translations: typeof enTranslations = {
     taxIncludedCost: "VAT wliczony w koszt",
     reverseCharge: "VAT należny z tytułu odwrotnego obciążenia",
 
-    markReceived: "Oznacz jako otrzymaną",
     back: "Wróć",
     submit: "Wyszukaj rachunek",
     billNumber: "Faktura",
@@ -143,7 +147,7 @@ export const translations: typeof enTranslations = {
     total: "Razem",
     subtotal: "Netto",
     approveBill: "Zatwierdź fakturę",
-    payBill: "Opłać fakturę",
+    payBill: "Zapisz płatność",
     addLine: "Dodaj pozycję",
     accountingEvidence: "Zapisy księgowe",
     approvalJournal: "Zaksięgowanie faktury",

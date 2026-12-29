@@ -51,13 +51,13 @@ import { CreditTransactionType } from "@/credits/enum";
 import { ApiProvider } from "../../models/models";
 import { agentUsageLedger } from "../../usage-meter/db";
 import {
-  type LedgerTurnTiming,
-  ledgerTurnTimingSchema,
-} from "../repository/core/turn-timing-schema";
-import {
   type CutOffCostResult,
   reconcileCutOffStepCost,
 } from "../repository/errors/cut-off-cost";
+import {
+  type LedgerTurnTiming,
+  ledgerTurnTimingSchema,
+} from "../repository/timing/turn-timing-schema";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
   PROVIDER_ATTEMPT_LOOKUP_GAP_MS,

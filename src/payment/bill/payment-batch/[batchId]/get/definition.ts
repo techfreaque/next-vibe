@@ -54,12 +54,18 @@ const { GET } = createEndpoint({
   ] as const,
   ui: {
     kind: "record",
+    recordOf: "payment-batch",
     job: "pay-bills",
     scope: "company",
     // Submit, approve and export move the batch; cancelled shows only then.
     status: {
       field: "status",
-      stages: ["DRAFT", "PENDING_APPROVAL", "APPROVED", "EXPORTED"],
+      stages: [
+        "DRAFT" as const,
+        "PENDING_APPROVAL" as const,
+        "APPROVED" as const,
+        "EXPORTED" as const,
+      ],
     },
   },
 
@@ -90,7 +96,7 @@ const { GET } = createEndpoint({
       }),
       companyName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.widget.company" as const,
+        label: "create.fields.companyId.label" as const,
         schema: z.string(),
       }),
       batchNumber: responseField(scopedTranslation, {
@@ -160,7 +166,7 @@ const { GET } = createEndpoint({
       }),
       approvedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.widget.approvedAt" as const,
+        label: "approve.response.approvedAt" as const,
         schema: z.coerce.date().nullable(),
       }),
       approvalNote: responseField(scopedTranslation, {
@@ -180,7 +186,7 @@ const { GET } = createEndpoint({
       }),
       exportedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.widget.exportedAt" as const,
+        label: "export.response.exportedAt" as const,
         schema: z.coerce.date().nullable(),
       }),
       exportSha256: responseField(scopedTranslation, {
@@ -335,7 +341,7 @@ const { GET } = createEndpoint({
         companyId: "00000000-0000-4000-8000-000000000001",
         companyName: "Acme GmbH",
         batchNumber: "PAY-2026-0001",
-        status: "PENDING_APPROVAL",
+        status: "PENDING_APPROVAL" as const,
         currency: "EUR",
         debtorName: "Acme GmbH",
         debtorIban: "DE89370400440532013000",

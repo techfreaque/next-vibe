@@ -101,7 +101,6 @@ export const translations: typeof enTranslations = {
       description:
         "Les biens sous votre seuil : en charges tout de suite, et toujours suivis pour l'inventaire et la responsabilité.",
       success: "Biens de faible valeur chargés",
-      show: "Afficher",
       empty: "Aucun bien de faible valeur",
       emptyMessage:
         "Aucun bien dans cette devise ne passe sous le seuil. Enregistrez un nouveau bien ou relevez le seuil.",
@@ -141,7 +140,6 @@ export const translations: typeof enTranslations = {
       description:
         "Qui avait quel bien, où et depuis quand : chaque mouvement entre emplacements, personnes et services.",
       success: "Transferts chargés",
-      show: "Afficher",
       empty: "Aucun transfert",
       emptyMessage: "Transférez un bien pour démarrer son historique.",
       newTransfer: "Transférer un bien",
@@ -162,7 +160,6 @@ export const translations: typeof enTranslations = {
       description:
         "Inventaire physique de vos immobilisations : ce qui a été trouvé, ce qui a bougé, ce qui manque.",
       success: "Inventaires chargés",
-      show: "Afficher",
       empty: "Aucun inventaire",
       emptyMessage:
         "Lancez un inventaire pour comparer le registre avec ce qui est sur place.",

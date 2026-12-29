@@ -35,7 +35,7 @@ const { POST } = createEndpoint({
   titleShort: "ops.replyDraft.title",
   description: "ops.replyDraft.description",
   category: "messenger",
-  subCategory: "Providers",
+  subCategory: "Messages",
   icon: "mail-open",
   tags: ["tag"],
   allowedRoles: [UserRole.ADMIN],

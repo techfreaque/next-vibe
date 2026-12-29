@@ -10,23 +10,25 @@ import { useToast } from "next-vibe/ui/hooks/use-toast";
 import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import type { ChatModelId } from "../../ai-stream/models";
-import { getClientAvailability } from "../../env-availability-store";
+import { getClientAvailability } from "../../availability/env-availability-state";
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { useChatStore } from "../hooks/store";
 import { getIncognitoThread } from "../incognito/storage";
-import threadById from "../threads/[threadId]/definition";
+import threadById, {
+  type ThreadGetResponseOutput,
+} from "../threads/[threadId]/definition";
 import messagesByThread from "../threads/[threadId]/messages/definition";
+import { ChatThreadByIdRepositoryClient } from "../threads/[threadId]/repository-client";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 import {
   type ChatSelection,
   composerSelectionSchema,
   ownsComposerSelection,
   resolveComposerSelection,
-  shouldRefetchThreadSelectionOnFocus,
   shouldVerifyIncognitoThreadBeforePatch,
   usesBrowserComposerSelection,
 } from "./thread-selection";
@@ -46,6 +48,11 @@ export interface ComposerSelectionScope {
   selection: ChatSelection;
   ready: boolean;
   pendingSave: Promise<ErrorResponseType | null> | undefined;
+  /**
+   * Resolves once the thread's own choice is read. Until then `selection`
+   * holds no model, which does not mean that none was picked.
+   */
+  whenKnown: () => Promise<void>;
   select: (selection: ChatSelection) => Promise<ErrorResponseType | null>;
   selectFavorite: (favorite: {
     id: string;
@@ -66,6 +73,7 @@ export function useThreadSelection(params: {
   const { toast } = useToast();
   const urlPathParams = { threadId: threadId ?? "" };
   const requestData = { rootFolderId };
+  const incognito = rootFolderId === DefaultFolderId.INCOGNITO;
   const identity = user.isPublic ? user.leadId : user.id;
   const scopeKey = threadId ? `chat-composer:${identity}:${threadId}` : null;
   const provisional = useChatStore(
@@ -76,51 +84,45 @@ export function useThreadSelection(params: {
   const isDeleted = useChatStore(
     (state) => threadId !== null && state.deletedThreadIds.has(threadId),
   );
-  // Incognito threads live only in local browser storage. A restored tab or
-  // bookmarked `/threads/incognito/:id` URL whose thread was cleared is normal
-  // and must not fire `threadById.GET` (404 warning) or stall `waiting` forever
-  // (prod EqRD_5RH8GaYkleH + Eb67Gp6Hl-r35t_c 12-20 18:31Z / 18:49Z).
-  const needsIncognitoCheck =
-    rootFolderId === DefaultFolderId.INCOGNITO &&
-    threadId !== null &&
-    !provisional;
+  // Use the browser snapshot itself so a delete or account change between an
+  // existence check and a second read cannot turn it into a false start.
   const [incognitoLookup, setIncognitoLookup] = useState<{
-    threadId: string;
-    exists: boolean;
+    scopeKey: string;
+    thread: ThreadGetResponseOutput | null;
   } | null>(null);
   useEffect(() => {
-    if (!needsIncognitoCheck || !threadId) {
+    if (!incognito || !threadId || !scopeKey || provisional || isDeleted) {
       return undefined;
     }
     let current = true;
-    void getIncognitoThread(threadId, logger).then((stored) => {
+    void ChatThreadByIdRepositoryClient.getThread(
+      threadId,
+      logger,
+      locale,
+    ).then((stored) => {
       if (current) {
-        setIncognitoLookup({ threadId, exists: stored !== null });
+        setIncognitoLookup({
+          scopeKey,
+          thread: stored.success ? stored.data : null,
+        });
       }
       return undefined;
     });
     return (): void => {
       current = false;
     };
-  }, [needsIncognitoCheck, threadId, logger]);
-  const incognitoChecked =
-    needsIncognitoCheck && incognitoLookup?.threadId === threadId;
-  const incognitoExists = incognitoChecked && incognitoLookup.exists;
-  const incognitoMissing = incognitoChecked && !incognitoLookup.exists;
+  }, [incognito, isDeleted, locale, logger, provisional, scopeKey, threadId]);
+  const localThread =
+    incognitoLookup?.scopeKey === scopeKey ? incognitoLookup.thread : undefined;
   const thread = useEndpoint(
     threadById,
     {
       read: {
-        urlPathParams,
+        urlPathParams: incognito ? { threadId: "" } : urlPathParams,
         initialState: requestData,
         queryOptions: {
-          enabled:
-            !!threadId &&
-            !provisional &&
-            !isDeleted &&
-            (!needsIncognitoCheck || incognitoExists),
-          refetchOnWindowFocus:
-            shouldRefetchThreadSelectionOnFocus(rootFolderId),
+          enabled: !!threadId && !provisional && !isDeleted && !incognito,
+          refetchOnWindowFocus: true,
           onError: ({ error }) => {
             if (threadId && error.gone === true) {
               useChatStore.getState().markThreadDeleted(threadId);
@@ -132,11 +134,16 @@ export function useThreadSelection(params: {
     logger,
     user,
   ).read;
-  const details = thread?.isLoadingFresh ? undefined : thread?.data;
+  const details = incognito
+    ? provisional || isDeleted
+      ? undefined
+      : (localThread ?? undefined)
+    : thread?.isLoadingFresh
+      ? undefined
+      : thread?.data;
   const owned =
     details !== undefined &&
-    (rootFolderId === DefaultFolderId.INCOGNITO ||
-      ownsComposerSelection(user, details));
+    (incognito || ownsComposerSelection(user, details));
   const localKey =
     owned && usesBrowserComposerSelection(details.rootFolderId)
       ? scopeKey
@@ -202,11 +209,12 @@ export function useThreadSelection(params: {
     };
   }, [localKey, local, logger]);
 
-  const threadReadFailed = thread?.response?.success === false;
+  const threadReadFailed = incognito
+    ? localThread === null
+    : thread?.response?.success === false;
   const waiting =
     (!provisional &&
       !isDeleted &&
-      !incognitoMissing &&
       !threadReadFailed &&
       details === undefined) ||
     (legacy &&
@@ -214,6 +222,27 @@ export function useThreadSelection(params: {
         messages.isLoadingFresh ||
         favoritesEndpoint.read?.isLoadingFresh)) ||
     (!!localKey && local === undefined);
+  const isWaiting = useRef(waiting);
+  const onKnown = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    isWaiting.current = waiting;
+    if (!waiting) {
+      for (const resolve of onKnown.current.splice(0)) {
+        resolve();
+      }
+    }
+  }, [waiting]);
+  const whenKnown = useCallback(
+    (): Promise<void> =>
+      new Promise((resolve) => {
+        if (isWaiting.current) {
+          onKnown.current.push(resolve);
+        } else {
+          resolve();
+        }
+      }),
+    [],
+  );
   const unreadLegacy = legacy && messages?.response?.success === false;
   const selection =
     pending?.selection ??
@@ -282,13 +311,23 @@ export function useThreadSelection(params: {
           toast({ title: result.message, variant: "destructive" });
           return result;
         }
-        apiClient.updateEndpointData(
-          threadById.GET,
-          logger,
-          (old) =>
-            old?.success ? { ...old, data: { ...old.data, ...defaults } } : old,
-          { urlPathParams: { threadId } },
-        );
+        if (incognito) {
+          setIncognitoLookup((current) =>
+            current?.scopeKey === scopeKey && current.thread
+              ? { scopeKey, thread: { ...current.thread, ...defaults } }
+              : current,
+          );
+        } else {
+          apiClient.updateEndpointData(
+            threadById.GET,
+            logger,
+            (old) =>
+              old?.success
+                ? { ...old, data: { ...old.data, ...defaults } }
+                : old,
+            { urlPathParams: { threadId } },
+          );
+        }
         return null;
       };
       const saved = save();
@@ -311,7 +350,17 @@ export function useThreadSelection(params: {
         });
       }
     },
-    [threadId, scopeKey, writeRoot, localKey, logger, user, locale, toast],
+    [
+      threadId,
+      scopeKey,
+      writeRoot,
+      localKey,
+      logger,
+      user,
+      locale,
+      toast,
+      incognito,
+    ],
   );
   const selectFavorite = useCallback<ComposerSelectionScope["selectFavorite"]>(
     (favorite) =>
@@ -335,6 +384,7 @@ export function useThreadSelection(params: {
         selection,
         ready: !waiting && !provisional && !pending,
         pendingSave: pending?.save,
+        whenKnown,
         select,
         selectFavorite,
       }

@@ -16,7 +16,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
-import { ToolExecutionContextImpl } from "../core/stream";
+import { ToolExecutionContextImpl } from "../run-state/stream";
 import { runCompactingLLM } from "./core";
 import {
   planCompactingStages,

@@ -37,7 +37,7 @@ import billDetail from "../[billId]/get/definition";
 import {
   billDuplicateReportSchema,
   scheduledBillDuplicateReportSchema,
-} from "../duplicate-types";
+} from "../shared/duplicate-types";
 import { type BillListTranslationKey, scopedTranslation } from "./i18n";
 
 const BillListWidgetLazy = lazyWidget(() =>
@@ -94,6 +94,13 @@ const fields = customWidgetObject({
       fieldType: FieldDataType.DATE,
       label: "collection.dateTo",
       schema: z.iso.date().optional(),
+      includeInCacheKey: true,
+    }),
+    unpaid: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "collection.unpaid",
+      schema: z.boolean().optional(),
       includeInCacheKey: true,
     }),
     needsReview: requestField(scopedTranslation, {
@@ -327,6 +334,11 @@ type BillListPreset = NonNullable<
 
 const presets: BillListPreset[] = [
   {
+    id: "unpaid",
+    title: "collection.unpaid",
+    request: { unpaid: true },
+  },
+  {
     id: "due-week",
     title: "collection.dueWeek",
     request: { dueInSevenDays: true },
@@ -372,7 +384,7 @@ const { GET } = createEndpoint({
       },
       {
         id: "approved",
-        title: BillStatus.APPROVED,
+        title: "collection.unpaid",
         filters: [
           { column: "status", operator: "equals", value: BillStatus.APPROVED },
         ],
@@ -410,6 +422,7 @@ const { GET } = createEndpoint({
         "status",
         "dateFrom",
         "dateTo",
+        "unpaid",
         "needsReview",
         "dueInSevenDays",
       ],

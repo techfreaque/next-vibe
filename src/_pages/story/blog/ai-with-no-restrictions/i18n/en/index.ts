@@ -3,14 +3,12 @@ export const translations = {
     title: "AI With No Restrictions (2026): Free Uncensored Chat",
     description:
       "AI with no restrictions exists: uncensored and abliterated models that answer what ChatGPT refuses. See what changes and start free online without an account.",
-    category: "Uncensored AI",
     imageAlt: "An AI chat with no restrictions on topics",
     keywords:
       "AI with no restrictions, AI with no limits, unrestricted AI, AI without restrictions, no restrictions AI app, AI that has no restrictions, ChatGPT alternative with no restrictions, AI with the least restrictions, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Uncensored AI",
     readTime: "7 min read",
     title: "AI with no restrictions: which ones actually answer",
     subtitle:

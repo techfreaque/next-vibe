@@ -26,7 +26,8 @@ import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
-import { buildInvoiceViewUrl } from "../../token";
+import { invoiceLinkMail } from "../../../document-delivery/mail-state";
+import { buildInvoiceViewUrl } from "../../shared/view-token";
 import type definitions from "./definition";
 import {
   type InvoiceMailClaim,
@@ -221,6 +222,7 @@ export class InvoiceDeliveryRepository {
         const number = InvoiceDeliveryRepository.invoiceNumber(invoice);
         const companyName = access.companyName ?? "";
         const payload = {
+          invoiceId,
           to: recipient,
           subject: t("delivery.emailSubject", { number }),
           text: t("delivery.emailText", {
@@ -316,6 +318,7 @@ export class InvoiceDeliveryRepository {
         toName: payload.to,
         locale,
         campaignType: CampaignType.SYSTEM,
+        recoverableMail: invoiceLinkMail(payload.invoiceId, locale),
       },
       safeLogger,
       locale,

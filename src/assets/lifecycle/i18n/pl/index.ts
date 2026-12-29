@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     eventType: "Co się stało",
     eventDate: "Data",
     currency: "Waluta",
+    inventoryNumber: "Nr inwentarzowy",
+    amount: "Kwota",
     amountCents: "Kwota brutto (grosze/centy)",
     accumulatedDepreciationCents: "Skumulowana amortyzacja (centy)",
     proceedsCents: "Przychód ze sprzedaży (centy)",
@@ -60,34 +62,21 @@ export const translations: typeof enTranslations = {
     selectAsset: "Wybierz środek trwały",
   },
   list: {
-    title: "Księgowania cyklu życia środków trwałych",
-    titleShort: "Cykl życia",
+    title: "Środki trwałe: zakupy i zbycia",
+    titleShort: "Księgowania środków",
     description:
-      "Przegląd zaksięgowanych przyjęć, ulepszeń technicznych i likwidacji powiązanych z księgą główną.",
-    success: "Zdarzenia cyklu życia wczytane",
-    back: "Wstecz",
-    postAction: "Zaksięguj zdarzenie",
+      "Wszystkie środki trwałe, które kupiono, ulepszono, sprzedano lub zezłomowano, razem z zapisem.",
+    success: "Wczytano księgowania środków trwałych",
+    postAction: "Zaksięguj środek trwały",
     taxPlanAction: "Plan amortyzacji podatkowej",
-    allEvents: "Wszystkie typy zdarzeń",
-    emptyTitle: "Brak księgowań cyklu życia",
+    emptyTitle: "Nie ma jeszcze księgowań środków trwałych",
     emptyDescription:
-      "Zaksięguj przyjęcie, ulepszenie techniczne, sprzedaż lub złomowanie środka trwałego.",
-    metrics: {
-      totalEvents: "Zaksięgowane zdarzenia",
-      capitalizedTotal: "Skapitalizowane zwiększenia",
-      disposalNetGainLoss: "Wynik netto ze zbycia",
-    },
-    columns: {
-      eventDate: "Data",
-      asset: "Środek trwały",
-      eventType: "Zdarzenie",
-      amount: "Kwota brutto",
-      nbv: "Wartość netto",
-      gainLoss: "Zysk / strata",
-      journalEntry: "Zapis księgowy",
-    },
+      "Zaksięguj tu zakup, ulepszenie, sprzedaż lub złomowanie środka trwałego. Zapis w księgach powstanie sam.",
   },
   post: {
+    back: "Wstecz",
+    noAccounts:
+      "Brak dostępnych kont do księgowania. Dodaj aktywne konto w planie kont.",
     title: "Zaksięguj zakup, sprzedaż lub likwidację środka trwałego",
     titleShort: "Zaksięguj środek",
     description:

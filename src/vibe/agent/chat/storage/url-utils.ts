@@ -228,7 +228,8 @@ export async function fetchStorageFileBytes(
       }
       stage = "upstream-body";
       // The same limit as every other reader of foreign media.
-      const { readBoundedBody } = await import("../../shared/fixture-download");
+      const { readBoundedBody } =
+        await import("../../media/shared/fixture-download");
       const body = await readBoundedBody(response, MAX_UPLOAD_BYTES);
       if (body.tooLarge) {
         onFailure?.({

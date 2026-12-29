@@ -12,7 +12,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -47,7 +47,7 @@ afterAll(async () => {
 describe("project customer", () => {
   it("stores a contact partner of the company as is", async () => {
     const { db } = await import("next-vibe/database");
-    const { prepareProjectValues } = await import("../project/write");
+    const { prepareProjectValues } = await import("../project/shared/write");
     const prepared = await prepareProjectValues(
       db,
       seller,
@@ -61,7 +61,7 @@ describe("project customer", () => {
 
   it("resolves a picked user account to its one linked contact record", async () => {
     const { db } = await import("next-vibe/database");
-    const { prepareProjectValues } = await import("../project/write");
+    const { prepareProjectValues } = await import("../project/shared/write");
     const first = await prepareProjectValues(
       db,
       seller,
@@ -93,7 +93,7 @@ describe("project customer", () => {
 
   it("refuses another company's partner and user accounts outside the platform seller", async () => {
     const { db } = await import("next-vibe/database");
-    const { prepareProjectValues } = await import("../project/write");
+    const { prepareProjectValues } = await import("../project/shared/write");
     for (const partnerId of [partner, buyer]) {
       const prepared = await prepareProjectValues(
         db,
@@ -116,7 +116,7 @@ describe("project customer", () => {
 
   it("keeps a cleared customer cleared", async () => {
     const { db } = await import("next-vibe/database");
-    const { prepareProjectValues } = await import("../project/write");
+    const { prepareProjectValues } = await import("../project/shared/write");
     const prepared = await prepareProjectValues(
       db,
       seller,

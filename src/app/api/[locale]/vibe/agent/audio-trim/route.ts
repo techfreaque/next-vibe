@@ -1,2 +1,2 @@
-// AUTO-GENERATED from src/vibe/agent/audio-trim/route.ts. Add "use custom" to this file to preserve customizations.
-export * from "../../../../../../vibe/agent/audio-trim/route";
+// AUTO-GENERATED from src/vibe/agent/media/audio-trim/route.ts. Add "use custom" to this file to preserve customizations.
+export * from "../../../../../../vibe/agent/media/audio-trim/route";

@@ -160,11 +160,11 @@ const taskQueries = [
   ],
   ["task-list", "cron tasks", "Scheduled jobs", "Cron-Aufgaben", "Geplante Aufgaben"],
   [
-    "coding-agent-list",
+    "agent-list",
     "coding agents",
-    "Coding agents",
+    "AI agents",
     "Coding-Agenten",
-    "Coding-Agenten",
+    "KI-Agenten",
   ],
   [
     "remote-connections",
@@ -292,7 +292,7 @@ test("the readable web label separates admin actions, verification and personal 
     ).toBe(germanTitle);
   }
   expect(results(english, "en-US", "coding agents")[0]?.description).toBe(
-    "Check active and saved agents and read their latest activity.",
+    "List active and saved agents.",
   );
   for (const { description } of results(english, "en-US", "coding agents")) {
     expect(description ?? "").not.toMatch(/--[a-z]|\bCLI\b|\w+=true/iu);
@@ -333,12 +333,6 @@ test("user creation, provider scans and referral payout variants use distinct la
       "Ergebnisse der Anbieterprüfung",
     ],
     ["model-catalog-scan-run", "Scan model providers", "Modellanbieter prüfen"],
-    ["coding-agent", "Start a coding agent", "Coding-Agent starten"],
-    [
-      "coding-agent-follow",
-      "Follow agent activity",
-      "Agentenaktivität verfolgen",
-    ],
     [
       "referrals-payouts",
       "Referral payout trend",
@@ -398,26 +392,26 @@ test("ranks typos, and looks up secondary and canonical aliases on real entries"
   expect(results(english, "en-US", "grant credtis")[0]?.route).toBe(
     "grant-credits",
   );
-  expect(results(english, "en-US", "agent-list")[0]?.route).toBe(
-    "coding-agent-list",
+  expect(results(english, "en-US", "coding-agent-list")[0]?.route).toBe(
+    "agent-list",
   );
   expect(results(german, "de-DE", "Fehlreprotokolle")[0]?.route).toBe(
     "error-logs",
   );
 
   const codingAgent = en.find(
-    ({ toolName }) => toolName === "coding-agent-list",
+    ({ toolName }) => toolName === "agent-list",
   );
-  expect(codingAgent?.aliases).toContain("agent-list");
+  expect(codingAgent?.aliases).toContain("coding-agent-list");
   expect(
-    english.entries.find(({ route }) => route === "coding-agent-list")
+    english.entries.find(({ route }) => route === "agent-list")
       ?.synonyms,
   ).toContain("coding agents");
 
   const canonicalCatalog = catalogFor(
     en.map((tool) =>
       tool === codingAgent
-        ? { ...tool, toolName: "vibe_agent_coding-agent_list_POST" }
+        ? { ...tool, toolName: "vibe_agent_ai-stream_run_list_POST" }
         : tool,
     ),
     "en-US",
@@ -425,7 +419,7 @@ test("ranks typos, and looks up secondary and canonical aliases on real entries"
     company,
   );
   expect(results(canonicalCatalog, "en-US", "coding agents")[0]?.route).toBe(
-    "vibe/agent/coding-agent/list/POST",
+    "vibe/agent/ai-stream/run/list/POST",
   );
 });
 

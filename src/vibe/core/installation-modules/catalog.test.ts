@@ -36,7 +36,7 @@ describe("installation modules", () => {
       ["vibe", "core", "installation-modules"],
       ["vibe", "help-tool"],
       ["vibe", "execute-tool"],
-      ["vibe", "agent", "coding-agent"],
+      ["vibe", "agent", "ai-stream", "run"],
       ["payment", "providers", "stripe", "webhook"],
     ];
     expect(paths.map(getEndpointModule)).toEqual(paths.map(() => "core"));

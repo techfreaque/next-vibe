@@ -239,11 +239,7 @@ export function describeRefusedCard(input: string): {
     jsonShape:
       json === null ? null : Array.isArray(json) ? "array" : typeof json,
     spec:
-      typeof spec === "string"
-        ? CARD_SPECS.has(spec)
-          ? spec
-          : "other"
-        : null,
+      typeof spec === "string" ? (CARD_SPECS.has(spec) ? spec : "other") : null,
     cardFields: fields
       ? Object.keys(cardFileSchema.shape)
           .filter((field) => Object.hasOwn(fields, field))

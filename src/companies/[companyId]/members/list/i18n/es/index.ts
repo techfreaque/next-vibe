@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
   tags: {
@@ -18,26 +18,32 @@ export const translations: typeof enTranslations = {
     members: "Miembros",
     list: "Lista",
   },
+  record: {
+    title: "Miembro del equipo",
+    description: "Consulta el rol y el acceso de este miembro.",
+    notFound: "No se encontró al miembro",
+  },
   get: {
-    title: "Miembros del Equipo",
-    titleShort: "Miembros del Equipo",
+    search: "Buscar miembros del equipo",
+    title: "Miembros del equipo",
+    titleShort: "Miembros del equipo",
     description: "Listar a todos los miembros de esta empresa",
     companyId: {
-      label: "Company ID",
-      description: "La empresa cuyos miembros se enumeran",
+      label: "ID de empresa",
+      description: "Empresa cuyos miembros quieres consultar.",
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Inválido ID",
+        description: "El ID de empresa no es válido.",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para ver a los miembros de la empresa",
+        title: "Inicia sesión",
+        description: "Inicia sesión para ver a los miembros de la empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no es miembro de esta empresa",
+        description: "No eres miembro de esta empresa",
       },
       conflict: {
         title: "Conflicto",
@@ -45,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo ha fallado. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -53,11 +59,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
-        title: "Company Not Found",
-        description: "Esta compañía no existe",
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -69,29 +75,24 @@ export const translations: typeof enTranslations = {
       description: "Lista de miembros recuperada",
     },
     response: {
-      id: "Member ID",
-      userId: "Usuario ID",
+      id: "ID de miembro",
+      userId: "ID de usuario",
       email: "Correo electrónico",
       name: "Nombre",
       role: "Función",
-      isActive: "Activa",
-      joinedAt: "Únete",
+      isActive: "Activo",
+      joinedAt: "Fecha de incorporación",
     },
     widget: {
-      back: "Atrás",
-      loading: "Miembros de carga...",
-      title: "Miembros del Equipo",
-      memberSingular: "miembro",
-      memberPlural: "miembros",
-      invite: "Invitar Miembro",
-      updateRole: "Función del cambio",
+      title: "Miembros del equipo",
+      invite: "Invitar a un miembro",
+      updateRole: "Cambiar rol",
       remove: "Retirar",
-      active: "Activa",
+      active: "Activo",
       inactive: "Inactivo",
       empty: {
         title: "Todavía no hay miembros del equipo",
-        hint: "Invitar a los colegas a colaborar en la contabilidad y las operaciones de esta empresa.",
-        cta: "Invitar primer miembro",
+        hint: "Invita a tu equipo a colaborar en la contabilidad y la gestión de la empresa.",
       },
     },
   },

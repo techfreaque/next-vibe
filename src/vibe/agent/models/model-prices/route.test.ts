@@ -50,7 +50,7 @@ const models = {
   },
 };
 `,
-  "vibe/agent/image-generation/models.ts": `
+  "vibe/agent/media/image-generation/models.ts": `
 export enum ImageGenModelId {
   FLUX_2_MAX = "flux-2-max",
 ${mediaEnum}}
@@ -63,10 +63,11 @@ const models = {
   },
 };
 `,
-  "vibe/agent/music-generation/models.ts": `export enum MusicGenModelId {\n${mediaEnum}}\n`,
-  "vibe/agent/video-generation/models.ts": `export enum VideoGenModelId {\n${mediaEnum}}\n`,
-  "vibe/agent/text-to-speech/models.ts": "",
-  "vibe/agent/speech-to-text/models.ts": "",
+  "vibe/agent/media/music-generation/models.ts": `export enum MusicGenModelId {\n${mediaEnum}}\n`,
+  "vibe/agent/media/video-generation/models.ts": `export enum VideoGenModelId {\n${mediaEnum}}\n`,
+  "vibe/agent/media/text-to-speech/models.ts": "",
+  "vibe/agent/media/speech-to-text/models.ts": "",
+  "vibe/agent/ai-stream/providers/openrouter/verified-endpoints.ts": "",
   "vibe/agent/ai-stream/vision-models.generated.ts":
     "export enum ImageVisionModelId {}\n",
   "products/repository-client.ts":

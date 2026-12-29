@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { formatBytes, formatBytesCli } from "./format-bytes";
 import {
+  compareFolders,
   DOCUMENTS_PREFIX,
+  foldersTo,
   getLocaleRootsSync,
   MEMORIES_PREFIX,
   shownPath,
@@ -41,5 +43,27 @@ describe("a size", () => {
       expect(formatBytesCli(bytes)).not.toContain("NaN");
     }
     expect(formatBytes(2048)).toBe("2.0 KB");
+  });
+});
+
+describe("folders", () => {
+  it("stand in their usual order, others by name behind them", () => {
+    expect(
+      [
+        "/documents/zoo",
+        "/documents/art",
+        "/documents/projects",
+        "/memories",
+      ].toSorted(compareFolders),
+    ).toEqual([
+      "/memories",
+      "/documents/projects",
+      "/documents/art",
+      "/documents/zoo",
+    ]);
+  });
+  it("above a path are named from the top", () => {
+    expect(foldersTo("/a/b/c")).toEqual(["/a", "/a/b", "/a/b/c"]);
+    expect(foldersTo("/")).toEqual([]);
   });
 });

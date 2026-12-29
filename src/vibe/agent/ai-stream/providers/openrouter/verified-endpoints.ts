@@ -26,9 +26,9 @@ const VERIFIED_MODELS = new Map<string, VerifiedModelEndpoints>([
         {
           slug: "wafer/us",
           provider: "Wafer",
-          input: 0.398,
+          input: 0.517,
           output: 10.656,
-          cached: 0.187,
+          cached: 0.243,
         },
         {
           slug: "wafer/fast",

@@ -24,3 +24,9 @@ export function effectiveSubscriptionStatus(
     end
   `;
 }
+
+/** Set to end: the date is fixed, whichever provider field carries it. */
+export const subscriptionSetToEnd: SQL = sql`(${subscriptions.cancelAtPeriodEnd} or ${subscriptions.cancelAt} is not null)`;
+
+/** Runs now. An ended subscription keeps its cancel flag, so ask for both. */
+export const subscriptionLive: SQL = sql`${subscriptions.status} in (${SubscriptionStatus.ACTIVE}, ${SubscriptionStatus.TRIALING})`;

@@ -64,4 +64,73 @@ describe("clientOccurrenceEvidence", () => {
   it("adds nothing for a report without signals", () => {
     expect(clientOccurrenceEvidence([{ tabId: "t" }])).toBeNull();
   });
+
+  it("keeps the time between a failed load and the page leaving", () => {
+    const pageExit = {
+      pagehideAfterFailureMs: 1_600,
+      pagehidePersisted: false,
+    };
+    expect(clientOccurrenceEvidence([pageExit])).toEqual(pageExit);
+  });
+
+  it("preserves the document, socket retry and overlapping HTTP request IDs", () => {
+    const documentEdgeRequestId = "00000000-0000-4000-8000-000000000001";
+    const pendingHandshakeRequestId = "00000000-0000-4000-8000-000000000002";
+    const lastHttpFailureRequestId = "00000000-0000-4000-8000-000000000003";
+    const pendingHandshakeIngressRequestId =
+      "00000000-0000-4000-8000-000000000005";
+    expect(
+      clientOccurrenceEvidence(
+        [
+          {
+            handshakeContext: { documentEdgeRequestId },
+            pendingHandshakeRequestId,
+            httpAfterClose: { lastFailureRequestId: lastHttpFailureRequestId },
+            requestId: "unvalidated client value",
+            websocketServerReceipts: [
+              {
+                serverReceiptRequestId: pendingHandshakeRequestId,
+                serverReceiptIngressRequestId: documentEdgeRequestId,
+              },
+            ],
+          },
+        ],
+        {
+          websocketServerReceipts: [
+            {
+              serverReceiptRequestId: lastHttpFailureRequestId,
+              serverReceiptIngressRequestId: documentEdgeRequestId,
+            },
+            {
+              serverReceiptRequestId: pendingHandshakeRequestId,
+              serverReceiptIngressRequestId: pendingHandshakeIngressRequestId,
+            },
+          ],
+        },
+      ),
+    ).toEqual({
+      documentEdgeRequestId,
+      pendingHandshakeRequestId,
+      pendingHandshakeIngressRequestId,
+      lastHttpFailureRequestId,
+    });
+  });
+
+  it("retains the receiver outcome and body progress separately from handler status", () => {
+    const serverReceiptIngressRequestId = "00000000-0000-4000-8000-000000000004";
+    const upload = {
+      serverReceiptIngressRequestId,
+      serverReceiptOutcome: "client-left-during-upload",
+      serverReceiptReceivedBytes: 40,
+      serverReceiptContentLength: 80,
+    };
+    const refusal = {
+      serverReceiptIngressRequestId,
+      serverReceiptOutcome: "client-left-before-response",
+      handlerReceiptStatus: 402,
+    };
+    expect(clientOccurrenceEvidence([refusal], upload)).toEqual(upload);
+    expect(clientOccurrenceEvidence([upload], refusal)).toEqual(refusal);
+    expect(clientOccurrenceEvidence([upload, refusal])).toBeNull();
+  });
 });

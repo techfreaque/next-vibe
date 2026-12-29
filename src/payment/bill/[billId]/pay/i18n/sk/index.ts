@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "platba", bill: "prijatá faktúra", ap: "záväzky" },
   post: {
-    title: "Uhradiť prijatú faktúru",
-    titleShort: "Uhradiť prijatú faktúru",
+    title: "Zaznamenať úhradu",
+    titleShort: "Zaznamenať úhradu",
     description:
       "Uhraďte schválenú prijatú faktúru celú alebo čiastočne. Odpíšte malý rozdiel alebo ponechajte preplatok ako preddavok.",
     billId: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Vyberte účet",
       special: "Iná suma alebo iná mena?",
-      reviewPayment: "Zaplatiť faktúru",
+      reviewPayment: "Zaznamenať úhradu",
       bookingSummary:
         "K dokladu {{bill}} sa zaúčtuje platba vo výške {{amount}}.",
       fxSection: "Iná mena",
@@ -141,6 +141,12 @@ export const translations: typeof enTranslations = {
     label: "Účet na odpis rozdielu",
     description:
       "Účet, na ktorý ide rozdiel, napríklad bankové poplatky alebo poskytnuté skonto. Nechajte prázdne, ak má zvyšok ostať otvorený.",
+  },
+  reference: {
+    label: "Správa k prevodu",
+    description:
+      "Text z prevodu. Zostane v účtovnom zápise, aby ste platbu ľahko našli.",
+    placeholder: "Nepovinné",
   },
   writeOffReason: {
     label: "Dôvod odpisu",

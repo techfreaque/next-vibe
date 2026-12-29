@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Resumo da assinatura",
     titleShort: "Painel",
-    description: "Veja os dados da sua assinatura",
+    description: "Assinaturas ativas, a terminar e em teste",
+    period: "Período",
     errors: {
       unauthorized: {
         title: "Login necessário",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Erro no servidor",
         description: "Não foi possível carregar os dados da assinatura",
-        detail: "Não foi possível carregar sua assinatura: {{error}}",
       },
       unknown: {
         title: "Erro desconhecido",
@@ -53,15 +53,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "Assinaturas ativas: {{active}} de {{total}}.",
-    platformScope: "Assinaturas atuais em toda a plataforma",
-    selfScope: "Assinaturas atuais da sua conta",
-    loading: "Carregando assinaturas",
     renewalDiagnostics: "Renovações e falhas no pagamento",
-    actions: "Ações rápidas",
     mySubscription: "Minha assinatura",
     manage: "Gerenciar",
-    refresh: "Atualizar",
-    noData: "Nenhum dado de assinatura disponível",
+  },
+  figures: {
+    title: "Números das assinaturas",
+    description:
+      "Assinaturas ativas, com cancelamento agendado e em teste, em números para os painéis.",
+    only: "Só estes números",
+    byStatus: "Assinaturas por status",
+    byInterval: "Assinaturas em andamento por período de cobrança",
+    interval: "Período de cobrança",
+    status: "Status",
+    count: "Assinaturas",
   },
 };

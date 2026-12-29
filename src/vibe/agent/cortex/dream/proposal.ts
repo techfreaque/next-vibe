@@ -20,7 +20,7 @@ import { z } from "zod";
 import { findReplace } from "../_shared/edit-operations";
 import { type CortexNode, cortexNodes } from "../db";
 import { scopedTranslation } from "../i18n";
-import { publishCortexListChange } from "../list-invalidation";
+import { publishCortexListChange } from "../list/list-invalidation";
 import { CortexRevisionOperation } from "../revisions/enum";
 import {
   commitCortex,
@@ -28,7 +28,7 @@ import {
   type CortexCurrentFile,
   type CortexNextFile,
   type CortexTransaction,
-} from "../store";
+} from "../store/store";
 
 /** Only the person's own notes: no skills, tasks, chats or machines. */
 const ownFile = z
@@ -95,6 +95,18 @@ function liveNodes(
     );
 }
 
+/** The text after one change, null when the change does not fit it. */
+export function textAfter(
+  change: Exclude<Change, { kind: "move" }>,
+  text: string | undefined,
+): string | null {
+  if (change.kind === "write") {
+    return change.content;
+  }
+  const edited = findReplace(text ?? "", change.find, change.replace, false);
+  return edited.kind === "edited" ? edited.content : null;
+}
+
 /** The file after one change, or why the change does not fit it any more. */
 function changed(
   change: Exclude<Change, { kind: "move" }>,
@@ -107,18 +119,8 @@ function changed(
   if ((current?.content ?? undefined) !== expected) {
     return conflict;
   }
-  if (change.kind === "write") {
-    return success({ content: change.content });
-  }
-  const edited = findReplace(
-    expected ?? "",
-    change.find,
-    change.replace,
-    false,
-  );
-  return edited.kind === "edited"
-    ? success({ content: edited.content })
-    : conflict;
+  const content = textAfter(change, expected);
+  return content === null ? conflict : success({ content });
 }
 
 /**

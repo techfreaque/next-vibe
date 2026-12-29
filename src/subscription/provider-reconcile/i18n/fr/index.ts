@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Rapprocher les abonnements",
     titleShort: "Rapprocher les plans",
     description:
-      "Relire chez le fournisseur les abonnements Stripe et Whop restés actifs après leur date de fin et appliquer la réponse par le chemin du webhook.",
+      "Relire chez le fournisseur les abonnements Stripe et Whop restés actifs après leur date de fin et appliquer la réponse par le chemin du webhook. Arrête aussi les plans que nous avons terminés et que le fournisseur renouvelle encore.",
     tag: "Paiements",
     container: {
       title: "Rapprocher les abonnements",
@@ -64,6 +64,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Rapprocher les abonnements",
     description:
-      "Quotidien : les plans Stripe et Whop encore actifs après leur date de fin sont relus chez le fournisseur",
+      "Toutes les heures : relit les plans Stripe et Whop encore actifs après leur date de fin et arrête ceux que nous avons terminés mais qui se renouvellent encore",
   },
 };

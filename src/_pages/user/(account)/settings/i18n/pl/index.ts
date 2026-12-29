@@ -6,10 +6,4 @@ export const translations: typeof enTranslations = {
     back: "Wróć",
     referral: "Program poleceń",
   },
-  unauthenticated: {
-    title: "Zaloguj się",
-    subtitle: "Profil, plan i bezpieczeństwo czekają po zalogowaniu.",
-    logIn: "Zaloguj się",
-    signUp: "Utwórz konto",
-  },
 };

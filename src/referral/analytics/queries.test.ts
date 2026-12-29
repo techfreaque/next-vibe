@@ -171,6 +171,47 @@ describe("referral analytics queries", () => {
     expect(await queryCodeMetrics({ search: `${CODE}-none` }, range)).toHaveLength(0);
   });
 
+  it("uses the global code winner even when the report selects one owner", async () => {
+    const spelling = `Case${CODE}`;
+    const { rows } = await db.execute<{
+      older_owner_id: string;
+      newer_owner_id: string;
+    }>(sql`
+      WITH owners AS (
+        SELECT id, row_number() OVER (ORDER BY email) AS slot
+        FROM users WHERE email IN (${`a${DOMAIN}`}, ${`b${DOMAIN}`})
+      ), codes AS (
+        INSERT INTO referral_codes (owner_user_id, code, created_at)
+        SELECT id, CASE slot WHEN 1 THEN ${spelling} ELSE ${spelling.toLowerCase()} END,
+          now() - (3 - slot) * interval '1 day'
+        FROM owners
+      ), visitor AS (
+        SELECT lead_id, min(visited_at) AS visited_at
+        FROM growth_visits WHERE ref_code = ${CODE}
+        GROUP BY lead_id LIMIT 1
+      ), visits AS (
+        INSERT INTO growth_visits (lead_id, visited_at, ref_code)
+        SELECT lead_id, visited_at, s.code FROM visitor
+        CROSS JOIN (VALUES (${spelling.toUpperCase()}), (${spelling.toLowerCase()})) s(code)
+      )
+      SELECT (SELECT id FROM owners WHERE slot = 1) AS older_owner_id,
+             (SELECT id FROM owners WHERE slot = 2) AS newer_owner_id
+    `);
+    const owners = rows[0];
+    if (!owners) {
+      expect.unreachable("fixture code owners were not created");
+    }
+
+    for (const ownerUserId of [owners.older_owner_id, owners.newer_owner_id]) {
+      const filters = { ownerUserId };
+      const metrics = await queryCodeMetrics(filters, range);
+      expect(metrics.map((row) => row.clicks)).toEqual([1]);
+      expect((await queryTotals(filters, range)).clicks).toBe(1);
+      const series = await querySeries(filters, range, "day");
+      expect(series.clicks.reduce((sum, row) => sum + row.value, 0)).toBe(1);
+    }
+  });
+
   it("exposes the business overview contract", async () => {
     const result = await getReferralOverview(win, logger, { codeId });
     expect(result.success).toBe(true);

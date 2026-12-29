@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     notBalanced: "El activo y el pasivo difieren en {{amount}}.",
     unmappedTitle: "{{count}} cuentas quedan fuera del formato",
     unmappedDescription:
-      "Sus saldos no aparecen en ninguna línea. Pásalos a una cuenta del plan oficial o corrige el código.",
+      "Estos saldos no encajan en ninguna línea. Traspásalos a una cuenta del plan oficial o corrige el código.",
     disclaimer:
       "Ofrecemos herramientas, no asesoría fiscal. Revisa las presentaciones con tu asesor fiscal.",
     autoCurrency: "Automático",

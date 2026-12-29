@@ -74,11 +74,17 @@ export const translations: typeof enTranslations = {
       pinFits: { text: "Zmestí sa do promptu" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualizované" },
+      lastChange: { content: "Naposledy zmenil" },
       link: { content: "Odkaz do poznámok" },
       links: { content: "Prepojené súbory" },
       usedIn: { content: "Použité v" },
       downloadUrl: { content: "Odkaz na stiahnutie" },
       note: { content: "Poznámka" },
+    },
+    archive: {
+      missingFile: "CHYBAJUCE-SUBORY.txt",
+      missing:
+        "Tieto súbory sa nepodarilo prečítať, preto v tomto zipe chýbajú:",
     },
     errors: {
       endBeforeStart:

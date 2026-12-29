@@ -18,14 +18,12 @@ import { contactPartners } from "../../db";
 import { contactPartnerVerifications } from "../db";
 import { VerificationStatus, type VerificationStatusValue } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { verificationRowToDto } from "../repository";
+import { verificationRowToDto } from "../shared/repository";
+import { VERIFICATION_LIST_MAX } from "../shared/schema";
 import type {
   VerificationListRequest,
   VerificationListResponse,
 } from "./definition";
-
-/** Most rows one list returns (latest result per contact and check). */
-const LIST_LIMIT = 2000;
 
 /** Problems first, then the clean results. */
 const STATUS_RANK: Record<typeof VerificationStatusValue, number> = {
@@ -95,12 +93,12 @@ export class VerificationListRepository {
           asc(contactPartnerVerifications.checkKind),
           desc(contactPartnerVerifications.checkedAt),
         )
-        .limit(LIST_LIMIT);
+        .limit(VERIFICATION_LIST_MAX);
 
       const now = new Date();
       const items = rows
-        .map((row) =>
-          verificationRowToDto(
+        .map((row) => {
+          const result = verificationRowToDto(
             row.verification,
             {
               name: row.partnerName,
@@ -108,8 +106,18 @@ export class VerificationListRepository {
               vatNumber: row.partnerVatNumber,
             },
             now,
-          ),
-        )
+          );
+          const { warnings, notConfiguredReason } = result.details;
+          return {
+            ...result,
+            id: row.verification.id,
+            finding: warnings?.length
+              ? warnings.map((warning) => t(`warnings.${warning}`)).join(" ")
+              : notConfiguredReason
+                ? t(notConfiguredReason)
+                : null,
+          };
+        })
         .filter((item) => !data.status || item.status === data.status)
         .toSorted(
           (a, b) =>

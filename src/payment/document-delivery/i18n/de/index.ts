@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
   },
   deliver: {
+    notSent: "E-Mail nicht gesendet",
+    retryAction: "Erneut senden",
+    checkOriginal:
+      "Wir können nicht bestätigen, dass der Mailserver diese E-Mail angenommen hat. Prüfe den ersten Versand, bevor du eine weitere Kopie sendest.",
+    retryUnavailable: "Du kannst diese E-Mail gerade nicht erneut senden.",
     logTitle: "E-Mail-Versandprotokoll",
     logDescription:
       "Versendete Rechnungs-E-Mails prüfen und den PDF-Anhang erneut über den Plattform-Mailer senden.",
@@ -38,8 +43,7 @@ export const translations: typeof enTranslations = {
     sendAction: "E-Mail mit PDF senden",
     resendAction: "PDF erneut senden",
     emptyLog: "Noch keine E-Mails gesendet",
-    emptyLogHint:
-      "Senden Sie das PDF oben, um den Versand hier zu protokollieren.",
+    emptyLogHint: "Sende das PDF oben. Der Versand erscheint dann hier.",
     sentAt: "Gesendet am",
     sender: "Absender",
     status: "Status",
@@ -56,13 +60,13 @@ export const translations: typeof enTranslations = {
     theaBlocked:
       "ERP-E-Mails müssen über das Plattform-Konto hi@ gesendet werden, niemals über thea@.",
     mailerUnavailable:
-      "Plattform-Mailer ist nicht konfiguriert. Prüfen Sie das Standard-SMTP-Konto.",
+      "Der E-Mail-Versand der Plattform ist nicht eingerichtet. Prüfe das Standard-SMTP-Konto.",
     providerIssued:
       "Stripe hat die Rechnung zu dieser Zahlung bereits ausgestellt ({{number}}). Dieser Beleg dient nur der Buchhaltung und wird nicht versendet.",
     recipientNotCustomer:
       "{{email}} gehört nicht zu diesem Kunden. Belege gehen nur an die E-Mail-Adressen, die beim Kunden hinterlegt sind.",
     dailyLimitReached:
-      "Tageslimit erreicht: Ihr Unternehmen hat heute schon {{limit}} Beleg-E-Mails versendet. Ab Mitternacht (UTC) geht der Versand wieder.",
+      "Dein Unternehmen hat heute schon {{limit}} Belege per E-Mail verschickt. Ab Mitternacht (UTC) kannst du wieder Belege versenden.",
   },
   fields: {
     invoiceId: "Rechnung",
@@ -80,7 +84,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Eingabe prüfen",
-      description: "Geben Sie einen gültigen Beleg und eine E-Mail-Adresse an.",
+      description: "Gib einen gültigen Beleg und eine E-Mail-Adresse an.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -89,11 +93,11 @@ export const translations: typeof enTranslations = {
     unauthorized: {
       title: "Anmeldung erforderlich",
       description:
-        "Melden Sie sich an, um Beleg-PDFs und E-Mail-Versand zu nutzen.",
+        "Melde dich an, um Belege als PDF zu öffnen und per E-Mail zu verschicken.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Ihre Unternehmensrolle erlaubt diese Aktion nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Beleg nicht gefunden",
@@ -111,12 +115,11 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihre Änderungen befinden sich noch im Formular.",
+      description: "Deine Änderungen stehen noch im Formular.",
     },
     conflict: {
       title: "Beleg nicht bereit",
-      description:
-        "Stellen Sie den Beleg aus, bevor Sie ihn per E-Mail versenden.",
+      description: "Stelle den Beleg aus, bevor du ihn per E-Mail verschickst.",
     },
   },
 };

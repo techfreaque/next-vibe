@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   },
   tags: {
     companies: "कंपनियाँ",
-    onboard: "ऑनबोर्ड",
+    onboard: "शुरुआती कॉन्फ़िगरेशन",
     setup: "सेटअप",
   },
   post: {
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "सर्वर एरर",
-        description: "ऑनबोर्डिंग पूरी नहीं हो सकी",
+        description: "शुरुआती सेटअप पूरा नहीं हो सका।",
       },
       unknown: {
         title: "अज्ञात एरर",

@@ -127,6 +127,7 @@ export const translations: typeof enTranslations = {
         title: "No se aceptan receptores para {{recipient}}",
         defaultReason: "No se aceptan receptores",
       },
+      inProgress: "Este correo se está enviando ahora mismo",
       paced: {
         title:
           "Los envíos a {{group}} van espaciados, el próximo hueco llega en {{seconds}} s",

@@ -4,14 +4,17 @@
  * signatures, 2026-11-17) collapses onto one row instead of one row per hit.
  */
 
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
-import type { SQL } from "drizzle-orm";
 import { mkdtempSync, readdirSync, rmdirSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import type { SQL } from "drizzle-orm";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { scopedTranslation } from "../core/i18n/shared";
+import { wrapErrorResponse } from "../core/route/next-response";
+import { ErrorResponseTypes, fail } from "../core/route/response.schema";
 import type {
   normalizeForFingerprint as normalizeForFingerprintFn,
   persistErrorLog as persistErrorLogFn,
@@ -31,6 +34,7 @@ import { describeHttpCaller, httpRefusalMetadata } from "./http-refusal";
 import {
   logSecurityRejection,
   SECURITY_REJECTION_MESSAGE,
+  withRouteFailureSource,
 } from "./security-event";
 import {
   createEndpointLogger,
@@ -67,6 +71,8 @@ const watermarks = new Map<string, number>();
 const aliases = new Map<string, string>();
 const dailyFingerprints: string[] = [];
 let lastAlias: string | undefined;
+let transactionComplete = Promise.withResolvers<void>();
+let confirmedOccurrences = 0;
 
 function captureErrorLogRow(
   row: UpsertedRow | { key: string; value: string },
@@ -119,9 +125,18 @@ const logWriter = {
 };
 void mock.module("../database", () => ({
   db: {
-    transaction: (
+    transaction: async (
       write: (tx: typeof logWriter) => Promise<void>,
-    ): Promise<void> => write(logWriter),
+    ): Promise<void> => {
+      const firstRow = upserts.length;
+      await write(logWriter);
+      for (const row of upserts.slice(firstRow)) {
+        confirmedOccurrences += row.occurrences;
+      }
+      const completed = transactionComplete;
+      transactionComplete = Promise.withResolvers<void>();
+      completed.resolve();
+    },
   },
 }));
 void mock.module("./error-monitor/daily", () => ({
@@ -150,10 +165,15 @@ function fingerprintsFor(prefix: string): Set<string> {
   );
 }
 
-async function settle(ms: number): Promise<void> {
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
+async function waitForOccurrences(count: number): Promise<void> {
+  // Wait for replay to commit both the lifetime and daily counts.
+  const expected = confirmedOccurrences + count;
+  let observed = confirmedOccurrences;
+  while (observed < expected) {
+    await transactionComplete.promise;
+    observed = confirmedOccurrences;
+  }
+  expect(observed).toBe(expected);
 }
 
 function occurrencesFor(message: string): number {
@@ -163,10 +183,88 @@ function occurrencesFor(message: string): number {
 }
 
 describe("persistErrorLog", () => {
+  it("groups a replay gap by channel class and retains the latest occurrence", async () => {
+    const message = "[client] [WS Client] Replay gap has no recovery handler";
+    const first = {
+      channel: "user/11111111-1111-4111-8111-111111111111/incognito-page/22222222-2222-4222-8222-222222222222",
+      route: "/en-US/chat/incognito",
+      since: 20,
+      cursor: 48,
+    };
+    const latest = {
+      channel: "user/33333333-3333-4333-8333-333333333333/incognito-page/44444444-4444-4444-8444-444444444444",
+      route: "/de-DE/chat/incognito",
+      since: 85,
+      cursor: 95,
+    };
+    for (const sample of [first, latest]) {
+      persistErrorLog("error", message, undefined, [sample], "en-US", {
+        fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
+      });
+      await waitForOccurrences(1);
+    }
+
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(upserts.findLast((row) => row.message === message)?.metadata).toContainEqual(
+      latest,
+    );
+    expect(occurrencesFor(message)).toBe(2);
+  });
+
+  it("keeps distinct replay channel kinds, endpoint families and failure causes", () => {
+    const gap = "[client] [WS Client] Replay gap has no recovery handler";
+    const readFailure = "[WS] Replay read failed - client will refetch";
+    const owner = "11111111-1111-4111-8111-111111111111";
+    const thread = "22222222-2222-4222-8222-222222222222";
+    const endpoint = 'ws-chat-threads-[threadId]-GET-{"threadId":"first"}';
+    const channelClasses = [
+      `user/${owner}/incognito-page/${thread}`,
+      `user/${owner}/chat-compaction/${thread}`,
+      `user/${owner}/${endpoint}`,
+      endpoint,
+      'ws-chat-folders-[folderId]-GET-{"folderId":"first"}',
+    ];
+    const groups = channelClasses.map((channel) =>
+      fingerprintFromEvidence("error", null, gap, [{ channel }]),
+    );
+    expect(groups).not.toContain(undefined);
+    expect(new Set(groups).size).toBe(channelClasses.length);
+    expect(
+      fingerprintFromEvidence("error", null, gap, [
+        { channel: endpoint.replace("first", "second") },
+      ]),
+    ).toBe(groups[3]);
+    const failures = ["Replay storage unavailable", "Replay data malformed"].map(
+      (error) =>
+        fingerprintFromEvidence("warn", null, readFailure, [
+          { channel: endpoint, error },
+        ]),
+    );
+    expect(failures).not.toContain(undefined);
+    expect(new Set(failures).size).toBe(2);
+  });
+
+  it.each([
+    ["error", "[client] [WS Client] Resync handler threw", { reason: "resume-reconcile" }],
+    ["error", "[client] [WS Client] Event handler threw", { event: "message" }],
+    ["warn", "[WS] Replay read failed - client will refetch", { error: "Replay storage unavailable" }],
+    ["warn", "[WS] Upgrade channel denied", { denialReason: "identity-mismatch" }],
+  ] as const)("groups %s channel occurrences for %s", (level, message, cause) => {
+    const key = fingerprintFromEvidence(level, null, message, [
+      { ...cause, channel: "user/first/ws-chat-GET-key-a", route: "/first", since: 20 },
+    ]);
+    expect(key).toBeDefined();
+    expect(
+      fingerprintFromEvidence(level, null, message, [
+        { ...cause, channel: "user/second/ws-chat-GET-key-b", route: "/second", since: 80 },
+      ]),
+    ).toBe(key);
+  });
+
   it("routes an existing merged fingerprint and its daily count to the canonical row", async () => {
     const message = "historical merged error";
     persistErrorLog("warn", message, undefined, [], "en-US");
-    await settle(50);
+    await waitForOccurrences(1);
     const original = upserts.find(
       (row) => row.message === message,
     )?.fingerprint;
@@ -182,7 +280,7 @@ describe("persistErrorLog", () => {
       persistErrorLog("warn", message, undefined, [], "en-US", {
         occurrences: 4,
       });
-      await settle(1300);
+      await waitForOccurrences(4);
       expect(upserts.filter((row) => row.message === message)).toEqual([
         expect.objectContaining({ fingerprint: original, occurrences: 1 }),
         expect.objectContaining({ fingerprint: canonical, occurrences: 4 }),
@@ -230,29 +328,23 @@ describe("persistErrorLog", () => {
     }
     report("b", "permission");
     report("c", "validation");
-    await settle(1300);
+    await waitForOccurrences(57);
     expect(occurrencesFor(message)).toBe(57);
     expect(fingerprintsFor(message).size).toBe(56);
-    const sample = upserts.findLast(
-      (row) =>
-        row.message === message &&
-        row.metadata.some(
-          (entry) =>
-            entry &&
-            typeof entry === "object" &&
-            "route" in entry &&
-            entry.route === "b",
-        ),
-    );
-    expect(sample?.metadata).toContainEqual(
-      expect.objectContaining({
-        route: "b",
-        httpCaller: expect.objectContaining({
-          ip: "192.0.2.14",
-          userAgentFamily: "edge",
-        }),
-      }),
-    );
+    const sample = upserts
+      .filter((row) => row.message === message)
+      .flatMap((row) => row.metadata)
+      .findLast(
+        (entry) =>
+          entry &&
+          typeof entry === "object" &&
+          "route" in entry &&
+          entry.route === "b",
+      );
+    expect(sample).toMatchObject({
+      route: "b",
+      httpCaller: { ip: "192.0.2.14", userAgentFamily: "edge" },
+    });
   });
 
   it("uses the same typed refusal fingerprint when occurrence evidence varies", async () => {
@@ -271,17 +363,29 @@ describe("persistErrorLog", () => {
       undefined,
       ["api-keys", "POST", "api-key-payment-risk-verification"],
     );
-    persistErrorLog("warn", message, undefined, [
-      { ...refusal, occurrenceEvidence: { userAgentFamily: "chrome" } },
-    ], "en-US");
-    persistErrorLog("warn", message, undefined, [
-      { ...refusal, occurrenceEvidence: { userAgentFamily: "safari" } },
-    ], "de-DE");
-    persistErrorLog("warn", message, undefined, [
-      { ...verification, occurrenceEvidence: { userAgentFamily: "chrome" } },
-    ], "en-US");
+    persistErrorLog(
+      "warn",
+      message,
+      undefined,
+      [{ ...refusal, occurrenceEvidence: { userAgentFamily: "chrome" } }],
+      "en-US",
+    );
+    persistErrorLog(
+      "warn",
+      message,
+      undefined,
+      [{ ...refusal, occurrenceEvidence: { userAgentFamily: "safari" } }],
+      "de-DE",
+    );
+    persistErrorLog(
+      "warn",
+      message,
+      undefined,
+      [{ ...verification, occurrenceEvidence: { userAgentFamily: "chrome" } }],
+      "en-US",
+    );
 
-    await settle(1300);
+    await waitForOccurrences(3);
 
     expect(fingerprintsFor(message)).toEqual(
       new Set([refusal.httpRefusalGroup, verification.httpRefusalGroup]),
@@ -289,7 +393,9 @@ describe("persistErrorLog", () => {
     const entitlementRows = upserts.filter(
       (row) => row.fingerprint === refusal.httpRefusalGroup,
     );
-    expect(entitlementRows.reduce((count, row) => count + row.occurrences, 0)).toBe(2);
+    expect(
+      entitlementRows.reduce((count, row) => count + row.occurrences, 0),
+    ).toBe(2);
     expect(
       entitlementRows
         .flatMap((row) => row.recentEvidence ?? [])
@@ -299,12 +405,21 @@ describe("persistErrorLog", () => {
 
   it("keeps the emitting machine in model tool failure occurrence evidence", async () => {
     for (const message of [INVALID_MODEL_TOOL_ARGS, TOOL_CALL_FAILED]) {
-      persistErrorLog("error", message, undefined, [
-        { toolName: "rename-thread", occurrenceEvidence: { model: "fixture" } },
-      ], "en-US");
+      persistErrorLog(
+        "error",
+        message,
+        undefined,
+        [
+          {
+            toolName: "rename-thread",
+            occurrenceEvidence: { model: "fixture" },
+          },
+        ],
+        "en-US",
+      );
     }
 
-    await settle(1300);
+    await waitForOccurrences(2);
 
     for (const message of [INVALID_MODEL_TOOL_ARGS, TOOL_CALL_FAILED]) {
       const row = upserts.findLast((entry) => entry.message === message);
@@ -320,7 +435,7 @@ describe("persistErrorLog", () => {
     for (let i = 0; i < 2000; i++) {
       persistErrorLog("error", message, { path: "/x" }, [], "en-GLOBAL");
     }
-    await settle(1300);
+    await waitForOccurrences(2000);
     const rows = upserts.filter((r) => r.message === message);
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(rows.length).toBeLessThanOrEqual(3);
@@ -338,7 +453,7 @@ describe("persistErrorLog", () => {
         "en-GLOBAL",
       );
     }
-    await settle(1300);
+    await waitForOccurrences(3000);
     const rows = upserts.filter((r) => r.message === message);
     // 50 distinct variants + the collapsed row
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(51);
@@ -364,7 +479,7 @@ describe("persistErrorLog", () => {
         "en-GLOBAL",
       );
     }
-    await settle(1300);
+    await waitForOccurrences(25);
     const rows = upserts.filter((r) => r.message === message);
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(occurrencesFor(message)).toBe(25);
@@ -378,9 +493,61 @@ describe("persistErrorLog", () => {
     ]);
     const coalesced = rows.at(-1)?.recentEvidence ?? [];
     expect(coalesced.map((entry) => entry["ipTag"])).toEqual(
-      Array.from({ length: 20 }, (_, index) => `tag-${String(index + 5)}`),
+      Array.from(
+        Array<string>(20).keys(),
+        (index) => `tag-${String(index + 5)}`,
+      ),
     );
     expect(typeof coalesced[0]?.["at"]).toBe("string");
+  });
+
+  it("keeps distinct upstream causes and request IDs on one HTTP warning group", async () => {
+    const previousTarget = process.env["VIBE_LOG_TARGET"];
+    const locale = "en-US";
+    const { t } = scopedTranslation.scopedT(locale);
+    const request = new NextRequest("https://example.test/api/en-US/upstream");
+    const failures = [
+      { requestId: "req-fixture-01", denialCode: null },
+      { requestId: "req-fixture-02", denialCode: "upstream-unavailable" },
+    ];
+    process.env["VIBE_LOG_TARGET"] = "db";
+    try {
+      for (const { requestId, denialCode } of failures) {
+        const error = withRouteFailureSource(
+          fail({
+            message: t("errorTypes.external_service_error"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          denialCode ?? undefined,
+          { internalDetail: "fixture-private-detail" },
+        );
+        const logger = createEndpointLogger(false, locale, { requestId });
+        expect(wrapErrorResponse(error, logger, locale, null, request).status).toBe(
+          500,
+        );
+      }
+      await waitForOccurrences(failures.length);
+    } finally {
+      if (previousTarget === undefined) {
+        delete process.env["VIBE_LOG_TARGET"];
+      } else {
+        process.env["VIBE_LOG_TARGET"] = previousTarget;
+      }
+    }
+
+    const message = "API Error: external service error [errorTypes.external_service_error / 500]";
+    const rows = upserts.filter((row) => row.message === message);
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(failures.length);
+    const evidence = rows.flatMap((row) => row.recentEvidence ?? []);
+    expect(evidence).toEqual(
+      failures.map((failure) => ({
+        ...failure,
+        at: expect.any(String),
+        stage: "handler-result",
+      })),
+    );
   });
 
   it("counts every upstream wait and keeps a sample from each serving model", async () => {
@@ -405,7 +572,7 @@ describe("persistErrorLog", () => {
         "en-GLOBAL",
       );
     }
-    await settle(1300);
+    await waitForOccurrences(3);
 
     const rows = upserts.filter((row) => row.message === message);
     const [fingerprint] = fingerprintsFor(message);
@@ -415,27 +582,60 @@ describe("persistErrorLog", () => {
       rows.length,
     );
     expect(rows.flatMap((row) => row.recentEvidence ?? [])).toEqual([
-      expect.objectContaining({ providerModel: "model-one", servingHost: "host-one" }),
-      expect.objectContaining({ providerModel: "model-two", servingHost: "host-two" }),
-      expect.objectContaining({ providerModel: "model-three", servingHost: "host-three" }),
+      expect.objectContaining({
+        providerModel: "model-one",
+        servingHost: "host-one",
+      }),
+      expect.objectContaining({
+        providerModel: "model-two",
+        servingHost: "host-two",
+      }),
+      expect.objectContaining({
+        providerModel: "model-three",
+        servingHost: "host-three",
+      }),
     ]);
   });
 
   it("groups renderer stalls of different lengths and profiles on one row", async () => {
-    const { SERVER_LOG_FINGERPRINT_IGNORE_KEYS } = await import("./server");
     const message = "[Renderer] Event loop stalled while taking traffic";
     // Shapes of prod rows vF2XySrZjrjP8ifx and u3E_HHThzzA2OPmX (one per stall).
     const stalls = [
-      { stallMs: 9574, streakMs: 16, rssMb: 874, profileEvidence: "short-streak", hotStacks: "o chunks/971504.js:1 x1", stallStartedAt: "2026-12-20T00:46:22.184Z", inFlightAtRecovery: "none", timerStallAlignment: { uncertaintyMs: 10601, possibleSamples: 1 } },
-      { stallMs: 18572, streakMs: 6153, rssMb: 1965, profileEvidence: "matching-streak", hotStacks: "i8 chunks/716603.js:1 x106", stallStartedAt: "2026-12-19T06:20:12.948Z", inFlightAtRecovery: "POST vibe/agent/ai-stream/stream handler age=10s", timerStallAlignment: { uncertaintyMs: 3, possibleSamples: 4 } },
+      {
+        stallMs: 9574,
+        streakMs: 16,
+        rssMb: 874,
+        profileEvidence: "short-streak",
+        hotStacks: "o chunks/971504.js:1 x1",
+        stallStartedAt: "2026-12-20T00:46:22.184Z",
+        inFlightAtRecovery: "none",
+        timerStallAlignment: { uncertaintyMs: 10601, possibleSamples: 1 },
+      },
+      {
+        stallMs: 18572,
+        streakMs: 6153,
+        rssMb: 1965,
+        profileEvidence: "matching-streak",
+        hotStacks: "i8 chunks/716603.js:1 x106",
+        stallStartedAt: "2026-12-19T06:20:12.948Z",
+        inFlightAtRecovery: "POST vibe/agent/ai-stream/stream handler age=10s",
+        timerStallAlignment: { uncertaintyMs: 3, possibleSamples: 4 },
+      },
     ];
     for (const stall of stalls) {
-      persistErrorLog("error", message, stall, [{ node: "fixture-node" }], "en-GLOBAL", {
-        fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
-      });
+      persistErrorLog(
+        "error",
+        message,
+        stall,
+        [{ node: "fixture-node" }],
+        "en-GLOBAL",
+        {
+          fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
+        },
+      );
     }
     // The second stall coalesces in the spool and lands after the window.
-    await settle(1300);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(message).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
   });
@@ -443,7 +643,7 @@ describe("persistErrorLog", () => {
   it("keeps distinct errors on separate rows", async () => {
     persistErrorLog("error", "distinct a", undefined, [], "en-GLOBAL");
     persistErrorLog("error", "distinct b", undefined, [], "en-GLOBAL");
-    await settle(50);
+    await waitForOccurrences(2);
     expect(occurrencesFor("distinct a")).toBe(1);
     expect(occurrencesFor("distinct b")).toBe(1);
   });
@@ -463,11 +663,11 @@ describe("persistErrorLog", () => {
       [],
       "en-GLOBAL",
     );
-    await settle(50);
+    await waitForOccurrences(1);
     expect(samples).toBe(1);
-    expect(upserts.find((row) => row.message === message)?.metadata).toContainEqual(
-      { diagnostic: { receivedBytes: 512 } },
-    );
+    expect(
+      upserts.find((row) => row.message === message)?.metadata,
+    ).toContainEqual({ diagnostic: { receivedBytes: 512 } });
   });
 
   it("retains bounded cause diagnostics without storing response bodies or changing the fingerprint", async () => {
@@ -491,7 +691,7 @@ describe("persistErrorLog", () => {
       [],
       "en-GLOBAL",
     );
-    await settle(1300);
+    await waitForOccurrences(2);
     const rows = upserts.filter((r) =>
       r.message.startsWith("wrapped upstream error"),
     );
@@ -529,16 +729,40 @@ describe("persistErrorLog", () => {
         "en-GLOBAL",
       );
     }
-    await settle(1300);
+    await waitForOccurrences(2);
     const rows = upserts.filter((r) =>
       r.message.startsWith("checkout timeout probe"),
     );
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(
       rows.some((r) =>
-        JSON.stringify(r.metadata).includes('"pgCheckoutTimeout":{"poolMax":10'),
+        JSON.stringify(r.metadata).includes(
+          '"pgCheckoutTimeout":{"poolMax":10',
+        ),
       ),
     ).toBe(true);
+  });
+
+  it("keeps the database error code visible when SQL fills the error row", async () => {
+    const cause = Object.assign(
+      new Error("canceling statement due to statement timeout"),
+      { code: "57014" },
+    );
+    const message = "Reporting statement failed";
+    const sql = `Failed query: SELECT ${"column_name, ".repeat(75)}id FROM sample WHERE id = $1`;
+    persistErrorLog(
+      "error",
+      message,
+      new Error(`${sql}\nparams: private-bound-value`, { cause }),
+      [],
+      "en-GLOBAL",
+    );
+
+    await waitForOccurrences(1);
+    const row = upserts.find((entry) => entry.message.startsWith(message));
+    expect(row?.message).toContain("SQLSTATE 57014 | Failed query: SELECT");
+    expect(row?.updatesMessageOnConflict).toBe(true);
+    expect(JSON.stringify(row)).not.toContain("private-bound-value");
   });
 
   it("puts one error class on one row when only ids and numbers vary", async () => {
@@ -563,7 +787,7 @@ describe("persistErrorLog", () => {
       );
     }
     // repeats of one fingerprint coalesce for 1 s before the next upsert
-    await settle(1300);
+    await waitForOccurrences(3);
     expect(fingerprintsFor("API Error: User ").size).toBe(1);
     expect(
       upserts
@@ -597,7 +821,7 @@ describe("persistErrorLog", () => {
         { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
       );
     }
-    await settle(1300);
+    await waitForOccurrences(3);
     expect(fingerprintsFor(message).size).toBe(2);
     expect(occurrencesFor(message)).toBe(3);
     expect(
@@ -629,7 +853,7 @@ describe("persistErrorLog", () => {
         { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
       );
     }
-    await settle(1300);
+    await waitForOccurrences(3);
     // 503 vs 502 is a class; cap, waiting and minutes are not.
     expect(fingerprintsFor(message).size).toBe(2);
     expect(occurrencesFor(message)).toBe(3);
@@ -647,7 +871,7 @@ describe("persistErrorLog", () => {
         { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
       );
     }
-    await settle(1300);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(message).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
     expect(
@@ -679,7 +903,7 @@ describe("persistErrorLog", () => {
       ip: "198.51.100.1",
       channelKeyMismatch: "request-data",
     });
-    await settle(1300);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(SECURITY_REJECTION_MESSAGE).size).toBe(1);
     expect(occurrencesFor(SECURITY_REJECTION_MESSAGE)).toBe(2);
     expect(
@@ -713,7 +937,7 @@ describe("persistErrorLog", () => {
       [],
       "en-US",
     );
-    await settle(50);
+    await waitForOccurrences(4);
     expect(fingerprintsFor("split status").size).toBe(2);
     expect(fingerprintsFor("split endpoint").size).toBe(2);
   });
@@ -741,7 +965,7 @@ describe("persistErrorLog", () => {
         { fingerprintIgnoreKeys: FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS },
       );
     }
-    await settle(1300);
+    await waitForOccurrences(3);
     const rows = upserts.filter((r) => r.message === message);
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(occurrencesFor(message)).toBe(3);
@@ -760,14 +984,19 @@ describe("persistErrorLog", () => {
         { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS },
       );
     }
-    await settle(50);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(message).size).toBe(2);
   });
 
   it("keeps a Caddy error on the original fingerprint when a host receipt is added", async () => {
     const message = "[client] Caddy admission returned HTTP 503";
-    const receipt = { edgePhase: "drained-peer-admission", edgePath: "/_ha/admit" };
-    const options = { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS };
+    const receipt = {
+      edgePhase: "drained-peer-admission",
+      edgePath: "/_ha/admit",
+    };
+    const options = {
+      fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
+    };
     const host = { reportedBy: "s1", container: "caddy" };
     persistErrorLog("error", message, undefined, [host], "en-US", options);
     persistErrorLog(
@@ -779,10 +1008,12 @@ describe("persistErrorLog", () => {
       options,
     );
 
-    await settle(1300);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(message).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
-    expect(upserts.filter((row) => row.message === message).at(-1)?.metadata).toContainEqual({
+    expect(
+      upserts.filter((row) => row.message === message).at(-1)?.metadata,
+    ).toContainEqual({
       ...host,
       hostRuntimeReceipt: receipt,
     });
@@ -814,7 +1045,7 @@ describe("persistErrorLog", () => {
         { errorType: "TypeError" },
       );
     }
-    await settle(1300);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(endpoint).size).toBe(1);
     expect(occurrencesFor(endpoint)).toBe(2);
     const samples = upserts.filter((row) => row.message === endpoint);
@@ -830,11 +1061,16 @@ describe("persistErrorLog", () => {
       helpToolInstanceSelectorPresent: true,
       retryPendingProgress: { phase: "fetch", elapsedMs: 120 },
       retryFailureProgress: { phase: "response-body", elapsedMs: 310 },
-      edgeUploadReceipt: { serverReceipt: "found", serverReceiptReceivedBytes: 120 },
+      edgeUploadReceipt: {
+        serverReceipt: "found",
+        serverReceiptReceivedBytes: 120,
+      },
       priorAttemptServerReceipt: { serverReceipt: "none-recorded" },
       responseIngressIdMismatch: true,
     };
-    const options = { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS };
+    const options = {
+      fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
+    };
     persistErrorLog("error", message, undefined, [context], "en-US", options);
     persistErrorLog(
       "error",
@@ -845,11 +1081,12 @@ describe("persistErrorLog", () => {
       options,
     );
 
-    await settle(1300);
+    await waitForOccurrences(2);
     expect(fingerprintsFor(message).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
-    expect(upserts.filter((row) => row.message === message).at(-1)?.metadata)
-      .toContainEqual({ ...context, ...retryEvidence });
+    expect(
+      upserts.filter((row) => row.message === message).at(-1)?.metadata,
+    ).toContainEqual({ ...context, ...retryEvidence });
   });
 
   it("keeps one refusal class in one row whatever its refusalDetail", async () => {
@@ -875,7 +1112,7 @@ describe("persistErrorLog", () => {
         "en-US",
       );
     }
-    await settle(1300);
+    await waitForOccurrences(2);
     const rows = upserts.filter((r) => r.message === message);
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
@@ -883,7 +1120,10 @@ describe("persistErrorLog", () => {
 
   it("groups one provider failure across provider job ids", async () => {
     const message = "[Provider Images] No image URL in response (job-id test)";
-    for (const providerJobId of ["VK3iyBjkj4nuHnroO3PC3", "AbNN2TmtMI-uFf85dGOc1"]) {
+    for (const providerJobId of [
+      "VK3iyBjkj4nuHnroO3PC3",
+      "AbNN2TmtMI-uFf85dGOc1",
+    ]) {
       persistErrorLog(
         "error",
         message,
@@ -892,7 +1132,7 @@ describe("persistErrorLog", () => {
         "en-US",
       );
     }
-    await settle(1300);
+    await waitForOccurrences(2);
     const rows = upserts.filter((r) => r.message === message);
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
     expect(occurrencesFor(message)).toBe(2);
@@ -1700,7 +1940,7 @@ describe("fingerprintFromEvidence", () => {
       ],
       "en-GLOBAL",
     );
-    await settle(100);
+    await waitForOccurrences(2);
 
     const plainRow = upserts.find((row) => row.message === plainMessage);
     const stealRow = upserts.find((row) =>
@@ -1748,7 +1988,7 @@ describe("fingerprintFromEvidence", () => {
       [],
       "en-GLOBAL",
     );
-    await settle(1300);
+    await waitForOccurrences(3);
     const rows = upserts.filter((row) => row.message === message);
     expect(new Set(rows.map((row) => row.fingerprint)).size).toBe(2);
     expect(occurrencesFor(message)).toBe(3);
@@ -1789,7 +2029,7 @@ describe("fingerprintFromEvidence", () => {
       [],
       "en-GLOBAL",
     );
-    await settle(1300);
+    await waitForOccurrences(3);
     const rows = upserts.filter((row) => row.message === message);
     // Two distinct DB causes (Query read timeout vs connect timeout), NOT three rows
     expect(new Set(rows.map((row) => row.fingerprint)).size).toBe(2);

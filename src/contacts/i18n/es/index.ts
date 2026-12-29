@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
   },
   fields: {
     ids: { label: "Contactos" },
-    customFilters: { label: "Filtros de campos propios" },
+    customFilters: { label: "Filtros de campos personalizados" },
     companyId: {
       label: "Empresa",
       description: "La empresa en cuya agenda está este contacto.",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Pertenece a",
       description:
-        "Indíquelo para una persona de contacto o una dirección adicional de una empresa.",
+        "Selecciona la empresa a la que pertenece esta persona o dirección.",
       placeholder: "Sin empresa, independiente",
     },
     kind: {
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     addressType: {
       label: "Tipo de dirección",
       description:
-        "Para personas y direcciones de una empresa: quiénes son o adónde van las facturas y la mercancía.",
+        "Indica si se trata de una persona de contacto, una dirección de facturación, una de entrega u otra.",
     },
     name: {
       label: "Nombre",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     code: {
       label: "Referencia",
       description:
-        "Su número de cliente o de proveedor. Único dentro de la empresa.",
+        "El código con el que identificas a este cliente o proveedor. Debe ser único en tu empresa.",
       placeholder: "C-1001",
     },
     jobTitle: {
@@ -138,7 +138,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "País",
-      description: "País de la dirección; como código, por ejemplo DE.",
+      description:
+        "País de la dirección (por ejemplo, DE si introduces el código).",
       placeholder: "Elige un país",
     },
     language: {
@@ -148,11 +149,11 @@ export const translations: typeof enTranslations = {
     },
     isCustomer: {
       label: "Cliente",
-      description: "Usted le vende.",
+      description: "Le vendes a este contacto.",
     },
     isVendor: {
       label: "Proveedor",
-      description: "Usted le compra.",
+      description: "Le compras a este contacto.",
     },
     defaultCurrency: {
       label: "Moneda",
@@ -162,19 +163,18 @@ export const translations: typeof enTranslations = {
     customerPaymentTermsDays: {
       label: "Plazo de pago del cliente (días)",
       description:
-        "Días hasta el vencimiento de una factura a este cliente. Si deja el vencimiento vacío, se calcula con este plazo.",
+        "Días que tiene el cliente para pagar. Si no indicas cuándo vence la factura, se aplica este plazo.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
       label: "Plazo de pago al proveedor (días)",
-      description:
-        "Días de los que dispone para pagar las facturas de este proveedor.",
+      description: "Días que tienes para pagar las facturas de este proveedor.",
       placeholder: "30",
     },
     pricelistId: {
       label: "Tarifa",
       description:
-        "Precios del cliente para nuevas líneas de presupuestos, pedidos y facturas. Vacío = tarifa por defecto de la empresa.",
+        "Tarifa para las nuevas líneas de presupuestos, pedidos y facturas de este cliente. Si la dejas en blanco, se usa la tarifa de tu empresa.",
       placeholder: "Tarifa por defecto",
     },
     customerPaymentTermsId: {
@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
     },
     notes: {
       label: "Notas internas",
-      description: "Solo las ve su equipo.",
+      description: "Solo las ve tu equipo.",
       placeholder: "Entregas solo por la mañana.",
     },
     isActive: {
@@ -218,7 +218,7 @@ export const translations: typeof enTranslations = {
     },
     restore: {
       label: "Restaurar",
-      description: "Recupera un contacto archivado en lugar de archivarlo.",
+      description: "Vuelve a activar un contacto archivado.",
     },
     search: {
       label: "Buscar",
@@ -251,11 +251,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
-    custom: "Campos propios",
-    customFields: "Definiciones de campos propios",
+    custom: "Campos personalizados",
+    customFields: "Definiciones de campos personalizados",
     results: "Resultado por contacto",
     updated: "Cambiados",
-    failed: "Sin cambios",
+    failed: "No actualizados",
     subscription: "Suscripción",
     source: "Registro",
     partnerId: "Ficha de contacto",
@@ -281,23 +281,24 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     bulkNotContact:
-      "Cuenta de la plataforma sin ficha de contacto: cámbiela en Usuarios.",
-    bulkNoChange: "Elija un campo para cambiar.",
+      "Esta cuenta de usuario no tiene ficha de contacto. Edítala en «Usuarios».",
+    bulkNoChange: "Elige el campo que quieras cambiar.",
     validation: {
-      title: "Revise los datos del contacto",
+      title: "Revisa los datos del contacto",
       description: "Faltan campos o alguno tiene un formato incorrecto.",
     },
     network: {
       title: "Conexión perdida",
-      description: "La solicitud no llegó al servidor. Inténtelo de nuevo.",
+      description: "La solicitud no llegó al servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para gestionar los contactos.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar tus contactos.",
     },
     forbidden: {
       title: "Sin acceso a esta empresa",
-      description: "No es miembro de esta empresa o su rol es de solo lectura.",
+      description:
+        "No eres miembro de esta empresa o solo tienes acceso de lectura.",
     },
     notFound: {
       title: "Contacto no encontrado",
@@ -305,7 +306,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "No se pudieron guardar los contactos",
-      description: "Error del servidor. Inténtelo de nuevo en unos momentos.",
+      description: "Error del servidor. Inténtalo de nuevo en unos momentos.",
     },
     unknown: {
       title: "Se ha producido un error",
@@ -313,7 +314,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero los cambios.",
+      description: "Guarda o descarta primero los cambios.",
     },
     conflict: {
       title: "Referencia ya en uso",
@@ -322,7 +323,7 @@ export const translations: typeof enTranslations = {
     invalidVat:
       "El NIF-IVA {{value}} no tiene el formato correcto para su país.",
     invalidIban:
-      "El IBAN {{value}} no supera la comprobación. Revise si hay errores de escritura.",
+      "El IBAN {{value}} no es válido. Comprueba que lo has escrito bien.",
     invalidEmail: "{{value}} no es una dirección de correo válida.",
     invalidParent:
       "El contacto principal debe ser una empresa de la misma agenda.",
@@ -338,18 +339,18 @@ export const translations: typeof enTranslations = {
     title: "Nuevo contacto",
     titleShort: "Nuevo contacto",
     description:
-      "Añada un cliente, un proveedor, una persona de contacto o una dirección a la agenda de su empresa.",
+      "Añade un cliente, un proveedor, una persona de contacto o una dirección a la agenda de tu empresa.",
     success: {
       title: "Contacto guardado",
       description:
-        "Ya puede seleccionarlo en presupuestos, facturas y pedidos.",
+        "Ya puedes seleccionarlo en presupuestos, facturas y pedidos.",
     },
   },
   list: {
     title: "Contactos",
     titleShort: "Contactos",
     description:
-      "Todos los clientes y proveedores de su empresa en una sola agenda. Busque por nombre, referencia, correo o NIF-IVA.",
+      "Todos los clientes y proveedores de tu empresa en una sola agenda. Busca por nombre, referencia, correo o NIF-IVA.",
     success: {
       title: "Contactos cargados",
       description: "La agenda está al día.",
@@ -379,21 +380,22 @@ export const translations: typeof enTranslations = {
     title: "Editar los contactos seleccionados",
     titleShort: "Editar contactos",
     description:
-      "Cambie un campo en muchos contactos a la vez: cliente o proveedor, moneda, plazo de pago, lista de precios, país o idioma.",
+      "Cambia el mismo campo en varios contactos a la vez: cliente o proveedor, moneda, plazo de pago, lista de precios, país o idioma.",
     success: {
       title: "Contactos actualizados",
-      description: "Cada contacto seleccionado muestra si cambió.",
+      description:
+        "Consulta en la lista el resultado de cada contacto seleccionado.",
     },
   },
   archive: {
     title: "Archivar contacto",
     titleShort: "Archivar",
     description:
-      "Deja de mostrar el contacto en los selectores. Sus presupuestos y facturas no cambian.",
+      "Al archivar el contacto, ya no podrás seleccionarlo para documentos nuevos. Se mantiene en sus presupuestos y facturas.",
     success: {
       title: "Contacto archivado",
       description:
-        "Ya no aparece en los selectores. Puede restaurarlo cuando quiera.",
+        "Ya no aparece en los selectores. Puedes restaurarlo cuando quieras.",
     },
     restored: {
       title: "Contacto restaurado",
@@ -403,6 +405,7 @@ export const translations: typeof enTranslations = {
   widget: {
     pickSupplier: "Elige o añade un proveedor",
     pickChange: "Cambiar",
+    pickNone: "Sin cliente",
     pickNewNamed: "Añadir «{{name}}» como contacto",
     pickSearch: "Nombre, correo o NIF-IVA",
     pickCustomer: "Elige o añade un cliente",
@@ -412,7 +415,7 @@ export const translations: typeof enTranslations = {
     relationship: "Resumen",
     noRelationship: "Aún no hay ventas vinculadas",
     reviewInvoice: "Revisar factura vencida",
-    documentMail: "Correos de documentos",
+    documentMail: "Historial de correos de facturación",
     noDocumentMail: "No hay correos de facturas registrados",
     writeMail: "Escribir correo",
     mailSent: "Enviado",
@@ -438,7 +441,7 @@ export const translations: typeof enTranslations = {
     retry: "Reintentar",
     empty: "Aún no hay contactos",
     emptyHint:
-      "Añada su primer cliente o proveedor. Los presupuestos y facturas los toman de aquí.",
+      "Añade tu primer cliente o proveedor. Podrás elegirlo al preparar presupuestos y facturas.",
     noMatch: "Ningún contacto coincide con estos filtros",
     clearFilters: "Quitar filtros",
     select: "Abrir",
@@ -446,7 +449,7 @@ export const translations: typeof enTranslations = {
     sectionContact: "Datos de contacto",
     sectionAddress: "Dirección",
     sectionTax: "Datos fiscales y registrales",
-    sectionTerms: "Condiciones y banco",
+    sectionTerms: "Condiciones de pago y datos bancarios",
     sectionMore: "Más datos",
     sectionNotes: "Notas",
     customerBadge: "Cliente",
@@ -460,8 +463,8 @@ export const translations: typeof enTranslations = {
     colRole: "Rol",
     address: "Dirección",
     terms: "Condiciones de pago",
-    netDays: "{{days}} días netos",
-    dueOnReceipt: "Pago a la recepción",
+    netDays: "Pago a {{days}} días",
+    dueOnReceipt: "Pago al recibir la factura",
     noChildren: "Todavía no hay personas ni direcciones adicionales.",
     childrenTitle: "Personas y direcciones",
     documentsTitle: "Documentos",
@@ -471,10 +474,10 @@ export const translations: typeof enTranslations = {
     supplierSettings: "Ajustes de compra",
     archiveTitle: "¿Archivar {{name}}?",
     archiveMessage:
-      "Dejará de aparecer en los selectores. Los presupuestos y facturas existentes lo conservan.",
+      "El contacto seguirá en sus presupuestos y facturas, pero ya no podrás elegirlo para documentos nuevos.",
     archiveFailed: "No se pudo archivar el contacto",
     alreadyArchived: "Este contacto ya está archivado",
-    restoreHint: "Restáurelo para volver a usarlo en documentos nuevos.",
+    restoreHint: "Restáuralo para volver a usarlo en documentos nuevos.",
     count: "{{shown}} de {{total}}",
     pageOf: "Página {{page}} de {{pages}}",
     previous: "Anterior",

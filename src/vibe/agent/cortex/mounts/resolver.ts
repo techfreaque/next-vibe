@@ -5,9 +5,15 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import { sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 /**
  * Virtual Mount Resolver
  * Routes Cortex paths to the appropriate data source and renders as markdown
@@ -20,7 +26,7 @@ import {
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
 } from "../_shared/roots";
-import { publishCortexListChange } from "../list-invalidation";
+import { publishCortexListChange } from "../list/list-invalidation";
 import type { CortexRevisionSourceValue } from "../revisions/enum";
 import type { SshWriteFailure } from "./ssh";
 
@@ -33,10 +39,16 @@ export interface VirtualReadResult {
   content: string;
   nodeType: "file" | "dir";
   updatedAt: string;
+  /** The stored file it describes. */
+  mediaUrl?: string;
+  /** The chat it comes from. */
+  chat?: { path: string; title: string };
 }
 
 export interface VirtualListEntry {
   name: string;
+  /** What a person calls it, when the file name is made from an id. */
+  title?: string;
   path: string;
   nodeType: "file" | "dir";
   size: number | null;
@@ -58,7 +70,7 @@ export interface MountWriteContext {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   logger: EndpointLogger;
-  /** Fixture chain of the triggering execution — binds embedding-sync calls
+  /** Fixture chain of the triggering execution — binds embedding calls
    *  so they record/replay. Required explicit (undefined outside tests). */
   toolExecutionContext: ToolExecutionContext;
   /** Who makes the change (see CortexCaller): a skill's rules depend on it. */
@@ -232,6 +244,22 @@ export async function getCortexPromptMountCounts(
 /** Machine mounts (/ssh) are admin-only — see readSshPath */
 function isSshAllowed(user: JwtPrivatePayloadType): boolean {
   return user.roles.includes(UserPermissionRole.ADMIN);
+}
+
+/** Reject an unauthorized write or edit before checking if the file exists. */
+export function refuseVirtualMountWrite(
+  user: JwtPrivatePayloadType,
+  mountPrefix: WorkspaceMount,
+  message: TranslatedKeyType,
+): ErrorResponseType | null {
+  if (mountPrefix !== "/ssh" || isSshAllowed(user)) {
+    return null;
+  }
+  return withRouteFailureSource(
+    fail({ message, errorType: ErrorResponseTypes.FORBIDDEN, expected: true }),
+    "handler-result",
+    "cortex-ssh-admin-required",
+  );
 }
 
 /**

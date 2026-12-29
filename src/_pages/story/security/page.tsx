@@ -10,10 +10,10 @@ import { Strong } from "next-vibe/ui/components/strong";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
 import { contactClientRepository } from "@/contact/repository-client";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import { LegalCard, LegalDocument, LegalList, LegalP } from "../_shared/legal";
 import { PrintButton } from "../_shared/print-button";
@@ -36,7 +36,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: "story/security",
     title: t("meta.title", { appName }),
     description: t("meta.description", { appName }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/privacy-hero.jpg`,
     category: t("meta.category"),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],

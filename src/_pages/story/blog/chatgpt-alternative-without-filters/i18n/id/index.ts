@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif ChatGPT Tanpa Sensor: Chat Gratis (2026)",
     description:
       "Cari AI seperti ChatGPT tanpa sensor? Jalankan GPT resmi berdampingan dengan model abliterated dan tanpa sensor dalam satu thread dengan kredit gratis.",
-    category: "Panduan",
     imageAlt: "{{appName}}: alternatif ChatGPT tanpa batasan",
     keywords:
       "alternatif ChatGPT tanpa sensor, alternatif chat GPT tanpa sensor, alternatif ChatGPT tanpa batasan, uncensored ChatGPT alternative, uncensored ChatGPT alternatives, alternatif ChatGPT, ChatGPT tanpa batasan, chat AI tanpa sensor, AI tanpa sensor, UncensoredLM, AI tanpa sensor untuk politik, ChatGPT alternative without filters, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan",
     readTime: "7 menit baca",
     title:
       "Alternatif ChatGPT tanpa sensor: model yang menjawab saat GPT menolak",

@@ -1,17 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Elenco riepilogativo IVA",
+  title: "Elenco riepilogativo delle operazioni intracomunitarie",
   description:
     "Vendite a imprese di altri paesi UE, una riga per ogni partita IVA del cliente.",
   company: "Azienda",
   coverage:
-    "Contano solo le fatture emesse qui. Aggiunga lei le vendite registrate altrove.",
+    "Contano solo le fatture emesse qui. Aggiungi le vendite registrate altrove.",
   chooseCompany: "Seleziona l’azienda di cui vuoi verificare le vendite.",
   jurisdiction: "Giurisdizione fiscale",
   period: "Periodo di riferimento",
   periodFormat: "Inserisci un mese (2026-10) o un trimestre (2026-Q4).",
-  issuer: "La sua partita IVA, se ne ha più di una",
+  issuer: "La tua partita IVA, se ne hai più di una",
   loaded: "Elenco riepilogativo disponibile",
   back: "Indietro",
   vatReturn: "Dichiarazione IVA",
@@ -34,12 +34,12 @@ export const translations: typeof enTranslations = {
   availability: {
     review: "Dopo aver verificato i documenti puoi preparare l’XML slovacco.",
     unresolved:
-      "Sistemi prima le fatture qui sotto, poi potrà preparare il file XML.",
+      "Risolvi prima i problemi delle fatture qui sotto. Poi potrai preparare il file XML.",
     empty: "Niente da dichiarare per questo periodo.",
     roundingReview:
       "Il saldo di queste operazioni è pari a zero euro oppure si arrotonda a zero. Verifica i documenti prima della presentazione manuale.",
     profile:
-      "Per questo paese trova qui i dati e li presenta lei sul sito del fisco. Non c’è un file pronto.",
+      "Qui trovi i dati per questo Paese. Presentali sul sito dell’amministrazione fiscale. Non c’è un file pronto da inviare.",
     jurisdiction: "L’azienda non ha una giurisdizione fiscale UE configurata.",
     period: "Il modello ufficiale non è disponibile per questo periodo.",
     frequency:
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
     original:
       "Questa nota di credito non è collegata chiaramente alla fattura che corregge.",
     issuer:
-      "Su questa fattura manca la sua partita IVA o il paese, oppure non coincidono.",
+      "In questa fattura manca la tua partita IVA o il Paese associato, oppure i due dati non coincidono.",
     recipient:
       "La partita IVA del cliente manca o non è adatta a una vendita UE.",
     regime:
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Ci sono modifiche non salvate.",
     tooMany: "La selezione contiene troppe fatture.",
     review:
-      "Conferma la riconciliazione e indica il riferimento della documentazione.",
+      "Conferma la verifica e indica il riferimento della documentazione.",
     xml: "L’XML non ha superato la convalida dello schema ufficiale. Nessun file è stato generato.",
   },
 };

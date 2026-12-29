@@ -2,38 +2,64 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
-it.each(["DescribeVideo", "DescribeAudio"])("groups %s HTTP 413s by serving route despite different supplier text", (tool) => {
-  const message = `[${tool}] Vision model failed`;
-  const level = tool === "DescribeVideo" ? "warn" : "error";
-  const failure = {
-    error: "Request payload is too large.",
-    visionAttempt: {
-      apiProvider: "openrouter",
-      providerModel: tool === "DescribeVideo" ? "qwen/qwen3.8-flash" : "xiaomi/mimo-v2.6-flash",
-      upstreamStatus: 413,
-      requestId: "req_first",
-    },
-  };
-  const key = fingerprintFromEvidence(level, null, message, [failure]);
-  expect(key).toBeDefined();
-  expect(fingerprintFromEvidence(level, null, message, [{
-    ...failure,
-    error: "Upstream rejected the request size.",
-    inlineVideo: { inputBytes: 123_456, submittedBytes: 20_000 },
-    visionAttempt: { ...failure.visionAttempt, requestId: "req_second" },
-  }])).toBe(key);
-  expect(fingerprintFromEvidence(level, null, message, [{
-    ...failure,
-    visionAttempt: { ...failure.visionAttempt, providerModel: "other-model" },
-  }])).not.toBe(key);
-  expect(fingerprintFromEvidence(level, null, message, [{
-    ...failure,
-    visionAttempt: { ...failure.visionAttempt, upstreamStatus: 403 },
-  }])).toBeUndefined();
-  expect(fingerprintFromEvidence(
-    "warn", null, "[DescribeVideo] Frames Vision model failed", [failure],
-  )).toBeUndefined();
-});
+it.each(["DescribeVideo", "DescribeAudio"])(
+  "groups %s HTTP 413s by serving route despite different supplier text",
+  (tool) => {
+    const message = `[${tool}] Vision model failed`;
+    const level = tool === "DescribeVideo" ? "warn" : "error";
+    const failure = {
+      error: "Request payload is too large.",
+      visionAttempt: {
+        apiProvider: "openrouter",
+        providerModel:
+          tool === "DescribeVideo"
+            ? "qwen/qwen3.8-flash"
+            : "xiaomi/mimo-v2.6-flash",
+        upstreamStatus: 413,
+        requestId: "req_first",
+      },
+    };
+    const key = fingerprintFromEvidence(level, null, message, [failure]);
+    expect(key).toBeDefined();
+    expect(
+      fingerprintFromEvidence(level, null, message, [
+        {
+          ...failure,
+          error: "Upstream rejected the request size.",
+          inlineVideo: { inputBytes: 123_456, submittedBytes: 20_000 },
+          visionAttempt: { ...failure.visionAttempt, requestId: "req_second" },
+        },
+      ]),
+    ).toBe(key);
+    expect(
+      fingerprintFromEvidence(level, null, message, [
+        {
+          ...failure,
+          visionAttempt: {
+            ...failure.visionAttempt,
+            providerModel: "other-model",
+          },
+        },
+      ]),
+    ).not.toBe(key);
+    expect(
+      fingerprintFromEvidence(level, null, message, [
+        {
+          ...failure,
+          visionAttempt: { ...failure.visionAttempt, upstreamStatus: 403 },
+        },
+      ]),
+    ).toBeUndefined();
+    expect(
+      fingerprintFromEvidence(
+        "warn",
+        null,
+        "[DescribeVideo] Frames Vision model failed",
+        [failure],
+      ),
+    ).toBeUndefined();
+  },
+);
 
 it("groups empty vision frame output limits by provider model and finish", () => {
   const message = "[DescribeVideo] Frames Vision model failed";
@@ -44,20 +70,46 @@ it("groups empty vision frame output limits by provider model and finish", () =>
     finishReason: "length",
     requestId: "gen-first",
   };
-  const key = fingerprintFromEvidence("error", null, message, [{ visionAttempt: attempt }]);
+  const key = fingerprintFromEvidence("error", null, message, [
+    { visionAttempt: attempt },
+  ]);
   expect(key).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [{
-    visionAttempt: { ...attempt, requestId: "gen-second", outputTokens: 2000 },
-  }])).toBe(key);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    visionAttempt: { ...attempt, providerModel: "other-model" },
-  }])).not.toBe(key);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    visionAttempt: { ...attempt, finishReason: "other", rawFinishReason: "length" },
-  }])).toBe(key);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    visionAttempt: { ...attempt, finishReason: "error" },
-  }])).toBeUndefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        visionAttempt: {
+          ...attempt,
+          requestId: "gen-second",
+          outputTokens: 2000,
+        },
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        visionAttempt: { ...attempt, providerModel: "other-model" },
+      },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        visionAttempt: {
+          ...attempt,
+          finishReason: "other",
+          rawFinishReason: "length",
+        },
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        visionAttempt: { ...attempt, finishReason: "error" },
+      },
+    ]),
+  ).toBeUndefined();
 });
 
 it("keeps wrapped and native Cortex filename misses in one group", () => {
@@ -75,11 +127,17 @@ it("keeps wrapped and native Cortex filename misses in one group", () => {
   };
   const nativeKey = fingerprintFromEvidence("error", null, message, [native]);
   expect(nativeKey).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(nativeKey);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...wrapped,
-    denialEvidence: { reason: "candidate-paths", candidateCount: 2 },
-  }])).not.toBe(nativeKey);
+  expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(
+    nativeKey,
+  );
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...wrapped,
+        denialEvidence: { reason: "candidate-paths", candidateCount: 2 },
+      },
+    ]),
+  ).not.toBe(nativeKey);
 });
 
 it("groups the same empty download across the Fetch URL aliases", () => {
@@ -98,11 +156,15 @@ it("groups the same empty download across the Fetch URL aliases", () => {
   expect(shortAlias).toBeDefined();
   expect(fingerprint("fetch-url-content")).toBe(shortAlias);
   expect(fingerprint("fetch")).toBe(shortAlias);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...refusal,
-    targetToolName: "fetch-url-content",
-    denialCode: "fetch-target-own-instance-url",
-  }])).not.toBe(shortAlias);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...refusal,
+        targetToolName: "fetch-url-content",
+        denialCode: "fetch-target-own-instance-url",
+      },
+    ]),
+  ).not.toBe(shortAlias);
 });
 
 it("groups the same reference compatibility refusal across image call forms", () => {
@@ -121,20 +183,34 @@ it("groups the same reference compatibility refusal across image call forms", ()
 
   const nativeKey = fingerprintFromEvidence("error", null, message, [native]);
   expect(nativeKey).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(nativeKey);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...refusal,
-    toolName: "[unrecognized]",
-  }])).toBe(nativeKey);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...refusal,
-    toolName: "[unrecognized]",
-    denialEvidence: {},
-  }])).not.toBe(nativeKey);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...wrapped,
-    denialCode: "image-reference-download-failed",
-  }])).not.toBe(nativeKey);
+  expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(
+    nativeKey,
+  );
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...refusal,
+        toolName: "[unrecognized]",
+      },
+    ]),
+  ).toBe(nativeKey);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...refusal,
+        toolName: "[unrecognized]",
+        denialEvidence: {},
+      },
+    ]),
+  ).not.toBe(nativeKey);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...wrapped,
+        denialCode: "image-reference-download-failed",
+      },
+    ]),
+  ).not.toBe(nativeKey);
 });
 
 it("groups slow replacement waits across serving models", () => {
@@ -143,19 +219,24 @@ it("groups slow replacement waits across serving models", () => {
     providerModel: string,
     requestId: string,
   ) =>
-    fingerprintFromEvidence("warn", null, "[AI Stream] Slow upstream wait: nano-gpt", [
-      {
-        model,
-        slowPhase: "provider-first-output",
-        slowTurnTiming: {
-          slowAttemptIndex: 1,
-          providerAttempts: [
-            { index: 0, apiProvider: "nano-gpt", providerModel: model },
-            { index: 1, apiProvider: "nano-gpt", providerModel, requestId },
-          ],
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      [
+        {
+          model,
+          slowPhase: "provider-first-output",
+          slowTurnTiming: {
+            slowAttemptIndex: 1,
+            providerAttempts: [
+              { index: 0, apiProvider: "nano-gpt", providerModel: model },
+              { index: 1, apiProvider: "nano-gpt", providerModel, requestId },
+            ],
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   const key = fingerprint("chat-one", "served-one", "request-one");
   expect(key).toBeDefined();
@@ -202,23 +283,32 @@ it("groups slow summary requests by vendor, before and inside a turn", () => {
     providerModel: string,
     apiProvider = "nano-gpt",
   ) =>
-    fingerprintFromEvidence("warn", null, `[AI Stream] Slow upstream wait: ${apiProvider}`, [
-      {
-        model,
-        slowPhase,
-        slowTurnTiming: {
-          runId: `run-${model}`,
-          compactionProvider: { apiProvider, providerModel },
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      `[AI Stream] Slow upstream wait: ${apiProvider}`,
+      [
+        {
+          model,
+          slowPhase,
+          slowTurnTiming: {
+            runId: `run-${model}`,
+            compactionProvider: { apiProvider, providerModel },
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   const key = fingerprint("compaction", "chat-one", "summary-one");
   expect(key).toBeDefined();
   expect(fingerprint("step-compaction", "chat-two", "summary-one")).toBe(key);
   expect(fingerprint("compaction", "chat-one", "summary-two")).toBe(key);
-  expect(fingerprint("provider-stream", "chat-one", "summary-one")).not.toBe(key);
-  expect(fingerprint("compaction", "chat-one", "summary-one", "venice-ai")).not.toBe(key);
+  expect(fingerprint("provider-stream", "chat-one", "summary-one")).not.toBe(
+    key,
+  );
+  expect(
+    fingerprint("compaction", "chat-one", "summary-one", "venice-ai"),
+  ).not.toBe(key);
 });
 
 it("groups slow image bridges by operation across serving models", () => {
@@ -251,7 +341,9 @@ it("groups slow image bridges by operation across serving models", () => {
   expect(toolKey).toBeDefined();
   expect(fingerprint("chat-two", "vision-one", "tool-execution")).toBe(toolKey);
   expect(toolKey).not.toBe(key);
-  expect(fingerprint("chat-one", "vision-one", "provider-first-output")).not.toBe(key);
+  expect(
+    fingerprint("chat-one", "vision-one", "provider-first-output"),
+  ).not.toBe(key);
 });
 
 it("groups equivalent Caddy response failures across transports and hosts", () => {
@@ -276,15 +368,27 @@ it("groups equivalent Caddy response failures across transports and hosts", () =
   };
   const key = fingerprintFromEvidence("warn", null, message, [peer]);
   expect(key).toBeDefined();
-  expect(fingerprintFromEvidence("warn", null, message, [
-    direct, { appReceipt: "found", appCompleted: false },
-  ])).toBe(key);
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    hostRuntimeReceipt: { responsePhase: "writing" },
-  }])).not.toBe(key);
-  expect(fingerprintFromEvidence("warn", null, message.replace("stream error", "eof"), [
-    direct,
-  ])).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      direct,
+      { appReceipt: "found", appCompleted: false },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        hostRuntimeReceipt: { responsePhase: "writing" },
+      },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      message.replace("stream error", "eof"),
+      [direct],
+    ),
+  ).not.toBe(key);
 });
 
 it("groups proven relay writer closures while keeping upstream failures separate", () => {
@@ -297,13 +401,15 @@ it("groups proven relay writer closures while keeping upstream failures separate
       "warn",
       null,
       `[client] Caddy incomplete response (${reason})`,
-      [{
-        hostRuntimeReceipt: {
-          responsePhase,
-          downstreamWriterClosed,
-          edgeHop: "internal-loopback",
+      [
+        {
+          hostRuntimeReceipt: {
+            responsePhase,
+            downstreamWriterClosed,
+            edgeHop: "internal-loopback",
+          },
         },
-      }],
+      ],
     );
   const key = fingerprint("broken pipe", "writing", true);
   expect(key).toBeDefined();
@@ -324,7 +430,16 @@ it("groups older public writer reports without folding admission or upstream fai
       "warn",
       null,
       `[client] Caddy incomplete response (${reason})`,
-      [{ hostRuntimeReceipt: { edgeHop: "public-edge", responsePhase, httpProtocol, requestClass } }],
+      [
+        {
+          hostRuntimeReceipt: {
+            edgeHop: "public-edge",
+            responsePhase,
+            httpProtocol,
+            requestClass,
+          },
+        },
+      ],
     );
   const key = fingerprint("stream closed", "HTTP/2.0");
   expect(key).toBeDefined();
@@ -333,10 +448,12 @@ it("groups older public writer reports without folding admission or upstream fai
   expect(fingerprint("stream closed", "HTTP/3.0")).not.toBe(key);
   expect(fingerprint("timeout", "HTTP/2.0")).not.toBe(key);
   expect(fingerprint("broken pipe", "HTTP/1.1", "reading")).not.toBe(key);
-  expect(fingerprint("broken pipe", "HTTP/1.1", "writing", "admission-probe")).not.toBe(key);
-  expect(fingerprint("context canceled", "HTTP/1.1", "reading", "admission-probe")).not.toBe(
-    fingerprint("context canceled", "HTTP/1.1", "reading"),
-  );
+  expect(
+    fingerprint("broken pipe", "HTTP/1.1", "writing", "admission-probe"),
+  ).not.toBe(key);
+  expect(
+    fingerprint("context canceled", "HTTP/1.1", "reading", "admission-probe"),
+  ).not.toBe(fingerprint("context canceled", "HTTP/1.1", "reading"));
 });
 
 it("groups task budget breaches by the enforced cap and phase", () => {
@@ -397,17 +514,36 @@ it("groups task duration breaches across runs and guard phases", () => {
 });
 
 it("groups speech provider incidents by provider and failure class while preserving severity", () => {
-  const sample = { provider: "NanoGPT", providerFailureClass: "upstream-timeout" };
+  const sample = {
+    provider: "NanoGPT",
+    providerFailureClass: "upstream-timeout",
+  };
   const upstream = "[TTS] Gateway speech API error";
   const key = fingerprintFromEvidence("error", null, upstream, [sample]);
   expect(key).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, "[TTS] Gateway speech API network error", [
-    { ...sample, model: "voice-b", attempts: 2, requestId: "fixture-request" },
-  ])).toBe(key);
-  expect(fingerprintFromEvidence("warn", null, upstream, [sample])).not.toBe(key);
-  expect(fingerprintFromEvidence("error", null, upstream, [
-    { ...sample, providerFailureClass: "daily-quota" },
-  ])).not.toBe(key);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[TTS] Gateway speech API network error",
+      [
+        {
+          ...sample,
+          model: "voice-b",
+          attempts: 2,
+          requestId: "fixture-request",
+        },
+      ],
+    ),
+  ).toBe(key);
+  expect(fingerprintFromEvidence("warn", null, upstream, [sample])).not.toBe(
+    key,
+  );
+  expect(
+    fingerprintFromEvidence("error", null, upstream, [
+      { ...sample, providerFailureClass: "daily-quota" },
+    ]),
+  ).not.toBe(key);
 });
 
 it("keeps provider account spend caps together without folding in other stream failures", () => {
@@ -698,7 +834,9 @@ it("groups upstream stream failures by provider, model, host and cause", () => {
     { upstreamFailureKind: "upstream-busy" },
   ]) {
     expect(
-      fingerprintFromEvidence("error", null, message, [{ ...sample, ...change }]),
+      fingerprintFromEvidence("error", null, message, [
+        { ...sample, ...change },
+      ]),
     ).not.toBe(fingerprint);
   }
   expect(
@@ -725,7 +863,12 @@ it("groups an empty answer to tool results by model and route, not request", () 
   expect(fingerprint).toBeDefined();
   expect(
     fingerprintFromEvidence("error", null, message, [
-      { ...sample, providerRequestId: "req-b", attemptElapsedMs: 900, recovered: false },
+      {
+        ...sample,
+        providerRequestId: "req-b",
+        attemptElapsedMs: 900,
+        recovered: false,
+      },
     ]),
   ).toBe(fingerprint);
   expect(
@@ -737,7 +880,8 @@ it("groups an empty answer to tool results by model and route, not request", () 
 
 it("keeps historical OpenUncensored read stalls with the interrupted stream group", () => {
   const busy = "[OpenUncensored] Upstream reported busy mid-stream";
-  const interrupted = "[OpenUncensored] Upstream reported an interrupted stream";
+  const interrupted =
+    "[OpenUncensored] Upstream reported an interrupted stream";
   const retryBlockedBy = "attempt-already-retried";
   const key = fingerprintFromEvidence("warn", null, interrupted, [
     { upstreamReason: "errors.upstreamConnectionClosed", retryBlockedBy },
@@ -762,17 +906,33 @@ it("groups empty replies by the presented and upstream outcomes", () => {
     providerFailureKey: "errors.upstreamConnectionClosed",
     errorMessageId: "first-message",
   };
-  const sample = { apiProvider: "openuncensored", finishReason: "error", streamFailureEvidence };
+  const sample = {
+    apiProvider: "openuncensored",
+    finishReason: "error",
+    streamFailureEvidence,
+  };
   const key = fingerprintFromEvidence("warn", null, message, [sample]);
   expect(key).toBeDefined();
   expect(
     fingerprintFromEvidence("warn", null, message, [
-      { ...sample, streamFailureEvidence: { ...streamFailureEvidence, errorMessageId: "another-message" } },
+      {
+        ...sample,
+        streamFailureEvidence: {
+          ...streamFailureEvidence,
+          errorMessageId: "another-message",
+        },
+      },
     ]),
   ).toBe(key);
   expect(
     fingerprintFromEvidence("warn", null, message, [
-      { ...sample, streamFailureEvidence: { ...streamFailureEvidence, presentedErrorKey: "errors.providerBusy" } },
+      {
+        ...sample,
+        streamFailureEvidence: {
+          ...streamFailureEvidence,
+          presentedErrorKey: "errors.providerBusy",
+        },
+      },
     ]),
   ).not.toBe(key);
 });
@@ -799,7 +959,8 @@ it("groups a route that ended without an answer by route, not by thread", () => 
 });
 
 it("keeps cache repair and an already absent message separate", () => {
-  const message = "[client] Delete message: not found, removing from local cache";
+  const message =
+    "[client] Delete message: not found, removing from local cache";
   const present = {
     cachedRow: "present",
     cachedRole: "user",
@@ -827,15 +988,25 @@ it("groups audio chunk failures by playback path, source and media outcome", () 
   const key = fingerprintFromEvidence("error", "Error", message, [sample]);
   expect(key).toBeDefined();
   expect(
-    fingerprintFromEvidence("error", "e", "[client] TTS: Chunk 3 playback error", [
-      { ...sample, chunkIndex: 2 },
-    ]),
+    fingerprintFromEvidence(
+      "error",
+      "e",
+      "[client] TTS: Chunk 3 playback error",
+      [{ ...sample, chunkIndex: 2 }],
+    ),
   ).toBe(key);
   expect(
-    fingerprintFromEvidence("error", "Error", message, [{ ...sample, srcKind: "data" }]),
+    fingerprintFromEvidence("error", "Error", message, [
+      { ...sample, srcKind: "data" },
+    ]),
   ).not.toBe(key);
   expect(
-    fingerprintFromEvidence("error", "Error", "[client] TTS: Failed to play chunk 1", [sample]),
+    fingerprintFromEvidence(
+      "error",
+      "Error",
+      "[client] TTS: Failed to play chunk 1",
+      [sample],
+    ),
   ).not.toBe(key);
 });
 
@@ -993,7 +1164,11 @@ it("groups the NanoGPT key quota across models and keeps API and edge limits dis
   expect(key).toBeDefined();
   expect(
     fingerprintFromEvidence("error", null, message, [
-      { ...quota, model: "deepseek", rateLimitEvidence: { retryDelayMs: 68000 } },
+      {
+        ...quota,
+        model: "deepseek",
+        rateLimitEvidence: { retryDelayMs: 68000 },
+      },
     ]),
   ).toBe(key);
   expect(
@@ -1042,38 +1217,40 @@ it("groups a coded NanoGPT request rejection by route, not by request id or coun
 it.each(["empty_response", "malformed_tool_call"])(
   "groups NanoGPT %s by route and keeps other 502s distinct",
   (code) => {
-  const message = "[NanoGPT] API Error";
-  const sample = {
-    status: 502,
-    upstreamErrorCode: code,
-    model: "fixture",
-  };
-  const key = fingerprintFromEvidence("error", null, message, [sample]);
-  expect(key).toBeDefined();
-  expect(
-    fingerprintFromEvidence("error", null, message, [
-      { ...sample, recovered: true },
-    ]),
-  ).toBe(key);
-  expect(
-    fingerprintFromEvidence("error", null, message, [
-      { ...sample, model: "other" },
-    ]),
-  ).not.toBe(key);
-  expect(
-    fingerprintFromEvidence("error", null, message, [
-      { status: 502, model: sample.model },
-    ]),
-  ).not.toBe(key);
-  expect(
-    fingerprintFromEvidence("error", null, message, [
-      {
-        ...sample,
-        upstreamErrorCode:
-          code === "empty_response" ? "malformed_tool_call" : "empty_response",
-      },
-    ]),
-  ).not.toBe(key);
+    const message = "[NanoGPT] API Error";
+    const sample = {
+      status: 502,
+      upstreamErrorCode: code,
+      model: "fixture",
+    };
+    const key = fingerprintFromEvidence("error", null, message, [sample]);
+    expect(key).toBeDefined();
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...sample, recovered: true },
+      ]),
+    ).toBe(key);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...sample, model: "other" },
+      ]),
+    ).not.toBe(key);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { status: 502, model: sample.model },
+      ]),
+    ).not.toBe(key);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        {
+          ...sample,
+          upstreamErrorCode:
+            code === "empty_response"
+              ? "malformed_tool_call"
+              : "empty_response",
+        },
+      ]),
+    ).not.toBe(key);
   },
 );
 
@@ -1146,17 +1323,28 @@ it("groups failed header waits by their actual supplier and transport kind", () 
     requestId: string,
     aborted = false,
   ): string | undefined =>
-    fingerprintFromEvidence("warn", null, message, [{
-      slowPhase: "provider-request-failed",
-      provider: "replacement",
-      slowTurnTiming: {
-        slowAttemptIndex: 1,
-        providerAttempts: [
-          { index: 1, apiProvider, requestId, transportFailure: { nativeErrorCode, aborted } },
-          { index: 2, apiProvider: "replacement", requestId: "replacement-request" },
-        ],
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        slowPhase: "provider-request-failed",
+        provider: "replacement",
+        slowTurnTiming: {
+          slowAttemptIndex: 1,
+          providerAttempts: [
+            {
+              index: 1,
+              apiProvider,
+              requestId,
+              transportFailure: { nativeErrorCode, aborted },
+            },
+            {
+              index: 2,
+              apiProvider: "replacement",
+              requestId: "replacement-request",
+            },
+          ],
+        },
       },
-    }]);
+    ]);
 
   const reset = fp("openuncensored", "ECONNRESET", "fixture-1");
   expect(reset).toBeDefined();
@@ -1168,7 +1356,10 @@ it("groups failed header waits by their actual supplier and transport kind", () 
 
 it("keeps high-volume tool fingerprints stable across samples", () => {
   const scraper = "Fetch URL error";
-  const local = { failureStage: "html-conversion", failureKind: "worker-failed" };
+  const local = {
+    failureStage: "html-conversion",
+    failureKind: "worker-failed",
+  };
   const first = fingerprintFromEvidence("error", null, scraper, [
     { ...local, targetHost: "first.test", requestedPathTag: "1" },
   ]);
@@ -1179,7 +1370,9 @@ it("keeps high-volume tool fingerprints stable across samples", () => {
     ]),
   ).toBe(first);
   expect(
-    fingerprintFromEvidence("error", null, scraper, [{ ...local, failureKind: "parser-failed" }]),
+    fingerprintFromEvidence("error", null, scraper, [
+      { ...local, failureKind: "parser-failed" },
+    ]),
   ).not.toBe(first);
 
   const image = "[OpenRouter Image] API error";
@@ -1199,7 +1392,9 @@ it("keeps high-volume tool fingerprints stable across samples", () => {
     ]),
   ).toBe(outage);
   expect(
-    fingerprintFromEvidence("error", null, image, [{ failureKind: "outage", status: 429 }]),
+    fingerprintFromEvidence("error", null, image, [
+      { failureKind: "outage", status: 429 },
+    ]),
   ).not.toBe(outage);
 });
 
@@ -1214,20 +1409,29 @@ it("keeps direct robots waits and binary file refusals attributable", () => {
 
   const robotsWait = fingerprint("deadline", { phase: "robots-request" });
   expect(robotsWait).toBeDefined();
-  expect(fingerprint("deadline", { phase: "robots-body" })).not.toBe(robotsWait);
-  expect(fingerprint("deadline", { phase: "target-request" })).not.toBe(robotsWait);
-  const image = fingerprint("unsupported-content-type", { contentType: "image/png" });
+  expect(fingerprint("deadline", { phase: "robots-body" })).not.toBe(
+    robotsWait,
+  );
+  expect(fingerprint("deadline", { phase: "target-request" })).not.toBe(
+    robotsWait,
+  );
+  const image = fingerprint("unsupported-content-type", {
+    contentType: "image/png",
+  });
   expect(image).toBeDefined();
-  expect(fingerprint("unsupported-content-type", { contentType: "image/jpeg" }))
-    .toBe(image);
-  expect(fingerprint("unsupported-content-type", { contentType: "application/zip" }))
-    .not.toBe(image);
+  expect(
+    fingerprint("unsupported-content-type", { contentType: "image/jpeg" }),
+  ).toBe(image);
+  expect(
+    fingerprint("unsupported-content-type", { contentType: "application/zip" }),
+  ).not.toBe(image);
 });
 
 it("groups tool-call JSON parse failures by parser stage, not by offset or markup", () => {
   const message = "Failed to parse tool calls JSON";
   const failure = {
-    parserError: "Expected ',' or ']' after array element in JSON at position 206",
+    parserError:
+      "Expected ',' or ']' after array element in JSON at position 206",
     parserStage: "structural-repair",
     parserFailureKind: "unexpected-token",
     parserErrorOffset: 206,
@@ -1241,7 +1445,8 @@ it("groups tool-call JSON parse failures by parser stage, not by offset or marku
     fingerprintFromEvidence("error", null, message, [
       {
         ...failure,
-        parserError: "Expected double-quoted property name in JSON at position 28",
+        parserError:
+          "Expected double-quoted property name in JSON at position 28",
         parserErrorOffset: 28,
         rawTail: "second markup",
       },
@@ -1257,14 +1462,18 @@ it("groups tool-call JSON parse failures by parser stage, not by offset or marku
     { provider: "Venice.ai", providerRequestId: "fixture-request-1" },
   ]);
   expect(venice).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [
-    failure,
-    { provider: "Venice.ai", providerRequestId: "fixture-request-2" },
-  ])).toBe(venice);
-  expect(fingerprintFromEvidence("error", null, message, [
-    failure,
-    { provider: "UncensoredAI", providerRequestId: "fixture-request-1" },
-  ])).not.toBe(venice);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      failure,
+      { provider: "Venice.ai", providerRequestId: "fixture-request-2" },
+    ]),
+  ).toBe(venice);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      failure,
+      { provider: "UncensoredAI", providerRequestId: "fixture-request-1" },
+    ]),
+  ).not.toBe(venice);
 });
 
 it("groups unparsed tool-call markup by shape, not by model or size", () => {
@@ -1285,7 +1494,12 @@ it("groups unparsed tool-call markup by shape, not by model or size", () => {
   expect(hash).toBeDefined();
   expect(
     fingerprintFromEvidence("warn", null, message, [
-      { ...markup, model: "qwen-3-6-plus", markupChars: 257, visibleOutputChars: 0 },
+      {
+        ...markup,
+        model: "qwen-3-6-plus",
+        markupChars: 257,
+        visibleOutputChars: 0,
+      },
     ]),
   ).toBe(hash);
   expect(
@@ -1305,11 +1519,21 @@ it("groups invalid model tool arguments by rejected field class, not by model", 
     issueKind: "target-input-rejected",
     validationCause: "unknown-field",
   };
-  const unknown = fingerprint({ ...target, model: "glm-5.3", modelFamily: "glm" });
+  const unknown = fingerprint({
+    ...target,
+    model: "glm-5.3",
+    modelFamily: "glm",
+  });
   expect(unknown).toBeDefined();
-  expect(fingerprint({ ...target, model: "kimi-k3", modelFamily: "kimi" })).toBe(unknown);
-  expect(fingerprint({ ...target, targetToolName: "cortex-list" })).not.toBe(unknown);
-  expect(fingerprint({ ...target, validationCause: "missing:path" })).not.toBe(unknown);
+  expect(
+    fingerprint({ ...target, model: "kimi-k3", modelFamily: "kimi" }),
+  ).toBe(unknown);
+  expect(fingerprint({ ...target, targetToolName: "cortex-list" })).not.toBe(
+    unknown,
+  );
+  expect(fingerprint({ ...target, validationCause: "missing:path" })).not.toBe(
+    unknown,
+  );
 
   const envelope = {
     toolName: "execute-tool",
@@ -1319,7 +1543,11 @@ it("groups invalid model tool arguments by rejected field class, not by model", 
   const empty = fingerprint({ ...envelope, targetToolName: "generate_image" });
   expect(empty).toBeDefined();
   expect(
-    fingerprint({ ...envelope, targetToolName: "thread-messages", modelFamily: "qwen" }),
+    fingerprint({
+      ...envelope,
+      targetToolName: "thread-messages",
+      modelFamily: "qwen",
+    }),
   ).toBe(empty);
   expect(
     fingerprint({ ...envelope, issueKind: "wrapper-input-not-object" }),
@@ -1344,7 +1572,9 @@ it("groups the same invalid image reference across native and wrapped calls", ()
       wrappedTargetRemote: false,
     },
   };
-  const fingerprint = (row: typeof reference | typeof wrapped): string | undefined =>
+  const fingerprint = (
+    row: typeof reference | typeof wrapped,
+  ): string | undefined =>
     fingerprintFromEvidence("error", null, message, [row]);
   const nativeFingerprint = fingerprint(reference);
   expect(nativeFingerprint).toBeDefined();
@@ -1367,7 +1597,9 @@ it("groups the same invalid image reference across native and wrapped calls", ()
       },
     }),
   ).not.toBe(nativeFingerprint);
-  expect(fingerprint({ ...reference, validationCause: "unknown-field" })).not.toBe(nativeFingerprint);
+  expect(
+    fingerprint({ ...reference, validationCause: "unknown-field" }),
+  ).not.toBe(nativeFingerprint);
 });
 
 it("groups loopback hub errors by signal and failure without splitting on connections", () => {
@@ -1390,22 +1622,32 @@ it("groups loopback hub errors by signal and failure without splitting on connec
   const hash = fingerprintFromEvidence("warn", null, message, [legacy]);
   expect(hash).toBeDefined();
   expect(fingerprintFromEvidence("warn", null, message, [current])).toBe(hash);
-  expect(fingerprintFromEvidence("warn", null, message, [
-    { ...current, hubFailureKind: "http-401" },
-  ])).not.toBe(hash);
-  expect(fingerprintFromEvidence("warn", null, message, [
-    { ...current, signalEvent: "stream-control" },
-  ])).not.toBe(hash);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...current, hubFailureKind: "http-401" },
+    ]),
+  ).not.toBe(hash);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...current, signalEvent: "stream-control" },
+    ]),
+  ).not.toBe(hash);
 });
 
 it("groups the same extension failure across extension IDs and keeps different causes apart", () => {
-  const extensionMessage = "[client] Uncaught error [browser-extension: chrome-extension://";
+  const extensionMessage =
+    "[client] Uncaught error [browser-extension: chrome-extension://";
   const fingerprint = (id: string, detail: string): string | undefined =>
     fingerprintFromEvidence(
       "error",
       null,
       `${extensionMessage}${id}]: ${detail}`,
-      [{ errorSource: "browser-extension", extensionScheme: "chrome-extension" }],
+      [
+        {
+          errorSource: "browser-extension",
+          extensionScheme: "chrome-extension",
+        },
+      ],
     );
   const failure = "Cannot read properties of undefined (reading 'onMessage')";
   expect(fingerprint("first", failure)).toBeDefined();
@@ -1423,7 +1665,12 @@ it("keeps proven X iOS CONFIG injection in its own error group", () => {
     injectedBy: "WebKit user script",
   };
   const x = { ...base, injectedBy: "X iOS embedded browser user script" };
-  const fingerprint = fingerprintFromEvidence("error", "ReferenceError", message, [x]);
+  const fingerprint = fingerprintFromEvidence(
+    "error",
+    "ReferenceError",
+    message,
+    [x],
+  );
 
   expect(fingerprint).toBeDefined();
   expect(
@@ -1431,7 +1678,9 @@ it("keeps proven X iOS CONFIG injection in its own error group", () => {
       { ...x, documentNavigationPath: "/es-ES/story" },
     ]),
   ).toBe(fingerprint);
-  const generic = fingerprintFromEvidence("error", "ReferenceError", message, [base]);
+  const generic = fingerprintFromEvidence("error", "ReferenceError", message, [
+    base,
+  ]);
   expect(generic).not.toBe(fingerprint);
   expect(
     fingerprintFromEvidence("error", "ReferenceError", message, [
@@ -1466,36 +1715,57 @@ it("groups Brave's confirmed reader variants apart from Firefox-compatible repor
       "error",
       "ReferenceError",
       "[client] Uncaught error: Can't find variable: __firefox__",
-      [{ ...reader, injectedBy: "Brave for iOS (Firefox-compatible reader global)" }],
+      [
+        {
+          ...reader,
+          injectedBy: "Brave for iOS (Firefox-compatible reader global)",
+        },
+      ],
     ),
   ).not.toBe(fingerprint);
 });
 
 it("keeps Chrome iOS translator stages attributable at the recorded severity", () => {
-  const message = "[client] Uncaught error [third-party-script: Google Translate for Chrome iOS]: ra";
-  const translation = { errorSource: "third-party-script", chromeIosTranslationFailure: "startup" };
+  const message =
+    "[client] Uncaught error [third-party-script: Google Translate for Chrome iOS]: ra";
+  const translation = {
+    errorSource: "third-party-script",
+    chromeIosTranslationFailure: "startup",
+  };
   const key = fingerprintFromEvidence("error", "Error", message, [translation]);
   expect(key).toBeDefined();
-  expect(fingerprintFromEvidence("error", "Error", message, [
-    { ...translation, route: "/fr-FR/story" },
-  ])).toBe(key);
-  expect(fingerprintFromEvidence("error", "Error", message, [
-    { ...translation, chromeIosTranslationFailure: "recursion" },
-  ])).not.toBe(key);
-  expect(fingerprintFromEvidence("warn", "Error", message, [translation])).not.toBe(key);
-  expect(fingerprintFromEvidence("error", "Error", message, [
-    { errorSource: "third-party-script" },
-  ])).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", "Error", message, [
+      { ...translation, route: "/fr-FR/story" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", "Error", message, [
+      { ...translation, chromeIosTranslationFailure: "recursion" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", "Error", message, [translation]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", "Error", message, [
+      { errorSource: "third-party-script" },
+    ]),
+  ).not.toBe(key);
   const htmlRejection = {
     ...translation,
     chromeIosTranslationFailure: "translate-html-request",
   };
-  const htmlKey = fingerprintFromEvidence("error", "Error", message, [htmlRejection]);
+  const htmlKey = fingerprintFromEvidence("error", "Error", message, [
+    htmlRejection,
+  ]);
   expect(htmlKey).toBeDefined();
   expect(htmlKey).not.toBe(key);
-  expect(fingerprintFromEvidence("error", "Error", message, [
-    { ...htmlRejection, route: "/en-US/story" },
-  ])).toBe(htmlKey);
+  expect(
+    fingerprintFromEvidence("error", "Error", message, [
+      { ...htmlRejection, route: "/en-US/story" },
+    ]),
+  ).toBe(htmlKey);
 });
 
 it("groups the injected translator stylesheet independently of app styles", () => {
@@ -1509,12 +1779,16 @@ it("groups the injected translator stylesheet independently of app styles", () =
   };
   const key = fingerprintFromEvidence("warn", null, message, [evidence]);
   expect(key).toBeDefined();
-  expect(fingerprintFromEvidence("warn", null, message, [
-    { ...evidence, resource: "https://www.gstatic.com/fixture.css" },
-  ])).toBe(key);
-  expect(fingerprintFromEvidence("warn", null, message, [
-    { ...evidence, resourceOwner: null },
-  ])).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, resource: "https://www.gstatic.com/fixture.css" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, resourceOwner: null },
+    ]),
+  ).not.toBe(key);
 });
 
 it("keeps a later event-loop stall from replacing an early sample", () => {
@@ -1536,8 +1810,13 @@ it("keeps a later event-loop stall from replacing an early sample", () => {
 });
 
 it("keeps unaligned cron profiles from replacing confirmed timer stacks", () => {
-  const message = "[EventLoop] Stall profiled in a window with cron bookkeeping";
-  const fingerprintAt = (samples: number, delayMs: number, possibleSamples: number): string | undefined =>
+  const message =
+    "[EventLoop] Stall profiled in a window with cron bookkeeping";
+  const fingerprintAt = (
+    samples: number,
+    delayMs: number,
+    possibleSamples: number,
+  ): string | undefined =>
     fingerprintFromEvidence("warn", null, message, [
       { timerAlignedStall: { samples, delayMs, possibleSamples } },
     ]);
@@ -1549,11 +1828,14 @@ it("keeps unaligned cron profiles from replacing confirmed timer stacks", () => 
   expect(unaligned).not.toBe(confirmed);
   expect(fingerprintAt(18, 320, 27)).toBe(confirmed);
   expect(fingerprintAt(0, 120, 21)).toBe(unaligned);
-  expect(fingerprintFromEvidence("warn", null, message, [{ streakMs: 300 }])).toBeUndefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [{ streakMs: 300 }]),
+  ).toBeUndefined();
 });
 
 it("keeps token counts and request timing out of OpenUncensored attempt groups", () => {
-  const message = "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
+  const message =
+    "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
   const evidence = {
     model: "glm-5.3-uncensored",
     hostPriceStatus: "router-name-unlisted",
@@ -1561,40 +1843,61 @@ it("keeps token counts and request timing out of OpenUncensored attempt groups",
     estimatedOutput: false,
     endedBy: "body",
   };
-  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [
+    evidence,
+  ]);
   expect(fingerprint).toBeDefined();
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    ...evidence,
-    reportedOutputTokens: 756,
-    upstreamCostUsd: 0.03914,
-    toolOutput: true,
-    startedAt: "2026-12-01T17:34:36Z",
-  }])).toBe(fingerprint);
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    ...evidence,
-    hostPriceStatus: "found",
-    estimatedOutput: true,
-  }])).not.toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        reportedOutputTokens: 756,
+        upstreamCostUsd: 0.03914,
+        toolOutput: true,
+        startedAt: "2026-12-01T17:34:36Z",
+      },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        hostPriceStatus: "found",
+        estimatedOutput: true,
+      },
+    ]),
+  ).not.toBe(fingerprint);
 });
 
 it("groups OpenUncensored step estimates by model and the metering failure", () => {
-  const message = "[AI Stream] OpenUncensored host tariff unavailable - billing listed route";
+  const message =
+    "[AI Stream] OpenUncensored host tariff unavailable - billing listed route";
   const evidence = {
     model: "glm-5.3-uncensored",
     upstreamCostEvidence: "catalog-unavailable",
   };
-  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [
+    evidence,
+  ]);
   expect(fingerprint).toBeDefined();
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    ...evidence,
-    missingHost: "openuncensored",
-    completedStep: true,
-    reportedUsage: { finishReason: "tool-calls", inputTokens: 8377 },
-  }])).toBe(fingerprint);
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    ...evidence,
-    upstreamCostEvidence: "router-name-unlisted",
-  }])).not.toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        missingHost: "openuncensored",
+        completedStep: true,
+        reportedUsage: { finishReason: "tool-calls", inputTokens: 8377 },
+      },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        upstreamCostEvidence: "router-name-unlisted",
+      },
+    ]),
+  ).not.toBe(fingerprint);
 });
 
 it("groups an IndexedDB failure across keys while keeping the failing stage", () => {
@@ -1605,19 +1908,29 @@ it("groups an IndexedDB failure across keys while keeping the failing stage", ()
     errorName: "UnknownError",
     errorMessage: "Internal error.",
   };
-  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [
+    evidence,
+  ]);
   expect(fingerprint).toBeDefined();
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    ...evidence,
-    route: "/en/threads",
-    key: "editable-draft",
-    fallbackValueFound: true,
-    indexedDbOpenRetried: true,
-  }])).toBe(fingerprint);
-  expect(fingerprintFromEvidence("warn", null, message, [{
-    ...evidence,
-    indexedDbStage: "read-request",
-  }])).not.toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        route: "/en/threads",
+        key: "editable-draft",
+        fallbackValueFound: true,
+        indexedDbOpenRetried: true,
+      },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...evidence,
+        indexedDbStage: "read-request",
+      },
+    ]),
+  ).not.toBe(fingerprint);
 });
 
 it("groups refused WebSocket upgrades by shape, not by request, retry link or timing", () => {
@@ -1659,7 +1972,9 @@ it("groups scraper recovery after a failed request-mode attempt", () => {
       { mode: "browser", ok: true },
     ],
   };
-  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [
+    evidence,
+  ]);
   expect(fingerprint).toBeDefined();
   expect(
     fingerprintFromEvidence("warn", null, message, [
@@ -1703,7 +2018,9 @@ it("groups the same tool permission decision across whitelist snapshots", () => 
     ]),
   ).not.toBe(one);
   expect(
-    fingerprintFromEvidence("warn", null, message, [{ ...evidence, reason: "denied_by_folder" }]),
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, reason: "denied_by_folder" },
+    ]),
   ).not.toBe(one);
 });
 
@@ -1746,16 +2063,37 @@ it("groups guest lead deadlines by operation, outcome and failing phase across r
     flight: false,
     fetchMode: "navigate",
   };
-  const group = fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
-    { ...evidence, path: "/en-US/path-one", leadCheckoutWaiting: 15 },
-  ]);
+  const group = fingerprintFromEvidence(
+    "error",
+    "GuestLeadDatabaseDeadlineError",
+    message,
+    [{ ...evidence, path: "/en-US/path-one", leadCheckoutWaiting: 15 }],
+  );
   expect(group).toBeDefined();
-  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
-    { ...evidence, path: "/de-DE/path-two", leadCheckoutWaiting: 80 },
-  ])).toBe(group);
-  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
-    { ...evidence, status: 200, method: "HEAD", flight: true, fetchMode: "cors" },
-  ])).toBe(group);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      "GuestLeadDatabaseDeadlineError",
+      message,
+      [{ ...evidence, path: "/de-DE/path-two", leadCheckoutWaiting: 80 }],
+    ),
+  ).toBe(group);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      "GuestLeadDatabaseDeadlineError",
+      message,
+      [
+        {
+          ...evidence,
+          status: 200,
+          method: "HEAD",
+          flight: true,
+          fetchMode: "cors",
+        },
+      ],
+    ),
+  ).toBe(group);
   const created = fingerprintFromEvidence(
     "error",
     "GuestLeadDatabaseDeadlineError",
@@ -1771,18 +2109,30 @@ it("groups guest lead deadlines by operation, outcome and failing phase across r
   expect(created).toBeDefined();
   expect(served).toBeDefined();
   expect(new Set([group, created, served]).size).toBe(3);
-  expect(fingerprintFromEvidence(
-    "error",
-    "GuestLeadDatabaseDeadlineError",
-    "Guest attribution failed in middleware",
-    [{ ...evidence, attributionPhase: "record-touch" }],
-  )).not.toBe(group);
-  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
-    { ...evidence, databaseDeadlinePhase: "lookup" },
-  ])).not.toBe(group);
-  expect(fingerprintFromEvidence("error", "GuestLeadDatabaseDeadlineError", message, [
-    { ...evidence, driverFailure: "Connection terminated" },
-  ])).toBeUndefined();
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      "GuestLeadDatabaseDeadlineError",
+      "Guest attribution failed in middleware",
+      [{ ...evidence, attributionPhase: "record-touch" }],
+    ),
+  ).not.toBe(group);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      "GuestLeadDatabaseDeadlineError",
+      message,
+      [{ ...evidence, databaseDeadlinePhase: "lookup" }],
+    ),
+  ).not.toBe(group);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      "GuestLeadDatabaseDeadlineError",
+      message,
+      [{ ...evidence, driverFailure: "Connection terminated" }],
+    ),
+  ).toBeUndefined();
 });
 
 it("groups guest lead Postgres statement timeouts (57014) by phase across routes", () => {
@@ -1835,15 +2185,27 @@ it("groups proxy failures only when the upstream identified lead middleware", ()
     { ...evidence, path: "/en-US/path-one", targetPort: 3001 },
   ]);
   expect(group).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [
-    { ...evidence, path: "/de-DE/path-two", targetPort: 3002, method: "HEAD", requestKind: "flight" },
-  ])).toBe(group);
-  expect(fingerprintFromEvidence("error", null, message, [
-    { ...evidence, leadFailurePhase: "lookup" },
-  ])).not.toBe(group);
-  expect(fingerprintFromEvidence("error", null, message, [
-    { ...evidence, upstreamFailureBoundary: "correlated-upstream-response" },
-  ])).toBeUndefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...evidence,
+        path: "/de-DE/path-two",
+        targetPort: 3002,
+        method: "HEAD",
+        requestKind: "flight",
+      },
+    ]),
+  ).toBe(group);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...evidence, leadFailurePhase: "lookup" },
+    ]),
+  ).not.toBe(group);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...evidence, upstreamFailureBoundary: "correlated-upstream-response" },
+    ]),
+  ).toBeUndefined();
 });
 
 it("groups classified upstream failures across models, requests and stream phases", () => {
@@ -1904,23 +2266,34 @@ it("groups renderer-unreachable proxy rows of one restart by message and transpo
   expect(unreachable("/en-US/models/:id", 6825)).toBe(first);
   expect(
     fingerprintFromEvidence("error", null, "[Proxy] Server unreachable", [
-      { path: "/en-US/story", error: "EPIPE: broken pipe", errorCode: "UNKNOWN" },
+      {
+        path: "/en-US/story",
+        error: "EPIPE: broken pipe",
+        errorCode: "UNKNOWN",
+      },
     ]),
   ).not.toBe(first);
 
   const retry = (path: string, uptime: number): string | undefined =>
-    fingerprintFromEvidence("warn", null, "[Proxy] Server not ready, retrying", [
-      {
-        path,
-        uptime,
-        attempt: 1,
-        delayMs: 500,
-        elapsedMs: uptime,
-        lastErrorCode: "ECONNREFUSED",
-        nextEverResponded: true,
-      },
-    ]);
-  expect(retry("/en-US/story", 1587)).toBe(retry("/en-GLOBAL/models/:id", 1588));
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      "[Proxy] Server not ready, retrying",
+      [
+        {
+          path,
+          uptime,
+          attempt: 1,
+          delayMs: 500,
+          elapsedMs: uptime,
+          lastErrorCode: "ECONNREFUSED",
+          nextEverResponded: true,
+        },
+      ],
+    );
+  expect(retry("/en-US/story", 1587)).toBe(
+    retry("/en-GLOBAL/models/:id", 1588),
+  );
   expect(retry("/en-US/story", 1587)).not.toBe(first);
 });
 
@@ -1943,8 +2316,12 @@ it("groups late guest geo lookups by driver failure and refresh phase", () => {
         },
       ],
     );
-  expect(geo("/en-US/story", "decode")).toBe(geo("/en-US/create/speech", "decode"));
-  expect(geo("/en-US/story", "decode")).not.toBe(geo("/en-US/story", "table-query"));
+  expect(geo("/en-US/story", "decode")).toBe(
+    geo("/en-US/media-studio/speech", "decode"),
+  );
+  expect(geo("/en-US/story", "decode")).not.toBe(
+    geo("/en-US/story", "table-query"),
+  );
 });
 
 it("groups chat error bubbles by the server's presented cause", () => {
@@ -2012,7 +2389,8 @@ it("groups unrecovered payment reversals by kind, recovery evidence and transact
           recoveredCredits: 2050 - unrecoveredCredits,
           grantedCredits: 2050,
           reversedFraction: 1,
-          matchedPackCount: recoveryEvidence === "no-matching-live-pack" ? 0 : 1,
+          matchedPackCount:
+            recoveryEvidence === "no-matching-live-pack" ? 0 : 1,
           packTakeCount: 1,
           recoveryRule: "original-payment-packs-only",
           recoveryEvidence,
@@ -2025,9 +2403,9 @@ it("groups unrecovered payment reversals by kind, recovery evidence and transact
   expect(a).toBeDefined();
   expect(b).toBe(a);
   expect(fp("refund", "no-matching-live-pack", true, "rf-c", 800)).not.toBe(a);
-  expect(fp("dispute", "insufficient-pack-balance", true, "dp-d", 400)).not.toBe(
-    a,
-  );
+  expect(
+    fp("dispute", "insufficient-pack-balance", true, "dp-d", 400),
+  ).not.toBe(a);
   expect(
     fp("refund", "insufficient-pack-balance", false, "rf-e", 800),
   ).not.toBe(a);
@@ -2060,9 +2438,7 @@ it("keeps one protective refund group per case across retries", () => {
   expect(
     nonOk("pay_a", "insufficient_balance", "req-2", { node: "node-b" }),
   ).toBe(first);
-  expect(nonOk("pay_b", "failed", "req-3", { node: "node-a" })).not.toBe(
-    first,
-  );
+  expect(nonOk("pay_b", "failed", "req-3", { node: "node-a" })).not.toBe(first);
 
   const wait = (
     message: string,
@@ -2262,14 +2638,21 @@ it("groups context overflow prompt size breakdowns by route and output phase", (
 
 it("groups empty replacements by the serving provider, independent of receipt IDs", () => {
   const fp = (apiProvider: string, responseId: string): string | undefined =>
-    fingerprintFromEvidence("error", null, "[Route failover] Replacement provider returned no answer", [{
-      apiProvider,
-      providerModel: "fixture-model",
-      kind: "upstream-empty-response",
-      recovered: false,
-      ending: "next-route-empty",
-      providerStepEvidence: { replacementStream: { responseId } },
-    }]);
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[Route failover] Replacement provider returned no answer",
+      [
+        {
+          apiProvider,
+          providerModel: "fixture-model",
+          kind: "upstream-empty-response",
+          recovered: false,
+          ending: "next-route-empty",
+          providerStepEvidence: { replacementStream: { responseId } },
+        },
+      ],
+    );
   const venice = fp("venice-ai", "fixture-receipt-1");
   expect(venice).toBeDefined();
   expect(fp("venice-ai", "fixture-receipt-2")).toBe(venice);
@@ -2288,17 +2671,23 @@ it("groups one uncensored route's filter errors across replacement outcomes", ()
   };
   const fingerprint = fingerprintFromEvidence("error", null, message, [first]);
   expect(fingerprint).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...first,
-    recovered: false,
-    ending: "next-route-failed",
-  }])).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...first,
+        recovered: false,
+        ending: "next-route-failed",
+      },
+    ]),
+  ).toBe(fingerprint);
   for (const other of [
     { apiProvider: "other-provider" },
     { providerModel: "other-model" },
     { kind: "other-refusal" },
   ]) {
-    expect(fingerprintFromEvidence("error", null, message, [{ ...first, ...other }])).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [{ ...first, ...other }]),
+    ).not.toBe(fingerprint);
   }
 });
 
@@ -2328,9 +2717,7 @@ it("groups route failover provider errors by provider, route, kind, and recovery
   expect(
     fp("xiaomi/mimo-v2.6-flash-abliterated", false, "no-other-route", "t-3"),
   ).not.toBe(a);
-  expect(
-    fp("z-ai/glm-5.3-uncensored", true, "recovered", "t-4"),
-  ).not.toBe(a);
+  expect(fp("z-ai/glm-5.3-uncensored", true, "recovered", "t-4")).not.toBe(a);
   const emptyFp = fingerprintFromEvidence(
     "error",
     null,
@@ -2387,7 +2774,12 @@ it("keeps the existing empty route group when the message names the lack of a re
         "error",
         null,
         "[Route failover] Provider returned an empty response with no eligible replacement",
-        [{ ...failure, providerStepEvidence: { refusedStream: { requestId } } }],
+        [
+          {
+            ...failure,
+            providerStepEvidence: { refusedStream: { requestId } },
+          },
+        ],
       ),
     ).toBe(previous);
   }
@@ -2447,14 +2839,22 @@ it("groups AI/ML API account restrictions per operation across requests and mode
     providerRequestId: "image-request-two",
     hasReference: false,
   };
-  const image = fingerprintFromEvidence("error", null, imageRestriction, [first]);
-  const video = fingerprintFromEvidence("error", null, videoRestriction, [first]);
+  const image = fingerprintFromEvidence("error", null, imageRestriction, [
+    first,
+  ]);
+  const video = fingerprintFromEvidence("error", null, videoRestriction, [
+    first,
+  ]);
 
   expect(image).toBeDefined();
   expect(video).toBeDefined();
   expect(image).not.toBe(video);
-  expect(fingerprintFromEvidence("error", null, imageRestriction, [second])).toBe(image);
-  expect(fingerprintFromEvidence("error", null, videoRestriction, [second])).toBe(video);
+  expect(
+    fingerprintFromEvidence("error", null, imageRestriction, [second]),
+  ).toBe(image);
+  expect(
+    fingerprintFromEvidence("error", null, videoRestriction, [second]),
+  ).toBe(video);
   expect(
     fingerprintFromEvidence("error", null, "[AIMLAPI Images] API error", [
       { ...first, failureClass: "forbidden" },
@@ -2467,7 +2867,8 @@ it("groups AI/ML API image failures by model, status and class, not per request"
   const legacy = {
     status: 529,
     model: "aimlapi/seedream-5.5-uncensored",
-    error: "The service is temporarily overloaded. Please retry shortly. (HTTP 529)",
+    error:
+      "The service is temporarily overloaded. Please retry shortly. (HTTP 529)",
     size: "1088x1920",
     hasReference: true,
     promptLength: 640,
@@ -2510,7 +2911,8 @@ it("groups AI/ML API image failures by model, status and class, not per request"
 });
 
 it("groups an all-black supplier image by provider route and operation, not by size", () => {
-  const message = "[ImageGen] Provider returned an all-black image - not billed";
+  const message =
+    "[ImageGen] Provider returned an all-black image - not billed";
   const sample = {
     model: "qwen-edit",
     provider: "venice-ai",
@@ -2564,7 +2966,10 @@ it("groups same-model image route failovers by route pair and outcome, not by pr
   expect(key).toBeDefined();
   expect(
     fingerprintFromEvidence("error", null, message, [
-      { ...sample, providerError: "Request failed, try new API call 197513095" },
+      {
+        ...sample,
+        providerError: "Request failed, try new API call 197513095",
+      },
     ]),
   ).toBe(key);
   expect(
@@ -2590,12 +2995,19 @@ it("groups a plan quota route state by provider and state, not by its credit num
   expect(key).toBeDefined();
   expect(
     fingerprintFromEvidence("warn", null, message, [
-      { ...sample, usedCredits: 1883.89311, remainingCredits: 116.1, paceLimitCredits: 681 },
+      {
+        ...sample,
+        usedCredits: 1883.89311,
+        remainingCredits: 116.1,
+        paceLimitCredits: 681,
+      },
       { node: "node-b", requestId: "request-b" },
     ]),
   ).toBe(key);
   expect(
-    fingerprintFromEvidence("warn", null, message, [{ ...sample, state: "stale" }]),
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, state: "stale" },
+    ]),
   ).not.toBe(key);
 });
 
@@ -2618,14 +3030,25 @@ it("groups run_code stops by stop kind, not by per-run measurements", () => {
   expect(
     fingerprintFromEvidence("warn", null, message, [
       { locale: "de-DE" },
-      { ...sample, cpuSeconds: 0.11, peakMemoryMb: 231, wallMs: 300052, inputFiles: 2, inputBytes: 4096 },
+      {
+        ...sample,
+        cpuSeconds: 0.11,
+        peakMemoryMb: 231,
+        wallMs: 300052,
+        inputFiles: 2,
+        inputBytes: 4096,
+      },
       { node: "node-b", requestId: "request-b" },
     ]),
   ).toBe(key);
   expect(
-    fingerprintFromEvidence("warn", null, message, [{ ...sample, kind: "memory-limit" }]),
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, kind: "memory-limit" },
+    ]),
   ).not.toBe(key);
-  expect(fingerprintFromEvidence("error", null, message, [sample])).not.toBe(key);
+  expect(fingerprintFromEvidence("error", null, message, [sample])).not.toBe(
+    key,
+  );
 });
 
 it("keeps sandbox crashes separate from wall limits across direct and wrapped Python calls", () => {
@@ -2638,22 +3061,33 @@ it("keeps sandbox crashes separate from wall limits across direct and wrapped Py
   };
   const wall = fingerprintFromEvidence("error", null, message, [stop]);
   expect(wall).toBeDefined();
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...stop,
-    toolName: "execute-tool",
-    targetToolName: "run-code",
-  }])).toBe(wall);
-  expect(fingerprintFromEvidence("error", null, message, [{
-    ...stop,
-    toolName: "python",
-    denialCode: "run-code-crashed",
-    denialEvidence: { kind: "crashed", wallMs: 200, cpuSeconds: 0.18 },
-  }])).not.toBe(wall);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...stop,
+        toolName: "execute-tool",
+        targetToolName: "run-code",
+      },
+    ]),
+  ).toBe(wall);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...stop,
+        toolName: "python",
+        denialCode: "run-code-crashed",
+        denialEvidence: { kind: "crashed", wallMs: 200, cpuSeconds: 0.18 },
+      },
+    ]),
+  ).not.toBe(wall);
 });
 
 it("groups one provider mail block across alerts with changing counts", () => {
   const message = "Email delivery blocked by outlook.com";
-  const alert = (affectedRecipients: number, firstBounceAgeMs: number): string | undefined =>
+  const alert = (
+    affectedRecipients: number,
+    firstBounceAgeMs: number,
+  ): string | undefined =>
     fingerprintFromEvidence("error", null, message, [
       { locale: "en-GLOBAL" },
       {
@@ -2667,7 +3101,9 @@ it("groups one provider mail block across alerts with changing counts", () => {
   expect(alert(9, 151_368_361)).toBeDefined();
   expect(alert(9, 151_368_361)).toBe(alert(12, 192_521_831));
   expect(
-    fingerprintFromEvidence("error", null, message, [{ reason: "5.7.1 S3140" }]),
+    fingerprintFromEvidence("error", null, message, [
+      { reason: "5.7.1 S3140" },
+    ]),
   ).not.toBe(alert(12, 192_521_831));
 });
 
@@ -2889,7 +3325,8 @@ it("groups localStorage/sessionStorage/cookie failures by platform, area, errorN
 });
 
 it("groups dom-guard first-occurrence and summary reports together for the same repair class (prod RjaFmP1lp2iRyfQV + 0pLeLhGOgQKHDuyP)", () => {
-  const msg = "[client] [dom-guard] Foreign DOM mutation has an unverified repair";
+  const msg =
+    "[client] [dom-guard] Foreign DOM mutation has an unverified repair";
   const first = fingerprintFromEvidence("warn", null, msg, [
     { locale: "en-GLOBAL" },
     {

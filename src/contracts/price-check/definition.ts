@@ -13,6 +13,14 @@ import {
 import { z } from "zod";
 
 import {
+  ContractDocumentType,
+  ContractKind,
+  ContractKindDB,
+  ContractKindOptions,
+  PriceDeviation,
+} from "../enum";
+import { scopedTranslation } from "../i18n";
+import {
   companyPickerEndpoint,
   contractDateSchema,
   contractErrorTypes,
@@ -21,16 +29,8 @@ import {
   EXAMPLE_CONTRACT_ID,
   EXAMPLE_DOCUMENT_ID,
   EXAMPLE_LINE_ID,
-} from "../definition-shared";
-import {
-  ContractDocumentType,
-  ContractKind,
-  ContractKindDB,
-  ContractKindOptions,
-  PriceDeviation,
-} from "../enum";
-import { priceDifferenceSchema } from "../fields";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
+import { priceDifferenceSchema } from "../shared/fields";
 
 const PriceCheckWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PriceCheckWidget })),

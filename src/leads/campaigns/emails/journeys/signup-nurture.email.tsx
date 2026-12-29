@@ -4,7 +4,7 @@
  * Tone: Warm, helpful, practical. Focus on getting started, exploring models, setting preferences.
  */
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { EmailCampaignStage } from "next-vibe/identity/lead/enum";
 import React from "react";

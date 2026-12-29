@@ -11,7 +11,6 @@ import { z } from "zod";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { getEnvAvailability } from "../../../../agent/env-availability";
 import { getFullPath } from "../../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
@@ -23,6 +22,7 @@ import type { JwtPayloadType } from "../../../../identity/auth/types";
 import type { EndpointLogger } from "../../../../logger/types";
 import type { RouteExecutionResult } from "../../../../platforms/cli/runtime/route-executor";
 import type { Platform } from "../../../../platforms/platforms";
+import { renderWithAvailability } from "../../render-with-availability";
 import { prewarmBuiltinWidgets } from "../../web/WidgetRenderer";
 import { CliErrorFormatter } from "./error-formatter";
 import { renderToString as fastRenderToString } from "./fast-ink-renderer/renderer";
@@ -272,7 +272,6 @@ export class CliResultFormatter {
 
       // Pre-warm any lazy CLI widgets so they're resolved before sync rendering
       await prewarmLazyWidgets(endpoint);
-      const availability = await getEnvAvailability();
 
       // Save ContentResponse images to .tmp/screenshots/ for CLI
       const processedData = saveContentResponseImages(data);
@@ -288,29 +287,28 @@ export class CliResultFormatter {
         ? parsedWidgetData.data
         : processedData;
 
-      // Create component
-      const createStart = performance.now();
-      const component = React.createElement(CliRenderTree, {
-        endpoint,
-        locale,
-        data: renderData,
-        logger,
-        user,
-        platform,
-        availability,
-      });
-      const componentTime = performance.now() - createStart;
-
       // Use fast renderer (supports hooks via renderToStaticMarkup internally for function components)
       const renderStart = performance.now();
-      const output = fastRenderToString(component, logger);
+      const output = await renderWithAvailability((availability) =>
+        fastRenderToString(
+          React.createElement(CliRenderTree, {
+            endpoint,
+            locale,
+            data: renderData,
+            logger,
+            user,
+            platform,
+            availability,
+          }),
+          logger,
+        ),
+      );
       const renderTime = performance.now() - renderStart;
 
       const totalTime = performance.now() - perfStart;
 
       logger.debug(
-        `[Fast Renderer] createElement: ${componentTime.toFixed(2)}ms, ` +
-          `render: ${renderTime.toFixed(2)}ms, ` +
+        `[Fast Renderer] render: ${renderTime.toFixed(2)}ms, ` +
           `total: ${totalTime.toFixed(2)}ms, ` +
           `output: ${output.length} chars`,
       );

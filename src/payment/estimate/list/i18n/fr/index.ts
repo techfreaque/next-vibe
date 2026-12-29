@@ -81,9 +81,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Rechercher des documents",
-    description:
-      "Recherchez par numéro de devis, client, e-mail, titre ou identifiant. Filtrez par entreprise ou statut.",
-    placeholder: "Numéro de devis, client ou titre",
+    description: "Numéro de devis, client, objet ou montant",
+    placeholder: "Numéro de devis, client, objet ou montant",
   },
   status: {
     label: "Statut",

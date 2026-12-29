@@ -39,6 +39,10 @@ export const translations: typeof enTranslations = {
       label: "तक",
       description: "आख़िरी तारीख़ (कस्टम अवधि, शामिल)",
     },
+    source: {
+      figures: "केवल ये आँकड़े",
+      compare: "पिछली अवधि से तुलना करें",
+    },
     granularity: {
       label: "ग्रुप करें",
       description: "चार्ट के लिए बकेट का आकार",

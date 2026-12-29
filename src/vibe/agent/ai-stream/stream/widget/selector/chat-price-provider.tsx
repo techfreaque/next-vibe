@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyManager } from "@tanstack/react-query";
 import {
   useWidgetLogger,
   useWidgetUser,
@@ -8,14 +9,14 @@ import { queryClient, useApiStore } from "next-vibe/unified-ui/hooks/store";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 
+import { useKnownProviderAvailability } from "../../../../availability/env-availability-store";
 import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../../../chat/enum";
 import { useChatBootContext } from "../../../../chat/hooks/context";
 import { useChatNavigationStore } from "../../../../chat/hooks/use-chat-navigation-store";
 import messagesDefinition, {
   type MessageListResponseOutput,
 } from "../../../../chat/threads/[threadId]/messages/definition";
-import { useKnownProviderAvailability } from "../../../../env-availability-store";
-import type { ChargedTurn } from "../../../../models/chat-price";
+import type { ChargedTurn } from "../../../../models/pricing/chat-price";
 import {
   ChatPriceContext,
   ChatPriceRoute,
@@ -110,7 +111,10 @@ export function chargedTurns(
 }
 
 function subscribeToMessages(onChange: () => void): () => void {
-  return queryClient.getQueryCache().subscribe(onChange);
+  // Not in the middle of another component's render.
+  return queryClient
+    .getQueryCache()
+    .subscribe(notifyManager.batchCalls(onChange));
 }
 
 /**
@@ -176,7 +180,10 @@ export function ChatPriceProvider({
   const { basis, holdsPicture } = useMemo(() => {
     const leafId = messages && shownLeafId(messages, leafMessageId);
     if (!messages || !leafId) {
-      return { basis: { turns: [], promptTokens: undefined }, holdsPicture: false };
+      return {
+        basis: { turns: [], promptTokens: undefined },
+        holdsPicture: false,
+      };
     }
     const branch = shownBranch(messages, leafId);
     return {
@@ -199,8 +206,7 @@ export function ChatPriceProvider({
   const attachesPicture = useChatInputStore((state) =>
     state.attachments.some((file) => file.type.startsWith("image/")),
   );
-  const needsPictureRoute =
-    enabled && (attachesPicture || holdsPicture);
+  const needsPictureRoute = enabled && (attachesPicture || holdsPicture);
   const priceRoute = useCallback(
     (modelId: string): ChatModelOption | undefined =>
       user && availability && isChatModelId(modelId)

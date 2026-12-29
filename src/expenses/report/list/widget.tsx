@@ -13,6 +13,7 @@ import {
   formatDocDate,
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -47,10 +48,16 @@ export function ExpenseReportListWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive();
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
+  const onPick = usePickerCallback<Report>();
   const scope = form?.watch("scope") ?? ExpenseReportScope.ALL;
   const search = form?.watch("search") ?? "";
 
   const open = (report: Report): void => {
+    if (onPick) {
+      onPick(report);
+      navigation.pop();
+      return;
+    }
     void import("../[reportId]/get/definition").then((def) =>
       navigation.push(def.default.GET, {
         urlPathParams: { reportId: report.id },
@@ -102,7 +109,7 @@ export function ExpenseReportListWidget(): JSX.Element {
         ? [{ action: "reimburse" as const, label: t("widget.reimburse") }]
         : []),
     ];
-    if (!interactive || buttons.length === 0) {
+    if (!interactive || onPick || buttons.length === 0) {
       return null;
     }
     return (
@@ -134,7 +141,7 @@ export function ExpenseReportListWidget(): JSX.Element {
         : scope === ExpenseReportScope.TO_REIMBURSE
           ? t("widget.nothingToReimburse")
           : t("widget.empty");
-  const canCreate = interactive && data?.canCreate === true;
+  const canCreate = interactive && !onPick && data?.canCreate === true;
   const firstReport =
     reports.length === 0 && scope === ExpenseReportScope.ALL && !search;
 
@@ -217,7 +224,7 @@ export function ExpenseReportListWidget(): JSX.Element {
           {t("widget.noCompany")}
         </Span>
       ) : null}
-      {data && <ExpenseReportPrerequisite data={data} />}
+      {data && !onPick && <ExpenseReportPrerequisite data={data} />}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}

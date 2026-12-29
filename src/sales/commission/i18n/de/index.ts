@@ -24,14 +24,14 @@ export const translations: typeof enTranslations = {
     title: "Verkaufsprovisionen",
     titleShort: "Provisionen",
     description:
-      "Was jeder Verkäufer in einem Zeitraum verdient hat: Nettoumsatz aus Rechnungen abzüglich Gutschriften für Retouren, mal seinem Provisionssatz.",
+      "Sieh, was jeder Verkäufer im gewählten Zeitraum verdient hat: Nettoumsatz aus Rechnungen abzüglich Gutschriften für Retouren, multipliziert mit seinem Provisionssatz.",
     submit: "Provisionen berechnen",
     success: "Provisionen berechnet",
     howItWorks:
       "Verkäufer ist der Verantwortliche der CRM-Verkaufschance, sonst der Ersteller des Auftrags. Gutschriften mindern die Provision des ursprünglichen Verkäufers im Monat ihrer Ausstellung. Alle Beträge netto ohne USt.",
-    ownOnly: "Sie sehen nur Ihre eigene Provision.",
+    ownOnly: "Du siehst nur deine eigene Provision.",
     unattributedNote:
-      "{{count}} Rechnungen haben keinen Verkäufer. Erstellen Sie sie aus einer CRM-Verkaufschance oder einem Auftrag, um einen zuzuordnen.",
+      "{{count}} Rechnungen ist kein Verkäufer zugeordnet. Erstelle sie aus einer CRM-Verkaufschance oder einem Auftrag, um einen Verkäufer zuzuordnen.",
     withoutPlanNote:
       "{{count}} Verkäufer haben weder einen Provisionsplan noch einen Unternehmensstandard. Ihre Provision wird mit 0 angezeigt.",
     noSales: "Keine Rechnungen oder Gutschriften in diesem Zeitraum.",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     title: "Provisionsplan",
     titleShort: "Plan",
     description:
-      "Legen Sie den Provisionssatz für einen Verkäufer fest oder den Unternehmensstandard für alle ohne eigenen Plan.",
+      "Lege den Provisionssatz für einen Verkäufer fest oder bestimme den Standard für alle ohne eigenen Plan.",
     submit: "Speichern",
     success: "Provisionspläne aktualisiert",
     companyDefault: "Unternehmensstandard",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     salesperson: "Verkäufer",
     salespersonUserId: "Verkäufer (Benutzer-ID)",
     salespersonHelp:
-      "Ein Mitglied dieses Unternehmens. Leer: Unternehmensstandard für alle ohne eigenen Plan.",
+      "Wähle ein Mitglied dieses Unternehmens. Lass das Feld für den Unternehmensstandard leer, der für alle ohne eigenen Plan gilt.",
     action: "Aktion",
     ratePercent: "Satz",
     ratePercentHelp: "Prozent vom Nettoumsatz (ohne USt.), 0 bis 100.",
@@ -92,15 +92,16 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte erneut versuchen.",
+        "Die Anfrage hat den Server nicht erreicht. Versuche es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Provisionen zu sehen.",
+      description: "Melde dich an, um Provisionen zu sehen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description:
+        "Mit deiner Rolle in diesem Unternehmen darfst du das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -109,23 +110,23 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Serverfehler",
       description:
-        "Die Berechnung ist fehlgeschlagen. Bitte später erneut versuchen.",
+        "Die Berechnung ist fehlgeschlagen. Versuche es später erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      description: "Etwas ist schiefgelaufen. Versuche es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",
       description:
-        "Jemand hat das gleichzeitig geändert. Neu laden und erneut versuchen.",
+        "Jemand hat das gerade geändert. Lade die Daten neu und versuche es erneut.",
     },
     invalidRange: "Das Enddatum liegt vor dem Startdatum.",
-    rateRequired: "Geben Sie einen Satz ein, um den Plan zu speichern.",
+    rateRequired: "Gib einen Provisionssatz ein, um den Plan zu speichern.",
     notMember: "Diese Person ist kein aktives Mitglied des Unternehmens.",
   },
 };

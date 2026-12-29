@@ -21,6 +21,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { scopedTranslation as rolesTranslation } from "next-vibe/identity/roles/i18n";
 import { users } from "next-vibe/identity/user/db";
@@ -220,7 +221,12 @@ export async function buildCreditGrantAlert(
       buttons: [
         {
           label: usersTranslation.scopedT(locale).t("get.title"),
-          href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/account/${encodeURIComponent(input.targetUserId)}?tab=billing`,
+          href: adminToolUrl(
+            coreEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "users-view",
+            { userId: input.targetUserId, tab: "billing" },
+          ),
         },
       ],
       details: lines.flatMap(([label, value]) =>

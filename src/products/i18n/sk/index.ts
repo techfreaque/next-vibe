@@ -19,11 +19,18 @@ export const translations: typeof enTranslations = {
     add: "Pridať položku",
     remove: "Odstrániť položku",
     empty: "Zatiaľ žiadne položky. Dajú sa doplniť aj neskôr.",
-    invalid: "Chýba názov, množstvo väčšie ako 0 alebo cena.",
+    invalid: {
+      description: "Napíšte, o čo ide.",
+      quantity: "Množstvo musí byť väčšie ako 0.",
+      unitPrice: "Zadajte cenu.",
+      discount: "Skontrolujte zľavu.",
+      taxRate: "Skontrolujte sadzbu DPH.",
+    },
     pick: "Vybrať produkt",
     linked: "Zo zoznamu produktov",
     unlink: "Odpojiť",
     listPrice: "Cenníková cena",
+    noListPrice: "Zatiaľ bez cenníkovej ceny: napíšte cenu",
     pricesOnSave: "Cenníkové ceny sa doplnia pri uložení",
   },
 
@@ -53,14 +60,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "Mesačné kredity: {{subCredits}}. Dostupné sú všetky modely AI ({{modelCount}}).",
+      "Mesačné kredity: {{subCredits}}. Dostupné sú všetky četové modely ({{modelCount}}).",
     longDescription:
-      "Mesačné predplatné s kreditmi ({{subCredits}}) na všetky modely AI bez cenzúry ({{modelCount}}).",
+      "Mesačné predplatné s {{subCredits}} kreditmi pre všetky četové modely ({{modelCount}})",
     price: "Cena mesačného predplatného",
     cta: "Predplatiť si",
     features: {
       credits: "Kredity mesačne: {{subCredits}}",
-      allModels: "Všetky modely AI ({{modelCount}})",
+      allModels: "Všetky četové modely ({{modelCount}})",
       allFeatures: "Všetky funkcie v cene",
       cancel: "Predplatné môžeš kedykoľvek zrušiť",
     },
@@ -86,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Míňajú sa ti kredity pred obnovením predplatného? Dokúp si balík. Kredity z balíka pribudnú k mesačným kreditom a nikdy neprepadnú.",
     features: {
       credits: "Kredity v balíku: {{packCredits}}",
-      allModels: "V cene sú všetky modely AI ({{modelCount}})",
+      allModels: "V cene sú všetky četové modely ({{modelCount}})",
       allFeatures: "Všetky funkcie v cene",
       multiple: "Kúpiť viac balíkov",
       permanent: "Kredity nikdy neprepadnú",

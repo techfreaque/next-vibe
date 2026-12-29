@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
     billingInterval: "Okres rozliczeniowy",
     currentPeriodStart: "Początek bieżącego okresu",
     currentPeriodEnd: "Koniec bieżącego okresu",
+    renewalCharge: "Następna płatność",
+    accountCurrency: "Waluta konta",
     cancelAtPeriodEnd: "Anuluj na koniec okresu",
     cancelAt: "Anulacja o",
     canceledAt: "Anulowano o",
@@ -498,6 +500,7 @@ export const translations: typeof enTranslations = {
     recentCardAuthFailure: "Niedawno nieudane potwierdzenie karty",
     oneTime: "Opłacony jednorazowo",
     canPayAgain: "Można opłacić ponownie",
+    canKeep: "Można cofnąć rezygnację",
     upiAvailable: "UPI dostępne",
     checkoutProviders: "Dostępne metody płatności",
     nowPaymentsAcceptsCards: "Checkout krypto przyjmuje karty",
@@ -645,13 +648,13 @@ export const translations: typeof enTranslations = {
       headline: "Jesteś w środku. Bez cenzury, bez wykładów.",
       subject: "Twoja subskrypcja {{appName}} jest aktywna",
       previewText:
-        "{{privateName}}, jesteś live. {{subscriptionCredits}} kredytów/miesiąc, {{modelCount}} modeli, zero ograniczeń.",
+        "{{privateName}}, jesteś live. {{subscriptionCredits}} kredytów/miesiąc, {{modelCount}} modeli do czatu, zero ograniczeń.",
       activeBadge: "Aktywna",
       greeting: "Hej {{privateName}},",
       intro:
-        "Twoja subskrypcja {{appName}} jest aktywna. Od teraz masz do dyspozycji wszystkie {{modelCount}} modeli AI.",
+        "Twoja subskrypcja {{appName}} jest aktywna. Od teraz masz do dyspozycji wszystkie {{modelCount}} modeli do czatu.",
       models: {
-        title: "{{modelCount}} modeli AI w trzech kategoriach",
+        title: "{{modelCount}} modeli do czatu w trzech kategoriach",
         sample: "Wybrane z dostępnych modeli:",
         mainstream: "Główny nurt",
         mainstreamHint: "Modele AI znanych dostawców.",
@@ -888,13 +891,42 @@ export const translations: typeof enTranslations = {
     error: "Nie udało się otworzyć płatności. Spróbuj ponownie.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Zanim zmienisz częstotliwość płatności, anuluj zaplanowaną zmianę na stronie bieżącego planu.",
+      nextAfterCheckout:
+        "Jeśli zapłacisz dziś, kolejne odnowienie za {{price}} powinno nastąpić {{date}}. Ostateczne warunki zobaczysz przy płatności.",
+      replacesSchedule:
+        "Przejście do płatności anuluje wcześniej zaplanowaną zmianę.",
+      checking: "Sprawdzamy cenę odnowienia…",
+      laterUpgrade: "Przejdź na wyższy plan {{date}}",
+      heading: "Kiedy chcesz zmienić plan?",
+      downgradeHeading:
+        "Nowy plan zacznie obowiązywać po zakończeniu bieżącego okresu rozliczeniowego.",
+      now: "Zmień plan teraz",
+      nowBody:
+        "Zapłacisz dziś {{price}}. Nowy okres rozliczeniowy zacznie się dziś z pulą {{credits}} kredytów. Niewykorzystane dni obecnego planu przepadną. Dotychczasowe kredyty zachowają daty ważności.",
+      later: "Zmień plan {{date}}",
+      laterBody:
+        "Dziś nic nie płacisz. Zapłacisz {{price}} w dniu {{date}} i otrzymasz {{credits}} kredytów. Do tego czasu zachowasz obecny plan i kredyty.",
+      planned: "Zmiana na {{plan}} w dniu {{date}} · {{price}}",
+      nowInstead: "Zmień plan od razu",
+      cancel: "Anuluj zmianę",
+      canceled: "Zaplanowana zmiana została anulowana.",
+      unavailable: "Zmiana przy odnowieniu jest obecnie niedostępna.",
+      notPossible:
+        "Ten plan nie zmieni się sam. Zrezygnuj z niego: będzie działał do ostatniego opłaconego dnia. Potem wybierzesz tu nowy. Do tego czasu nic nie płacisz.",
+      cancelFailed:
+        "Nie udało się. Zmiana jest nadal zaplanowana. Spróbuj ponownie za chwilę.",
+      keepCurrent: "Zachowaj obecny plan",
+    },
     examples: {
       heading: "Co dają {{credits}} kredytów miesięcznie",
       subheading:
         "Liczba wiadomości miesięcznie z kilkoma popularnymi modelami.",
       perMessage: "ok. {{credits}} kredytów za wiadomość",
       messages: "ok. {{amount}} wiadomości",
-      note: "Szacunek dla typowej wiadomości: {{input}} tokenów na wejściu (dotychczasowa rozmowa) i {{output}} na wyjściu. Krótkie rozmowy kosztują mniej, długie rozmowy i pliki więcej.",
+      note: "Zmierzone na prawdziwych rozmowach naszych subskrybentów. Długie rozmowy kosztują więcej, krótkie pytania mniej.",
     },
     faq: {
       heading: "Pytania przed zakupem",
@@ -958,6 +990,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Teraz płacisz różnicę za resztę tego okresu, a dodatkowe kredyty wpadają od razu. Od następnego odnowienia: {{price}} miesięcznie za {{credits}} kredytów.",
       upgradeButton: "Zapłać i przejdź",
+      downgradeAt: "Zmień plan {{date}}",
+      downgradeAtBody:
+        "Do {{date}} zachowasz obecny plan i kredyty. Dziś nie pobierzemy opłaty. Od tego dnia zapłacisz {{price}} {{period}} i otrzymasz co miesiąc {{credits}} kredytów zamiast {{previousCredits}}. Zachowasz dostęp do tych samych funkcji.",
       downgradeTitle: "Przejść na {{plan}}?",
       downgradeBody:
         "Zmiana wchodzi przy następnym odnowieniu, {{date}}. Do tego czasu zostajesz przy obecnym planie i kredytach. Potem: {{price}} miesięcznie za {{credits}} kredytów.",
@@ -967,9 +1002,9 @@ export const translations: typeof enTranslations = {
         "Okres rozliczeniowy zaczyna się dziś od nowa, a Stripe rozlicza proporcjonalną różnicę. Nowy plan: {{plan}}, {{price}}{{period}}, {{credits}} kredytów miesięcznie.",
       intervalButton: "Zmień rozliczenie",
       checkoutNowBody:
-        "Otworzy się płatność kartą za {{plan}}: {{price}} {{period}}. Nowy plan startuje dziś z {{credits}} kredytami na miesiąc. Kredyty, które już masz, zostają do końca ważności, a obecny plan przestaje się odnawiać.",
+        "Zapłacisz kartą {{price}} {{period}}. Plan {{plan}} zacznie obowiązywać dziś i będzie przyznawać {{credits}} kredytów miesięcznie. Dotychczasowe kredyty zachowają terminy ważności, a poprzedni plan się nie odnowi.",
       checkoutLaterBody:
-        "Otworzy się płatność kartą za {{plan}}: {{price}} {{period}}. Płacisz teraz, a nowy plan startuje {{date}}, gdy kończy się obecny okres. Do tego czasu masz obecny plan i kredyty. Żaden dzień nie jest liczony podwójnie.",
+        "Zapłacisz dziś kartą {{price}} {{period}}. Plan {{plan}} zacznie obowiązywać {{date}}, gdy skończy się opłacony okres. Do tego czasu zachowasz dotychczasowy plan i kredyty.",
       checkoutButton: "Przejdź do płatności",
       cancel: "Nie teraz",
       working: "Zmieniam...",

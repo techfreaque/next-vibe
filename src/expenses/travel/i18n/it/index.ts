@@ -142,12 +142,18 @@ export const translations: typeof enTranslations = {
     description:
       "Ogni trasferta con approvazione, diaria, rimborso chilometrico e liquidazione.",
     success: "Trasferte caricate",
-    show: "Mostra trasferte",
     empty: "Ancora nessuna trasferta.",
-    all: "Tutti",
-    decide: "Approva o rifiuta",
-    noMatch: "Nessuna trasferta con questo stato.",
-    next: "Prossimo passo",
+  },
+  get: {
+    title: "Trasferta",
+    titleShort: "Trasferta",
+    description:
+      "Una trasferta con approvazione, diaria, rimborso chilometrico e nota spese.",
+    success: "Trasferta caricata",
+    trip: "Il viaggio",
+    money: "Quanto costa",
+    openTraveller: "Apri la scheda del dipendente",
+    back: "Indietro",
   },
   create: {
     title: "Richiedi una trasferta",
@@ -160,7 +166,7 @@ export const translations: typeof enTranslations = {
   },
   decide: {
     title: "Approva o respingi una trasferta",
-    titleShort: "Decidi",
+    titleShort: "Approva o rifiuta",
     description:
       "Decide prima della partenza il responsabile del dipendente, un titolare o un amministratore. Nessuno approva la propria trasferta.",
     success: "Decisione salvata",
@@ -194,7 +200,7 @@ export const translations: typeof enTranslations = {
     show: "Mostra libro di bordo",
     empty: "Nessun viaggio registrato per quest'auto.",
     noFindings: "Le letture del contachilometri tornano.",
-    chooseCar: "Scelga un’auto aziendale per vedere i suoi viaggi.",
+    chooseCar: "Scegli un’auto aziendale per vedere i suoi tragitti.",
   },
   trip: {
     title: "Registra un viaggio",

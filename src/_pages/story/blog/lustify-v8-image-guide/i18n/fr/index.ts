@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Lustify v8 : réglages, prix et limites | {{appName}}",
     description:
       "Tout sur Lustify v8 : réglages actifs sur {{appName}}, portrait pas à pas, prix par image et quand préférer Chroma ou Qwen Edit Uncensored.",
-    category: "Guide de modèle",
     imageAlt: "{{appName}} : guide du modèle d'image Lustify v8",
     keywords:
       "Lustify v8, Lustify, Lustify SDXL, Lustify v8 Venice, Lustify APEX, modèle d'image non censuré, SDXL non censuré, Lustify vs Chroma, prompt Lustify, réglages Lustify, portrait IA photoréaliste, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide de modèle",
     readTime: "7 min de lecture",
     title: "Lustify v8 : ce que c'est et comment bien s'en servir",
     subtitle:

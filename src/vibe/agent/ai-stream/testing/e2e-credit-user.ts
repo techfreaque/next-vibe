@@ -61,7 +61,8 @@ function isRole(role: string): role is (typeof UserRoleDB)[number] {
 export async function drainCredits(user: JwtPrivatePayloadType): Promise<void> {
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = creditsScopedTranslation.scopedT(defaultLocale);
-  for (let round = 0; round < 5; round++) {
+  // Free credits pay at the free tariff, so each round leaves about a tenth.
+  for (let round = 0; round < 12; round++) {
     const balance = await CreditRepository.getCreditBalanceForUser(
       user,
       defaultLocale,

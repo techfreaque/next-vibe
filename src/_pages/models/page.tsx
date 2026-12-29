@@ -4,9 +4,26 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import type { CreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
+import type { CommercialUseRow } from "next-vibe/agent/media/media-studio/studio-types";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  buildModelDirectory,
+  CATALOG_DEFINITIONS,
+  type CatalogMediaModelCounts,
+  type CatalogType,
+  type DirectoryGroup,
+  getCatalogMediaModelCounts,
+  listCatalogEntries,
+} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
+import {
+  formatNumber,
+  modelHref,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -28,37 +45,22 @@ import type { JSX } from "react";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildFaqStructuredData } from "../_components/faq-structured-data";
-import { buildBreadcrumbList } from "../_components/structured-data";
-import {
-  CommercialUseOverview,
-  type CommercialUseRow,
-} from "../create/_shared/commercial-use-overview";
-import type { CreateKind } from "../create/_shared/create-kinds";
+import { CommercialUseOverview } from "../media-studio/_shared/commercial-use-overview";
 import { ArticleScroll, InlineCode } from "../story/_shared/article";
 import { CONTAINER } from "../story/_shared/marketing";
 import type { UncensoredRow } from "../story/blog/uncensored-rows";
 import { loadUncensoredRows } from "../story/blog/uncensored-rows-data";
 import { CompareSection } from "../story/compare/_shared/compare-ui";
-import {
-  buildModelDirectory,
-  CATALOG_DEFINITIONS,
-  type CatalogMediaModelCounts,
-  type CatalogType,
-  type DirectoryGroup,
-  getCatalogMediaModelCounts,
-  listCatalogEntries,
-} from "./_shared/model-catalog-entries";
 import { ModelDirectory } from "./_shared/model-directory";
-import { formatNumber, modelHref } from "./_shared/model-format";
-import { listMediaFacts } from "./_shared/model-media-facts";
 import {
   ModelApiDocsLink,
   ModelPricingLink,
   ModelTaskGuideLink,
 } from "./_shared/model-research-links";
-import { scopedTranslation } from "./i18n";
 import { ModelsIndexClient } from "./page-client";
 
 export const dynamic = "force-static";
@@ -218,9 +220,9 @@ function UncensoredModelsAnswerSection({
     chatCount: rows.length,
     imageCount: uncensoredImageCount,
     sample,
-    minCredits: formatNumber(cheapest?.creditsPerMessage ?? 0, locale),
+    minCredits: formatCreditPrice(cheapest?.creditsPerMessage ?? 0, locale),
     minMoney: cheapest?.messagePrice ?? "",
-    maxCredits: formatNumber(priciest?.creditsPerMessage ?? 0, locale),
+    maxCredits: formatCreditPrice(priciest?.creditsPerMessage ?? 0, locale),
     maxMoney: priciest?.messagePrice ?? "",
     guestCredits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
     apiCount,
@@ -322,7 +324,10 @@ function UncensoredModelsAnswerSection({
                     </TableCell>
                     <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
                       {t("uncensoredList.creditsValue", {
-                        credits: formatNumber(row.creditsPerMessage, locale),
+                        credits: formatCreditPrice(
+                          row.creditsPerMessage,
+                          locale,
+                        ),
                         money: row.messagePrice,
                       })}
                     </TableCell>

@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     invoiceNotFound: "Nie znaleziono faktury w wybranej firmie.",
     planNotFound: "Nie znaleziono planu ratalnego w wybranej firmie.",
     invoiceNotOpen:
-      "Porozumienia ratalne można tworzyć tylko dla OTWARTYCH faktur.",
+      "Plan ratalny można utworzyć tylko dla faktur, na których pozostała kwota do zapłaty.",
     invoiceAlreadySettled: "Faktura nie ma już otwartego salda.",
     duplicateActivePlan: "Ta faktura ma już aktywne porozumienie ratalne.",
     amountExceedsOpenBalance:
@@ -165,7 +165,8 @@ export const translations: typeof enTranslations = {
     summaryApproved: "Sprawdzone",
     summaryWaived: "Nienaliczone",
     summaryOverdueInvoices: "Faktury po terminie",
-    invoiceNotOpen: "Odsetki można obliczać wyłącznie dla OTWARTYCH faktur.",
+    invoiceNotOpen:
+      "Odsetki za opóźnienie można obliczyć tylko od kwot, które pozostały do zapłaty.",
     invoiceNotOverdue:
       "Faktura nie jest jeszcze przeterminowana na wybraną datę (lub brak terminu płatności).",
     invoiceAlreadySettled:
@@ -240,7 +241,7 @@ export const translations: typeof enTranslations = {
     flatRecoveryAmount: "Ryczałt",
     contractualPenaltyPercent: "Procent według umowy",
     contractualPenaltyFixed: "Stała kwota według umowy",
-    principalAmount: "Jeszcze otwarte",
+    principalAmount: "Pozostało do zapłaty",
     daysOverdue: "Dni opóźnienia",
     interestAmount: "Odsetki",
     contractualPenaltyAmount: "Według umowy",
@@ -248,7 +249,7 @@ export const translations: typeof enTranslations = {
     disclaimer: "Informacja o weryfikacji prawnej",
     drafts: "Szkice kalkulacji",
     overdueInvoices: "Faktury przeterminowane",
-    openAmount: "Jeszcze otwarte",
+    openAmount: "Pozostało do zapłaty",
   },
   errors: {
     validation: {

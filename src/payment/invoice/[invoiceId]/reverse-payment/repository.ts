@@ -35,7 +35,7 @@ import {
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import { scopedTranslation as bankTranslation } from "@/finance/bank/i18n";
-import { hasMatchedBankJournalEntry } from "@/finance/bank/reversal-guard";
+import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 

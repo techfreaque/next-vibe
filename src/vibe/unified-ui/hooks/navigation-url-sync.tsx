@@ -38,6 +38,7 @@ import type { StoreApi } from "zustand";
 
 import type { NavigationStackEntry } from "../../core/definition/endpoint";
 import { WidgetDataSchema } from "../../core/utils/json";
+import { parseError } from "../../core/utils/parse-error";
 import {
   buildViewUrl,
   decodeNavigationParams,
@@ -244,7 +245,7 @@ export function NavigationUrlSync({
   // ── History -> store (Back / Forward / initial deep link) ─────────────────
   useEffect(() => {
     const setStack = (stack: NavigationStackEntry[]): void => {
-      store.setState({ stack, isPushPending: false });
+      store.setState({ stack, isPushPending: false, openFailure: null });
     };
     const restoreScroll = (key: string): void => {
       const y = scrollMemory.get(key) ?? 0;
@@ -258,6 +259,7 @@ export function NavigationUrlSync({
 
     const restoreFromUrl = (onEmpty: () => void): void => {
       const revision = ++restoreRevision.current;
+      store.setState({ openFailure: null });
       const search = new URLSearchParams(getCurrentSearch());
       const alias = search.get(NAV_VIEW_PARAM);
       if (!alias) {
@@ -272,7 +274,23 @@ export function NavigationUrlSync({
           }
           return;
         }
-        await preloadEndpointWidget(endpoint);
+        try {
+          await preloadEndpointWidget(endpoint);
+        } catch (error) {
+          if (revision === restoreRevision.current) {
+            onEmpty();
+            store.setState({
+              openFailure: {
+                endpoint,
+                error: parseError(error),
+                retry: () => restoreFromUrl(onEmpty),
+                // The view is in the URL already.
+                keepInUrl: () => undefined,
+              },
+            });
+          }
+          return;
+        }
         if (revision !== restoreRevision.current) {
           return;
         }

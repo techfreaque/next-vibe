@@ -22,11 +22,11 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       openingItem:
-        "Diese Rechnung stammt aus der Eröffnungsbilanz. Machen Sie den Import rückgängig oder gleichen Sie sie per Gutschrift oder Ausbuchung bei der Zahlung aus.",
+        "Diese Rechnung stammt aus der Eröffnungsbilanz. Mach den Import rückgängig oder gleiche die Rechnung per Gutschrift oder Ausbuchung bei der Zahlung aus.",
       appliedPayments:
         "Eine Rechnung mit zugeordneten Zahlungen oder Gutschriften kann nicht storniert werden.",
       reversalPosting:
-        "Prüfen Sie vor der Stornierung die Originalbuchung und die offene Buchungsperiode.",
+        "Prüfe die Originalbuchung und die offene Buchungsperiode, bevor du die Rechnung stornierst.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",

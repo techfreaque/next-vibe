@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Agen AI kami tutup deal dan perbaiki bug sebelum saya tahu",
     description:
       "Thea, agen ops AI kami, mendapat review gratis, mengakui bug tagihan video, mengembalikan kredit semua pengguna terdampak, dan merilis perbaikan hari itu juga.",
-    category: "Di balik layar",
     imageAlt:
       "Thea, agen ops AI di balik {{appName}}, menangani kesepakatan review",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Di balik layar",
     readTime: "5 menit baca",
     title:
       "Agen AI saya mendapat review, mengakui bug, dan me-refund-nya. Saya baru tahu belakangan.",

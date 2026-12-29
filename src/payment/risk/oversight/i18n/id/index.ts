@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Waktu dari otorisasi hingga keputusan",
   holdMedian: "Median",
   holdSlowest: "Waktu terlama",
+  search: "Nama akun, email, nomor sengketa, atau jumlah",
+  searchAction: "Cari",
   listing: "Tampilan",
   page: "Halaman",
   limit: "Hasil per halaman",
@@ -36,6 +38,7 @@ export const translations: typeof enTranslations = {
     disputes: "Sengketa dan chargeback",
     idAppeals: "Banding verifikasi identitas untuk akses API",
     refundAppeals: "Banding atas pengembalian dana pencegahan",
+    cryptoRefunds: "Kripto untuk dikembalikan manual",
   },
   error: {
     validation: "Periksa tampilan dan pengaturan halaman.",

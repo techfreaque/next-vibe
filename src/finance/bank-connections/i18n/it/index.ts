@@ -18,10 +18,10 @@ export const translations: typeof enTranslations = {
     "I movimenti scartati non rispettavano le regole di riservatezza. Le corrispondenze ambigue con le fatture restano aperte.",
   setup: "Configura il conto bancario",
   setupHint:
-    "Salvi il conto contabile e la data iniziale, poi configuri la privacy. La configurazione non legge operazioni.",
+    "Salva il conto contabile e la data di inizio, poi imposta le regole sulla privacy. Durante la configurazione non vengono letti i movimenti.",
   privacyAction: "Configura la privacy",
   privacyRequired:
-    "Salvi le impostazioni sulla privacy prima di leggere le operazioni bancarie.",
+    "Salva le impostazioni sulla privacy prima di leggere i movimenti bancari.",
   setupSaved:
     "Configurazione salvata. Ora puoi impostare le regole per i fornitori.",
   supplierTotals: "Totali dei fornitori identificati nel periodo",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
   discardedCount: "Scartati",
   autoMatched: "Abbinati a fatture",
   discardHint:
-    "Se attivo, i movimenti senza regola aziendale vengono scartati senza traccia. Lo lasci disattivato: restano 30 giorni nella casella da verificare.",
+    "Se attivi questa opzione, i movimenti senza una regola aziendale vengono scartati. Se la lasci disattivata, restano 30 giorni in attesa di verifica.",
   company: "Azienda",
   account: "Conto bancario in contabilità",
   start: "Primo giorno contabile",
@@ -87,33 +87,33 @@ export const translations: typeof enTranslations = {
   held: "In attesa di verifica",
   privateCount: "Privati",
   connected:
-    "Il primo import parte adesso. Recupera fino a un anno di movimenti contabilizzati finché la banca li rende ancora disponibili.",
-  failed: "Collegamento non riuscito. Provi a collegare di nuovo la banca.",
+    "La prima importazione parte ora. Recupera fino a un anno di movimenti contabilizzati, in base ai dati che la banca rende disponibili.",
+  failed: "Collegamento non riuscito. Riprova a collegare la banca.",
   consentFailure: {
     attemptUnavailable:
-      "Questo link di accesso alla banca è scaduto o è già stato usato. Scelga Collega banca per ricominciare.",
+      "Il link di accesso alla banca è scaduto o è già stato usato. Scegli «Collega banca» per ricominciare.",
     denied:
-      "L'accesso alla banca è stato annullato o rifiutato. Scelga Collega banca per riprovare.",
+      "L'accesso alla banca è stato annullato o rifiutato. Scegli «Collega banca» per riprovare.",
     noLinkedAccounts:
-      "L'accesso alla banca è riuscito, ma non è arrivato alcun conto. Se la banca mostra un elenco di conti, ne selezioni almeno uno. Se non lo mostra, un amministratore deve prima collegare questa banca all'applicazione Enable Banking (Control Panel, Link accounts). Poi colleghi di nuovo.",
+      "La banca ha autorizzato l'accesso, ma non ha inviato conti. Se mostra un elenco, seleziona almeno un conto. Altrimenti, un amministratore deve prima collegare la banca all'applicazione Enable Banking (Control Panel, Link accounts). Poi collega di nuovo la banca.",
     forbidden:
-      "Solo un amministratore dell'azienda può collegare una banca. Lo chieda a un amministratore.",
+      "Solo un amministratore dell'azienda può collegare una banca. Chiedi a un amministratore di farlo.",
     ledgerAccountUnavailable:
-      "Il conto bancario scelto in contabilità è inattivo o non accetta più registrazioni. Scelga un conto attivo e colleghi di nuovo.",
+      "Il conto bancario scelto in contabilità è inattivo o non accetta più registrazioni. Scegli un conto attivo e collega di nuovo la banca.",
     bankMismatch:
-      "La banca ha confermato una banca o un tipo di conto diverso da quello scelto. Scelga esattamente quella banca e Privato o Aziendale, poi colleghi di nuovo.",
+      "La banca ha confermato una banca o un tipo di conto diverso da quello scelto. Seleziona la banca e il tipo di conto confermati («Privato» o «Aziendale») e ripeti il collegamento.",
     consentExpired:
-      "L'accesso concesso dalla banca è già scaduto. Colleghi di nuovo per ottenere un nuovo consenso.",
+      "L'accesso concesso dalla banca è scaduto. Collega di nuovo la banca per autorizzare l'accesso.",
     providerUnavailable:
-      "La banca o Enable Banking non ha risposto. Attenda qualche minuto e colleghi di nuovo.",
+      "La banca o Enable Banking non ha risposto. Aspetta qualche minuto e collega di nuovo la banca.",
     providerRejected:
-      "Enable Banking ha respinto la risposta della banca. Colleghi di nuovo. Se fallisce due volte, scriva al supporto indicando l'ora del tentativo.",
+      "Enable Banking ha respinto la risposta della banca. Collega di nuovo la banca. Se fallisce due volte, scrivi all'assistenza e indica l'ora del tentativo.",
     applicationAccessDenied:
-      "Enable Banking nega l'accesso a questa applicazione. Controlli lo stato dell'applicazione e colleghi di nuovo.",
+      "Enable Banking nega l'accesso a questa applicazione. Controlla lo stato dell'applicazione e collega di nuovo la banca.",
     invalidSession:
-      "La banca ha inviato dati del conto che non riusciamo a leggere. Abbiamo registrato la causa. Scriva al supporto indicando l'ora del tentativo.",
+      "La banca ha inviato dati del conto che non riusciamo a leggere. Abbiamo registrato la causa. Scrivi all'assistenza e indica l'ora del tentativo.",
     unexpected:
-      "Non è stato possibile salvare il collegamento. Abbiamo registrato la causa. Riprovi tra qualche minuto.",
+      "Non è stato possibile salvare il collegamento. Abbiamo registrato la causa. Riprova tra qualche minuto.",
   },
   check: "Prova il servizio di collegamento bancario",
   active: "L’applicazione è attiva per la consultazione dei conti.",
@@ -121,8 +121,8 @@ export const translations: typeof enTranslations = {
     "L’accesso dell’applicazione alle informazioni sui conti è inattivo.",
   appUnavailable: "Stato dell’applicazione non disponibile.",
   linking:
-    "Colleghi una banca per importare i movimenti contabilizzati. Quelli aziendali vanno in contabilità, quelli sconosciuti attendono la sua verifica.",
-  pick: "Selezioni un conto per visualizzare un’anteprima dei movimenti contabilizzati.",
+    "Collega una banca per importare i movimenti contabilizzati. Quelli aziendali vanno in contabilità. Quelli da classificare aspettano la tua verifica.",
+  pick: "Scegli un conto per vedere l'anteprima dei movimenti contabilizzati.",
   finishPeriod: "Chiudi il periodo",
   apply: "Esegui importazione",
   previewAction: "Anteprima importazione",
@@ -130,8 +130,8 @@ export const translations: typeof enTranslations = {
     "Scegli la data iniziale e controlla i fornitori riconosciuti prima di importare.",
   importFile: "Importa invece un file",
   title: "Conti bancari collegati",
-  description: "La banca invia qui i nuovi movimenti da sola.",
-  select: "Selezioni un collegamento bancario",
+  description: "Qui trovi automaticamente i nuovi movimenti della tua banca.",
+  select: "Scegli un collegamento bancario",
   preview: "Solo anteprima",
   sync: "Sincronizza movimenti bancari",
   connection: "Collegamento bancario",
@@ -140,14 +140,14 @@ export const translations: typeof enTranslations = {
   imported: "Importati",
   skipped: "Già importati",
   unavailable:
-    "Collegamento non disponibile. Verifichi la connessione e i permessi sul conto.",
+    "Collegamento non disponibile. Verifica la connessione e i permessi sul conto.",
   consent:
-    "Il consenso è scaduto. Lo rinnovi presso la banca prima della sincronizzazione.",
-  rateLimit: "La banca è occupata. Riprovi più tardi.",
+    "Il consenso è scaduto. Rinnovalo presso la banca prima di sincronizzare.",
+  rateLimit: "La banca è occupata. Riprova più tardi.",
   invalidResponse:
     "La banca ha restituito un estratto incompleto. La data di avanzamento è stata conservata.",
   windowTooLarge:
-    "Troppi movimenti nel periodo. Importi un estratto più breve.",
+    "Il periodo contiene troppi movimenti. Importa un estratto conto più breve.",
   empty: "Nessun conto bancario collegato",
   noBookings: "Nessun movimento nel periodo.",
   newBookings: "Nuovi movimenti",
@@ -159,19 +159,18 @@ export const translations: typeof enTranslations = {
   bookedInto: "Registra su {{account}}",
   notInBooks: "Non ancora in contabilità",
   mapHint:
-    "Scelga il conto bancario contabile su cui registrare questo conto. L'import parte subito dopo.",
+    "Scegli il conto contabile su cui registrare questi movimenti. L'importazione parte subito dopo.",
   mapAction: "Registra su questo conto",
   importFirst: "Importa lo storico",
   importNew: "Importa i nuovi movimenti",
   importRunning: "Importazione dei movimenti contabilizzati dal {{date}}…",
   importRunningNew: "Importazione dei nuovi movimenti…",
   importRunningHint:
-    "Ci vuole al massimo un minuto. Può restare su questa pagina.",
+    "L'importazione richiede al massimo un minuto. Puoi restare su questa pagina.",
   importFailed: "Import interrotto",
   nextReview:
-    "Prossimo passo: indichi come aziendali o privati i movimenti che le regole non hanno riconosciuto ({{count}}).",
-  nextMatch:
-    "Prossimo passo: abbini i movimenti aperti a fatture e ricevute ({{count}}).",
+    "Indica quali movimenti sono aziendali e quali privati tra quelli che le tue regole non hanno riconosciuto ({{count}}).",
+  nextMatch: "Abbina i movimenti aperti a fatture e ricevute ({{count}}).",
   nextDone:
     "Tutti i movimenti importati sono abbinati. I nuovi arrivano con il prossimo import.",
   reviewAction: "Verifica ora ({{count}})",
@@ -180,12 +179,12 @@ export const translations: typeof enTranslations = {
     title: "Verifica del saldo bancario",
     titleShort: "Verifica saldo",
     description:
-      "Confronta ogni giorno il saldo comunicato dalla banca con la sua contabilità. I pagamenti privati contano solo come totale giornaliero.",
+      "Confronta giorno per giorno il saldo comunicato dalla banca con la tua contabilità. Dei pagamenti privati conta solo il totale giornaliero.",
     from: "Dal",
     to: "Al",
     feeds: "Conti bancari",
     rangeInvalid:
-      "Scelga una data di inizio precedente a quella di fine, al massimo 400 giorni di distanza.",
+      "Scegli una data di inizio precedente a quella di fine. Le due date possono distare al massimo 400 giorni.",
     booksInto: "Registra su {{account}}",
     latest: "Saldo bancario {{amount}} al {{date}}",
     types: {
@@ -198,7 +197,7 @@ export const translations: typeof enTranslations = {
     needTwo:
       "La verifica parte quando ci sono saldi di due giorni diversi. La sincronizzazione giornaliera ne aggiunge uno al giorno.",
     mismatchSummary:
-      "Giorni con differenza: {{count}}. In quel giorno manca una registrazione o una è sbagliata.",
+      "Giorni con differenze: {{count}}. Controlla se mancano registrazioni contabili o se ci sono errori in quelle date.",
     allMatch: "Ogni giorno torna. Banca e contabilità coincidono.",
     table: "Verifica giornaliera del saldo di {{name}}",
     columns: {
@@ -215,10 +214,10 @@ export const translations: typeof enTranslations = {
     matches: "Torna",
     off: "Differenza di {{amount}}",
     formula:
-      "Variazione banca = registrato + privato + non ancora registrato. Non ancora registrato comprende i movimenti senza registrazione e i pagamenti in attesa della sua decisione.",
+      "Variazione del saldo bancario = registrato + privato + non ancora registrato. «Non ancora registrato» comprende i movimenti senza scrittura e i pagamenti in attesa della tua verifica.",
     noFeeds: "Nessun collegamento bancario",
     noFeedsHint:
-      "Colleghi una banca in Conti bancari. La verifica parte con la prima sincronizzazione.",
+      "Collega una banca in «Conti bancari». La verifica parte con la prima sincronizzazione.",
     openCheck: "Verifica i saldi",
   },
 };

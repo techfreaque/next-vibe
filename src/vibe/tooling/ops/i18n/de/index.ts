@@ -40,13 +40,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Aktion",
     modeDescription:
-      "Live-Release verifizieren, Commit prüfen oder ausrollen, unterbrochenes Rollout oder Rollback fortsetzen oder auf das gespeicherte vorherige Image zurückgehen. Das Rollback leert und erneuert einen Knoten nach dem anderen und prüft dann beide.",
+      "Live-Release verifizieren, Commit prüfen oder ausrollen, unterbrochenes Rollout oder Rollback fortsetzen oder auf das gespeicherte vorherige Image zurückgehen. Das Rollback leert und erneuert einen Knoten nach dem anderen und prüft dann beide. browserTests führt die Browsertests aus, die kein Release ausführt.",
     commitDescription:
       "Commit zum Prüfen, Ausrollen oder Verifizieren. Beim Rollback steht HEAD für das gespeicherte Image. Alternativ das gewünschte Release angeben.",
     checked: "Commit hat die Freigabeprüfung bestanden",
     verified: "Beide Knoten und Edges verifiziert",
     complete: "Release abgeschlossen",
     blocked: "Release benötigt Aufmerksamkeit",
+    includes: "Muss enthalten",
+    includesDescription:
+      "Commits, die in diesem Release sein müssen, durch Kommas getrennt. Fehlt einer oder wurde er zurückgenommen, stoppt das Rollout.",
+    excludes: "Darf nicht enthalten",
+    excludesDescription:
+      "Zurückgehaltene Commits, durch Kommas getrennt. Ist einer enthalten und nicht zurückgenommen, stoppt das Rollout.",
+    newMigrations: "Neue Migrationen",
+    newMigrationsDescription:
+      "So viele Migrationen bringt dieses Release für die Live-Datenbank mit. Weicht die Zahl ab, stoppt das Rollout und nennt sie.",
+    held: "Releases sind angehalten.",
+    commitMissing:
+      "Dem Commit fehlen Änderungen, die dieses Release enthalten muss:",
+    heldCommitPresent: "Der Commit enthält zurückgehaltene Änderungen:",
+    migrationsMissing:
+      "Die Live-Datenbank hat Migrationen, die in diesem Commit fehlen, angewendet am:",
+    migrationsUnexpected:
+      "Die Zahl der neuen Migrationen weicht von der erwarteten ab. Prüfe diese und gib ihre Zahl mit --newMigrations an:",
     nodeMismatch: "Die laufenden Knoten entsprechen nicht dem Ziel-Commit.",
     browserFailed:
       "Die Browserprüfung ist an mindestens einer Edge fehlgeschlagen.",

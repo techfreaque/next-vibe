@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI na hudbu, hlas a prepis reči | {{appName}}",
     description:
       "Hudobné modely: {{musicCount}}. Hlasy na čítanie textu: {{voiceCount}}. Modely na prepis: {{sttCount}}. Alternatívy k Suno s cenami za klip či minútu a kreditmi zadarmo.",
-    category: "Porovnanie modelov",
     imageAlt: "{{appName}}: porovnanie modelov AI na hudbu, hlas a prepis",
     keywords:
       "generátor hudby AI, alternatíva k Suno, tvorba piesní s AI, generátor beatov, Lyria 3, ElevenLabs Music, Sonauto, MusicGen, prevod textu na reč, generátor hlasu AI, bezplatné kredity na syntézu reči, hlasy na čítanie textu, alternatíva k ElevenLabs, Kokoro TTS, Gemini TTS, prevod reči na text, automatický prepis, Whisper, Whisper Large V3, Deepgram Nova-2, GPT-4o Mini Transcribe, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie modelov",
     readTime: "11 min čítania",
     title: "Skladby, rytmy, hlasy aj prepisy. Jeden účet.",
     subtitle:

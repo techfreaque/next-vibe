@@ -176,6 +176,31 @@ describe("pool self-healing (real Postgres)", () => {
     }
   });
 
+  it("writes a bare Date as UTC, whatever zone the host runs in", async () => {
+    if (!reachable) {
+      return;
+    }
+    const zone = process.env["TZ"];
+    process.env["TZ"] = "Europe/Berlin";
+    const pool = createStandardPool({
+      connectionString: PG_URL,
+      max: 1,
+      statementTimeoutMs: 5_000,
+    });
+    try {
+      const midnight = new Date("2026-12-01T00:00:00.000Z");
+      expect(midnight.getHours()).toBe(1);
+      const stored = await pool.query<{ day: string }>(
+        "SELECT $1::timestamp::text AS day",
+        [midnight],
+      );
+      expect(stored.rows[0]?.day).toBe("2026-12-01 00:00:00");
+    } finally {
+      process.env["TZ"] = zone ?? "UTC";
+      await pool.end();
+    }
+  });
+
   it("a black-holed query fails at the client read timeout and the wedged client is dropped", async () => {
     if (!reachable) {
       return;

@@ -108,7 +108,10 @@ export function crawlerPagePath(pathname: string): string | null {
   return LOCALIZED_PAGE_PATH.test(trimmed) ? trimmed : null;
 }
 
-function addVisits(state: CrawlerVisitBufferState, entry: BufferedBucket): void {
+function addVisits(
+  state: CrawlerVisitBufferState,
+  entry: BufferedBucket,
+): void {
   const key = `${entry.bucketHour.toISOString()}|${entry.botFamily}`;
   const count = (state.pending.get(key)?.count ?? 0) + entry.count;
   state.pending.set(key, { ...entry, count });

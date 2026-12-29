@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
 import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
+import { useFocusReturn } from "../lib/focus-return";
 import type { StyleType } from "../utils/style-type";
 import { buttonVariants } from "./button";
 
@@ -131,6 +132,8 @@ export function AlertDialogContent({
   style,
   ...props
 }: AlertDialogContentProps): React.JSX.Element {
+  const focus = useFocusReturn(props);
+
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -141,6 +144,7 @@ export function AlertDialogContent({
         )}
         style={style}
         {...props}
+        {...focus}
       />
     </AlertDialogPortal>
   );

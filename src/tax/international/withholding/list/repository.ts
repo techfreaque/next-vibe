@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, between, desc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import {
   ErrorResponseTypes,
   type ResponseType,
@@ -11,12 +12,12 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { formatCents } from "@/chart-of-accounts/provisions/model";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { type TaxWithholdingRecord, taxWithholdingRecords } from "../../db";
 import { WithholdingDirection, WithholdingStatus } from "../../enum";
-import { toRecordView } from "../../record-view";
-import { intlFail, loadIntlTaxCompany } from "../../shared";
+import { intlFail, loadIntlTaxCompany } from "../../shared/company";
 import type {
   WithholdingListRequest,
   WithholdingListResponse,
@@ -55,18 +56,19 @@ export class WithholdingListRepository {
       if (!company.success) {
         return company;
       }
-      const year = data.year ?? new Date().getUTCFullYear();
       const rows = await db
         .select()
         .from(taxWithholdingRecords)
         .where(
           and(
             eq(taxWithholdingRecords.companyId, data.companyId),
-            between(
-              taxWithholdingRecords.paymentDate,
-              `${year}-01-01`,
-              `${year}-12-31`,
-            ),
+            data.year
+              ? between(
+                  taxWithholdingRecords.paymentDate,
+                  `${data.year}-01-01`,
+                  `${data.year}-12-31`,
+                )
+              : undefined,
           ),
         )
         .orderBy(desc(taxWithholdingRecords.paymentDate))
@@ -75,10 +77,37 @@ export class WithholdingListRepository {
         (row) => row.direction === WithholdingDirection.WITHHELD,
       );
       const suffered = rows.filter(
-        (row) => row.direction === WithholdingDirection.SUFFERED,
+        (row) =>
+          row.direction === WithholdingDirection.SUFFERED &&
+          row.status !== WithholdingStatus.CANCELLED,
       );
       return success({
-        records: rows.map(toRecordView),
+        scopeCompanyId: data.companyId,
+        canWrite: company.data.canWrite,
+        openCount: rows.filter((row) => row.status === WithholdingStatus.OPEN)
+          .length,
+        records: rows
+          .filter(
+            (row) =>
+              (!data.direction || row.direction === data.direction) &&
+              (!data.status || row.status === data.status),
+          )
+          .map((row) => ({
+            id: row.id,
+            payeeName: row.payeeName,
+            counterpartyCountry: formatCountryDisplayName(
+              row.counterpartyCountry,
+              locale,
+            ),
+            direction: row.direction,
+            incomeType: row.incomeType,
+            paymentDate: row.paymentDate,
+            dueDate: row.dueDate,
+            currency: row.currency,
+            grossAmount: formatCents(row.grossCents),
+            withheldAmount: formatCents(row.withheldCents),
+            status: row.status,
+          })),
         toRemit: sumByCurrency(
           withheld.filter((row) => row.status === WithholdingStatus.OPEN),
         ),

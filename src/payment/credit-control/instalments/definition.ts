@@ -1,26 +1,36 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import {
   INSTALMENT_CADENCES,
-  INSTALMENT_ITEM_STATUSES,
   INSTALMENT_PLAN_ACTIONS,
   INSTALMENT_PLAN_STATUSES,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import plan from "./[id]/definition";
+import {
+  allowedRoles,
+  errorTypes,
+  INSTALMENT_LIST_LIMIT,
+  instalmentItemSchema,
+  instalmentPlanViewSchema,
+  instalmentStatusOptions,
+} from "./[id]/shared/fields";
+import { refreshInstalments } from "./[id]/shared/refresh";
 
 const InstalmentPlansGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -34,85 +44,140 @@ const InstalmentPlansPostWidgetLazy = lazyWidget(() =>
   })),
 );
 
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
-
-const allowedRoles = [
-  UserRole.ADMIN,
-  UserRole.CUSTOMER,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
-
-const instalmentItemSchema = z.object({
-  index: z.number().int().positive(),
-  dueDate: z.string(),
-  amount: z.string(),
-  status: z.enum(INSTALMENT_ITEM_STATUSES),
-  paidAmount: z.string(),
-  paidAt: z.string().optional(),
-});
-
-const instalmentPlanViewSchema = z.object({
-  id: z.uuid(),
-  invoiceId: z.uuid(),
-  invoiceNumber: z.string(),
-  planNumber: z.string(),
-  status: z.enum(INSTALMENT_PLAN_STATUSES),
-  currency: z.string(),
-  totalAgreedAmount: z.string(),
-  totalPaidAmount: z.string(),
-  totalRemainingAmount: z.string(),
-  paidCount: z.number().int().nonnegative(),
-  overdueCount: z.number().int().nonnegative(),
-  instalments: z.array(instalmentItemSchema),
-  note: z.string().nullable(),
-  revision: z.number().int().positive(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
 const instalmentSummarySchema = z.object({
   activeCount: z.number().int().nonnegative(),
   completedCount: z.number().int().nonnegative(),
   defaultedCount: z.number().int().nonnegative(),
   overdueInstalmentsCount: z.number().int().nonnegative(),
+});
+
+const InstalmentControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.InstalmentControls })),
+);
+
+const fields = customWidgetObject({
+  render: InstalmentPlansGetWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      includeInCacheKey: true,
+      options: instalmentStatusOptions,
+      schema: z.enum(INSTALMENT_PLAN_STATUSES).optional(),
+    }),
+    invoiceId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.invoiceId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/payment/invoice/list/definition")).default.GET,
+      labelField: "invoiceNumber",
+    }),
+    asOfDate: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATE,
+      label: "fields.asOfDate" as const,
+      includeInCacheKey: true,
+      schema: z.iso.date().optional(),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      schema: z.uuid(),
+    }),
+    canManage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.canManage" as const,
+      schema: z.boolean(),
+    }),
+    evaluatedAsOfDate: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.asOfDate" as const,
+      schema: z.string(),
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.summary" as const,
+      schema: instalmentSummarySchema,
+    }),
+    items: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          asOfDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.iso.date(),
+          }),
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.planId",
+            schema: instalmentPlanViewSchema.shape.id,
+            hidden: true,
+          }),
+          invoiceId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.invoiceId",
+            schema: instalmentPlanViewSchema.shape.invoiceId,
+            hidden: true,
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency",
+            schema: instalmentPlanViewSchema.shape.currency,
+            hidden: true,
+          }),
+          planNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.planId",
+            schema: instalmentPlanViewSchema.shape.planNumber,
+          }),
+          invoiceNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.invoiceId",
+            schema: instalmentPlanViewSchema.shape.invoiceNumber,
+          }),
+          totalAgreedAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.totalAgreedAmount",
+            schema: instalmentPlanViewSchema.shape.totalAgreedAmount,
+          }),
+          totalPaidAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.paidAmount",
+            schema: instalmentPlanViewSchema.shape.totalPaidAmount,
+          }),
+          totalRemainingAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.amount",
+            schema: instalmentPlanViewSchema.shape.totalRemainingAmount,
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.status",
+            options: instalmentStatusOptions,
+            schema: instalmentPlanViewSchema.shape.status,
+          }),
+        },
+      }),
+    }),
+  },
 });
 
 const { GET } = createEndpoint({
@@ -132,86 +197,48 @@ const { GET } = createEndpoint({
     "tags.instalments" as const,
   ],
   allowedRoles,
-  fields: customWidgetObject({
-    render: InstalmentPlansGetWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  ui: {
+    kind: "collection",
+    scope: "company",
+    recordOf: "instalment-plan",
+    view: {
+      rows: "items",
+      identity: "id",
+      title: "planNumber",
+      columns: [
+        "planNumber",
+        "invoiceNumber",
+        "status",
+        "totalAgreedAmount",
+        "totalPaidAmount",
+        "totalRemainingAmount",
+      ],
+      presentation: {
+        reference: "invoiceNumber",
+        priority: ["totalRemainingAmount", "status"],
+      },
+      filters: ["status", "invoiceId", "asOfDate"],
+      paging: { kind: "complete", max: INSTALMENT_LIST_LIMIT },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      money: [
+        { field: "totalAgreedAmount", currency: "currency" },
+        { field: "totalPaidAmount", currency: "currency" },
+        { field: "totalRemainingAmount", currency: "currency" },
+      ],
+      open: resourceViewRef(fields, "items", plan.GET, {
+        urlPathParams: { id: "id" },
+        data: { asOfDate: "asOfDate" },
       }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.status" as const,
-        includeInCacheKey: true,
-        options: [
-          { value: "ACTIVE", label: "instalmentPlanStatus.ACTIVE" as const },
-          {
-            value: "COMPLETED",
-            label: "instalmentPlanStatus.COMPLETED" as const,
-          },
-          {
-            value: "DEFAULTED",
-            label: "instalmentPlanStatus.DEFAULTED" as const,
-          },
-          {
-            value: "CANCELLED",
-            label: "instalmentPlanStatus.CANCELLED" as const,
-          },
-        ],
-        schema: z.enum(INSTALMENT_PLAN_STATUSES).optional(),
-      }),
-      invoiceId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.invoiceId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/payment/invoice/list/definition")).default.GET,
-        labelField: "invoiceNumber",
-      }),
-      asOfDate: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.asOfDate" as const,
-        includeInCacheKey: true,
-        schema: z.iso.date().optional(),
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        schema: z.uuid(),
-      }),
-      canManage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.canManage" as const,
-        schema: z.boolean(),
-      }),
-      evaluatedAsOfDate: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.asOfDate" as const,
-        schema: z.string(),
-      }),
-      summary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.summary" as const,
-        schema: instalmentSummarySchema,
-      }),
-      items: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.items" as const,
-        schema: z.array(instalmentPlanViewSchema),
-      }),
+      empty: { title: "instalments.empty" },
+      controls: InstalmentControlsLazy,
+      create: false,
     },
-  }),
+  },
+  options: {
+    autoFetchRequires: ["companyId"],
+    formOptions: { autoSubmit: true, debounceMs: 250, persistForm: false },
+  },
+  fields,
   errorTypes,
   examples: {
     requests: {
@@ -243,6 +270,9 @@ const { GET } = createEndpoint({
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  options: {
+    mutationOptions: { onSuccess: ({ logger }) => refreshInstalments(logger) },
+  },
   path: ["payment", "credit-control", "instalments"],
   aliases: ["credit-control-instalments-save"],
   title: "instalments.saveTitle" as const,
@@ -257,16 +287,6 @@ const { POST } = createEndpoint({
     "tags.instalments" as const,
   ],
   allowedRoles,
-  options: {
-    mutationOptions: {
-      onSuccess: async (ctx) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, ctx.logger, {
-          requestData: { companyId: ctx.requestData.companyId },
-        });
-      },
-    },
-  },
   fields: customWidgetObject({
     render: InstalmentPlansPostWidgetLazy,
     usage: { request: "data", response: true },

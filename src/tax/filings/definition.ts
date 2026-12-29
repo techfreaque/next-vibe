@@ -4,6 +4,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import type { StringWidgetSchema } from "next-vibe/unified-ui/_shared/schema-constraints";
@@ -16,7 +17,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { VAT_PERIOD_PATTERN } from "../vat-return/period";
+import filingRecord from "./[filingId]/definition";
 import {
   FilingAction,
   FilingActionDB,
@@ -28,34 +29,40 @@ import {
   FilingModeOptions,
   FilingRelationDB,
   FilingRelationOptions,
-  FilingSource,
-  FilingSourceDB,
   FilingStatus,
   FilingStatusDB,
+  FilingStatusOptions,
 } from "./enum";
+import { type FilingKey, scopedTranslation } from "./i18n";
 import {
   companyField,
   exampleCompany,
   exampleFiling,
+  exampleHistory,
   fileField,
   filingErrors,
   filingIdField,
   filingRoles,
+  historyFields,
   operatorRoles,
   originalFields,
+  periodSchema,
   responseText,
-} from "./fields";
-import { type FilingKey, scopedTranslation } from "./i18n";
-import { FILING_PAGE_SIZE } from "./limits";
+  sha256Schema,
+} from "./shared/fields";
+import { FILING_PAGE_SIZE } from "./shared/limits";
 
 const RegisterWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FilingsWidget })),
 );
+const RegisterControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.FilingsControls })),
+);
 const DraftWidget = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.FilingDraftWidget })),
+  import("./draft-widget").then((m) => ({ default: m.FilingDraftWidget })),
 );
 const ActionWidget = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.FilingActionWidget })),
+  import("./action-widget").then((m) => ({ default: m.FilingActionWidget })),
 );
 
 function inputText<TKey extends FilingKey, TSchema extends StringWidgetSchema>(
@@ -77,102 +84,73 @@ function inputText<TKey extends FilingKey, TSchema extends StringWidgetSchema>(
   });
 }
 
-const periodSchema = z
-  .string()
-  .regex(VAT_PERIOD_PATTERN)
-  .regex(/^[1-9]\d{3}/u);
 const periodField = inputText("fields.period", periodSchema.optional());
-const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/u);
 const dateText = z.iso.date().optional();
 const referenceText = z.string().trim().min(1).max(160);
 
-const historyFields = {
-  id: responseText("fields.filing", z.uuid()),
-  companyId: responseText("fields.company", z.uuid()),
-  country: responseText("fields.country", z.string()),
-  kind: responseText("fields.kind", z.enum(FilingKindDB)),
-  mode: responseText("fields.mode", z.enum(FilingModeDB)),
-  status: responseText("fields.status", z.enum(FilingStatusDB)),
-  source: responseText("fields.source", z.enum(FilingSourceDB)),
-  period: responseText("fields.period", periodSchema.nullable()),
-  periodFrom: responseText("fields.from", z.iso.date()),
-  periodTo: responseText("fields.to", z.iso.date()),
-  formCode: responseText("fields.form", z.string()),
-  formVariant: responseText("fields.form", z.string().nullable()),
-  formValidFrom: responseText("fields.formFrom", z.iso.date().nullable()),
-  formValidTo: responseText("fields.formTo", z.iso.date().nullable()),
-  formUrl: responseText("actions.form", z.url().nullable()),
-  portalName: responseText("actions.portal", z.string().nullable()),
-  portalUrl: responseText("actions.portal", z.url().nullable()),
-  portalGuide: responseText("actions.guide", z.url().nullable()),
-  previousId: responseText("fields.previous", z.uuid().nullable()),
-  relation: responseText(
-    "fields.relation",
-    z.enum(FilingRelationDB).nullable(),
-  ),
-  artifactName: responseText("fields.artifact", z.string()),
-  artifactSha256: responseText("fields.sha256", sha256Schema),
-  createdAt: responseText("fields.created", z.iso.datetime()),
-  createdBy: responseText("fields.operator", z.uuid()),
-  createdPlatform: responseText("fields.platform", z.string()),
-  downloadedAt: responseText("fields.downloaded", z.iso.datetime().nullable()),
-  downloadedBy: responseText("fields.operator", z.uuid().nullable()),
-  downloadedPlatform: responseText("fields.platform", z.string().nullable()),
-  resolvedAt: responseText("fields.resolved", z.iso.datetime().nullable()),
-  resolvedBy: responseText("fields.operator", z.uuid().nullable()),
-  resolvedPlatform: responseText("fields.platform", z.string().nullable()),
-  sandboxReference: responseText("fields.simulation", z.string().nullable()),
-  receiptReference: responseText("fields.reference", z.string().nullable()),
-  receiptIssuer: responseText("fields.issuer", z.string().nullable()),
-  submittedOn: responseText("fields.submitted", z.iso.date().nullable()),
-  acknowledgedOn: responseText("fields.acknowledged", z.iso.date().nullable()),
-  receiptName: responseText("fields.receipt", z.string().nullable()),
-  receiptSha256: responseText("fields.sha256", sha256Schema.nullable()),
-  successorId: responseText("fields.successor", z.uuid().nullable()),
-};
-
-const exampleHistory = {
-  id: exampleFiling,
-  companyId: exampleCompany,
-  country: "SK",
-  kind: FilingKind.CONTROL,
-  mode: FilingMode.MANUAL,
-  status: FilingStatus.DRAFT,
-  source: FilingSource.REPORT,
-  period: "2026-03",
-  periodFrom: "2026-03-01",
-  periodTo: "2026-03-31",
-  formCode: "KVDPHv25",
-  formVariant: "R",
-  formValidFrom: "2025-01-01",
-  formValidTo: null,
-  formUrl:
-    "https://pfseform.financnasprava.sk/Formulare/eFormVzor/DP/form.607.html",
-  portalName: "Finančná správa",
-  portalUrl: null,
-  portalGuide: null,
-  previousId: null,
-  relation: null,
-  artifactName: "KVDPH_2026-03.xml",
-  artifactSha256: "a".repeat(64),
-  createdAt: "2026-04-04T10:00:00.000Z",
-  createdBy: exampleCompany,
-  createdPlatform: "next-api",
-  downloadedAt: null,
-  downloadedBy: null,
-  downloadedPlatform: null,
-  resolvedAt: null,
-  resolvedBy: null,
-  resolvedPlatform: null,
-  sandboxReference: null,
-  receiptReference: null,
-  receiptIssuer: null,
-  submittedOn: null,
-  acknowledgedOn: null,
-  receiptName: null,
-  receiptSha256: null,
-  successorId: null,
-};
+const registerFields = customWidgetObject({
+  render: RegisterWidget,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: companyField,
+    period: { ...periodField, includeInCacheKey: true },
+    kind: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.kind",
+      options: [...FilingKindOptions],
+      schema: z.enum(FilingKindDB).optional(),
+      includeInCacheKey: true,
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status",
+      options: [...FilingStatusOptions],
+      schema: z.enum(FilingStatusDB).optional(),
+      includeInCacheKey: true,
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.page",
+      schema: z.coerce
+        .number<number | string>()
+        .int()
+        .min(1)
+        .max(100_000)
+        .default(1),
+      includeInCacheKey: true,
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.page",
+      schema: z.coerce
+        .number<number | string>()
+        .int()
+        .min(1)
+        .max(100)
+        .default(FILING_PAGE_SIZE),
+      includeInCacheKey: true,
+    }),
+    selectedCompanyId: responseText("fields.company", z.uuid()),
+    selectedPeriod: responseText("fields.period", periodSchema.nullable()),
+    supportsControl: responseText("kinds.control", z.boolean()),
+    canOperate: responseText("fields.operator", z.boolean()),
+    pageApplied: responseText("fields.page", z.number().int()),
+    pageSizeApplied: responseText("fields.page", z.number().int()),
+    total: responseText("list.total", z.number().int()),
+    filings: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: historyFields,
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -187,46 +165,46 @@ const { GET } = createEndpoint({
   tags: ["list.title"],
   allowedRoles: filingRoles,
   admin: { role: "destination" },
-  ui: { kind: "collection", recordOf: "statutory-filing", scope: "company" },
+  ui: {
+    kind: "collection",
+    recordOf: "statutory-filing",
+    scope: "company",
+    view: {
+      rows: "filings",
+      identity: "id",
+      title: "name",
+      presentation: { priority: ["status", "createdAt", "formCode"] },
+      columns: [
+        "name",
+        "formCode",
+        "mode",
+        "periodFrom",
+        "periodTo",
+        "createdAt",
+        "status",
+      ],
+      filters: ["status", "kind"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "pageApplied",
+        appliedPageSize: "pageSizeApplied",
+      },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      empty: { title: "list.empty", hint: "list.description" },
+      controls: RegisterControls,
+      open: resourceViewRef(registerFields, "filings", filingRecord.GET, {
+        urlPathParams: { filingId: "id" },
+      }),
+    },
+  },
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },
   },
-  fields: customWidgetObject({
-    render: RegisterWidget,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: companyField,
-      period: { ...periodField, includeInCacheKey: true },
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "fields.page",
-        schema: z.coerce
-          .number<number | string>()
-          .int()
-          .min(1)
-          .max(100_000)
-          .default(1),
-        includeInCacheKey: true,
-      }),
-      selectedCompanyId: responseText("fields.company", z.uuid()),
-      selectedPeriod: responseText("fields.period", periodSchema.nullable()),
-      supportsControl: responseText("kinds.control", z.boolean()),
-      canOperate: responseText("fields.operator", z.boolean()),
-      pageApplied: responseText("fields.page", z.number().int()),
-      pageSize: responseText("fields.page", z.number().int()),
-      total: responseText("list.total", z.number().int()),
-      filings: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          usage: { response: true },
-          children: historyFields,
-        }),
-      }),
-    },
-  }),
+  fields: registerFields,
   errorTypes: filingErrors,
   successTypes: { title: "list.title", description: "list.description" },
   examples: {
@@ -238,7 +216,7 @@ const { GET } = createEndpoint({
         supportsControl: true,
         canOperate: true,
         pageApplied: 1,
-        pageSize: FILING_PAGE_SIZE,
+        pageSizeApplied: FILING_PAGE_SIZE,
         total: 1,
         filings: [exampleHistory],
       },
@@ -248,7 +226,10 @@ const { GET } = createEndpoint({
 
 async function invalidateRegister(logger: EndpointLogger): Promise<void> {
   const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-  await apiClient.refetchEndpointVariants(GET, logger);
+  await Promise.all([
+    apiClient.refetchEndpointVariants(GET, logger),
+    apiClient.refetchEndpointVariants(filingRecord.GET, logger),
+  ]);
 }
 
 const { POST } = createEndpoint({
@@ -400,7 +381,6 @@ const { PATCH } = createEndpoint({
 
 export type FilingsReadInput = typeof GET.types.RequestOutput;
 export type FilingsReadOutput = typeof GET.types.ResponseOutput;
-export type FilingEntry = FilingsReadOutput["filings"][number];
 export type FilingDraftInput = typeof POST.types.RequestOutput;
 export type FilingDraftOutput = typeof POST.types.ResponseOutput;
 export type FilingActionInput = typeof PATCH.types.RequestOutput;

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Unternehmen erstellen",
     titleShort: "Erstellen",
     description:
-      "Neues Unternehmen anlegen. Sie werden automatisch zum Inhaber.",
+      "Lege ein Unternehmen an. Du wirst automatisch dessen Inhaber.",
     name: {
       label: "Unternehmensname",
       description: "Offizieller Name des Unternehmens",
@@ -118,8 +118,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Keine Berechtigung",
-        description:
-          "Sie haben keine Berechtigung ein Unternehmen zu erstellen",
+        description: "Du darfst kein Unternehmen anlegen",
       },
       conflict: {
         title: "Bereits vorhanden",
@@ -127,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Serverfehler",
-        description: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+        description: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -148,7 +147,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Unternehmen erstellt",
-      description: "Ihr Unternehmen ist bereit. Fügen Sie Mitglieder hinzu.",
+      description: "Dein Unternehmen ist eingerichtet. Füge Mitglieder hinzu.",
     },
     response: {
       id: "Unternehmens-ID",

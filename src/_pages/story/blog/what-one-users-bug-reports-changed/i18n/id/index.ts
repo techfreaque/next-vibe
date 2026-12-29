@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Yang berubah berkat laporan bug dari satu pengguna",
     description:
       "Satu pengguna, lebih dari 50 tiket dalam sepuluh hari. Apa yang kami perbaiki, mana yang butuh beberapa kali, apa yang belum beres, dan berapa imbalannya.",
-    category: "Di balik layar",
     imageAlt: "Bagaimana laporan bug satu pengguna mengubah {{appName}}",
     keywords:
       "laporan bug, masukan pengguna, bug chat AI, tiket bantuan, agen AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Di balik layar",
     readTime: "5 menit baca",
     title: "Lebih dari 50 tiket dari satu pengguna. Untung ada dia.",
     subtitle:

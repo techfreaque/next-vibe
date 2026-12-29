@@ -33,11 +33,11 @@ import {
 } from "../../ai-stream/testing/e2e-credit-user";
 import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
-import { studioGenerations } from "../../media-studio/db";
+import { studioGenerations } from "../../media/media-studio/db";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
 import { cortexNodes } from "../db";
-import { embedNodeNow } from "../embeddings/auto-embed";
+import { drainQueuedEmbeddings, embedNodeNow } from "../embeddings/auto-embed";
 import * as embeddingService from "../embeddings/service";
 import {
   syncListedSource,
@@ -46,7 +46,8 @@ import {
 } from "../embeddings/sync-listed";
 import { upsertVirtualNode } from "../embeddings/sync-virtual";
 import { CortexNodeType } from "../enum";
-import { indexLiveRoot } from "../workspace-index";
+import { cortexEnv } from "../env";
+import { indexLiveRoot } from "../store/workspace-index";
 import writeEndpoint from "../write/definition";
 import searchEndpoint from "./definition";
 import { scopedTranslation as searchT } from "./i18n";
@@ -217,6 +218,10 @@ describe("Cortex Search E2E", () => {
   let restoreEmbedding: (() => void) | undefined;
 
   beforeAll(async () => {
+    // Off on some installations. Here a chat has its vector.
+    cortexEnv.CORTEX_EMBED_CHATS = true;
+    // Names count only where a test gives them a vector.
+    vi.spyOn(embeddingService, "embedTogether").mockResolvedValue(null);
     const embedding = Array<number>(embeddingService.EMBEDDING_DIMENSIONS).fill(0);
     embedding[0] = 1;
     const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
@@ -245,6 +250,60 @@ describe("Cortex Search E2E", () => {
       restoreEmbedding?.();
     }
   }, SEARCH_TIMEOUT);
+
+  it("puts the file whose name fits the question before one whose text does", async () => {
+    const vector = (...start: number[]): number[] => [
+      ...start,
+      ...Array<number>(embeddingService.EMBEDDING_DIMENSIONS - start.length).fill(0),
+    ];
+    const folder = "/documents/search-names";
+    const [passing, plan] = [`${folder}/letter.md`, `${folder}/moving-plan.md`];
+    const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
+    const usual = provider.getMockImplementation();
+    provider.mockImplementation((text) =>
+      Promise.resolve({
+        embedding: text.includes("letter.md")
+          ? vector(0.6, 0.8)
+          : text.includes("moving-plan.md")
+            ? vector(0.5, 0, 0.866)
+            : vector(1),
+        costUsd: 0,
+        reportedCostUsd: 0,
+        fallbackCostUsd: 0,
+        providerJobIds: [],
+      }),
+    );
+    const names = vi.spyOn(embeddingService, "embedTogether");
+    try {
+      await writeFile(passing, "Greetings");
+      await writeFile(plan, "Dates");
+      await drainQueuedEmbeddings();
+      const ranked = async (): Promise<string[]> => {
+        const res = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query: "zxqrelocation", path: folder, maxResults: 10 },
+          user,
+        });
+        return res.success
+          ? res.data.results.map(({ resultPath }) => resultPath)
+          : [res.message];
+      };
+      expect(await ranked()).toEqual([passing, plan]);
+      names.mockImplementationOnce((texts) =>
+        Promise.resolve(
+          texts.map((name) =>
+            name === "Moving plan" ? vector(0.9, 0.436) : vector(0, 1),
+          ),
+        ),
+      );
+      expect(await ranked()).toEqual([plan, passing]);
+    } finally {
+      if (usual) {
+        provider.mockImplementation(usual);
+      }
+    }
+  });
 
   it("finds historical skill paths under the current listed variant", async () => {
     const slug = `${SKILL_SLUG}-legacy`;
@@ -816,6 +875,88 @@ describe("Cortex Search E2E", () => {
   );
 
   it(
+    "finds chats and their files by words, without one embedding call, while chats are not embedded",
+    async () => {
+      const [chat] = await db
+        .insert(chatThreads)
+        .values({
+          userId: user.id,
+          title: "समुद्र Lighthouse",
+          description: "Paint for the harbour door",
+          rootFolderId: DefaultFolderId.PRIVATE,
+          status: ThreadStatus.ACTIVE,
+        })
+        .returning({ id: chatThreads.id });
+      if (!chat) {
+        expect.unreachable("no chat");
+      }
+      await db.insert(chatMessages).values({
+        threadId: chat.id,
+        role: ChatMessageRole.USER,
+        content: "",
+        metadata: {
+          attachments: [
+            {
+              id: crypto.randomUUID(),
+              url: "https://example.com/lantern.png",
+              filename: "Old lantern.png",
+              mimeType: "image/png",
+              size: 1,
+            },
+          ],
+        },
+      });
+      const find = async (query: string, path: string): Promise<string[]> => {
+        const res = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query, path, maxResults: 10 },
+          user,
+        });
+        return res.success
+          ? res.data.results.map((hit) => hit.resultPath)
+          : [res.message];
+      };
+      const ownRows = and(
+        eq(cortexNodes.userId, user.id),
+        like(cortexNodes.path, `%${chat.id}%`),
+      );
+      const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
+      provider.mockClear();
+      cortexEnv.CORTEX_EMBED_CHATS = false;
+      try {
+        await syncThreadRows(chat.id, {
+          toolExecutionContext: makeHeadlessContext(
+            undefined,
+            undefined,
+            "UTC",
+          ),
+          logger: createEndpointLogger(false, "en-US"),
+        });
+        await drainQueuedEmbeddings();
+        const rows = await db
+          .select({ embedding: cortexNodes.embedding })
+          .from(cortexNodes)
+          .where(ownRows);
+        expect(rows).toEqual([{ embedding: null }, { embedding: null }]);
+        for (const words of ["समुद्र", "painting harbour"]) {
+          expect(await find(words, "/threads")).toEqual([
+            expect.stringContaining(chat.id),
+          ]);
+        }
+        expect(await find("lantern", "/uploads")).toEqual([
+          expect.stringMatching(/old-lantern-png\.md$/),
+        ]);
+        expect(provider).not.toHaveBeenCalled();
+      } finally {
+        cortexEnv.CORTEX_EMBED_CHATS = true;
+        await db.delete(chatThreads).where(eq(chatThreads.id, chat.id));
+      }
+    },
+    SEARCH_TIMEOUT,
+  );
+
+  it(
     "finds one of every kind the real code writes, and reports a row no listing shows",
     async () => {
       const token = `${UPLOAD_TOKEN}every`;
@@ -1018,6 +1159,46 @@ describe("Cortex Search E2E", () => {
           ],
         ]),
       );
+
+      const upload = written.find(
+        (row) => row.path.startsWith("/uploads/") && row.path.includes(chat.id),
+      );
+      if (!upload) {
+        expect.unreachable("no indexed upload");
+      }
+      const stalePath = upload.path.replace(/\.md$/, "-removed.md");
+      for (const { path, deletedChatCount, missingListedUploadCount } of [
+        {
+          path: stalePath,
+          deletedChatCount: 0,
+          missingListedUploadCount: 1,
+        },
+        {
+          path: stalePath.replace(chat.id, crypto.randomUUID()),
+          deletedChatCount: 1,
+          missingListedUploadCount: 0,
+        },
+      ]) {
+        errors.mockClear();
+        await db.update(cortexNodes).set({ path }).where(eq(cortexNodes.id, upload.id));
+        expect(await find()).toEqual(
+          kinds.filter((_, index) => index !== 0 && index !== 4 && index !== 6),
+        );
+        expect(errors.mock.calls).toContainEqual([
+          "Cortex search dropped a hit that no listing shows",
+          {
+            root: "uploads",
+            dropped: 1,
+            refusalDetail: {
+              invalidUploadPathCount: 0,
+              deletedChatCount,
+              otherOwnerCount: 0,
+              incognitoChatCount: 0,
+              missingListedUploadCount,
+            },
+          },
+        ]);
+      }
     },
     SEARCH_TIMEOUT,
   );

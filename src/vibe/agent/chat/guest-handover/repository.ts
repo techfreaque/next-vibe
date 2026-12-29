@@ -22,7 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { parseError } from "../../../core/utils/parse-error";
-import { studioGenerations } from "../../media-studio/db";
+import { studioGenerations } from "../../media/media-studio/db";
 import { chatFolders, chatThreads } from "../db";
 import type {
   GuestHandoverKind,
@@ -98,7 +98,9 @@ async function handOver(
       sql`, `,
     )}
     ${sql.join(
-      parts.map(({ name }) => sql`SELECT id, kind, user_id, lead_id FROM ${name}`),
+      parts.map(
+        ({ name }) => sql`SELECT id, kind, user_id, lead_id FROM ${name}`,
+      ),
       sql` UNION ALL `,
     )}
   `);

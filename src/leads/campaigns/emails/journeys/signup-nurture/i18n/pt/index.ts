@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     firstSteps:
       "Comece por uma tarefa que você deixou de lado porque outras IAs sempre recusavam. Peça o que precisa e vá direto ao resultado, sem sermão.",
     modelChoice:
-      "Você tem acesso a {{modelCount}} modelos. Na dúvida, experimente o modelo padrão. Você pode trocar quando quiser.",
+      "Você tem acesso a {{modelCount}} modelos de chat. Na dúvida, experimente o modelo padrão. Você pode trocar quando quiser.",
     signature: "Equipe unbottled.ai",
   },
   followup1: {

@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { and, count, eq } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { senseDashboards } from "next-vibe/dataflow/dashboard/db";
+import saveDashboard from "next-vibe/dataflow/dashboard/save/definition";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -28,6 +30,8 @@ import { paymentEstimates } from "@/payment/db";
 
 import { crmOpportunities, crmStages } from "../db";
 import { CrmActivityDue, CrmActivityKind, OpportunityStatus } from "../enum";
+import figures from "../figures/definition";
+import { CRM_PIPELINE_FIGURES_ALIAS } from "../figures/constants";
 import opportunityGet from "../opportunity/[opportunityId]/get/definition";
 import opportunityLost from "../opportunity/[opportunityId]/lost/definition";
 import opportunityMove from "../opportunity/[opportunityId]/move/definition";
@@ -36,6 +40,7 @@ import opportunityReopen from "../opportunity/[opportunityId]/reopen/definition"
 import opportunityUpdate from "../opportunity/[opportunityId]/update/definition";
 import opportunityCreate from "../opportunity/create/definition";
 import pipeline from "../opportunity/list/definition";
+import { CRM_PIPELINE_DASHBOARD_ALIAS } from "../report/pipeline/constants";
 import pipelineReport from "../report/pipeline/definition";
 import stageArchive from "../stage/[stageId]/archive/definition";
 import stageCreate from "../stage/create/definition";
@@ -216,7 +221,8 @@ describe("CRM pipeline", () => {
       ids.b = b.data.opportunity.id;
       ids.c = c.data.opportunity.id;
 
-      const moved = await move(ids.a, stageIds.qualified ?? "");
+      // The board drops a card on a column by its name, in any case.
+      const moved = await move(ids.a, "qualified");
       expect(moved.success && moved.data.opportunity.probability).toBe(25);
 
       const manual = await sendTestRequest({
@@ -455,89 +461,107 @@ describe("CRM pipeline", () => {
   it(
     "computes the analysis from the opportunity rows",
     async () => {
-      const report = await sendTestRequest({
-        toolExecutionContext: undefined,
-        endpoint: pipelineReport.GET,
-        data: { companyId },
-        user: viewer,
-      });
-      const open = await sendTestRequest({
-        toolExecutionContext: undefined,
-        endpoint: pipeline.GET,
-        data: {
-          companyId,
-          status: OpportunityStatus.OPEN,
-          page: 1,
-          pageSize: 80,
-        },
-        user: viewer,
-      });
-      expect(report.success && open.success).toBe(true);
-      if (!report.success || !open.success) {
+      const today = dayOffset(0);
+      const data = { companyId, from: day(today), to: day(today) };
+      const [report, dashboard, open] = await Promise.all([
+        sendTestRequest({ toolExecutionContext: undefined, endpoint: figures.GET, data, user: viewer }),
+        sendTestRequest({ toolExecutionContext: undefined, endpoint: pipelineReport.GET, data, user: viewer }),
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: pipeline.GET,
+          data: { companyId, status: OpportunityStatus.OPEN, page: 1, pageSize: 80 },
+          user: viewer,
+        }),
+      ]);
+      expect(report.success && dashboard.success && open.success).toBe(true);
+      if (!report.success || !dashboard.success || !open.success) {
         return;
       }
-      // Open: A 1000 @ 25 % (Qualified), B 2000 @ 55 % (Proposal sent),
-      // E 800 @ 75 % (Negotiation). C won, D lost.
-      const stage = (name: string) =>
-        report.data.byStage.find((row) => row.stageName === name);
-      expect(stage("New")).toMatchObject({ count: 0, expectedRevenue: 0 });
-      expect(stage("Qualified")).toMatchObject({
-        count: 1,
-        expectedRevenue: 1000,
-        weightedRevenue: 250,
+
+      const stage = (name: string) => report.data.byStage?.rows.find(({ cells }) => cells.stage === name)?.cells;
+      expect(stage("New")).toMatchObject({ count: 0, expected: null });
+      expect(stage("Qualified")).toMatchObject({ count: 1, expected: 1000, weighted: 250 });
+      expect(stage("Proposal sent")).toMatchObject({ count: 1, expected: 2000, weighted: 1100 });
+      expect(stage("Negotiation")).toMatchObject({ count: 1, expected: 800, weighted: 600 });
+      expect(report.data.openCount?.current.value).toBe(open.data.opportunities.length);
+      expect(report.data.openRevenue?.current.value).toBe(3800);
+      expect(report.data.openWeighted?.current.value).toBe(1950);
+      expect(report.data.wonCount?.current.value).toBe(1);
+      expect(report.data.lostCount?.current.value).toBe(1);
+      expect(report.data.winRate?.current.value).toBe(0.5);
+      expect(report.data.wonRevenue?.current.value).toBe(3000);
+      expect(report.data.avgDaysToWin?.current.value).not.toBeNull();
+      const owner = report.data.byOwner?.rows.find(({ key }) => key === `${admin.id}:EUR`);
+      expect(owner?.cells).toMatchObject({ open: 3, won: 1, lost: 1, rate: 0.5 });
+      expect(dashboard.data.view.range).toEqual({ from: day(today).toISOString(), to: day(dayOffset(1)).toISOString() });
+      expect(dashboard.data.view.blocks.find(({ id }) => id === "openCount")?.result).toEqual(report.data.openCount);
+      expect(dashboard.data.view.blocks.find(({ id }) => id === "byOwner")?.result).toEqual(report.data.byOwner);
+      expect(dashboard.data.view.blocks.some(({ id }) => id === "websiteRevenue")).toBe(false);
+
+      const historical = await sendTestRequest({
+        endpoint: pipelineReport.GET,
+        data: { ...data, from: day(dayOffset(-2)), to: day(dayOffset(-1)), ownerUserId: admin.id },
+        user: viewer,
+        toolExecutionContext: undefined,
       });
-      expect(stage("Proposal sent")).toMatchObject({
-        count: 1,
-        expectedRevenue: 2000,
-        weightedRevenue: 1100,
+      expect(historical.success && historical.data.view.blocks.find(({ id }) => id === "wonCount")?.result).toMatchObject({ current: { value: 0 } });
+      expect(historical.success && historical.data.view.blocks.find(({ id }) => id === "openCount")?.result).toMatchObject({ current: { value: 3 } });
+
+      const anotherSalesperson = await sendTestRequest({
+        endpoint: pipelineReport.GET,
+        data: { ...data, ownerUserId: member.id },
+        user: viewer,
+        toolExecutionContext: undefined,
       });
-      expect(stage("Negotiation")).toMatchObject({
-        count: 1,
-        expectedRevenue: 800,
-        weightedRevenue: 600,
-      });
-      expect(report.data.openCount).toBe(3);
-      expect(report.data.openRevenue).toEqual([
-        { currency: "EUR", amount: 3800 },
-      ]);
-      expect(report.data.openWeighted).toEqual([
-        { currency: "EUR", amount: 1950 },
-      ]);
-      // The same figures straight from the pipeline rows.
-      const rows = open.data.opportunities;
-      expect(rows.length).toBe(report.data.openCount);
-      expect(
-        rows.reduce((sum, row) => sum + (row.expectedRevenue ?? 0), 0),
-      ).toBe(3800);
-      expect(
-        rows.reduce((sum, row) => sum + (row.weightedRevenue ?? 0), 0),
-      ).toBe(1950);
-      expect(open.data.revenueTotals).toEqual([
-        { currency: "EUR", amount: "3800.00" },
-      ]);
-      expect(open.data.weightedTotals).toEqual([
-        { currency: "EUR", amount: "1950.00" },
-      ]);
-      // Won 1 (C), lost 1 (D): win rate 1/2. E was reopened.
-      expect(report.data.wonCount).toBe(1);
-      expect(report.data.lostCount).toBe(1);
-      expect(report.data.winRate).toBe(50);
-      expect(report.data.wonRevenue).toEqual([
-        { currency: "EUR", amount: 3000 },
-      ]);
-      expect(report.data.avgDaysToWin).not.toBeNull();
-      const owner = report.data.byOwner.find(
-        (row) => row.ownerUserId === admin.id,
-      );
-      expect(owner).toMatchObject({
-        openCount: 3,
-        wonCount: 1,
-        lostCount: 1,
-        winRate: 50,
-      });
+      expect(anotherSalesperson.success && anotherSalesperson.data.view.blocks.find(({ id }) => id === "openCount")?.result).toMatchObject({ current: { value: 0 } });
     },
     TIMEOUT,
   );
+
+  it("enforces pipeline source and layout permissions for editable blocks", async () => {
+    cleanups.unshift(async () => {
+      await db.delete(senseDashboards).where(eq(senseDashboards.companyId, companyId));
+    });
+    const data = { companyId };
+    for (const endpoint of [pipelineReport.GET, figures.GET] as const) {
+      expect(await sendTestRequest({ endpoint, data, user: outsider, toolExecutionContext: undefined })).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const edit = await sendTestRequest({
+      endpoint: pipelineReport.GET,
+      data: { ...data, editing: true },
+      user: viewer,
+      toolExecutionContext: undefined,
+    });
+    expect(edit.success && edit.data.view.figures).toContainEqual(
+      expect.objectContaining({ tool: CRM_PIPELINE_FIGURES_ALIAS, figure: "wonRevenue", shape: "scalar" }),
+    );
+    expect(edit.success && edit.data.view.canShare).toBe(false);
+    expect(edit.success && edit.data.view.blocks.every(({ result }) => result === null)).toBe(true);
+    const blocks = [{
+      id: "my-won-revenue",
+      source: { tool: CRM_PIPELINE_FIGURES_ALIAS, figure: "wonRevenue" },
+      display: "tile" as const,
+      width: 6 as const,
+    }];
+    const save = (user: JwtPrivatePayloadType, forCompany: boolean, reset = false) => sendTestRequest({
+      endpoint: saveDashboard.PUT,
+      data: { ...data, dashboard: CRM_PIPELINE_DASHBOARD_ALIAS, forCompany, blocks: reset ? null : blocks },
+      user,
+      toolExecutionContext: undefined,
+    });
+    expect(await save(outsider, false)).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    expect(await save(viewer, true)).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    expect(await save(viewer, false)).toMatchObject({ success: true, data: { origin: "own" } });
+    const reopen = await sendTestRequest({ endpoint: pipelineReport.GET, data, user: viewer, toolExecutionContext: undefined });
+    expect(reopen.success && reopen.data.view).toMatchObject({
+      origin: "own",
+      blocks: [{ ...blocks[0], result: { kind: "scalar", current: { value: 3000 } } }],
+    });
+    expect(await save(viewer, false, true)).toMatchObject({ success: true, data: { origin: "default" } });
+  }, TIMEOUT);
 
   it(
     "refuses archiving a stage with open deals and keeps the pipeline usable",

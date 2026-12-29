@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Robot mengklik semua tombol dan menemukan 8 celah keamanan",
     description:
       "Kami membangun framework uji end-to-end yang menjalankan halaman asli di browser asli dan mencakup setiap endpoint pelanggan. Ini yang berhasil ditangkapnya.",
-    category: "Engineering",
     imageAlt: "Uji end-to-end menjalankan {{appName}} di browser asli",
     keywords:
       "pengujian E2E, Playwright, keamanan, SSRF, open redirect, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Engineering",
     readTime: "7 menit baca",
     title: "Robot mengklik semua tombol. Ia menemukan delapan celah keamanan.",
     subtitle:

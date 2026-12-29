@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  matchesDirectoryPath,
+  withEndpointSearchParams,
+} from "next-vibe/help-tool/shell/initial-state";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import {
   getCurrentPathname,
@@ -8,12 +12,7 @@ import {
 } from "next-vibe/ui/lib/location";
 import { useCallback } from "react";
 
-import {
-  matchesDirectoryPath,
-  withEndpointSearchParams,
-} from "@/_pages/tools/initial-state";
-
-import { serializeNavigationData } from "./use-url-nav-stack";
+import { serializeNavigationData } from "./navigation-data";
 
 type DirectoryFilters = Parameters<typeof serializeNavigationData>[0];
 

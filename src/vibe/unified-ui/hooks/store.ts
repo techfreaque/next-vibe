@@ -443,6 +443,8 @@ export const apiClient = {
        * (see callApi `refetchesOnReconnect`).
        */
       refetchesOnReconnect?: boolean;
+      /** Checks for `confirmLostWrite` whether a write arrived (see callApi). */
+      asksAboutLostWrite?: boolean;
     } = {},
   ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> => {
     // Check if the endpoint expects undefined for request data
@@ -488,6 +490,7 @@ export const apiClient = {
       user,
       signal: options.signal,
       refetchesOnReconnect: options.refetchesOnReconnect,
+      asksAboutLostWrite: options.asksAboutLostWrite,
       options: {
         onSuccess: options.onSuccess,
         onError: options.onError,

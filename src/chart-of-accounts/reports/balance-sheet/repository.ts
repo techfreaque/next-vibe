@@ -28,6 +28,7 @@ import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { labelTemplateAccounts } from "../../templates/labels";
 import {
   annualOpeningBoundary,
   excludeAnnualClosingJournals,
@@ -178,7 +179,7 @@ export class BalanceSheetRepository {
       let equityUnits = BigInt(0);
       let unclosedUnits = BigInt(0);
 
-      for (const row of rows) {
+      for (const row of labelTemplateAccounts(company, rows, locale)) {
         const units = BigInt(row.balanceUnits);
         const line = {
           accountId: row.accountId,

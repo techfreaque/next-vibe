@@ -1,6 +1,6 @@
 import { expect, it, mock, spyOn } from "bun:test";
 
-import { buildSseMessageRow } from "../../agent/ai-stream/repository/core/db-writer/sse-row";
+import { buildSseMessageRow } from "../../agent/ai-stream/repository/messages/db-writer/sse-row";
 import { ChatMessageRole } from "../../agent/chat/enum";
 import messagesDefinition from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";
@@ -53,7 +53,10 @@ it("keeps live and replayed tool previews compatible with older pages", () => {
       clientEventVersion: 2,
       responseData: { messages: [{ id }] },
     });
-    emit("content-delta", { responseData: { messages: [{ id, content: "Hi" }] } });
+    emit("content-delta", {
+      responseData: { messages: [{ id, content: "Hi" }] },
+      payload: { offset: 0 },
+    });
 
     const replay = JSON.stringify({ type: "batch", events: frames });
     const olderPage = parseWsFrame(replay);
@@ -120,10 +123,14 @@ it("reads chat event declarations once and relays each content delta after local
       urlPathParams,
       requestData: { rootFolderId: DefaultFolderId.PRIVATE },
     });
-    for (const content of ["hello", " there"]) {
+    for (const [content, offset] of [
+      ["hello", 0],
+      [" there", 5],
+    ] as const) {
       emit("content-delta", {
         urlPathParams,
         responseData: { messages: [{ id: threadId, content }] },
+        payload: { offset },
       });
     }
     expect(order).toEqual([
@@ -171,7 +178,10 @@ it("coalesces queued cross-process /ws/broadcast bursts into ordered batch POSTs
     fetchSpy.mockImplementation(
       Object.assign(
         async (
-          ...[, init]: Parameters<typeof fetch>
+          ...[, init]: [
+            input: string | URL | RequestInfo,
+            init?: RequestInit,
+          ]
         ): Promise<Response> => {
           const body = typeof init?.body === "string" ? init.body : "";
           bodies.push(body);
@@ -204,12 +214,14 @@ it("coalesces queued cross-process /ws/broadcast bursts into ordered batch POSTs
     emit("content-delta", {
       urlPathParams,
       responseData: { messages: [{ id: threadId, content: "a" }] },
+      payload: { offset: 0 },
     });
     await firstStarted;
-    for (const chunk of ["b", "c", "d"]) {
+    for (const [index, chunk] of ["b", "c", "d"].entries()) {
       emit("content-delta", {
         urlPathParams,
         responseData: { messages: [{ id: threadId, content: chunk }] },
+        payload: { offset: index + 1 },
       });
     }
     releaseFirst?.();

@@ -100,4 +100,11 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "Neue Konten pro Subnetz in 24 h",
     },
   },
+  figures: {
+    title: "Missbrauch der Gratis-Credits",
+    description: "Blockierte Versuche, mehrfach Gratis-Credits zu holen.",
+    blocked: "Blockierte Missbrauchsversuche",
+    overTime: "Blockierte Missbrauchsversuche nach Grund",
+    other: "Andere Gründe",
+  },
 };

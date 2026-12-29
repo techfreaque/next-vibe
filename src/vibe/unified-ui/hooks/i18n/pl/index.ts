@@ -3,6 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Ta część się nie wczytała",
+      notLoadedOffline: "Nie masz połączenia. Wczyta się, gdy tylko wróci.",
+      notLoadedOnline: "Spróbuj ponownie. Jeśli to nie pomoże, odśwież stronę.",
+      retry: "Spróbuj ponownie",
       title: "Coś poszło nie tak",
       defaultMessage: "Wystąpił nieoczekiwany błąd",
       errorDetails: "Szczegóły błędu",
@@ -49,9 +53,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Najpierw pokaż",
     },
     toolUnavailable: {
-      permissionTitle: "Nie masz dostępu do tego narzędzia",
+      permissionTitle: "Nie masz do tego dostępu",
       permissionMessage:
-        "Twoja rola nie pozwala go otworzyć. Poproś właściciela przestrzeni o dostęp.",
+        "To należy do innej firmy albo Twoja rola nie pozwala tego otworzyć. Poproś właściciela o dostęp.",
       instanceTitle: "To narzędzie nie działa na tej instancji",
       instanceMessage:
         "Działa na innej połączonej instancji. Przełącz instancję w panelu bocznym, aby je otworzyć.",
@@ -135,6 +139,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Wybierz plik",
         enterPhoneNumber: "Podaj numer telefonu",
         required: "Wymagane",
         selectDate: "Wybierz datę",
@@ -217,6 +222,8 @@ export const translations: typeof enTranslations = {
         "Ta karta straciła Twoje logowanie. Odśwież stronę i zaloguj się ponownie.",
       cookiesBlocked:
         "Twoja przeglądarka lub jej dodatek blokuje pliki cookie tej strony. Bez nich nic nie da się wysłać. Zezwól na nie i odśwież stronę.",
+      frameCookiesBlocked:
+        "Nie udało się zachować sesji czatu. Otwórz czat bezpośrednio w nowej karcie albo zezwól na pliki cookie witryny czatu i odśwież tę stronę.",
       connectionLost:
         "Połączenie zostało przerwane. Sprawdź je i spróbuj ponownie.",
       requestFailed: "Żądanie do {{path}} nie powiodło się: {{error}}",

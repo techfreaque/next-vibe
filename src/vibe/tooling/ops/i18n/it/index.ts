@@ -40,13 +40,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Azione",
     modeDescription:
-      "Verifica il rilascio attivo, controlla o distribuisci un commit, riprendi una distribuzione o un ripristino interrotto oppure torna all’immagine precedente salvata. Il ripristino svuota e ripristina un nodo alla volta, poi verifica entrambi.",
+      "Verifica il rilascio attivo, controlla o distribuisci un commit, riprendi una distribuzione o un ripristino interrotto oppure torna all’immagine precedente salvata. Il ripristino svuota e ripristina un nodo alla volta, poi verifica entrambi. browserTests esegue i test del browser che nessuna release esegue.",
     commitDescription:
       "Commit da controllare, distribuire o verificare. Per un ripristino lascia HEAD per usare l’immagine salvata, oppure indica la versione a cui tornare.",
     checked: "Il commit ha superato i controlli di rilascio",
     verified: "Entrambi i nodi e i punti di ingresso sono verificati",
     complete: "Rilascio completato",
     blocked: "Il rilascio richiede attenzione",
+    includes: "Deve contenere",
+    includesDescription:
+      "Commit che questo rilascio deve contenere, separati da virgole. Si ferma se uno manca o è stato annullato.",
+    excludes: "Non deve contenere",
+    excludesDescription:
+      "Commit trattenuti, separati da virgole. Il rilascio si ferma se ne contiene uno non annullato.",
+    newMigrations: "Nuove migrazioni",
+    newMigrationsDescription:
+      "Quante migrazioni questo rilascio aggiunge al database attivo. Se il numero non corrisponde, si ferma e le elenca.",
+    held: "I rilasci sono sospesi.",
+    commitMissing:
+      "Al commit mancano modifiche che questo rilascio deve contenere:",
+    heldCommitPresent: "Il commit contiene modifiche trattenute:",
+    migrationsMissing:
+      "Il database attivo ha migrazioni assenti da questo commit, applicate il:",
+    migrationsUnexpected:
+      "Il numero di nuove migrazioni non è quello previsto. Controllale e indica quante sono con --newMigrations:",
     nodeMismatch:
       "I nodi in esecuzione non corrispondono al commit di destinazione.",
     browserFailed:

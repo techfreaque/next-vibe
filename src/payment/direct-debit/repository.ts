@@ -14,33 +14,20 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { contactPartners } from "@/contacts/db";
-import { formatCentsDecimal as centsToAmount } from "@/payment/bill/payment-batch/sepa-pain001";
-import { paymentInvoices } from "@/payment/db";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 
-import {
-  directDebitCollectionItems,
-  directDebitCollections,
-  sepaMandates,
-} from "./db";
+import { directDebitCollectionItems, directDebitCollections } from "./db";
 import type { DirectDebitRequest, DirectDebitResponse } from "./definition";
-import { DirectDebitItemStatus } from "./enum";
+import { DirectDebitItemStatus, MandateStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import {
+  candidateOut,
   earliestCollectionDate,
   loadCollectionCandidates,
   loadDirectDebitContext,
   loadMandates,
   todayIso,
-} from "./server";
-
-export function canManageDirectDebit(role: string): boolean {
-  return (
-    role === CompanyMemberRole.OWNER ||
-    role === CompanyMemberRole.ADMIN ||
-    role === CompanyMemberRole.ACCOUNTANT
-  );
-}
+} from "./shared/load";
 
 export class DirectDebitRepository {
   static async overview(
@@ -74,76 +61,39 @@ export class DirectDebitRepository {
         data.collectionDate && data.collectionDate > earliest
           ? data.collectionDate
           : earliest;
-
-      const mandates = await loadMandates(
-        db,
-        data.companyId,
-        today,
-        context.profile,
-      );
-      const candidates = context.profile.available
-        ? await loadCollectionCandidates(
-            db,
-            data.companyId,
-            collectionDate,
-            context.profile,
-          )
-        : [];
-      const collections = await db
-        .select({
-          id: directDebitCollections.id,
-          collectionNumber: directDebitCollections.collectionNumber,
-          collectionDate: directDebitCollections.collectionDate,
-          total: directDebitCollections.total,
-          itemCount: directDebitCollections.itemCount,
-          fileName: directDebitCollections.fileName,
-          createdAt: directDebitCollections.createdAt,
-          returnedCount:
-            sql<number>`(select count(*) from ${directDebitCollectionItems} where ${directDebitCollectionItems.collectionId} = ${directDebitCollections.id} and ${directDebitCollectionItems.status} = ${DirectDebitItemStatus.RETURNED})`.mapWith(
-              Number,
-            ),
-        })
-        .from(directDebitCollections)
-        .where(eq(directDebitCollections.companyId, data.companyId))
-        .orderBy(desc(directDebitCollections.collectionDate))
-        .limit(50);
-      const items = await db
-        .select({
-          id: directDebitCollectionItems.id,
-          collectionNumber: directDebitCollections.collectionNumber,
-          invoiceNumber: sql<string>`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.id}::text)`,
-          partnerName: contactPartners.name,
-          amount: directDebitCollectionItems.amount,
-          sequenceType: directDebitCollectionItems.sequenceType,
-          status: directDebitCollectionItems.status,
-          returnReason: directDebitCollectionItems.returnReason,
-        })
-        .from(directDebitCollectionItems)
-        .innerJoin(
-          directDebitCollections,
-          eq(
-            directDebitCollections.id,
-            directDebitCollectionItems.collectionId,
+      const [mandates, candidates, collections] = await Promise.all([
+        loadMandates(db, data.companyId, today, context.profile),
+        context.profile.available
+          ? loadCollectionCandidates(
+              db,
+              data.companyId,
+              collectionDate,
+              context.profile,
+            )
+          : [],
+        db
+          .select({
+            id: directDebitCollections.id,
+            collectionNumber: directDebitCollections.collectionNumber,
+            collectionDate: directDebitCollections.collectionDate,
+            createdAt: directDebitCollections.createdAt,
+            itemCount: directDebitCollections.itemCount,
+            returnedCount:
+              sql<number>`(select count(*) from ${directDebitCollectionItems} where ${directDebitCollectionItems.collectionId} = ${directDebitCollections.id} and ${directDebitCollectionItems.status} = ${DirectDebitItemStatus.RETURNED})`.mapWith(
+                Number,
+              ),
+            total: directDebitCollections.total,
+            currency: directDebitCollections.currency,
+            fileName: directDebitCollections.fileName,
+          })
+          .from(directDebitCollections)
+          .where(eq(directDebitCollections.companyId, data.companyId))
+          .orderBy(
+            desc(directDebitCollections.collectionDate),
+            desc(directDebitCollections.collectionNumber),
           ),
-        )
-        .innerJoin(
-          paymentInvoices,
-          eq(paymentInvoices.id, directDebitCollectionItems.invoiceId),
-        )
-        .innerJoin(
-          sepaMandates,
-          eq(sepaMandates.id, directDebitCollectionItems.mandateId),
-        )
-        .innerJoin(
-          contactPartners,
-          eq(contactPartners.id, sepaMandates.partnerId),
-        )
-        .where(eq(directDebitCollectionItems.companyId, data.companyId))
-        .orderBy(
-          desc(directDebitCollections.collectionDate),
-          desc(directDebitCollectionItems.createdAt),
-        )
-        .limit(100);
+      ]);
+      const withReturns = collections.filter((row) => row.returnedCount > 0);
 
       return success({
         profile: {
@@ -159,25 +109,21 @@ export class DirectDebitRepository {
         collectionDateOut: collectionDate,
         creditorId: context.creditorId,
         creditorIban: context.creditorIban,
-        canManage: canManageDirectDebit(member.data.role),
-        mandates,
-        candidates: candidates.map((row) => ({
-          invoiceId: row.invoiceId,
-          invoiceNumber: row.invoiceNumber,
-          invoiceDate: row.invoiceDate,
-          dueDate: row.dueDate,
-          partnerName: row.partnerName,
-          currency: row.currency,
-          amount: centsToAmount(row.openCents),
-          mandateReference: row.mandateReference,
-          sequenceType: row.sequenceType,
-          skipReason: row.skipReason,
-        })),
-        collections: collections.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString().slice(0, 10),
-        })),
-        items,
+        canManage: canManageCompanyDocuments(member.data.role),
+        canSetup:
+          member.data.role === CompanyMemberRole.OWNER ||
+          member.data.role === CompanyMemberRole.ADMIN,
+        activeMandates: mandates.filter(
+          ({ status }) => status === MandateStatus.ACTIVE,
+        ).length,
+        withReturnsCount: withReturns.length,
+        candidates: candidates.map(candidateOut),
+        collections: (data.withReturns ? withReturns : collections).map(
+          (row) => ({
+            ...row,
+            createdAt: row.createdAt.toISOString().slice(0, 10),
+          }),
+        ),
       });
     } catch (error) {
       logger.error("Failed to load direct debit overview", parseError(error));

@@ -21,7 +21,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
-import type { CortexOrigin } from "../../../cortex/store";
+import type { CortexOrigin } from "../../../cortex/store/store";
 import { SingleFavoriteRepository } from "../[id]/repository";
 import { chatFavorites } from "../db";
 import { publishFavoritesListChange } from "../list-invalidation";

@@ -8,11 +8,13 @@ import { Box, Text } from "ink";
 import type { JSX } from "react";
 
 import {
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "../../unified-ui/_shared/use-widget-context";
 import type endpoints from "./definition";
 import type { InstallerGetResponseOutput, InstallerStepId } from "./definition";
+import { installerEntryPath } from "./entry-path";
 import { InstallerStepStatus } from "./enum";
 
 interface CliWidgetProps {
@@ -42,6 +44,7 @@ function statusMark(
 export function InstallerWidget({ field }: CliWidgetProps): JSX.Element {
   const ctxValue = useWidgetValue<typeof endpoints.GET>();
   const value = field.value ?? ctxValue;
+  const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof endpoints.GET>();
 
   if (!value) {
@@ -89,7 +92,7 @@ export function InstallerWidget({ field }: CliWidgetProps): JSX.Element {
   lines.push("");
   lines.push(
     chalk.dim(
-      `http://localhost:${value.port}/en-US/install  ->  http://localhost:${value.port}/en-US/setup`,
+      `http://localhost:${value.port}/${locale}/${installerEntryPath(value.setup.pending)}`,
     ),
   );
 

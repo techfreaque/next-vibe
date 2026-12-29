@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -30,22 +29,23 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
 /** Shipped with commit 4a24358341 (30 Oct 2026); post published 6 Nov 2026. */
-// Mirrors providers/claude-code/repository.ts → injectTaskContext
+// Mirrors withTaskReport in src/vibe/agent/ai-stream/run/terminal.ts
 const TASK_CONTEXT_SNIPPET = `[TASK CONTEXT] When the work is complete, call MCP tool "complete-task"
 on MCP server "<your-instance>" with taskId="<task-id>"
 and response={"output":"<full result text>"} - pass the complete result.`;
 
 const CLI_SNIPPET = `# batch (default): runs headless, returns the output
-vibe coding-agent "Fix the failing login test and run the suite"
+vibe ai-run --provider=claude-code "Fix the failing login test and run the suite"
 
 # interactive: opens a terminal window, reports back when done
-vibe coding-agent "Refactor the billing module" --interactiveMode=true`;
+vibe ai-run --provider=claude-code "Refactor the billing module" --interactiveMode=true`;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -61,9 +61,8 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/interactive-coding-agent",
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("interactive-coding-agent", locale),
     description: t("meta.description"),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords", { appName })],
   });
@@ -90,7 +89,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "interactive-coding-agent", locale }}
         title={t("hero.title")}

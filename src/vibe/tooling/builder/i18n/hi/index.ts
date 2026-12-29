@@ -66,7 +66,6 @@ export const translations: typeof enTranslations = {
   },
   warnings: {
     outputIsDirectory: "आउटपुट पाथ फ़ाइल होना चाहिए, डायरेक्टरी नहीं: {{path}}",
-    sourceNotFound: "सोर्स फ़ाइल नहीं मिली: {{path}}",
   },
   suggestions: {
     checkFilePaths: "जाँचें कि सभी फ़ाइल पाथ सही हैं और फ़ाइलें मौजूद हैं",

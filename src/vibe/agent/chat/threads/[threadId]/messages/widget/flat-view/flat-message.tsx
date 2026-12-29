@@ -1,4 +1,9 @@
 "use client";
+import { scopedTranslation as chatScopedTranslation } from "next-vibe/agent/chat/i18n";
+import {
+  format4chanTimestamp,
+  getIdColor,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/widget/flat-view/formatting";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -15,16 +20,10 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 import React, { memo, useCallback, useMemo } from "react";
 
-import { Logo } from "@/_pages/_components/logo";
-import {
-  extractReferences,
-  format4chanTimestamp,
-  getIdColor,
-} from "@/_pages/chat/lib/utils/formatting";
-import { formatPostNumber } from "@/_pages/chat/lib/utils/post-numbers";
+import { Logo } from "@/vibe/ui/branding/logo";
 
-import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { getChatModelById } from "../../../../../../ai-stream/models";
+import { mayStreamInRoot } from "../../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
 import { useSkill } from "../../../../../../skills/[id]/hooks";
 import type { ChatMessage } from "../../../../../db";
@@ -60,6 +59,22 @@ import { ReplyInput } from "../reply-input";
 import { ToolDisplay } from "../tool-display";
 import { countPostsByUserId, countReplies, getDirectReplies } from "./helpers";
 
+/**
+ * Extract >>references from message content
+ * Now supports both post numbers (>>1234567) and legacy short IDs (>>abc123)
+ *
+ * @param content - Message content
+ * @returns Array of referenced IDs (post numbers or short IDs as strings)
+ */
+function extractReferences(content: string | null): string[] {
+  if (!content) {
+    return [];
+  }
+  const regex = />>\s*([0-9]+)/g; // Match >>1234567 style post numbers
+  const matches = content.matchAll(regex);
+  return Array.from(matches, (m) => m[1]);
+}
+
 export interface FlatMessageProps {
   message: ChatMessage;
   showStreamProgress?: boolean;
@@ -90,7 +105,7 @@ export interface FlatMessageProps {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onRetryMessage?: (
     messageId: string,
     attachments: File[] | undefined,
@@ -212,19 +227,19 @@ export const FlatMessage = memo(function FlatMessage({
         content: string,
         audioInput: { file: File } | undefined,
         attachments: File[] | undefined,
-      ) => Promise<void>,
-    ) => {
+      ) => Promise<boolean>,
+    ): Promise<boolean> => {
       if (!onBranch) {
-        return;
+        return false;
       }
       try {
-        await onBranch(
+        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
+        return await onBranch(
           messageId,
           content,
           undefined,
           editorAttachments.length > 0 ? editorAttachments : undefined,
         );
-        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
       } catch (error) {
         const errorObj =
           error instanceof Error ? error : new Error(String(error));
@@ -232,6 +247,7 @@ export const FlatMessage = memo(function FlatMessage({
           "widget.messages.actions.handleBranchEdit.error",
           errorObj,
         );
+        return false;
       }
     },
     [logger, editorAttachments],
@@ -512,7 +528,9 @@ export const FlatMessage = memo(function FlatMessage({
           }}
           title={t("widget.flatView.clickToCopyRef")}
         >
-          {formatPostNumber(postNum, locale)}
+          {chatScopedTranslation
+            .scopedT(locale)
+            .t("post.number", { number: postNum })}
         </Button>
 
         {/* Reply count badge */}
@@ -644,14 +662,14 @@ export const FlatMessage = memo(function FlatMessage({
             message={message}
             onBranch={
               onBranchMessage
-                ? (id, content): Promise<void> =>
+                ? (id, content): Promise<boolean> =>
                     handleBranchEdit(id, content, onBranchMessage)
-                : (): Promise<void> => {
+                : (): Promise<boolean> => {
                     logger.warn(
                       "FlatMessageView",
                       "Branch operation not available - onBranchMessage handler not provided",
                     );
-                    return Promise.resolve();
+                    return Promise.resolve(false);
                   }
             }
             onCancel={cancelAction}
@@ -775,6 +793,7 @@ export const FlatMessage = memo(function FlatMessage({
                     <Markdown
                       content={msg.content ?? ""}
                       messageId={msg.id}
+                      saveAnswerFiles
                       hasContentAfter={hasContentAfter}
                       collapseState={collapseState}
                     />

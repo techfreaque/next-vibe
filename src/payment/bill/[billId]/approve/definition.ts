@@ -90,6 +90,14 @@ const { POST } = createEndpoint({
         ]),
         hidden: true,
       }),
+      approveNow: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "approveNow",
+        description: "approveNowHelp",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       useSupplierVat: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

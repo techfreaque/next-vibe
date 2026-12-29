@@ -20,17 +20,17 @@ export const translations: typeof enTranslations = {
   },
   block: {
     ekasaRequired:
-      "La ley eslovaca exige registrar en eKasa cada venta en efectivo o con tarjeta. Antes de vender, conecte una caja eKasa certificada en los ajustes fiscales de la caja.",
+      "La ley eslovaca exige registrar en eKasa cada venta en efectivo o con tarjeta. Antes de vender, conecta una caja eKasa certificada en los ajustes fiscales de la caja.",
   },
   title: "Tiques fiscales",
   description:
-    "Compruebe si su país exige tiques fiscales en línea y qué caja registra sus ventas.",
+    "Comprueba si tu país exige tiques fiscales en línea y qué caja registra tus ventas.",
   saveTitle: "Caja fiscal",
   saveDescription:
-    "Conecte la caja que registra sus ventas ante la administración tributaria.",
+    "Conecta la caja que registra tus ventas ante la administración tributaria.",
   company: "Empresa",
   adapter: "Proveedor",
-  adapterPlaceholder: "Elija un proveedor",
+  adapterPlaceholder: "Elige un proveedor",
   adapterDescription:
     "Solo los proveedores certificados registran ventas reales. El sandbox es para pruebas y nunca desbloquea la venta.",
   deviceKind: "Tipo de caja",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Nuestra biblioteca no prevé un sistema fiscal en línea para el país de esta empresa. Las ventas en caja funcionan como siempre.",
     blockedTitle: "Las ventas en caja están bloqueadas",
     blockedMessage:
-      "Conecte y active una caja eKasa certificada. Hasta entonces, la caja no puede completar ventas.",
+      "Conecta y activa una caja eKasa certificada. Hasta entonces no podrás cerrar ventas.",
     readyTitle: "Las ventas se registran",
     readyMessage:
       "Las ventas completadas entran en la cola y se registran con la caja conectada.",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     queueHint: "Tiques que la administración tributaria aún no ha confirmado.",
     disclaimer: "Ofrecemos herramientas, no asesoramiento fiscal.",
     pickCompany: {
-      title: "Elija una empresa",
+      title: "Elige una empresa",
       message: "Las reglas fiscales dependen del país de la empresa.",
     },
     savedTitle: "Caja guardada",
@@ -106,12 +106,12 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise los datos de la caja",
+      title: "Revisa los datos de la caja",
       description: "Faltan valores o no son válidos.",
     },
     unauthorized: {
-      title: "Debe iniciar sesión",
-      description: "Inicie sesión para gestionar los tiques fiscales.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar los tiques fiscales.",
     },
     forbidden: {
       title: "Sin acceso",
@@ -120,32 +120,32 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Empresa no encontrada",
-      description: "La empresa no existe o usted no es miembro.",
+      description: "La empresa no existe o no eres miembro.",
     },
     conflict: {
       title: "Los ajustes han cambiado",
-      description: "Recargue la página e inténtelo de nuevo.",
+      description: "Recarga la página y vuelve a intentarlo.",
     },
     server: {
       title: "Ajustes fiscales no disponibles",
-      description: "Inténtelo de nuevo en un momento.",
+      description: "Inténtalo de nuevo en un momento.",
     },
     network: {
       title: "Sin conexión",
-      description: "Revise su conexión e inténtelo de nuevo.",
+      description: "Revisa tu conexión y vuelve a intentarlo.",
     },
     unknown: {
       title: "Algo salió mal",
-      description: "Inténtelo de nuevo en un momento.",
+      description: "Inténtalo de nuevo en un momento.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     deviceKindUnsupported: "Este proveedor no admite el tipo de caja elegido.",
     adapterUnknown: "Este proveedor no existe.",
     sandboxProduction:
-      "El sandbox no se permite en producción. Elija un proveedor certificado.",
+      "En producción no se permite el entorno de pruebas. Elige un proveedor certificado.",
   },
   success: {
     title: "Ajustes fiscales cargados",

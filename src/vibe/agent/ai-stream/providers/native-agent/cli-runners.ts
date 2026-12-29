@@ -16,18 +16,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 
-import {
-  AntigravityRun,
-  type StdioMcpServer,
-} from "../../../coding-agent/providers/antigravity/run";
-import { spawnCodexAppServer } from "../../../coding-agent/providers/codex/process";
-import {
-  AgentRun,
-  type RunHistoryMessage,
-  type RunInput,
-} from "../../../coding-agent/providers/codex/run";
-import type { NativeEventSink } from "../../../coding-agent/runtime/native-events";
 import { scopedTranslation } from "../../stream/i18n";
+import { AntigravityRun, type StdioMcpServer } from "./antigravity/run";
+import { spawnCodexAppServer } from "./codex/process";
+import { AgentRun, type RunHistoryMessage, type RunInput } from "./codex/run";
+import type { NativeEventSink } from "./native-events";
 import { OpenCodeRun } from "./open-code";
 import {
   type NativeRunAuthContext,
@@ -37,7 +30,7 @@ import {
 import type { NativeRunOptions } from "./options/schema";
 import type { NativeCli } from "./tool-name";
 
-export { CodexResumeMismatchError } from "../../../coding-agent/providers/codex/run";
+export { CodexResumeMismatchError } from "./codex/run";
 
 export interface NativeCliRunOptions {
   cli: Exclude<NativeCli, "claude">;
@@ -198,31 +191,23 @@ export function createNativeCliRunner({
     // Keep native isolation and tool attribution in explicit full-access runs.
     const gateway = findRunGateway(runDir, mcpServers);
     const gatewayName = gateway && `vibe${randomBytes(6).toString("hex")}`;
-    return new AntigravityRun(
-      runDir,
-      input,
-      () => undefined,
-      "",
-      undefined,
-      onEvent,
-      {
-        systemContext: [
-          system,
-          "Use the embedded previous-turns.json, when present, as earlier conversation in the listed role order. Answer the current user message.",
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-        gatewayName,
-        mcpServers: mcpServers.map((server) =>
-          gatewayName && server === gateway
-            ? { ...server, name: gatewayName }
-            : server,
-        ),
-        sandboxed: true,
-        fullAccess: effectiveSandbox === "danger-full-access",
-        env,
-      },
-    );
+    return new AntigravityRun(runDir, input, () => undefined, "", onEvent, {
+      systemContext: [
+        system,
+        "Use the embedded previous-turns.json, when present, as earlier conversation in the listed role order. Answer the current user message.",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      gatewayName,
+      mcpServers: mcpServers.map((server) =>
+        gatewayName && server === gateway
+          ? { ...server, name: gatewayName }
+          : server,
+      ),
+      sandboxed: true,
+      fullAccess: effectiveSandbox === "danger-full-access",
+      env,
+    });
   }
 
   return new AgentRun(

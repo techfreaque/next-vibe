@@ -9,7 +9,7 @@ const itemsOne = {
   documentsToReview: "Documento fornitore da controllare",
   mailBillsToReview: "Fattura arrivata via e-mail da controllare",
   expenseReportsToApprove: "Nota spese da approvare",
-  draftJournalEntries: "Registrazione in bozza",
+  draftJournalEntries: "Registrazione contabile in bozza",
   taxFilingsDue: "Dichiarazione fiscale in scadenza",
   unresolvedErrors: "Errore non risolto",
   openSupportTickets: "Richiesta di assistenza senza risposta",
@@ -24,7 +24,7 @@ const items = {
   documentsToReview: "Documenti fornitori da controllare",
   mailBillsToReview: "Fatture arrivate via e-mail da controllare",
   expenseReportsToApprove: "Note spese da approvare",
-  draftJournalEntries: "Registrazioni in bozza",
+  draftJournalEntries: "Registrazioni contabili in bozza",
   taxFilingsDue: "Dichiarazioni fiscali in scadenza",
   unresolvedErrors: "Errori non risolti",
   openSupportTickets: "Richieste di assistenza senza risposta",
@@ -35,11 +35,11 @@ export const translations: typeof enTranslations = {
   title: "Da sistemare",
   titleShort: "Da sistemare",
   description:
-    "Il lavoro in sospeso nella Sua azienda: fatture scadute, fatture fornitori da approvare, movimenti bancari da registrare e dichiarazioni in scadenza.",
+    "Quello che resta da fare nella tua azienda: fatture scadute, fatture dei fornitori da approvare, movimenti bancari da registrare e dichiarazioni in scadenza.",
   tag: "da sistemare",
   companyId: {
     label: "Azienda",
-    description: "Azienda di cui mostrare il lavoro in sospeso",
+    description: "Azienda di cui vuoi vedere le attività in sospeso.",
   },
   response: {
     items: "Voci aperte",
@@ -50,31 +50,31 @@ export const translations: typeof enTranslations = {
   widget: {
     empty: "Al momento non c'è nulla da fare.",
     nextDue: "Prossima scadenza {{date}}",
-    overdueSince: "In ritardo dal {{date}}",
+    overdueSince: "Scadenza superata dal {{date}}",
     open: "Apri",
-    loading: "Controllo del lavoro in sospeso…",
-    selectCompany: "Scelga un'azienda per vedere il lavoro in sospeso.",
+    loading: "Controllo delle attività in sospeso…",
+    selectCompany: "Scegli un’azienda per vedere le attività in sospeso.",
   },
   success: {
-    title: "Lavoro in sospeso caricato",
+    title: "Attività in sospeso caricate",
     description: "Tutto ciò che richiede attenzione",
   },
   errors: {
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Effettui prima l'accesso",
+      description: "Accedi per vedere le attività in sospeso.",
     },
     validation: {
       title: "Dati non validi",
-      description: "Controlli l'azienda",
+      description: "Controlla l’azienda",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Non fa parte di questa azienda",
+      description: "Non fai parte di questa azienda.",
     },
     server: {
       title: "Errore del server",
-      description: "Impossibile caricare il lavoro in sospeso",
+      description: "Impossibile caricare le attività in sospeso.",
     },
     unknown: {
       title: "Errore sconosciuto",

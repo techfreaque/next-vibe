@@ -1,13 +1,27 @@
+/// <reference path="../unified-ui/hooks/jsdom.d.ts" />
 /**
  * Client logger dedup: the first occurrence is sent at once, repeats inside
  * the window are counted and flushed as one report with `occurrences`.
  */
 
-import { afterAll, beforeAll, describe, expect, it, jest, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  jest,
+  mock,
+} from "bun:test";
+
+import { JSDOM } from "jsdom";
 
 import type { WidgetData } from "../core/utils/json";
 import type { createClientLogger as clientLoggerFactory } from "./client";
-import { OperationalOutcome, OUTCOME_REPORT_PREFIX } from "./operational-outcomes";
+import {
+  OperationalOutcome,
+  OUTCOME_REPORT_PREFIX,
+} from "./operational-outcomes";
 
 interface SentReport {
   level: string;
@@ -18,9 +32,22 @@ interface SentReport {
 const sent: SentReport[] = [];
 
 void mock.module("../unified-ui/hooks/mutation-executor", () => ({
-  executeMutation: (args: { requestData: SentReport }): Promise<{ success: true; data: { ok: true } }> => {
+  executeMutation: (args: {
+    requestData: SentReport;
+  }): Promise<{
+    success: true;
+    data: { ok: true; notice?: string; noticeClose?: string };
+  }> => {
     sent.push(args.requestData);
-    return Promise.resolve({ success: true, data: { ok: true } });
+    return Promise.resolve({
+      success: true,
+      data: {
+        ok: true,
+        ...(args.requestData.message.startsWith("Changed file")
+          ? { notice: "A file changed.", noticeClose: "Close" }
+          : {}),
+      },
+    });
   },
 }));
 
@@ -87,7 +114,46 @@ describe("client logger dedup", () => {
     logger.warn("Distinct A", { component: "y" });
     await waitForSent("Distinct B", 1);
     await waitForSent("Distinct A", 2);
-    expect(sent.filter((r) => r.message.startsWith("Distinct "))).toHaveLength(3);
+    expect(sent.filter((r) => r.message.startsWith("Distinct "))).toHaveLength(
+      3,
+    );
+  });
+
+  it("shows the person the server's sentence once, and closes it", async () => {
+    const dom = new JSDOM("<!doctype html><body></body>", {
+      url: "https://example.com/en-US",
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: dom.window,
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: dom.window.document,
+    });
+    try {
+      const logger = createClientLogger(false, "en-US", "tab-1");
+      logger.error("Changed file one");
+      logger.error("Changed file two");
+      await waitForSent("Changed file two", 1);
+      const notices = (): Element[] => [
+        ...dom.window.document.querySelectorAll(
+          '[role="alert"], [data-page-notice]',
+        ),
+      ];
+      for (let i = 0; i < 20; i++) {
+        await Promise.resolve();
+      }
+      expect(notices().map((notice) => notice.textContent)).toEqual([
+        "A file changed.Close",
+      ]);
+      dom.window.document.querySelector("button")?.click();
+      expect(notices()).toEqual([]);
+    } finally {
+      Reflect.deleteProperty(globalThis, "document");
+      Reflect.deleteProperty(globalThis, "window");
+      dom.window.close();
+    }
   });
 
   it("keeps reports local on a verified crawler document", async () => {
@@ -123,7 +189,10 @@ describe("client logger dedup", () => {
       value: { querySelector: () => null },
     });
     try {
-      logger.info(OperationalOutcome.DOM_ADJUSTED, { outcomeCount: 3, privateContext: "tree" });
+      logger.info(OperationalOutcome.DOM_ADJUSTED, {
+        outcomeCount: 3,
+        privateContext: "tree",
+      });
       logger.info(OperationalOutcome.DOM_ADJUSTED, { outcomeCount: 5 });
       logger.info(OperationalOutcome.DOM_ADJUSTED, { outcomeCount: 7 });
       logger.info("Ordinary info stays local");
@@ -133,9 +202,12 @@ describe("client logger dedup", () => {
       ]);
       jest.advanceTimersByTime(30_000);
       await waitForSent(message, 2);
-      expect(sent.filter((entry) => entry.message === message).at(-1)?.metadata)
-        .toEqual([{ occurrences: 12, dedupWindowMs: 30_000 }]);
-      expect(sent.some((entry) => entry.message === "Ordinary info stays local")).toBe(false);
+      expect(
+        sent.filter((entry) => entry.message === message).at(-1)?.metadata,
+      ).toEqual([{ occurrences: 12, dedupWindowMs: 30_000 }]);
+      expect(
+        sent.some((entry) => entry.message === "Ordinary info stays local"),
+      ).toBe(false);
     } finally {
       Reflect.deleteProperty(globalThis, "window");
       Reflect.deleteProperty(globalThis, "document");
@@ -147,7 +219,10 @@ describe("client logger dedup", () => {
     const outcome = OperationalOutcome.STALE_TAB_UPDATE_PROMPTED;
     const plain = `${OUTCOME_REPORT_PREFIX}${outcome}`;
     const busy = `${plain} [busy: ai-stream+media-playing]`;
-    Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {},
+    });
     Object.defineProperty(globalThis, "document", {
       configurable: true,
       value: { querySelector: () => null },
@@ -159,16 +234,24 @@ describe("client logger dedup", () => {
         pageBuildId: "private-build",
       });
       // Not in the enum, or an outcome without a breakdown: plain count only.
-      logger.info(OperationalOutcome.DOM_ADJUSTED, { outcomeDimension: "busy: request" });
+      logger.info(OperationalOutcome.DOM_ADJUSTED, {
+        outcomeDimension: "busy: request",
+      });
       logger.info(outcome, { outcomeDimension: "busy: typed-secret" });
       await waitForSent(busy, 1);
       expect(sent.filter((entry) => entry.message === busy)).toEqual([
         { level: "warn", message: busy, metadata: [{ occurrences: 1 }] },
       ]);
-      expect(sent.filter((entry) => entry.message.includes("["))
-        .map((entry) => entry.message)
-        .filter((message) => message.startsWith(OUTCOME_REPORT_PREFIX) && message.endsWith("]")))
-        .toEqual([busy]);
+      expect(
+        sent
+          .filter((entry) => entry.message.includes("["))
+          .map((entry) => entry.message)
+          .filter(
+            (message) =>
+              message.startsWith(OUTCOME_REPORT_PREFIX) &&
+              message.endsWith("]"),
+          ),
+      ).toEqual([busy]);
       expect(sent.some((entry) => entry.message === plain)).toBe(true);
     } finally {
       Reflect.deleteProperty(globalThis, "window");
@@ -186,7 +269,9 @@ describe("client logger dedup", () => {
       });
     }
     await waitForSent("Measured failure", 1);
-    expect(sent.filter((r) => r.message === "Measured failure")).toHaveLength(1);
+    expect(sent.filter((r) => r.message === "Measured failure")).toHaveLength(
+      1,
+    );
 
     jest.advanceTimersByTime(30_000);
     await waitForSent("Measured failure", 2);
@@ -215,7 +300,9 @@ describe("client logger dedup", () => {
       },
       retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
       closeObservation: { source: "native-close", token: "fixture-secret" },
-      streamSend: { startupPostRequestIds: ["fixture-first", "fixture-renewal"] },
+      streamSend: {
+        startupPostRequestIds: ["fixture-first", "fixture-renewal"],
+      },
     });
     await waitForSent(message, 1);
     const report = sent.find((entry) => entry.message === message);
@@ -235,7 +322,9 @@ describe("client logger dedup", () => {
         },
         retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
         closeObservation: expect.objectContaining({ source: "native-close" }),
-        streamSend: { startupPostRequestIds: ["fixture-first", "fixture-renewal"] },
+        streamSend: {
+          startupPostRequestIds: ["fixture-first", "fixture-renewal"],
+        },
       }),
     );
     expect(JSON.stringify(report?.metadata)).not.toContain("fixture-secret");
@@ -253,8 +342,8 @@ describe("client logger dedup", () => {
     };
     logger.warn(message, { resourceLoadContext });
     await waitForSent(message, 1);
-    expect(sent.find((entry) => entry.message === message)?.metadata).toContainEqual(
-      expect.objectContaining({ resourceLoadContext }),
-    );
+    expect(
+      sent.find((entry) => entry.message === message)?.metadata,
+    ).toContainEqual(expect.objectContaining({ resourceLoadContext }));
   });
 });

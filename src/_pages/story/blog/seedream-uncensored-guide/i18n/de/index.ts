@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedream 4.5 NSFW? Was geht und was du stattdessen nimmst",
     description:
       "Ist Seedream unzensiert? Wie Seedream 4.5 und 5.5 mit NSFW-Prompts umgehen, warum wir sie als Offen führen und welche unzensierten Bildmodelle explizit können.",
-    category: "Bildmodelle",
     imageAlt: "Seedream-Bildmodelle neben unzensierten Bildmodellen",
     keywords:
       "Seedream 4.5 NSFW, Seedream unzensiert, Seedream uncensored, unzensiertes Seedream, Seedream 5.5, Seedream v4.5, Seedream NSFW, Seedream Alternative NSFW, unzensierter KI-Bildgenerator, Lustify v8, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Bildmodelle",
     readTime: "6 Min. Lesezeit",
     title:
       "Seedream unzensiert? Was 4.5 und 5.5 erlauben und was du stattdessen nimmst",

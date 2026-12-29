@@ -98,9 +98,9 @@ export function PayrollCsvMapping({
         disabled={!hasPayrollCsvFields(assignments)}
         onClick={() =>
           onApply(
-            assignments.map((field) => field ?? "").join(csv.separator) +
-              "\n" +
-              csv.body,
+            `${assignments.map((field) => field ?? "").join(csv.separator)}\n${
+              csv.body
+            }`,
           )
         }
       >

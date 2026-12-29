@@ -3,6 +3,8 @@
  * refund, reversal, void, reverse charge, payables aging and access.
  */
 
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -72,10 +74,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text, name text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid,
-      start_date timestamp, end_date timestamp, status text
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,
@@ -417,6 +416,30 @@ describe("supplier credit notes", () => {
     ).toMatchObject({
       success: true,
       data: { note: { status: VendorCreditStatus.VOIDED } },
+    });
+  });
+
+  it("books a price reduction on the bill's own expense account and stops at the bill total", async () => {
+    const { billId } = await insertApprovedBill();
+    const reduce = (unitPrice: number) =>
+      create({
+        originalBillId: billId,
+        lines: [
+          { description: "Price correction", quantity: 1, unitPrice, taxRate: 0.19 },
+        ],
+      });
+    const first = await reduce(10);
+    expect(first).toMatchObject({ success: true, data: { note: { total: 11.9 } } });
+    const id = await noteId(first);
+    expect(await post(id)).toMatchObject({ success: true });
+    expect(await entryLines(id, JournalSourceType.AP_CREDIT_NOTE)).toEqual([
+      { account: payableId, type: LineType.DEBIT, amount: "11.90" },
+      { account: expenseId, type: LineType.CREDIT, amount: "10.00" },
+      { account: vatInId, type: LineType.CREDIT, amount: "1.90" },
+    ]);
+    expect(await reduce(95)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   });
 

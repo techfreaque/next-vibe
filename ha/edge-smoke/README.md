@@ -12,7 +12,7 @@ Both schedules stay off minute `:00` (Hostinger's top-of-hour hypervisor CPU-ste
 - **Image (exact digest):**
   `mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f`
   (`linux/amd64` manifest: `sha256:ee15712262f017b8157421b212b12099146645f44b1bc5c0514cbbe6a229b1d0`)
-- **Disk size:** ~990 MB compressed download, **2.54 GB** unpacked (`2,542,763,454` bytes) + **14 MB** for `playwright-core@1.64.1` (pinned in `package-lock.json`, installed once by `install.sh` with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`).
+- **Disk size:** ~990 MB compressed download, **2.54 GB** unpacked (`2,542,763,454` bytes) + **14 MB** for `playwright-core@1.64.1` (pinned in `package-lock.json`, installed by `ha/install.sh` with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`).
 - **Runtime footprint (measured locally against live S1 & S2, 6 pages across 3 locales):**
   - **S1 (`203.0.113.10`):** 6/6 passed in **13.0 s** (13.4 s container wall time), peak cgroup RAM **263 MiB** (`275,820,544` bytes).
   - **S2 (`198.51.100.20`):** 6/6 passed in **14.0 s** (14.5 s container wall time), peak cgroup RAM **263 MiB** (`275,763,200` bytes).
@@ -47,19 +47,18 @@ Safe on S2: never touches `the co-hosted site` (`next-vibe-app` on S2), `prod-po
 
 ```bash
 # Preview (writes nothing):
-bash ha/edge-smoke/install.sh --dry-run
+bash ha/install.sh install edge-smoke --dry-run
 
 # Install, pull pinned image, install playwright-core@1.64.1, enable timer:
-bash ha/edge-smoke/install.sh
+bash ha/install.sh install edge-smoke
+bash ha/install.sh check edge-smoke
 
 # Verify one real check without modifying alert state:
 ha-edge-smoke test-run
 ha-edge-smoke status
 
 # Uninstall (keeps /var/lib/ha-edge-smoke and image by default):
-bash ha/edge-smoke/uninstall.sh
-# Full cleanup including state and Playwright image:
-bash ha/edge-smoke/uninstall.sh --purge-state --purge-image
+bash ha/install.sh uninstall edge-smoke
 ```
 
 ## Local tests (no servers or Docker required)

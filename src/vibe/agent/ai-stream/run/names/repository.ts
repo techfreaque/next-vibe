@@ -1,15 +1,14 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatFolders, chatThreads } from "../../../chat/db";
+import { chatThreads } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
-import { ChatFoldersRepository } from "../../../chat/folders/[rootFolderId]/repository";
+import { ensureStandardFolder } from "../../../chat/folders/standard";
 import { emitThreadCreated } from "../../../chat/threads/emitter";
 import type { ChatModelId } from "../../models";
 import { aiRunNames } from "./db";
@@ -63,9 +62,9 @@ export async function openNamedThread(params: {
 }): Promise<{
   thread: NamedThread;
   isNew: boolean;
-  folder: typeof chatFolders.$inferSelect | null;
 }> {
   const { user, name, model, skill, title } = params;
+  const folder = await ensureStandardFolder(user.id, "subagents", params);
   const result = await db.transaction(async (tx) => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`ai-run:${user.id}:${name}`}, 0))`,
@@ -98,27 +97,17 @@ export async function openNamedThread(params: {
             .set({ defaultModel: model, defaultSkill: skill })
             .where(eq(chatThreads.id, existing.id))
             .returning(namedSelection);
-          return { thread: updated, isNew: false, folder: null };
+          return { thread: updated, isNew: false };
         }
-        return { thread: existing, isNew: false, folder: null };
+        return { thread: existing, isNew: false };
       }
     }
-    const [folder] = await tx
-      .insert(chatFolders)
-      .values({
-        userId: user.id,
-        rootFolderId: DefaultFolderId.BACKGROUND,
-        name: title,
-        icon: "bot",
-        expanded: true,
-      })
-      .returning();
     const [thread] = await tx
       .insert(chatThreads)
       .values({
         userId: user.id,
         leadId: user.leadId,
-        rootFolderId: DefaultFolderId.BACKGROUND,
+        rootFolderId: folder.rootFolderId,
         folderId: folder.id,
         title,
         defaultModel: model,
@@ -133,18 +122,12 @@ export async function openNamedThread(params: {
         target: [aiRunNames.ownerId, aiRunNames.name],
         set: { threadId: thread.id },
       });
-    return { thread, isNew: true, folder };
+    return { thread, isNew: true };
   });
-  if (result.folder) {
-    await ChatFoldersRepository.emitCreated(
-      result.folder,
-      user,
-      params.logger,
-      params.locale,
-    );
+  if (result.isNew) {
     emitThreadCreated({
       ...result.thread,
-      subFolderId: result.folder.id,
+      subFolderId: result.thread.folderId,
       user,
       logger: params.logger,
       streamingState: ThreadStreamingState.IDLE,

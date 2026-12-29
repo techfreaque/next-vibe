@@ -72,23 +72,28 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 
 import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
-import { useModelSelectorState } from "../../chat/model-selector-state";
+import { useModelSelectorState } from "../../chat/hooks/model-selector-state";
+import { ModelChoiceContext } from "../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import { parseSkillId } from "../../chat/slugify";
-import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
+import {
+  AnswerEstimate,
+  ChatPriceComparisonNote,
+} from "../../models/widget/model-credit-display";
 import { ShareSkillDialog } from "../[id]/share-skill";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
 import { SkillCategory } from "../enum";
 import { scopedTranslation as skillsScopedTranslation } from "../i18n";
-import { pickSkillVariant } from "../pick-variant";
-import { getSkillVariantLabel } from "../variant-label";
+import { pickSkillVariant } from "../variants/pick-variant";
+import { getSkillVariantLabel } from "../variants/variant-label";
 import definition, { type FavoriteCard } from "./definition";
 import { useFavoriteSelectOverride } from "./favorite-select-context";
 import { scopedTranslation } from "./i18n";
+import { distinctFavorites, withIdenticalFavorites } from "./identical";
 import reorderDefinition from "./reorder/definition";
 
 /**
@@ -243,10 +248,14 @@ interface ActionDeps {
  * that was never actually deleted.
  */
 async function removeFavorites(
-  ids: string[],
+  shownIds: string[],
   { logger, user, locale }: ActionDeps,
 ): Promise<void> {
   const deleteBatchDefinitions = await import("./delete-batch/definition");
+  const list = apiClient.getEndpointData(definition.GET, logger);
+  const ids = list?.success
+    ? withIdenticalFavorites(shownIds, list.data.favorites)
+    : shownIds;
   try {
     const result = await apiClient.mutate(
       deleteBatchDefinitions.default.POST,
@@ -410,8 +419,7 @@ function MoveMenuItems({
 
 /**
  * One selectable model under a character.
- * Layout: [select: model icon + label/model] [price] [active check] [menu].
- * Price lives outside the select button (it's its own popover trigger).
+ * Layout: [select: model icon + label / model · estimate] [active check] [menu].
  */
 const VariantRow = React.memo(function VariantRow({
   item,
@@ -453,7 +461,9 @@ const VariantRow = React.memo(function VariantRow({
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const isActive = Boolean(item.activeBadge);
+  // Nothing is chosen while the chat's own model cannot answer.
+  const isActive =
+    useContext(ModelChoiceContext) === null && Boolean(item.activeBadge);
   const title = variantLabel ?? item.modelInfo;
   const subtitle = variantLabel ? item.modelInfo : item.modelProvider;
 
@@ -470,7 +480,7 @@ const VariantRow = React.memo(function VariantRow({
       <Div
         data-favorite-row={item.id}
         className={cn(
-          "group/row relative flex min-h-11 items-center gap-1 rounded-lg pr-1 transition-colors",
+          "group/row relative flex min-h-11 items-center rounded-lg pr-1 transition-colors",
           isActive ? "bg-primary/[0.08]" : "hover:bg-accent",
           isDragging && "z-[999] opacity-60 shadow-lg",
         )}
@@ -487,14 +497,14 @@ const VariantRow = React.memo(function VariantRow({
           </Div>
         )}
 
-        <Div className="flex min-w-0 flex-1 flex-col items-start sm:flex-row sm:items-center">
+        <Div className="flex min-w-0 flex-1 items-center gap-1">
           <Button
             type="button"
             variant="ghost"
             aria-current={isActive ? "true" : undefined}
             onClick={() => !isActive && void handleSelectFavorite(item)}
             className={cn(
-              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 pt-1.5 pb-0 text-left font-normal sm:py-1.5 whitespace-normal hover:bg-transparent",
+              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg py-1.5 pl-2 pr-0 text-left font-normal whitespace-normal hover:bg-transparent",
               isActive && "cursor-default",
             )}
           >
@@ -516,31 +526,24 @@ const VariantRow = React.memo(function VariantRow({
               </Span>
               <Span className="max-w-full break-words text-xs leading-tight text-muted-foreground">
                 {subtitle}
+                {item.modelId && (
+                  <AnswerEstimate
+                    modelId={item.modelId}
+                    locale={deps.locale}
+                    user={deps.user}
+                  />
+                )}
               </Span>
             </Div>
           </Button>
-
-          {item.modelId && (
-            <Div className="shrink-0 self-start pb-1.5 pl-[34px] sm:self-end sm:pl-0">
-              <ViewerModelCreditDisplay
-                modelId={item.modelId}
-                variant="text"
-                className="text-xs leading-tight text-muted-foreground tabular-nums"
-                locale={deps.locale}
-                user={deps.user}
-              />
-            </Div>
-          )}
         </Div>
 
-        <Div className="flex w-5 shrink-0 justify-center">
-          {isActive && (
-            <Check
-              className="h-4 w-4 text-primary"
-              aria-label={t("get.actions.active")}
-            />
-          )}
-        </Div>
+        {isActive && (
+          <Check
+            className="h-4 w-4 shrink-0 text-primary"
+            aria-label={t("get.actions.active")}
+          />
+        )}
 
         {!isPickerMode && (
           <Div className="shrink-0">
@@ -1002,6 +1005,7 @@ export function FavoritesListContainer(): React.JSX.Element {
   const favoriteSelectOverride = useFavoriteSelectOverride();
   const hideChrome = favoriteSelectOverride?.hideChrome ?? false;
 
+  const modelChoice = useContext(ModelChoiceContext);
   const onPickRaw = usePickerCallback<{ id: string; name: string }>();
   const isPickerMode = !!onPickRaw;
 
@@ -1058,7 +1062,10 @@ export function FavoritesListContainer(): React.JSX.Element {
       };
     });
   }, [rawFavoritesList, favoriteSelectOverride]);
-  const groups = useMemo(() => groupBySkill(favoritesList), [favoritesList]);
+  const groups = useMemo(
+    () => groupBySkill(distinctFavorites(favoritesList)),
+    [favoritesList],
+  );
 
   const { t: tFav } = scopedTranslation.scopedT(locale);
 
@@ -1110,7 +1117,16 @@ export function FavoritesListContainer(): React.JSX.Element {
           currentPage: oldData?.success ? oldData.data.currentPage : null,
           totalPages: oldData?.success ? oldData.data.totalPages : null,
           hint: oldData?.success ? oldData.data.hint : null,
-          favorites: updatedItems,
+          // Identical entries stay in the list: other screens look them up.
+          favorites: [
+            ...updatedItems,
+            ...(oldData?.success
+              ? oldData.data.favorites.filter(
+                  (favorite) =>
+                    !updatedItems.some((item) => item.id === favorite.id),
+                )
+              : []),
+          ],
         },
       }));
 
@@ -1317,6 +1333,15 @@ export function FavoritesListContainer(): React.JSX.Element {
           </Div>
         ) : favoritesList.length > 0 ? (
           <Div className="flex flex-col gap-1">
+            <Div className="px-2 pb-2">
+              {modelChoice === null ? (
+                <ChatPriceComparisonNote locale={locale} />
+              ) : (
+                <Span className="block break-words text-xs leading-snug text-muted-foreground">
+                  {modelChoice}
+                </Span>
+              )}
+            </Div>
             {sections.map((section, sectionIdx) => (
               <Div
                 key={section.type}

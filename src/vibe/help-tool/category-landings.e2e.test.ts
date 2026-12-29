@@ -100,7 +100,9 @@ describe("authorized admin category landings", () => {
             .getByText(String(t("aiTools.modal.loading")), {
               exact: true,
             })
-            .filter({ visible: true });
+            .filter({ visible: true })
+            // The page and a list in it can load at the same time.
+            .first();
           const retry = page
             .getByRole("button", {
               name: String(t("catalog.retry")),
@@ -247,7 +249,7 @@ describe("authorized admin category landings", () => {
             await loading.waitFor({ state: "hidden", timeout: 40_000 });
             const { t: shellT } = shellTranslation.scopedT(locale);
             await toolsShellNavigation(page, locale)
-              .getByRole("button", { name: shellT("apps"), exact: true })
+              .getByRole("link", { name: shellT("apps"), exact: true })
               .click();
             await page.waitForURL((url) => !url.searchParams.has("cat"), {
               timeout: 10_000,

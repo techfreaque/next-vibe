@@ -23,7 +23,8 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
-import { allocationResponse } from "../fields";
+import { timeOffMutationOptions } from "../../shared/refresh";
+import { allocationResponse } from "../shared/fields";
 
 const AllocationCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AllocationCreateWidget })),
@@ -100,6 +101,7 @@ const { POST } = createEndpoint({
     },
   }),
 
+  options: { mutationOptions: timeOffMutationOptions },
   errorTypes: hrErrorTypes,
 
   successTypes: {

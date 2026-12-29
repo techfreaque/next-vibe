@@ -9,15 +9,15 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "../ai-stream/models";
-import { nativeQuotaProvider } from "../ai-stream/repository/core/native-quota";
-import type { NativeMeterReading } from "../ai-stream/repository/core/native-run-meter";
-import type { ModelStepUsage } from "../ai-stream/repository/loop/state";
+import { nativeQuotaProvider } from "../ai-stream/providers/native-agent/billing/native-quota";
+import type { NativeMeterReading } from "../ai-stream/providers/native-agent/billing/native-run-meter";
+import { readSavedQuota } from "../ai-stream/providers/native-agent/quota/repository";
 import {
   producedImageFile,
   readCacheUsage,
   readImageOutputTokens,
-} from "../ai-stream/repository/loop/token-accumulator";
-import { readSavedQuota } from "../coding-agent/usage/repository";
+} from "../ai-stream/repository/billing/token-accumulator";
+import type { ModelStepUsage } from "../ai-stream/repository/loop/state";
 import { meteredBudgetCredits } from "./budget";
 import {
   measureLocalUsage,
@@ -45,6 +45,7 @@ export class OwnerUsageRun {
   >();
   private budgetCredits = 0;
   private nativeReading?: () => NativeMeterReading;
+  private claudeAccount?: string;
 
   constructor(params: {
     runId: string;
@@ -77,7 +78,8 @@ export class OwnerUsageRun {
     this.nativeReading = read;
   }
 
-  async noteNativeStarted(): Promise<void> {
+  async noteNativeStarted(claudeAccount?: string): Promise<void> {
+    this.claudeAccount ??= claudeAccount;
     if (this.quotaProvider) {
       this.quotaBefore ??= this.readQuota(this.quotaProvider);
       await this.quotaBefore;
@@ -87,7 +89,9 @@ export class OwnerUsageRun {
   private async readQuota(
     provider: NonNullable<ReturnType<typeof nativeQuotaProvider>>,
   ): Promise<UsageQuotaSnapshot | null> {
-    const snapshot = await readSavedQuota(provider).catch(() => null);
+    const snapshot = await readSavedQuota(provider, this.claudeAccount).catch(
+      () => null,
+    );
     return usageQuotaSnapshotSchema.safeParse(snapshot).data ?? null;
   }
 

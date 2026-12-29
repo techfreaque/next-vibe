@@ -6,6 +6,10 @@
  * Server-rendered: every fact is in the initial HTML.
  */
 
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { Info } from "next-vibe/ui/components/icons/Info";
@@ -24,9 +28,8 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import {
   ArticleBody,
@@ -113,6 +116,7 @@ export function pageParams(data: VersusPageData): UsParams {
   return {
     ...data.params,
     name: PLATFORMS[data.versus].name,
+    featuredName: modelFact(data.featured, (model) => model.name),
     date: formatCompareDate(platformCheckedDate(data.versus), data.locale),
   };
 }

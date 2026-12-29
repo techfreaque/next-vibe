@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: darmowy czat AI bez cenzury i rejestracji",
     description:
       "Wejdź do {{appName}} jako gość, wybierz model bez cenzury i rozpocznij czat. Sprawdź, jak działają darmowe kredyty i gdzie zapisują się czaty incognito.",
-    category: "Poradnik",
     imageAlt: "Czat AI bez cenzury, który startuje bez formularza rejestracji",
     keywords:
       "nieocenzurowany czat AI bez rejestracji, czat AI bez cenzury bez rejestracji, czat AI bez rejestracji, czat AI za darmo, AI za darmo bez rejestracji, AI bez logowania, czat AI bez konta, anonimowy czat AI, darmowy czat AI bez rejestracji, prywatny czat AI, chatbot bez rejestracji, czat AI incognito, AI bez maila, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik",
     readTime: "6 min czytania",
     title: "Jak korzystać z {{appName}} bez rejestracji",
     subtitle:
@@ -63,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Dwa najtańsze modele tekstowe z każdej grupy, prosto z naszego rejestru. Tani nie znaczy słaby: to z nimi {{guestCredits}} kredytów starczy na najdłużej.",
     footnote:
-      "Za wiadomość oznacza jedną referencyjną wymianę na najtańszej trasie. {{guestCredits}} kredytów gościa to na modelu {{cheapestModel}} około {{guestMessages}} krótkich wiadomości. Długie rozmowy i długie odpowiedzi kosztują więcej.",
+      "Ceny dotyczą krótkiej odpowiedzi bez historii rozmowy u najtańszego dostawcy. Dłuższy czat może kosztować więcej.",
   },
   table: {
     model: "Model",

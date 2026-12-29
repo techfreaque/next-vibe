@@ -1,6 +1,6 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import {
   ModelSelectionType,
   ModelSortDirection,
@@ -55,7 +55,7 @@ export const DEFAULT_IMAGE_VISION_MODEL_SELECTION = {
 /**
  * Default video vision model selection - for bridging video attachments to text.
  */
-export const DEFAULT_VIDEO_VISION_MODEL_SELECTION: VideoVisionModelSelection = {
+export const DEFAULT_VIDEO_VISION_MODEL_SELECTION = {
   selectionType: ModelSelectionType.MANUAL,
   // Must be routable on prod (default-skill-vision-picks.test.ts). Gemini
   // 3.5 Flash Lite has no video route on NanoGPT and OpenRouter answers its
@@ -67,12 +67,12 @@ export const DEFAULT_VIDEO_VISION_MODEL_SELECTION: VideoVisionModelSelection = {
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
-};
+} satisfies VideoVisionModelSelection;
 
 /**
  * Default audio vision model selection - for bridging audio/music attachments to text.
  */
-export const DEFAULT_AUDIO_VISION_MODEL_SELECTION: AudioVisionModelSelection = {
+export const DEFAULT_AUDIO_VISION_MODEL_SELECTION = {
   selectionType: ModelSelectionType.MANUAL,
   // Gemini 3.5 Flash Lite has no audio route on NanoGPT and OpenRouter answers
   // its audio requests with 403 (provider ToS), so every audio bridge failed
@@ -82,36 +82,7 @@ export const DEFAULT_AUDIO_VISION_MODEL_SELECTION: AudioVisionModelSelection = {
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
-};
-
-/**
- * Manual ids the system default vision selections named before (git history
- * of the DEFAULT_*_VISION_MODEL_SELECTION constants). The favorite editor
- * could save the default it displayed as a manual pick (prod favorite
- * 4aa1b74f: glm-5.3-flash, saved 12-17 while it was the video default). Such
- * a stored copy that can no longer run counts as "no pick" and resolves to
- * today's default instead of being refused as the user's choice.
- */
-export const FORMER_DEFAULT_VISION_MODEL_IDS: Readonly<
-  Record<"image" | "video" | "audio", readonly string[]>
-> = {
-  image: [
-    ImageVisionModelId.GEMINI_2_5_FLASH,
-    ImageVisionModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
-    ImageVisionModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
-  ],
-  video: [
-    VideoVisionModelId.GEMINI_2_5_FLASH,
-    VideoVisionModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
-    VideoVisionModelId.GEMINI_3_5_FLASH_LITE,
-    VideoVisionModelId.GLM_5_3_FLASH,
-  ],
-  audio: [
-    AudioVisionModelId.GEMINI_2_5_FLASH,
-    AudioVisionModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
-    AudioVisionModelId.GEMINI_3_5_FLASH_LITE,
-  ],
-};
+} satisfies AudioVisionModelSelection;
 
 /**
  * The system's own vision model when the default selection is not servable

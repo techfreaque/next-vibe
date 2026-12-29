@@ -16,8 +16,17 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { getModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  chatHref,
+  formatMoney,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -37,11 +46,9 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { getModelFacts } from "@/_pages/models/_shared/model-facts";
-import { chatHref, formatMoney } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -61,7 +68,7 @@ import {
 } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostCategoryTitle } from "../posts-cards";
 import type { ComparePair } from "../uncensored-rows";
 import { loadComparePairs } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
@@ -221,7 +228,7 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -287,7 +294,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

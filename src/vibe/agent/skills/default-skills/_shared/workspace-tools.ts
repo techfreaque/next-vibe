@@ -1,6 +1,12 @@
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 
-import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import {
+  AGENT_FOLLOW_ALIAS,
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+  AI_RUN_ALIAS,
+} from "../../../ai-stream/run/constants";
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -13,11 +19,21 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
-import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "../../constants";
+import {
+  SKILLS_LIST_ALIAS,
+  type SkillToolConfigItem,
+  tool,
+} from "../../constants";
 import { FAVORITES_LIST_ALIAS } from "../../favorites/constants";
 
 const publish = [CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS];
-const edit = [...publish, CORTEX_EDIT_ALIAS, CORTEX_PIN_ALIAS, CORTEX_PROTECT_ALIAS, CORTEX_AUDIT_ALIAS];
+const edit = [
+  ...publish,
+  CORTEX_EDIT_ALIAS,
+  CORTEX_PIN_ALIAS,
+  CORTEX_PROTECT_ALIAS,
+  CORTEX_AUDIT_ALIAS,
+];
 
 // These capabilities fill a skill's allowlist only. Endpoint roles and folder
 // permissions still apply. Destructive tools need a separate explicit grant.
@@ -39,13 +55,18 @@ export function workspaceTools(
 }
 
 /**
- * Handing work to another agent takes all four: ai-run needs a skill or a
- * favorite to name, and a detached run is collected with await-task.
+ * Handing work to another agent takes all of these: ai-run needs a skill or a
+ * favorite to name, a detached run is collected with await-task, and a running
+ * one is messaged, stopped and watched.
  */
 export function delegationTools(): SkillToolConfigItem[] {
   return [
     AI_RUN_ALIAS,
     AWAIT_TASK_ALIAS,
+    AGENT_SAY_ALIAS,
+    AGENT_STOP_ALIAS,
+    AGENT_LIST_ALIAS,
+    AGENT_FOLLOW_ALIAS,
     SKILLS_LIST_ALIAS,
     FAVORITES_LIST_ALIAS,
   ].map((alias) => tool(alias));

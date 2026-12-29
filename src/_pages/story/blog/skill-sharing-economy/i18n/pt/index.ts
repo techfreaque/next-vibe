@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Crie uma habilidade. Compartilhe o link. Ganhe todo mês.",
     description:
       "Habilidades do {{appName}} são IAs prontas que você cria uma vez. Seu link rende {{directPct}} de cada pagamento do usuário e {{skillBonusPct}} quando outros o compartilham.",
-    category: "Economia de habilidades",
     imageAlt:
       "Uma pessoa criando habilidades de IA e ganhando renda recorrente ao compartilhá-las",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Economia de habilidades",
     readTime: "7 min de leitura",
     title: "Crie uma habilidade. Compartilhe o link. Ganhe todo mês.",
     subtitle:

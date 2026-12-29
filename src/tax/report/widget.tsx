@@ -27,7 +27,10 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -49,6 +52,7 @@ import {
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { ReportRangeControl } from "@/finance/report-period-control";
 
+import { exactVatPeriod } from "../vat-return/period";
 import type definition from "./definition";
 import type { TaxReportResponseOutput } from "./definition";
 import { TaxReportDirection, TaxReportDirectionDB } from "./enum";
@@ -110,17 +114,16 @@ export function TaxReportWidget(): JSX.Element {
     style: "percent",
     maximumFractionDigits: 4,
   });
-  const date = new Intl.DateTimeFormat(formatLocale, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const date = documentDateFormatter(locale, { timeZone: "UTC" });
 
   const openVatReturn = (): void => {
+    const period =
+      data?.reportDateFrom && data.reportDateTo
+        ? exactVatPeriod(data.reportDateFrom, data.reportDateTo)
+        : undefined;
     void import("../vat-return/definition").then(({ default: routes }) =>
       navigation.push(routes.GET, {
-        data: { companyId: companyId || data?.reportCompanyId },
+        data: { companyId: companyId || data?.reportCompanyId, period },
       }),
     );
   };
@@ -272,7 +275,7 @@ export function TaxReportWidget(): JSX.Element {
             title={t("report.widget.emptyTitle")}
             message={t("report.widget.empty")}
             action={
-              showInputs
+              showInputs && matches
                 ? {
                     label: t("report.widget.openVatReturn"),
                     onClick: openVatReturn,
@@ -310,10 +313,25 @@ export function TaxReportWidget(): JSX.Element {
         }
         actions={
           showInputs && (
-            <ReportMenu
-              current="taxRates"
-              companyId={companyId || data?.reportCompanyId}
-            />
+            <Div className="flex flex-wrap gap-2">
+              {matches && hasRows && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={openVatReturn}
+                >
+                  {t("report.widget.openVatReturn")}
+                </Button>
+              )}
+              <ReportMenu
+                current="taxRates"
+                companyId={companyId || data?.reportCompanyId}
+                from={from ?? data?.reportDateFrom}
+                through={to ?? data?.reportDateTo}
+                currency={currency ?? data?.reportCurrency}
+              />
+            </Div>
           )
         }
       />

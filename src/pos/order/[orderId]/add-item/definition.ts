@@ -23,7 +23,7 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../../i18n";
-import { refreshPosOrder } from "../../refresh";
+import { refreshPosOrder } from "../../shared/refresh";
 
 const PosOrderAddItemWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosOrderAddItemWidget })),
@@ -129,7 +129,7 @@ const { POST } = createEndpoint({
         children: {
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.response.currency",
+            label: "shared.currency",
             schema: z.string().optional(),
           }),
           id: responseField(scopedTranslation, {

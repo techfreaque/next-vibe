@@ -34,6 +34,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -42,9 +43,12 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
+import { useFileOpener } from "../../_shared/file-opener";
 import { formatBytes } from "../../_shared/format-bytes";
+import { readableFileName } from "../../_shared/readable-file-name";
 import { AskedFields } from "../../preview/change-preview";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import { scopedTranslation } from "../i18n";
 import { AskedVersion } from "./asked-version";
 import restoreDefinitions from "./definition";
@@ -66,24 +70,34 @@ export function RestoreVersionButton({
   date,
   beforeChange,
   label,
+  name: title,
+  disabled = false,
 }: {
   revisionId: string;
   path: string;
-  /** Localized time of the change, for the confirmation text. */
-  date: string;
+  /** Localized time of the change, for the question before a file is replaced.
+   * A deleted file replaces nothing: leave it out, and it comes back at once. */
+  date?: string;
   beforeChange: boolean;
   label: string;
+  /** The name of the file, where the list knows more than the path. */
+  name?: string;
+  disabled?: boolean;
 }): JSX.Element | null {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: tw } = widgetTranslation.scopedT(locale);
   const restore = useApiMutation(
     restoreDefinitions.POST,
     logger,
     user,
     restoreDefinitions.POST.options?.mutationOptions ?? {},
   );
+  const opener = useFileOpener();
+  const name = title ?? opener?.nameOf(path) ?? readableFileName(path, locale);
+  const connected = useIsOnline();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<RestoreState>({ kind: "idle" });
@@ -134,7 +148,8 @@ export function RestoreVersionButton({
               type="button"
               variant="ghost"
               size="xs"
-              disabled={pending}
+              disabled={pending || !connected}
+              title={connected ? undefined : tw("needsConnection")}
               onClick={() => {
                 if (state.undoId) {
                   void run(state.undoId, true, true);
@@ -150,9 +165,15 @@ export function RestoreVersionButton({
           type="button"
           variant="outline"
           size="xs"
-          disabled={pending}
-          onClick={() => setConfirmOpen(true)}
-          className="gap-1.5 self-start"
+          disabled={pending || disabled || !connected}
+          title={connected ? undefined : tw("needsConnection")}
+          aria-label={pending ? undefined : `${label}: ${name}`}
+          onClick={() =>
+            date
+              ? setConfirmOpen(true)
+              : void run(revisionId, beforeChange, false)
+          }
+          className="h-auto min-h-8 gap-1.5 self-start whitespace-normal text-left"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {pending ? t("widget.restoring") : label}
@@ -178,13 +199,20 @@ export function RestoreVersionButton({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {beforeChange
-                ? t("widget.confirmBeforeDescription", { path, date })
-                : t("widget.confirmDescription", { path, date })}
+                ? t("widget.confirmBeforeDescription", {
+                    path: name,
+                    date: date ?? "",
+                  })
+                : t("widget.confirmDescription", {
+                    path: name,
+                    date: date ?? "",
+                  })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.confirmCancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={!connected}
               onClick={() => {
                 setConfirmOpen(false);
                 void run(revisionId, beforeChange, false);
@@ -232,7 +260,7 @@ export function CortexRestoreWidget({ field }: CustomWidgetProps): JSX.Element {
             change={
               <AskedVersion
                 revisionId={form?.watch("revisionId")}
-                beforeChange={form?.watch("beforeChange") === true}
+                beforeChange={form?.watch("beforeChange")}
               />
             }
           >

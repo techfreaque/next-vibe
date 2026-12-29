@@ -51,12 +51,12 @@ export async function getGeneratedWsEndpoints(): Promise<WsChannelEntry[]> {
   await waitForImmediate();
 
   const [
-    vibe_agent_media_studio_history_GETDef,
+    vibe_agent_media_media_studio_history_GETDef,
     vibe_agent_skills_create_POSTDef,
     vibe_agent_skills_favorites_create_POSTDef,
     vibe_agent_skills_favorites_delete_batch_POSTDef,
   ] = await Promise.all([
-    import("@/vibe/agent/media-studio/history/definition"),
+    import("@/vibe/agent/media/media-studio/history/definition"),
     import("@/vibe/agent/skills/create/definition"),
     import("@/vibe/agent/skills/favorites/create/definition"),
     import("@/vibe/agent/skills/favorites/delete-batch/definition"),
@@ -144,7 +144,7 @@ export async function getGeneratedWsEndpoints(): Promise<WsChannelEntry[]> {
       resolveChannel: userChannelResolver,
     },
     {
-      endpoint: vibe_agent_media_studio_history_GETDef.default.GET,
+      endpoint: vibe_agent_media_media_studio_history_GETDef.default.GET,
       resolveChannel: userChannelResolver,
     },
     {

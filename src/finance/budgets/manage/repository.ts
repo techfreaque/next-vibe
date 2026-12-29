@@ -41,7 +41,7 @@ const WRITE_ROLES: ReadonlySet<string> = new Set([
 ]);
 
 type BudgetLineOut = BudgetsListResponse["selectedBudgetLines"][number];
-type BudgetSummaryOut = BudgetsListResponse["budgets"][number];
+type BudgetSummaryOut = NonNullable<BudgetsSaveResponse["budget"]>;
 
 async function loadBudgetLines(
   tx: Pick<typeof db, "select">,
@@ -239,6 +239,23 @@ async function upsertBudgetLines(
 }
 
 export class BudgetsManageRepository {
+  static async setStatus(
+    status: "ACTIVE" | "ARCHIVED",
+    budgetId: string,
+    companyId: string,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<{ status: "ACTIVE" | "ARCHIVED" }>> {
+    const result = await BudgetsManageRepository.save(
+      { action: "SET_STATUS", status, budgetId, companyId },
+      userId,
+      logger,
+      locale,
+    );
+    return result.success ? success({ status }) : result;
+  }
+
   static async list(
     data: BudgetsListRequest,
     userId: string,
@@ -363,9 +380,20 @@ export class BudgetsManageRepository {
         }
       }
 
-      const budgets = headerRows.map((header) =>
-        summarizeBudget(header, linesByBudget.get(header.id) ?? []),
-      );
+      const canWrite = WRITE_ROLES.has(memberResult.data.role);
+      const budgets = headerRows.map((header) => {
+        const budget = summarizeBudget(
+          header,
+          linesByBudget.get(header.id) ?? [],
+        );
+        return {
+          ...budget,
+          revenueAmount: budget.totalRevenueBudget.toFixed(2),
+          expenseAmount: budget.totalExpenseBudget.toFixed(2),
+          writableStatus: canWrite ? budget.status : null,
+          canWrite,
+        };
+      });
 
       const selectedId = data.budgetId ?? budgets[0]?.id;
       const selectedBudgetLines = selectedId
@@ -381,7 +409,7 @@ export class BudgetsManageRepository {
           data.planYear === undefined
             ? []
             : await loadPlanAccounts(company.id, data.planYear, planCurrency),
-        canWrite: WRITE_ROLES.has(memberResult.data.role),
+        canWrite,
         budgets,
         selectedBudgetLines,
       });

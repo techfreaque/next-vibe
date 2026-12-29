@@ -30,8 +30,8 @@ import { type JSX, useState } from "react";
 
 import taxRecords from "../definition";
 import { RecordMethod } from "../enum";
-import { exampleCompany } from "../fields";
-import { recordYearSchema } from "../period";
+import { exampleCompany } from "../shared/fields";
+import { recordYearSchema } from "../shared/period";
 import type definition from "./definition";
 
 export default function TaxRecordMethodForm({

@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
   },
   links: {
     get: {
+      search: "Rechercher des liens de campagne",
+      searchSubmit: "Rechercher",
+      noMatches: "Aucun lien de campagne ne correspond à la recherche",
       title: "Liens de campagne",
       titleShort: "Liens de campagne",
       description:
@@ -104,7 +107,6 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         title: "Liens de campagne",
-        subtitle: "Taguez chaque test de canal. Jugez-le sur ceux qui paient.",
         create: "Nouveau lien",
         refresh: "Actualiser",
         loading: "Chargement des liens…",

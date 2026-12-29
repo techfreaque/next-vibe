@@ -26,23 +26,23 @@ import { fixtures } from "next-vibe/agent/ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
 import { parseStorageFileRef } from "next-vibe/agent/chat/storage/storage-url";
 import { agentEnv } from "next-vibe/agent/env";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { ApiProvider, getFreeTierCreditRatio, resolveMediaCharge } from "next-vibe/agent/models/models";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
-import { STT_AUTO_LANGUAGE } from "next-vibe/agent/shared/speech-language";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import { SpeechToTextRepository } from "next-vibe/agent/speech-to-text/repository";
-import { TtsSynthesis } from "next-vibe/agent/text-to-speech/synthesis";
-import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/text-to-speech/voices/clone-models";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
+import { STT_AUTO_LANGUAGE } from "next-vibe/agent/media/shared/speech-language";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import { SpeechToTextRepository } from "next-vibe/agent/media/speech-to-text/repository";
+import { TtsSynthesis } from "next-vibe/agent/media/text-to-speech/synthesis";
+import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/media/text-to-speech/voices/clone-models";
 import {
   customVoices,
   voiceCloneConsents,
-} from "next-vibe/agent/text-to-speech/voices/db";
-import { scopedTranslation as voicesScopedTranslation } from "next-vibe/agent/text-to-speech/voices/i18n";
-import { VoicesRepository } from "next-vibe/agent/text-to-speech/voices/repository";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/text-to-speech/voices/db";
+import { scopedTranslation as voicesScopedTranslation } from "next-vibe/agent/media/text-to-speech/voices/i18n";
+import { VoicesRepository } from "next-vibe/agent/media/text-to-speech/voices/repository";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import {
   makeHeadlessContext,
   rootlessToolExecutionContext,
@@ -84,6 +84,8 @@ import {
 } from "./audio/transcriptions/repository";
 import { v1MediaJobs } from "./db";
 import { scopedTranslation } from "./i18n";
+import imageEditsEndpoints from "./images/edits/definition";
+import imageGenerationsEndpoints from "./images/generations/definition";
 import {
   mapImageQuality,
   mapImageShape,
@@ -341,12 +343,27 @@ describe("media mapping helpers", () => {
     expect(mapImageShape("1536x1024", undefined)?.aspectRatio).toBe("3:2");
     expect(mapImageShape("1536x1024", undefined)?.size).toBe("post.size.landscape1792");
     expect(mapImageShape("1024x1792", undefined)?.size).toBe("post.size.portrait1792");
+    expect(mapImageShape("1024x1280", undefined)?.aspectRatio).toBe("3:4");
     expect(mapImageShape("auto", undefined)?.explicit).toBe(false);
     expect(mapImageShape(undefined, "16:9")?.aspectRatio).toBe("16:9");
     expect(mapImageShape("big", undefined)).toBeNull();
     expect(mapImageQuality("hd")).toBe("post.quality.hd");
     expect(mapImageQuality("high")).toBe("post.quality.hd");
     expect(mapImageQuality("auto")).toBe("post.quality.standard");
+  });
+
+  it.each(["4:5", "5:4"])("accepts %s explicitly for both image operations", (ratio) => {
+    const request = {
+      model: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+      prompt: "A still life",
+      aspect_ratio: ratio,
+    };
+    expect(imageGenerationsEndpoints.POST.requestSchema.safeParse(request).success)
+      .toBe(true);
+    expect(imageEditsEndpoints.POST.requestSchema.safeParse({
+      ...request,
+      image_url: "https://example.com/reference.png",
+    }).success).toBe(true);
   });
 
   it("maps video sizes and music lengths", () => {

@@ -520,6 +520,36 @@ function isGetAsPostReExport(node: ExportNamedDeclaration): boolean {
   );
 }
 
+/** Settings Next.js reads from a route file. They hold plain values, no logic. */
+const NEXT_ROUTE_SETTINGS = new Set([
+  "dynamic",
+  "dynamicParams",
+  "fetchCache",
+  "maxDuration",
+  "preferredRegion",
+  "revalidate",
+  "runtime",
+]);
+
+/** `export const dynamic = "force-dynamic"` in a route file under src/app. */
+function isNextRouteSetting(
+  { declaration }: ExportNamedDeclaration,
+  filename: string,
+): boolean {
+  return (
+    filename.includes("/src/app/") &&
+    !!declaration &&
+    isVariableDeclaration(declaration) &&
+    declaration.kind === "const" &&
+    declaration.declarations.every(
+      ({ id, init }) =>
+        isIdentifier(id) &&
+        NEXT_ROUTE_SETTINGS.has(id.name) &&
+        init?.type === "Literal",
+    )
+  );
+}
+
 const routePatternRule = {
   meta: {
     type: "problem",
@@ -569,7 +599,10 @@ const routePatternRule = {
         if (!isExportNamedDeclaration(node)) {
           return;
         }
-        if (isGetAsPostReExport(node)) {
+        if (
+          isGetAsPostReExport(node) ||
+          isNextRouteSetting(node, getFilename(context))
+        ) {
           return;
         }
         exportCount++;

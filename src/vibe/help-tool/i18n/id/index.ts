@@ -437,6 +437,14 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      imageDefaultCap:
+        "Model gambar bawaan ({{model}}) menerima instruksi hingga {{limit}} karakter.",
+      imageDefaultCapsWithEdit:
+        "Model gambar bawaan ({{model}}) menerima hingga {{limit}} karakter untuk membuat gambar dan {{editLimit}} jika memakai gambar referensi.",
+      imageShortCaps:
+        "Batas untuk model yang menerima instruksi lebih pendek ({{groups}}).",
+      imageShortCapGroup: "{{limit}} karakter: {{models}}",
+      imageShortCapEditModel: "{{model}} ({{limit}} saat mengedit)",
       remoteCatalogRoleRestricted:
         "Buka katalog alat lokal. Untuk menelusuri instans yang terhubung, masuk sebagai admin dan keluar dari pratinjau peran.",
       noCapabilitySnapshot:

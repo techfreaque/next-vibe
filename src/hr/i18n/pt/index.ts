@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Escolher um país",
     },
     loginEmail: {
-      label: "Login",
+      label: "E-mail de acesso",
       description:
         "E-mail de um membro da empresa. Com login, a pessoa pode pedir as próprias ausências.",
       placeholder: "nome@example.com",
@@ -510,7 +510,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Tipos de ausência",
-    titleShort: "Tipos",
+    titleShort: "Tipos de ausência",
     description:
       "As ausências que a sua empresa oferece e as regras de cada uma.",
     success: {

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   list: {
     title: "Archivo de facturas",
     description:
-      "Los archivos originales de las facturas de sus proveedores, bien guardados.",
+      "Aquí tienes los archivos originales de las facturas de tus proveedores.",
     empty: "Aún no hay archivos de facturas de este año.",
   },
   register: {
@@ -49,14 +49,14 @@ export const translations: typeof enTranslations = {
     saved: "Guardado en el archivo",
     reused: "Este archivo ya está registrado en esta factura.",
     download: "Descargar archivo",
-    openBill: "Abrir factura del proveedor",
+    openBill: "Abrir factura de proveedor",
     place: "Aplicar bloqueo legal",
     release: "Levantar bloqueo legal",
     browserFiles: "Usa el espacio web para cargar o descargar originales.",
   },
   fields: {
     company: "Empresa",
-    bill: "Factura del proveedor",
+    bill: "Factura de proveedor",
     id: "ID del original",
     sequence: "Número de orden",
     date: "Fecha de factura",

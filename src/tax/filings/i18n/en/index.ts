@@ -5,13 +5,15 @@ export const translations = {
     description:
       "Track statutory filings and their original receipts by company and period.",
     empty: "No filings for this selection.",
-    chooseCompany: "Choose a company to review its filings.",
-    loading: "Loading filing history…",
     clearPeriod: "All periods",
-    previous: "Previous",
-    page: "Page {{page}}",
-    next: "Next",
     total: "Filings",
+  },
+  record: {
+    title: "Filing",
+    description:
+      "What was filed, for which period, and whether the tax office confirmed it.",
+    file: "The file",
+    history: "What happened",
   },
   draft: {
     title: "New filing draft",
@@ -19,9 +21,6 @@ export const translations = {
       "Choose the filing type, period and workflow. The register keeps a fixed copy of the file.",
     save: "Save draft",
     saved: "Draft recorded",
-    statementDates: "Enter both dates as YYYY-MM-DD.",
-    vatPeriod:
-      "Use YYYY-MM, YYYY-Q1 through YYYY-Q4, or YYYY for an annual filing.",
     controlHelp:
       "Leave the file blank to prepare a regular KVDPH from the report. Attach the official XML for a correction or replacement of a confirmed filing.",
     attachmentHelp:
@@ -45,7 +44,7 @@ export const translations = {
     confirmedHelp:
       "An operator recorded a positive receipt from the stated authority.",
     receiptHelp:
-      "Enter the dates as YYYY-MM-DD and attach the original positive receipt as PDF or XML, up to 2 MiB.",
+      "Attach the original positive receipt as PDF or XML, up to 2 MiB.",
     attest:
       "I checked the authority’s positive receipt against this company, period and exact filing file.",
     saveOriginal: "Save original file",
@@ -86,7 +85,7 @@ export const translations = {
     platform: "Access channel",
     downloaded: "Download issued",
     resolved: "Outcome recorded",
-    successor: "Newer filing ID",
+    successor: "Followed by",
     simulation: "Simulation reference",
     reference: "Authority receipt reference",
     issuer: "Issuing authority",
@@ -102,13 +101,13 @@ export const translations = {
   },
   modes: {
     manual: "Manual filing",
-    sandbox: "Local sandbox",
+    sandbox: "Practice run",
   },
   statuses: {
     draft: "Draft",
     downloaded: "Downloaded",
-    simulated: "Simulated",
-    confirmed: "Confirmed by operator",
+    simulated: "Practice run done",
+    confirmed: "Receipt recorded",
   },
   relations: {
     correction: "Correction of",

@@ -1,3 +1,4 @@
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -142,8 +143,7 @@ beforeAll(async () => {
       currency text, fiscal_year_start int, owner_user_id uuid NOT NULL, is_active boolean NOT NULL, type text NOT NULL);
     CREATE TABLE company_members (id uuid PRIMARY KEY, company_id uuid, user_id uuid, role text,
       is_active boolean, invited_by_user_id uuid, joined_at timestamp, created_at timestamp, updated_at timestamp);
-    CREATE TABLE accounting_periods (id uuid PRIMARY KEY, company_id uuid,
-      start_date timestamp, end_date timestamp, status text);
+    ${looseTable(accountingPeriods)}
     CREATE TABLE coa_templates (id uuid PRIMARY KEY, country text);
     CREATE TABLE coa_template_nodes (id uuid PRIMARY KEY, template_id uuid, code text);
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, code text, type text, template_node_id uuid);
@@ -183,7 +183,7 @@ beforeAll(async () => {
     );
   }
   await pg.query(
-    "INSERT INTO accounting_periods VALUES ($1,$2,'2025-01-01','2025-12-31',$3),($4,$5,'2025-01-01','2025-12-31',$3)",
+    "INSERT INTO accounting_periods (id, company_id, start_date, end_date, status) VALUES ($1,$2,'2025-01-01','2025-12-31',$3),($4,$5,'2025-01-01','2025-12-31',$3)",
     [periodId, companyId, PeriodStatus.CLOSED, foreignPeriodId, otherCompanyId],
   );
   for (const [id, scope, code, classification] of [
@@ -210,7 +210,7 @@ beforeAll(async () => {
     lineType: LineType.DEBIT,
   });
   await pg.query(
-    "INSERT INTO accounting_periods VALUES ($1,$2,'2024-01-01','2024-12-31',$3),($4,$2,'2026-01-01','2026-12-31',$3)",
+    "INSERT INTO accounting_periods (id, company_id, start_date, end_date, status) VALUES ($1,$2,'2024-01-01','2024-12-31',$3),($4,$2,'2026-01-01','2026-12-31',$3)",
     [priorPeriodId, companyId, PeriodStatus.CLOSED, nextPeriodId],
   );
   await postLine(companyId, priorPeriodId, revenueId, "7000.00", {

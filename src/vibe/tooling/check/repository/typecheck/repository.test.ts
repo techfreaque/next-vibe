@@ -36,10 +36,9 @@ const logger: EndpointLogger = {
   isDebugEnabled: false,
 };
 
-it("checks supported explicit roots and directories in mixed selections", async () => {
-  const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-roots-"));
-  const previousDirectory = process.cwd();
-  const cachePath = ".tmp/typecheck";
+const cachePath = ".tmp/typecheck";
+
+function check(path: string[]): ReturnType<typeof TypecheckRepository.execute> {
   const config: CheckConfig = {
     oxlint: { enabled: false },
     eslint: { enabled: false },
@@ -47,17 +46,86 @@ it("checks supported explicit roots and directories in mixed selections", async 
     vscode: { enabled: false },
     typecheck: { enabled: true, cachePath },
   };
-  const check = (
-    path: string[],
-  ): ReturnType<typeof TypecheckRepository.execute> =>
-    TypecheckRepository.execute(
-      { path, timeout: 15, page: 1, limit: 10, summaryOnly: false },
-      logger,
-      Platform.CLI,
-      config,
-      new AbortController().signal,
-    );
+  return TypecheckRepository.execute(
+    { path, timeout: 15, page: 1, limit: 10, summaryOnly: false },
+    logger,
+    Platform.CLI,
+    config,
+    new AbortController().signal,
+  );
+}
 
+it("resolves a global declared twice as the full project does", async () => {
+  const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-globals-"));
+  const previousDirectory = process.cwd();
+  try {
+    process.chdir(project);
+    writeFileSync(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { module: "esnext", types: [], strict: true },
+        include: ["types/**/*.d.ts", "**/*.ts"],
+      }),
+    );
+    mkdirSync("types");
+    writeFileSync("types/globals.d.ts", "declare function tick(): number;");
+    writeFileSync(
+      "package.d.ts",
+      "declare function tick(): { unref: () => void };",
+    );
+    writeFileSync("timer.ts", 'import "./package";\ntick().unref();');
+
+    const rules = async (path: string[]): Promise<string[] | undefined> => {
+      const result = await check(path);
+      return result.success
+        ? result.data.items?.map(({ file, rule }) => `${file} ${rule}`)
+        : undefined;
+    };
+    expect(await rules([])).toEqual([]);
+    expect(await rules(["timer.ts"])).toEqual([]);
+  } finally {
+    process.chdir(previousDirectory);
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+it("does not report clean types while an imported file cannot be parsed", async () => {
+  const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-syntax-"));
+  const previousDirectory = process.cwd();
+  try {
+    process.chdir(project);
+    writeFileSync(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { module: "esnext", types: [], strict: true },
+        include: ["**/*.ts"],
+      }),
+    );
+    writeFileSync(
+      "mine.ts",
+      'import { other } from "./other";\nexport const n: number = "text" + other;',
+    );
+    writeFileSync("other.ts", "export const other = (1;");
+    const blocked = await check(["mine.ts"]);
+    expect(blocked.success).toBe(false);
+    if (!blocked.success) {
+      expect(blocked.message).toContain("No types were checked: other.ts:1");
+    }
+
+    writeFileSync("other.ts", "export const other: number = false;");
+    const checked = await check(["mine.ts"]);
+    expect(
+      checked.success && checked.data.items?.map(({ file }) => file),
+    ).toEqual(["mine.ts"]);
+  } finally {
+    process.chdir(previousDirectory);
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+it("checks supported explicit roots and directories in mixed selections", async () => {
+  const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-roots-"));
+  const previousDirectory = process.cwd();
   try {
     process.chdir(project);
     writeFileSync(
@@ -162,15 +230,23 @@ describe("tsrs diagnostics", () => {
     });
   });
 
-  it("filters source diagnostics and attributes pathless diagnostics to their project", () => {
+  it("reports dependency diagnostics separately and keeps project diagnostics in scope", () => {
+    const outsideScope: ReturnType<
+      typeof TypecheckRepository.parseTypecheckOutput
+    >["errors"] = [];
     const result = TypecheckRepository.parseTypecheckOutput(
       [...SOURCE_DIAGNOSTICS, GLOBAL_DIAGNOSTIC].join("\n"),
       "other.ts",
       false,
       new Map(),
       "packages/example/tsconfig.json",
+      outsideScope,
     );
 
+    expect(outsideScope).toMatchObject([
+      { file: "type errors.ts", line: 1, severity: "error", rule: "TS2322" },
+      { file: "type errors.ts", line: 2, severity: "error", rule: "TS2322" },
+    ]);
     expect(result).toEqual({
       errors: [
         {

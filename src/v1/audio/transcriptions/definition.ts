@@ -6,7 +6,7 @@
  * nominal.
  */
 
-import { sttLanguageSchema } from "next-vibe/agent/shared/speech-language";
+import { sttLanguageSchema } from "next-vibe/agent/media/shared/speech-language";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,

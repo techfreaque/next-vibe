@@ -13,11 +13,19 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { PGlite } from "@electric-sql/pglite";
 import { afterEach, describe, expect, it } from "bun:test";
 import { Client } from "pg";
 
-import { readHostHeartbeat } from "./pglite-host";
-import { isSomethingListening } from "./pglite-server";
+import { readHostHeartbeat, startHostHeartbeat } from "./pglite-host";
+import { pgliteStatePath } from "./pglite-location";
+import { pglitePort } from "./pglite-port";
+import {
+  isSomethingListening,
+  servePgliteOn,
+  stopServingPglite,
+  tryClaimPgliteOwnership,
+} from "./pglite-server";
 
 const CLIENT_MODULE = resolve(import.meta.dir, "client.ts");
 
@@ -33,6 +41,17 @@ afterEach(() => {
   }
 });
 
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "vibe-pglite-worker-"));
+  dirs.push(dir, stateDirOf(dir));
+  return dir;
+}
+
+/** Where a process of this checkout keeps the state of the database in `dir`. */
+function stateDirOf(dir: string): string {
+  return pgliteStatePath(join(dir, "data.db"), process.cwd());
+}
+
 interface Host {
   child: ChildProcess;
   port: number;
@@ -46,9 +65,10 @@ interface Host {
  * in 25 ms chunks with allocation churn (Vite transforms, SSR, GC). SIGHUP
  * kills the host thread without a step-down and queries again.
  */
-async function startHost(preferred: boolean): Promise<Host> {
-  const dir = mkdtempSync(join(tmpdir(), "vibe-pglite-worker-"));
-  dirs.push(dir);
+async function startHost(
+  preferred: boolean,
+  dir = tempDir(),
+): Promise<Host> {
   const dataDir = join(dir, "data.db");
   const script = join(dir, "host.ts");
   writeFileSync(
@@ -124,7 +144,7 @@ async function startHost(preferred: boolean): Promise<Host> {
     }
   };
   await waitForLine("ready");
-  const stateDir = `${dataDir}.pg`;
+  const stateDir = stateDirOf(dir);
   const heartbeat = readHostHeartbeat(stateDir);
   if (!heartbeat) {
     throw new Error("host wrote no heartbeat");
@@ -191,6 +211,37 @@ describe("PGlite worker-thread host", () => {
     expect(heartbeat?.pid).toBe(host.child.pid);
     const latencies = await transactionLatencies(host.port, 20);
     expect(latencies[10] ?? Infinity).toBeLessThan(5);
+  }, 60_000);
+
+  it("finds an older host that took over on the other port", async () => {
+    const dir = tempDir();
+    const older = join(dir, "data.db.pg");
+    const port = pglitePort(older, stateDirOf(dir));
+    const engine = await PGlite.create();
+    const first = await tryClaimPgliteOwnership(port);
+    if (!first) {
+      return expect.unreachable("port not claimed");
+    }
+    servePgliteOn(first, engine);
+    const stopFirst = startHostHeartbeat(stateDirOf(dir), port, false);
+    const client = await startHost(false, dir);
+    expect(client.port).toBe(port);
+
+    const second = await tryClaimPgliteOwnership(port + 20_000);
+    if (!second) {
+      return expect.unreachable("old port not claimed");
+    }
+    const stopSecond = startHostHeartbeat(older, port + 20_000, false);
+    await stopServingPglite(() => Promise.resolve());
+    stopFirst();
+    servePgliteOn(second, engine);
+    // A query on the connection that just closed fails by itself: let the
+    // client drop it, so that the next one has to connect.
+    await Bun.sleep(1000);
+    client.child.kill("SIGHUP");
+    expect(await client.waitForLine("recover")).toBe("recovered 42 false");
+    stopSecond();
+    await stopServingPglite(() => engine.close());
   }, 60_000);
 
   it("steps down on SIGUSR2: closes the engine and frees the port", async () => {

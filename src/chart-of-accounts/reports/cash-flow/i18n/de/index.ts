@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     totalNonCashAdjustments: "Summe zahlungsunwirksamer Anpassungen",
     operatingWorkingCapital:
       "Veränderungen des Umlaufvermögens & kurzfr. Verbindlichkeiten",
-    totalWorkingCapitalChanges: "Summe Working-Capital-Veränderungen",
+    totalWorkingCapitalChanges: "Gesamtveränderung des Nettoumlaufvermögens",
     operatingCashFlow: "Cashflow aus laufender Geschäftstätigkeit",
     investing: "Investitionstätigkeit",
     investingCashFlow: "Cashflow aus Investitionstätigkeit",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany:
-      "Wählen Sie ein Unternehmen, um die Kapitalflussrechnung anzuzeigen.",
+      "Wähle ein Unternehmen, um die Kapitalflussrechnung anzuzeigen.",
     back: "Zurück",
     switchReport: "Bericht wechseln",
     navProfitLoss: "Gewinn- und Verlustrechnung",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       "Anfangsbestand zuzüglich operativer, Investitions- und Finanzierungs-Cashflows entspricht exakt dem Endbestand.",
     discrepancy: "Abweichung: {{amount}}",
     discrepancyDetail:
-      "Der berechnete Endbestand weicht um {{amount}} vom Hauptbuch-Endbestand ab. Prüfen Sie die Buchungen in der Buchungsprüfung.",
+      "Der berechnete Endbestand weicht um {{amount}} vom Hauptbuch-Endbestand ab. Prüfe die Buchungen in der Buchungsprüfung.",
     operatingSection: "Laufende Geschäftstätigkeit (indirekte Methode)",
     nonCashSubheading: "Zahlungsunwirksame Anpassungen (Abschreibungen)",
     workingCapitalSubheading: "Veränderungen im Working Capital",
@@ -91,17 +91,17 @@ export const translations: typeof enTranslations = {
     colSubtype: "Untertyp",
     colOpening: "Anfang",
     colClosing: "Ende",
-    colCashEffect: "Cash-Effekt",
+    colCashEffect: "Auswirkung auf die liquiden Mittel",
     colPeriodChange: "Veränderung",
     drillHint:
-      "Klicken Sie auf eine Kontozeile, um das Kontoblatt für diesen Zeitraum zu öffnen.",
+      "Öffne das Kontoblatt für den Zeitraum direkt über die Kontozeile.",
     managementNoticeTitle: "Betriebswirtschaftlicher Bericht",
     managementNoticeBody:
       "Indirekte Kapitalflussrechnung aus gebuchten Hauptbuchbelegen zur internen Auswertung. Kein testierter gesetzlicher Abschluss.",
     downloadCsv: "CSV herunterladen",
     copyCsv: "CSV kopieren",
     copiedCsv: "CSV kopiert",
-    copyFailed: "CSV konnte nicht kopiert werden. Bitte erneut versuchen.",
+    copyFailed: "CSV konnte nicht kopiert werden. Versuch es erneut.",
     sectionCol: "Abschnitt",
     summarySection: "Zahlungsmittelüberleitung",
   },
@@ -119,12 +119,12 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Ungültige Parameter",
       description:
-        "Prüfen Sie das gewählte Unternehmen, den Zeitraum und den Währungsfilter.",
+        "Prüfe das gewählte Unternehmen, den Zeitraum und den Währungsfilter.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, die Berichte dieses Unternehmens anzuzeigen.",
+        "Du hast keine Berechtigung, die Berichte dieses Unternehmens anzuzeigen.",
     },
     server: {
       title: "Kapitalflussrechnung konnte nicht berechnet werden",
@@ -138,11 +138,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Gemischte Währungen im Hauptbuch",
       description:
-        "Buchungen umfassen mehrere Währungen ohne vollständige Umrechnung in die Hauswährung. Wählen Sie einen konkreten Währungsfilter.",
+        "Buchungen umfassen mehrere Währungen ohne vollständige Umrechnung in die Hauswährung. Filtere nach einer bestimmten Währung.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Server nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+      description: "Server nicht erreichbar. Prüfe deine Verbindung.",
     },
     notFound: {
       title: "Unternehmen nicht gefunden",

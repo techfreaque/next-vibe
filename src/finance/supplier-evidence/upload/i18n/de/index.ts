@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     dropHint:
-      "PDF, JPG oder PNG hier ablegen. Aus PDFs mit Text werden Datum und Beträge ausgelesen, bei Fotos tragen Sie sie selbst ein.",
+      "Zieh ein PDF, JPG oder PNG hierher. Aus PDFs mit Text werden Datum und Beträge ausgelesen. Bei Fotos trägst du beides von Hand ein.",
     otherFile: "Andere Datei wählen",
     choose: "Rechnung auswählen",
     submitPreview: "Rechnung auslesen",

@@ -106,19 +106,30 @@ export interface FormDatePickerProps {
 export function Form<TRequest extends FieldValues>(
   props: FormProps<TRequest>,
 ): React.JSX.Element {
-  // false during SSR + hydration, true once this form is interactive.
-  // `data-hydrated` is the E2E driver's per-form "safe to type" signal.
-  // The flip is a transition: as a sync update (useSyncExternalStore) it
-  // re-rendered the form right after hydration, its new FormProvider value
-  // reached field widgets whose boundary was still hydrating, and React
-  // replaced their server HTML with the empty fallback until their chunk
-  // arrived. A transition waits for that boundary instead.
+  // Publish readiness and the field context without interrupting lazy hydration.
   const [hydrated, setHydrated] = React.useState(false);
   React.useEffect(() => {
     React.startTransition(() => {
       setHydrated(true);
     });
   }, []);
+  const { control: formControl, formState: currentFormState } =
+    props.form ?? {};
+  const currentContent = React.useMemo(
+    () => ({
+      formControl,
+      formState: currentFormState,
+      children: props.children,
+    }),
+    [formControl, currentFormState, props.children],
+  );
+  const deferredContent = React.useDeferredValue(
+    hydrated || !formControl ? null : currentContent,
+  );
+  const { children: fieldContent, formState } =
+    !hydrated && deferredContent && formControl === deferredContent.formControl
+      ? deferredContent
+      : currentContent;
   const hydratedAttr = hydrated ? "" : undefined;
   const topFormRef = React.useRef<HTMLFormElement>(null);
   // Same signal: only now can the fields take back what was typed before.
@@ -248,34 +259,23 @@ export function Form<TRequest extends FieldValues>(
     </div>
   );
 
-  // If form is provided, wrap with FormProvider for react-hook-form integration
-  if (props.form) {
-    // noFormElement: provide FormProvider context without a <form> element
-    // Use this when embedding inside an existing form to avoid nested <form>
-    if (props.noFormElement) {
-      return (
-        <FormProvider {...props.form}>
-          <div className={cn(props.className)} data-hydrated={hydratedAttr}>
-            {props.children}
-          </div>
-        </FormProvider>
-      );
-    }
-
-    return (
-      <FormProvider {...props.form}>
-        <FormNestingProvider>
-          {nested ? nestedForm(props.children) : topForm(props.children)}
-        </FormNestingProvider>
-      </FormProvider>
+  const content =
+    props.form && props.noFormElement ? (
+      <div className={cn(props.className)} data-hydrated={hydratedAttr}>
+        {fieldContent}
+      </div>
+    ) : (
+      <FormNestingProvider>
+        {nested ? nestedForm(fieldContent) : topForm(fieldContent)}
+      </FormNestingProvider>
     );
-  }
 
-  // Otherwise, render a simple form element
-  return (
-    <FormNestingProvider>
-      {nested ? nestedForm(props.children) : topForm(props.children)}
-    </FormNestingProvider>
+  return props.form && formState ? (
+    <FormProvider {...props.form} formState={formState}>
+      {content}
+    </FormProvider>
+  ) : (
+    content
   );
 }
 

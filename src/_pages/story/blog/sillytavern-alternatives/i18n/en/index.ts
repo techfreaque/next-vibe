@@ -3,14 +3,12 @@ export const translations = {
     title: "SillyTavern Alternatives for Uncensored AI Roleplay",
     description:
       "Compare browser apps for uncensored AI roleplay on your phone with tools you can run locally. See where {{appName}} fits and what each option takes to set up.",
-    category: "Comparison",
     imageAlt: "SillyTavern alternatives, hosted and local, compared",
     keywords:
       "SillyTavern alternatives, SillyTavern alternative, apps like SillyTavern, SillyTavern for iPhone, SillyTavern online, SillyTavern without install, RisuAI vs SillyTavern, KoboldCpp, Agnaistic, AI roleplay frontend, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "9 min read",
     title: "Uncensored AI roleplay with SillyTavern alternatives",
     subtitle:

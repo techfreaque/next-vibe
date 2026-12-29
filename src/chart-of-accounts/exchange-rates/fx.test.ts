@@ -1,3 +1,6 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Multi-Currency Ledger & FX Engine Tests
  *
@@ -72,9 +75,8 @@ beforeAll(async () => {
   ({ postJournalEntry } = await import("../shared/auto-post"));
   ({ buildRealizedFxSettlement } = await import("../shared/fx-settlement"));
   ({ runUnrealizedFxRevaluation } = await import("../revaluation/engine"));
-  ({ TrialBalanceRepository } = await import(
-    "../reports/trial-balance/repository"
-  ));
+  ({ TrialBalanceRepository } =
+    await import("../reports/trial-balance/repository"));
   ({ db: ledgerDb } = await import("next-vibe/database"));
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
@@ -102,13 +104,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true,
       is_system boolean DEFAULT false, sort_order int DEFAULT 0
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL, name text NOT NULL,
-      start_date timestamp NOT NULL, end_date timestamp NOT NULL,
-      status text NOT NULL, closed_at timestamp, closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL, period_id uuid NOT NULL,
@@ -145,15 +141,7 @@ beforeAll(async () => {
       ('${companyId}', 'FY 2027', '2027-01-01T00:00:00Z', '2027-12-31T23:59:59Z', '${PeriodStatus.OPEN}');
   `);
   // Trial balance reads the year-end closings; apply the real migration.
-  const closings = new URL(
-    "../../../drizzle/20261207002500_accounting_year_closings.sql",
-    import.meta.url,
-  );
-  for (const statement of (await Bun.file(closings).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261207002500_accounting_year_closings");
 });
 
 afterAll(async () => {
@@ -299,7 +287,9 @@ describe("ECB XML parser & exchange rate lookup", () => {
     );
     expect(
       listed.success &&
-        listed.data.rates.filter((r) => r.source === "MANUAL").map((r) => r.rate),
+        listed.data.rates
+          .filter((r) => r.source === "MANUAL")
+          .map((r) => r.rate),
     ).toEqual([9]);
     await pg.exec(
       "DELETE FROM exchange_rates WHERE quote_currency = 'GBP' AND source = 'MANUAL'",

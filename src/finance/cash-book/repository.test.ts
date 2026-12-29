@@ -76,11 +76,7 @@ beforeAll(async () => {
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true, is_system boolean DEFAULT false,
       description text, sort_order integer DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, name text,
-      start_date timestamp, end_date timestamp, status text, closed_at timestamp, closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE accounting_year_closings (
       id uuid PRIMARY KEY, company_id uuid, year_end date, postings jsonb
     );

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Venice AI (2026): Chat Tanpa Sensor & API",
     description:
       "Bandingkan Venice AI ($18/bln Pro) dengan {{appName}} (mulai {{subPrice}}), NanoGPT, FreedomGPT, dan AI lokal. Model abliterated, privasi, dan satu API.",
-    category: "Perbandingan",
     imageAlt: "Alternatif Venice AI, dibandingkan berdampingan",
     keywords:
       "alternatif Venice AI, Venice AI alternatives, Venice AI alternative, situs seperti Venice AI, alternatif Venice.ai, AI privat tanpa sensor, alternatif chat AI tanpa sensor, Venice AI vs NanoGPT, Venice AI vs FreedomGPT, AI tanpa sensor dengan API, chat AI privat, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "10 menit baca",
     title: "Alternatif Venice AI: privat, tanpa sensor, dibandingkan",
     subtitle:

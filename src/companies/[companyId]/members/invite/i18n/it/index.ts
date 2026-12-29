@@ -9,8 +9,8 @@ export const translations: typeof enTranslations = {
       owner: "Proprietario",
       admin: "Amministratore",
       member: "Membro",
-      accountant: "Contabilità",
-      viewer: "Visualizzatore",
+      accountant: "Contabile",
+      viewer: "Sola lettura",
     },
   },
   tags: {
@@ -21,42 +21,43 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Invita un membro",
     titleShort: "Invita un membro",
-    description: "Invita un utente registrato alla società via email",
+    description:
+      "Invita in azienda una persona già registrata con il suo indirizzo e-mail.",
     companyId: {
-      label: "Società ID",
-      description: "La società per invitare l'utente a",
+      label: "ID azienda",
+      description: "Azienda a cui vuoi invitare la persona.",
     },
     email: {
       label: "Email utente",
-      description: "Email dell'utente registrato per invitare",
+      description: "Indirizzo e-mail dell'account da invitare.",
       placeholder: "colleague@company.com",
     },
     role: {
-      label: "Role",
+      label: "Ruolo",
       description: "Il ruolo da assegnare al nuovo membro",
-      placeholder: "Selezionare il ruolo",
+      placeholder: "Scegli un ruolo",
     },
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Controllare l'email e riprovare",
+        description: "Controlla l'indirizzo e-mail e riprova.",
       },
       unauthorized: {
-        title: "Non firmata",
-        description: "Iscriviti per invitare i membri",
+        title: "Accesso richiesto",
+        description: "Accedi per invitare nuovi membri.",
       },
       forbidden: {
         title: "Accesso negato",
         description:
-          "ruolo di amministratore o proprietario richiesto per invitare i membri",
+          "Solo proprietari e amministratori possono invitare nuovi membri.",
       },
       conflict: {
-        title: "Già un membro",
+        title: "Già nel team",
         description: "Questo utente è già un membro della società",
       },
       server: {
         title: "Errore del server",
-        description: "Qualcosa è andato storto. riprovare",
+        description: "Qualcosa è andato storto. Riprova.",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -64,11 +65,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova.",
       },
       notFound: {
         title: "Utente non trovato",
-        description: "Nessun utente registrato trovato con questa email",
+        description: "Nessun account è registrato con questo indirizzo e-mail.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -78,17 +79,17 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Invito elaborato",
       description:
-        "Se l’email ha un account, quella persona ora è membro. Non ha ancora un account? Chiedile di registrarsi con quella email, poi invitala di nuovo.",
+        "Se esiste già un account con quell'indirizzo, la persona è stata aggiunta al team. Altrimenti, chiedile di registrarsi con lo stesso indirizzo e invitala di nuovo.",
     },
     response: {
       email: "Email",
-      role: "Role",
+      role: "Ruolo",
     },
     widget: {
-      back: "Torna ai Membri",
+      back: "Torna all'elenco dei membri",
       invited: "Invito elaborato",
       invitedHint:
-        "Se {{email}} ha un account, quella persona ora è membro. Non ha ancora un account? Chiedile di registrarsi con questa email, poi invitala di nuovo.",
+        "Se esiste già un account con {{email}}, la persona è stata aggiunta al team. Altrimenti, chiedile di registrarsi con lo stesso indirizzo e invitala di nuovo.",
     },
   },
 };

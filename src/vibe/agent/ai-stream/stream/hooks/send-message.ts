@@ -33,12 +33,15 @@ import { getAudioQueue } from "./audio-queue";
 import { isParentOfAnotherChat, resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
+import type { SendIdentity } from "./given-back";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure } from "./use-ai-stream";
 
 export interface SendMessageParams {
   content: string;
   threadId?: string;
+  /** Ids chosen by the composer, which keeps the message until it arrived. */
+  identity?: SendIdentity;
   parentId?: string;
   toolConfirmations?: Array<{
     messageId: string;
@@ -102,6 +105,11 @@ function isSelfReportedStop(failure: StreamFailure | undefined): boolean {
     failure?.stage === "attachment-unreadable" ||
     failure?.stage === "client-error"
   );
+}
+
+/** The server's own row can be in the list first: one chat is one row. */
+function hasRow(rows: readonly { id: string }[], id: string): boolean {
+  return rows.some((row) => row.id === id);
 }
 
 export async function sendMessage(
@@ -239,7 +247,8 @@ export async function sendMessage(
 
     // Ensure thread ID (create for new threads)
     if (!threadIdToUse) {
-      createdThreadIdForNewThread = crypto.randomUUID();
+      createdThreadIdForNewThread =
+        params.identity?.newThreadId ?? crypto.randomUUID();
       const newThreadId: string = createdThreadIdForNewThread;
       const newThreadTitle = openingTitle(content, locale);
 
@@ -303,7 +312,7 @@ export async function sendMessage(
         threadsDefinition.GET,
         logger,
         (oldData) => {
-          if (!oldData?.success) {
+          if (!oldData?.success || hasRow(oldData.data.threads, newThreadId)) {
             return oldData;
           }
           type ThreadItem = (typeof oldData.data.threads)[number];
@@ -390,7 +399,7 @@ export async function sendMessage(
         folderContentsDefinition.GET,
         logger,
         (old) => {
-          if (!old?.success) {
+          if (!old?.success || hasRow(old.data.items, newThreadId)) {
             return old;
           }
           return success({
@@ -433,6 +442,8 @@ export async function sendMessage(
         content,
         parentMessageId,
         threadId: finalThreadId,
+        userMessageId: params.identity?.messageId,
+        replacesMessageIds: params.identity?.replacesMessageIds,
         audioInput: params.audioInput,
         attachments: params.attachments,
         operation: "send",

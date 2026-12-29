@@ -23,12 +23,17 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "इसमें खाते के मालिक का उपयोग",
     marginCause: "मार्जिन लक्ष्य से नीचे क्यों गया",
     marginCauses: {
+      shownPrice: "दिखाई गई कीमत से अधिक लागत",
       paidPrice: "सशुल्क उपयोग की कीमत से लक्षित मार्जिन नहीं मिलता",
       ledgerMargin: "दर्ज उपयोग का मार्जिन लक्ष्य से कम",
       absorbed: "विफल अनुरोध या ऐसे अनुरोध जिनका शुल्क नहीं लिया गया",
       unsettled: "प्रदाता की रसीदें बही में दर्ज नहीं हैं",
       unexplained: "वॉलेट से कटी ऐसी रकम जिसका हिसाब नहीं मिला",
     },
+    host: "होस्ट",
+    listedCost: "सूची मूल्य पर लागत",
+    billedCost: "बिल की गई लागत",
+    listPriceSubject: "हमारे सूची मूल्य से ज़्यादा बिल करने वाले होस्ट: {{count}}",
     marginSubject: "{{target}} के शुद्ध मार्जिन लक्ष्य से नीचे {{count}} रिकॉर्ड",
     window: "अवधि (UTC)",
     provider: "प्रदाता",
@@ -326,7 +331,7 @@ export const translations: typeof enTranslations = {
     loadFailedHint: "यह लिस्ट दोबारा लोड करके देखें।",
     scopeDenied: "चुने हुए डॉक्युमेंट तक आपकी पहुँच नहीं है।",
     retry: "दोबारा कोशिश करें",
-    openAction: "खुला",
+    openAction: "खोलें",
     pickAction: "चुनें",
     pageSingle: "पेज {{page}} / {{pages}} · {{total}} नतीजा",
     clearCompany: "कंपनी फ़िल्टर हटाएँ",
@@ -351,7 +356,7 @@ export const translations: typeof enTranslations = {
     noReference: "कोई रेफ़रेंस नहीं",
     invoices: "कस्टमर इनवॉइस",
     bills: "सप्लायर बिल",
-    estimates: "सेल्स एस्टिमेट",
+    estimates: "बिक्री के प्रस्ताव",
     heading: "कमर्शियल दस्तावेज़",
   },
   tags: {
@@ -398,12 +403,12 @@ export const translations: typeof enTranslations = {
     alertType: {
       lowBalance: "कम प्रीपेड बैलेंस",
       negativeMargin: "नेगेटिव मार्जिन",
-      thinMargin: "पतला मार्जिन",
+      thinMargin: "कम मार्जिन",
       balanceDrain: "बैलेंस ड्रेन",
       spendSpike: "खर्च में उछाल",
       refundSpike: "रिफ़ंड में उछाल",
       disputeSpike: "डिस्प्यूट में उछाल",
-      cancellationSpike: "कैंसलेशन में उछाल",
+      cancellationSpike: "समाप्त हुए सशुल्क सब्सक्रिप्शन में बढ़ोतरी",
       billingGap: "बिलिंग गैप",
       checkoutStall: "चेकआउट पूरे नहीं हो रहे",
     },
@@ -500,7 +505,7 @@ export const translations: typeof enTranslations = {
       windowTo: "अवधि समाप्त (UTC)",
       providersChecked: "जाँचे गए प्रोवाइडर",
       modelsChecked: "जाँचे गए मॉडल",
-      belowTarget: "30% नेट से नीचे",
+      belowTarget: "30% शुद्ध से कम या सूची मूल्य से ऊपर",
       reconcile: "वॉलेट मिलान और खुद उठाई गई लागत",
       alertsSent: "भेजे गए अलर्ट",
     },
@@ -511,6 +516,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "शेष राशि अपने आप रिचार्ज होने की {{amount}} सीमा से नीचे है। देखें कि रिचार्ज की राशि खाते में जुड़ी है या नहीं।",
+      autoTopUpFailed:
+        "पिछला ऑटो रिचार्ज विफल रहा। {{amount}} से कम शेष राशि पर होने वाले रिचार्ज की भुगतान विधि जाँचें।",
       balance:
         "{{rate}} प्रति घंटे की मौजूदा खर्च दर पर {{provider}} का {{balance}} बैलेंस करीब {{hours}} घंटे चलेगा।",
       assigned:
@@ -687,11 +696,11 @@ export const translations: typeof enTranslations = {
     description:
       "फ़ाइनेंस मॉनिटर की टाइम सीरीज़: प्रोसेसर के हिसाब से रेवेन्यू, नेट रेवेन्यू, अपस्ट्रीम लागत, मार्जिन, प्रोवाइडर खर्च और बैलेंस, अलर्ट।",
     fields: {
-      resolution: { label: "रेज़ोल्यूशन", description: "बकेट साइज़" },
+      resolution: { label: "रेज़ोल्यूशन", description: "हर समय अंतराल की अवधि" },
       range: { label: "रेंज", description: "लाने की समय सीमा" },
       lookback: {
-        label: "लुकबैक",
-        description: "रेंज से पहले के वार्म-अप बार",
+        label: "पिछला डेटा",
+        description: "गणना के लिए चुनी गई अवधि से पहले के डेटा अंतराल",
       },
       metric: { label: "मेट्रिक", description: "कौन सी सीरीज़ चार्ट करनी है" },
       provider: {

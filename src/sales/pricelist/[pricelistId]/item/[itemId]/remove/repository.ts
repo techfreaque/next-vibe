@@ -20,7 +20,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { salesPricelistItems } from "../../../../../db";
 import { scopedTranslation } from "../../../../i18n";
-import { authorizePricelist } from "../../../../shared";
+import { authorizePricelist } from "../../../../shared/access";
 import type { PricelistItemRemoveResponseOutput } from "./definition";
 
 export class PricelistItemRemoveRepository {

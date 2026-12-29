@@ -38,8 +38,8 @@ import { type JSX, useEffect, useRef } from "react";
 import { z } from "zod";
 
 import { TaxTypeDB } from "../../../enum";
-import { formatTaxRateLocation } from "../../format-location";
 import listDefinition from "../../list/definition";
+import { formatTaxRateLocation } from "../../shared/format-location";
 import type definition from "./definition";
 
 export function TaxRateUpdateWidget({
@@ -154,11 +154,11 @@ export function TaxRateUpdateWidget({
     <AdminForm
       className="mx-auto max-w-3xl"
       title={
-        stored?.name ??
-        (selected && lookup.isSuccess && !lookup.isFetching
+        !stored && selected && lookup.isSuccess && !lookup.isFetching
           ? t("rate.list.titleShort")
-          : t("rate.update.title"))
+          : t("rate.update.title")
       }
+      about={stored?.name}
       description={
         stored
           ? t("rate.update.widget.subtitle", {

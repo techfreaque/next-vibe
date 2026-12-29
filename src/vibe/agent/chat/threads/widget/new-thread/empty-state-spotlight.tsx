@@ -53,10 +53,13 @@ import {
   getBestChatModel,
   getChatModelById,
 } from "../../../../ai-stream/models";
-import { useProviderAvailability } from "../../../../env-availability-store";
-import { isUncensoredContent } from "../../../../models/uncensored-consent/constants";
 import { ChatPriceProvider } from "../../../../ai-stream/stream/widget/selector/chat-price-provider";
-import { ViewerModelCreditDisplay } from "../../../../models/widget/model-credit-display";
+import { useProviderAvailability } from "../../../../availability/env-availability-store";
+import { isUncensoredContent } from "../../../../models/uncensored-consent/constants";
+import {
+  AnswerEstimate,
+  ChatPriceComparisonNote,
+} from "../../../../models/widget/model-credit-display";
 import {
   COMPANION_SKILLS,
   DEFAULT_SKILLS,
@@ -72,9 +75,9 @@ import {
   scopedTranslation as skillsScopedTranslation,
   type SkillsT,
 } from "../../../../skills/i18n";
-import { getSkillVariantLabel } from "../../../../skills/variant-label";
+import { getSkillVariantLabel } from "../../../../skills/variants/variant-label";
 import { getDefaultFolderConfig } from "../../../config";
-import { useModelSelectorState } from "../../../model-selector-state";
+import { useModelSelectorState } from "../../../hooks/model-selector-state";
 import { useChatSettings } from "../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../settings/repository-client";
 import { formatSkillId, parseSkillId } from "../../../slugify";
@@ -525,44 +528,24 @@ function UseChip({
 function ModelLine({
   mode,
   t,
-  locale,
-  priceId,
   className,
+  estimate,
 }: {
   mode: ModeView;
   t: ThreadsT;
-  locale: CountryLanguage;
-  priceId?: string;
   className?: string;
+  /** What an answer costs, behind the name in the same line. */
+  estimate?: ReactNode;
 }): JSX.Element {
-  const user = useWidgetUser();
-  const model = mode.modelName ?? t("widget.emptyState.mode.autoModel");
   return (
-    <Span
-      className={cn(
-        "inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground",
-        className,
-      )}
-    >
-      <Span className="inline-flex min-w-0 items-center gap-1">
-        {mode.modelIcon ? (
-          <Icon icon={mode.modelIcon} className="h-3.5 w-3.5 shrink-0" />
-        ) : null}
-        <Span className="truncate">{model}</Span>
+    <Span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
+      {mode.modelIcon ? (
+        <Icon icon={mode.modelIcon} className="h-3.5 w-3.5 shrink-0" />
+      ) : null}
+      <Span className="min-w-0 break-words">
+        {mode.modelName ?? t("widget.emptyState.mode.autoModel")}
+        {estimate}
       </Span>
-      {mode.modelId && (
-        <Span id={priceId}>
-          <ViewerModelCreditDisplay
-            modelId={mode.modelId}
-            locale={locale}
-            user={user}
-            variant="text"
-            interactive={false}
-            showMoney={false}
-            className="text-xs font-normal text-muted-foreground tabular-nums"
-          />
-        </Span>
-      )}
     </Span>
   );
 }
@@ -792,12 +775,10 @@ function CompanionHeading({
 /** The one model a single-mode skill runs, named first. */
 function SingleModelCard({
   t,
-  locale,
   view,
   footer,
 }: {
   t: ThreadsT;
-  locale: CountryLanguage;
   view: CompanionView;
   footer: ReactNode;
 }): JSX.Element {
@@ -812,7 +793,6 @@ function SingleModelCard({
             </Span>
             <ModelLine
               mode={view.active}
-              locale={locale}
               t={t}
               className="text-base font-semibold text-foreground"
             />
@@ -877,7 +857,7 @@ function AddModeTile({
       >
         <Plus className="h-4 w-4" />
       </Span>
-      <Span className="flex min-w-0 flex-1 flex-col">
+      <Span className="flex min-w-0 flex-1 flex-col self-start">
         <Span className="text-sm font-semibold text-foreground/80 group-hover:text-foreground">
           {t("widget.emptyState.spotlight.addMode.title")}
         </Span>
@@ -899,6 +879,7 @@ function SpotlightBody({
   onAddMode,
 }: SpotlightBodyProps): JSX.Element {
   const priceId = useId();
+  const user = useWidgetUser();
   const { active } = view;
   const single = view.modes.length === 1 && !view.hasVariantChoices;
   const fix = fixFor(view.modes, active);
@@ -922,7 +903,6 @@ function SpotlightBody({
         <Div className="mt-6 w-full sm:mt-7 [@media(max-height:760px)]:mt-4">
           <SingleModelCard
             t={t}
-            locale={locale}
             view={view}
             footer={
               fallbackCompanion ? (
@@ -977,9 +957,14 @@ function SpotlightBody({
           </Div>
 
           <Div className="border-t border-border/70 bg-muted/30 p-2.5 sm:p-3 dark:bg-muted/15">
-            <Span className="block px-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-              {t("widget.emptyState.spotlight.allModes")}
-            </Span>
+            <Div className="flex flex-col gap-1 px-1.5 pt-1">
+              <Span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                {t("widget.emptyState.spotlight.allModes")}
+              </Span>
+              {view.modes.some((mode) => mode.modelId) && (
+                <ChatPriceComparisonNote locale={locale} />
+              )}
+            </Div>
             <Div
               aria-label={t("widget.emptyState.spotlight.allModes")}
               className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2"
@@ -1023,9 +1008,11 @@ function SpotlightBody({
                     ) : null}
                   </Span>
                   <UseChip use={m.use} />
-                  <Span className="flex min-w-0 flex-1 flex-col">
+                  {/* Starts at the top, so that names stay level when only
+                      one of two neighbours needs another line. */}
+                  <Span className="flex min-w-0 flex-1 flex-col self-start">
                     <Span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <Span className="shrink-0 text-sm font-semibold text-foreground">
+                      <Span className="max-w-full break-words text-sm font-semibold text-foreground">
                         {m.name}
                       </Span>
                       {isUncensoredContent(
@@ -1035,16 +1022,22 @@ function SpotlightBody({
                           {t("widget.emptyState.spotlight.adultsOnly")}
                         </Span>
                       ) : null}
-                      {/* Phone: the model always sits on its own line, so
-                          every row has the same shape */}
-                      <ModelLine
-                        mode={m}
-                        t={t}
-                        locale={locale}
-                        priceId={`${priceId}-${m.variantId}`}
-                        className="text-[11px] max-sm:basis-full"
-                      />
                     </Span>
+                    <ModelLine
+                      mode={m}
+                      t={t}
+                      className="text-[11px] text-muted-foreground"
+                      estimate={
+                        m.modelId && (
+                          <AnswerEstimate
+                            id={`${priceId}-${m.variantId}`}
+                            modelId={m.modelId}
+                            locale={locale}
+                            user={user}
+                          />
+                        )
+                      }
+                    />
                     <Span className="line-clamp-2 text-xs text-muted-foreground">
                       {m.summary ?? m.good}
                     </Span>

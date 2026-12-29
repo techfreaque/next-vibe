@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Neue Rechnung",
     titleShort: "Neue Rechnung",
-    description: "Bereiten Sie eine Rechnung für Ihren Kunden vor.",
+    description: "Bereite eine Rechnung für deinen Kunden vor.",
     form: {
       title: "Neue Rechnung",
       description: "Rechnungsdaten eingeben",
@@ -77,9 +77,8 @@ export const translations: typeof enTranslations = {
       description: "Rechnung im Entwurfsstatus erstellt",
     },
     widget: {
-      linePlaceholder: "Was stellen Sie in Rechnung?",
       sendNow: "An den Kunden senden",
-      customerMissing: "Wählen Sie, wer die Rechnung bekommt.",
+      customerMissing: "Wähle, wer die Rechnung bekommt.",
       closeDefaults: "Fertig",
       changeDefaults: "Ändern",
       suppliedOn: "geliefert am {{date}}",
@@ -90,41 +89,43 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} Tage",
       draftSaved: "Rechnungsentwurf gespeichert",
       draftSavedNumber: "Rechnungsentwurf Nr. {{number}} gespeichert",
-      details: "Rechnungsdetails",
-      draftHint: "Speichern Sie einen Entwurf zur Prüfung vor der Ausstellung.",
+      draftHint:
+        "Speichere einen Entwurf, damit du ihn vor dem Ausstellen prüfen kannst.",
       items: "Positionen",
       itemsDescription:
-        "Optionale Positionen für den Entwurf. Geben Sie den Steuersatz als Dezimalzahl von 0 bis 1 an.",
-      itemsHint:
-        "Fügen Sie Waren oder Leistungen hinzu, um den Rechnungsbetrag zu berechnen.",
-      item: "Beschreibung",
-      quantity: "Menge",
-      unitPrice: "Einzelpreis",
-      manualTaxRate: "Anderer Satz",
-      taxRate: "USt. %",
-      addItem: "Position hinzufügen",
-      removeItem: "Position entfernen",
-      itemError:
-        "Geben Sie eine Beschreibung, eine positive Menge, einen Preis und einen USt.-Satz zwischen 0 und 100 % ein.",
+        "Die Positionen sind im Entwurf optional. Gib den Steuersatz als Dezimalzahl von 0 bis 1 ein.",
       itemsTotalError:
         "Der Gesamtbetrag ist für eine einzelne Rechnung zu hoch.",
-      summary: "Zusammenfassung",
-      net: "Netto",
-      tax: "Umsatzsteuer",
-      total: "Gesamt",
       customerSelected: "Kunde ausgewählt",
       clearCustomer: "Kundenauswahl aufheben",
-      lineTotal: "Positionssumme",
-      companyCurrencyValue: "Unternehmenswährung: {{currency}}",
-      companyCurrency: "Ohne Auswahl gilt die Unternehmenswährung.",
       back: "Zurück",
       submit: "Entwurf speichern",
       saving: "Entwurf wird gespeichert…",
       retrySave: "Entwurf erneut speichern",
       saveFailed: "Rechnungsentwurf konnte nicht gespeichert werden",
       saveFailedHint:
-        "Ihre Eingaben sind noch da. Prüfen Sie sie und speichern Sie den Entwurf erneut.",
+        "Deine Eingaben stehen noch im Formular. Prüfe sie und speichere den Entwurf erneut.",
       viewButton: "Rechnung anzeigen",
+    },
+  },
+  update: {
+    title: "Entwurf bearbeiten",
+    titleShort: "Bearbeiten",
+    description:
+      "Ändere Kunde, Termine, Positionen oder Notizen, bevor du die Rechnung verschickst.",
+    submit: "Änderungen speichern",
+    notFound: "Diese Rechnung gibt es nicht.",
+    onlyDrafts:
+      "Die Rechnung ist bereits ausgestellt. Storniere sie oder erstelle eine Gutschrift.",
+    invoiceId: {
+      label: "Rechnung",
+      description: "Der Entwurf, den du ändern willst",
+    },
+    linesDescription:
+      "Die vollständige Liste der Positionen. Mit ID wird eine Position geändert, ohne ID ergänzt, fehlende werden entfernt.",
+    success: {
+      title: "Entwurf gespeichert",
+      description: "Deine Änderungen stehen jetzt in der Rechnung.",
     },
   },
   companyId: {
@@ -135,7 +136,7 @@ export const translations: typeof enTranslations = {
   partnerId: {
     label: "Kunde",
     description:
-      "Wählen Sie den Kunden aus Ihren Kontakten. Name, E-Mail und Zahlungsziel werden übernommen.",
+      "Wähle den Kunden aus deinen Kontakten. Name, E-Mail-Adresse und Zahlungsziel werden übernommen.",
   },
   paymentTermsId: {
     label: "Zahlungsbedingungen",
@@ -144,7 +145,7 @@ export const translations: typeof enTranslations = {
   },
   customerId: {
     label: "Kundenkonto (online angemeldet)",
-    description: "Suchen Sie den Kunden anhand seines Namens.",
+    description: "Suche den Kunden anhand seines Namens.",
     placeholder: "Kunden-ID eingeben",
   },
   dueDate: {
@@ -174,7 +175,7 @@ export const translations: typeof enTranslations = {
     description:
       "Inländische Umsatzsteuer, Reverse-Charge oder eine Befreiung. Reverse-Charge und EU-Umsätze brauchen die USt-IdNr. des Kunden.",
     options: {
-      DOMESTIC: "Inlandsumsatz mit Umsatzsteuer",
+      DOMESTIC: "Verkauf im Inland mit Umsatzsteuer",
       REVERSE_CHARGE_DOMESTIC: "Reverse-Charge im Inland",
       EU_SERVICES_REVERSE_CHARGE:
         "Leistung an ein EU-Unternehmen (Reverse-Charge)",

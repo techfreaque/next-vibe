@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Späť",
   },
   deliver: {
+    notSent: "E-mail nebol odoslaný",
+    retryAction: "Odoslať znova",
+    checkOriginal:
+      "Nevieme potvrdiť, že server tento e-mail prijal. Pred odoslaním ďalšej kópie skontroluj prvý pokus.",
+    retryUnavailable: "Tento e-mail teraz nemôžeš odoslať znova.",
     logTitle: "Denník odoslaných e-mailov",
     logDescription:
       "Skontrolujte odoslané faktúry a znova odošlite prílohu PDF cez systémový mailer.",

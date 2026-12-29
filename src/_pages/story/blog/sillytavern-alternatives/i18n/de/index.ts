@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "SillyTavern-Alternativen für unzensiertes KI-Rollenspiel",
     description:
       "Vergleiche Browser-Apps fürs unzensierte KI-Rollenspiel auf dem Handy mit lokal installierbaren Programmen. Erfahre, wie du mit {{appName}} startest.",
-    category: "Vergleich",
     imageAlt: "SillyTavern Alternativen, gehostet und lokal, im Vergleich",
     keywords:
       "SillyTavern Alternativen, SillyTavern Alternative, Apps wie SillyTavern, SillyTavern iPhone, SillyTavern online, SillyTavern ohne Installation, RisuAI vs SillyTavern, KoboldCpp, Agnaistic, KI Rollenspiel Frontend, SillyTavern alternatives, SillyTavern alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title: "Unzensierte KI-Rollenspiele mit Alternativen zu SillyTavern",
     subtitle:

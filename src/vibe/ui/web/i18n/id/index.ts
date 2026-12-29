@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  answerFiles: {
+    save: "Simpan semua sebagai ZIP",
+    preparing: "Menyiapkan ZIP…",
+    limit: "File-file ini terlalu besar untuk satu ZIP. Unduh satu per satu.",
+    unavailable: "File-file ini sudah tidak bisa diunduh.",
+    failed: "ZIP tidak dapat disimpan. Coba unduh file satu per satu.",
+  },
   common: {
     accessibility: {
       srOnly: {

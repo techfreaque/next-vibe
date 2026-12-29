@@ -7,14 +7,14 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
   title: "Editar los productos seleccionados",
   titleShort: "Editar productos",
   description:
-    "Cambie un campo en muchos productos a la vez: tipo, categoría, activo, unidad, moneda o tipo impositivo.",
+    "Cambia el mismo campo en varios productos a la vez: tipo, categoría, estado activo, unidad, moneda o tipo impositivo.",
   success: {
     title: "Productos actualizados",
     description: "Cada producto seleccionado muestra si cambió.",
@@ -38,17 +38,17 @@ export const translations: typeof enTranslations = {
     results: "Resultado por producto",
   },
   errors: {
-    noChange: "Elija un campo para cambiar.",
+    noChange: "Elige el campo que quieras cambiar.",
     validation: {
-      title: "Revise el valor",
+      title: "Revisa el valor",
       description: "Falta el valor o tiene un formato incorrecto.",
     },
     network: {
       title: "Sin conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
+      title: "Inicia sesión",
       description: "Los productos pertenecen a una cuenta.",
     },
     forbidden: {
@@ -62,19 +62,20 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Algo falló de nuestro lado. Inténtelo de nuevo.",
+      description: "Algo ha fallado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Inténtelo de nuevo o recargue la página.",
+      description: "Inténtalo de nuevo o recarga la página.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Conflicto",
-      description: "Otro cambio llegó antes. Recargue e inténtelo de nuevo.",
+      description:
+        "Se ha guardado otro cambio antes. Recarga la página y vuelve a intentarlo.",
     },
   },
 };

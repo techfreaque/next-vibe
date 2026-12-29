@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Was ist neu: sechs Monate auf einer Seite ({{appName}})",
     description:
       "Stopp heißt Stopp. Sprache auf dem iPhone. Deine KI läuft über all deine Rechner. Selbst hosten ohne Docker. Ein Test-Roboter schloss acht Sicherheitslücken.",
-    category: "Produkt-Update",
     imageAlt: "{{appName}}: Produkt-Update November 2026",
     keywords:
       "{{appName}}, Produkt-Update, Hermes, Thea, PGlite, Self-Hosting, Spracherkennung, E2E-Tests, Sicherheit",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Produkt-Update",
     readTime: "6 Min. Lesezeit",
     title: "Sechs Monate auf einer Seite: schneller, sicherer, läuft überall.",
     subtitle:

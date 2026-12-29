@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Azure OpenAI tanpa sensor | {{appName}}",
     description:
       "Azure memfilter semua model dan melarang chatbot erotis serta romantis meski filter mati. Bandingkan {{appName}}, OpenRouter, Venice dan API abliterated.",
-    category: "Panduan Developer",
     imageAlt: "Alternatif Azure OpenAI tanpa sensor, dibandingkan",
     keywords:
       "alternatif Azure OpenAI tanpa sensor, alternatif Azure OpenAI, matikan content filter Azure OpenAI, Azure OpenAI tanpa content filter, Azure modified content filtering, opt out abuse monitoring Azure, Azure OpenAI NSFW, API LLM tanpa content filter, API LLM tanpa sensor, API model abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Developer",
     readTime: "10 menit baca",
     title: "Alternatif Azure OpenAI tanpa sensor",
     subtitle:

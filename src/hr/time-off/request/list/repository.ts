@@ -13,6 +13,7 @@ import {
   count,
   desc,
   eq,
+  ilike,
   inArray,
   isNull,
   ne,
@@ -29,7 +30,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { documentPage } from "@/finance/document-list";
+import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
 import { hrEmployees, hrTimeOffRequests, hrTimeOffTypes } from "../../../db";
 import { TimeOffRequestScope, TimeOffRequestStatus } from "../../../enum";
@@ -107,10 +108,22 @@ export class TimeOffRequestListRepository {
         return success(empty);
       }
 
+      const pattern = data.search
+        ? documentSearchPattern(data.search)
+        : undefined;
       const where = and(
         eq(hrTimeOffRequests.companyId, companyId),
         seesAll ? undefined : inArray(hrTimeOffRequests.employeeId, visible),
         scopeFilter,
+        data.requestId ? eq(hrTimeOffRequests.id, data.requestId) : undefined,
+        pattern
+          ? or(
+              ilike(hrEmployees.name, pattern),
+              ilike(hrEmployees.employeeNumber, pattern),
+              ilike(hrEmployees.workEmail, pattern),
+              ilike(hrEmployees.workPhone, pattern),
+            )
+          : undefined,
         data.status ? eq(hrTimeOffRequests.status, data.status) : undefined,
         data.employeeId
           ? eq(hrTimeOffRequests.employeeId, data.employeeId)

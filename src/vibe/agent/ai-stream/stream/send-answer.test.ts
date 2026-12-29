@@ -42,13 +42,14 @@ const creditRefusal = {
 };
 
 describe("send refusal kept for a lost answer (prod MC8EMYt1tqiS9GYk)", () => {
-  it("returns a send's 4xx refusal to its sender only, without internal fields", async () => {
+  it("returns a send's 4xx refusal to its sender only, as the expected answer of the check", async () => {
     const store = memoryStore();
     await rememberSendRefusal(guest, send, creditRefusal, store);
     const recalled = await recallSendRefusal(guest, messageId, store);
     expect(recalled?.errorType.errorCode).toBe(402);
     expect(String(recalled?.message)).toBe("Not enough credits");
-    expect(recalled && "expected" in recalled).toBe(false);
+    expect(recalled?.expected).toBe(true);
+    expect(store.keys).toHaveLength(1);
     expect(await recallSendRefusal(otherGuest, messageId, store)).toBeNull();
   });
 

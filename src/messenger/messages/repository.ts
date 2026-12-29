@@ -17,6 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { documentSearchPattern } from "@/finance/document-list";
+
 import { db } from "../../vibe/database";
 import { MessageChannel, MessengerChannelFilter } from "../accounts/enum";
 import type {
@@ -115,13 +117,15 @@ export class EmailsRepository {
       }
 
       // Search filter
-      if (search) {
+      if (search?.trim()) {
+        const pattern = documentSearchPattern(search.trim());
         whereConditions.push(
           or(
-            ilike(emails.subject, `%${search}%`),
-            ilike(emails.recipientEmail, `%${search}%`),
-            sql`${emails.recipientName} ilike ${`%${search}%`}`,
-            ilike(emails.senderEmail, `%${search}%`),
+            ilike(emails.subject, pattern),
+            ilike(emails.recipientEmail, pattern),
+            ilike(emails.recipientName, pattern),
+            ilike(emails.senderEmail, pattern),
+            ilike(emails.senderName, pattern),
           ),
         );
       }

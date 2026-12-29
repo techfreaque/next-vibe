@@ -29,6 +29,9 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { type CortexDiff, cortexDiffRows } from "../_shared/content-diff";
+import { readableText, truncateContent } from "../_shared/text-utils";
+import { wordParts } from "../_shared/word-diff";
 import { CortexNodeType } from "../enum";
 import {
   getVirtualTemplateEntries,
@@ -38,14 +41,17 @@ import {
 import {
   buildCortexDiff,
   getCortexRevision,
-  type ListedCortexRevision,
   listCortexRevisions,
+  type ListedCortexRevision,
   readCortexFileContent,
   readRevisionFile,
   revisionText,
 } from "../revert/revisions";
 import { writeCortexVersion } from "../revert/write-version";
-import { CORTEX_REVISION_LIMITS_PER_FILE } from "./constants";
+import {
+  CORTEX_REVISION_LIMITS_PER_FILE,
+  type CortexFirstChange,
+} from "./constants";
 import type { CortexRevisionsListResponseOutput } from "./definition";
 import { CortexRevisionOperation } from "./enum";
 import type { CortexRevisionsT } from "./i18n";
@@ -72,15 +78,66 @@ export class CortexRevisionsRepository {
     );
   }
 
+  /** So much tells two versions apart. */
+  private static readonly FIRST_CHANGE_CHARS = 60;
+
+  /** The first words a change wrote, or took away where it wrote none. */
+  private static firstChange(
+    diff: CortexDiff | null,
+  ): CortexFirstChange | null {
+    if (!diff) {
+      return null;
+    }
+    const rows = cortexDiffRows(diff);
+    const parts = wordParts(rows);
+    const first = (kind: "add" | "remove"): string | undefined => {
+      for (const [at, row] of rows.entries()) {
+        if (row.kind === kind) {
+          const words = parts.get(at) ?? [{ text: row.text, changed: true }];
+          const from = words.findIndex(
+            ({ changed, text }) => changed && /[\p{L}\p{N}]/u.test(text),
+          );
+          if (from !== -1) {
+            return readableText(
+              words
+                .slice(from)
+                .map(({ text }) => text)
+                .join("")
+                // The comma before the first new word says nothing.
+                .replace(/^[\s\p{P}]+(?=[\p{L}\p{N}])/u, ""),
+            );
+          }
+        }
+      }
+      return undefined;
+    };
+    const added = first("add");
+    const text = added ?? first("remove");
+    return text
+      ? {
+          text: truncateContent(
+            text,
+            CortexRevisionsRepository.FIRST_CHANGE_CHARS,
+          ),
+          removed: added === undefined,
+        }
+      : null;
+  }
+
   private static lineStats(revision: ListedCortexRevision): {
     added: number | null;
     removed: number | null;
+    firstChange: CortexFirstChange | null;
   } {
     if (revision.beforeContent === null || revision.afterContent === null) {
-      return { added: null, removed: null };
+      return { added: null, removed: null, firstChange: null };
     }
     const diff = buildCortexDiff(revision.beforeContent, revision.afterContent);
-    return { added: diff?.added ?? 0, removed: diff?.removed ?? 0 };
+    return {
+      added: diff?.added ?? 0,
+      removed: diff?.removed ?? 0,
+      firstChange: CortexRevisionsRepository.firstChange(diff),
+    };
   }
 
   static async list({
@@ -122,6 +179,8 @@ export class CortexRevisionsRepository {
         createdAt: row.createdAt,
         source: row.source,
         operation: row.operation,
+        previousPath: row.previousPath,
+        path: row.path,
         ...CortexRevisionsRepository.lineStats(row),
         size: row.size,
         isCurrent: row === currentRow,
@@ -156,6 +215,8 @@ export class CortexRevisionsRepository {
       createdAt: revision.createdAt,
       source: revision.source,
       operation: revision.operation,
+      path: revision.path,
+      previousPath: revision.previousPath,
       fileExists: current !== null,
       isCurrent: current === revision.afterContent,
       size: Buffer.byteLength(text, "utf8"),

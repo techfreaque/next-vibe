@@ -32,6 +32,7 @@ import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { postAtlasFixture } from "@/payment/accounting/atlas-test-http";
 
+import facilityDefinition from "./[facilityId]/definition";
 import postInstalmentDefinition from "./[facilityId]/post-instalment/definition";
 import debtCreateDefinition from "./create/definition";
 import { treasuryDebtFacilities, treasuryDebtInstalments } from "./db";
@@ -280,13 +281,11 @@ describe("Treasury Loans, Leases & GL Instalment Posting E2E", () => {
       expect(listData.facilities).toHaveLength(1);
       expect(listData.facilities[0]?.postedCount).toBe(1);
       expect(listData.facilities[0]?.remainingPrincipal).toBe("2000.00");
-      expect(listData.facilities[0]?.nextDueInstalment?.instalmentNumber).toBe(
-        2,
-      );
+      expect(listData.facilities[0]?.scheduledCount).toBe(2);
 
-      // 6. Re-open list page and confirm Posted status + journal entry number render in DOM
-      await fixtures.open(debtListDefinition.GET, {
-        query: { companyId },
+      // 6. Open the loan and confirm Posted status + journal entry number render in DOM
+      await fixtures.open(facilityDefinition.GET, {
+        query: { "arg.facilityId": facilityId },
         ready: async () => {
           await page
             .getByText(posted.journalEntryNumber, { exact: true })

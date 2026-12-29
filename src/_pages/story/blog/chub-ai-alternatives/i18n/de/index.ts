@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte Chub-AI-Alternativen: Karten & Preise (2026)",
+    title: "Chub-AI-Alternativen für Rollenspiel und Figurenkarten",
     description:
-      "Chub AI nimmt nur Krypto und deckelt Gratis-Chats. Unzensierte Alternativen: {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat und CrushOn im Test.",
-    category: "Vergleich",
+      "Vergleiche Alternativen zu Chub AI: Rollenspiel direkt im Browser, Import eigener Figurenkarten, kostenlose Einstiege und Programme für lokale Modelle.",
     imageAlt: "Chub-AI-Alternativen für Figurenrollenspiel im Vergleich",
     keywords:
       "Chub AI Alternativen, Chub AI Alternative, Seiten wie Chub AI, chub.ai Alternative, Chub Venus Alternative, Character Cards Chat, unzensierte Character AI, Lorebook Rollenspiel, KI Rollenspiel ohne Filter, Chub AI App Alternative, Janitor AI vs Chub, Chub AI alternatives, sites like Chub AI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title: "Chub-AI-Alternativen für Figurenrollenspiele",
     subtitle:
       "{{count}} Alternativen und {{appName}}, geprüft an ihren eigenen Preis-, Filter- und Hilfeseiten am {{date}}.",
   },
   intro: {
-    lead: "Chub hat die größte offene Bibliothek an Figurenkarten im Netz. Seit Sommer 2026 hat es auch eine Bezahlschranke nur für Krypto, ein kleines tägliches Gratiskontingent und keine offizielle iPhone-App.",
+    lead: "Bei Janitor AI und Character Tavern kannst du nach Figuren stöbern und gleich loschatten. Hast du schon Chub-Karten als PNG- oder JSON-Dateien, kannst du sie in SillyTavern oder RisuAI importieren und das Modell selbst wählen.",
     p2: "Also: Wohin mit deinen Figuren? Jede Option unten haben wir am {{date}} an ihren eigenen Seiten geprüft. Wir sind eine davon und sagen auch, wo Chub weiter vorne liegt.",
   },
   subject: {

@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
   },
   links: {
     get: {
+      search: "कैंपेन लिंक खोजें",
+      searchSubmit: "खोजें",
+      noMatches: "इस खोज से कोई कैंपेन लिंक नहीं मिला",
       title: "कैंपेन लिंक",
       titleShort: "कैंपेन लिंक",
       description:
@@ -104,7 +107,6 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         title: "कैंपेन लिंक",
-        subtitle: "हर चैनल टेस्ट को टैग करें। फ़ैसला इससे कीजिए कि पेमेंट कौन करता है।",
         create: "नया लिंक",
         refresh: "रीफ़्रेश करें",
         loading: "लिंक लोड हो रहे हैं…",

@@ -3,14 +3,12 @@ export const translations = {
     title: "You built something with AI. Now earn from sharing it.",
     description:
       "For developers: your READMEs, blog posts and tutorials already carry referral potential. Here's the math, plus the skill bonus when others share your skill.",
-    category: "Affiliate Program",
     imageAlt: "A developer's terminal with earnings stats alongside code",
     keywords:
       "developer referral program, AI affiliate, passive income developer, open source monetization",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "For Developers",
     readTime: "5 min read",
     title: "You built something with AI. Now earn from sharing it.",
     subtitle:

@@ -18,6 +18,7 @@
 import { z } from "zod";
 
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { endpointHttpPath } from "../../core/definition/http-address";
 import { coreClientEnv as envClient } from "../../core/env-client";
 import { type CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -80,7 +81,7 @@ function constructUrl<TEndpoint extends CreateApiEndpointAny>(
     const baseUrl = envClient.NEXT_PUBLIC_APP_URL;
 
     // Build path from endpoint.path array
-    let urlPath = `${baseUrl}/api/${locale}`;
+    const segments: string[] = [];
 
     for (const segment of endpoint.path) {
       // Check if this segment is a URL parameter (wrapped in brackets)
@@ -119,13 +120,16 @@ function constructUrl<TEndpoint extends CreateApiEndpointAny>(
               : paramValue instanceof Date
                 ? paramValue.toISOString()
                 : JSON.stringify(paramValue);
-        urlPath += `/${encodeURIComponent(paramStr)}`;
+        segments.push(encodeURIComponent(paramStr));
       } else {
-        urlPath += `/${segment}`;
+        segments.push(segment);
       }
     }
 
-    return { success: true, data: urlPath };
+    return {
+      success: true,
+      data: baseUrl + endpointHttpPath({ ...endpoint, path: segments }, locale),
+    };
   } catch (error) {
     return fail({
       message: reactNativeScopedTranslation
@@ -276,7 +280,9 @@ export async function nativeEndpoint<TEndpoint extends CreateApiEndpointAny>(
     let jsonResponse: ResponseType<InferResponseOutput<TEndpoint>>;
     try {
       const parsedResponse = nativeResponseSchema.safeParse(
-        JSON.parse(responseText),
+        endpoint.http?.text && fetchResponse.ok
+          ? { success: true, data: { body: responseText } }
+          : JSON.parse(responseText),
       );
       if (!parsedResponse.success) {
         return fail({

@@ -2,6 +2,17 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} échoue chez {{provider}}",
+    outageEvidence:
+      "{{count}} requêtes ont échoué en {{hours}} heures, sans réponse terminée confirmée sur cette route.",
+    outageConcurrency:
+      "HTTP 429 en amont. La limite de requêtes simultanées est atteinte.",
+    outageContext:
+      "HTTP 400. La requête a dépassé la fenêtre de contexte du fournisseur.",
+    outageWorker: "HTTP 546. Le fournisseur a atteint sa limite de processus.",
+    outageStream:
+      "La réponse du fournisseur s’est terminée par une erreur de flux.",
+    outageHttp: "Le fournisseur a renvoyé HTTP {{status}}.",
     action: "Que faire",
     dailySpend: "Dépenses du jour",
     dailyCap: "Plafond quotidien",
@@ -171,5 +182,19 @@ export const translations: typeof enTranslations = {
       title: "Conflit",
       description: "Les données ont changé entre-temps.",
     },
+  },
+  figures: {
+    title: "Fiabilité de l'API",
+    description:
+      "Combien de requêtes API sont arrivées, combien ont réussi et combien de temps elles ont pris.",
+    requests: "Requêtes API",
+    successRate: "Requêtes API réussies",
+    slowRequests: "95 % des requêtes API se terminent en",
+    firstToken: "95 % des réponses de l'API commencent en",
+    overTime: "Requêtes API dans le temps",
+    byModel: "Requêtes API par modèle",
+    succeeded: "Réussies",
+    failed: "Échouées",
+    callerError: "Erreur de l'appelant",
   },
 };

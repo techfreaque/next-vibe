@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Adresár",
   tags: {
     contacts: "kontakty",
-    partner: "partner",
+    partner: "obchodný kontakt",
     customer: "odberateľ",
     vendor: "dodávateľ",
   },
@@ -396,6 +396,7 @@ export const translations: typeof enTranslations = {
   widget: {
     pickSupplier: "Vyberte alebo pridajte dodávateľa",
     pickChange: "Zmeniť",
+    pickNone: "Bez zákazníka",
     pickNewNamed: "Pridať „{{name}}“ ako nový kontakt",
     pickSearch: "Meno, e-mail alebo IČ DPH",
     pickCustomer: "Vyberte alebo pridajte zákazníka",

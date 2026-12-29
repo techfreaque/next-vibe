@@ -8,12 +8,14 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../agent/image-generation/constants";
-import { ImageGenModelId } from "../agent/image-generation/models";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../agent/music-generation/constants";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../agent/media/image-generation/constants";
+import { ImageGenModelId } from "../agent/media/image-generation/models";
+import { getImagePromptLimit } from "../agent/media/image-generation/prompt-limits";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../agent/media/music-generation/constants";
+import { formatPromptChars } from "../agent/models/limits/prompt-limits";
 import { ModelSelectionType } from "../agent/skills/enum";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../agent/video-generation/constants";
-import { VideoGenModelId } from "../agent/video-generation/models";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../agent/media/video-generation/constants";
+import { VideoGenModelId } from "../agent/media/video-generation/models";
 import { Platform } from "../platforms/platforms";
 import { HelpRepository } from "./repository";
 
@@ -72,6 +74,9 @@ describe("HelpRepository generate_image reference-model hint (prod doF60WGK)", (
     }
     expect(result.data.hint).toContain("chroma does not accept a reference image");
     expect(result.data.hint).toContain("flux-2-pro");
+    expect(result.data.hint).toContain(
+      `Default image model (${ImageGenModelId.CHROMA}) accepts prompts up to ${formatPromptChars(getImagePromptLimit(ImageGenModelId.CHROMA, false), defaultLocale)} characters.`,
+    );
   });
 
   it("warns in exact-match query detail mode when the selected image model is text-only", async () => {
@@ -88,6 +93,9 @@ describe("HelpRepository generate_image reference-model hint (prod doF60WGK)", (
       return;
     }
     expect(result.data.hint).toContain("chroma does not accept a reference image");
+    expect(result.data.hint).toContain(
+      `Default image model (${ImageGenModelId.CHROMA}) accepts prompts up to ${formatPromptChars(getImagePromptLimit(ImageGenModelId.CHROMA, false), defaultLocale)} characters.`,
+    );
   });
 
   it("omits the text-only warning when the selected image model accepts reference images", async () => {
@@ -104,6 +112,9 @@ describe("HelpRepository generate_image reference-model hint (prod doF60WGK)", (
       return;
     }
     expect(result.data.hint).not.toContain("does not accept a reference image");
+    expect(result.data.hint).toContain(
+      `Default image model (${ImageGenModelId.FLUX_2_PRO}) accepts prompts up to ${formatPromptChars(getImagePromptLimit(ImageGenModelId.FLUX_2_PRO, false), defaultLocale)} characters.`,
+    );
   });
 });
 

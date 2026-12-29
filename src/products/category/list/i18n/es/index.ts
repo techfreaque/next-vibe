@@ -10,9 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Categorías",
     titleShort: "Categorías",
     description:
-      "Recuperar las categorías de productos para una empresa o propietario.",
+      "Agrupa tus productos, por ejemplo, servicios o artículos promocionales.",
     companyId: {
-      label: "Company ID",
+      label: "ID de empresa",
       description: "Categorías de filtros pertenecientes a esta empresa",
     },
     page: {
@@ -26,15 +26,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los parámetros del filtro e inténtelo de nuevo",
+        description: "Revisa los filtros y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para ver categorías",
+        title: "Inicia sesión",
+        description: "Inicia sesión para ver las categorías",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver estas categorías",
+        description: "No tienes permiso para ver estas categorías",
       },
       conflict: {
         title: "Conflicto",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -69,10 +69,13 @@ export const translations: typeof enTranslations = {
       id: "Categoría ID",
       name: "Categoría Nombre",
       parentId: "Categoría de padres",
-      sortOrder: "Ordenar orden",
+      sortOrder: "Orden",
       isActive: "Activa",
       createdAt: "Creado",
       total: "Total",
+      productCount: "Productos",
+      parentName: "Dentro de",
+      canWrite: "Editar categoría",
     },
     widget: {
       addCategory: "Añadir categoría",
@@ -81,12 +84,6 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Aún no hay categorías",
       empty:
         "Las categorías agrupan productos para filtrar el catálogo más rápido.",
-      back: "Volver",
-      count: "{{count}} categorías",
-      columnName: "Categoría",
-      columnOrder: "Orden",
-      columnStatus: "Estado",
-      inParent: "En {{parent}}",
     },
   },
 };

@@ -92,8 +92,8 @@ export const translations: typeof enTranslations = {
     invoiceNotFound: "Faktur tidak ditemukan di perusahaan yang dipilih.",
     planNotFound: "Rencana cicilan tidak ditemukan di perusahaan yang dipilih.",
     invoiceNotOpen:
-      "Perjanjian cicilan hanya dapat dibuat untuk faktur TERBUKA.",
-    invoiceAlreadySettled: "Faktur tidak memiliki sisa saldo terbuka.",
+      "Rencana cicilan hanya dapat dibuat untuk faktur yang belum lunas.",
+    invoiceAlreadySettled: "Faktur ini sudah lunas.",
     duplicateActivePlan:
       "Faktur ini sudah memiliki perjanjian cicilan yang aktif.",
     amountExceedsOpenBalance:
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     oldestFirst: "Yang terlama dulu",
     bookTitle: "Ini hanya memperbarui rencana",
     bookHint:
-      "Faktur {{invoice}} tetap terbuka sampai uangnya dicatat di sana juga.",
+      "Faktur {{invoice}} tetap tercatat belum lunas sampai pembayaran juga dicatat pada faktur.",
     bookAction: "Catat di faktur",
   },
   instalmentActions: {
@@ -168,11 +168,11 @@ export const translations: typeof enTranslations = {
     summaryWaived: "Tidak ditagih",
     summaryOverdueInvoices: "Faktur jatuh tempo",
     invoiceNotOpen:
-      "Denda keterlambatan hanya dapat dihitung untuk faktur TERBUKA.",
+      "Denda keterlambatan hanya dapat dihitung untuk faktur yang belum lunas.",
     invoiceNotOverdue:
       "Faktur belum jatuh tempo pada tanggal yang dipilih (atau tidak memiliki tanggal jatuh tempo).",
     invoiceAlreadySettled:
-      "Faktur memiliki saldo terbuka nol dan tidak dapat dikenakan denda keterlambatan.",
+      "Faktur ini sudah lunas dan tidak dapat dikenai denda keterlambatan.",
     invalidParameters:
       "Periksa suku bunga, basis hari, kompensasi pemulihan, dan nilai denda.",
     draftNotFound:

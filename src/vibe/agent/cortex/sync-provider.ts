@@ -20,7 +20,7 @@ import {
   escapeLikePattern,
   MEMORIES_PREFIX,
 } from "./repository";
-import { commitCortex, syncCaller, type SyncedCortexNode } from "./store";
+import { commitCortex, syncCaller, type SyncedCortexNode } from "./store/store";
 
 // ─── Wire Schema ─────────────────────────────────────────────────────────────
 
@@ -210,13 +210,24 @@ function makeCortexNodeSyncProvider(
             // collision cannot move or overwrite a node elsewhere.
             pathPrefixCondition(pathPrefix),
             or(
-              inArray(cortexNodes.syncId, remoteNodes.map((node) => node.syncId)),
-              inArray(cortexNodes.path, remoteNodes.map((node) => node.path)),
+              inArray(
+                cortexNodes.syncId,
+                remoteNodes.map((node) => node.syncId),
+              ),
+              inArray(
+                cortexNodes.path,
+                remoteNodes.map((node) => node.path),
+              ),
             ),
           ),
         );
-        const existingByPath = new Map(existingRows.map((row) => [row.path, row]));
-        const existingBySyncId = new Map<string, (typeof existingRows)[number]>();
+        const existingByPath = new Map(
+          existingRows.map((row) => [row.path, row]),
+        );
+        const existingBySyncId = new Map<
+          string,
+          (typeof existingRows)[number]
+        >();
         for (const row of existingRows) {
           if (row.syncId !== null) {
             existingBySyncId.set(row.syncId, row);

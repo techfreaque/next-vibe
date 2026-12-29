@@ -22,17 +22,21 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  type AgentEnvAvailability,
+  buildMissingKeyMessage,
+} from "../../../availability/env-availability";
 import { chatMessages } from "../../../chat/db";
 import {
   agentEnv,
   resolveUncensoredAiApiKey,
   resolveWalletProviderApiKey,
 } from "../../../env";
-import {
-  type AgentEnvAvailability,
-  buildMissingKeyMessage,
-} from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
+import {
+  endedChatModelRoute,
+  freeOfferEndedMessage,
+} from "../../../models/selection/model-retirement";
 import {
   type ChatModelOption,
   findChatModelRouteForUser,
@@ -47,22 +51,26 @@ import {
   isProviderQuotaOpen,
   isQuotaRouteOpen,
   isQuotaRouteShort,
-} from "../../providers/quota-routes";
-import { fasterHost } from "../../providers/route-speed";
+} from "../../providers/routing/quota-routes";
+import { fasterHost } from "../../providers/routing/route-speed";
 import {
   activeProviderModelHold,
   isRouteStalled,
-} from "../../providers/route-stall-breaker";
-import { isNanoGptClaude55 } from "../../providers/shared/claude-55-reasoning";
+} from "../../providers/routing/route-stall-breaker";
+import {
+  keepsMarginAtShownPrice,
+  type NextRoute,
+} from "../../providers/routing/shown-price";
+import { isNanoGptClaude55 } from "../../providers/wire/claude-55-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import {
   CreditValidatorHandler,
   type SetupCreditRefusal,
-} from "../core/credit-validator-handler";
-import { modelDownMessage } from "../core/route-refusal-failover";
-import type { ModelCreditStage } from "../core/turn-timing";
+} from "../billing/credit-validator-handler";
+import { modelDownMessage } from "../model-choice/route-refusal-failover";
+import type { ModelCreditStage } from "../timing/turn-evidence";
 import { historyHoldsPicture } from "./history-picture";
 
 /**
@@ -116,7 +124,7 @@ interface ModelCreditPhaseResult {
    * a malformed tool call or a busy answer on both attempts;
    * route-failover.ts). Absent = no failover.
    */
-  midStreamFailoverRoute?: ChatModelOption;
+  midStreamFailoverRoute?: NextRoute;
   effectiveLeadId: string;
   modelCost: number;
   /** Spendable credits at validation time, in listed credits */
@@ -255,11 +263,14 @@ export async function runModelCreditPhase(params: {
       errorType: ErrorResponseTypes.AUTH_ERROR,
     });
   }
-  if (isRetiredChatModel(data.model)) {
+  const ended = endedChatModelRoute(data.model, availability, user);
+  if (isRetiredChatModel(data.model) || ended) {
     return fail({
-      message: aiStreamT("errors.modelRetired", {
-        model: getChatModelById(data.model).name,
-      }),
+      message:
+        freeOfferEndedMessage(data.model, locale, ended) ??
+        aiStreamT("errors.modelRetired", {
+          model: getChatModelById(data.model).name,
+        }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
@@ -269,7 +280,7 @@ export async function runModelCreditPhase(params: {
   // next route (route-stall-breaker.ts). Fixture replay keeps the recorded
   // route so ordinals stay deterministic.
   // A flat-rate plan route (Gab Plus, catalog `quotaFirst`) leads while its
-  // plan quota is above the reserve (providers/quota-routes.ts; never waits
+  // plan quota is above the reserve (providers/routing/quota-routes.ts; never waits
   // on the provider).
   // Routes only THIS thread saw fail are skipped for it, not for others.
   const stallRequester =
@@ -301,6 +312,9 @@ export async function runModelCreditPhase(params: {
     availability,
     skipsImageRoute,
   );
+  // The price shown is that of the model's first route, also when a picture or
+  // a stall sends the turn to another one.
+  const shownPrice = getChatModelForUser(data.model, user, availability);
   const fixtureReplay = await checkFixtureReplay();
   // Context size of the turn for the plan quota's reserve guard: read only
   // while a plan route could lead at all.
@@ -559,8 +573,16 @@ export async function runModelCreditPhase(params: {
     success: true,
     data: {
       modelConfig,
-      shownPrice: primaryRoute,
-      ...(midStreamFailoverRoute ? { midStreamFailoverRoute } : {}),
+      shownPrice,
+      ...(midStreamFailoverRoute && {
+        midStreamFailoverRoute: {
+          ...midStreamFailoverRoute,
+          sameHostFirst: !keepsMarginAtShownPrice(
+            midStreamFailoverRoute,
+            shownPrice,
+          ),
+        },
+      }),
       ...creditValidation.data,
     },
   };

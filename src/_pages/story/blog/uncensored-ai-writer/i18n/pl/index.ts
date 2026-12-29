@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Pisanie Historii AI Bez Cenzury (2026): Powieści i Fikcja",
     description:
       "Pisz powieści, mroczną fikcję i dorosłe sceny bez wygładzania. Porównaj modele 1M kontekstu GLM 5.3, Kimi K3.1 Pro, DeepSeek oraz darmowe kredyty.",
-    category: "Poradnik pisarski",
     imageAlt: "Nieocenzurowana AI pisze mroczną scenę",
     keywords:
       "AI bez cenzury do pisania, AI do pisania opowiadań bez cenzury, nieocenzurowany generator opowiadań AI, pisanie z AI bez ograniczeń, AI do pisania książek, AI do opowiadań NSFW, AI do mrocznej fikcji, AI do pisania powieści bez cenzury, nieocenzurowana AI do pisania kreatywnego, AI do opowiadań dla dorosłych, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik pisarski",
     readTime: "8 min czytania",
     title: "Pisarz AI bez cenzury: Twoje sceny bez wygładzania.",
     subtitle:

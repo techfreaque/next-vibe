@@ -26,6 +26,8 @@ export interface CheckoutSessionParams {
   interval: PaymentInterval;
   country: Countries;
   locale: CountryLanguage;
+  /** Price list to charge from when it is not the one of `locale`. */
+  priceLocale?: CountryLanguage;
   successUrl: string;
   cancelUrl: string;
   metadata: Record<string, string>;
@@ -116,6 +118,8 @@ export interface WebhookData {
   billing_reason?: string;
   /** Service period on the recurring, non-proration invoice line (Unix seconds). */
   billingPeriod?: { start: number; end: number; priceId?: string };
+  /** Variant on the signed Whop payment, independent of the current membership. */
+  whopRenewalVariantId?: string;
   invoicePaidAt?: number;
   parent?: Stripe.InvoiceItem.Parent | Stripe.Invoice.Parent;
   /** Charge / dispute / checkout session: the payment intent it belongs to */

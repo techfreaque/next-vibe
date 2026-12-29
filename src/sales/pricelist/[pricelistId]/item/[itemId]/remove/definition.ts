@@ -18,12 +18,12 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../../../../i18n";
 import {
   PRICELIST_EXAMPLE_IDS,
   pricelistAllowedRoles,
   pricelistErrorTypes,
-} from "../../../../definition-shared";
-import { scopedTranslation } from "../../../../i18n";
+} from "../../../../shared/endpoint-basics";
 
 const ItemRemoveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistItemRemoveWidget })),
@@ -53,7 +53,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshPricelists } = await import("../../../../cache");
+        const { refreshPricelists } =
+          await import("../../../../shared/refresh");
         await refreshPricelists(data.logger, data.pathParams.pricelistId);
       },
     },

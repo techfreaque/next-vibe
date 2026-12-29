@@ -47,12 +47,12 @@ export const translations: typeof enTranslations = {
       description:
         "Evaluación de la capacidad de la entidad para continuar operando",
       placeholder:
-        "Confirme el principio de negocio en marcha e indique incertidumbres materiales...",
+        "Confirma el principio de empresa en funcionamiento e indica si hay incertidumbres significativas.",
     },
     subsequentEventsNote: {
       label: "Hechos posteriores al cierre",
       description: "Hechos materiales ocurridos después de la fecha de balance",
-      placeholder: "Documente hechos relevantes posteriores al cierre...",
+      placeholder: "Describe los hechos relevantes posteriores al cierre.",
     },
     contingentLiabilitiesNote: {
       label: "Pasivos contingentes y compromisos fuera de balance",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany:
-      "Seleccione una empresa para generar las notas a los estados financieros.",
+      "Elige una empresa para preparar la memoria de sus estados financieros.",
     back: "Volver",
     editNotes: "Editar notas y distribución",
     openEquityChanges: "Abrir Cambios en el Patrimonio",
@@ -95,10 +95,10 @@ export const translations: typeof enTranslations = {
     downloadJson: "Descargar JSON",
     copyJson: "Copiar JSON",
     copiedJson: "JSON copiado",
-    copyFailed: "No se pudo copiar. Inténtelo de nuevo.",
+    copyFailed: "No se pudo copiar. Inténtalo de nuevo.",
     disclaimerTitle: "Borrador de notas: pendiente de revisión y aprobación",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "La memoria y la propuesta de aplicación del resultado son borradores. Requieren la revisión del asesor contable y la aprobación del órgano competente antes de su presentación oficial.",
     sectionEntity: "1. Identificación de la entidad y marco normativo",
     sectionPolicies:
       "2. Políticas contables significativas y empresa en marcha",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       "{{closed}} cerrados / {{locked}} bloqueados / {{open}} abiertos (total {{total}})",
     draftEntries: "Asientos borrador sin contabilizar",
     governanceWarning:
-      "Revise antes de finalizar: {{openPeriods}} período(s) abierto(s), {{drafts}} borrador(es) sin contabilizar.",
+      "Revisa antes de finalizar: {{openPeriods}} período(s) abierto(s), {{drafts}} borrador(es) sin contabilizar.",
     cashAndBank: "Efectivo y bancos",
     accountsReceivable: "Cuentas por cobrar",
     inventory: "Inventarios",
@@ -191,12 +191,13 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Parámetros inválidos",
-      description: "Verifique empresa, año fiscal e importes de asignación.",
+      description:
+        "Revisa la empresa, el ejercicio fiscal y los importes asignados.",
     },
     dispositionUnbalanced:
       "La suma de la distribución debe coincidir exactamente con el resultado neto.",
     staleRevision:
-      "Las notas fueron modificadas por otro usuario. Recargue antes de guardar.",
+      "Otra persona actualizó la memoria. Vuelve a cargarla antes de guardar.",
     forbidden: {
       title: "Acceso denegado",
       description: "Permisos insuficientes para estas notas.",

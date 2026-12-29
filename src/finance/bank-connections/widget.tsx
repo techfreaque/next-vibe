@@ -51,8 +51,8 @@ import {
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
-import { BankAccountPicker } from "../bank/account-picker";
-import { BankPageHeader } from "../bank/page-header";
+import { BankAccountPicker } from "../bank/shared/account-picker";
+import { BankPageHeader } from "../bank/shared/page-header";
 import definition, {
   type BankConnectionsOutput,
   type BankSyncOutput,

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chub AI czy Character.AI: skąd zabierzesz swoje postacie?",
     description:
       "Chub używa otwartych pól kart Tavern i pozwala na NSFW. Character.AI zakazuje pornografii i nie eksportuje kart. Formaty, publikacja, prywatność, przenosiny.",
-    category: "Porównanie",
     imageAlt:
       "Chub AI czy Character.AI: przenoszenie postaci, publikacja i prywatność",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "8 min czytania",
     title: "Chub AI czy Character.AI: gdzie twoje postacie są naprawdę twoje",
     subtitle:

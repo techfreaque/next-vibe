@@ -14,7 +14,8 @@ import { CampaignLinksRepository } from "./repository";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ logger, t }) => CampaignLinksRepository.list(logger, t),
+    handler: ({ data, logger, t }) =>
+      CampaignLinksRepository.list(data.search, logger, t),
   },
   [Methods.POST]: {
     handler: ({ data, user, logger, t }) =>

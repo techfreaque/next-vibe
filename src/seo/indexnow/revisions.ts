@@ -54,8 +54,8 @@ export function contentRevisionForPath(
   ) {
     return revisions["/models/[modelId]"] ?? null;
   }
-  if (path.startsWith("/create/")) {
-    return revisions["/create/[kind]"] ?? null;
+  if (path.startsWith("/media-studio/")) {
+    return revisions["/media-studio/[kind]"] ?? null;
   }
   if (path.startsWith("/skill/")) {
     return revisions["/skill/[skillId]"] ?? null;

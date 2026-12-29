@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Export účtovného denníka do CSV",
   description:
     "Exportovať riadky zaúčtovaných zápisov vrátane storien pre jednu firmu a menu.",
+  search: "Číslo účtovného zápisu, opis alebo referencia",
   company: "Firma",
   currency: "Mena",
   currencyHint: "Zadajte trojpísmenový kód meny, napríklad EUR.",

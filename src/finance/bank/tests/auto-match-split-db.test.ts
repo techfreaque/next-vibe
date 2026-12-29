@@ -1,3 +1,6 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { eq } from "drizzle-orm";
@@ -18,8 +21,12 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../db";
-import { BANK_STATEMENT_HEADER } from "../csv";
+import {
+  bankStatementLines,
+  bankStatementLineSplits,
+  bankStatements,
+} from "../db";
+import { BANK_STATEMENT_HEADER } from "../statement/csv";
 import type { BankSplitRequest } from "../split/definition";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
 
@@ -82,18 +89,7 @@ beforeAll(async () => {
       created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL,
-      closed_at timestamp,
-      closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,
@@ -309,11 +305,7 @@ beforeAll(async () => {
     INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, subtotal, tax_amount, total, status, metadata) VALUES
       ('${bill1Id}', '${companyId}', 'Cloud Host GmbH', 'BILL-2026-009', '2026-11-18T00:00:00Z', '2026-11-25T00:00:00Z', 'EUR', 80.0000, 0.0000, 80.0000, '${BillStatus.APPROVED}', '{"supplierIban":"DE89370400440532013000"}'::jsonb);
   `);
-  const migration = new URL(
-    "../../../../drizzle/20261207105600_bank_statements.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(migration).text());
+  await applyTestMigrations(pg, "20261207105600_bank_statements");
   // Bill open balances subtract bank-split allocations and supplier credit notes.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
@@ -323,7 +315,7 @@ afterAll(() => pg.close());
 describe("bank auto-match, split and reconciliation status", () => {
   it("auto-matches invoices and bills and splits a bank line across invoice + bank fee", async () => {
     const { BankReconciliationRepository } = await import("../repository");
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
 
     const imported = await BankReconciliationRepository.importStatement(
       userId,
@@ -398,7 +390,10 @@ describe("bank auto-match, split and reconciliation status", () => {
       .where(eq(paymentInvoices.id, invoice1Id));
     expect(inv1?.status).toBe(InvoiceStatus.PAID);
 
-    const [bill1] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, bill1Id));
+    const [bill1] = await testDb
+      .select()
+      .from(paymentBills)
+      .where(eq(paymentBills.id, bill1Id));
     expect(bill1?.status).toBe(BillStatus.PAID);
 
     // 3. Split remaining line (+95 EUR = +100 EUR invoice2 - 5 EUR bank fee)
@@ -469,9 +464,13 @@ describe("bank auto-match, split and reconciliation status", () => {
     expect(listed.data.reconciliationStatus?.totalLines).toBe(3);
     expect(listed.data.reconciliationStatus?.matchedLines).toBe(3);
     expect(listed.data.reconciliationStatus?.unmatchedLines).toBe(0);
-    expect(listed.data.reconciliationStatus?.statementNetAmount).toBe("265.0000");
+    expect(listed.data.reconciliationStatus?.statementNetAmount).toBe(
+      "265.0000",
+    );
     expect(listed.data.statementComparison).toBeUndefined();
-    expect(listed.data.lines.every(({ statementId }) => statementId === null)).toBe(true);
+    expect(
+      listed.data.lines.every(({ statementId }) => statementId === null),
+    ).toBe(true);
   });
 
   it("reconciles at the boundaries and rejects contradictory or unauthorized files atomically", async () => {
@@ -579,7 +578,10 @@ describe("bank auto-match, split and reconciliation status", () => {
         defaultLocale,
       );
     const currentStatements = () =>
-      testDb.select().from(bankStatements).where(eq(bankStatements.accountId, statementAccountId));
+      testDb
+        .select()
+        .from(bankStatements)
+        .where(eq(bankStatements.accountId, statementAccountId));
 
     expect(await load(csv.replace("110,0101", "110,0100"))).toMatchObject({
       success: false,
@@ -597,16 +599,30 @@ describe("bank auto-match, split and reconciliation status", () => {
     }
     expect(await load(csv, true)).toMatchObject({
       success: true,
-      data: { preview: true, imported: 2, statementBalances: [{ id: undefined, isNew: true }] },
+      data: {
+        preview: true,
+        imported: 2,
+        statementBalances: [{ id: undefined, isNew: true }],
+      },
     });
     expect(await currentStatements()).toEqual([]);
-    expect(await load(csv)).toMatchObject({ success: true, data: { imported: 2 } });
-    expect(await load(csv)).toMatchObject({ success: true, data: { imported: 0, skipped: 2 } });
-    expect(await load(csv.replace("FIXTURE-SPEND", "OTHER-SPEND"))).toMatchObject({
+    expect(await load(csv)).toMatchObject({
+      success: true,
+      data: { imported: 2 },
+    });
+    expect(await load(csv)).toMatchObject({
+      success: true,
+      data: { imported: 0, skipped: 2 },
+    });
+    expect(
+      await load(csv.replace("FIXTURE-SPEND", "OTHER-SPEND")),
+    ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
     });
-    expect(await load(":60F:C261126EUR110,0102\n:62F:C261127EUR110,0102")).toMatchObject({
+    expect(
+      await load(":60F:C261126EUR110,0102\n:62F:C261127EUR110,0102"),
+    ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
     });
@@ -642,11 +658,18 @@ describe("bank auto-match, split and reconciliation status", () => {
       companyId,
       lineId: bankSpend.id,
       confirm: true,
-      allocations: [{ targetType: "account", targetId: feeAccountId, amount: "-15.34" }],
+      allocations: [
+        { targetType: "account", targetId: feeAccountId, amount: "-15.34" },
+      ],
     };
     for (const actor of [viewerId, inactiveAccountantId, crypto.randomUUID()]) {
       expect(
-        await BankReconciliationRepository.applySplit(actor, allocation, logger, defaultLocale),
+        await BankReconciliationRepository.applySplit(
+          actor,
+          allocation,
+          logger,
+          defaultLocale,
+        ),
       ).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.FORBIDDEN,
@@ -666,7 +689,12 @@ describe("bank auto-match, split and reconciliation status", () => {
     );
     expect(applied).toMatchObject({ success: true, data: { splitCount: 1 } });
     expect(
-      await BankReconciliationRepository.applySplit(userId, allocation, logger, defaultLocale),
+      await BankReconciliationRepository.applySplit(
+        userId,
+        allocation,
+        logger,
+        defaultLocale,
+      ),
     ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
@@ -690,13 +718,21 @@ describe("bank auto-match, split and reconciliation status", () => {
         .from(journalEntries)
         .where(eq(journalEntries.id, storedAllocation.createdJournalEntryId)),
     ).toMatchObject([
-      { status: JournalEntryStatus.POSTED, date: new Date("2026-11-25T00:00:00.000Z") },
+      {
+        status: JournalEntryStatus.POSTED,
+        date: new Date("2026-11-25T00:00:00.000Z"),
+      },
     ]);
     expect(
       await testDb
         .select()
         .from(journalEntryLines)
-        .where(eq(journalEntryLines.journalEntryId, storedAllocation.createdJournalEntryId)),
+        .where(
+          eq(
+            journalEntryLines.journalEntryId,
+            storedAllocation.createdJournalEntryId,
+          ),
+        ),
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -720,7 +756,9 @@ describe("bank auto-match, split and reconciliation status", () => {
         statementComparison: { closingDifference: "0.0000" },
       },
     });
-    expect(await load(":60F:C261126EUR110,0101\n:62F:C261127EUR110,0101")).toMatchObject({
+    expect(
+      await load(":60F:C261126EUR110,0101\n:62F:C261127EUR110,0101"),
+    ).toMatchObject({
       success: true,
       data: { imported: 0, statementBalances: [{ isNew: true }] },
     });
@@ -751,32 +789,70 @@ describe("bank auto-match, split and reconciliation status", () => {
 describe("bank feed books recurring counterparties like before", () => {
   it("books a new line to the account every earlier booking used and leaves mixed history in review", async () => {
     const { BankReconciliationRepository } = await import("../repository");
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const feed = "learned-feed";
-    const history = await BankReconciliationRepository.importNormalizedStatement(
-      userId,
-      {
-        companyId,
-        accountId: statementAccountId,
-        feedIdentifier: feed,
-        dryRun: false,
-        rows: [
-          { transactionId: "learn-1", bookedDate: "2026-11-02", amount: "-10.0000", currency: "EUR", counterparty: "NanoGPT" },
-          { transactionId: "learn-2", bookedDate: "2026-11-03", amount: "-12.5000", currency: "EUR", counterparty: " nanogpt " },
-          { transactionId: "mixed-1", bookedDate: "2026-11-04", amount: "-5.0000", currency: "EUR", counterparty: "Corner Shop" },
-          { transactionId: "mixed-2", bookedDate: "2026-11-05", amount: "-6.0000", currency: "EUR", counterparty: "Corner Shop" },
-        ],
-      },
-      logger,
-      defaultLocale,
-    );
+    const history =
+      await BankReconciliationRepository.importNormalizedStatement(
+        userId,
+        {
+          companyId,
+          accountId: statementAccountId,
+          feedIdentifier: feed,
+          dryRun: false,
+          rows: [
+            {
+              transactionId: "learn-1",
+              bookedDate: "2026-11-02",
+              amount: "-10.0000",
+              currency: "EUR",
+              counterparty: "NanoGPT",
+            },
+            {
+              transactionId: "learn-2",
+              bookedDate: "2026-11-03",
+              amount: "-12.5000",
+              currency: "EUR",
+              counterparty: " nanogpt ",
+            },
+            {
+              transactionId: "mixed-1",
+              bookedDate: "2026-11-04",
+              amount: "-5.0000",
+              currency: "EUR",
+              counterparty: "Corner Shop",
+            },
+            {
+              transactionId: "mixed-2",
+              bookedDate: "2026-11-05",
+              amount: "-6.0000",
+              currency: "EUR",
+              counterparty: "Corner Shop",
+            },
+          ],
+        },
+        logger,
+        defaultLocale,
+      );
     expect(history.success).toBe(true);
-    const lines = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.accountId, statementAccountId));
-    const lineId = (transactionId: string): string => lines.find((line) => line.transactionId === transactionId)?.id ?? "";
-    const book = async (transactionId: string, accountId: string, amount: string): Promise<void> => {
+    const lines = await testDb
+      .select()
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.accountId, statementAccountId));
+    const lineId = (transactionId: string): string =>
+      lines.find((line) => line.transactionId === transactionId)?.id ?? "";
+    const book = async (
+      transactionId: string,
+      accountId: string,
+      amount: string,
+    ): Promise<void> => {
       const split = await BankSplitRepository.applySplit(
         userId,
-        { companyId, lineId: lineId(transactionId), confirm: true, allocations: [{ targetType: "account", targetId: accountId, amount }] },
+        {
+          companyId,
+          lineId: lineId(transactionId),
+          confirm: true,
+          allocations: [{ targetType: "account", targetId: accountId, amount }],
+        },
         logger,
         defaultLocale,
       );
@@ -796,27 +872,75 @@ describe("bank feed books recurring counterparties like before", () => {
         dryRun: false,
         autoMatch: true,
         rows: [
-          { transactionId: "learn-3", bookedDate: "2026-11-06", amount: "-7.2500", currency: "EUR", counterparty: "NANOGPT" },
-          { transactionId: "learn-refund", bookedDate: "2026-11-06", amount: "3.0000", currency: "EUR", counterparty: "NanoGPT" },
-          { transactionId: "mixed-3", bookedDate: "2026-11-06", amount: "-4.0000", currency: "EUR", counterparty: "Corner Shop" },
+          {
+            transactionId: "learn-3",
+            bookedDate: "2026-11-06",
+            amount: "-7.2500",
+            currency: "EUR",
+            counterparty: "NANOGPT",
+          },
+          {
+            transactionId: "learn-refund",
+            bookedDate: "2026-11-06",
+            amount: "3.0000",
+            currency: "EUR",
+            counterparty: "NanoGPT",
+          },
+          {
+            transactionId: "mixed-3",
+            bookedDate: "2026-11-06",
+            amount: "-4.0000",
+            currency: "EUR",
+            counterparty: "Corner Shop",
+          },
         ],
       },
       logger,
       defaultLocale,
     );
-    expect(next).toMatchObject({ success: true, data: { imported: 3, autoMatched: 1 } });
+    expect(next).toMatchObject({
+      success: true,
+      data: { imported: 3, autoMatched: 1 },
+    });
 
-    const after = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.accountId, statementAccountId));
+    const after = await testDb
+      .select()
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.accountId, statementAccountId));
     const learned = after.find((line) => line.transactionId === "learn-3");
     expect(learned?.matchKind).toBe("split");
     expect(learned?.matchedJournalLineId).not.toBeNull();
-    expect(after.find((line) => line.transactionId === "learn-refund")?.matchedAt).toBeNull();
-    expect(after.find((line) => line.transactionId === "mixed-3")?.matchedAt).toBeNull();
+    expect(
+      after.find((line) => line.transactionId === "learn-refund")?.matchedAt,
+    ).toBeNull();
+    expect(
+      after.find((line) => line.transactionId === "mixed-3")?.matchedAt,
+    ).toBeNull();
 
-    const [split] = await testDb.select().from(bankStatementLineSplits).where(eq(bankStatementLineSplits.bankStatementLineId, learned?.id ?? ""));
-    expect(split).toMatchObject({ targetType: "account", accountId: feeAccountId });
-    const legs = await testDb.select().from(journalEntryLines).where(eq(journalEntryLines.journalEntryId, split?.createdJournalEntryId ?? ""));
-    expect(legs.map((leg) => [leg.accountId, leg.type, Number(leg.amount)]).toSorted()).toEqual(
+    const [split] = await testDb
+      .select()
+      .from(bankStatementLineSplits)
+      .where(
+        eq(bankStatementLineSplits.bankStatementLineId, learned?.id ?? ""),
+      );
+    expect(split).toMatchObject({
+      targetType: "account",
+      accountId: feeAccountId,
+    });
+    const legs = await testDb
+      .select()
+      .from(journalEntryLines)
+      .where(
+        eq(
+          journalEntryLines.journalEntryId,
+          split?.createdJournalEntryId ?? "",
+        ),
+      );
+    expect(
+      legs
+        .map((leg) => [leg.accountId, leg.type, Number(leg.amount)])
+        .toSorted(),
+    ).toEqual(
       [
         [statementAccountId, LineType.CREDIT, 7.25],
         [feeAccountId, LineType.DEBIT, 7.25],
@@ -828,7 +952,7 @@ describe("bank feed books recurring counterparties like before", () => {
 describe("bank auto-match on partly settled bills", () => {
   it("matches the open remainder of a bill a split already part-paid, not its total", async () => {
     const { BankReconciliationRepository } = await import("../repository");
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const billId = crypto.randomUUID();
     await pg.exec(`
       INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, subtotal, tax_amount, total, status, metadata) VALUES
@@ -862,7 +986,9 @@ describe("bank auto-match on partly settled bills", () => {
       {
         companyId,
         lineId: await lineOf("tx-part-first"),
-        allocations: [{ targetType: "bill", targetId: billId, amount: "-40.0000" }],
+        allocations: [
+          { targetType: "bill", targetId: billId, amount: "-40.0000" },
+        ],
         confirm: true,
       },
       logger,
@@ -872,7 +998,10 @@ describe("bank auto-match on partly settled bills", () => {
     for (const transactionId of ["tx-part-total", "tx-part-rest"]) {
       await testDb
         .update(bankStatementLines)
-        .set({ description: "Payment BILL-2026-PART", counterparty: "Partial Parts GmbH" })
+        .set({
+          description: "Payment BILL-2026-PART",
+          counterparty: "Partial Parts GmbH",
+        })
         .where(eq(bankStatementLines.transactionId, transactionId));
     }
 
@@ -883,11 +1012,20 @@ describe("bank auto-match on partly settled bills", () => {
       defaultLocale,
     );
     expect(applied.success).toBe(true);
-    const [total] = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.transactionId, "tx-part-total"));
-    const [rest] = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.transactionId, "tx-part-rest"));
+    const [total] = await testDb
+      .select()
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.transactionId, "tx-part-total"));
+    const [rest] = await testDb
+      .select()
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.transactionId, "tx-part-rest"));
     expect(total?.matchedAt).toBeNull();
     expect(rest?.supplierBillId).toBe(billId);
-    const [bill] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, billId));
+    const [bill] = await testDb
+      .select()
+      .from(paymentBills)
+      .where(eq(paymentBills.id, billId));
     expect(bill?.status).toBe(BillStatus.PAID);
   });
 });

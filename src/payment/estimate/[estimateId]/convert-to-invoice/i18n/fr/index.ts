@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflit",
         description:
-          "Le devis doit être au statut SENT ou ACCEPTED pour être converti",
+          "Seuls les devis envoyés ou acceptés peuvent être convertis en facture.",
       },
       unsavedChanges: {
         title: "Modifications non enregistrées",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     savedDraftNumber: "Brouillon de facture n° {{number}} créé",
     savedDraft: "Brouillon de facture créé",
     convertedNumber: "Créé à partir du devis {{number}}.",
-    viewInvoice: "Ouvrir le brouillon",
+    viewInvoice: "Ouvrir le brouillon de facture",
     convertNote:
       "Une facture brouillon sera créée avec les mêmes lignes. Le devis sera marqué comme converti.",
   },

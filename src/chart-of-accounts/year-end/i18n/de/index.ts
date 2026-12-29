@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checklist: {
-    nothingHint: "Es gibt nichts abzuschließen. Wählen Sie ein anderes Jahr oder buchen Sie zuerst, was noch fehlt.",
+    nothingHint:
+      "Es gibt nichts abzuschließen. Wähle ein anderes Jahr oder erfasse zuerst die fehlenden Buchungen.",
     nothingTitle: "Keine Buchungen in diesem Jahr",
     title: "Checkliste zum Jahresabschluss",
     next: "Nächster Schritt",
@@ -29,12 +30,11 @@ export const translations: typeof enTranslations = {
   },
   title: "Jahresabschluss",
   description:
-    "Stimmen Sie das Geschäftsjahr ab und prüfen Sie die Buchungen für Abschluss und Eröffnung.",
+    "Stimme das Geschäftsjahr ab und prüfe die Buchungen für Abschluss und Eröffnung.",
   tag: "Jahresabschlussbuchungen",
   company: "Unternehmen",
   year: "Beginnjahr des Geschäftsjahres",
-  yearHelp:
-    "Geben Sie das Kalenderjahr an, in dem das Geschäftsjahr begonnen hat.",
+  yearHelp: "Gib das Kalenderjahr an, in dem das Geschäftsjahr begonnen hat.",
   summary: "Abstimmung vor dem Abschluss",
   range: "Geschäftsjahr",
   nextFrom: "Beginn des nächsten Geschäftsjahres",
@@ -57,11 +57,11 @@ export const translations: typeof enTranslations = {
   token: "Vorschaureferenz",
   missingAccounts: "Fehlendes Konto",
   missingAccountsList:
-    "Im Kontenplan fehlen: {{codes}}. Legen Sie diese Konten aus dem Länder-Kontenrahmen an oder aktivieren Sie sie wieder. Danach die Vorschau neu laden.",
+    "Im Kontenplan fehlen: {{codes}}. Lege diese Konten aus dem Landeskontenrahmen an oder aktiviere sie wieder. Lade dann die Vorschau neu.",
   pendingReview: {
     title: "Prüfung durch Steuerberater ausstehend",
     message:
-      "Die Kontenzuordnung für dieses Land hat noch kein Steuerberater geprüft. Gehen Sie jede Buchung vorher mit Ihrer Steuerkanzlei durch. Das Ergebnis ersetzt keinen geprüften Jahresabschluss.",
+      "Die Kontenzuordnung für dieses Land hat noch kein Steuerberater geprüft. Geh vorher jede Buchung mit deiner Steuerkanzlei durch. Das Ergebnis ersetzt keinen geprüften Jahresabschluss.",
   },
   receipt: "Buchungsprotokoll",
   postedAt: "Gebucht am (UTC)",
@@ -71,10 +71,10 @@ export const translations: typeof enTranslations = {
   back: "Zurück",
   confirmTitle: "Abschluss und Eröffnung buchen",
   confirmDescription:
-    "Buchen Sie die geprüften Buchungssätze, sperren Sie das abgeschlossene Geschäftsjahr und eröffnen Sie das nächste.",
+    "Buche die geprüften Buchungssätze, sperre das abgeschlossene Geschäftsjahr und eröffne das nächste.",
   evidenceTitle: "Prüfnachweise",
   evidenceDescription:
-    "Geben Sie für jede Prüfung einen Belegverweis an. Nehmen Sie notwendige Korrekturbuchungen vor der Bestätigung vor.",
+    "Gib für jede Prüfung einen Belegverweis an. Erfasse nötige Korrekturbuchungen, bevor du bestätigst.",
   assessedTax: "Ermittelte laufende Ertragsteuer",
   assessedTaxHelp:
     "Erfassten Steuerbetrag in funktionaler Währung mit Dezimalpunkt eingeben. Null nur bei entsprechendem Nachweis angeben.",
@@ -101,17 +101,17 @@ export const translations: typeof enTranslations = {
   },
   evidenceHelp: {
     eligibility:
-      "Verweisen Sie auf den Nachweis, dass die Gesellschaft nach dem unterstützten doppelten Verfahren bucht und weder Feststellung noch Einreichung endgültig oder geändert sind.",
+      "Verweise auf den Nachweis, dass die Gesellschaft nach dem unterstützten doppelten Verfahren bucht und weder Feststellung noch Einreichung endgültig oder geändert sind.",
     reconciliation:
-      "Verweisen Sie auf den Jahresabgleich von Forderungen, Verbindlichkeiten, Bank, Kasse und weiteren Nebenbüchern mit dem Hauptbuch.",
-    fx: "Nennen Sie den Nachweis zur Stichtagsbewertung und den Buchungen oder zur Prüfung ohne Korrekturbedarf.",
+      "Verweise auf den Jahresabgleich von Forderungen, Verbindlichkeiten, Bank, Kasse und weiteren Nebenbüchern mit dem Hauptbuch.",
+    fx: "Nenne den Nachweis zur Stichtagsbewertung und den Buchungen oder zur Prüfung ohne Korrekturbedarf.",
     depreciation:
-      "Nennen Sie die Anlagenprüfung und die gebuchten Abschreibungen oder Wertminderungen.",
+      "Nenne die Anlagenprüfung und die gebuchten Abschreibungen oder Wertminderungen.",
     provisions:
-      "Verweisen Sie auf die Unterlagen zu Rückstellungen und Abgrenzungen sowie auf zugehörige Korrekturbuchungen.",
+      "Verweise auf die Unterlagen zu Rückstellungen und Abgrenzungen sowie auf zugehörige Korrekturbuchungen.",
     stocktake:
-      "Verweisen Sie auf unterzeichnete Zähllisten, Saldenbestätigungen und die Klärung von Differenzen.",
-    tax: "Verweisen Sie auf die laufende Steuerberechnung und die Prüfung latenter Steuern mit Buchungsnachweisen oder Nullnachweis.",
+      "Verweise auf unterzeichnete Zähllisten, Saldenbestätigungen und die Klärung von Differenzen.",
+    tax: "Verweise auf die laufende Steuerberechnung und die Prüfung latenter Steuern mit Buchungsnachweisen oder Nullnachweis.",
   },
   blockers: {
     profile:
@@ -121,15 +121,15 @@ export const translations: typeof enTranslations = {
     periods:
       "Das Jahr braucht lückenlose Perioden, eine offene Schlussperiode und zulässige Vorperioden.",
     priorPeriods:
-      "Eine frühere Periode ist noch änderbar. Schließen Sie sie endgültig ab, bevor Sie ihre Salden übernehmen.",
+      "Eine frühere Periode ist noch änderbar. Schließe sie endgültig ab, bevor du ihre Salden übernimmst.",
     openingPeriod:
       "Zum ersten Tag des nächsten Geschäftsjahres muss eine zulässige offene Periode beginnen.",
     future: "Das Geschäftsjahr muss beendet sein.",
     amended:
-      "Eine Abschluss- oder Eröffnungsperiode wurde wieder geöffnet. Klären Sie das geänderte Jahr mit der Buchhaltung.",
-    drafts: "Buchen oder bereinigen Sie die Buchungsentwürfe des Jahres.",
+      "Eine Abschluss- oder Eröffnungsperiode wurde wieder geöffnet. Kläre das geänderte Jahr mit der Buchhaltung.",
+    drafts: "Buche oder bereinige die Buchungsentwürfe des Jahres.",
     openingActivity:
-      "Die Eröffnungsperiode enthält bereits Buchungen oder ein späteres Jahr ist endgültig. Stimmen Sie die Eröffnung gesondert ab.",
+      "Die Eröffnungsperiode enthält bereits Buchungen oder ein späteres Jahr ist endgültig. Stimme die Eröffnung gesondert ab.",
     existingClose:
       "Das Hauptbuch enthält bereits einen Abschluss oder unerwartete Buchungen auf technischen Konten.",
     empty: "Im gewählten Zeitraum liegen keine gebuchten Buchungssätze vor.",
@@ -139,34 +139,34 @@ export const translations: typeof enTranslations = {
       "Mindestens ein Buchungssatz ist unvollständig, unausgeglichen oder dem falschen Unternehmen oder Zeitraum zugeordnet.",
     unbalanced:
       "Die Saldenliste in funktionaler Währung weist eine Differenz auf.",
-    mapping: "Prüfen Sie die Abschluss- und Sachkonten gegen das Länderprofil.",
-    priorNominal: "Bereinigen Sie Aufwands- oder Ertragssalden aus Vorjahren.",
+    mapping: "Prüfe die Abschluss- und Sachkonten gegen das Länderprofil.",
+    priorNominal: "Bereinige Aufwands- oder Ertragssalden aus Vorjahren.",
     priorResult:
-      "Klären Sie den Vorjahressaldo auf dem Konto für das noch zu verwendende Ergebnis.",
+      "Kläre den Vorjahressaldo auf dem Konto für das noch zu verwendende Ergebnis.",
     foreignOpening:
       "Offene Fremdwährungssalden brauchen einen Vortrag in beiden Währungen.",
     precision:
       "Eine Buchungszeile überschreitet die Genauigkeit oder den Höchstbetrag des Hauptbuchs.",
     taxPosting:
-      "Stimmen Sie den laufenden Steueraufwand vor dem Abschluss mit dem Steuerverrechnungskonto ab.",
+      "Stimme den laufenden Steueraufwand vor dem Abschluss mit dem Steuerverrechnungskonto ab.",
   },
   errors: {
-    unauthorized: "Melden Sie sich an, um das Geschäftsjahr zu prüfen.",
+    unauthorized: "Melde dich an, um das Geschäftsjahr zu prüfen.",
     validation:
-      "Ergänzen Sie alle Belegverweise und bestätigen Sie die Buchung ausdrücklich.",
+      "Ergänze alle Belegverweise und bestätige die Buchung ausdrücklich.",
     forbidden:
       "Diese Aktion erfordert eine aktive Unternehmensrolle als Inhaber, Administrator oder Buchhalter.",
     server: "Der Jahresabschluss konnte nicht verarbeitet werden.",
     unknown: "Beim Jahresabschluss ist ein unerwarteter Fehler aufgetreten.",
     conflict:
-      "Die Vorschau hat sich geändert. Rufen Sie sie vor der Bestätigung erneut auf.",
-    network: "Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      "Die Vorschau hat sich geändert. Lade sie vor der Bestätigung neu.",
+    network: "Prüfe deine Verbindung und versuch es erneut.",
     notFound: "Das Geschäftsjahr wurde nicht gefunden.",
-    unsaved: "Ihre Nachweise enthalten ungespeicherte Änderungen.",
+    unsaved: "Deine Nachweise enthalten ungespeicherte Änderungen.",
     blocked:
-      "Klären Sie vor der Buchung die offenen Punkte in der Abschlussvorschau.",
+      "Kläre vor der Buchung die offenen Punkte in der Abschlussvorschau.",
     taxMismatch:
-      "Die ermittelte laufende Steuer weicht von der gebuchten ab. Stimmen Sie die Steuer ab und laden Sie die Vorschau neu.",
+      "Die ermittelte laufende Steuer weicht von der gebuchten ab. Stimme die Steuer ab und lade die Vorschau neu.",
     final:
       "Für dieses Geschäftsjahr besteht bereits ein unveränderbares Buchungsprotokoll.",
   },

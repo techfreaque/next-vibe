@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Update model dan penyedia AI tanpa sensor | {{appName}}",
     description:
       "Claude 5.5, GPT-6, Gemini 4, Grok, model tanpa sensor baru via NanoGPT dan Venice, plus gambar tanpa sensor di {{appName}}. Kredit gratis.",
-    category: "Update model",
     imageAlt: "Pembaruan model {{appName}}: November 2026",
     keywords:
       "{{appName}}, Claude Opus 5.5, GPT-6, Gemini 4 Argon, Grok 4.7, AI tanpa sensor, Venice, NanoGPT, Lustify, Chroma",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Update model",
     readTime: "5 menit baca",
     title: "Model terbaru sudah hadir. Tanpa sensor kini serius.",
     subtitle:

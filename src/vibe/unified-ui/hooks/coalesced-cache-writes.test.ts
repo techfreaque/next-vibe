@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:test";
 
 import { success } from "../../core/route/response.schema";
 import {
@@ -57,6 +57,7 @@ describe("coalesced cache writes", () => {
 
   afterEach(() => {
     flushCacheWrites();
+    jest.runOnlyPendingTimers();
     jest.useRealTimers();
   });
 
@@ -76,6 +77,34 @@ describe("coalesced cache writes", () => {
     expect(readContent(key)).toBe("Hello, world");
     expect(writes()).toBe(1);
     expect(pendingCacheWriteCount(key)).toBe(0);
+  });
+
+  it("rests longer after a write that took long to draw", () => {
+    const key = "coalesced-test-rest";
+    queryClient.setQueryData([key], success({ content: "" }));
+    let now = performance.now() + 60_000;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    const stopDrawing = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === "updated" && event.query.queryKey[0] === key) {
+        now += 40;
+      }
+    });
+    try {
+      enqueueCacheWrite(key, appendContent("a"));
+      jest.advanceTimersByTime(COALESCED_WRITE_MAX_DELAY_MS);
+      expect(readContent(key)).toBe("a");
+      jest.advanceTimersByTime(1);
+
+      enqueueCacheWrite(key, appendContent("b"));
+      jest.advanceTimersByTime(70);
+      expect(readContent(key)).toBe("a");
+      now += 200;
+      jest.advanceTimersByTime(200);
+      expect(readContent(key)).toBe("ab");
+    } finally {
+      stopDrawing();
+      clock.mockRestore();
+    }
   });
 
   it("flushes one key on demand before an immediate write", () => {

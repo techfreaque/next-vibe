@@ -21,8 +21,8 @@ import { z } from "zod";
 
 import { PartnerKind } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { partnerErrorTypes } from "../../errors";
-import { partnerSummaryResponse } from "../../fields";
+import { partnerErrorTypes } from "../../shared/errors";
+import { partnerSummaryResponse } from "../../shared/fields";
 
 const PartnerArchiveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PartnerArchiveWidget })),

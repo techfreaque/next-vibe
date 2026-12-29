@@ -35,8 +35,7 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Utente non trovato",
-      description:
-        "Questo account non è più presente nell’elenco. Selezioni un altro account.",
+      description: "Questo account non è più nell’elenco. Scegline un altro.",
     },
     serverError: {
       title: "Non poteva caricare l'utente",
@@ -75,17 +74,17 @@ export const translations: typeof enTranslations = {
     enabled: "Attivi",
     disabled: "Disattivati",
     marketing: "Email di marketing",
-    optedIn: "Optato in",
-    optedOut: "Optato fuori",
+    optedIn: "Consenso dato",
+    optedOut: "Consenso assente",
     created: "Registrato",
     lastUpdated: "Profilo aggiornato",
-    banReason: "Motivazione di Ban",
+    banReason: "Motivo del blocco",
   },
   text: {
     lastSeen: "Ultimo accesso",
     payments: "{{ok}} pagato, {{failed}} fallito",
     actions:
-      "Azioni: vibe user-update --id= {{id}} | vibe user-role-add --id= {{id}} --role= <role> | vibe user-role-remove --id= {{id}} --role= <role>",
+      "Azioni: vibe user-update --id={{id}} | vibe user-role-add --id={{id}} --role=<role> | vibe user-role-remove --id={{id}} --role=<role>",
   },
   kpi: {
     paid: "Totale pagato",

@@ -240,8 +240,7 @@ const { POST } = createEndpoint({
         platform: SkillImportPlatform.CHARACTER_AI,
         creatorName: "L41nn",
         sourceUrl: "https://character.ai/character/GgU-v9j5",
-        avatarUrl:
-          "https://example.com/avatar.webp",
+        avatarUrl: "https://example.com/avatar.webp",
         alreadyImported: false,
         importedFields: ["name", "avatar", "description", "definition"],
       },

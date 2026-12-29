@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     openPlan: "Abrir el plan de pagos",
     ok: "Puedes gastar {{free}} hasta el {{date}} sin tocar la reserva.",
     tight:
-      "El {{date}} el saldo cae por debajo de la reserva. Punto más bajo: {{lowest}}. Aplaza o retén facturas en el plan de pagos.",
+      "El {{date}} el saldo cae por debajo de la reserva. Saldo mínimo previsto: {{lowest}}. Aplaza o suspende pagos de facturas de proveedor en el plan de pagos.",
     short:
       "El banco tiene {{cash}} y la reserva exige {{required}}. Retén facturas o consigue liquidez.",
     defaultPolicyTitle: "Política estándar",

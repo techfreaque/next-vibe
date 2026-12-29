@@ -3,10 +3,13 @@ import { chmodSync, readFileSync, unlinkSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { dirname, join, resolve } from "node:path";
 
-import { AntigravityResumeMismatchError } from "../../../../coding-agent/providers/antigravity/run";
-import { CodexResumeMismatchError } from "../../../../coding-agent/providers/codex/run";
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
-import { AgentError } from "../../../../coding-agent/types";
+import { parseError } from "next-vibe/core/utils/parse-error";
+
+import { closeTabsAtAgentEnd } from "../../../../tools/browser/tabs";
+import { AntigravityResumeMismatchError } from "../antigravity/run";
+import { CodexResumeMismatchError } from "../codex/run";
+import type { NativeEvent } from "../native-events";
+import { AgentError } from "../runtime/types";
 import { SupervisedClaudeRun } from "./claude-run";
 import { NativeRunJournal } from "./journal";
 import {
@@ -14,6 +17,7 @@ import {
   isPrivateFile,
   nativeSupervisionPaths,
 } from "./paths";
+import { descendantProcesses, endProcesses } from "./process-identity";
 import {
   clientFrameSchema,
   MAX_CONTROL_FRAME_BYTES,
@@ -28,6 +32,8 @@ import {
 import { NATIVE_TEST_LIFETIME_ARG } from "./test-lifetime";
 
 const MAX_CLIENTS = 32;
+/** A CLI that has not ended its turn by then is stopped with its commands. */
+const INTERRUPT_GRACE_MS = 8000;
 
 function sameKey(first: NativeRunKey, second: NativeRunKey): boolean {
   return (
@@ -91,7 +97,9 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
   const commands = new Map<string, Promise<NativeControlStatus>>();
   let interrupt: Promise<boolean> | undefined;
   let runner: SupervisedNativeRunner | undefined;
-  let ready = false;
+  const started = Promise.withResolvers<void>();
+  const stopped = Promise.withResolvers<void>();
+  let commandsToEnd: string[] = [];
   let ending = false;
   let terminal: NativeTerminal = {
     type: "settled",
@@ -118,33 +126,51 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
     announce();
   };
 
+  /** Resolves true once the turn, its CLI and every command below it ended. */
+  const stopTurn = async (active: SupervisedNativeRunner): Promise<boolean> => {
+    commandsToEnd = descendantProcesses(process.pid);
+    const force = setTimeout(() => {
+      active.cancel();
+      void endProcesses(commandsToEnd);
+    }, INTERRUPT_GRACE_MS);
+    try {
+      const accepted = await Promise.race([
+        active.interrupt().catch(() => false),
+        stopped.promise.then(() => true),
+      ]);
+      if (!accepted) {
+        if (ending) {
+          return false;
+        }
+        // The provider had no turn identifier yet. Stop startup as well.
+        active.cancel();
+      }
+      await stopped.promise;
+      return true;
+    } finally {
+      clearTimeout(force);
+    }
+  };
+
   const executeControl = async (
     command: NativeControl,
   ): Promise<NativeControlStatus> => {
     if (!runner || ending) {
       return "not-running";
     }
-    if (command.type === "steer" && (!ready || interrupt)) {
+    if (command.type === "interrupt") {
+      interrupt ??= stopTurn(runner);
+      return (await interrupt) ? "accepted" : "not-running";
+    }
+    // A message sent while the CLI starts belongs to this turn.
+    await started.promise;
+    if (interrupt) {
       return "not-ready";
     }
     try {
-      if (command.type === "interrupt") {
-        interrupt ??= runner.interrupt().then((accepted) => {
-          if (!accepted && !ending) {
-            // The provider had no turn identifier yet. Stop startup as well.
-            runner?.cancel();
-            return true;
-          }
-          return accepted;
-        });
-        return (await interrupt) ? "accepted" : "not-running";
-      }
       await runner.say(command.text);
       return "accepted";
     } catch (error) {
-      if (command.type === "interrupt" && !ending) {
-        runner.cancel();
-      }
       return error instanceof AgentError && error.code === "conflict"
         ? ending
           ? "not-running"
@@ -292,7 +318,7 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
     process.stdout.on("error", () => process.stdout.destroy());
     process.stdout.end("ready\n");
     const start = Promise.resolve(runner.start()).then(() => {
-      ready = true;
+      started.resolve();
       return undefined;
     });
     const result = await Promise.race([
@@ -322,13 +348,18 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
       terminal.error =
         error instanceof AgentError
           ? error.message
-          : "Native worker failed while starting or reading its CLI.";
+          : `Native worker failed while starting or reading its CLI: ${parseError(error).message}`;
     }
   } finally {
     ending = true;
     testStdin?.destroy();
     try {
       await runner?.close();
+      if (interrupt) {
+        await endProcesses(commandsToEnd);
+      }
+      started.resolve();
+      stopped.resolve();
       await Promise.allSettled(commands.values());
     } finally {
       if (claimed) {
@@ -344,6 +375,7 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
         });
       }
       journal.close();
+      await closeTabsAtAgentEnd(key.threadId);
     }
   }
 }

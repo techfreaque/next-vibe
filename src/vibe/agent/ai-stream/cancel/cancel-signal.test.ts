@@ -14,11 +14,11 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { AbortReason, isStreamAbort } from "../repository/core/constants";
+import { AbortReason, isStreamAbort } from "../repository/run-state/constants";
 import {
   type LocalStreamRun,
   LocalStreamRuns,
-} from "../repository/core/local-stream-runs";
+} from "../repository/run-state/local-stream-runs";
 import {
   cancelRowlessStream,
   decideIncognitoReap,
@@ -84,8 +84,10 @@ describe("deliverStreamCancel", () => {
     const { controller } = registerRun(threadId);
     const delivered: string[] = [];
 
-    const result = deliverStreamCancel(threadId, publicUser, logger, (id) => {
-      delivered.push(id);
+    const result = deliverStreamCancel(threadId, publicUser, logger, {
+      deliver: (id) => {
+        delivered.push(id);
+      },
     });
 
     expect(delivered).toEqual([threadId]);
@@ -110,13 +112,14 @@ describe("deliverStreamCancel", () => {
     registerRun(threadId);
 
     expect(
-      deliverStreamCancel(threadId, publicUser, logger, noopDeliver).abortedNow,
+      deliverStreamCancel(threadId, publicUser, logger, { deliver: noopDeliver })
+        .abortedNow,
     ).toBe(true);
     const second = deliverStreamCancel(
       threadId,
       publicUser,
       logger,
-      noopDeliver,
+      { deliver: noopDeliver },
     );
     expect(second.run).not.toBeNull();
     expect(second.abortedNow).toBe(false);
@@ -128,7 +131,7 @@ describe("deliverStreamCancel", () => {
       crypto.randomUUID(),
       publicUser,
       logger,
-      noopDeliver,
+      { deliver: noopDeliver },
     );
     expect(result.run).toBeNull();
     expect(result.abortedNow).toBe(false);
@@ -139,6 +142,18 @@ describe("deliverStreamCancel", () => {
       registeredAgeAtCancelMs: null,
       registeredAfterCancel: null,
     });
+  });
+
+  it("leaves the newer local run alone when Stop targets its predecessor", () => {
+    const threadId = crypto.randomUUID();
+    const { controller } = registerRun(threadId);
+    const result = deliverStreamCancel(threadId, publicUser, logger, {
+      deliver: noopDeliver,
+      runId: "previous-run",
+    });
+
+    expect(result.run).toBeNull();
+    expect(controller.signal.aborted).toBe(false);
   });
 });
 

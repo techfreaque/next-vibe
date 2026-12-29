@@ -10,22 +10,30 @@ import {
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
-import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
-import { TurnCreditLimitInput } from "next-vibe/agent/shared/turn-credit-limit-input";
+import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
+import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
+import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
+import { TurnCreditLimitInput } from "next-vibe/agent/media/shared/turn-credit-limit-input";
 import skillsDef from "next-vibe/agent/skills/definition";
 import { SkillSourceFilter } from "next-vibe/agent/skills/enum";
 import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
 import {
   SearchProvider,
   SearchProviderOptions,
-} from "next-vibe/agent/web-search/enum";
-import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/web-search/i18n";
+} from "next-vibe/agent/tools/web-search/enum";
+import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/tools/web-search/i18n";
+import type { NavigationStackEntry } from "next-vibe/core/definition/endpoint";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { platform as envPlatform } from "next-vibe/core/env-client";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as userRoleScopedTranslation } from "next-vibe/identity/roles/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
+import remoteConnectionsDef from "next-vibe/remote-connection/list/definition";
+import { useCloudSyncAccess } from "next-vibe/remote-connection/list/hooks";
 import {
   Avatar,
   AvatarFallback,
@@ -43,6 +51,7 @@ import { Building } from "next-vibe/ui/components/icons/Building";
 import { Camera } from "next-vibe/ui/components/icons/Camera";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Cloud } from "next-vibe/ui/components/icons/Cloud";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Download } from "next-vibe/ui/components/icons/Download";
@@ -60,6 +69,7 @@ import { Palette } from "next-vibe/ui/components/icons/Palette";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
+import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { SiDiscord } from "next-vibe/ui/components/icons/SiDiscord";
 import { SiGithub } from "next-vibe/ui/components/icons/SiGithub";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
@@ -81,6 +91,7 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { Switch } from "next-vibe/ui/components/switch";
 import { useThemeToggle } from "next-vibe/ui/components/theme-provider";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -102,7 +113,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { getEndpointPageHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
+import { getEndpointHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -125,11 +136,6 @@ import {
 } from "react";
 import { useWatch } from "react-hook-form";
 
-import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
-import {
-  ProfileBio,
-  ProfileSocialPills,
-} from "@/_pages/creator/[userId]/_shared/profile-content";
 import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import creditsDef from "@/credits/definition";
 import configDef from "@/lead-magnet/config/definition";
@@ -145,9 +151,14 @@ import exportDef from "@/user/private/me/export/definition";
 import passwordDef from "@/user/private/me/password/definition";
 import twoFactorDef from "@/user/private/me/two-factor/definition";
 import sessionsDef from "@/user/private/sessions/definition";
+import {
+  ProfileBio,
+  ProfileSocialPills,
+} from "@/user/public/creator/[userId]/profile/profile-content";
 import { suggestSignupEmail } from "@/user/public/signup/email-suggestion";
 import { scopedTranslation as signupScopedTranslation } from "@/user/public/signup/i18n";
 import verifyEmailDef from "@/user/public/verify-email/definition";
+import { LocalePickerDialog } from "@/vibe/ui/locale-picker";
 
 import avatarDef from "./avatar/definition";
 import { scopedTranslation as avatarScopedTranslation } from "./avatar/i18n";
@@ -165,6 +176,7 @@ function HubRow({
   title,
   subtitle,
   badge,
+  opens,
   onClick,
   href,
 }: {
@@ -172,11 +184,30 @@ function HubRow({
   title: string;
   subtitle?: string;
   badge?: ReactNode;
-  /** Opens an inline view (widget navigation). */
+  /** The view this row opens. A link too, so no early click is lost. */
+  opens?: {
+    endpoint: CreateApiEndpointAny;
+    data?: NavigationStackEntry["params"]["data"];
+  };
+  /** Does something on this page. */
   onClick?: () => void;
   /** Opens a real page: a link, so middle-click / new tab work. */
   href?: string;
 }): JSX.Element {
+  const { push: navigate } = useWidgetNavigation();
+  const pathname = usePathname();
+  const locale = useWidgetLocale();
+  const openView =
+    opens && ((): void => navigate(opens.endpoint, { data: opens.data }));
+  // The app has no page URL to open a view from.
+  const viewHref =
+    opens && !envPlatform.isReactNative
+      ? getEndpointHref(
+          opens.endpoint,
+          { data: opens.data },
+          { pathname, locale },
+        )
+      : null;
   const content = (
     <>
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
@@ -197,7 +228,7 @@ function HubRow({
     </>
   );
   const className =
-    "group flex h-auto min-h-14 w-full items-center justify-start gap-3.5 rounded-none px-4 py-3 text-left transition-colors hover:bg-muted/50";
+    "group flex h-auto min-h-14 w-full items-center justify-start gap-3.5 rounded-none px-4 py-3 text-left leading-normal transition-colors hover:bg-muted/50";
   if (href) {
     return (
       <Link href={href} className={className}>
@@ -205,11 +236,20 @@ function HubRow({
       </Link>
     );
   }
+  if (viewHref) {
+    return (
+      <Button asChild variant="ghost" className={className}>
+        <Link href={viewHref} onNavigate={openView}>
+          {content}
+        </Link>
+      </Button>
+    );
+  }
   return (
     <Button
       type="button"
       variant="ghost"
-      onClick={onClick}
+      onClick={openView ?? onClick}
       className={className}
     >
       {content}
@@ -287,19 +327,26 @@ function HubControlRow({
   title,
   subtitle,
   control,
+  compact,
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
   control: ReactNode;
+  compact?: boolean;
 }): JSX.Element {
   return (
     <Div className="flex min-h-14 w-full flex-wrap items-center justify-start gap-x-3.5 gap-y-2 px-4 py-3 text-left">
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground">
         {icon}
       </Span>
-      <Div className="min-w-[10rem] flex-1">
-        <Span className="block truncate text-sm font-medium text-foreground">
+      <Div className={cn("flex-1", compact ? "min-w-0" : "min-w-[10rem]")}>
+        <Span
+          className={cn(
+            "block text-sm font-medium text-foreground",
+            !compact && "truncate",
+          )}
+        >
           {title}
         </Span>
         {subtitle && (
@@ -308,7 +355,9 @@ function HubControlRow({
           </Span>
         )}
       </Div>
-      <Div className="ml-auto max-sm:pl-[3.1rem]">{control}</Div>
+      <Div className={cn("ml-auto", !compact && "max-sm:pl-[3.1rem]")}>
+        {control}
+      </Div>
     </Div>
   );
 }
@@ -418,10 +467,7 @@ function ThemeSegmented(): JSX.Element {
 }
 
 /**
- * Appearance group: theme + language. Web-only — scoped into its own component
- * so the theme/locale hooks never run on headless platforms. Language opens the
- * shared locale picker (modal on desktop, bottom sheet on phone), the same
- * control as the navbar and the chat menu.
+ * Appearance uses the shared theme and language controls on visual platforms.
  */
 function AppearanceSection(): JSX.Element {
   const t = useWidgetTranslation<typeof meDefinition.POST>();
@@ -463,25 +509,131 @@ function AppearanceSection(): JSX.Element {
   );
 }
 
-/**
- * Chat preferences group: web-search provider (inline, instant) + a row into the
- * full background-automation panel. Both read/write through useChatSettings — the
- * same DB-backed endpoint the in-chat settings use — so the two stay in sync.
- */
+function UncensoredModelsRow(): JSX.Element {
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const { t } = consentScopedTranslation.scopedT(locale);
+  const consent = useUncensoredConsent(user, logger);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const dismiss = (): void => {
+    setDialogOpen(false);
+    setError(null);
+  };
+
+  return (
+    <Div className="flex flex-col">
+      <HubControlRow
+        compact
+        icon={<ShieldOff className="h-4 w-4" />}
+        title={t("widget.title")}
+        subtitle={
+          consent.consented === null && consent.statusError
+            ? undefined
+            : t(
+                consent.consented === null
+                  ? "widget.loading"
+                  : consent.consented
+                    ? "widget.onBody"
+                    : consent.isOutdated
+                      ? "widget.outdatedBody"
+                      : "widget.offBody",
+              )
+        }
+        control={
+          <Switch
+            aria-label={t("widget.title")}
+            checked={consent.consented === true}
+            disabled={consent.consented === null || consent.isSaving}
+            onCheckedChange={(checked): void => {
+              setError(null);
+              if (checked) {
+                setDialogOpen(true);
+              } else {
+                void consent.withdraw().then((result) => {
+                  if (!result.success) {
+                    setError(result.message);
+                  }
+                  return undefined;
+                });
+              }
+            }}
+          />
+        }
+      />
+      {!dialogOpen && (error || consent.statusError) && (
+        <Div className="mx-4 mb-3 flex flex-wrap items-center gap-2">
+          <P role="alert" className="m-0 text-sm text-destructive">
+            {error ?? consent.statusError}
+          </P>
+          {consent.statusError && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={consent.refresh}
+            >
+              {t("publicRules.retry")}
+            </Button>
+          )}
+        </Div>
+      )}
+      <UncensoredConsentDialog
+        open={dialogOpen}
+        locale={locale}
+        modelName={null}
+        isSaving={consent.isSaving}
+        error={error}
+        onDismiss={dismiss}
+        onPickAnother={dismiss}
+        cancelLabel={t("tool.cancel")}
+        onAgree={(): void => {
+          setError(null);
+          void consent.agree().then((result) => {
+            if (result.success) {
+              dismiss();
+            } else {
+              setError(result.message);
+            }
+            return undefined;
+          });
+        }}
+      />
+    </Div>
+  );
+}
+
+function ChatPrefsSection(): JSX.Element {
+  const user = useWidgetUser();
+  const t = useWidgetTranslation<typeof meDefinition.POST>();
+
+  return (
+    <Div id="chat" className="scroll-mt-20">
+      <HubSection
+        title={t("widget.chatPrefs.title")}
+        subtitle={t("widget.chatPrefs.sectionHint")}
+      >
+        <UncensoredModelsRow />
+        {!user.isPublic && <AccountChatPrefs />}
+      </HubSection>
+    </Div>
+  );
+}
+
 const CODING_AGENT_OPTIONS = [
   { value: "claude-code", label: "post.codingAgent.options.claudeCode" },
   { value: "open-code", label: "post.codingAgent.options.openCode" },
   { value: "next-vibe-coder", label: "post.codingAgent.options.nextVibeCoder" },
 ] as const;
 
-function ChatPrefsSection(): JSX.Element {
+function AccountChatPrefs(): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof meDefinition.POST>();
   const { t: tSearch } = searchScopedTranslation.scopedT(locale);
   const { t: tChat } = chatSettingsScopedTranslation.scopedT(locale);
-  const { push: navigate } = useWidgetNavigation();
   const { settings, updateSettings } = useChatSettings(user, logger);
   const [stepLimitDraft, setStepLimitDraft] = useState<string | null>(null);
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
@@ -514,172 +666,162 @@ function ChatPrefsSection(): JSX.Element {
     (settings?.autopilotEnabled ?? false);
 
   return (
-    <Div id="chat" className="scroll-mt-20">
-      <HubSection
-        title={t("widget.chatPrefs.title")}
-        subtitle={t("widget.chatPrefs.sectionHint")}
-      >
+    <>
+      <HubControlRow
+        icon={<Search className="h-4 w-4" />}
+        title={t("widget.chatPrefs.searchProvider")}
+        subtitle={t("widget.chatPrefs.searchProviderHint")}
+        control={
+          <Select
+            name="searchProvider"
+            value={settings?.searchProvider ?? SearchProvider.AUTO}
+            onValueChange={handleSearchProvider}
+          >
+            <SelectTrigger className="h-8 min-w-48 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SearchProviderOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {tSearch(opt.label)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+      {settings && (
         <HubControlRow
-          icon={<Search className="h-4 w-4" />}
-          title={t("widget.chatPrefs.searchProvider")}
-          subtitle={t("widget.chatPrefs.searchProviderHint")}
+          icon={<Bot className="h-4 w-4" />}
+          title={tChat("post.turnStepLimit.label")}
+          subtitle={tChat("post.turnStepLimit.description")}
+          control={
+            <Div className="flex items-center gap-2">
+              <Input
+                type="text"
+                name="turnStepLimit"
+                keyboardType="numeric"
+                value={stepLimitDraft ?? settings.turnStepLimit.toString()}
+                aria-label={tChat("post.turnStepLimit.label")}
+                aria-invalid={!stepLimit.success}
+                className="h-8 w-20 text-sm"
+                onChangeText={setStepLimitDraft}
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  !stepLimit.success ||
+                  stepLimit.data === settings.turnStepLimit
+                }
+                onClick={(): void => {
+                  if (stepLimit.success) {
+                    setStepLimitDraft(null);
+                    void updateSettings({ turnStepLimit: stepLimit.data });
+                  }
+                }}
+              >
+                {tChat("post.turnStepLimit.save")}
+              </Button>
+            </Div>
+          }
+        />
+      )}
+      {settings && (
+        <HubControlRow
+          icon={<Coins className="h-4 w-4" />}
+          title={tChat("post.turnCreditLimit.label")}
+          subtitle={tChat("post.turnCreditLimit.description")}
+          control={
+            <TurnCreditLimitInput
+              locale={locale}
+              value={settings.turnCreditLimit}
+              compact
+              onSave={(turnCreditLimit): void => {
+                void updateSettings({ turnCreditLimit });
+              }}
+            />
+          }
+        />
+      )}
+      {settings && (
+        <HubControlRow
+          icon={<Brain className="h-4 w-4" />}
+          title={tChat("post.detailsDisplay.label")}
+          subtitle={tChat("post.detailsDisplay.description")}
           control={
             <Select
-              name="searchProvider"
-              value={settings?.searchProvider ?? SearchProvider.AUTO}
-              onValueChange={handleSearchProvider}
+              name="detailsDisplay"
+              value={normalizeDetailsDisplay(settings.detailsDisplay)}
+              onValueChange={handleDetailsDisplay}
             >
-              <SelectTrigger className="h-8 min-w-48 text-sm">
+              <SelectTrigger
+                className="h-8 min-w-48 text-sm"
+                aria-label={tChat("post.detailsDisplay.label")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SearchProviderOptions.map((opt) => (
+                {DetailsDisplaySelectableOptions.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
-                    {tSearch(opt.label)}
+                    {tChat(opt.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           }
         />
-        {!user.isPublic && settings && (
-          <HubControlRow
-            icon={<Bot className="h-4 w-4" />}
-            title={tChat("post.turnStepLimit.label")}
-            subtitle={tChat("post.turnStepLimit.description")}
-            control={
-              <Div className="flex items-center gap-2">
-                <Input
-                  type="text"
-                  name="turnStepLimit"
-                  keyboardType="numeric"
-                  value={stepLimitDraft ?? settings.turnStepLimit.toString()}
-                  aria-label={tChat("post.turnStepLimit.label")}
-                  aria-invalid={!stepLimit.success}
-                  className="h-8 w-20 text-sm"
-                  onChangeText={setStepLimitDraft}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={
-                    !stepLimit.success ||
-                    stepLimit.data === settings.turnStepLimit
-                  }
-                  onClick={(): void => {
-                    if (stepLimit.success) {
-                      setStepLimitDraft(null);
-                      void updateSettings({ turnStepLimit: stepLimit.data });
-                    }
-                  }}
-                >
-                  {tChat("post.turnStepLimit.save")}
-                </Button>
-              </Div>
-            }
-          />
-        )}
-        {!user.isPublic && settings && (
-          <HubControlRow
-            icon={<Coins className="h-4 w-4" />}
-            title={tChat("post.turnCreditLimit.label")}
-            subtitle={tChat("post.turnCreditLimit.description")}
-            control={
-              <TurnCreditLimitInput
-                locale={locale}
-                value={settings.turnCreditLimit}
-                compact
-                onSave={(turnCreditLimit): void => {
-                  void updateSettings({ turnCreditLimit });
-                }}
-              />
-            }
-          />
-        )}
-        {settings && (
-          <HubControlRow
-            icon={<Brain className="h-4 w-4" />}
-            title={tChat("post.detailsDisplay.label")}
-            subtitle={tChat("post.detailsDisplay.description")}
-            control={
-              <Select
-                name="detailsDisplay"
-                value={normalizeDetailsDisplay(settings.detailsDisplay)}
-                onValueChange={handleDetailsDisplay}
-              >
-                <SelectTrigger
-                  className="h-8 min-w-48 text-sm"
-                  aria-label={tChat("post.detailsDisplay.label")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DetailsDisplaySelectableOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {tChat(opt.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-        )}
-        {isAdmin && settings && (
-          <HubControlRow
-            icon={<Monitor className="h-4 w-4" />}
-            title={tChat("post.codingAgent.label")}
-            subtitle={tChat("post.codingAgent.description")}
-            control={
-              <Select
-                name="codingAgent"
-                value={settings.codingAgent ?? "claude-code"}
-                onValueChange={(value): void => {
-                  const opt = CODING_AGENT_OPTIONS.find(
-                    (o) => o.value === value,
-                  );
-                  if (opt) {
-                    void updateSettings({ codingAgent: opt.value });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8 min-w-48 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CODING_AGENT_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {tChat(opt.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-        )}
-        {!user.isPublic && (
-          <HubRow
-            icon={<Sparkles className="h-4 w-4" />}
-            title={t("widget.chatPrefs.automation")}
-            subtitle={t("widget.chatPrefs.automationHint")}
-            badge={
-              <StatusPill
-                status={
-                  automationOn
-                    ? t("widget.chatPrefs.on")
-                    : t("widget.chatPrefs.off")
+      )}
+      {isAdmin && settings && (
+        <HubControlRow
+          icon={<Monitor className="h-4 w-4" />}
+          title={tChat("post.codingAgent.label")}
+          subtitle={tChat("post.codingAgent.description")}
+          control={
+            <Select
+              name="codingAgent"
+              value={settings.codingAgent ?? "claude-code"}
+              onValueChange={(value): void => {
+                const opt = CODING_AGENT_OPTIONS.find((o) => o.value === value);
+                if (opt) {
+                  void updateSettings({ codingAgent: opt.value });
                 }
-                variant={automationOn ? "success" : "warning"}
-              />
+              }}
+            >
+              <SelectTrigger className="h-8 min-w-48 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CODING_AGENT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {tChat(opt.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+      )}
+      <HubRow
+        icon={<Sparkles className="h-4 w-4" />}
+        title={t("widget.chatPrefs.automation")}
+        subtitle={t("widget.chatPrefs.automationHint")}
+        badge={
+          <StatusPill
+            status={
+              automationOn
+                ? t("widget.chatPrefs.on")
+                : t("widget.chatPrefs.off")
             }
-            onClick={(): void => {
-              navigate(chatSettingsDef.GET, {
-                data: { section: "automation" },
-              });
-            }}
+            variant={automationOn ? "success" : "warning"}
           />
-        )}
-      </HubSection>
-    </Div>
+        }
+        opens={{
+          endpoint: chatSettingsDef.GET,
+          data: { section: "automation" },
+        }}
+      />
+    </>
   );
 }
 
@@ -1079,12 +1221,29 @@ function EditorSection({
   );
 }
 
-export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
+export function MeUpdateWidget(props: MeUpdateWidgetProps): JSX.Element {
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+
+  if (user.isPublic && isVisualPlatform(platform)) {
+    return (
+      <WidgetShell className="flex flex-col gap-7">
+        <AppearanceSection />
+        <ChatPrefsSection />
+      </WidgetShell>
+    );
+  }
+
+  return <AccountSettingsWidget {...props} />;
+}
+
+function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   const children = field.children;
   const locale = useWidgetLocale();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const availability = useProviderAvailability();
+  const showCloudSync = useCloudSyncAccess(logger, user);
   const t = useWidgetTranslation<typeof meDefinition.POST>();
   const roleT = userRoleScopedTranslation.scopedT(locale).t;
   const subscriptionT = subscriptionScopedTranslation.scopedT(locale).t;
@@ -1151,12 +1310,6 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   const showVisualSettings = isVisualPlatform(platform);
 
   const handleLogout = useLogout(logger, user);
-
-  // Open the list (it has its own empty state + add button) so saved
-  // addresses can be seen and edited, not only added.
-  const handleAddAddress = useCallback((): void => {
-    navigate(addressesDef.GET, {});
-  }, [navigate]);
 
   const handleDeleteAccount = useCallback((): void => {
     void import("./definition").then((meDef) => {
@@ -1314,6 +1467,8 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     ? new Date(profile.createdAt).toLocaleDateString(stableIntlLocale(locale), {
         year: "numeric",
         month: "short",
+        // The same month on the server and in every browser.
+        timeZone: "UTC",
       })
     : PENDING_VALUE;
 
@@ -1668,17 +1823,9 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 subtitle={t("widget.skills.hubSubtitle", {
                   count: mySkills.length,
                 })}
-                href={
-                  getEndpointPageHref(
-                    skillsDef.GET,
-                    { data: { sourceFilter: SkillSourceFilter.MY } },
-                    locale,
-                  ) ?? undefined
-                }
-                onClick={(): void => {
-                  navigate(skillsDef.GET, {
-                    data: { sourceFilter: SkillSourceFilter.MY },
-                  });
+                opens={{
+                  endpoint: skillsDef.GET,
+                  data: { sourceFilter: SkillSourceFilter.MY },
                 }}
               />
             </HubSection>
@@ -1766,7 +1913,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 ? t("widget.sections.addressCount", { count: addresses.length })
                 : t("widget.sections.noAddresses")
             }
-            onClick={handleAddAddress}
+            opens={{ endpoint: addressesDef.GET }}
           />
 
           <RowLabel
@@ -1777,9 +1924,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             icon={<Lock className={iconClass} />}
             title={t("widget.sections.password")}
             subtitle={t("widget.sections.passwordHint")}
-            onClick={(): void => {
-              navigate(passwordDef.POST, {});
-            }}
+            opens={{ endpoint: passwordDef.POST }}
           />
           <HubRow
             icon={<Mail className={iconClass} />}
@@ -1799,9 +1944,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 variant={profile?.emailVerified ? "success" : "warning"}
               />
             }
-            onClick={(): void => {
-              navigate(verifyEmailDef.POST, {});
-            }}
+            opens={{ endpoint: verifyEmailDef.POST }}
           />
           <HubRow
             icon={<Shield className={iconClass} />}
@@ -1817,23 +1960,27 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 variant={profile?.requireTwoFactor ? "success" : "warning"}
               />
             }
-            onClick={(): void => {
-              navigate(twoFactorDef.POST, {});
-            }}
+            opens={{ endpoint: twoFactorDef.POST }}
           />
           <HubRow
             icon={<Monitor className={iconClass} />}
             title={t("widget.sections.sessions")}
             subtitle={t("widget.sections.sessionsHint")}
-            onClick={(): void => {
-              navigate(sessionsDef.GET, {});
-            }}
+            opens={{ endpoint: sessionsDef.GET }}
           />
 
           <RowLabel
             label={t("widget.sections.data")}
             hint={t("widget.sections.dataHint")}
           />
+          {showCloudSync && (
+            <HubRow
+              icon={<Cloud className={iconClass} />}
+              title={t("widget.sections.cloudSync")}
+              subtitle={t("widget.sections.cloudSyncHint")}
+              opens={{ endpoint: remoteConnectionsDef.GET }}
+            />
+          )}
           <HubRow
             icon={<Key className={iconClass} />}
             title={t("widget.sections.apiKeys")}
@@ -1849,17 +1996,13 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             icon={<Download className={iconClass} />}
             title={t("widget.sections.exportData")}
             subtitle={t("widget.sections.exportDataHint")}
-            onClick={(): void => {
-              navigate(exportDef.GET, {});
-            }}
+            opens={{ endpoint: exportDef.GET }}
           />
           <HubRow
             icon={<Upload className={iconClass} />}
             title={t("widget.sections.importChats")}
             subtitle={t("widget.sections.importChatsHint")}
-            onClick={(): void => {
-              navigate(chatImportDef.POST, {});
-            }}
+            opens={{ endpoint: chatImportDef.POST }}
           />
         </HubCard>
       </Div>
@@ -1896,9 +2039,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
           icon={<Mail className={iconClass} />}
           title={t("widget.emailCard.title")}
           subtitle={t("widget.emailCard.description")}
-          onClick={(): void => {
-            navigate(configDef.GET, {});
-          }}
+          opens={{ endpoint: configDef.GET }}
         />
         <HubRow
           icon={<TrendingUp className={iconClass} />}

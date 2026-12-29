@@ -217,7 +217,7 @@ const { POST } = createEndpoint({
         content:
           '<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"></Document>\n',
         disclaimer:
-          "Payment file generated for manual upload to your bank. Verify IBANs and amounts in your bank portal before authorizing execution.",
+          "Upload the file in your online banking. Check IBANs and amounts there before you confirm.",
         exportedAt: new Date("2026-12-07T11:30:00.000Z"),
       },
     },

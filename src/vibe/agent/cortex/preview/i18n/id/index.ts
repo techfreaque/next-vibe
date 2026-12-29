@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Memuat pratinjau...", done: "Pratinjau siap" },
     fields: {
       change: { label: "Perubahan" },
-      path: { label: "Path" },
+      path: {
+        label: "Path",
+        description:
+          "Untuk memeriksa penghapusan, masukkan jalur Cortex, tautan Cortex, atau URL media salinan tersimpan.",
+      },
       to: { label: "Path baru" },
       find: { label: "Teks yang diganti" },
       replace: { label: "Teks baru" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Obrolan" },
     },
     response: {
+      eligibility: { content: "Izin hapus" },
       path: { content: "Path" },
       files: { content: "File" },
       fileCount: { content: "Jumlah file" },
@@ -45,7 +50,30 @@ export const translations: typeof enTranslations = {
       failed:
         "Pratinjau tidak bisa dimuat. Kolom di bawah menunjukkan apa yang diminta.",
     },
+    eligibility: {
+      eligible: "Bisa dipindahkan ke sampah.",
+      confirmationRequired: "Penghapusan perlu konfirmasimu.",
+      confirmationUnavailable:
+        "Penghapusan perlu konfirmasi. Panggilan ini tidak bisa memintanya.",
+      blocked: "Perlindungan mencegah penghapusan lewat panggilan ini.",
+      needsProposal:
+        "Asisten harus mengusulkan penghapusan ini terlebih dahulu.",
+    },
+    protection: {
+      confirm: "Asisten perlu konfirmasimu untuk menghapus {{path}}.",
+      block: "Asisten tidak bisa menghapus {{path}}.",
+    },
     problems: {
+      invalidPath:
+        "Masukkan jalur Cortex yang valid atau referensi ke salinan tersimpan.",
+      root: "Folder utama ini tetap ada. Kamu bisa menghapus isinya.",
+      readOnly: "Lokasi ini hanya bisa dibaca.",
+      alreadyDeleted:
+        "Item ini sudah ada di sampah atau sudah dihapus permanen.",
+      ambiguousMedia:
+        "Beberapa file Cortex merujuk ke media ini. Gunakan jalur Cortex yang tepat untuk salinan yang ingin dihapus.",
+      mount:
+        "Periksa item ini di lokasi penyimpanannya. Pratinjau ini mencakup dokumen dan memori Cortex.",
       unreachable:
         "File ini ada di {{instance}}, dan instans itu tidak mengirim isinya. Perubahannya tidak terlihat di sini. Jika Anda setujui, perubahan tetap dilakukan di sana.",
       missing: "File ini tidak ada. Jika Anda setujui, tidak ada yang berubah.",

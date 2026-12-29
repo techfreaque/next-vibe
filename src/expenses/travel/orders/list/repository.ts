@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, type SQL } from "drizzle-orm";
+import { and, desc, eq, or, type SQL } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -15,18 +15,18 @@ import { hrEmployees } from "@/hr/db";
 
 import { travelOrders } from "../../db";
 import {
+  isTravelApprover,
   isTravelFinance,
   loadTravelCompany,
   ownEmployeeId,
-  toOrderView,
   travelFail,
-} from "../../shared";
+} from "../../shared/company";
+import { toOrderRow } from "../shared/order";
 import type {
   TravelOrdersListRequest,
   TravelOrdersListResponse,
 } from "./definition";
-
-const LIST_LIMIT = 500;
+import { TRAVEL_ORDERS_LIMIT } from "./definition";
 
 export class TravelOrdersListRepository {
   static async list(
@@ -50,26 +50,44 @@ export class TravelOrdersListRepository {
       if (data.status) {
         filters.push(eq(travelOrders.status, data.status));
       }
-      // Members without a finance role see their own trips and their reports'.
-      if (!isTravelFinance(company.data.member.role)) {
-        const own = await ownEmployeeId(db, data.companyId, userId);
-        if (!own) {
+      const { role } = company.data.member;
+      const isFinance = isTravelFinance(role);
+      const self = await ownEmployeeId(db, data.companyId, userId);
+      // Without a finance role people see their own trips and their team's.
+      if (!isFinance) {
+        if (!self) {
           return success({ profileId: company.data.profile.id, orders: [] });
         }
-        filters.push(eq(travelOrders.employeeId, own));
+        const mine = or(
+          eq(travelOrders.employeeId, self),
+          eq(hrEmployees.managerId, self),
+        );
+        if (mine) {
+          filters.push(mine);
+        }
       }
       const rows = await db
-        .select({ order: travelOrders, employeeName: hrEmployees.name })
+        .select({
+          order: travelOrders,
+          employeeName: hrEmployees.name,
+          managerId: hrEmployees.managerId,
+        })
         .from(travelOrders)
         .innerJoin(hrEmployees, eq(hrEmployees.id, travelOrders.employeeId))
         .where(and(...filters))
         .orderBy(desc(travelOrders.departAt))
-        .limit(LIST_LIMIT);
+        .limit(TRAVEL_ORDERS_LIMIT);
       return success({
         profileId: company.data.profile.id,
-        orders: rows.map((row) =>
-          toOrderView(row.order, row.employeeName, company.data.country),
-        ),
+        orders: rows.map(({ order, employeeName, managerId }) => {
+          const own = order.employeeId === self;
+          const manages = self !== null && managerId === self;
+          return toOrderRow(order, employeeName, company.data.country, {
+            own,
+            canDecide: !own && (isTravelApprover(role) || manages),
+            isFinance,
+          });
+        }),
       });
     } catch (error) {
       logger.error("Travel order list failed", parseError(error));

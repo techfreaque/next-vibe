@@ -7,13 +7,10 @@
  * throttled, stalled and cut. No dev server and no model call.
  */
 
-import { appendFileSync } from "node:fs";
-import { connect, createServer, type Socket } from "node:net";
-
 import { eq } from "drizzle-orm";
 import type { Browser, Page } from "playwright";
 import { chromium } from "playwright";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
@@ -27,165 +24,33 @@ import {
   chromiumProductionBlockArgs,
   protectTestBrowserContext,
 } from "../../tooling/testing/production-guard.mjs";
+import { LIVE_TEXT_WRITE_INTERVAL_MS } from "../../unified-ui/hooks/live-text";
+import { LINE_CHECK_STREAM_ID } from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
-import { startWebSocketServer, type WebSocketServerHandle } from "../server/server";
+import {
+  startWebSocketServer,
+  type WebSocketServerHandle,
+} from "../server/server";
+import { freePort, type Line, openLine } from "./slow-line.line";
 
 const LEAD_ID = crypto.randomUUID();
+const testLogger = createEndpointLogger(false, defaultLocale);
 const PAGE_ENTRY = `${import.meta.dir}/slow-line.page.ts`;
-
-async function freePort(): Promise<number> {
-  const probe = createServer();
-  await new Promise<void>((resolve) => {
-    probe.listen(0, "127.0.0.1", resolve);
-  });
-  const address = probe.address();
-  await new Promise<void>((resolve) => {
-    probe.close(() => resolve());
-  });
-  return address && typeof address === "object" ? address.port : 0;
-}
-
-/** The visitor's line to the hub: slow, and able to stall without a loss. */
-interface Line {
-  port: number;
-  /** Bytes per second towards the visitor; null is unlimited. */
-  limit: (bytesPerSecond: number | null) => void;
-  /** Nothing passes for this long, then all of it arrives. */
-  stall: (ms: number) => void;
-  /** Open connections carry nothing any more and nobody is told; new ones work. */
-  freeze: () => void;
-  /** Only open event streams go silent. Later requests get a new connection. */
-  freezeStreams: () => void;
-  /** WebSocket upgrades are swallowed and never answered; plain HTTP works. */
-  hangUpgrades: (on: boolean) => void;
-  /** Every connection ends and new ones are refused, until restored. */
-  cut: () => void;
-  restore: () => void;
-  close: () => void;
-}
-
-const CHUNK_MS = 50;
-async function openLine(hubPort: number): Promise<Line> {
-  let rate: number | null = null;
-  let stalledUntil = 0;
-  let down = false;
-  let hangingUpgrades = false;
-  let era = 0;
-  const ends = new Set<Socket>();
-  /** Connections of visitors, and whether each carries an event stream. */
-  const visitors = new Map<Socket, boolean>();
-  const relay = createServer((visitor) => {
-    if (down) {
-      visitor.destroy();
-      return;
-    }
-    const hub = connect(hubPort, "127.0.0.1");
-    visitors.set(visitor, false);
-    visitor.on("close", () => visitors.delete(visitor));
-    visitor.on("data", (chunk) => {
-      const line = Buffer.from(chunk).toString("latin1").split("\r\n", 1)[0] ?? "";
-      if (line.startsWith("GET /ws/events?")) {
-        visitors.set(visitor, !line.includes("streamId="));
-      }
-    });
-    for (const [from, to, slow] of [
-      [visitor, hub, false],
-      [hub, visitor, true],
-    ] as const) {
-      ends.add(from);
-      let queue: Buffer[] = [];
-      const openedIn = era;
-      let ended = false;
-      let swallowed = false;
-      from.on("data", (chunk) => {
-        const bytes = Buffer.from(chunk);
-        if (
-          !slow &&
-          hangingUpgrades &&
-          !swallowed &&
-          bytes.toString("latin1").toLowerCase().includes("upgrade: websocket")
-        ) {
-          swallowed = true;
-        }
-        if (!swallowed) {
-          queue.push(bytes);
-        }
-      });
-      const pump = setInterval(() => {
-        if (Date.now() < stalledUntil || openedIn !== era) {
-          return;
-        }
-        const all = Buffer.concat(queue);
-        const take =
-          slow && rate !== null
-            ? Math.min(all.length, Math.ceil((rate * CHUNK_MS) / 1000))
-            : all.length;
-        queue = take < all.length ? [all.subarray(take)] : [];
-        if (take > 0) {
-          to.write(all.subarray(0, take));
-        }
-        if (ended && queue.length === 0) {
-          clearInterval(pump);
-          to.destroy();
-        }
-      }, CHUNK_MS);
-      from.on("error", () => from.destroy());
-      from.on("close", () => {
-        ended = true;
-        ends.delete(from);
-      });
-    }
-  });
-  const port = await freePort();
-  await new Promise<void>((resolve) => {
-    relay.listen(port, "127.0.0.1", resolve);
-  });
-  return {
-    port,
-    limit: (bytesPerSecond): void => {
-      rate = bytesPerSecond;
-    },
-    stall: (ms): void => {
-      stalledUntil = Date.now() + ms;
-    },
-    freeze: (): void => {
-      era++;
-    },
-    freezeStreams: (): void => {
-      era++;
-      for (const [visitor, carriesStream] of visitors) {
-        if (!carriesStream) {
-          visitor.destroy();
-        }
-      }
-    },
-    hangUpgrades: (on): void => {
-      hangingUpgrades = on;
-    },
-    cut: (): void => {
-      down = true;
-      for (const end of ends) {
-        end.destroy();
-      }
-    },
-    restore: (): void => {
-      down = false;
-    },
-    close: (): void => {
-      for (const end of ends) {
-        end.destroy();
-      }
-      relay.close();
-    },
-  };
-}
 
 interface Job {
   channel: string;
   status: "pending" | "completed";
   reads: number;
   polls: number;
+  /** Everything the job wrote so far. */
+  text: string;
+  /** What a read returns: stored once per write interval, as the app does. */
+  storedText: string;
+  storeTimer: ReturnType<typeof setTimeout> | null;
 }
+
+const isLineCheck = (url: string): boolean =>
+  new URL(url).searchParams.get("streamId") === LINE_CHECK_STREAM_ID;
 
 describe("E2E: slow, stalling and lost lines", () => {
   let browser: Browser;
@@ -241,6 +106,11 @@ describe("E2E: slow, stalling and lost lines", () => {
     await page.context().close();
   }, 180_000);
 
+  // A failed case must not leave its pages to talk into the next one.
+  afterEach(async () => {
+    await Promise.all(browser.contexts().map((context) => context.close()));
+  });
+
   afterAll(async () => {
     await browser?.close();
     line?.close();
@@ -256,6 +126,9 @@ describe("E2E: slow, stalling and lost lines", () => {
       status: "pending",
       reads: 0,
       polls: 0,
+      text: "",
+      storedText: "",
+      storeTimer: null,
     };
     const context = await browser.newContext();
     await protectTestBrowserContext(context);
@@ -274,8 +147,20 @@ describe("E2E: slow, stalling and lost lines", () => {
       route.fulfill({ contentType: "text/javascript", body: bundle }),
     );
     await page.route(`${origin}/job`, (route) => {
+      if (line?.isCut() === true) {
+        return route.abort("connectionrefused");
+      }
       job.reads++;
-      return route.fulfill({ json: { status: job.status } });
+      return route.fulfill({
+        json: { status: job.status, text: job.storedText },
+      });
+    });
+    await page.route(`${origin}/stop`, (route) => {
+      if (line?.isCut() === true) {
+        return route.abort("connectionrefused");
+      }
+      finish(job);
+      return route.fulfill({ status: 204 });
     });
     await page.route(`${origin}/other`, (route) =>
       route.fulfill({ status: 204 }),
@@ -286,17 +171,38 @@ describe("E2E: slow, stalling and lost lines", () => {
     return { page, job };
   }
 
-  function send(job: Job, token: number, pad = 40): void {
+  function broadcast(
+    job: Job,
+    eventName: string,
+    payload: Record<string, string | number>,
+  ): void {
     getLocalBroadcast()?.broadcastToAll(job.channel, "__event__", {
       endpointPath: ["recovery-test"],
       endpointMethod: "GET",
-      eventName: "token",
+      eventName,
       responseData: undefined,
       requestData: undefined,
       urlPathParams: {},
-      payload: { token, pad: "x".repeat(pad) },
+      payload,
       channel: job.channel,
     });
+  }
+
+  function send(job: Job, token: number, pad = 40): void {
+    const offset = job.text.length;
+    job.text += `${String(token)},`;
+    job.storeTimer ??= setTimeout(() => {
+      job.storeTimer = null;
+      job.storedText = job.text;
+    }, LIVE_TEXT_WRITE_INTERVAL_MS);
+    broadcast(job, "token", { token, offset, pad: "x".repeat(pad) });
+  }
+
+  /** The answer ends: its whole text is stored, then the page is told. */
+  function finish(job: Job): void {
+    job.storedText = job.text;
+    job.status = "completed";
+    broadcast(job, "done", { status: "completed" });
   }
   type Transport = "websocket" | "event-stream" | "long-poll";
   type Rule = "send-or-stop" | "reading";
@@ -309,13 +215,14 @@ describe("E2E: slow, stalling and lost lines", () => {
     line?.limit(null);
     let sockets = 0;
     const { page, job } = await openJobPage(async (target) => {
-      target.on("websocket", () => sockets++);
+      // The question to the hub has a socket of its own and replaces nothing.
+      target.on("websocket", (socket) => {
+        if (!isLineCheck(socket.url())) sockets++;
+      });
       if (transport === "websocket") {
         // Only the question whether the hub answers passes beside the socket.
         await target.route(/\/ws\/events\?/, (route) =>
-          route.request().url().includes("streamId=line-check")
-            ? route.continue()
-            : route.abort(),
+          isLineCheck(route.request().url()) ? route.continue() : route.abort(),
         );
         return;
       }
@@ -325,7 +232,9 @@ describe("E2E: slow, stalling and lost lines", () => {
           send(): void {}
           close(code = 1000, reason = ""): void {
             this.readyState = 3;
-            queueMicrotask(() => this.dispatchEvent(new CloseEvent("close", { code, reason })));
+            queueMicrotask(() =>
+              this.dispatchEvent(new CloseEvent("close", { code, reason })),
+            );
           }
         }
         Object.defineProperty(globalThis, "WebSocket", { value: Hung });
@@ -343,17 +252,31 @@ describe("E2E: slow, stalling and lost lines", () => {
         await route.continue();
       });
     });
-    await page.waitForSelector(transport === "websocket" ? 'body[data-transport="websocket"]' : 'body[data-transport="event-stream"]', { timeout: 40_000 });
+    await page.waitForSelector(
+      transport === "websocket"
+        ? 'body[data-transport="websocket"]'
+        : 'body[data-transport="event-stream"]',
+      { timeout: 40_000 },
+    );
     const until = Date.now() + 15_000;
-    while (getLocalBroadcast()?.isChannelLive(job.channel) !== true && Date.now() < until) await page.waitForTimeout(50);
+    while (
+      getLocalBroadcast()?.isChannelLive(job.channel) !== true &&
+      Date.now() < until
+    )
+      await page.waitForTimeout(50);
     await page.waitForTimeout(1_000);
     const before = sockets;
     if (rule === "reading") await page.keyboard.press("a");
-    const act = async (): Promise<void> => { if (rule === "send-or-stop") await page.evaluate(() => document.body.click()); };
+    const act = async (): Promise<void> => {
+      if (rule === "send-or-stop")
+        await page.evaluate(() => document.body.click());
+    };
     let next = 0;
     const t0 = Date.now();
     let replacedAt = -1;
-    const watch = setInterval(() => { if (sockets > before && replacedAt < 0) replacedAt = Date.now() - t0; }, 100);
+    const watch = setInterval(() => {
+      if (sockets > before && replacedAt < 0) replacedAt = Date.now() - t0;
+    }, 100);
     if (scenario === "throttled") {
       line?.limit(3_000);
       while (Date.now() - t0 < 50_000) {
@@ -367,32 +290,50 @@ describe("E2E: slow, stalling and lost lines", () => {
       await page.waitForTimeout(rule === "reading" ? 15_500 : 2_000);
       line?.stall(rule === "reading" ? 18_000 : 10_000);
       await act();
-      for (let i = 0; i < 60; i++) { if (i % 5 === 0) send(job, next++); await page.waitForTimeout(500); }
+      for (let i = 0; i < 60; i++) {
+        if (i % 5 === 0) send(job, next++);
+        await page.waitForTimeout(500);
+      }
     } else {
       line?.limit(6_000);
       send(job, next++);
       send(job, next++, 180_000);
       await page.waitForTimeout(1_000);
       await act();
-      for (let i = 0; i < 70; i++) { if (i % 5 === 0) send(job, next++); await page.waitForTimeout(500); }
+      for (let i = 0; i < 70; i++) {
+        if (i % 5 === 0) send(job, next++);
+        await page.waitForTimeout(500);
+      }
     }
     line?.limit(null);
     const want = Array.from({ length: next }, (_, i) => i).join(",");
     const end = Date.now() + 40_000;
-    while ((await page.getAttribute("body", "data-tokens")) !== want && Date.now() < end) await page.waitForTimeout(200);
+    while (
+      (await page.getAttribute("body", "data-tokens")) !== want &&
+      Date.now() < end
+    )
+      await page.waitForTimeout(200);
     clearInterval(watch);
-    const got = ((await page.getAttribute("body", "data-tokens")) ?? "").split(",").map(Number);
+    const got = ((await page.getAttribute("body", "data-tokens")) ?? "")
+      .split(",")
+      .map(Number);
     expect(got).toEqual(Array.from({ length: next }, (_, index) => index));
     const result = `${transport} ${rule} ${scenario}: replaced ${String(sockets - before)}x, first after ${String(replacedAt)} ms`;
     // A message the line needs 30 s for can look like a dead socket once.
-    expect(sockets - before, result).toBeLessThanOrEqual(scenario === "large" ? 1 : 0);
+    expect(sockets - before, result).toBeLessThanOrEqual(
+      scenario === "large" ? 1 : 0,
+    );
     expect(pageErrors).toEqual([]);
     await page.context().close();
   }
   for (const transport of ["websocket", "event-stream", "long-poll"] as const)
     for (const rule of ["send-or-stop", "reading"] as const)
       for (const scenario of ["throttled", "stall", "large"] as const)
-        it(`${transport} ${rule} ${scenario}`, () => run(transport, rule, scenario), 180_000);
+        it(
+          `${transport} ${rule} ${scenario}`,
+          () => run(transport, rule, scenario),
+          180_000,
+        );
 
   async function openLivePage(
     prepare: (page: Page) => Promise<void> = async () => undefined,
@@ -400,18 +341,28 @@ describe("E2E: slow, stalling and lost lines", () => {
     line?.limit(null);
     const opened = await openJobPage(prepare);
     const until = Date.now() + 20_000;
-    while (getLocalBroadcast()?.isChannelLive(opened.job.channel) !== true && Date.now() < until) {
+    while (
+      getLocalBroadcast()?.isChannelLive(opened.job.channel) !== true &&
+      Date.now() < until
+    ) {
       await opened.page.waitForTimeout(50);
     }
     await opened.page.waitForTimeout(500);
     return opened;
   }
-  const receives = (page: Page, token: number, timeout: number): Promise<void> =>
-    page.waitForFunction(
-      (wanted) => (document.body.dataset["tokens"] ?? "").split(",").includes(wanted),
-      String(token),
-      { timeout, polling: 50 },
-    ).then(() => undefined);
+  const receives = (
+    page: Page,
+    token: number,
+    timeout: number,
+  ): Promise<void> =>
+    page
+      .waitForFunction(
+        (wanted) =>
+          (document.body.dataset["tokens"] ?? "").split(",").includes(wanted),
+        String(token),
+        { timeout, polling: 50 },
+      )
+      .then(() => undefined);
 
   it("a quiet, healthy page is never replaced and asks at most once per heartbeat, on any transport", async () => {
     line?.limit(null);
@@ -423,8 +374,14 @@ describe("E2E: slow, stalling and lost lines", () => {
         const sent: string[] = [];
         const { page, job } = await openJobPage(async (target) => {
           target.on("websocket", (socket) => {
+            if (isLineCheck(socket.url())) {
+              checks++;
+              return;
+            }
             connections++;
-            socket.on("framesent", ({ payload }) => sent.push(String(payload)));
+            socket.on("framesent", ({ payload }) =>
+              sent.push(`${String(Date.now())} ${String(payload)}`),
+            );
           });
           if (transport !== "websocket") {
             await target.addInitScript(() => {
@@ -433,7 +390,11 @@ describe("E2E: slow, stalling and lost lines", () => {
                 send(): void {}
                 close(code = 1000, reason = ""): void {
                   this.readyState = 3;
-                  queueMicrotask(() => this.dispatchEvent(new CloseEvent("close", { code, reason })));
+                  queueMicrotask(() =>
+                    this.dispatchEvent(
+                      new CloseEvent("close", { code, reason }),
+                    ),
+                  );
                 }
               }
               Object.defineProperty(globalThis, "WebSocket", { value: Hung });
@@ -448,8 +409,11 @@ describe("E2E: slow, stalling and lost lines", () => {
               await route.abort();
               return;
             } else if (request.method() === "POST") {
-              sent.push(request.postData() ?? "");
-            } else if (transport === "long-poll" && !url.searchParams.has("lp")) {
+              sent.push(`${String(Date.now())} ${request.postData() ?? ""}`);
+            } else if (
+              transport === "long-poll" &&
+              !url.searchParams.has("lp")
+            ) {
               return;
             } else if (url.searchParams.has("requestId")) {
               connections++;
@@ -458,25 +422,44 @@ describe("E2E: slow, stalling and lost lines", () => {
           });
         });
         await page.waitForSelector(
-          transport === "websocket" ? 'body[data-transport="websocket"]' : 'body[data-transport="event-stream"]',
+          transport === "websocket"
+            ? 'body[data-transport="websocket"]'
+            : 'body[data-transport="event-stream"]',
           { timeout: 40_000 },
         );
         const until = Date.now() + 15_000;
-        while (getLocalBroadcast()?.isChannelLive(job.channel) !== true && Date.now() < until) {
+        while (
+          getLocalBroadcast()?.isChannelLive(job.channel) !== true &&
+          Date.now() < until
+        ) {
           await page.waitForTimeout(50);
         }
         await page.waitForTimeout(3_000);
         // An answer runs, but nothing is written for minutes: a slow tool.
         await page.keyboard.press("a");
-        return { transport, page, job, before: { connections, checks, sent: sent.length }, now: () => ({ connections, checks, sent: sent.length }) };
+        return {
+          transport,
+          page,
+          job,
+          sent,
+          before: { connections, checks, sent: sent.length },
+          now: () => ({ connections, checks, sent: sent.length }),
+        };
       }),
     );
     await watched[0]?.page.waitForTimeout(240_000);
-    for (const { transport, now, before } of watched) {
+    for (const { transport, now, before, sent } of watched) {
       const after = now();
       // Never a line check: every question was answered on the connection.
-      expect({ transport, ...after }).toEqual({ transport, ...before, sent: after.sent });
-      expect(after.sent - before.sent, transport).toBeLessThanOrEqual(13);
+      expect({ transport, ...after }).toEqual({
+        transport,
+        ...before,
+        sent: after.sent,
+      });
+      expect(
+        after.sent - before.sent,
+        `${transport}\n${sent.join("\n")}`,
+      ).toBeLessThanOrEqual(13);
     }
     for (const { job } of watched) {
       send(job, 1);
@@ -487,41 +470,45 @@ describe("E2E: slow, stalling and lost lines", () => {
 
   // A page picks the event stream when its WebSocket is slow to open. It asks
   // in requests of its own, so the hub hears it although the stream is dead.
-  it.each<Transport>(["websocket", "event-stream"])("someone reading an answer over %s gets the text within 22 s when the connection dies unnoticed", async (transport) => {
-    const { page, job } = await openLivePage(async (target) => {
-      if (transport === "event-stream") {
-        await target.addInitScript(() => {
-          class Refused extends EventTarget {
-            readyState = 0;
-            constructor() {
-              super();
-              setTimeout(() => {
-                this.readyState = 3;
-                this.dispatchEvent(new CloseEvent("close", { code: 1006 }));
-              }, 0);
+  it.each<Transport>(["websocket", "event-stream"])(
+    "someone reading an answer over %s gets the text within 22 s when the connection dies unnoticed",
+    async (transport) => {
+      const { page, job } = await openLivePage(async (target) => {
+        if (transport === "event-stream") {
+          await target.addInitScript(() => {
+            class Refused extends EventTarget {
+              readyState = 0;
+              constructor() {
+                super();
+                setTimeout(() => {
+                  this.readyState = 3;
+                  this.dispatchEvent(new CloseEvent("close", { code: 1006 }));
+                }, 0);
+              }
+              send(): void {}
+              close(): void {}
             }
-            send(): void {}
-            close(): void {}
-          }
-          Object.defineProperty(globalThis, "WebSocket", { value: Refused });
-        });
+            Object.defineProperty(globalThis, "WebSocket", { value: Refused });
+          });
+        }
+      });
+      await page.keyboard.press("a");
+      send(job, 1);
+      await receives(page, 1, 5_000);
+      const diedAt = Date.now();
+      if (transport === "event-stream") {
+        line?.freezeStreams();
+      } else {
+        line?.freeze();
       }
-    });
-    await page.keyboard.press("a");
-    send(job, 1);
-    await receives(page, 1, 5_000);
-    const diedAt = Date.now();
-    if (transport === "event-stream") {
-      line?.freezeStreams();
-    } else {
-      line?.freeze();
-    }
-    send(job, 2);
-    await receives(page, 2, 40_000);
-    const took = Date.now() - diedAt;
-    expect(took, `text after ${String(took)} ms`).toBeLessThanOrEqual(22_000);
-    await page.context().close();
-  }, 90_000);
+      send(job, 2);
+      await receives(page, 2, 40_000);
+      const took = Date.now() - diedAt;
+      expect(took, `text after ${String(took)} ms`).toBeLessThanOrEqual(22_000);
+      await page.context().close();
+    },
+    90_000,
+  );
 
   it("a page someone looks at is back within 10 s after a long cut", async () => {
     const { page, job } = await openLivePage();
@@ -551,7 +538,9 @@ describe("E2E: slow, stalling and lost lines", () => {
   }, 150_000);
 
   it("after a hub restart every page is back within 10 s, not all at once", async () => {
-    const pages = await Promise.all(Array.from({ length: 10 }, () => openLivePage()));
+    const pages = await Promise.all(
+      Array.from({ length: 10 }, () => openLivePage()),
+    );
     const port = hubPort;
     server?.stop();
     line?.cut();
@@ -578,160 +567,290 @@ describe("E2E: slow, stalling and lost lines", () => {
     );
     const times = backAfter.join(", ");
     expect(Math.max(...backAfter), times).toBeLessThan(10_000);
-    expect(Math.max(...backAfter) - Math.min(...backAfter), times).toBeGreaterThan(1_000);
+    expect(
+      Math.max(...backAfter) - Math.min(...backAfter),
+      times,
+    ).toBeGreaterThan(1_000);
     await Promise.all(pages.map(({ page }) => page.context().close()));
   }, 200_000);
 
   /**
-   * Time table of the realistic wake / network cases (2026-12-27). Each case
-   * runs a streaming answer (a token every 300 ms from the hub), breaks the
-   * way the device would, and measures: time until text shows again, and until
-   * the text is complete and gap-free without a reload.
+   * The realistic wake and network cases: an answer runs (a token every
+   * 300 ms), the line breaks the way the device would break it, and the page
+   * must show the whole text again without a reload, nothing missing, nothing
+   * twice. `finishAfterMs` ends the answer while the page is away.
    */
   async function scenario(
     name: string,
     outage: (page: Page, job: Job) => Promise<void>,
     wake: (page: Page, job: Job) => Promise<void>,
-    options: { readOnly?: boolean; hubLosesHistory?: boolean } = {},
+    options: {
+      readOnly?: boolean;
+      finishAfterMs?: number;
+      backWithinMs?: number;
+    } = {},
   ): Promise<void> {
     const { page, job } = await openLivePage();
     if (options.readOnly === true) {
       await page.keyboard.press("a");
     }
     let next = 0;
-    const ticker = setInterval(() => send(job, next++), 300);
-    await receives(page, 1, 10_000);
-    await outage(page, job);
-    const wokeAt = Date.now();
-    const sentBefore = next;
-    await wake(page, job);
-    const samples: string[] = [];
-    const sampler = setInterval(() => {
-      void page
-        .getAttribute("body", "data-tokens")
-        .then((value) => {
-          const list = (value ?? "").split(",");
-          samples.push(`${String(Date.now() - wokeAt)}ms:${list[list.length - 1] ?? ""}`);
-        })
-        .catch(() => undefined);
-    }, 5_000);
-    await page.waitForFunction(
-      (from) => (document.body.dataset["tokens"] ?? "").split(",").some((value) => value !== "" && Number(value) >= from),
-      sentBefore,
-      { timeout: 120_000, polling: 50 },
-    ).then(() => undefined).finally(() => clearInterval(sampler)).catch(async (error) => {
-      const state = await page.evaluate(() => ({ ...document.body.dataset }));
-      appendFileSync(
-        `${import.meta.dir}/../../../../.tmp/zero-client-1227t/times.tsv`,
-        `${name}\tNEVER resumed in 120 s; sentBefore ${String(sentBefore)} sent ${String(next)} samples ${samples.join(' ')} live=${String(getLocalBroadcast()?.isChannelLive(job.channel))} page=${JSON.stringify({ ...state, tokens: (state["tokens"] ?? "").slice(-40) })}\n`,
+    const ticker = setInterval(() => {
+      if (job.status === "pending") {
+        send(job, next++);
+      }
+    }, 300);
+    const finishTimer =
+      options.finishAfterMs === undefined
+        ? undefined
+        : setTimeout(() => finish(job), options.finishAfterMs);
+    try {
+      await receives(page, 1, 10_000);
+      await outage(page, job);
+      const wokeAt = Date.now();
+      const sentBefore = next - 1;
+      await wake(page, job);
+      await receives(page, sentBefore, 120_000);
+      const resumedMs = Date.now() - wokeAt;
+      // Text must be whole while the answer still runs, not only at its end.
+      await page.waitForFunction(
+        (from) => {
+          const shown = (document.body.dataset["tokens"] ?? "").split(",");
+          return (
+            shown.length > from &&
+            shown.every((value, index) => value === String(index))
+          );
+        },
+        sentBefore,
+        { timeout: 60_000, polling: 50 },
       );
-      throw error;
-    });
-    const resumedMs = Date.now() - wokeAt;
-    clearInterval(ticker);
-    const last = next - 1;
-    const want = Array.from({ length: last + 1 }, (_, index) => index).join(",");
-    const end = Date.now() + 60_000;
-    while ((await page.getAttribute("body", "data-tokens")) !== want && Date.now() < end) {
-      await page.waitForTimeout(100);
+      const wholeMs = Date.now() - wokeAt;
+      clearInterval(ticker);
+      if (options.finishAfterMs !== undefined) {
+        expect(job.status).toBe("completed");
+        await page.waitForSelector('body[data-status="completed"]', {
+          timeout: 10_000,
+        });
+      }
+      const want = job.text.replace(/,$/, "");
+      const end = Date.now() + 10_000;
+      while (
+        (await page.getAttribute("body", "data-tokens")) !== want &&
+        Date.now() < end
+      ) {
+        await page.waitForTimeout(100);
+      }
+      const row = `${name}: resumed ${String(resumedMs)} ms, whole ${String(wholeMs)} ms, transport ${(await page.getAttribute("body", "data-transport")) ?? ""}, reads ${String(job.reads)}`;
+      testLogger.info(row);
+      expect(await page.getAttribute("body", "data-tokens"), row).toBe(want);
+      expect(resumedMs, row).toBeLessThan(30_000);
+      expect(wholeMs, row).toBeLessThan(options.backWithinMs ?? 32_000);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      clearInterval(ticker);
+      clearTimeout(finishTimer);
+      await page.context().close();
     }
-    const completeMs = Date.now() - wokeAt;
-    const got = (await page.getAttribute("body", "data-tokens")) ?? "";
-    // After an incomplete replay the page re-reads its data (resynced): text
-    // is then complete from the re-read, not token by token.
-    const resynced = (await page.getAttribute("body", "data-resynced")) === "true";
-    const tail = got.split(",").map(Number);
-    // A restarted hub has no history: the page shows live text again and the
-    // text before it comes from its own re-read of the data (not token by token).
-    const ok =
-      got === want ||
-      ((resynced || options.hubLosesHistory === true) && tail[tail.length - 1] === last);
-    const row = `${name}\tresumed ${String(resumedMs)} ms\tcomplete ${ok ? String(completeMs) + (got === want ? " ms" : " ms (gap, page re-read its data)") : "NO: got " + String(got.split(",").length) + " of " + String(last + 1)}\ttransport ${(await page.getAttribute("body", "data-transport")) ?? ""}\n`;
-    appendFileSync(`${import.meta.dir}/../../../../.tmp/zero-client-1227t/times.tsv`, row);
-    expect(ok, row).toBe(true);
-    expect(resumedMs, row).toBeLessThan(30_000);
-    await page.context().close();
   }
 
   const chromeFreeze = async (page: Page, frozen: boolean): Promise<void> => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Page.enable");
-    await cdp.send("Page.setWebLifecycleState", { state: frozen ? "frozen" : "active" });
+    await cdp.send("Page.setWebLifecycleState", {
+      state: frozen ? "frozen" : "active",
+    });
   };
 
-  it("(a) frozen tab, socket dropped meanwhile, then woken", () =>
-    scenario(
-      "frozen-10min",
-      async (page) => {
-        await chromeFreeze(page, true);
-        line?.cut();
-        await new Promise((resolve) => setTimeout(resolve, Number(process.env["WAKE_FREEZE_MS"] ?? 600_000)));
-        line?.restore();
-      },
-      (page) => chromeFreeze(page, false),
-    ), 760_000);
+  it(
+    "(a) frozen tab, socket dropped meanwhile, then woken",
+    () =>
+      scenario(
+        "frozen-10min",
+        async (page) => {
+          await chromeFreeze(page, true);
+          line?.cut();
+          await new Promise((resolve) =>
+            setTimeout(
+              resolve,
+              Number(process.env["WAKE_FREEZE_MS"] ?? 600_000),
+            ),
+          );
+          line?.restore();
+        },
+        (page) => chromeFreeze(page, false),
+      ),
+    760_000,
+  );
 
-  it("(b) network off 2 minutes, then on", () =>
-    scenario(
-      "offline-2min",
-      async (page) => {
-        await page.context().setOffline(true);
-        await page.waitForTimeout(120_000);
-      },
-      (page) => page.context().setOffline(false),
-    ), 200_000);
+  it(
+    "(b) network off 2 minutes, then on",
+    () =>
+      scenario(
+        "offline-2min",
+        async (page) => {
+          await page.context().setOffline(true);
+          await page.waitForTimeout(120_000);
+        },
+        (page) => page.context().setOffline(false),
+      ),
+    200_000,
+  );
 
-  it("(c) network change, old sockets hang silently", () =>
-    scenario(
-      "network-change-silent",
-      async () => {
-        line?.freeze();
-      },
-      async (page) => {
-        await page.evaluate(() => window.dispatchEvent(new Event("online")));
-      },
-    ), 120_000);
+  it(
+    "(b2) network off 3 minutes, the answer ends meanwhile",
+    () =>
+      scenario(
+        "offline-3min-finished",
+        async (page) => {
+          await page.context().setOffline(true);
+          line?.cut();
+          await page.waitForTimeout(180_000);
+          line?.restore();
+        },
+        (page) => page.context().setOffline(false),
+        { finishAfterMs: 20_000 },
+      ),
+    260_000,
+  );
 
-  it("(c2) network change, old sockets hang silently, reading only", () =>
-    scenario(
-      "network-change-silent-reading",
-      async () => {
-        line?.freeze();
-      },
-      async (page) => {
-        await page.evaluate(() => window.dispatchEvent(new Event("online")));
-      },
-      { readOnly: true },
-    ), 120_000);
+  // The browser never says "offline": the line just carries nothing for 40
+  // minutes, as in a dead spot. Meanwhile the hub drops what it could replay.
+  it(
+    "(g) the line is dead for 40 minutes, then works, nobody touches the page",
+    () =>
+      scenario(
+        "line-dead-40min",
+        async () => {
+          line?.swallow(true);
+          await new Promise((resolve) => setTimeout(resolve, 40 * 60_000));
+        },
+        async () => {
+          line?.swallow(false);
+          await Promise.resolve();
+        },
+        { backWithinMs: 15_000 },
+      ),
+    45 * 60_000,
+  );
 
-  it("(d) server gone 20 s, then back", () =>
-    scenario(
-      "server-20s",
-      async () => {
-        const port = hubPort;
-        server?.stop();
-        line?.cut();
-        await new Promise((resolve) => setTimeout(resolve, 20_000));
-        server = startWebSocketServer({
-          port,
-          logger: createEndpointLogger(false, defaultLocale),
-          hostname: "127.0.0.1",
-        });
-        line?.restore();
-      },
-      async () => undefined,
-      { hubLosesHistory: true },
-    ), 150_000);
+  it("(f) Stop on a connection that died unnoticed", async () => {
+    const { page, job } = await openLivePage();
+    let next = 0;
+    const ticker = setInterval(() => {
+      if (job.status === "pending") {
+        send(job, next++);
+      }
+    }, 300);
+    try {
+      await receives(page, 3, 10_000);
+      line?.freeze();
+      await page.waitForTimeout(2_000);
+      const stoppedAt = Date.now();
+      await page.keyboard.press("s");
+      await page.waitForSelector('body[data-status="completed"]', {
+        timeout: 30_000,
+      });
+      const took = `Stop shown after ${String(Date.now() - stoppedAt)} ms`;
+      testLogger.info(took);
+      expect(Date.now() - stoppedAt, took).toBeLessThan(15_000);
+      expect(await page.getAttribute("body", "data-tokens"), took).toBe(
+        job.text.replace(/,$/, ""),
+      );
+    } finally {
+      clearInterval(ticker);
+      await page.context().close();
+    }
+  }, 90_000);
 
-  it("(e) WebSocket handshakes hang while HTTP works", () =>
-    scenario(
-      "ws-hangs-http-works",
-      async () => {
-        line?.hangUpgrades(true);
-        line?.cut();
-        line?.restore();
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      },
-      async () => undefined,
-    ).finally(() => line?.hangUpgrades(false)), 150_000);
+  it(
+    "(c) network change, old sockets hang silently",
+    () =>
+      scenario(
+        "network-change-silent",
+        async () => {
+          line?.freeze();
+        },
+        async (page) => {
+          await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        },
+      ),
+    120_000,
+  );
+
+  it(
+    "(c2) network change, old sockets hang silently, reading only",
+    () =>
+      scenario(
+        "network-change-silent-reading",
+        async () => {
+          line?.freeze();
+        },
+        async (page) => {
+          await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        },
+        { readOnly: true },
+      ),
+    120_000,
+  );
+
+  it(
+    "(d) server gone 20 s, then back",
+    () =>
+      scenario(
+        "server-20s",
+        async () => {
+          const port = hubPort;
+          server?.stop();
+          line?.cut();
+          await new Promise((resolve) => setTimeout(resolve, 20_000));
+          server = startWebSocketServer({
+            port,
+            logger: createEndpointLogger(false, defaultLocale),
+            hostname: "127.0.0.1",
+          });
+          line?.restore();
+        },
+        async () => undefined,
+      ),
+    150_000,
+  );
+
+  it(
+    "(d2) server gone 20 s, the answer ends meanwhile",
+    () =>
+      scenario(
+        "server-20s-finished",
+        async () => {
+          const port = hubPort;
+          server?.stop();
+          line?.cut();
+          await new Promise((resolve) => setTimeout(resolve, 20_000));
+          server = startWebSocketServer({
+            port,
+            logger: createEndpointLogger(false, defaultLocale),
+            hostname: "127.0.0.1",
+          });
+          line?.restore();
+        },
+        async () => undefined,
+        { finishAfterMs: 12_000 },
+      ),
+    150_000,
+  );
+
+  it(
+    "(e) WebSocket handshakes hang while HTTP works",
+    () =>
+      scenario(
+        "ws-hangs-http-works",
+        async () => {
+          line?.hangUpgrades(true);
+          line?.cut();
+          line?.restore();
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        },
+        async () => undefined,
+      ).finally(() => line?.hangUpgrades(false)),
+    150_000,
+  );
 });

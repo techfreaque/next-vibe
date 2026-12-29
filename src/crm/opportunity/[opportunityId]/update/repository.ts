@@ -13,13 +13,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { customerPartnerIdFor } from "@/contacts/document-partner";
+import { customerPartnerIdFor } from "@/contacts/partner/shared/document-customer";
 
 import { crmOpportunities } from "../../../db";
 import { OpportunityStatus } from "../../../enum";
 import { isCompanyMember } from "../../../shared/access";
-import { crmDay } from "../../../shared/definition-shared";
-import { runOpportunityAction } from "../../action";
+import { crmDay } from "../../../shared/endpoint-basics";
+import { runOpportunityAction } from "../../shared/action";
 import type {
   CrmOpportunityUpdateRequestOutput,
   CrmOpportunityUpdateResponseOutput,

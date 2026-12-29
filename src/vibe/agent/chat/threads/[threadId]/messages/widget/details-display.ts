@@ -21,7 +21,6 @@ import { type Context, createContext, useContext } from "react";
 
 import type { ChatMessage, ToolCall } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
-import { displayReasoningText } from "../../../../reasoning-content";
 import {
   DEFAULT_DETAILS_DISPLAY,
   DetailsDisplay,
@@ -30,6 +29,7 @@ import {
 } from "../../../../settings/enum";
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
+import { displayReasoningText } from "../reasoning-content";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { isToolDeclined, isToolStopped } from "./tool-call-result";
 import {
@@ -384,13 +384,13 @@ export type TurnSegment<M extends StepMessage> =
 
 /**
  * Short in-between text ("Let me look that up.") folds into the steps when
- * more steps follow. Long text, images, tables and code stay visible: they
- * are real output, not narration.
+ * more steps follow. Longer text, several paragraphs, images, tables and code
+ * stay visible: they are real output, such as a short story before its picture.
  */
-export const MAX_NARRATION_LENGTH = 600;
+export const MAX_NARRATION_LENGTH = 300;
 
 export function isNarrationText(text: string): boolean {
-  if (text.length > MAX_NARRATION_LENGTH) {
+  if (text.length > MAX_NARRATION_LENGTH || /\n\s*\n/.test(text.trim())) {
     return false;
   }
   // Markdown images, fenced code and tables are output the reader needs.

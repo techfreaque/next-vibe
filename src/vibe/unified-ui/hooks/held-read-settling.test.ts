@@ -1,0 +1,297 @@
+/** What a held lost read turns out to be once its view or its page is gone. */
+import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
+
+import creditsDefinition from "@/credits/definition";
+import logoutDefinition from "@/user/private/logout/definition";
+
+import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { resetBrowserTransportEvidenceForTests } from "../../logger/browser-transport-evidence";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { pageLifecycle } from "../../logger/page-lifecycle";
+import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+
+const saved = ["window", "document", "fetch"].map(
+  (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+);
+const savedOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+let page = new EventTarget();
+let rows: string[] = [];
+let rowMetadata: LoggerMetadata[] = [];
+const log =
+  (level: string) =>
+  (message: string, ...metadata: LoggerMetadata[]): void => {
+    rows.push(`${level}: ${message}`);
+    rowMetadata.push(...metadata);
+  };
+const logger: EndpointLogger = {
+  isDebugEnabled: false,
+  debug: () => undefined,
+  info: log("info"),
+  warn: log("warn"),
+  vibe: () => undefined,
+  error: log("error"),
+};
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  page = new EventTarget();
+  rows = [];
+  rowMetadata = [];
+  const listeners = {
+    addEventListener: page.addEventListener.bind(page),
+    removeEventListener: page.removeEventListener.bind(page),
+  };
+  const define = (name: string, value: object): void => {
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      writable: true,
+      value,
+    });
+  };
+  define("document", { visibilityState: "visible", cookie: "", ...listeners });
+  define("window", {
+    location: {
+      origin: "http://localhost",
+      href: "http://localhost/en-GLOBAL/threads/incognito/abc",
+      pathname: "/en-GLOBAL/threads/incognito/abc",
+    },
+    ...listeners,
+  });
+  define("fetch", () => Promise.reject(new TypeError("Load failed")));
+  Object.defineProperty(navigator, "onLine", {
+    configurable: true,
+    value: true,
+  });
+  globalThis.__vibeLostReadReports = undefined;
+  globalThis.__vibeLostReadPageWatch = undefined;
+  pageLifecycle();
+  resetBrowserTransportEvidenceForTests();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+  globalThis.__vibeLostReadReports = undefined;
+  globalThis.__vibeLostReadPageWatch = undefined;
+  for (const [name, descriptor] of saved) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, name);
+    }
+  }
+  if (savedOnline) {
+    Object.defineProperty(navigator, "onLine", savedOnline);
+  } else {
+    Reflect.deleteProperty(navigator, "onLine");
+  }
+});
+
+async function read(signal?: AbortSignal): Promise<boolean> {
+  const { callApi } = await import("./call-api");
+  const result = await callApi<CreateApiEndpointAny>(
+    creditsDefinition.GET,
+    logger,
+    {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000002",
+      roles: [],
+    },
+    "en-GLOBAL",
+    undefined,
+    undefined,
+    undefined,
+    { refetchesOnReconnect: true, signal },
+  );
+  return result.success;
+}
+
+function leavePage(afterMs: number): void {
+  jest.advanceTimersByTime(afterMs);
+  page.dispatchEvent(
+    Object.assign(new Event("pagehide"), { persisted: false }),
+  );
+}
+
+const failed = "error: Endpoint transport failed: GET request";
+
+// Prod alnFnL96Uy0GKg56: the page left 17 ms after it cut the logout.
+describe("a logout the page cut when it left", () => {
+  const cut = `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`;
+  const lost = "error: Endpoint transport failed: POST request";
+  it.each([
+    ["refused", true, 17, [cut]],
+    ["still running", true, 17, [cut]],
+    ["refused", true, 1_500, [lost]],
+    ["still running", true, 1_500, [lost]],
+    ["still running", false, 17, [lost]],
+  ])(
+    "with its retry %s, handed over: %p, page left %i ms later",
+    async (retry, nextPageFinishes, afterMs, expected) => {
+      let calls = 0;
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: (): Promise<Response> => {
+          calls += 1;
+          return calls === 1 || retry === "refused"
+            ? Promise.reject(new TypeError("Failed to fetch"))
+            : new Promise(() => undefined);
+        },
+      });
+      const { callApi } = await import("./call-api");
+      void callApi<CreateApiEndpointAny>(
+        logoutDefinition.POST,
+        logger,
+        {
+          isPublic: false,
+          id: "00000000-0000-4000-8000-000000000001",
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+        undefined,
+        { retryPreRequestTransport: { idempotent: true, nextPageFinishes } },
+      );
+      for (let turn = 0; turn < 200; turn += 1) {
+        await Promise.resolve();
+      }
+      expect(calls).toBe(2);
+      leavePage(afterMs);
+      expect(rows).toEqual(expected);
+    },
+  );
+});
+
+describe("a lost read that was held", () => {
+  it.each([
+    [17, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [1_500, failed],
+  ])("is not dropped with its retry running %i ms later", async (ms, row) => {
+    let calls = 0;
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      writable: true,
+      value: (): Promise<Response> => {
+        calls += 1;
+        return calls === 1
+          ? Promise.reject(new TypeError("Load failed"))
+          : new Promise(() => undefined);
+      },
+    });
+    void read();
+    for (let turn = 0; turn < 200; turn += 1) {
+      await Promise.resolve();
+    }
+    expect(calls).toBe(2);
+    leavePage(ms);
+    expect(rows).toEqual([row]);
+  });
+
+  it.each([
+    [200, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [1_500, failed],
+  ])("is judged when the page leaves %i ms later", async (afterMs, row) => {
+    expect(await read()).toBe(false);
+    expect(rows).toEqual([]);
+    leavePage(afterMs);
+    expect(rows).toEqual([row]);
+    expect(rowMetadata).toContainEqual(
+      expect.objectContaining({
+        transportPagehideAfterFailureMs: afterMs,
+        transportPagehidePersisted: false,
+        lostReadSettledBy: "page-left",
+      }),
+    );
+  });
+
+  // The answer had begun when the browser cut it. Then it refused the retry
+  // itself: a navigation had started (prod YwB-86gPSe9f09dh). A retry that
+  // took time was on the network, so that line is the failure.
+  it.each([
+    [0, 5_000, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [0, 11_000, failed],
+    [300, 5_000, failed],
+  ])(
+    "cut in its answer, retry lost after %i ms, page left %i ms later",
+    async (retryMs, afterMs, row) => {
+      let calls = 0;
+      const fetchAnswer = (): Promise<Response> => {
+        calls += 1;
+        if (calls === 1) {
+          const body = new ReadableStream({
+            start: (stream) => stream.error(new TypeError("Load failed")),
+          });
+          return Promise.resolve(
+            new Response(body, {
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        }
+        jest.setSystemTime(Date.now() + retryMs);
+        return Promise.reject(new TypeError("Load failed"));
+      };
+      Object.defineProperty(globalThis, "fetch", {
+        configurable: true,
+        writable: true,
+        value: fetchAnswer,
+      });
+      expect(await read()).toBe(false);
+      expect(calls).toBe(2);
+      leavePage(afterMs);
+      expect(rows).toEqual([row]);
+    },
+  );
+
+  // Prod ripN_7Xp7DuiXG9M: lost in a hidden tab, read again on the return.
+  it.each([
+    [200, `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    [1_500, failed],
+  ])(
+    "lost while hidden, its retry on return lost %i ms before the page left",
+    async (afterMs, row) => {
+      const show = (visibilityState: string): void => {
+        Object.assign(document, { visibilityState });
+        page.dispatchEvent(new Event("visibilitychange"));
+      };
+      show("hidden");
+      let settled = false;
+      const pending = read().finally(() => {
+        settled = true;
+      });
+      const pass = async (steps: number): Promise<void> => {
+        for (let step = 0; step < steps && !settled; step++) {
+          jest.advanceTimersByTime(50);
+          for (let turn = 0; turn < 50; turn++) {
+            await Promise.resolve();
+          }
+        }
+      };
+      await pass(100);
+      expect(settled).toBe(false);
+      show("visible");
+      await pass(400);
+      expect(settled).toBe(true);
+      expect(await pending).toBe(false);
+      leavePage(afterMs);
+      expect(rows).toEqual([row]);
+    },
+  );
+
+  it("is no failure when its view closed before the retry was due", async () => {
+    // Right after the network came back a read waits before it is retried.
+    page.dispatchEvent(new Event("online"));
+    const view = new AbortController();
+    const pending = read(view.signal);
+    for (let turn = 0; turn < 50; turn++) {
+      await Promise.resolve();
+    }
+    view.abort();
+    expect(await pending).toBe(false);
+    leavePage(5_000);
+    expect(rows).toEqual([
+      `info: ${OperationalOutcome.HTTP_READ_LOST_VIEW_CLOSED}`,
+    ]);
+  });
+});

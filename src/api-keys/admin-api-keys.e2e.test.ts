@@ -314,15 +314,23 @@ describe("Account access keys in Atlas admin", () => {
       await revoke.focus();
       await revoke.press("Enter");
       const keyLabel = actionT("keyTarget", { name, prefix: key.keyPrefix });
-      const confirmRevoke = page.getByRole("button", {
-        name: actionT("keyRevokeConfirm", { name: keyLabel }),
+      const dialog = page.getByRole("alertdialog", {
+        name: t("revoke.title"),
+      });
+      const confirmRevoke = dialog.getByRole("button", {
+        name: t("revoke.title"),
         exact: true,
       });
       await confirmRevoke.waitFor();
-      await page
+      expect(await dialog.getByText(name, { exact: true }).isVisible()).toBe(true);
+      expect(
+        await dialog.getByText(key.keyPrefix, { exact: true }).isVisible(),
+      ).toBe(true);
+      await dialog
         .getByRole("button", { name: t("widget.cancel"), exact: true })
         .click();
       await confirmRevoke.waitFor({ state: "hidden" });
+      await revoke.and(page.locator(":focus")).waitFor();
       expect(
         (
           await db
@@ -350,9 +358,12 @@ describe("Account access keys in Atlas admin", () => {
         { recordOf: "apiKey", id: key.id },
       ]);
       expect(revokedResult?.receipt.id).toBe(key.id);
-      await page
+      await dialog
         .getByText(actionT("keyRevoked", { name: keyLabel }), { exact: true })
         .waitFor();
+      await dialog
+        .getByRole("button", { name: t("widget.close"), exact: true })
+        .click();
       await empty.waitFor();
       expect(
         (

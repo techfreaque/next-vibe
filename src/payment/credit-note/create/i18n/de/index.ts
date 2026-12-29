@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Gutschrift erstellen",
     titleShort: "Gutschrift erstellen",
     description:
-      "Erstellen Sie eine vollständige oder teilweise Gutschrift zu einer gebuchten Rechnung. Sie korrigiert Forderung, Erlös und Umsatzsteuer.",
+      "Erstelle eine Gutschrift für die ganze gebuchte Rechnung oder einen Teil davon. Sie korrigiert Forderung, Erlös und Umsatzsteuer.",
     form: {
       title: "Gutschrift erstellen",
       description: "Gutschrift gegen eine bestehende Rechnung ausstellen",
@@ -36,13 +36,13 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       creditLines:
-        "Verwenden Sie positive Mengen und die USt.-Sätze der Originalrechnung.",
+        "Verwende positive Mengen und die USt.-Sätze der ursprünglichen Rechnung.",
       creditLimit:
-        "Die Gutschrift übersteigt den verbleibenden Netto-, Steuer- oder Bruttobetrag der Originalrechnung.",
+        "Das ist mehr, als du auf dieser Rechnung noch gutschreiben kannst.",
       originalPosting:
-        "Klären Sie die Buchung der Originalrechnung vor der Gutschrift.",
+        "Kläre vor der Gutschrift, wie die ursprüngliche Rechnung gebucht wurde.",
       posting:
-        "Prüfen Sie Unternehmenswährung, offene Buchungsperiode und die ursprünglichen Buchungskonten.",
+        "Prüfe die Unternehmenswährung, die offene Buchungsperiode und die ursprünglichen Buchungskonten.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",
@@ -90,20 +90,33 @@ export const translations: typeof enTranslations = {
       retryRead: "Rechnung erneut laden",
       number: "Gutschriftnummer",
       amountLabel: "{{label}} · {{amount}}",
-      available: "Verfügbarer Gutschriftsbetrag",
+      available: "Höchstens möglich",
       dismiss: "Schließen",
       namedSource: "Ursprungsrechnung {{reference}}",
       sourceInvoice: "Ursprungsrechnung",
       changeInvoice: "Rechnung wechseln",
       openNamedNote: "Gutschrift {{reference}} öffnen",
       openNote: "Gutschrift öffnen",
+      itemsHint:
+        "Ändere Menge oder Preis auf das, was du gutschreibst. Du prüfst alles noch einmal, bevor du die Gutschrift ausstellst.",
+      remainsAfter: "Danach bleiben {{amount}} von der Rechnung übrig.",
+      settleCredit: "Zurückzahlen oder behalten",
       reviewCredit: "Gutschrift prüfen",
       backToItems: "Zurück zu den Positionen",
       reviewStep: "Positionen der Gutschrift",
       openNamedSource: "Rechnung {{reference}} öffnen",
       openSource: "Ursprungsrechnung öffnen",
       chooseInvoice: "Ausgestellte Rechnung auswählen",
-      full: "Gesamte Rechnung",
+      modes: {
+        amount: "Einen Betrag",
+        items: "Einzelne Positionen",
+        full: "Gesamte Rechnung",
+      },
+      amountQuestion: "Wie viel war zu viel?",
+      amountHint: "Mit Umsatzsteuer. Sie wird gleich mit korrigiert.",
+      amountLimit:
+        "Höchstens {{amount}} sind möglich. Gib einen kleineren Betrag ein.",
+      amountLine: "Preiskorrektur zu {{reference}}",
       partial: "Einzelne Positionen",
       creditTotal: "Gutschriftsbetrag",
       unavailable: "Für diese Rechnung ist keine Gutschrift möglich.",

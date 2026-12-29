@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Gab AI (2026): Chat AI Tanpa Sensor & Arya",
     description:
       "Bandingkan Gab AI dan Arya dengan {{appName}}, Venice, Grok, Perplexity, dan AI lokal: netralitas politik, aturan dewasa, privasi, API, dan kredit gratis.",
-    category: "Perbandingan",
     imageAlt: "Alternatif Gab AI, dibandingkan berdampingan",
     keywords:
       "alternatif Gab AI, pengganti Gab AI, situs seperti Gab AI, Gab AI Arya, Gab AI vs Venice, chatbot AI konservatif, AI tanpa sensor untuk politik, chat AI tanpa sensor, AI tanpa bias politik, AI kebebasan berbicara, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "9 menit baca",
     title: "Alternatif Gab AI untuk riset, chat, dan media",
     subtitle:

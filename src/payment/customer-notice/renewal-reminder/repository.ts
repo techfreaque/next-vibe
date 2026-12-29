@@ -62,6 +62,7 @@ interface DueSubscription {
   userId: string;
   planId: (typeof subscriptions.$inferSelect)["planId"];
   provider: (typeof subscriptions.$inferSelect)["provider"];
+  providerSubscriptionId: string | null;
   interval: string;
   currentPeriodEnd: Date;
 }
@@ -125,6 +126,7 @@ export class RenewalReminderRepository {
         userId: subscriptions.userId,
         planId: subscriptions.planId,
         provider: subscriptions.provider,
+        providerSubscriptionId: subscriptions.providerSubscriptionId,
         interval: subscriptions.interval,
         currentPeriodEnd: subscriptions.currentPeriodEnd,
       })
@@ -172,6 +174,34 @@ export class RenewalReminderRepository {
     logger: EndpointLogger,
   ): Promise<Outcome> {
     const periodEnd = subscription.currentPeriodEnd.toISOString();
+    const planned =
+      !isOneTimePlan(subscription) && subscription.providerSubscriptionId
+        ? await (
+            await import("@/subscription/planned-change")
+          ).readWhopPlannedChange(
+            subscription.providerSubscriptionId,
+            subscription.userId,
+          )
+        : null;
+    if (planned && !planned.ok) {
+      logger.error("Could not verify the plan for the upcoming Whop renewal", {
+        subscriptionId: subscription.id,
+        status: planned.status,
+      });
+      return "failed";
+    }
+    const charge =
+      planned && !planned.data && subscription.providerSubscriptionId
+        ? await (
+            await import("@/subscription/renewal-charge")
+          ).readWhopRenewalCharge({
+            userId: subscription.userId,
+            membershipId: subscription.providerSubscriptionId,
+            periodEnd: subscription.currentPeriodEnd,
+            askProvider: true,
+            logger,
+          })
+        : null;
     const [anchor] = await db
       .select({ id: paymentTransactions.id })
       .from(paymentTransactions)
@@ -219,6 +249,8 @@ export class RenewalReminderRepository {
           subscription,
           subscription.currentPeriodEnd,
           logger,
+          planned?.data ?? undefined,
+          charge,
         );
     if (!sent) {
       await db

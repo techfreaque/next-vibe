@@ -6,6 +6,14 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { Alert } from "next-vibe/ui/components/alert";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -73,9 +81,11 @@ function useKeyActionContext(): {
 export function ApiKeyCreationAction({
   canReview = true,
   onChanged,
+  render,
 }: {
   canReview?: boolean;
   onChanged: () => void;
+  render?: (panel: JSX.Element, key: string | undefined) => JSX.Element;
 }): JSX.Element | null {
   const user = useWidgetUser();
   return user.isPublic ? null : (
@@ -84,6 +94,7 @@ export function ApiKeyCreationAction({
       ownerId={user.id}
       canReview={canReview}
       onChanged={onChanged}
+      render={render}
     />
   );
 }
@@ -92,13 +103,16 @@ function BoundKeyCreation({
   ownerId,
   canReview,
   onChanged,
+  render,
 }: {
   ownerId: string;
   canReview: boolean;
   onChanged: () => void;
+  render?: (panel: JSX.Element, key: string | undefined) => JSX.Element;
 }): JSX.Element {
   const { locale, logger, user, disabled, t, actionT } = useKeyActionContext();
   const nameId = useId();
+  const nameDescriptionId = useId();
   const capId = useId();
   const policiesId = useId();
   const [draftName, setName] = useState<string>();
@@ -158,6 +172,7 @@ function BoundKeyCreation({
   const name = draftName ?? restored?.name ?? "";
   const cap = draftCap ?? restored?.cap ?? "";
   const accepted = draftAccepted ?? restored?.acceptProviderPolicies ?? false;
+  const nameInvalid = name !== "" && !apiKeyNameSchema.safeParse(name).success;
   const parsed = apiKeyCreateDraftSchema.safeParse({
     name,
     cap,
@@ -192,7 +207,7 @@ function BoundKeyCreation({
     }
   };
 
-  return (
+  const panel = (
     <ActionPanel
       action={apiKeyCreateAction}
       locale={locale}
@@ -295,7 +310,6 @@ function BoundKeyCreation({
         <>
           <Div className="flex flex-col gap-1">
             <Label htmlFor={nameId}>{t("widget.nameLabel")}</Label>
-            <ActionFieldSource locale={locale} source="entered" />
             <Input
               id={nameId}
               name="apiKeyName"
@@ -308,16 +322,20 @@ function BoundKeyCreation({
                 }
               }}
               placeholder={t("widget.namePlaceholder")}
-              aria-invalid={
-                name !== "" && !apiKeyNameSchema.safeParse(name).success
-              }
+              aria-invalid={nameInvalid}
+              aria-describedby={nameDescriptionId}
               disabled={!canReview || disabled}
             />
-            {name !== "" && !apiKeyNameSchema.safeParse(name).success && (
-              <Span className="text-sm text-destructive">
-                {actionT("keyNameInvalid")}
-              </Span>
-            )}
+            <Span
+              id={nameDescriptionId}
+              className={
+                nameInvalid
+                  ? "text-sm text-destructive"
+                  : "text-sm text-muted-foreground"
+              }
+            >
+              {nameInvalid ? actionT("keyNameInvalid") : t("widget.nameHint")}
+            </Span>
           </Div>
           <Div className="flex flex-col gap-1">
             <Label htmlFor={capId}>{t("widget.createLimitLabel")}</Label>
@@ -376,6 +394,7 @@ function BoundKeyCreation({
       }
     />
   );
+  return render?.(panel, secret) ?? panel;
 }
 
 export function ApiKeyRevocationAction({
@@ -459,68 +478,89 @@ function BoundKeyRevocation({
   const label = target
     ? actionT("keyTarget", { name: target.name, prefix: target.keyPrefix })
     : id;
+  const confirming = action.state.kind === "confirming";
+
+  const panel = (
+    <ActionPanel
+      action={apiKeyRevokeAction}
+      locale={locale}
+      state={action.state}
+      reviewLabel={actionT("keyRevokeReview")}
+      reviewTitle={onClose ? t("revoke.title") : actionT("keyRevokeReview")}
+      destructive
+      onReview={() => action.check({ id })}
+      onConfirm={action.confirm}
+      confirmDisabled={!target || disabled}
+      onRecover={action.recover}
+      errorLabel={(reason) =>
+        actionT(
+          reason === "invalidSelection" || reason === "keyUnavailable"
+            ? reason
+            : "unavailable",
+        )
+      }
+      confirmLabel={
+        onClose
+          ? t("revoke.title")
+          : actionT("keyRevokeConfirm", { name: label })
+      }
+      reviewDetails={
+        <>
+          <DetailGrid columns={2}>
+            <DetailField
+              label={t("create.form.name")}
+              value={target?.name ?? id}
+            />
+            {target && (
+              <DetailField
+                label={t("create.response.keyPrefix")}
+                value={target.keyPrefix}
+                mono
+              />
+            )}
+          </DetailGrid>
+          <Span className="text-sm text-muted-foreground">
+            {t("widget.revokeConfirm")}
+          </Span>
+        </>
+      }
+      resultContent={
+        <Alert variant="success">
+          {actionT("keyRevoked", { name: label })}
+        </Alert>
+      }
+    />
+  );
+
+  if (!onClose) {
+    return panel;
+  }
 
   return (
-    <Div className="flex min-w-0 flex-col gap-3">
-      <ActionPanel
-        action={apiKeyRevokeAction}
-        locale={locale}
-        state={action.state}
-        reviewLabel={actionT("keyRevokeReview")}
-        reviewTitle={actionT("keyRevokeReview")}
-        destructive
-        onReview={() => action.check({ id })}
-        onConfirm={action.confirm}
-        confirmDisabled={!target || disabled}
-        onRecover={action.recover}
-        errorLabel={(reason) =>
-          actionT(
-            reason === "invalidSelection" || reason === "keyUnavailable"
-              ? reason
-              : "unavailable",
-          )
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !confirming) {
+          onClose();
         }
-        confirmLabel={actionT("keyRevokeConfirm", { name: label })}
-        reviewDetails={
-          <>
-            <ActionFieldSource locale={locale} source="fromRecord" />
-            <DetailGrid columns={2}>
-              <DetailField
-                label={t("create.form.name")}
-                value={target?.name ?? id}
-              />
-              {target && (
-                <DetailField
-                  label={t("create.response.keyPrefix")}
-                  value={target.keyPrefix}
-                />
-              )}
-            </DetailGrid>
-            <Span className="text-sm text-muted-foreground">
-              {t("widget.revokeConfirm")}
-            </Span>
-          </>
-        }
-        resultContent={
-          <Alert variant="success">
-            {actionT("keyRevoked", { name: label })}
-          </Alert>
-        }
-      />
-      {onClose &&
-        action.state.kind !== "checking" &&
-        action.state.kind !== "confirming" && (
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={onClose}
-          >
+      }}
+    >
+      <AlertDialogContent className="@container max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl p-4">
+        <AlertDialogTitle className="sr-only">
+          {t("revoke.title")}
+        </AlertDialogTitle>
+        <AlertDialogDescription className="sr-only">
+          {t("widget.revokeConfirm")}
+        </AlertDialogDescription>
+        {panel}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={confirming}>
             {action.state.kind === "result"
-              ? t("widget.dismiss")
+              ? t("widget.close")
               : t("widget.cancel")}
-          </Button>
-        )}
-    </Div>
+          </AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

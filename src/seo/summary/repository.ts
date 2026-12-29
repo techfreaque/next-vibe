@@ -8,7 +8,7 @@ import {
   ThreadStatus,
 } from "next-vibe/agent/chat/enum";
 import {
-  canGuestViewFolder,
+  canGuestView,
   loadFolderPermissionMap,
 } from "next-vibe/agent/chat/permissions/permissions";
 import { PUBLIC_FEED_ALIAS } from "next-vibe/agent/chat/public-feed/constants";
@@ -90,7 +90,7 @@ export class PublishingSummaryRepository {
           if (
             !folder ||
             folder.rootFolderId !== DefaultFolderId.PUBLIC ||
-            !(await canGuestViewFolder(folder, folderMap))
+            !(await canGuestView(folder, folderMap))
           ) {
             continue;
           }

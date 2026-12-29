@@ -162,13 +162,9 @@ export const translations: typeof enTranslations = {
       "Teks persetujuan sudah berubah sejak Anda mengonfirmasi. Konfirmasi ulang untuk tetap menggunakan model tanpa sensor.",
     withdraw: "Cabut persetujuan",
     withdrawing: "Mencabut persetujuan…",
-    unlock: "Aktifkan model tanpa sensor",
     guestNote:
       "Persetujuan tersimpan di browser ini. Saat Anda membuat akun, persetujuan ikut dipindahkan ke akun.",
     loading: "Memuat persetujuan…",
     back: "Kembali",
-    menuLabel: "Model tanpa sensor",
-    menuOn: "Aktif",
-    menuOff: "Nonaktif",
   },
 };

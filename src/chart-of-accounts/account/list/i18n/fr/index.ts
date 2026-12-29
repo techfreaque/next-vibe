@@ -84,14 +84,11 @@ export const translations: typeof enTranslations = {
       nextPage: "Page suivante",
       debitSide: "Débit",
       creditSide: "Crédit",
-      loading: "Chargement des comptes...",
       empty:
         "Aucun compte pour l'instant. Lancez la configuration pour partir d'un modèle.",
       createButton: "Nouveau compte",
       inactive: "Inactif",
       setupButton: "Lancer la configuration",
-      selectCompany: "Saisissez un ID d'entreprise pour voir les comptes",
-      back: "Retour",
     },
   },
   enums: {

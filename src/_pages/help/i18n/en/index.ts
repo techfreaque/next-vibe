@@ -25,40 +25,8 @@ export const translations = {
       title: "How can we help?",
       subtitle:
         "Quick answers first. Guides for the deep dives. A human when you need one.",
-      topics: {
-        title: "Find your way",
-        models: {
-          title: "Models",
-          body: "Compare {{modelCount}} chat models by price, context and censorship level.",
-        },
-        uncensored: {
-          title: "Uncensored AI chat",
-          body: "Which uncensored models answer straight, and how to start.",
-        },
-        skills: {
-          title: "Skills",
-          body: "Ready-made specialists and characters. Or build your own.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Images, video, music, speech and transcription in one place.",
-        },
-        pricing: {
-          title: "Plans and credits",
-          body: "What a plan includes, how credits work and how to top up.",
-        },
-        api: {
-          title: "API docs",
-          body: "OpenAI and Anthropic compatible endpoints with copyable examples.",
-        },
-        selfHost: {
-          title: "Self-host",
-          body: "Run your own instance from the open source code.",
-        },
-        security: {
-          title: "Security & data",
-          body: "German hosting, transit encryption, current at-rest status and DPA.",
-        },
+      guide: {
+        open: "Start guide chat",
       },
       directSupport: {
         title: "Direct support",
@@ -71,9 +39,7 @@ export const translations = {
         title: "Still stuck? Talk to us",
         intro:
           "Send a message below or reach us directly. We read every request.",
-        supportEmail: "Support Email",
         discord: "Discord",
-        discordUrl: "Join our Discord community",
       },
       notAllowed: {
         title: "What's not allowed",

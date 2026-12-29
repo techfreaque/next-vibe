@@ -472,13 +472,9 @@ else
 fi
 fi
 
-START_PAGE=setup
 if [ -d "$INSTALL_DIR" ] && is_next_vibe_checkout "$INSTALL_DIR"; then
   # Resolve canonical path so state matches server process.cwd()
   INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd -P)"
-  if [ -f "$INSTALL_DIR/src/_pages/install/page.tsx" ]; then
-    START_PAGE=install
-  fi
   REPO_READY=1
 fi
 if want_step clone; then
@@ -527,6 +523,15 @@ log_step "5/6" "Starting local next-vibe server"
 cd "$INSTALL_DIR"
 STEP_SERVER="in_progress"
 save_state
+
+START_PAGE=setup
+ENTRY_PATH="src/vibe/env/installer/entry-path.ts"
+if [ -f "$ENTRY_PATH" ]; then
+  START_PAGE="$(bun "$ENTRY_PATH")" || {
+    STEP_SERVER="error"
+    fail_with_recovery "Could not read the app entry path." "Check the setup configuration in .env and re-run."
+  }
+fi
 
 # Check whether an already-running server on PREFERRED_PORT belongs to this checkout
 check_existing_server_for_dir() {
@@ -724,7 +729,7 @@ save_state
 log_ok "Server ready at $APP_URL"
 
 # ---------------------------------------------------------------------------
-# Step 6: Open browser on local installer UI
+# Step 6: Open the local app in the browser
 # ---------------------------------------------------------------------------
 
 log_step "6/6" "Opening next-vibe in your browser"
@@ -752,10 +757,7 @@ fi
 
 printf '\n============================================================\n'
 printf 'next-vibe is running.\n'
-if [ "$START_PAGE" = "install" ]; then
-  printf '  Installer: %s\n' "$APP_URL"
-fi
-printf '  Setup:     http://localhost:%s/%s/setup\n' "$ACTUAL_PORT" "$LOCALE"
+printf '  Open:      %s\n' "$APP_URL"
 printf '  Folder:    %s\n' "$INSTALL_DIR"
 printf '  State:     %s\n' "$INSTALL_DIR/.tmp/installer-state.json"
 printf '============================================================\n\n'

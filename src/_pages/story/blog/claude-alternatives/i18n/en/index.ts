@@ -3,14 +3,12 @@ export const translations = {
     title: "Claude Alternatives (2026): Uncensored AI Without Limits",
     description:
       "Hit Claude 5-hour caps or fiction refusals? Compare {{appName}}, DeepSeek, Kimi, GLM, Venice and GPT on uncensored chat, context and free browser credits.",
-    category: "Comparison",
     imageAlt: "Claude alternatives, mainstream and uncensored, compared",
     keywords:
       "Claude alternatives, Claude alternative, Claude AI alternative, sites like Claude, Claude alternative without limits, Claude alternative no filter, uncensored Claude alternative, Claude vs ChatGPT, Claude vs Gemini, Claude Pro alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "10 min read",
     title: "Uncensored Claude alternatives without usage limits",
     subtitle:

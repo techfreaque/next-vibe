@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Autres revenus",
     },
     direction: {
-      withheld: "Retenue par nous",
-      suffered: "Retenue sur nos revenus",
+      withheld: "Nous avons retenu l’impôt",
+      suffered: "On nous a retenu l’impôt",
     },
     basis: {
       statutory: "Taux légal",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "En attente",
       remitted: "Versée au fisc",
       credited: "Imputée sur notre déclaration",
+      cancelled: "Annulée",
     },
     exclusion: {
       domestic: "Vente nationale",
@@ -65,7 +66,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base légale",
     totalVat: "TVA due",
     direction: "Type",
-    payeeName: "Bénéficiaire ou payeur",
+    counterparty: "Bénéficiaire ou payeur",
+    payeeName: "Qui avez-vous payé, ou qui vous a payé ?",
     counterpartyCountry: "Pays de résidence",
     counterpartyCountryHelp:
       "Pays de résidence fiscale de l’autre partie, par exemple US ou CZ.",
@@ -89,8 +91,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Versé",
     dueDate: "Échéance",
     status: "Statut",
-    settledOn: "Réglé le",
+    settledOn: "Payé ou imputé le",
     settlementRef: "Référence du paiement ou de la déclaration",
+    correctsRecordId: "Écriture à corriger",
+    correctsRecordIdHelp: "L’écriture erronée que celle-ci remplace.",
+    correctionReason: "Qu’est-ce qui était faux ?",
+    correctionReasonHelp:
+      "Reste avec l’écriture, pour que le motif soit visible lors d’un contrôle.",
     year: "Année",
     records: "Écritures",
     toRemit: "Reste à verser au fisc",
@@ -104,7 +111,9 @@ export const translations: typeof enTranslations = {
     description:
       "La TVA sur vos ventes aux particuliers dans les autres pays de l'UE, par pays et par taux, avec les corrections des périodes antérieures et un CSV pour le guichet unique.",
     success: "Montants OSS calculés",
-    submit: "Préparer la déclaration",
+    currentPeriod: "Période en cours",
+    missingCountry:
+      "Il manque le pays du client pour {{count}} ventes. Ajoutez-le à ces clients, sinon de la TVA peut manquer ici.",
     noSupplies:
       "Aucune vente aux particuliers dans d'autres pays de l'UE sur cette période.",
     rateMismatch:
@@ -116,9 +125,30 @@ export const translations: typeof enTranslations = {
     description:
       "Les retenues opérées sur vos paiements à l'étranger qu'il reste à verser, et celles subies sur vos revenus que vous pouvez imputer.",
     success: "Registre chargé",
-    show: "Afficher le registre",
-    empty: "Aucune retenue à la source enregistrée pour cette année.",
+    empty: "Aucune retenue à la source enregistrée.",
+    emptyHint:
+      "L’impôt retenu sur les paiements à l’étranger. Enregistrez un paiement pour voir le taux, l’impôt et l’échéance.",
     add: "Saisir un paiement",
+  },
+  withholdingGet: {
+    title: "Retenue à la source",
+    titleShort: "Retenue",
+    description:
+      "Un paiement avec l’impôt retenu, son échéance et s’il est réglé.",
+    success: "Retenue chargée",
+    markPaid: "Marquer comme payé",
+    markCredited: "Marquer comme imputé",
+    markOffset: "Marquer comme compensée",
+    correct: "Corriger",
+    reverse: "Annuler l’écriture",
+    reversedOn: "Annulée le {{date}}",
+    counterEntry: "Contre-passation",
+    counterEntryHelp:
+      "Annule une écriture déjà réglée. Le fisc vous doit ce montant ou le compense.",
+    openCounterEntry: "Ouvrir la contre-passation",
+    originalEntry: "Ouvrir l’écriture d’origine",
+    replacedEntry: "Ouvrir l’écriture remplacée",
+    correctedEntry: "Ouvrir l’écriture corrigée",
   },
   withholdingCreate: {
     title: "Saisir une retenue à la source",
@@ -127,6 +157,20 @@ export const translations: typeof enTranslations = {
       "Indiquez le paiement. Le taux découle des règles de votre pays, d'une convention fiscale ou d'une exonération ; l'impôt et l'échéance sont calculés pour vous.",
     success: "Retenue à la source enregistrée",
     submit: "Enregistrer",
+  },
+  withholdingCorrect: {
+    title: "Corriger l’écriture",
+    description:
+      "Modifiez ce qui était faux, puis enregistrez. L’ancienne écriture reste visible comme annulée. Si son impôt était déjà versé ou imputé, une contre-passation le reprend et seule la différence reste due.",
+    submit: "Enregistrer la correction",
+  },
+  withholdingReverse: {
+    title: "Annuler cette écriture",
+    titleShort: "Annuler",
+    description:
+      "Si l’impôt est encore dû, l’écriture est marquée comme annulée. S’il a déjà été versé ou imputé, l’écriture reste et une contre-passation reprend le montant. Rien n’est supprimé.",
+    success: "Écriture annulée",
+    submit: "Annuler l’écriture",
   },
   withholdingRemit: {
     title: "Marquer comme versée ou imputée",
@@ -198,5 +242,8 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Les règles de retenue à la source pour {{country}} ne sont pas encore configurées. Saisissez le taux retenu manuellement.",
     alreadySettled: "Cette écriture est déjà réglée.",
+    reasonRequired: "Indiquez ce qui était faux dans l’ancienne écriture.",
+    alreadyReversed:
+      "Cette écriture est déjà annulée ou est elle-même une contre-passation.",
   },
 };

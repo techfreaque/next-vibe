@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -23,8 +24,7 @@ import {
   welchDiffCi95,
 } from "./stats";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const uuid = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
@@ -317,94 +317,22 @@ describe("growth experiment statistics", () => {
 
 describe("ExperimentsReportRepository", () => {
   beforeAll(async () => {
+    pg = await createTestDatabase();
+    void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
     await pg.exec(`
-      CREATE TABLE leads (
-        id uuid PRIMARY KEY,
-        created_at timestamp NOT NULL,
-        email text,
-        converted_user_id uuid,
-        signed_up_at timestamp,
-        user_agent text,
-        ip_address text,
-        accept_language text,
-        accept_languages text,
-        continues_lead_id uuid,
-        pass_seen_at timestamp,
-        last_engagement_at timestamp,
-        is_bot boolean NOT NULL DEFAULT false,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb
-      );
-      CREATE TABLE growth_visits (
-        lead_id uuid, visited_at timestamp, landing_path text, source text,
-        medium text, campaign text, referrer_host text, ref_code text
-      );
-      CREATE TABLE lead_engagements (
-        id uuid PRIMARY KEY,
-        lead_id uuid NOT NULL,
-        engagement_type text NOT NULL,
-        timestamp timestamp NOT NULL,
-        user_agent text,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb
-      );
-      CREATE TABLE growth_journeys (
-        lead_id uuid PRIMARY KEY,
-        user_id uuid,
-        first_referrer_host text,
-        signed_up_at timestamp,
-        first_chat_at timestamp
-      );
-      CREATE TABLE chat_threads (
-        id serial PRIMARY KEY,
-        lead_id uuid
-      );
-      CREATE TABLE users (
-        id uuid PRIMARY KEY,
-        created_at timestamp NOT NULL,
-        email text NOT NULL,
-        is_banned boolean NOT NULL DEFAULT false
-      );
-      CREATE TABLE user_roles (
-        user_id uuid NOT NULL,
-        role text NOT NULL
-      );
-      CREATE TABLE user_lead_links (
-        user_id uuid NOT NULL,
-        lead_id uuid NOT NULL,
-        link_reason text NOT NULL
-      );
-      CREATE TABLE credit_wallets (
-        id uuid PRIMARY KEY,
-        lead_id uuid,
-        user_id uuid
-      );
-      CREATE TABLE credit_transactions (
-        id serial PRIMARY KEY,
-        wallet_id uuid NOT NULL,
-        type text NOT NULL,
-        amount numeric NOT NULL,
-        model_id text,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-        created_at timestamp NOT NULL
-      );
-      CREATE TABLE payment_transactions (
-        id uuid PRIMARY KEY,
-        user_id uuid NOT NULL,
-        status text NOT NULL,
-        amount numeric NOT NULL,
-        currency text NOT NULL DEFAULT 'USD',
-        mode text NOT NULL DEFAULT '${CheckoutMode.PAYMENT}',
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-        provider_session_id text,
-        provider_payment_intent_id text,
-        updated_at timestamp NOT NULL
-      );
-      CREATE TABLE payment_refunds (
-        id uuid PRIMARY KEY,
-        transaction_id uuid NOT NULL,
-        amount numeric NOT NULL,
-        currency text NOT NULL DEFAULT 'USD',
-        status text NOT NULL
-      );
+      ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+      ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+      ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+      ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
+      ALTER TABLE users ALTER COLUMN private_name SET DEFAULT 'Fixture';
+      ALTER TABLE users ALTER COLUMN public_name SET DEFAULT 'Fixture';
+      ALTER TABLE users ALTER COLUMN password SET DEFAULT 'x';
+      ALTER TABLE users ALTER COLUMN locale SET DEFAULT 'en-GLOBAL';
+      ALTER TABLE growth_journeys ALTER COLUMN first_channel SET DEFAULT 'direct';
+      ALTER TABLE growth_journeys ALTER COLUMN first_channel_type SET DEFAULT 'enums.channelType.direct';
+      ALTER TABLE growth_journeys ALTER COLUMN last_channel SET DEFAULT 'direct';
+      ALTER TABLE growth_journeys ALTER COLUMN last_channel_type SET DEFAULT 'enums.channelType.direct';
+      ALTER TABLE credit_transactions ALTER COLUMN balance_after SET DEFAULT 0;
     `);
 
     const humanUa =
@@ -465,8 +393,8 @@ describe("ExperimentsReportRepository", () => {
         ('${uuid(407)}', '${uuid(107)}', '${PaymentStatus.REFUNDED}', 5, 'USD', '${CheckoutMode.PAYMENT}',
           '{"type":"credit_pack"}'::jsonb, 'pay_whop_pack_2', '2026-11-29 15:00:00');
 
-      INSERT INTO payment_refunds (id, transaction_id, amount, currency, status) VALUES
-        ('${uuid(507)}', '${uuid(407)}', 5, 'USD', '${RefundStatus.SUCCEEDED}');
+      INSERT INTO payment_refunds (id, transaction_id, amount, currency, status, provider_refund_id) VALUES
+        ('${uuid(507)}', '${uuid(407)}', 5, 'USD', '${RefundStatus.SUCCEEDED}', 'refund-fixture');
 
       INSERT INTO lead_engagements (id, lead_id, engagement_type, timestamp, metadata) VALUES
         -- Legacy exposure row without custom_event

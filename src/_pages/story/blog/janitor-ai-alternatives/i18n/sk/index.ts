@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "Porovnaj 11 alternatív bez cenzúry k Janitor AI na dlhý roleplay: pamäť, lorebooky a ceny v SillyTavern, Chub, SpicyChat, Venice a ďalších.",
   keywords:
     "alternatívy k Janitor AI, služby podobné Janitor AI, bezplatné hranie rolí s AI, karty postáv, virtuálni spoločníci",
-  category: "Porovnanie",
   readTime: "5 min čítania",
   back: "Späť na blog",
   subtitle:
@@ -41,7 +40,8 @@ export const translations: typeof enTranslations = {
     price: "Od {{subPrice}} mesačne",
     title: "{{appName}} pre scény, ktoré chceš písať po svojom",
     models:
-      "{{appName}} prevádzkujeme my. V katalógu je {{modelCount}} četových modelov, z toho {{uncensored}} necenzurovaných. Pred ich použitím musí hosť aj prihlásený používateľ osobne potvrdiť vek aspoň 18 rokov a súhlas s necenzurovanými odpoveďami. Súhlas môže v nastaveniach odvolať.",
+      "{{appName}} prevádzkujeme my. V katalógu je {{modelCount}} četových modelov, z toho {{uncensored}} necenzurovaných. Pred ich použitím musí hosť aj prihlásený používateľ osobne potvrdiť vek aspoň 18 rokov a súhlas s necenzurovanými odpoveďami.",
+    consentSettings: "Spravovať súhlas v nastaveniach četu",
     example: "Jedným z dostupných necenzurovaných modelov je {{ownModel}}.",
     skills:
       "Zručnosť Roleplay dáva modelu pokyn zostať v role a nerozhodovať o činoch tvojej postavy. Thea a Hermes sú vstavaní spoločníci na dlhšie rozhovory. Ak si chceš len vybrať z množstva hotových postáv, jednoduchšie je začať v katalógu Janitor AI.",

@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  truncateSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -135,6 +143,43 @@ describe("git-hooks pre-commit guard", () => {
     ]);
     expect(rmCommit.status).toBe(0);
   });
+
+  it("refuses a new line with a key without printing it, and lets one be removed", async () => {
+    const repo = createTempRepo();
+    const key = ["sk", "live", "x".repeat(24)].join("_");
+    const path = "src/[id]/a b.ts";
+    writeRepoFile(repo, path, `// ${key}\n`);
+    git(repo, ["add", "src"]);
+    expect(git(repo, ["commit", "-q", "-m", "Seed"]).status).toBe(0);
+    await installPreCommitHook(repo);
+
+    writeRepoFile(repo, "src/other.ts", `// first line\n// ${key}\n`);
+    git(repo, ["add", "src/other.ts"]);
+    const refused = git(repo, ["commit", "-m", "Key"]);
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain("src/other.ts");
+    expect(refused.stderr).not.toContain(key);
+    git(repo, ["reset", "-q"]);
+
+    writeRepoFile(repo, path, "// gone\n");
+    expect(git(repo, ["commit", "-m", "Gone", "--", "src"]).status).toBe(0);
+  });
+
+  it("names a file GitHub does not take before the commit", async () => {
+    const repo = createTempRepo();
+    await installPreCommitHook(repo);
+    const limit = 100 * 1024 * 1024;
+    writeRepoFile(repo, "src/a b.json", "");
+    truncateSync(join(repo, "src/a b.json"), limit + 1);
+    git(repo, ["add", "src"]);
+    const refused = git(repo, ["commit", "-m", "Large"]);
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain(`${String(limit + 1)} src/a b.json`);
+
+    truncateSync(join(repo, "src/a b.json"), limit);
+    git(repo, ["add", "src"]);
+    expect(git(repo, ["commit", "-m", "At the limit"]).status).toBe(0);
+  }, 60_000);
 
   it("preserves custom hook content on install and uninstall", async () => {
     const repo = createTempRepo();

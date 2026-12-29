@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Z obchodného bota vznikol dohľad nad platformou | next-vibe",
     description:
       "Odložený obchodný bot sa stal základom monitorovania v next-vibe. DataSource, Indicator, Evaluator a Action. Každý uzol je koncový bod.",
-    category: "Vibe Sense",
     imageAlt: "Dátový tok na monitorovanie vo Vibe Sense v next-vibe",
     keywords:
       "vibe sense, monitorovanie, obchodný bot, koncové body, EMA, dátový tok, next-vibe, TypeScript",
@@ -18,7 +17,6 @@ export const translations: typeof enTranslations = {
   },
   backToBlog: "Späť na blog",
   hero: {
-    eyebrow: "Vibe Sense",
     title: "Tvoja platforma sleduje svoj vlastný stav.",
     subtitle:
       "Pred rokmi som odložil obchodného bota. Jeho architektúra sa stala najzaujímavejšou časťou next-vibe. Každý uzol grafu je koncový bod, ktorý môžeš volať z CLI, vyhľadať cez AI a zapojiť do platformy.",

@@ -13,14 +13,14 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { bankErrorTypes } from "../shared/endpoint-errors";
 import {
   bankAccountStatusSchema,
   bankLineSchema,
   statementComparisonSchema,
   statementPeriodSchema,
-} from "../schemas";
+} from "../shared/schemas";
 
 const BankListWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankListWidget })),

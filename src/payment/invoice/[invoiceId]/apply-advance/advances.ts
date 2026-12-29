@@ -1,13 +1,13 @@
 /**
  * Customer advances: over-payments parked on CUSTOMER_ADVANCE accounts by
- * AR_PAYMENT entries. An advance belongs to the customer of the invoice the
+ * AR_PAYMENT entries and credits of paid invoices kept by AR_REFUND entries. An advance belongs to the customer of the invoice the
  * entry is sourced on (contact partner first, platform customer second), so
  * applying it to another invoice of the same customer consumes it.
  */
 
 import "server-only";
 
-import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { z } from "zod";
 
@@ -64,8 +64,8 @@ export interface CustomerAdvanceBalance {
 
 /**
  * Remaining advance of a customer in one currency: credits minus debits on
- * CUSTOMER_ADVANCE accounts across live AR_PAYMENT entries of the
- * customer's invoices.
+ * CUSTOMER_ADVANCE accounts across live AR_PAYMENT and AR_REFUND entries of
+ * the customer's invoices.
  */
 export async function getCustomerAdvanceBalance(
   client: Pick<typeof db, "select">,
@@ -90,7 +90,10 @@ export async function getCustomerAdvanceBalance(
     .where(
       and(
         eq(journalEntries.companyId, companyId),
-        eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+        inArray(journalEntries.sourceType, [
+          JournalSourceType.AR_PAYMENT,
+          JournalSourceType.AR_REFUND,
+        ]),
         eq(journalEntries.status, JournalEntryStatus.POSTED),
         isNull(journalEntries.reversalOfId),
         isNull(journalEntries.reversedById),
@@ -106,4 +109,61 @@ export async function getCustomerAdvanceBalance(
     functionalAmount:
       Math.round(Number(row?.functionalAmount ?? 0) * 10_000) / 10_000,
   };
+}
+
+/**
+ * True when a posting parked credit for the customer and part of it already
+ * paid another invoice: undoing the posting would take back money that is
+ * no longer there.
+ */
+export async function isParkedCreditSpent(
+  client: Pick<typeof db, "select">,
+  entry: { id: string; companyId: string; sourceId: string | null },
+): Promise<boolean> {
+  if (!entry.sourceId) {
+    return false;
+  }
+  const [parked] = await client
+    .select({
+      currency: journalEntryLines.currency,
+      amount: signed(journalEntryLines.amount),
+    })
+    .from(journalEntryLines)
+    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .where(
+      and(
+        eq(journalEntryLines.journalEntryId, entry.id),
+        eq(accountNodes.subtype, AccountSubtype.CUSTOMER_ADVANCE),
+      ),
+    )
+    .groupBy(journalEntryLines.currency);
+  if (!parked || Number(parked.amount) <= 0) {
+    return false;
+  }
+  const [invoice] = await client
+    .select({
+      partnerId: paymentInvoices.partnerId,
+      metadata: paymentInvoices.metadata,
+    })
+    .from(paymentInvoices)
+    .where(
+      and(
+        eq(paymentInvoices.id, entry.sourceId),
+        eq(paymentInvoices.companyId, entry.companyId),
+      ),
+    );
+  const customerKey = invoice && invoiceCustomerKey(invoice);
+  if (!customerKey) {
+    return false;
+  }
+  const held = await getCustomerAdvanceBalance(
+    client,
+    entry.companyId,
+    customerKey,
+    parked.currency,
+  );
+  return (
+    Math.round(held.amount * 10_000) <
+    Math.round(Number(parked.amount) * 10_000)
+  );
 }

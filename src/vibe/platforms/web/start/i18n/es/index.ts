@@ -51,6 +51,11 @@ export const translations: typeof enTranslations = {
         description:
           "Configuración de bases de datos y migraciones en la puesta en marcha",
       },
+      taskStandby: {
+        title: "Reserva para tareas",
+        description:
+          "Asume las tareas programadas que otro servidor ha dejado atrasadas. No tiene efecto si el ejecutor de tareas está activo",
+      },
       taskRunner: {
         title: "Task Runner",
         description: "Iniciar el sistema de corredores de tareas",

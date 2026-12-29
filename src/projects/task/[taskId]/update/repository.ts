@@ -23,19 +23,26 @@ import {
 
 import { projectTasks } from "../../../db";
 import { ProjectTaskStatus, TaskActivityKind } from "../../../enum";
+import { scopedTranslation } from "../../../i18n";
 import {
   canWriteProjects,
   loadTask,
+  projectsConflict,
   projectsForbidden,
   projectsServerError,
 } from "../../../shared/access";
-import { actorStamps, recordTaskActivity, taskActor } from "../../activity";
+import {
+  actorStamps,
+  nextTaskRevision,
+  recordTaskActivity,
+  taskActor,
+} from "../../shared/activity";
 import {
   changedTaskFields,
   prepareTaskValues,
   taskSummary,
   taskSummaryColumns,
-} from "../../write";
+} from "../../shared/write";
 import type {
   TaskUpdateRequestOutput,
   TaskUpdateResponseOutput,
@@ -54,13 +61,27 @@ export class TaskUpdateRepository {
     const actor = taskActor(userId, data.agent, platform);
     try {
       const result = await db.transaction(async (tx) => {
-        const access = await loadTask(taskId, actor.userId, logger, locale, tx);
+        const access = await loadTask(
+          taskId,
+          actor.userId,
+          logger,
+          locale,
+          tx,
+          "update",
+        );
         if (!access.success) {
           return access;
         }
         const { row: task, member } = access.data;
         if (!canWriteProjects(member.role)) {
           return projectsForbidden(locale);
+        }
+        if (
+          data.expectedUpdatedAt !== undefined &&
+          data.expectedUpdatedAt !== task.updatedAt.toISOString()
+        ) {
+          const { t } = scopedTranslation.scopedT(locale);
+          return projectsConflict(t("errors.conflict.description"));
         }
         const prepared = await prepareTaskValues(
           tx,
@@ -73,7 +94,7 @@ export class TaskUpdateRepository {
         if (!prepared.success) {
           return prepared;
         }
-        const now = new Date();
+        const now = nextTaskRevision(task.updatedAt);
         const [updated] = await tx
           .update(projectTasks)
           .set({ ...prepared.data, ...actorStamps(actor, now), updatedAt: now })

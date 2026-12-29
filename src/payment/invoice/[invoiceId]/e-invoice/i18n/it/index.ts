@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Fattura elettronica",
   titleShort: "Fattura elettronica",
   description:
-    "Esporti una fattura o una nota di credito emessa come file Peppol BIS Billing 3.0 (UBL, EN 16931).",
+    "Esporta una fattura o una nota di credito emessa in formato Peppol BIS Billing 3.0 (UBL, EN 16931).",
   invoiceId: {
     label: "Fattura",
     description: "La fattura o nota di credito emessa da esportare",
@@ -42,8 +42,9 @@ export const translations: typeof enTranslations = {
     editCompany: "Modifica azienda",
     groupInvoice: "Fattura",
     groupCustomer: "Cliente",
-    groupCompany: "La Sua azienda",
-    frozenHint: "Una fattura emessa non cambia più. Completi i dati per le prossime. Se il cliente ha bisogno di questa in formato elettronico, la annulli e la emetta di nuovo.",
+    groupCompany: "La tua azienda",
+    frozenHint:
+      "Una fattura emessa non si può più modificare. Completa i dati per le prossime fatture. Se il cliente ha bisogno di questa in formato elettronico, annullala ed emettila di nuovo.",
     missingFrozen: "Questa fattura è stata emessa senza questi dati",
     peppol: "Scarica XML Peppol",
     slovak: "Scarica XML eFaktúra",
@@ -55,7 +56,7 @@ export const translations: typeof enTranslations = {
     invoice: "Fattura {{number}}",
     creditNote: "Nota di credito {{number}}",
     ready: "Pronta. Tutti i dati obbligatori EN 16931 sono presenti.",
-    missing: "Completi questi dati prima di inviare il file:",
+    missing: "Completa questi dati prima di inviare il file:",
     download: "Scarica XML",
     copy: "Copia XML",
     copied: "XML copiato",
@@ -78,8 +79,8 @@ export const translations: typeof enTranslations = {
     bt5: "Valuta",
     bt9: "Data di scadenza",
     bt27: "Nome della tua azienda",
-    bt31: "La Sua partita IVA",
-    bt34: "Il Suo indirizzo elettronico (partita IVA, codice fiscale o numero di registro)",
+    bt31: "La tua partita IVA",
+    bt34: "Il tuo indirizzo elettronico (partita IVA, codice fiscale o numero di registro)",
     bt40: "Paese della tua azienda",
     bt44: "Nome del cliente",
     bt48: "Partita IVA del cliente",
@@ -112,7 +113,7 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Esportazione non riuscita",
       description:
-        "Non è stato possibile creare la fattura elettronica. Riprovi.",
+        "Non è stato possibile creare la fattura elettronica. Riprova.",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -120,7 +121,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi prima le modifiche.",
+      description: "Salva prima le modifiche.",
     },
     conflict: {
       title: "Non ancora emessa",

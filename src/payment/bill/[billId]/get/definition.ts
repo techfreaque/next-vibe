@@ -25,7 +25,7 @@ import { z } from "zod";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
-import { billDuplicatePairSchema } from "../../duplicate-types";
+import { billDuplicatePairSchema } from "../../shared/duplicate-types";
 import { ExistingBookingStateDB } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -331,6 +331,13 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.openAmount" as const,
         schema: z.number().nullable(),
+      }),
+      /** Still to pay to this supplier over all bills, this one included. */
+      supplierOpen: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.supplierOpen" as const,
+        hidden: true,
+        schema: z.number().optional(),
       }),
       /** Supplier credit set against this bill (live allocations). */
       amountCredited: responseField(scopedTranslation, {

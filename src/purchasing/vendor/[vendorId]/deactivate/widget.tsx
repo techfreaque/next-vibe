@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -16,14 +17,17 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
+import { z } from "zod";
 
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function VendorDeactivateWidget(_props: {
+export function VendorDeactivateWidget({
+  field,
+}: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
@@ -32,18 +36,21 @@ export function VendorDeactivateWidget(_props: {
   const form = useWidgetForm<typeof definition.POST>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const vendorId = form?.watch("vendorId") ?? "";
+  const vendorId = form.watch("vendorId");
+  const valid = z.uuid().safeParse(vendorId).success;
   const getOptions = useMemo(
     () => ({
       read: {
         urlPathParams: { vendorId },
-        queryOptions: { enabled: vendorId !== "" },
+        queryOptions: { enabled: valid },
       },
     }),
-    [vendorId],
+    [valid, vendorId],
   );
-  const vendor = useEndpoint(getDefinition, getOptions, logger, user).read?.data
-    ?.result;
+  const read = useEndpoint(getDefinition, getOptions, logger, user).read;
+  const candidate = read?.data?.result;
+  const vendor = candidate?.id === vendorId ? candidate : undefined;
+  const failure = read?.response?.success === false ? read.response : undefined;
 
   const openVendor = (): void => {
     if (navigation.canGoBack) {
@@ -68,13 +75,13 @@ export function VendorDeactivateWidget(_props: {
     </Button>
   ) : undefined;
 
-  const title = vendor?.name ?? t("vendorDeactivate.post.title");
   const done = data?.result !== undefined;
   const alreadyInactive = !done && vendor?.isActive === false;
 
   return (
     <AdminForm
-      title={title}
+      title={t("vendorDeactivate.post.title")}
+      about={vendor?.name}
       description={
         done || alreadyInactive
           ? undefined
@@ -97,16 +104,23 @@ export function VendorDeactivateWidget(_props: {
           <Button type="button" onClick={openVendor}>
             {t("vendorDeactivate.post.widget.openVendor")}
           </Button>
-        ) : (
+        ) : vendor?.isActive ? (
           <SubmitButtonWidget<typeof definition.POST>
             field={{
               text: "vendorDeactivate.post.title",
               variant: "destructive",
             }}
           />
-        )
+        ) : null
       }
     >
+      {!done && (
+        <EntityPickerFieldWidget
+          fieldName="vendorId"
+          field={{ ...field.children.vendorId, hidden: false }}
+          selectedLabel={vendor?.name}
+        />
+      )}
       {done ? (
         <ResultBanner
           variant="success"
@@ -119,23 +133,22 @@ export function VendorDeactivateWidget(_props: {
           title={t("vendorDeactivate.post.widget.alreadyInactive")}
           message={t("vendorDeactivate.post.widget.reactivateHint")}
         />
-      ) : (
-        <Div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-          {vendor ? (
-            <Div className="flex flex-wrap items-center gap-2">
-              <Span className="text-sm font-semibold">{vendor.name}</Span>
-              <StatusPill
-                status="active"
-                variant="success"
-                label={t("vendorList.get.widget.active")}
-              />
-            </Div>
-          ) : null}
+      ) : failure ? (
+        <ResultBanner variant="danger" title={failure.message} />
+      ) : valid && !vendor ? (
+        <LoadingBlock />
+      ) : vendor ? (
+        <Div className="flex flex-col items-start gap-3 rounded-xl border bg-card p-4">
+          <StatusPill
+            status="active"
+            variant="success"
+            label={t("vendorList.get.widget.active")}
+          />
           <Span className="text-sm text-muted-foreground">
             {t("vendorDeactivate.post.widget.warning")}
           </Span>
         </Div>
-      )}
+      ) : null}
     </AdminForm>
   );
 }

@@ -9,7 +9,7 @@ import {
   compactionNoticeChannel,
   COMPACTION_HUB_PATH,
   COMPACTION_NOTICE_EVENT,
-} from "../../agent/ai-stream/compaction-notice";
+} from "../../agent/ai-stream/compaction/compaction-notice";
 import { createCompactionDecision } from "../../agent/ai-stream/repository/compacting/notice";
 import { createE2ECreditUser } from "../../agent/ai-stream/testing/e2e-credit-user";
 import { cortexNodes } from "../../agent/cortex/db";

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif NanoGPT: AI bayar per pakai & tanpa sensor",
     description:
       "NanoGPT membatasi PRO, menaikkan harga dan mengungkap kebocoran data penyedia. Bandingkan {{appName}}, OpenRouter, Venice, Featherless, Arli AI, Infermatic.",
-    category: "Perbandingan",
     imageAlt: "Alternatif NanoGPT untuk model bayar per pakai dan tanpa sensor",
     keywords:
       "alternatif NanoGPT, NanoGPT alternative, alternatif nano-gpt, situs seperti NanoGPT, NanoGPT vs OpenRouter, AI bayar per pakai, API AI tanpa sensor, API model abliterated, alternatif Featherless, NanoGPT PRO, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "9 menit baca",
     title: "Alternatif NanoGPT untuk model bayar per pakai dan tanpa sensor",
     subtitle:

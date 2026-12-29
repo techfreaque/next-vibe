@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import type { ModelMessage } from "ai";
 
-import { findUnansweredToolCalls } from "../loop/tool-pairing";
-import { getMustFitTokens } from "../core/constants";
-import { estimateModelMessageTokens } from "../core/token-estimator";
+import { findUnansweredToolCalls } from "../tools/tool-pairing";
+import { getMustFitTokens } from "../run-state/constants";
+import { estimateModelMessageTokens } from "../billing/token-estimator";
 import {
   buildMidStreamCompactedMessages,
   buildMidStreamSummaryMessages,

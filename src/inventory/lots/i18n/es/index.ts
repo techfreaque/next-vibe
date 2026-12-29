@@ -11,10 +11,10 @@ export const translations: typeof enTranslations = {
     SERIAL: "Número de serie",
   },
   status: {
-    OPEN: "Abierto",
+    OPEN: "Disponible",
     DEPLETED: "Agotado",
     EXPIRED: "Caducado",
-    QUARANTINED: "En cuarentena",
+    QUARANTINED: "Bloqueado",
   },
   expiryStatus: {
     EXPIRED: "Caducado",
@@ -24,20 +24,18 @@ export const translations: typeof enTranslations = {
   },
   list: {
     title: "Lotes y números de serie",
-    titleShort: "Lotes y series",
+    titleShort: "Lotes",
     description:
-      "Inspeccione lotes, unidades serializadas, ubicaciones, capas FIFO restantes y fechas de caducidad.",
-    success: "Lotes de inventario cargados",
-    empty: "Ninguna capa de coste coincide con los filtros seleccionados.",
+      "Cada entrega con su número de lote: cuánto queda, cuánto costó y cuándo caduca.",
+    success: "Lotes cargados",
+    empty: "Todavía no hay lotes",
     receiveAction: "Recibir lote",
-    consumeAction: "Consumir FIFO",
+    consumeAction: "Sacar mercancía",
     back: "Atrás",
-    allStatuses: "Todos los estados",
-    allTrackingTypes: "Todos los tipos",
-    totalLabel: "Total de lotes",
-    openLabel: "Lotes abiertos",
-    expiringLabel: "Próximos a caducar",
-    expiredLabel: "Caducados",
+    openLabel: "Disponible",
+    expiringLabel: "Caducados o a punto de caducar",
+    emptyHint:
+      "Recibe mercancía con número de lote o de serie. Así ves qué caduca y qué queda.",
   },
   receive: {
     title: "Recibir un lote o número de serie",
@@ -64,7 +62,7 @@ export const translations: typeof enTranslations = {
     replayNotice:
       "Repetición idempotente: se devolvió la asignación FIFO existente para la clave {{idempotencyKey}}.",
     submitAction: "Sacar",
-    sectionTitle: "¿Qué saca?",
+    sectionTitle: "¿Qué retiras?",
     slicesTitle: "De estos lotes",
     backToList: "Todos los lotes",
     consumeAnother: "Sacar más",
@@ -75,7 +73,7 @@ export const translations: typeof enTranslations = {
       "Cuenta que se carga o abona frente a existencias. Déjala vacía para usar la cuenta de coste de ventas.",
     valuation: "Asiento contable",
     valuationPosted: "Contabilizado",
-    valuationJournalEntryId: "Asiento",
+    valuationJournalEntryId: "Asiento contable",
     valuationReason: "No contabilizado porque",
     id: "ID de lote",
     companyId: "Empresa",
@@ -86,21 +84,21 @@ export const translations: typeof enTranslations = {
     productSku: "SKU",
     binId: "Ubicación",
     binCode: "Ubicación",
-    trackingType: "Tipo de seguimiento",
+    trackingType: "Seguimiento por",
     lotNumber: "Número de lote",
     serialNumber: "Número de serie",
     receivedAt: "Recibido el",
     expiresAt: "Caduca el",
-    initialQty: "Cant. inicial",
-    remainingQty: "Cant. restante",
+    initialQty: "Recibido",
+    remainingQty: "Quedan",
     quantity: "Cantidad",
     unitCostCents: "Coste unitario (céntimos)",
     unitCost: "Coste unitario",
     totalCostCents: "Coste total (céntimos)",
-    totalValue: "Valor de capa",
+    totalValue: "Valor",
     weightedUnitCostCents: "COGS unitario ponderado (céntimos)",
     currency: "Moneda",
-    sourceReference: "Referencia de origen",
+    sourceReference: "Documento",
     movementReference: "Referencia",
     idempotencyKey: "Clave de idempotencia",
     issuedAt: "Emitido el",
@@ -115,13 +113,14 @@ export const translations: typeof enTranslations = {
     quantityOnHand: "Existencia disponible",
     idempotentReplay: "Repetición idempotente",
     lots: "Lotes",
-    slices: "Tramos FIFO",
+    slices: "Lotes usados",
     total: "Total",
     createdAt: "Creado el",
+    search: "Buscar",
   },
   placeholders: {
     lotNumber: "p. ej. LOT-2026-001",
-    serialNumber: "Obligatorio para SERIAL (único por producto)",
+    serialNumber: "Solo para una pieza con número propio",
     expiresAt: "AAAA-MM-DD",
     sourceReference: "p. ej. PO-2026-0142",
     movementReference: "p. ej. SO-2026-0388",
@@ -133,25 +132,26 @@ export const translations: typeof enTranslations = {
       "Falta el tipo de cambio de la moneda del lote para esta fecha. Añádelo e inténtalo de nuevo.",
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para acceder a los lotes de inventario.",
+      description: "Inicia sesión para acceder a los lotes de inventario.",
     },
     validation: {
       title: "Parámetros de lote no válidos",
       description:
-        "Revise las cantidades, requisitos de número de serie, coste y fechas.",
+        "Revisa las cantidades, los requisitos del número de serie, el coste y las fechas.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para gestionar los lotes de esta empresa.",
+      description:
+        "No tienes permiso para gestionar los lotes de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
       description: "No se encontró el almacén, producto, ubicación o lote.",
     },
     conflict: {
-      title: "Conflicto de inventario",
+      title: "No es posible",
       description:
-        "Capas FIFO elegibles insuficientes o número de serie duplicado.",
+        "No hay suficientes existencias o el número de serie ya está en uso.",
     },
     server: {
       title: "Error del servidor",
@@ -168,17 +168,17 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
     serialRequiresOne:
       "Los artículos serializados deben tener cantidad igual a 1 y un número de serie no vacío.",
     duplicateSerial:
       "Este número de serie ya está registrado para el producto seleccionado en esta empresa.",
     invalidBin: "La ubicación seleccionada no pertenece al almacén elegido.",
-    invalidDate: "Introduzca una fecha de calendario válida (AAAA-MM-DD).",
+    invalidDate: "Introduce una fecha válida (AAAA-MM-DD).",
     insufficientFifoStock:
-      "No hay suficientes capas FIFO abiertas para cubrir la cantidad solicitada.",
+      "No hay tanta cantidad de este producto en el almacén. Introduce menos o recibe mercancía primero.",
     mixedCurrency:
-      "Las capas FIFO elegibles contienen monedas distintas y no pueden combinarse.",
+      "Estos lotes se compraron en monedas distintas. Saca una cantidad menor para que solo afecte a una moneda.",
   },
 };

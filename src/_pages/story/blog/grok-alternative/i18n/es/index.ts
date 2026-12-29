@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas a Grok: chat sin censura y web | {{appName}}",
     description:
       "Alternativas a Grok para web, medios y chat con menos rechazos: modelos sin censura en {{appName}} y Venice, más Perplexity, Gemini y apps locales.",
-    category: "Comparativa",
     imageAlt: "Grok junto a alternativas sin censura",
     keywords:
       "alternativa a Grok, alternativas a Grok, Grok sin censura, Grok tiene censura, Grok sin cuenta de X, Grok contra IA sin censura, páginas como Grok, Grok Imagine, IA sin filtros, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Comparativa",
     readTime: "7 min de lectura",
     title: "Alternativas a Grok para búsqueda, contenido multimedia y chat",
     subtitle:

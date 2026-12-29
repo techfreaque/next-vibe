@@ -1290,6 +1290,7 @@ export const translations: typeof enTranslations = {
         3: "Sur quoi dois-je me concentrer aujourd'hui, d'après cette nuit ?",
       },
       variants: {
+        night: "Pour chaque nuit",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
@@ -2009,6 +2010,19 @@ export const translations: typeof enTranslations = {
           weakness:
             "Texte uniquement, ne lit pas les photos de résultats d'analyses",
         },
+      },
+    },
+    firstSteps: {
+      name: "Premiers pas",
+      tagline: "Découvre la discussion avec l’IA",
+      description:
+        "Pose tes questions sur les discussions avec l’IA, les images, les tarifs ou la confidentialité. Tu trouveras une réponse claire et une idée pour avancer.",
+      suggestedPrompts: {
+        0: "Combien ça coûte ?",
+        1: "Quel modèle choisir pour les images ?",
+        2: "Le chat se souviendra-t-il de moi ?",
+        3: "Comment obtenir une clé API ?",
+        4: "Comment supprimer mes données ?",
       },
     },
     supportAgent: {
@@ -2911,7 +2925,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fics longues à la continuité impeccable. Garde toute la bible d'une saga dans son contexte de 1M.",
           strength: "Écriture de haut niveau, se souvient de chaque détail",
-          weakness: "Texte uniquement",
+          weakness: "Crée des images, mais ne voit pas les vôtres",
         },
         kimi: {
           description:
@@ -2949,7 +2963,7 @@ export const translations: typeof enTranslations = {
           description:
             "Réglé pour le jeu de rôle. Longues campagnes, PNJ bien campés et dés honnêtes, à petit prix.",
           strength: "Spécialisé jeu de rôle, longue mémoire, pas cher",
-          weakness: "Texte uniquement",
+          weakness: "Crée des images, mais ne voit pas les vôtres",
         },
         venice: {
           description:
@@ -3085,7 +3099,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Rechercher des compétences...",
-      noResults: "Aucune compétence ne correspond à votre recherche",
+      noResults: "Aucune compétence trouvée",
       results: "Résultats de recherche",
     },
     card: {

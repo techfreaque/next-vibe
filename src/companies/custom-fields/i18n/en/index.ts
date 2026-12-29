@@ -23,11 +23,12 @@ export const translations = {
     },
   },
   fields: {
+    settings: "Field settings",
     companyId: "Company",
     entity: "Record type",
     entityHint: "Where the field appears: contacts, products or projects.",
     status: "Status",
-    label: "Name",
+    label: "Field name",
     labelHint:
       "Shown on the record and as a list column, exactly as you type it.",
     labelPlaceholder: "e.g. Region, Contract number, Machine type",
@@ -36,7 +37,7 @@ export const translations = {
     optionsHint: "For a choice list: one choice per line.",
     optionsPlaceholder: "North\nSouth\nExport",
     required: "Required",
-    requiredHint: "A record cannot be saved without a value.",
+    requiredHint: "Enter a value before saving custom fields.",
     showInList: "Show as list column",
     showInListHint: "Adds a column to the list and a filter to its search.",
     position: "Order",

@@ -55,7 +55,12 @@ import {
 import timesheetDelete from "../[entryId]/delete/definition";
 import timesheetUpdate from "../[entryId]/update/definition";
 import { PROJECTS_TIMESHEETS_ALIAS } from "./constants";
-import { TimesheetCollectionControls } from "./widget";
+
+const TimesheetCollectionControls = lazyWidget(() =>
+  import("./widget").then((module) => ({
+    default: module.TimesheetCollectionControls,
+  })),
+);
 
 const TimesheetListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimesheetListWidget })),
@@ -163,6 +168,7 @@ const fields = customWidgetObject({
           hours: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.hours.label" as const,
+            fieldType: FieldDataType.NUMBER,
             schema: z.number(),
           }),
           billable: responseField(scopedTranslation, {
@@ -230,6 +236,15 @@ const { GET } = createEndpoint({
       rows: "entries",
       identity: "id",
       title: "description",
+      presentation: {
+        priority: [
+          "hours",
+          "billingState",
+          "entryDate",
+          "projectName",
+          "employeeName",
+        ],
+      },
       columns: [
         "entryDate",
         "employeeName",

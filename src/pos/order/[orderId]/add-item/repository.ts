@@ -25,8 +25,8 @@ import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { posOrderItems, posOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { withOpenOrder } from "../../open-order";
-import { posSettlementAmounts } from "../../settlement-amounts";
+import { withOpenOrder } from "../../shared/open-order";
+import { posSettlementAmounts } from "../../shared/settlement-amounts";
 import type { PosOrderAddItemPostRequestOutput } from "./definition";
 
 export class PosOrderAddItemRepository {

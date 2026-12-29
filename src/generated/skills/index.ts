@@ -27,6 +27,7 @@ import { embedding as devilsAdvocateSkillEmbedding } from "../../vibe/agent/skil
 import { embedding as editorSkillEmbedding } from "../../vibe/agent/skills/default-skills/editor/skill.embedding";
 import { embedding as fanficWriterSkillEmbedding } from "../../vibe/agent/skills/default-skills/fanfic-writer/skill.embedding";
 import { embedding as financialAdvisorSkillEmbedding } from "../../vibe/agent/skills/default-skills/financial-advisor/skill.embedding";
+import { embedding as firstStepsSkillEmbedding } from "../../vibe/agent/skills/default-skills/first-steps/skill.embedding";
 import { embedding as freeSpeechActivistSkillEmbedding } from "../../vibe/agent/skills/default-skills/free-speech-activist/skill.embedding";
 import { embedding as friendlySkillEmbedding } from "../../vibe/agent/skills/default-skills/friendly/skill.embedding";
 import { embedding as gameMasterSkillEmbedding } from "../../vibe/agent/skills/default-skills/game-master/skill.embedding";
@@ -94,6 +95,7 @@ export const DEFAULT_SKILL_EMBEDDINGS: (SkillEmbedding | undefined)[] = [
   editorSkillEmbedding,
   fanficWriterSkillEmbedding,
   financialAdvisorSkillEmbedding,
+  firstStepsSkillEmbedding,
   freeSpeechActivistSkillEmbedding,
   friendlySkillEmbedding,
   gameMasterSkillEmbedding,

@@ -24,8 +24,8 @@ import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
-import { VIDEO_GEN_ALIAS } from "@/vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
+import { VIDEO_GEN_ALIAS } from "@/vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "@/vibe/agent/media/video-generation/models";
 
 import { financeProviderSnapshots } from "../db";
 import { FinanceSource } from "../enum";
@@ -77,22 +77,26 @@ describe("margin guard repository", () => {
             fundingType: CreditFundingType.SUBSCRIPTION,
             credits: paidCredits,
             cost: 0.1,
+            shownPriceCarriedUsd: 0.05,
           },
           {
             fundingType: CreditFundingType.FREE_ALLOWANCE,
             credits: 40,
             cost: 0.2,
+            shownPriceCarriedUsd: 0.15,
           },
           {
             fundingType: CreditFundingType.ADMIN_GRANT,
             credits: 200,
             cost: 0.5,
+            shownPriceCarriedUsd: 0,
           },
         ].map(
           ({
             fundingType,
             credits,
             cost,
+            shownPriceCarriedUsd,
           }): typeof creditTransactions.$inferInsert => ({
             walletId,
             type: CreditTransactionType.USAGE,
@@ -105,6 +109,7 @@ describe("margin guard repository", () => {
               cost: credits,
               apiProvider: ApiProvider.NANO_GPT,
               upstreamCostUsd: cost,
+              shownPriceCarriedUsd,
               fallbackCostUsd: 0,
               upstreamProvider: null,
               billingBasis: "upstream_cost",
@@ -127,7 +132,7 @@ describe("margin guard repository", () => {
           "claude-opus-5.5 (nano-gpt) (paid usage)",
         );
         expect(result.data.belowTarget).toContain(
-          `cash $0.10 vs net revenue $${netRevenue}, 1 jobs`,
+          `cash $0.10 vs net revenue $${netRevenue}, 1 jobs, $0.05 carried above shown price`,
         );
       }
     } finally {
@@ -455,6 +460,53 @@ describe("margin guard repository", () => {
           "Stopped answers nano-gpt: carried $0.0050 across 2 answers (provider receipts: $0.0040 across 1)",
           "Stopped answers openuncensored: carried $0.0020 across 1 answers (provider receipts: $0.0000 across 0)",
         ].join("\n"),
+      );
+    } finally {
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
+  });
+
+  it("names model, host, both prices and our share when a host bills above the list price", async () => {
+    await pgliteReady;
+    const walletId = crypto.randomUUID();
+    const row = (
+      upstreamProvider: string,
+      upstreamCostUsd: number,
+      shownPriceCarriedUsd: number | undefined,
+    ): typeof creditTransactions.$inferInsert => ({
+      walletId,
+      type: CreditTransactionType.USAGE,
+      amount: -1,
+      balanceAfter: 0,
+      modelId: ChatModelId.KIMI_K3,
+      createdAt: new Date("2031-08-04T10:00:00Z"),
+      metadata: {
+        cost: 1,
+        apiProvider: ApiProvider.OPENROUTER,
+        upstreamCostUsd,
+        fallbackCostUsd: 0,
+        upstreamProvider,
+        billingBasis: "upstream_cost",
+        shownPriceCarriedUsd,
+      },
+    });
+    try {
+      await db.insert(creditWallets).values({ id: walletId });
+      await db.insert(creditTransactions).values([
+        row("Particle AI", 0.045, 0.037),
+        row("Particle AI", 0.031, 0.017),
+        row("Wafer", 0.01, undefined),
+        row("Fireworks", 0.004, 0.001),
+      ]);
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-08-05T00:00:00Z"),
+      );
+      expect(result.success ? result.data.belowTarget : result.message).toBe(
+        "Above list price kimi-k3 (openrouter, host Particle AI): billed $0.0760 vs listed $0.0220, carried $0.0540 across 2 answers",
       );
     } finally {
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));

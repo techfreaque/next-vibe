@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     cost: "Custo do provedor",
     charged: "Cobrado dos clientes",
     billed: "Créditos faturados",
-    count: "Checkouts sem pagamento",
+    count: "Pagamentos não concluídos",
     rate: "Taxa",
     average: "Média diária recente",
     disputes: "Contestações",
@@ -23,12 +23,18 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Dos quais, uso do proprietário",
     marginCause: "Motivo da queda abaixo da meta",
     marginCauses: {
+      shownPrice: "Custo acima do preço exibido",
       paidPrice: "O preço do uso pago não cobre a margem pretendida",
       ledgerMargin: "Uso contabilizado abaixo da margem pretendida",
       absorbed: "Pedidos que falharam ou não foram cobrados",
       unsettled: "Comprovativos do fornecedor em falta no registo",
       unexplained: "Débitos da carteira sem explicação",
     },
+    host: "Host",
+    listedCost: "Custo pelo preço de tabela",
+    billedCost: "Custo cobrado",
+    listPriceSubject:
+      "Hosts que cobram acima do nosso preço de tabela: {{count}}",
     marginSubject:
       "{{count}} registros abaixo da meta de margem líquida de {{target}}",
     window: "Período (UTC)",
@@ -434,7 +440,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Pico de gastos",
       refundSpike: "Pico de reembolsos",
       disputeSpike: "Pico de contestações",
-      cancellationSpike: "Pico de cancelamentos",
+      cancellationSpike: "Alta no fim de assinaturas pagas",
       billingGap: "Divergência de cobrança",
       checkoutStall: "Pagamentos não concluídos",
     },
@@ -542,7 +548,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fim do período (UTC)",
       providersChecked: "Fornecedores verificados",
       modelsChecked: "Modelos verificados",
-      belowTarget: "Abaixo de 30% líquido",
+      belowTarget: "Abaixo de 30% líquido ou acima do preço de tabela",
       reconcile: "Conciliação da carteira e custo assumido",
       alertsSent: "Alertas enviados",
     },
@@ -554,6 +560,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "O saldo está abaixo do limite de {{amount}} para recarga automática. Confira se a recarga já entrou na conta.",
+      autoTopUpFailed:
+        "A última recarga automática falhou. Confira a forma de pagamento das recargas acionadas quando o saldo cai abaixo de {{amount}}.",
       balance:
         "Com o gasto atual de {{rate}} por hora, o saldo de {{balance}} na {{provider}} deve durar cerca de {{hours}} horas.",
       assigned:

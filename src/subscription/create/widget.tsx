@@ -1,6 +1,6 @@
 "use client";
 
-import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import {
@@ -40,7 +40,6 @@ import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetForm,
@@ -78,6 +77,7 @@ import {
 } from "@/payment/checkout/crypto-coins";
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 import {
   getPricingParams,
@@ -201,9 +201,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
   // Subscription submit — uses widget's own form/submit from context
   useEffect(() => {
     if (subValue?.checkoutUrl) {
-      assignUrl(subValue.checkoutUrl);
+      navigateToCheckout(subValue.checkoutUrl, locale, logger);
     }
-  }, [subValue?.checkoutUrl]);
+  }, [subValue?.checkoutUrl, locale, logger]);
 
   const handleSubscribe = (
     plan: typeof SubscriptionPlanValue,
@@ -422,9 +422,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
 
   useEffect(() => {
     if (packValue?.checkoutUrl) {
-      assignUrl(packValue.checkoutUrl);
+      navigateToCheckout(packValue.checkoutUrl, locale, logger);
     }
-  }, [packValue?.checkoutUrl]);
+  }, [packValue?.checkoutUrl, locale, logger]);
   const packError =
     packResponse?.success === false && !packBlockedError
       ? packResponse.message

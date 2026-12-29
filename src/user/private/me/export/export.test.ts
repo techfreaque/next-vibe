@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -61,6 +62,15 @@ describe("ExportMyDataRepository.exportMyData", () => {
         country: "PL",
       },
     ]);
+    await db.insert(cortexDreamLines).values(
+      [alice, bob].map(({ user }, index) => ({
+        userId: user.id,
+        runId: crypto.randomUUID(),
+        text: index === 0 ? "alice-line" : "bob-line",
+        source: "According to a mail",
+        target: "/memories/home.md",
+      })),
+    );
   });
 
   afterAll(async () => {
@@ -80,6 +90,8 @@ describe("ExportMyDataRepository.exportMyData", () => {
     }
     expect(result.data.json).toContain("alice-home");
     expect(result.data.json).toContain(alice.user.id);
+    expect(result.data.json).toContain("alice-line");
+    expect(result.data.json).not.toContain("bob-line");
     expect(result.data.json).not.toContain("bob-home");
     expect(result.data.json).not.toContain(bob.user.id);
     expect(result.data.json).not.toContain(`export-b-${stamp}`);
@@ -102,6 +114,7 @@ describe("ExportMyDataRepository.exportMyData", () => {
       "chatThreads",
       "chatMessages",
       "memories",
+      "memoryLines",
       "skills",
       "favorites",
       "creditTransactions",

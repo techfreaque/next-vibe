@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       force: {
         label: "Auch bei frischem Scan ausführen",
         description:
-          "Überspringt die 5-Tage-Sperre. Ohne diese Option kommt ein Scan, der jünger als 5 Tage ist, unverändert zurück.",
+          "Startet auch dann einen neuen Scan, wenn es von heute schon einen Bericht gibt. Sonst kommt der heutige Bericht zurück.",
       },
       sendEmail: {
         label: "Bericht per E-Mail senden",
@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Modell",
+    providerModel: "Anbieter und Modell-ID",
+    details: "Details",
+    kind: "Typ",
+    publishedAt: "Veröffentlicht",
+    expiresAt: "Abschaltdatum",
     back: "Zurück",
     runNow: "Jetzt scannen",
     running: "Scan läuft...",
@@ -57,7 +63,7 @@ export const translations: typeof enTranslations = {
         "Der erste Scan läuft nach Zeitplan. Starte ihn jetzt, um zu sehen, was sich bei den Anbietern geändert hat.",
     },
     skipped:
-      'Es gibt bereits einen Scan aus den letzten 5 Tagen, daher wurde nichts neu abgerufen. Mit "Auch bei frischem Scan ausführen" erzwingst du einen.',
+      'Von heute gibt es schon einen Bericht, daher wurde nichts neu abgerufen. Mit "Auch bei frischem Scan ausführen" startest du einen neuen Scan.',
     scannedAt: "Gescannt",
     newSince: "Neu seit",
     emailedTo: "Gesendet an",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "Modelle",
     perMillion: "pro 1M",
     context: "Kontext",
-    nothing: "Nichts vorhanden.",
   },
 
   reportEmail: {
@@ -97,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Neue Modelle bei den Anbietern seit {{date}}. Bei der Prüfung wurden keine Änderungen vorgenommen.",
     underPriced: "{{count}} zu niedrig bepreist",
     belowLive: "Katalogpreis liegt unter dem aktuellen Preis",
+    rises: "Preiserhöhungen bis zur nächsten Version",
+    riseRates: "Eingabe / Ausgabe / Cache, USD pro 1 Mio. Tokens",
+    riseCost: "kostet uns bei der jetzigen Nutzung etwa {{cost}} am Tag",
+    riseCostUnknown: "Kosten pro Tag nicht bekannt",
     observed: "Katalogpreis liegt unter den gemessenen Kosten",
     observedRow:
       "Die Anfragen kosten das {{ratio}}-Fache des Katalogpreises ({{samples}} Anfragen, angegeben {{listed}}, gemessen {{observed}})",
@@ -109,7 +118,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Modellkatalog-Scan",
     description:
-      "Alle 5 Tage: Modelllisten und Preise der Anbieter mit unserem Katalog abgleichen, Bericht speichern und versenden.",
+      "Täglich: Modelllisten und Preise der Anbieter mit unserem Katalog abgleichen, Bericht speichern und bei Neuigkeiten versenden.",
   },
 
   errors: {

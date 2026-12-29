@@ -7,7 +7,7 @@ import "server-only";
 
 import { constants, existsSync } from "node:fs";
 import { access, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { parse } from "dotenv";
 import { z, type ZodTypeAny } from "zod";
@@ -30,6 +30,7 @@ import { identityEnv } from "../../identity/env";
 import { UserRole } from "../../identity/roles/enum";
 import { getSetupPhase, SETUP_STATE } from "../../identity/setup-state";
 import type { EndpointLogger } from "../../logger/types";
+import { IS_IMAGE_LAYOUT } from "../../working-paths";
 import type { EnvExample } from "../define-env";
 import {
   decryptEnvValue,
@@ -93,18 +94,16 @@ export class SystemSettingsRepository {
   }
 
   static async checkWritable(): Promise<boolean> {
-    // Docker detection
-    if (process.env["VIBE_IS_DOCKER"] === "true") {
-      return false;
-    }
-
     const envPath = SystemSettingsRepository.getEnvFilePath();
-    if (!existsSync(envPath)) {
+    const exists = existsSync(envPath);
+    // Inside an image a new file would be gone with the next container.
+    if (!exists && IS_IMAGE_LAYOUT) {
       return false;
     }
 
     try {
-      await access(envPath, constants.W_OK);
+      // A fresh installation has no .env yet; saving creates it.
+      await access(exists ? envPath : dirname(envPath), constants.W_OK);
       return true;
     } catch {
       return false;
@@ -330,8 +329,11 @@ export class SystemSettingsRepository {
         }
       }
 
-      // Read existing .env content
-      const existingContent = await readFile(envPath, "utf-8");
+      // A first save starts from the documented template.
+      const existingContent = await readFile(
+        existsSync(envPath) ? envPath : `${envPath}.example`,
+        "utf-8",
+      );
       const lines = existingContent.split("\n");
 
       const updatedKeys: string[] = [];
@@ -500,7 +502,10 @@ export class SystemSettingsRepository {
       }
 
       const writeSettings = (): Promise<void> =>
-        writeFile(envPath, outputLines.join("\n"), "utf-8");
+        writeFile(envPath, outputLines.join("\n"), {
+          encoding: "utf-8",
+          mode: 0o600,
+        });
       if (setup.kind === "credentials" && user) {
         const { AdminLoginSyncRepository } =
           await import("../../identity/admin-login-sync");

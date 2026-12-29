@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k OpenRouter (2026): API Bez Cenzúry",
     description:
       "OpenRouter má 0 abliterovaných modelov. Porovnaj alternatívy bez cenzúry k OpenRouter ({{appName}}, NanoGPT, Venice) podľa zoznamu modelov, API a poplatkov.",
-    category: "Pre vývojárov",
     imageAlt:
       "Modely bez cenzúry na OpenRouter a alternatívne abliterované API",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "11 min čítania",
     title: "Alternatívy k OpenRouter pre modely bez cenzúry a abliterované API",
     subtitle:

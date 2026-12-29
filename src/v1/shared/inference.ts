@@ -26,24 +26,24 @@ import type { ChatModelOption } from "next-vibe/agent/ai-stream/models";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
-} from "next-vibe/agent/ai-stream/providers/openuncensored";
-import type { CacheControl } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
-import { withSdkImageFileParts } from "next-vibe/agent/ai-stream/providers/shared/sdk-image-parts";
-import { readNanoGptStreamReceiptId } from "next-vibe/agent/ai-stream/providers/shared/upstream-cost";
-import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
+} from "next-vibe/agent/ai-stream/providers/openuncensored/openuncensored";
+import type { CacheControl } from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
+import { withSdkImageFileParts } from "next-vibe/agent/ai-stream/providers/wire/sdk-image-parts";
+import { readNanoGptStreamReceiptId } from "next-vibe/agent/ai-stream/providers/wire/upstream-cost";
+import {
+  readCacheUsage,
+  readImageOutputTokens,
+} from "next-vibe/agent/ai-stream/repository/billing/token-accumulator";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
   splitInlineThink,
-} from "next-vibe/agent/ai-stream/repository/core/inline-think-splitter";
+} from "next-vibe/agent/ai-stream/repository/context/inline-think-splitter";
 import { readOpenRouterGenerationId } from "next-vibe/agent/ai-stream/repository/errors/cut-off-cost";
-import {
-  readCacheUsage,
-  readImageOutputTokens,
-} from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/model-choice/infra";
+import { createFixtureDownload } from "next-vibe/agent/media/shared/fixture-download";
+import { extractLanguageModelRequestId } from "next-vibe/agent/media/shared/provider-job-id";
 import { ApiProvider } from "next-vibe/agent/models/models";
-import { createFixtureDownload } from "next-vibe/agent/shared/fixture-download";
-import { extractLanguageModelRequestId } from "next-vibe/agent/shared/provider-job-id";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -81,6 +81,8 @@ export interface InferenceToolCall {
 export interface InferenceRequest {
   cacheControl?: CacheControl;
   model: ChatModelOption;
+  /** Route whose price the person was shown; caps what this call costs them. */
+  shownPrice?: ChatModelOption;
   messages: ModelMessage[];
   temperature: number | undefined;
   topP: number | undefined;
@@ -351,7 +353,13 @@ function buildCall(request: InferenceRequest): {
     request.model.features.supportsTemperature !== false;
   const model = provider.chat(request.model.providerModel);
   request.registerOpenUncensoredUsage?.(() =>
-    takeOpenUncensoredCharge(model, "v1"),
+    takeOpenUncensoredCharge(
+      model,
+      "v1",
+      null,
+      [],
+      request.shownPrice ?? request.model,
+    ),
   );
   return {
     model,

@@ -52,6 +52,11 @@ export const translations: typeof enTranslations = {
         description:
           "Configure o banco de dados e aplique as migrações ao iniciar",
       },
+      taskStandby: {
+        title: "Reserva para tarefas",
+        description:
+          "Assume as tarefas agendadas que outro servidor deixou atrasadas. Sem efeito quando o executor de tarefas está ativo",
+      },
       taskRunner: {
         title: "Executor de tarefas",
         description: "Inicie o executor de tarefas",

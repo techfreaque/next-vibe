@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Hľadať podľa dodávateľa, e-mailu, čísla alebo sumy",
+  page: "Strana",
+  noMatches: "Vyhľadávaniu nezodpovedajú žiadne doklady.",
   taxPending:
     "Daň účtovaná dodávateľom zatiaľ nie je známa. Pred prijatím alebo zaúčtovaním faktúry potvrďte sumu podľa dokladu.",
   confirmTax: "Potvrdiť daň dodávateľa",

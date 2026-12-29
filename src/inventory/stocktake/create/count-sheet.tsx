@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
@@ -88,6 +89,8 @@ export function CountSheet({
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [found, setFound] = useState<SheetRow[]>([]);
   const [search, setSearch] = useState("");
+  const [editingProduct, setEditingProduct] = useState<string>();
+  const [uncountedOnly, setUncountedOnly] = useState(false);
 
   const options = useMemo(
     () => ({ read: { initialState: { companyId, warehouseId } } }),
@@ -148,11 +151,13 @@ export function CountSheet({
     0,
   );
   const needle = search.trim().toLowerCase();
-  const visible = needle
-    ? rows.filter((row) =>
-        [row.name, row.sku].join(" ").toLowerCase().includes(needle),
-      )
-    : rows;
+  const visible = rows.filter(
+    (row) =>
+      (!uncountedOnly ||
+        row.productId === editingProduct ||
+        countOf(counts[row.productId]) === undefined) &&
+      (!needle || [row.name, row.sku].join(" ").toLowerCase().includes(needle)),
+  );
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
 
   const addProduct = (): void => {
@@ -210,6 +215,21 @@ export function CountSheet({
           </Button>
         )}
       </Div>
+      {rows.length > 0 && (
+        <Button
+          type="button"
+          variant={uncountedOnly ? "secondary" : "outline"}
+          aria-pressed={uncountedOnly}
+          size="sm"
+          className="self-start"
+          onClick={() => {
+            setEditingProduct(undefined);
+            setUncountedOnly((current) => !current);
+          }}
+        >
+          {t("create.uncountedOnly")}
+        </Button>
+      )}
       {rows.length >= SEARCH_FROM && (
         <Input
           value={search}
@@ -217,6 +237,9 @@ export function CountSheet({
           placeholder={t("create.searchProducts")}
           aria-label={t("create.searchProducts")}
         />
+      )}
+      {rows.length > 0 && visible.length === 0 && (
+        <EmptyBlock size="compact" title={t("create.noMatchingRows")} />
       )}
       {visible.length > 0 && (
         <Div className="divide-y rounded-lg border">
@@ -244,6 +267,7 @@ export function CountSheet({
                 <Input
                   value={counts[row.productId] ?? ""}
                   keyboardType="decimal-pad"
+                  onFocus={() => setEditingProduct(row.productId)}
                   aria-invalid={
                     Boolean(counts[row.productId]) && value === undefined
                   }

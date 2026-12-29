@@ -28,7 +28,7 @@ import {
   summaryResult,
   withReportForWrite,
 } from "../../../../shared/actions";
-import { isoDay } from "../../../../shared/definition-shared";
+import { isoDay } from "../../../../shared/endpoint-basics";
 import {
   fromCents,
   lineTaxCents,

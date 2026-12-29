@@ -133,16 +133,15 @@ export function CoaAccountUpdateWidget({
     );
   }
 
-  const title = account?.name
-    ? account.code
-      ? `${account.code} · ${account.name}`
-      : account.name
-    : t("patch.title");
-
   return (
     <AdminForm
-      title={title}
-      description={account ? t("patch.title") : t("patch.widget.selectPrompt")}
+      title={t("patch.title")}
+      about={
+        account
+          ? [account.code, account.name].filter(Boolean).join(" · ")
+          : undefined
+      }
+      description={account ? undefined : t("patch.widget.selectPrompt")}
       backButton={backButton}
       primaryAction={
         hasAccount ? (

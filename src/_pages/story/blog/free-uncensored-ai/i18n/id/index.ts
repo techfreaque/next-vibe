@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Tanpa Sensor Gratis (2026): Chat Online & Lokal",
     description:
       "Coba AI tanpa sensor gratis online tanpa daftar atau jalankan model lokal via Ollama. Bandingkan paket gratis asli, kredit bulanan, batas harian, dan privasi.",
-    category: "Panduan",
     imageAlt: "Perbandingan pilihan AI tanpa sensor gratis",
     keywords:
       "AI tanpa sensor gratis, chat AI tanpa sensor gratis, chat AI uncensored gratis, uncensored AI chat free, AI uncensored gratis, AI tanpa sensor tanpa daftar, AI gratis tanpa batasan, chatbot tanpa sensor gratis, AI tanpa sensor tanpa batas, free uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan",
     readTime: "8 menit baca",
     title:
       "AI tanpa sensor gratis (2026): perbandingan chat browser dan model lokal",
@@ -20,7 +18,7 @@ export const translations: typeof enTranslations = {
       "{{count}} pilihan gratis plus {{appName}}, dicek di halaman harga, filter dan privasi masing-masing. Semua batas yang tidak disebut di landing page.",
   },
   intro: {
-    lead: "Ya, Anda bisa chat dengan AI tanpa sensor secara gratis: {{appName}} memberi {{guestCredits}} kredit per bulan tanpa akun, sekitar {{cheapMessages}} pesan di {{cheapName}}. Banyak situs lain juga menjanjikan gratis dan tanpa sensor; lalu muncul batas harian, model dasar alih-alih yang bagus, atau unduhan 40 GB.",
+    lead: "Kamu bisa mencoba AI tanpa sensor secara gratis. {{appName}} memberi {{guestCredits}} kredit per bulan tanpa perlu akun.",
     leadNone:
       "Gratis dan tanpa sensor: banyak situs menjanjikannya. Lalu muncul batas harian setelah tiga jawaban, model dasar alih-alih yang bagus, verifikasi email sebelum dapat kredit, atau unduhan 40 GB.",
     p2: "Berikut apa yang benar-benar diberikan tiap pilihan secara gratis, menurut halamannya sendiri (terakhir dicek {{date}}). Terus terang: kami membeli model dari sebagian penyedia ini dan menawarkannya di chat kami. Jika mereka memberi lebih banyak secara gratis, kami bilang.",
@@ -52,12 +50,10 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Seberapa jauh kredit gratisnya cukup",
     intro:
-      "Tiga model tanpa sensor termurah, dengan harga live. Masing-masing satu pesan acuan; chat panjang dan jawaban panjang lebih mahal.",
+      "Model tanpa sensor dengan harga terendah untuk jawaban singkat tanpa riwayat. Jika datanya cukup, jumlah jawaban dihitung dari pemakaian rata-rata pengguna.",
     colModel: "Model",
-    colPrice: "Per pesan",
     colGuest: "Dengan {{guestCredits}} kredit tamu",
     colAccount: "Dengan {{freeCredits}} kredit akun",
-    messages: "sekitar {{count}} pesan",
     footnote:
       "Kredit gratis diperbarui tiap bulan. Habis di tengah bulan? Tunggu pembaruan, buat akun gratis, atau pilih paket.",
     restrictionsLink: "AI tanpa batasan: apa yang hilang, apa yang tetap",

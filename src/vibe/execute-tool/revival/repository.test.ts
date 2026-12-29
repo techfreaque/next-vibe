@@ -2,9 +2,9 @@ import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 
 import { ChatModelId } from "../../agent/ai-stream/models";
-import * as modalityResolver from "../../agent/ai-stream/repository/core/modality-resolver";
-import { ownedRunIds, releaseOwnedRun } from "../../agent/ai-stream/repository/core/run-heartbeat";
-import { releaseRevivalSlot } from "../../agent/ai-stream/repository/core/stream";
+import * as modalityResolver from "../../agent/ai-stream/repository/model-choice/modality-resolver";
+import { ownedRunIds, releaseOwnedRun } from "../../agent/ai-stream/repository/run-state/run-heartbeat";
+import { releaseRevivalSlot } from "../../agent/ai-stream/repository/run-state/stream";
 import * as revival from "../../agent/ai-stream/repository/revival/revival";
 import { drainHandoffTaskId, parkDrainHandoff } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import { chatMessages, chatThreads } from "../../agent/chat/db";

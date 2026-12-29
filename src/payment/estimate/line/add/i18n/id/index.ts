@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflik",
-        description: "Penawaran harus berstatus DRAFT untuk menambah baris",
+        description: "Baris hanya dapat ditambahkan ke draf penawaran.",
       },
       unsavedChanges: {
         title: "Perubahan belum disimpan",

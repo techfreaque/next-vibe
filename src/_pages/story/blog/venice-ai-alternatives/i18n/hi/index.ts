@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Venice AI के विकल्प (2026): अनसेंसर्ड चैट और API",
     description:
       "Venice AI ($18/माह Pro) बनाम {{appName}} ({{subPrice}} से), NanoGPT, FreedomGPT और लोकल टूल्स: abliterated मॉडल, प्राइवेसी और एकीकृत API तुलना।",
-    category: "तुलना",
     imageAlt: "Venice AI के विकल्प, आमने-सामने तुलना",
     keywords:
       "Venice AI के विकल्प, Venice AI alternative, sites like Venice AI, Venice.ai alternative, प्राइवेट अनसेंसर्ड AI, अनसेंसर्ड AI चैट विकल्प, Venice AI vs NanoGPT, Venice AI vs FreedomGPT, API वाला अनसेंसर्ड AI, प्राइवेट AI चैट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "10 मिनट में पढ़ें",
     title: "Venice AI के विकल्प: प्राइवेट, अनसेंसर्ड, आमने-सामने",
     subtitle:

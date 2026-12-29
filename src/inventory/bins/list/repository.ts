@@ -17,6 +17,7 @@ import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { canWriteInventory } from "../../_shared/can-write";
 import { warehouses } from "../../db";
 import { warehouseBins } from "../db";
 import { scopedTranslation } from "../i18n";
@@ -24,14 +25,6 @@ import type {
   InventoryBinsListRequest,
   InventoryBinsListResponse,
 } from "./definition";
-
-function canWriteInventoryRole(role: string): boolean {
-  return (
-    role === CompanyMemberRole.OWNER ||
-    role === CompanyMemberRole.ADMIN ||
-    role === CompanyMemberRole.ACCOUNTANT
-  );
-}
 
 export class InventoryBinsListRepository {
   static async listBins(
@@ -74,7 +67,7 @@ export class InventoryBinsListRepository {
         if (!auth.success) {
           return auth;
         }
-        canWrite = canWriteInventoryRole(auth.data.role);
+        canWrite = canWriteInventory(auth.data.role);
       }
 
       const rows = await db
@@ -126,14 +119,24 @@ export class InventoryBinsListRepository {
         );
 
       if (!scopedCompanyId) {
-        canWrite = rows.some((row) => canWriteInventoryRole(row.memberRole));
+        canWrite = rows.some((row) => canWriteInventory(row.memberRole));
       }
+
+      const words = data.search?.toLocaleLowerCase();
+      const found = words
+        ? rows.filter((row) =>
+            [row.code, row.zone, row.aisle, row.shelf, row.warehouseName]
+              .join(" ")
+              .toLocaleLowerCase()
+              .includes(words),
+          )
+        : rows;
 
       return success({
         scopeCompanyId: scopedCompanyId,
         canWrite,
-        total: rows.length,
-        bins: rows.map((row) => ({
+        total: found.length,
+        bins: found.map((row) => ({
           id: row.id,
           companyId: row.companyId,
           warehouseId: row.warehouseId,

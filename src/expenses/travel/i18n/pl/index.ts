@@ -142,12 +142,18 @@ export const translations: typeof enTranslations = {
     description:
       "Wszystkie delegacje z akceptacją, dietami, kilometrówką i rozliczeniem.",
     success: "Delegacje wczytane",
-    show: "Pokaż delegacje",
     empty: "Brak delegacji.",
-    all: "Wszystkie",
-    decide: "Zatwierdź lub odrzuć",
-    noMatch: "Brak podróży o tym statusie.",
-    next: "Następny krok",
+  },
+  get: {
+    title: "Delegacja",
+    titleShort: "Delegacja",
+    description:
+      "Jedna delegacja z akceptacją, dietą, kilometrówką i rozliczeniem wydatków.",
+    success: "Delegacja wczytana",
+    trip: "Podróż",
+    money: "Koszty",
+    openTraveller: "Otwórz pracownika",
+    back: "Wstecz",
   },
   create: {
     title: "Zgłoś delegację",
@@ -160,7 +166,7 @@ export const translations: typeof enTranslations = {
   },
   decide: {
     title: "Akceptacja delegacji",
-    titleShort: "Decyzja",
+    titleShort: "Zatwierdź lub odrzuć",
     description:
       "Przed wyjazdem decyduje przełożony, właściciel lub administrator. Nikt nie akceptuje własnej delegacji.",
     success: "Decyzja zapisana",

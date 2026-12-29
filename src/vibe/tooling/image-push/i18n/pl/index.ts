@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Eksportuje commit, uruchamia bramkę przed buildem (vibe gen i pełny vibe check), zapisuje znacznik .checked po zaliczeniu i kończy przed budowaniem oraz wysyłką obrazu Docker.",
       },
+      browserTests: {
+        title: "Testy w przeglądarce",
+        description:
+          "Razem z checkOnly: zamiast kontroli wydania uruchamia testy w przeglądarce, których nie uruchamia żadne wydanie. Gdy build lub kontrola potrzebuje eksportu, przebieg kończy się po bieżącym pliku, a następny rusza od tego miejsca. Raport jest w .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Sukces",
       },
@@ -244,7 +249,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Odmowa przejęcia: wdrożenie na {{target}} działa lub działało przed chwilą: {{holder}}. Musi milczeć przez 120 s.",
         rolloutLockStep:
-          "Na {{target}} wciąż działa krok poprzedniego wdrożenia: {{holder}}. Poczekaj, aż się skończy.",
+          "Na {{target}} wciąż działa krok poprzedniego wdrożenia: {{holder}}. Poczekaj, aż się skończy, albo zakończ go przez --takeover.",
+        rolloutStopped:
+          "Zatrzymuję wdrożenie. Krok, który tylko czeka, przywraca swój serwer do pracy. Wznów przez `vibe ops-deploy --mode=resume`, cofnij przez `--mode=rollback`.",
         rolloutLockUnreachable:
           "Nie udało się założyć blokady wdrożenia na {{target}}: węzeł jest nieosiągalny albo brakuje flock.",
         drainStepFailed:
@@ -306,6 +313,11 @@ export const translations: typeof enTranslations = {
           "Wdrożenie zablokowane: vibe check nie przeszedł dla commita {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Wdrożenie zablokowane: vibe check nie ukończył się dla commita {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Trwają testy wydania dla {{sha}}, logi w {{dir}} ...",
+        gateTestsPassed: "✅ Testy wydania zaliczone dla commita {{sha}}",
+        gateTestsFailed:
+          "Wdrożenie zablokowane: testy wydania dla commita {{sha}} nie przeszły (logi w {{dir}}): {{error}}",
         gateMigrationJournal:
           "Wdrożenie zablokowane: migracje w commicie {{sha}} nie zgadzają się z dziennikiem: {{error}}. drizzle/<tag>.sql commituj razem z drizzle/meta/_journal.json.",
         gateSetupFailed:

@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Acción sobre la factura",
   statusChanged:
     "El estado de la factura ha cambiado. Vuelve a abrirla y comprueba su estado.",
+  approveNow: "Aprobar ahora mismo",
+  approveNowHelp:
+    "Contabiliza el borrador en un solo paso en lugar de anotar solo que llegó.",
+  receiveOnly: "Solo marcar como recibida",
   receiveBill: "Marcar factura como recibida",
   supplierDocument: {
     confirmMissing: "Confirmar que no hay justificante del proveedor",
@@ -50,9 +54,9 @@ export const translations: typeof enTranslations = {
     title: "Inversión del sujeto pasivo (opcional)",
     base: "Base imponible en la moneda de la factura",
     rate: "Tipo de IVA (%)",
-    help: "En una factura recibida bajo el régimen alemán de pequeñas empresas, indique ambos valores solo tras confirmar que procede la inversión del sujeto pasivo. El IVA se registra como gasto y como deuda tributaria.",
+    help: "En una factura recibida bajo el régimen alemán de pequeñas empresas, indica ambos valores solo tras confirmar que procede la inversión del sujeto pasivo. El IVA se registra como gasto y como deuda tributaria.",
     invalid:
-      "Indique la base y el tipo confirmados de una factura recibida bajo el régimen alemán de pequeñas empresas.",
+      "Indica la base y el tipo confirmados de una factura recibida bajo el régimen alemán de pequeñas empresas.",
     cost: "IVA no deducible por inversión del sujeto pasivo",
   },
   existingBooking: {
@@ -78,9 +82,9 @@ export const translations: typeof enTranslations = {
     },
     billStatus: {
       DRAFT: "Borrador",
-      RECEIVED: "Recibidos",
-      APPROVED: "Aprobados",
-      PAID: "Pagado",
+      RECEIVED: "Recibida",
+      APPROVED: "Aprobada",
+      PAID: "Pagada",
       DISPUTED: "Controversias",
       VOIDED: "Anulada",
     },
@@ -91,37 +95,37 @@ export const translations: typeof enTranslations = {
     description:
       "Actualiza el estado de una factura de proveedor en borrador o recibida.",
     billId: {
-      label: "Bill ID",
-      description: "El proyecto de ley para aprobar",
+      label: "ID de factura",
+      description: "Factura que quieres aprobar",
     },
     errors: {
       existingPosting:
         "Concilia el asiento existente de esta factura antes de aprobarla.",
       lineTotalsReview:
-        "Las líneas no coinciden con el importe neto, el IVA o el total registrado. Revise la factura original del proveedor antes de aprobarla.",
+        "Las líneas no coinciden con el importe neto, el IVA o el total registrado. Revisa la factura original del proveedor antes de aprobarla.",
       billLines:
         "Añade líneas con un total positivo y usa cuentas de gastos activas de esta empresa.",
       posting:
         "Revisa los importes, la moneda de la empresa, el periodo contable y las cuentas de registro.",
       validation: {
         title: "Error de validación",
-        description: "factura inválida ID",
+        description: "ID de factura no válido",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para aprobar las facturas",
+        title: "Inicia sesión",
+        description: "Inicia sesión para aprobar facturas",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Función contable o de personal",
+        description: "Necesitas permisos de contabilidad o administración",
       },
       conflict: {
-        title: "Ya aprobado",
-        description: "Bill ya está aprobado o pagado",
+        title: "Ya aprobada",
+        description: "La factura ya está aprobada o pagada",
       },
       server: {
         title: "Error del servidor",
-        description: "No podría aprobar la ley",
+        description: "No se pudo aprobar la factura",
       },
       unknown: {
         title: "Error desconocido",
@@ -129,8 +133,8 @@ export const translations: typeof enTranslations = {
       },
       network: { title: "Error de red", description: "Comprueba tu conexión" },
       notFound: {
-        title: "Bill no se encontró",
-        description: "Esta medida no existe",
+        title: "Factura no encontrada",
+        description: "Esta factura no existe",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -138,16 +142,14 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Proyecto de ley aprobado",
-      description: "Estado de la ley avanzado con éxito",
+      title: "Factura aprobada",
+      description: "Se ha actualizado el estado de la factura",
     },
     response: {
-      status: "Estado nuevo",
-      journalEntryId: "Journal Entry ID",
+      status: "Nuevo estado",
+      journalEntryId: "ID del asiento contable",
     },
     widget: {
-      receiveDescription:
-        "Deja constancia de que la factura llegó. No se contabiliza nada hasta aprobarla.",
       back: "Atrás",
       submit: "Aprobar factura",
       confirmTitle: "¿Aprobar esta factura?",
@@ -155,7 +157,7 @@ export const translations: typeof enTranslations = {
         "La factura se contabiliza como gasto y queda lista para pagar. No se envía dinero.",
       confirmButton: "Sí, aprobar",
       cancelButton: "Cancelar",
-      approved: "Actualización de la situación de los proyectos",
+      approved: "Estado de la factura actualizado",
     },
   },
 };

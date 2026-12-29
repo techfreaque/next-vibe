@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Exportación CSV del diario",
   description:
     "Exporta las líneas contabilizadas y sus reversiones para una empresa y una moneda.",
+  search: "Número de asiento, descripción o referencia",
   company: "Empresa",
   currency: "Moneda",
   currencyHint: "Escribe un código de moneda de tres letras, como EUR.",
@@ -63,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "La operación falló, por favor intente de nuevo",
+      description: "La operación falló. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error desconocido",

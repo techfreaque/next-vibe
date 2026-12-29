@@ -37,17 +37,16 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Controlli i dati inseriti",
+      title: "Controlla i dati inseriti",
       description: "Alcuni valori mancano o sono fuori dai limiti.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per lavorare sulla pipeline.",
+      description: "Accedi per lavorare sulla pipeline.",
     },
     forbidden: {
       title: "Accesso negato",
-      description:
-        "Il Suo ruolo in questa azienda non consente questa operazione.",
+      description: "Il tuo ruolo in questa azienda non ti consente di farlo.",
     },
     notFound: {
       title: "Opportunità non trovata",
@@ -56,23 +55,23 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Al momento non è possibile",
       description:
-        "Il record è stato modificato nel frattempo. Lo ricarichi e riprovi.",
+        "La scheda è stata modificata nel frattempo. Ricaricala e riprova.",
     },
     server: {
       title: "Errore del server",
-      description: "Non è stato possibile salvare la modifica. Riprovi.",
+      description: "Impossibile salvare la modifica. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa non ha funzionato. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Controlli la connessione e riprovi.",
+      description: "Controlla la connessione e riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima salvi o scarti le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     noCompany: "Prima crei un'azienda o ne entri a far parte.",
     stageNotFound: "La fase non esiste o appartiene a un'altra azienda.",
@@ -85,13 +84,13 @@ export const translations: typeof enTranslations = {
     invalidReference:
       "Fase, commerciale o contatto non appartengono a questa azienda.",
     lostReasonRequired: "Indichi perché l'opportunità è stata persa.",
-    notOpen: "Un'opportunità chiusa non può cambiare fase. Prima la riapra.",
+    notOpen: "Per spostare un'opportunità chiusa, riaprila prima.",
     alreadyOpen: "L'opportunità è già aperta.",
     alreadyWon: "L'opportunità è già vinta.",
     alreadyLost: "L'opportunità è già segnata come persa.",
     quoteExists: "Questa opportunità ha già un preventivo.",
     quoteNeedsCustomer:
-      "Il preventivo richiede un cliente. Prima inserisca un'azienda, un referente o un'email.",
+      "Per fare un preventivo ti serve un cliente. Inserisci prima un'azienda, un referente o un indirizzo email.",
     alreadyDone: "Questa attività è già completata.",
     invalidPeriod:
       "La data di inizio deve essere uguale o precedente alla data di fine.",
@@ -100,18 +99,22 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Azienda",
       description: "L'azienda di cui gestisce la pipeline.",
-      placeholder: "Scelga un'azienda",
+      placeholder: "Scegli un'azienda",
     },
     search: {
       label: "Cerca",
-      description: "Titolo, cliente, referente o email.",
-      placeholder: "Cerchi un'opportunità",
+      description: "Trattativa, cliente o importo",
+      placeholder: "Trattativa, cliente o importo",
+    },
+    activitySearch: {
+      description: "Cerca un’attività per oggetto, trattativa o nota.",
+      placeholder: "Attività, trattativa o nota",
     },
     stageId: {
       first: "Prima fase",
       label: "Fase",
       description: "Fase della pipeline.",
-      placeholder: "Scelga una fase",
+      placeholder: "Scegli una fase",
     },
     status: {
       label: "Stato",
@@ -120,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     mine: {
       label: "Solo le mie",
-      description: "Solo ciò che è assegnato a Lei.",
+      description: "Solo ves lo que tienes asignado.",
     },
     ownerUserId: {
       self: "Io",
@@ -128,7 +131,7 @@ export const translations: typeof enTranslations = {
       label: "Commerciale",
       description:
         "Chi segue questa opportunità. Deve essere un membro dell'azienda.",
-      placeholder: "Scelga un commerciale",
+      placeholder: "Scegli un commerciale",
     },
     page: {
       label: "Pagina",
@@ -141,18 +144,18 @@ export const translations: typeof enTranslations = {
     opportunityId: {
       label: "Opportunità",
       description: "L'opportunità in questione.",
-      placeholder: "Scelga un'opportunità",
+      placeholder: "Scegli un'opportunità",
     },
     title: {
       label: "Opportunità",
-      description: 'Cosa vuole vendere, ad es. "20 sedie da ufficio".',
+      description: "Cosa vuoi vendere, ad es. «20 sedie da ufficio».",
       placeholder: "20 sedie da ufficio per Rossi S.r.l.",
     },
     partnerId: {
       label: "Cliente",
       description:
         "Contatto esistente. Lasci vuoto per un nuovo potenziale cliente.",
-      placeholder: "Scelga un contatto",
+      placeholder: "Scegli un contatto",
     },
     contactName: {
       label: "Referente",
@@ -193,7 +196,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Chiusura prevista",
       description: "Quando prevede la decisione.",
-      placeholder: "2026-12-31",
+      placeholder: "Scegli una data",
     },
     source: {
       label: "Provenienza",
@@ -203,7 +206,7 @@ export const translations: typeof enTranslations = {
     tags: {
       label: "Tag",
       description: "Etichette brevi per ordinare e ritrovare le opportunità.",
-      placeholder: "Aggiunga un tag",
+      placeholder: "Aggiungi un tag",
     },
     description: {
       label: "Note",
@@ -241,12 +244,12 @@ export const translations: typeof enTranslations = {
     activityId: {
       label: "Attività",
       description: "L'attività in questione.",
-      placeholder: "Scelga un'attività",
+      placeholder: "Scegli un'attività",
     },
     kind: {
       label: "Tipo",
       description: "Telefonata, email, incontro o cosa da fare.",
-      placeholder: "Scelga un tipo",
+      placeholder: "Scegli un tipo",
     },
     summary: {
       label: "Oggetto",
@@ -261,14 +264,15 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Scadenza",
       description: "Entro quando va fatto.",
-      placeholder: "2026-12-10",
+      placeholder: "Scegli una data",
     },
     assignedUserId: {
       self: "Assegna a me",
       unassigned: "Non assegnata",
       label: "Assegnata a",
-      description: "Il membro dell'azienda che se ne occupa. Se vuoto, Lei.",
-      placeholder: "Scelga un membro",
+      description:
+        "Chi si occupa dell'attività. Se lasci il campo vuoto, te ne occupi tu.",
+      placeholder: "Scegli una persona dell'azienda",
     },
     due: {
       label: "Scadenza",
@@ -282,12 +286,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Dal",
       description: "Primo giorno del periodo per le trattative vinte e perse.",
-      placeholder: "2026-01-01",
+      placeholder: "Scegli una data",
     },
     to: {
       label: "Al",
       description: "Ultimo giorno del periodo per le trattative vinte e perse.",
-      placeholder: "2026-12-31",
+      placeholder: "Scegli una data",
     },
   },
   response: {
@@ -379,7 +383,7 @@ export const translations: typeof enTranslations = {
   stageCreate: {
     title: "Aggiungi fase",
     titleShort: "Aggiungi fase",
-    description: "Aggiunga una colonna alla pipeline.",
+    description: "Aggiungi una colonna alla pipeline.",
     success: {
       title: "Fase aggiunta",
       description: "La fase ora compare nella pipeline.",
@@ -420,7 +424,7 @@ export const translations: typeof enTranslations = {
   opportunityCreate: {
     title: "Nuova opportunità",
     titleShort: "Nuova",
-    description: "Aggiunga una trattativa alla pipeline.",
+    description: "Aggiungi una trattativa alla pipeline.",
     success: {
       title: "Opportunità creata",
       description: "Ora compare nella pipeline.",
@@ -440,7 +444,7 @@ export const translations: typeof enTranslations = {
       presetWon: "Vinte",
       presetLost: "Perse",
       empty: "Ancora nessuna opportunità.",
-      emptyHint: "Aggiunga la prima trattativa per avviare la pipeline.",
+      emptyHint: "Aggiungi la tua prima trattativa alla pipeline.",
       noCompany: "Crei un'azienda o ne entri a far parte per usare il CRM.",
       expected: "Previsto",
       weighted: "Ponderato",
@@ -491,7 +495,7 @@ export const translations: typeof enTranslations = {
     title: "Sposta in un'altra fase",
     titleShort: "Sposta",
     description:
-      "Sposti un'opportunità in un'altra fase. Vale la probabilità della fase, a meno che non ne imposti una Sua.",
+      "Sposta un'opportunità in un'altra fase. Si usa la probabilità della fase, a meno che tu non ne imposti un'altra.",
     success: {
       title: "Fase cambiata",
       description: "L'opportunità è passata alla nuova fase.",
@@ -500,7 +504,7 @@ export const translations: typeof enTranslations = {
   opportunityWon: {
     title: "Segna come vinta",
     titleShort: "Vinta",
-    description: "Chiuda la trattativa come vinta.",
+    description: "Chiudi la trattativa come vinta.",
     success: {
       title: "Trattativa vinta",
       description: "L'opportunità risulta vinta.",
@@ -513,7 +517,7 @@ export const translations: typeof enTranslations = {
   opportunityLost: {
     title: "Segna come persa",
     titleShort: "Persa",
-    description: "Chiuda la trattativa come persa e indichi il motivo.",
+    description: "Chiudi la trattativa come persa e indica il motivo.",
     success: {
       title: "Segnata come persa",
       description: "L'opportunità è chiusa come persa.",
@@ -547,16 +551,16 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Crea una bozza di preventivo per il cliente. Aggiunga le righe e lo invii dal preventivo.",
+        "Crea una bozza di preventivo per il cliente. Apri il preventivo per aggiungere le righe e inviarlo.",
     },
   },
   activityCreate: {
     title: "Pianifica attività",
     titleShort: "Pianifica",
-    description: "Programmi il prossimo passo su un'opportunità.",
+    description: "Programma il prossimo passo per un'opportunità.",
     success: {
       title: "Attività pianificata",
-      description: "Compare sull'opportunità e tra le Sue attività.",
+      description: "Compare nell'opportunità e tra le tue attività.",
     },
   },
   activityList: {
@@ -566,7 +570,7 @@ export const translations: typeof enTranslations = {
       "Telefonate, email, incontri e cose da fare in tutta la pipeline.",
     success: {
       title: "Attività caricate",
-      description: "Le Sue attività sono aggiornate.",
+      description: "Le tue attività sono aggiornate.",
     },
     widget: {
       presetOverdue: "Le mie scadute",
@@ -595,13 +599,16 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicatori della pipeline",
+    period: "Periodo del report",
+    allSalespeople: "Tutti i commerciali",
     title: "Analisi della pipeline",
     titleShort: "Analisi",
     description:
       "Pipeline aperta per fase, trattative vinte e perse nel periodo, tasso di conversione e giorni alla chiusura, per commerciale.",
     success: {
       title: "Analisi caricata",
-      description: "I dati sono calcolati dalle Sue opportunità.",
+      description: "I dati sono calcolati a partire dalle tue opportunità.",
     },
     widget: {
       platformTitle: "Clienti dal sito",

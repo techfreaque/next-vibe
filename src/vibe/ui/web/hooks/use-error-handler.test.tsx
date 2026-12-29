@@ -11,6 +11,7 @@ import { defaultLocale } from "../../../core/i18n/core/config";
 const chunkCalls: Array<{ source: string; error: Error }> = [];
 
 void mock.module("../../../logger/chunk-reload", () => ({
+  ROUTE_DATA_SOURCE: "route-error:fetch",
   isChunkLoadError: (error: { name?: string; message?: string }): boolean =>
     error.name === "ChunkLoadError",
   handleChunkLoadFailure: (

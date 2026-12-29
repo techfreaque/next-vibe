@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "कोटेशन",
   tags: {
     payment: "payment",
-    estimate: "quote",
+    estimate: "मूल्य प्रस्ताव",
     lines: "lines",
   },
   post: {
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "टकराव",
-        description: "लाइन हटाने के लिए कोटेशन DRAFT स्टेटस में होना चाहिए",
+        description: "लाइनें केवल मूल्य प्रस्ताव के मसौदे से हटा सकते हैं।",
       },
       unsavedChanges: {
         title: "बिना सेव किए बदलाव",

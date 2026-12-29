@@ -13,8 +13,10 @@ import { execFileSync } from "node:child_process";
 import { defineEnv } from "next-vibe/env/define-env";
 import { z } from "zod";
 
+import { LOCAL_STATE_DIR } from "../working-paths";
 import { DEFAULT_CHAT_MODEL_ID } from "./ai-stream/constants";
 import { ChatModelId } from "./ai-stream/models";
+import { EDEN_AI_URLS } from "./media/shared/eden-ai";
 
 // Resolved once at module load - used by both CLAUDE_CODE_ENABLED and VIBE_TEST_AI_MODEL
 function resolveClaudeCodeEnabled(): boolean {
@@ -225,7 +227,7 @@ const baseFields = {
       name: "Eden AI",
       group: "media",
       check: {
-        url: "https://api.edenai.run/v2/cost_management/credits/",
+        url: EDEN_AI_URLS.credits,
         method: "GET",
         auth: "bearer",
       },
@@ -428,7 +430,7 @@ const s3Fields = {
   },
   S3_ACCESS_KEY_ID: {
     schema: z.string().min(1),
-    example: "AKIAIOSFODNN7EXAMPLE",
+    example: "your-access-key-id",
     comment: "S3 access key ID",
     commented: true,
   },
@@ -461,8 +463,8 @@ const filesystemFields = {
     options: ["filesystem", "s3"],
   },
   CHAT_STORAGE_PATH: {
-    schema: z.string().min(1).default("./chat-data"),
-    example: "./chat-data",
+    schema: z.string().min(1).default(`./${LOCAL_STATE_DIR}`),
+    example: `./${LOCAL_STATE_DIR}`,
     comment: "Filesystem path for chat data",
   },
   S3_ENDPOINT: {
@@ -485,7 +487,7 @@ const filesystemFields = {
   },
   S3_ACCESS_KEY_ID: {
     schema: z.string().optional(),
-    example: "AKIAIOSFODNN7EXAMPLE",
+    example: "your-access-key-id",
     comment: "Not used with filesystem storage",
     commented: true,
   },
@@ -534,7 +536,9 @@ export function getWalletProviderApiKeyEnvName(
 export function resolveWalletProviderApiKey(
   provider: keyof typeof walletProviderApiKeyNames,
 ): string | undefined {
-  return agentEnv[getWalletProviderApiKeyEnvName(provider)]?.trim() || undefined;
+  return (
+    agentEnv[getWalletProviderApiKeyEnvName(provider)]?.trim() || undefined
+  );
 }
 
 /**
@@ -564,7 +568,9 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_OPEN_AI_STT: Boolean(agentEnv.OPENAI_API_KEY),
   NEXT_PUBLIC_AGENT_REPLICATE: Boolean(agentEnv.REPLICATE_API_TOKEN),
   NEXT_PUBLIC_AGENT_FAL_AI: Boolean(agentEnv.FAL_AI_API_KEY),
-  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(resolveWalletProviderApiKey("modelsLab")),
+  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(
+    resolveWalletProviderApiKey("modelsLab"),
+  ),
   NEXT_PUBLIC_AGENT_AIMLAPI: Boolean(agentEnv.AIMLAPI_API_KEY),
   NEXT_PUBLIC_AGENT_EDEN_AI_STT: Boolean(agentEnv.EDEN_AI_API_KEY),
   NEXT_PUBLIC_AGENT_DEEPGRAM: Boolean(agentEnv.DEEPGRAM_API_KEY),

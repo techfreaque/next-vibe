@@ -22,6 +22,13 @@ const gatewayReply = z.object({
   content: z.array(z.object({ text: z.string() })).optional(),
 });
 
+function reportTasks(count: number): void {
+  const tasks = Array.from({ length: count }, () => ({ task_id: "task" }));
+  process.stdout.write(
+    `${JSON.stringify({ type: "system", subtype: "background_tasks_changed", tasks })}\n`,
+  );
+}
+
 /** Use the configured MCP stdio bridge and leave the CLI turn open after the reply. */
 async function dispatchGateway(waitForTool: boolean): Promise<void> {
   const config = z
@@ -108,8 +115,9 @@ if (!args.includes("--input-format") || !args.includes("--strict-mcp-config")) {
   let session = "";
   let turn = "";
   let started = false;
+  let keepsGoing = false;
   const reader = createInterface({ input: process.stdin });
-  const result = (steerId?: string, finalText?: string): void => {
+  const write = (steerId?: string, finalText?: string): void => {
     process.stdout.write(
       `${JSON.stringify({
         type: "result",
@@ -120,6 +128,9 @@ if (!args.includes("--input-format") || !args.includes("--strict-mcp-config")) {
         usage: { input_tokens: 17, output_tokens: 3 },
       })}\n`,
     );
+  };
+  const result = (steerId?: string, finalText?: string): void => {
+    write(steerId, finalText);
     reader.close();
     process.stdin.pause();
   };
@@ -138,6 +149,9 @@ if (!args.includes("--input-format") || !args.includes("--strict-mcp-config")) {
   };
   reader.on("line", (line) => {
     const frame = input.parse(JSON.parse(line));
+    if (frame.type === "control_request" && keepsGoing) {
+      return;
+    }
     if (frame.type === "control_request") {
       appendFileSync("controls.log", "interrupt\n");
       process.stdout.write(
@@ -154,6 +168,30 @@ if (!args.includes("--input-format") || !args.includes("--strict-mcp-config")) {
       appendFileSync("starts.log", "start\n");
       turn = frame.uuid ?? "";
       session = frame.session_id ?? "";
+      if (frame.message?.content.includes("Leave a detached command.")) {
+        keepsGoing = frame.message.content.includes("Ignore every stop.");
+        if (keepsGoing) {
+          process.on("SIGTERM", () => undefined);
+        }
+        const command = spawn("sleep", ["300"], {
+          detached: true,
+          stdio: "ignore",
+        });
+        command.unref();
+        writeFileSync("command-pid", String(command.pid));
+      }
+      if (frame.message?.content.startsWith("Work in the background.")) {
+        reportTasks(1);
+        write(undefined, "STILL_WAITING");
+        if (frame.message.content.includes("Finish it.")) {
+          setTimeout(() => {
+            reportTasks(0);
+            emitReady();
+            result(undefined, "ALL_DONE");
+          }, 300);
+        }
+        return;
+      }
       const waitForTool =
         frame.message?.content.includes(
           "Hold the synthetic gateway fixture.",
@@ -192,6 +230,18 @@ if (!args.includes("--input-format") || !args.includes("--strict-mcp-config")) {
       return;
     }
     appendFileSync("controls.log", `${frame.message?.content}\n`);
+    if (frame.message?.content === "TOO_LATE") {
+      const receipt = (state: string): boolean =>
+        process.stdout.write(
+          `${JSON.stringify({ type: "command_lifecycle", command_uuid: frame.uuid, state })}\n`,
+        );
+      receipt("queued");
+      write(undefined, "FIRST_ANSWER");
+      receipt("started");
+      turn = frame.uuid ?? "";
+      result(undefined, "SECOND_ANSWER");
+      return;
+    }
     result(frame.uuid);
   });
 }

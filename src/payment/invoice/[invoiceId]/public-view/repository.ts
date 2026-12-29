@@ -27,7 +27,7 @@ import {
   paymentInvoices,
 } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
-import { verifyInvoiceViewToken } from "../../token";
+import { verifyInvoiceViewToken } from "../../shared/view-token";
 import type {
   InvoicePublicViewRequestOutput,
   InvoicePublicViewResponseOutput,

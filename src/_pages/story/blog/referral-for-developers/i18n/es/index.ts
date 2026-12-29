@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Creaste algo con IA. Gana dinero al compartirlo.",
     description:
       "Para desarrolladores: tus README, blogs y tutoriales ya tienen potencial de referidos. Aquí las cuentas, más el bono cuando otros comparten tu skill.",
-    category: "Programa de afiliados",
     imageAlt:
       "Terminal de un desarrollador con estadísticas de ingresos junto al código",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Para desarrolladores",
     readTime: "5 min de lectura",
     title: "Creaste algo con IA. Gana dinero al compartirlo.",
     subtitle:

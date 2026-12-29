@@ -19,9 +19,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { SKILL_AUTO_HIDE_REPORT_THRESHOLD } from "../../constants";
-import { customSkills, skillReports } from "../../db";
-import { SkillOwnershipType, SkillStatus } from "../../enum";
-import { publishSkillListChange } from "../../list-invalidation";
+import {
+  customSkills,
+  publicCustomSkillCondition,
+  skillReports,
+} from "../../db";
+import { SkillStatus } from "../../enum";
+import { publishSkillListChange } from "../../list/list-invalidation";
 import { SkillsRepository } from "../../repository";
 import type { SkillReportPostResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -50,13 +54,13 @@ export class SkillReportRepository {
       const [skill] = await db
         .select({
           id: customSkills.id,
-          ownershipType: customSkills.ownershipType,
           userId: customSkills.userId,
+          ownershipType: customSkills.ownershipType,
           reportCount: customSkills.reportCount,
           status: customSkills.status,
         })
         .from(customSkills)
-        .where(idCondition);
+        .where(and(idCondition, publicCustomSkillCondition));
 
       if (!skill) {
         return fail({
@@ -67,14 +71,6 @@ export class SkillReportRepository {
 
       // Use resolved UUID for all FK operations
       const resolvedId = skill.id;
-
-      // System skills cannot be reported
-      if (skill.ownershipType === SkillOwnershipType.SYSTEM) {
-        return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
 
       // Check for existing report (idempotent - one per user per skill)
       const [existingReport] = await db

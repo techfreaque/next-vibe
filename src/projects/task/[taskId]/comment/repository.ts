@@ -30,8 +30,17 @@ import {
   projectsForbidden,
   projectsServerError,
 } from "../../../shared/access";
-import { actorStamps, recordTaskActivity, taskActor } from "../../activity";
-import { completedAtFor, taskSummary, taskSummaryColumns } from "../../write";
+import {
+  actorStamps,
+  nextTaskRevision,
+  recordTaskActivity,
+  taskActor,
+} from "../../shared/activity";
+import {
+  completedAtFor,
+  taskSummary,
+  taskSummaryColumns,
+} from "../../shared/write";
 import type {
   TaskCommentRequestOutput,
   TaskCommentResponseOutput,
@@ -50,7 +59,14 @@ export class TaskCommentRepository {
     const actor = taskActor(userId, data.agent, platform);
     try {
       const result = await db.transaction(async (tx) => {
-        const access = await loadTask(taskId, actor.userId, logger, locale, tx);
+        const access = await loadTask(
+          taskId,
+          actor.userId,
+          logger,
+          locale,
+          tx,
+          "update",
+        );
         if (!access.success) {
           return access;
         }
@@ -58,8 +74,9 @@ export class TaskCommentRepository {
         if (!canWriteProjects(member.role)) {
           return projectsForbidden(locale);
         }
-        const now = new Date();
+        const now = nextTaskRevision(task.updatedAt);
         const moving = data.status !== undefined && data.status !== task.status;
+        const commentAt = moving ? new Date(now.getTime() + 1) : now;
         const completedAt = moving
           ? completedAtFor(data.status, task.status, task.completedAt)
           : undefined;
@@ -68,8 +85,8 @@ export class TaskCommentRepository {
           .set({
             ...(moving ? { status: data.status } : {}),
             ...(completedAt === undefined ? {} : { completedAt }),
-            ...actorStamps(actor, now),
-            updatedAt: now,
+            ...actorStamps(actor, commentAt),
+            updatedAt: commentAt,
           })
           .where(eq(projectTasks.id, task.id))
           .returning(taskSummaryColumns);
@@ -93,8 +110,7 @@ export class TaskCommentRepository {
           kind: TaskActivityKind.COMMENT,
           actor,
           body: data.body,
-          // One millisecond later so the comment sorts after the move.
-          at: new Date(now.getTime() + 1),
+          at: commentAt,
         });
         if (!activityId) {
           return projectsServerError(locale);

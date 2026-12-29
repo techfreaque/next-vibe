@@ -1,24 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimación",
-  tags: { payment: "pago", estimate: "Estimaciones", invoice: "factura" },
+  category: "Presupuesto",
+  tags: { payment: "pago", estimate: "presupuesto", invoice: "factura" },
   post: {
-    title: "Convertir Estimación en Factura",
-    titleShort: "Convertir en Invoice",
-    description: "Convertir una estimación aceptada en un proyecto de factura",
+    title: "Crear factura desde un presupuesto",
+    titleShort: "Crear factura",
+    description:
+      "Crea un borrador de factura a partir de un presupuesto aceptado.",
     form: {
-      title: "Convertir en Invoice",
-      description: "Convertir esta estimación en una factura",
+      title: "Crear factura",
+      description:
+        "Crea un borrador de factura con las líneas del presupuesto.",
     },
     response: {
-      success: "Convertirse en factura",
-      message: "Mensaje de Estado",
-      invoiceId: "Invocación creada ID",
+      success: "Borrador de factura creado",
+      message: "Mensaje de estado",
+      invoiceId: "ID de la factura creada",
     },
     errors: {
       orderExists:
-        "No hay nada que facturar en el pedido {{orderNumber}}: los productos se facturan una vez entregados. Abra el pedido para ver qué falta.",
+        "No hay nada que facturar en el pedido {{orderNumber}}: los productos se facturan una vez entregados. Abre el pedido para ver qué falta.",
       reconcile:
         "La suma de las líneas difiere del total del presupuesto. Duplica el presupuesto para revisar y corregir el borrador.",
       unauthorized: {
@@ -44,36 +46,36 @@ export const translations: typeof enTranslations = {
       forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
       notFound: {
         title: "No encontrado",
-        description: "Estimación no encontrada",
+        description: "Presupuesto no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description:
-          "La estimación debe estar en el estado SENT o ACCEPTED para convertir",
+        description: "Solo puedes facturar presupuestos enviados o aceptados.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
-      title: "Operación completada",
-      description: "Estimación convertida a factura",
+      title: "Borrador de factura creado",
+      description:
+        "Se ha creado una factura en borrador a partir del presupuesto.",
     },
   },
   estimateId: {
-    label: "Estimación ID",
-    description: "La estimación para convertir",
+    label: "ID del presupuesto",
+    description: "Presupuesto a partir del cual quieres facturar.",
   },
   widget: {
     back: "Atrás",
-    submit: "Convertir en Invoice",
-    converted: "Factura creada a partir de esta estimación.",
+    submit: "Crear factura",
+    converted: "Factura creada a partir de este presupuesto.",
     savedDraftNumber: "Borrador de factura n.º {{number}} creado",
     savedDraft: "Borrador de factura creado",
     convertedNumber: "Creado a partir del presupuesto {{number}}.",
     viewInvoice: "Abrir borrador de factura",
     convertNote:
-      "Se creará un proyecto de factura con los mismos artículos. La estimación se marcará como convertido.",
+      "Se creará un borrador de factura con las mismas líneas. El presupuesto quedará marcado como facturado.",
   },
 };

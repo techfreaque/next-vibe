@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Denkt nach…",
+    notArrived:
+      "Deine Nachricht ist noch nicht angekommen. Die Verbindung antwortet nicht, wir versuchen es weiter.",
     receiving: "Antwort kommt…",
     spentSoFar: "Bisher verbraucht: {{cost}} Credits",
   },
@@ -101,6 +103,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "Du hast deinen letzten Zug direkt nach den Tool-Aufrufen beendet. Die Ergebnisse stehen oben und sind gespeichert. Führe sie nicht erneut aus. Antworte auf Basis dieser Ergebnisse und mach dann mit dem nächsten Schritt weiter.",
+  },
+  answerNotStarted: {
+    label: "Keine Antwort begonnen",
+    hint: "Deine Nachricht ist gespeichert. Sende sie erneut, um die Antwort zu starten.",
   },
   streamInterrupted: {
     label: "Generierung gestoppt",

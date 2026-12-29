@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored Claude? Why It Refuses, What Works | {{appName}}",
     description:
       "There is no uncensored Claude. Why Claude refuses, why jailbreaks and fake 'uncensored Claude' sites fail, and what works: Claude plus uncensored models.",
-    category: "Model Guide",
     imageAlt: "Claude next to uncensored models in one chat",
     keywords:
       "Claude without filters, Claude uncensored, uncensored Claude, Claude jailbreak, Claude no restrictions, Claude refuses, Claude alternative for fiction, Claude alternative no filter, Claude NSFW alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "7 min read",
     title: "Uncensored Claude? Why it can't exist, and what works.",
     subtitle:

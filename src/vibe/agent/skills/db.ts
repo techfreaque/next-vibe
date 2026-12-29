@@ -3,7 +3,7 @@
  * Database tables for custom user skills
  */
 
-import { relations } from "drizzle-orm";
+import { and, eq, notLike, relations, sql } from "drizzle-orm";
 import {
   boolean,
   integer,
@@ -37,18 +37,20 @@ import {
   videoVisionModelSelectionSchema,
 } from "../ai-stream/vision-models";
 import type { ToolConfigItem } from "../chat/settings/definition";
-import type { ImageGenModelSelection } from "../image-generation/models";
-import { imageGenModelSelectionSchema } from "../image-generation/models";
-import { filtersSelectionSchema } from "../models/selection";
-import type { MusicGenModelSelection } from "../music-generation/models";
-import { musicGenModelSelectionSchema } from "../music-generation/models";
-import type { SttModelSelection } from "../speech-to-text/models";
-import { sttModelSelectionSchema } from "../speech-to-text/models";
-import type { VoiceModelSelection } from "../text-to-speech/models";
-import { voiceModelSelectionSchema } from "../text-to-speech/models";
-import type { VideoGenModelSelection } from "../video-generation/models";
-import type { VideoGenModelId } from "../video-generation/models";
-import { videoGenModelSelectionSchema } from "../video-generation/models";
+import { generateSlug } from "../chat/slugify";
+import type { ImageGenModelSelection } from "../media/image-generation/models";
+import { imageGenModelSelectionSchema } from "../media/image-generation/models";
+import type { MusicGenModelSelection } from "../media/music-generation/models";
+import { musicGenModelSelectionSchema } from "../media/music-generation/models";
+import type { SttModelSelection } from "../media/speech-to-text/models";
+import { sttModelSelectionSchema } from "../media/speech-to-text/models";
+import type { VoiceModelSelection } from "../media/text-to-speech/models";
+import { voiceModelSelectionSchema } from "../media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../media/video-generation/models";
+import type { VideoGenModelId } from "../media/video-generation/models";
+import { videoGenModelSelectionSchema } from "../media/video-generation/models";
+import { filtersSelectionSchema } from "../models/selection/selection";
+import { TEST_SKILL_NAME_PREFIX } from "./constants";
 import type {
   SkillCategoryValue,
   SkillOwnershipTypeValue,
@@ -59,6 +61,8 @@ import type {
 } from "./enum";
 import {
   ModelSelectionType,
+  SkillOwnershipType,
+  SkillStatus,
   SkillTrustLevel,
   SkillTrustLevelDB,
   SkillVoteDirection,
@@ -194,6 +198,36 @@ export const customSkills = pgTable(
       table.importSourceKey,
     ),
   }),
+);
+
+export const TEST_SKILL_NAMES = {
+  layoutPreview: `${TEST_SKILL_NAME_PREFIX} Layout Preview Bot`,
+  minimalDraft: `${TEST_SKILL_NAME_PREFIX} Minimal Draft`,
+  highVote: `${TEST_SKILL_NAME_PREFIX} High-Vote Published`,
+  unlisted: `${TEST_SKILL_NAME_PREFIX} Unlisted Skill`,
+};
+
+const testSkillSlugPattern = `^(${Object.values(TEST_SKILL_NAMES).map(generateSlug).join("|")})(-[0-9]+)?$`;
+const testSkillSlug = new RegExp(testSkillSlugPattern);
+
+export function isTestSkill(name: string, slug: string): boolean {
+  return name.startsWith(TEST_SKILL_NAME_PREFIX) || testSkillSlug.test(slug);
+}
+
+export const nonTestSkillCondition = and(
+  notLike(customSkills.name, `${TEST_SKILL_NAME_PREFIX}%`),
+  sql`${customSkills.slug} !~ ${testSkillSlugPattern}`,
+);
+
+export const publicCustomSkillCondition = and(
+  eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+  eq(customSkills.isDeleted, false),
+  nonTestSkillCondition,
+);
+
+export const publishedCommunitySkillCondition = and(
+  publicCustomSkillCondition,
+  eq(customSkills.status, SkillStatus.PUBLISHED),
 );
 
 /**

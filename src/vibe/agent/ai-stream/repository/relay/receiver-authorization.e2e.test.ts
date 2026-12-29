@@ -34,7 +34,7 @@ import {
 } from "../../../chat/testing/e2e-seed";
 import streamDefinitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { ToolConfirmationProcessor } from "../handlers/tool-confirmation-handler";
+import { ToolConfirmationProcessor } from "../setup/tool-confirmation-handler";
 import * as modelCreditPhase from "../setup/model-credit-phase";
 
 const logger = createEndpointLogger(false, defaultLocale);

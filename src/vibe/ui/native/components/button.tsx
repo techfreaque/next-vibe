@@ -38,6 +38,7 @@ function Button({
   "aria-label": ariaLabel,
   "aria-expanded": ariaExpanded,
   "aria-selected": ariaSelected,
+  "aria-pressed": ariaPressed,
 }: ButtonProps): React.JSX.Element {
   // Map web-only props to native equivalents where applicable
   const accessibilityRole =
@@ -105,7 +106,7 @@ function Button({
       accessibilityState={{
         disabled,
         expanded: ariaExpanded,
-        selected: ariaSelected,
+        selected: ariaSelected ?? ariaPressed,
       }}
       accessible={accessible && isHydrated}
       accessibilityHint={accessibilityHint}

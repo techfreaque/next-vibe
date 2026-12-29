@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     type: {
       label: "Tipo de producto",
       description: "Tipo de producto actualizado",
-      placeholder: "Seleccione el tipo",
+      placeholder: "Elige el tipo de producto",
     },
     unit: {
       label: "Unidad",
@@ -53,12 +53,13 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Moneda",
-      description: "Actualizado código postal ISO",
+      description: "Código ISO de tres letras de la moneda",
       placeholder: "EUR",
     },
     defaultTaxRate: {
       label: "IVA",
-      description: "Se usa en presupuestos y facturas nuevos. En decimal: 0.19 para el 19 %",
+      description:
+        "Se usa en presupuestos y facturas nuevos. En decimal: 0.19 para el 19 %",
       placeholder: "0.19",
     },
     categoryId: {
@@ -67,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "Imagen URL",
-      description: "Imagen actualizada del producto URL",
+      description: "Nueva URL de la imagen del producto",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {
@@ -77,15 +78,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos e inténtelo de nuevo",
+        description: "Revisa los campos y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para actualizar un producto",
+        title: "Inicia sesión",
+        description: "Inicia sesión para actualizar un producto",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para actualizar este producto",
+        description: "No tienes permiso para actualizar este producto",
       },
       conflict: {
         title: "Conflicto",
@@ -101,7 +102,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -113,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Actualización de productos",
+      title: "Producto actualizado",
       description: "Los detalles del producto han sido guardados.",
     },
     response: {

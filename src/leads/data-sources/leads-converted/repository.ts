@@ -19,8 +19,8 @@ import type {
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 import { leads } from "next-vibe/identity/lead/db";
-import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 
 export class QueryLeadsConvertedRepository {
   static async queryLeadsConverted(data: {

@@ -1,9 +1,11 @@
 import path from "node:path";
 
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 import { MAX_REQUEST_BODY_BYTES } from "./src/vibe/core/route/body-limit";
 import { proxyTimingHeader } from "./src/vibe/realtime/core/proxy-timing";
+import { NEXT_DEV_DIR, NEXT_PROD_DIST_DIR } from "./src/vibe/working-paths";
 
 type WebpackExternalItem =
   | string
@@ -14,10 +16,16 @@ type WebpackExternalItem =
       callback: (err?: Error | null, result?: string) => void,
     ) => void);
 
-interface WebpackRule {
-  test: RegExp;
+interface WebpackLoader {
+  loader?: string;
+  options?: { deploymentId?: string };
+}
+
+interface WebpackRule extends WebpackLoader {
+  test?: RegExp;
   exclude?: RegExp;
-  loader: string;
+  use?: string | WebpackLoader | (string | WebpackLoader)[];
+  oneOf?: WebpackRule[];
   enforce?: "pre" | "post";
   issuerLayer?: string;
   resourceQuery?: { not: RegExp[] };
@@ -122,6 +130,22 @@ const asyncModuleCompletionPlugin: WebpackPluginShape = {
   },
 };
 
+/**
+ * Next writes the release id into every font and image URL of a stylesheet,
+ * and webpack caches that text without the id in its key: a stylesheet that
+ * did not change keeps asking for the files of an older release. These files
+ * carry a content hash and the edges also serve them without an id.
+ */
+function dropReleaseFromCssUrls(rule: WebpackRule): void {
+  const loaders = Array.isArray(rule.use) ? rule.use : [rule.use];
+  for (const loader of [rule, ...loaders]) {
+    if (typeof loader === "object") {
+      delete loader.options?.deploymentId;
+    }
+  }
+  rule.oneOf?.forEach(dropReleaseFromCssUrls);
+}
+
 interface WebpackConfigShape {
   plugins?: WebpackPluginShape[];
   parallelism?: number;
@@ -206,7 +230,6 @@ const nextConfig: NextConfig = {
       "react-icons",
       "date-fns",
       "lodash",
-      "refractor",
       "react-day-picker",
       "victory-core",
       "victory-chart",
@@ -350,6 +373,8 @@ const nextConfig: NextConfig = {
       config.cache = false;
     }
 
+    config.module.rules.forEach(dropReleaseFromCssUrls);
+
     if (nextRuntime === "nodejs") {
       config.plugins = [...(config.plugins ?? []), asyncModuleCompletionPlugin];
     }
@@ -427,7 +452,7 @@ const nextConfig: NextConfig = {
       },
     };
 
-    // Mirror the Turbopack ignore rules - CLI/native/generator code webpack should not compile.
+    // Mirror the Turbopack ignore rules - CLI/native code webpack should not compile.
     // Applied to both server and client bundles.
     config.module.rules.push(
       { test: /\.native\.(tsx?|jsx?)$/, loader: "null-loader" },
@@ -479,14 +504,6 @@ const nextConfig: NextConfig = {
 
     if (isServer) {
       config.module.rules.push(
-        {
-          test: /[\\/]src[\\/]app[\\/]api[\\/].*[\\/](builder|launchpad|release-tool|guard|check|generators|electron[\\/]build|translations[\\/]reorganize|cli[\\/]setup[\\/]install|tanstack-start[\\/]generate)[\\/]|[\\/]src[\\/]app[\\/]api[\\/].*[\\/](generator|seeds)\.ts$/,
-          loader: "null-loader",
-        },
-        {
-          test: /[\\/]src[\\/]vibe[\\/]tooling[\\/]generators[\\/]|[\\/]src[\\/]vibe[\\/]server[\\/]server[\\/]rebuild[\\/]/,
-          loader: "null-loader",
-        },
         // CLI/MCP renderers use React hooks - stub them out for server builds
         // (Turbopack handles these via resolveAlias stubs; webpack needs explicit rules)
         {
@@ -529,6 +546,10 @@ const nextConfig: NextConfig = {
   // each of the 398 routes imports db → pg + drizzle-orm, making the graph huge.
   // Marking these as external means they're require()'d at runtime instead of traced.
   serverExternalPackages: [
+    // Reuse Prism's grammar registry across the RSC and SSR module graphs.
+    // Cold public entries otherwise run the full grammar registration on
+    // the renderer thread while guest transactions are still open.
+    "refractor",
     // Database - pulled in by every route via db/index.ts
     "pg",
     "pg-native",
@@ -573,7 +594,7 @@ const nextConfig: NextConfig = {
     // Node.js loads it from node_modules at runtime where the worker file is present.
     "pdf-parse",
     "pdfjs-dist",
-    // chrome-devtools-mcp (pulled in via src/vibe/agent/browser/*, server-only route code)
+    // chrome-devtools-mcp (pulled in via src/vibe/agent/tools/browser/*, server-only route code)
     // ships its own bundled DevTools frontend assets (legacy.js, sdk.js, ...)
     // referenced by absolute /bundled/... paths that only resolve inside its
     // own package directory at runtime - webpack can't trace/emit them.
@@ -582,6 +603,8 @@ const nextConfig: NextConfig = {
     // Node.js require()s them from node_modules instead of bundling.
     "chrome-devtools-mcp",
     "puppeteer-core",
+    // Only the browser test of a deploy loads it, and the image does not hold it.
+    "playwright",
   ],
 
   images: {
@@ -599,8 +622,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-
-  distDir: process.env["NEXT_DIST_DIR"] || ".next",
 };
 
-export default nextConfig;
+export default function getNextConfig(phase: string): NextConfig {
+  return {
+    ...nextConfig,
+    distDir:
+      process.env["NEXT_DIST_DIR"] ||
+      (phase === PHASE_DEVELOPMENT_SERVER ? NEXT_DEV_DIR : NEXT_PROD_DIST_DIR),
+  };
+}

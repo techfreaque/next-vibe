@@ -57,12 +57,10 @@ import {
   type LifecycleReason,
   type LifecycleWindow,
   pageLifecycle,
+  REFUSED_IN_BROWSER_MS,
   WAKE_SETTLE_MS,
 } from "../../logger/page-lifecycle";
-import {
-  navigationTimingEvidence,
-  resourceTiming,
-} from "../../logger/resource-diagnostics";
+import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
@@ -172,6 +170,8 @@ interface ChannelState {
    * Used until resync handlers are registered (they decide afterwards).
    */
   canReadServerSnapshot?: () => boolean;
+  /** Only joined, nothing is read from it: a gap means nothing (joinChannel). */
+  isPresenceOnly: boolean;
 }
 
 /** RFC 6455 close code the server sends on a restart or deploy drain. */
@@ -287,9 +287,11 @@ const HUB_PING_INTERVAL_MS = 20_000;
 /**
  * An answer runs and nothing arrived for this long: the page asks early. Only
  * the hub's word that the question never reached it replaces the connection
- * then; everything else waits for the overdue heartbeat.
+ * then; everything else waits for the overdue heartbeat. A little more than half
+ * the hub's cadence: the answer to a question restarts the silence, and at
+ * exactly half the next question met the next heartbeat.
  */
-const EARLY_QUESTION_SILENCE_MS = 10_000;
+const EARLY_QUESTION_SILENCE_MS = 10_500;
 /** A live socket answers a resubscribe within a few of its own ack round trips. */
 const RESUME_PROBE_ACK_FACTOR = 4;
 /**
@@ -528,7 +530,6 @@ interface EventStreamRace {
   proof: EdgeResponse;
   logger: EndpointLogger;
   primaryErrorObserved: boolean;
-  eventStreamErrorObserved: boolean;
   longPoll: boolean;
   /** Our edge answered another request since the race started. */
   edgeAnswered: boolean;
@@ -539,6 +540,51 @@ interface EventStreamRace {
 }
 
 let eventStreamRace: EventStreamRace | null = null;
+
+type RaceFailure = {
+  requestId: string;
+  upgradeRequestId: string;
+  proofRequestId: string;
+  startedAtMs: number;
+  durationMs: number;
+  closeCode: number;
+  closeReason: string;
+  longPoll: boolean;
+  onlineAtClose: boolean;
+  visibleAtClose: boolean;
+};
+/**
+ * Second connections that failed next to a pending upgrade since the last open
+ * one. Each is one step on the way back, like a failed retry: the outage has
+ * one report, and it names them.
+ */
+const raceFailures: RaceFailure[] = [];
+/** The last HTTP answer of our edge: this path worked at that moment. */
+let lastEdgeProof: EdgeResponse | null = null;
+
+/**
+ * After a failed retry an HTTP answer often is what starts the next upgrade.
+ * That upgrade needs a connection of its own, while the one that just answered
+ * is open: ask over it too. Prod 76VcMk1v9iafeBT3 12-27: the hub answered 6.4 s
+ * after the drop, the upgrade that followed took 13.6 s to reach it.
+ */
+function raceEventStreamAfterProof(): void {
+  const handshake = pendingHandshake;
+  const proof = lastEdgeProof;
+  const lastRetry = retryHandshakes.at(-1);
+  if (
+    handshake === null ||
+    proof === null ||
+    pendingDrop === null ||
+    lastRetry === undefined ||
+    // An older answer says nothing about the path that failed since.
+    proof.at < pendingDrop.closedAtMs ||
+    proof.at < lastRetry.startedAtMs
+  ) {
+    return;
+  }
+  raceEventStream({ ...proof, at: handshake.startedAt });
+}
 
 function canContinueTransportRace(): boolean {
   return !pageUnloading && isTabVisible() && isOnline() && channels.size > 0;
@@ -556,19 +602,10 @@ function closeUnusedRaceSocket(
     transport: closePrimary ? "websocket" : "event-stream",
     winner,
   };
-  if (
-    closePrimary ? race.primaryErrorObserved : race.eventStreamErrorObserved
-  ) {
-    race.logger.error(
-      "[WS Client] Transport race candidate reported an error before cancellation",
-      evidence,
-    );
-  } else {
-    race.logger.debug(
-      "[WS Client] Deliberately closed transport race candidate",
-      evidence,
-    );
-  }
+  race.logger.debug(
+    "[WS Client] Deliberately closed transport race candidate",
+    evidence,
+  );
   try {
     socket.close(1000, TRANSPORT_RACE_CLOSE_REASON);
   } catch {
@@ -620,7 +657,6 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
   const raceUrl = longPoll
     ? `${streamUrl}&${EVENT_STREAM_LONG_POLL_PARAM}=1`
     : streamUrl;
-  const startedAtMonotonic = performance.now();
   let socket: RealtimeSocket;
   try {
     socket = factory(raceUrl);
@@ -645,7 +681,6 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
     proof,
     logger,
     primaryErrorObserved: handshake.errorObserved,
-    eventStreamErrorObserved: false,
     longPoll,
     edgeAnswered: false,
   };
@@ -667,40 +702,26 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
     openSocket(logger, null, race);
     closeUnusedRaceSocket(race, "event-stream");
   });
-  socket.addEventListener("error", () => {
-    if (eventStreamRace === race) {
-      race.eventStreamErrorObserved = true;
-    }
-  });
   socket.addEventListener("close", (event) => {
     if (eventStreamRace !== race) {
       return;
     }
     eventStreamRace = null;
-    const closedAt = Date.now();
-    logger.error(
-      "[WS Client] Event stream race candidate failed before opening",
-      {
-        requestId,
-        upgradeRequestId: race.upgradeRequestId,
-        firstDropRequestId,
-        proofRequestId: proof.requestId,
-        edgeRequestId: proof.edgeRequestId,
-        code: event.code,
-        reason: event.reason.slice(0, 200),
-        elapsedMs: closedAt - startedAt,
-        primaryReadyState: primary.readyState,
-        primaryErrorObserved: race.primaryErrorObserved,
-        onlineAtClose: isOnline(),
-        visibleAtClose: isTabVisible(),
-        fetchTimingCandidate: resourceTiming(raceUrl, startedAtMonotonic),
-        lifecycle:
-          pageLifecycle().lifecycleCause({
-            startedAt,
-            failedAt: closedAt,
-          })?.reason ?? null,
-      },
-    );
+    raceFailures.push({
+      requestId,
+      upgradeRequestId: race.upgradeRequestId,
+      proofRequestId: proof.requestId,
+      startedAtMs: startedAt,
+      durationMs: Date.now() - startedAt,
+      closeCode: event.code,
+      closeReason: event.reason.slice(0, 200),
+      longPoll,
+      onlineAtClose: isOnline(),
+      visibleAtClose: isTabVisible(),
+    });
+    if (raceFailures.length > MAX_FAST_RECONNECT_ATTEMPTS) {
+      raceFailures.shift();
+    }
     const lostOpeningResponse =
       event.reason === "event-stream-no-open" ||
       /^event-stream-(?:network|no-open-read-failed):(?:TypeError|NetworkError)$/.test(
@@ -926,6 +947,7 @@ function scheduleWsProbe(logger: EndpointLogger): void {
  */
 function probeWebSocket(logger: EndpointLogger): void {
   if (
+    wsProbeSocket !== null ||
     transportMode !== "event-stream" ||
     pageUnloading ||
     channels.size === 0 ||
@@ -952,9 +974,10 @@ function probeWebSocket(logger: EndpointLogger): void {
     }
     settled = true;
     clearTimeout(timeout);
-    if (wsProbeSocket === probe) {
-      wsProbeSocket = null;
+    if (wsProbeSocket !== probe) {
+      return;
     }
+    wsProbeSocket = null;
     try {
       probe.close(1000, "transport-probe");
     } catch {
@@ -995,6 +1018,7 @@ function switchTransport(
   failedWsHandshakeIds.length = 0;
   eventStreamSince = null;
   clearWsProbe();
+  clearSubscriptionRecovery();
   const old = sharedWs;
   sharedWs = null;
   checkSocketHeartbeat = null;
@@ -1100,6 +1124,7 @@ interface DropInfo {
   firstBackgroundRetryAt: number | null;
   backgroundRetrySuspendedMs: number;
   backgroundNetworkBlocked: boolean;
+  readRecoveryProbed: boolean;
   /** A hidden stream retry overran its own upgrade deadline (`noteHiddenStreamAttempt`). */
   hiddenTimersStarved: boolean;
   foregroundWakeRecoveryGranted: boolean;
@@ -1156,6 +1181,7 @@ interface FailedRetry {
   durationMs: number;
   closeCode: number;
   closeReason: string;
+  transport: "websocket" | "event-stream" | "long-poll";
   timedOut: boolean;
   visibleAtStart: boolean;
   onlineAtClose: boolean;
@@ -1443,6 +1469,20 @@ function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
 }
 
 /**
+ * Our own policy stopped trying because the tab was hidden, and it never came
+ * back: the connection was put aside, whether the socket closed before or
+ * after the tab hid (prod uyAqpPPlq61nG10q: hidden for the last 9 h, seen
+ * without a connection for 3.2 s).
+ */
+function isPutAsideHidden(): boolean {
+  return (
+    reconnectHeldForVisibility &&
+    !isTabVisible() &&
+    currentNoticeableDownMs() < FIRST_WAKE_HANDSHAKE_MS
+  );
+}
+
+/**
  * The socket closed shortly before the tab hid (under a second of visible
  * downtime) and no reconnect attempt has started yet while the remaining
  * background stream window (if any) is shorter than the outage deadline
@@ -1592,6 +1632,7 @@ function dropEvidence(
     httpAcrossClose: httpAcrossCloseEvidence(reportedAt),
     httpAfterClose: httpAfterCloseEvidence(),
     offlineMs: reportedAt - droppedAt,
+    lastWakeAtMs: pageLifecycle().lastWakeAt(),
     // Compare the page clock with server receive time to align reconnect logs.
     reportedAtMs: reportedAt,
     noticeableDownMs: currentNoticeableDownMs(),
@@ -1599,6 +1640,7 @@ function dropEvidence(
     failedHandshakesDuringDrop,
     firstFailedRetry,
     retryHandshakes: [...retryHandshakes],
+    ...(raceFailures.length > 0 && { raceFailures: [...raceFailures] }),
     lastFailedHandshakeRequestId,
     lastFailedHandshakeMs,
     lastFailedHandshakeCode,
@@ -1702,6 +1744,24 @@ function isMidSessionCookieLossDrop(): boolean {
 }
 
 /**
+ * Our server answered this drop's last attempt with 401, and the page holds no
+ * session cookie: it has no identity to connect with (prod eF-H84X84MPhjLs4
+ * 12-28: a page without any cookie, upgrades and streams refused in turn while
+ * its credits read got 401 too). A WebSocket never shows the status; the event
+ * stream does. The page's API calls ask for a new identity (lost-identity.ts)
+ * and reconnectForIdentityChange resumes the connection with it.
+ */
+function isIdentityRefusedDrop(): boolean {
+  return (
+    pendingDrop !== null &&
+    readHandshakeContext().csrfCookieReadable === false &&
+    /^(?:event-stream|long-poll)-http-401$/.test(
+      retryHandshakes.at(-1)?.closeReason ?? "",
+    )
+  );
+}
+
+/**
  * The hub answered one of this outage's handshakes as altered by a proxy on
  * the visitor's path (Upgrade headers dropped or the key mangled) and named it
  * in a readable cookie: the browser itself only reports 1006. Retrying cannot
@@ -1746,14 +1806,49 @@ function streamEndedWithPageRequests(drop: DropInfo): boolean {
   return across !== null && across.settledAfterMs !== null && !across.responded;
 }
 
-/** The browser rejected the event stream itself, opening or already open. */
+/**
+ * The browser rejected the event stream itself, opening or already open, or
+ * the first request of its long-poll form (prod eF-H84X84MPhjLs4 12-27: cut
+ * 9 ms before pagehide, 98 ms after it was sent).
+ */
 const BROWSER_CUT_STREAM =
-  /^event-stream-(?:network|read-failed):(?:TypeError|AbortError)$/;
+  /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:before-headers)$/;
+
+/**
+ * Every retry since the drop was cut by the browser as well. WebKit refuses
+ * all requests of a page from the moment a navigation starts until the next
+ * document answers (prod L8Y-HbrfLLMjhvfl: one retry, 1 ms, never sent).
+ */
+function retriesCutByBrowser(): boolean {
+  return (
+    retryHandshakes.length === failedHandshakesDuringDrop &&
+    retryHandshakes.every(
+      (retry) =>
+        !retry.timedOut &&
+        retry.onlineAtClose &&
+        BROWSER_CUT_STREAM.test(retry.closeReason),
+    )
+  );
+}
+
+/** The browser refused to send anything more: it cancelled the page's loads. */
+function browserRefusesPage(drop: DropInfo): boolean {
+  return (
+    retryHandshakes.length > 0 &&
+    BROWSER_CUT_STREAM.test(drop.reason ?? "") &&
+    retriesCutByBrowser() &&
+    retryHandshakes.every(
+      (retry) => retry.durationMs < REFUSED_IN_BROWSER_MS,
+    ) &&
+    !browserHttpPathSince(drop.closedAtMs).edgeAnswered
+  );
+}
 
 function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
   return {
     startedAt: drop.closedAtMs,
     failedAt: drop.closedAtMs,
+    cancelledByBrowser: browserRefusesPage(drop),
     ...(BROWSER_CUT_STREAM.test(drop.reason ?? "") && {
       navigationInterruptibleSince:
         drop.closedAtMs - (drop.connectedForMs ?? 0) - drop.handshakeMs,
@@ -1817,12 +1912,13 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    ((pendingDrop.hiddenAtClose &&
-      (pendingDrop.backgroundNetworkBlocked ||
-        pendingDrop.hiddenTimersStarved ||
-        reconnectHeldForVisibility)) ||
-      isHiddenRetryAwaitingWake(pendingDrop)) &&
-    currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS
+    (isPutAsideHidden() ||
+      (((pendingDrop.hiddenAtClose &&
+        (pendingDrop.backgroundNetworkBlocked ||
+          pendingDrop.hiddenTimersStarved ||
+          reconnectHeldForVisibility)) ||
+        isHiddenRetryAwaitingWake(pendingDrop)) &&
+        currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS))
   ) {
     // The socket closed in the background, the browser (or our own policy:
     // reconnect held until the tab is visible) held every retry, and the page
@@ -1873,7 +1969,7 @@ function reportDrop(
     pendingDrop !== null &&
     pendingDrop.online &&
     !pendingDrop.sawOfflineDuringDrop &&
-    failedHandshakesDuringDrop === 0 &&
+    retriesCutByBrowser() &&
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
       streamEndedWithPageRequests(pendingDrop) ||
       (pendingDrop.connectedForMs !== null &&
@@ -1966,10 +2062,13 @@ function reportDrop(
 
 interface SubscriptionRecovery {
   logger: EndpointLogger;
-  /** When the replacement socket opened. */
+  /** When the first tracked subscription was sent. */
   startedAt: number;
   evidence: Record<string, LoggerMetadata>;
-  pending: Set<string>;
+  pending: Map<
+    string,
+    { retryAt: number; deadline: number; identityGrace: boolean }
+  >;
   incomplete: boolean;
   retrySent: boolean;
   retryTimer: ReturnType<typeof setTimeout> | null;
@@ -1984,6 +2083,12 @@ interface SubscriptionRecovery {
 }
 
 let subscriptionRecovery: SubscriptionRecovery | null = null;
+let subscriptionRecoveryContext: {
+  socket: RealtimeSocket;
+  logger: EndpointLogger;
+  evidence: SubscriptionRecovery["evidence"];
+} | null = null;
+let hasOpenedSocket = false;
 
 function clearSubscriptionRecovery(): void {
   if (subscriptionRecovery) {
@@ -1998,7 +2103,10 @@ function clearSubscriptionRecovery(): void {
 }
 
 /** Resend the subscribes of the window that are still unacknowledged. */
-function resendPendingSubscriptions(recovery: SubscriptionRecovery): void {
+function resendPendingSubscriptions(
+  recovery: SubscriptionRecovery,
+  visibleWait: number,
+): void {
   if (
     sharedWs?.readyState !== WS_OPEN ||
     pageUnloading ||
@@ -2007,25 +2115,78 @@ function resendPendingSubscriptions(recovery: SubscriptionRecovery): void {
   ) {
     return;
   }
-  // Over the event stream the resend would only queue behind a POST that hangs.
-  sharedWs.renewPendingSend?.();
-  let resent = 0;
-  for (const channel of recovery.pending) {
+  let resent = false;
+  for (const [channel, pending] of recovery.pending) {
     const state = channels.get(channel);
-    if (state && !state.acked && !state.identityStale) {
-      sendSubscribe(channel, state);
-      resent++;
+    if (pending.retryAt <= visibleWait && state && !state.acked) {
+      if (!resent) {
+        // A resend must not queue behind a hanging event-stream POST.
+        sharedWs.renewPendingSend?.();
+        resent = true;
+      }
+      pending.retryAt = Infinity;
+      sendSubscribe(
+        channel,
+        state,
+        pending.identityGrace ? "identity-grace" : undefined,
+      );
     }
   }
-  if (resent > 0) {
+  if (resent) {
     recovery.retrySent = true;
+    if (usesEventStream() && wsProbeSocket === null) {
+      // The frame POST and polls can share a dead HTTP/2 connection.
+      probeWebSocketNow(recovery.logger);
+    }
   }
+}
+
+function subscriptionVisibleWait(recovery: SubscriptionRecovery): number {
+  return (
+    recovery.visibleWaitMs +
+    (recovery.visibleSince === null ? 0 : Date.now() - recovery.visibleSince)
+  );
+}
+
+function armSubscriptionRetry(recovery: SubscriptionRecovery): void {
+  if (recovery.retryTimer !== null) {
+    clearTimeout(recovery.retryTimer);
+    recovery.retryTimer = null;
+  }
+  if (recovery.visibleSince === null) {
+    return;
+  }
+  const retryAt = Math.min(
+    ...Array.from(recovery.pending.values(), (pending) => pending.retryAt),
+  );
+  if (retryAt === Infinity) {
+    return;
+  }
+  recovery.retryTimer = setTimeout(
+    () => {
+      recovery.retryTimer = null;
+      const visibleWait = subscriptionVisibleWait(recovery);
+      resendPendingSubscriptions(recovery, visibleWait);
+      if (
+        sharedWs?.readyState === WS_OPEN &&
+        isOnline() &&
+        isTabVisible() &&
+        !pageUnloading
+      ) {
+        armSubscriptionRetry(recovery);
+      }
+    },
+    Math.max(0, retryAt - subscriptionVisibleWait(recovery)),
+  );
 }
 
 function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
   if (recovery.timer !== null) {
     clearTimeout(recovery.timer);
   }
+  const deadline = Math.min(
+    ...Array.from(recovery.pending.values(), (pending) => pending.deadline),
+  );
   recovery.timer = setTimeout(
     () => {
       if (subscriptionRecovery !== recovery) {
@@ -2034,7 +2195,7 @@ function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
       recovery.timer = null;
       reportUnrestoredSubscriptions(recovery);
     },
-    Math.max(0, DROP_REPORT_AFTER_MS - recovery.visibleWaitMs),
+    Math.max(0, deadline - subscriptionVisibleWait(recovery)),
   );
 }
 
@@ -2059,9 +2220,7 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
       subscriptionRetrySent: recovery.retrySent,
       visibleAtDeadline: isTabVisible(),
       onlineAtDeadline: isOnline(),
-      subscriptionVisibleWaitMs:
-        recovery.visibleWaitMs +
-        (recovery.visibleSince === null ? 0 : now - recovery.visibleSince),
+      subscriptionVisibleWaitMs: subscriptionVisibleWait(recovery),
       subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
       streamSend: streamSend ?? null,
       // The drop evidence above describes the old socket; these the new one.
@@ -2077,12 +2236,11 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
     },
   );
   clearSubscriptionRecovery();
-  // Replace a socket that spoke and then stalled, or an HTTP stream whose
-  // startup frame POST and renewal both went unanswered while the edge kept
-  // answering other requests. Reopening resubscribes from each channel cursor.
+  // A heartbeat proves the tunnel can deliver bytes. Only the channel's
+  // acknowledgement confirms that its replay completed on this socket.
   if (
     sharedWs?.readyState === WS_OPEN &&
-    (lastFrameAt !== null || stalledFramePosts) &&
+    (lastFrameAt !== null || lastHeartbeatAt !== null || stalledFramePosts) &&
     isTabVisible() &&
     isOnline() &&
     !pageUnloading
@@ -2118,6 +2276,7 @@ function updateSubscriptionRecoveryVisibility(): void {
       recovery.visibleSince = null;
     }
     recovery.hiddenSince ??= now;
+    armSubscriptionRetry(recovery);
     if (recovery.timer !== null) {
       clearTimeout(recovery.timer);
       recovery.timer = null;
@@ -2132,30 +2291,30 @@ function updateSubscriptionRecoveryVisibility(): void {
     recovery.hiddenSince = null;
   }
   recovery.visibleSince = now;
-  resendPendingSubscriptions(recovery);
+  resendPendingSubscriptions(recovery, Infinity);
+  armSubscriptionRetry(recovery);
   armSubscriptionDeadline(recovery);
 }
 
-function verifyReconnectedSubscriptions(
-  logger: EndpointLogger,
-  evidence: SubscriptionRecovery["evidence"],
+function trackReconnectedSubscription(
+  channel: string,
+  identityGrace: boolean,
 ): void {
-  clearSubscriptionRecovery();
-  const pending = new Set(
-    [...channels.entries()]
-      .filter(([, channel]) => !channel.identityStale)
-      .map(([name]) => name),
-  );
-  if (pending.size === 0) {
+  const context = subscriptionRecoveryContext;
+  if (
+    !context ||
+    context.socket !== sharedWs ||
+    sharedWs.readyState !== WS_OPEN
+  ) {
     return;
   }
   const now = Date.now();
   const visible = isTabVisible();
-  const recovery: SubscriptionRecovery = {
-    logger,
+  const recovery = (subscriptionRecovery ??= {
+    logger: context.logger,
     startedAt: now,
-    evidence,
-    pending,
+    evidence: context.evidence,
+    pending: new Map(),
     incomplete: false,
     retrySent: false,
     retryTimer: null,
@@ -2164,16 +2323,20 @@ function verifyReconnectedSubscriptions(
     visibleSince: visible ? now : null,
     hiddenWaitMs: 0,
     hiddenSince: visible ? null : now,
-  };
-  subscriptionRecovery = recovery;
-  recovery.retryTimer = setTimeout(() => {
-    if (subscriptionRecovery !== recovery) {
-      return;
-    }
-    recovery.retryTimer = null;
-    resendPendingSubscriptions(recovery);
-  }, SUBSCRIPTION_RECOVERY_RETRY_MS);
-  if (visible) {
+  });
+  if (recovery.pending.has(channel)) {
+    return;
+  }
+  const elapsed = subscriptionVisibleWait(recovery);
+  recovery.pending.set(channel, {
+    retryAt: elapsed + SUBSCRIPTION_RECOVERY_RETRY_MS,
+    deadline: elapsed + DROP_REPORT_AFTER_MS,
+    identityGrace,
+  });
+  if (recovery.retryTimer === null) {
+    armSubscriptionRetry(recovery);
+  }
+  if (visible && recovery.timer === null) {
     armSubscriptionDeadline(recovery);
   }
 }
@@ -2188,6 +2351,9 @@ function settleReconnectedSubscription(
   }
   recovery.incomplete ||= !complete;
   if (recovery.pending.size > 0) {
+    if (recovery.visibleSince !== null) {
+      armSubscriptionDeadline(recovery);
+    }
     return;
   }
   if (!recovery.incomplete) {
@@ -2423,8 +2589,17 @@ function prefersReadOverLongReplay(
 function sendSubscribe(
   channel: string,
   state: ChannelState,
-  trigger?: "resume-probe" | "identity-grace",
+  trigger?: "resume-probe" | "reconnect" | "identity-grace",
 ): void {
+  if (
+    !state.acked &&
+    (trigger === "reconnect" ||
+      trigger === "identity-grace" ||
+      subscriptionRecovery !== null ||
+      identityGraceTimer !== null)
+  ) {
+    trackReconnectedSubscription(channel, trigger === "identity-grace");
+  }
   subscribeSentAt.set(channel, Date.now());
   const readTime = state.dataReadTime;
   sendToServer({
@@ -2473,6 +2648,19 @@ function handleOpen(
   nextProvenRetryAt = 0;
   lastFrameAt = null;
   lastApplicationEventAt = null;
+  clearSubscriptionRecovery();
+  subscriptionRecoveryContext =
+    sharedWs && (hasOpenedSocket || disconnectedAt !== null)
+      ? {
+          socket: sharedWs,
+          logger,
+          evidence: {
+            reconnectRequestId: requestId,
+            realtimeTransport: transportMode,
+          },
+        }
+      : null;
+  hasOpenedSocket = true;
   if (disconnectedAt !== null) {
     // At OPEN only the transport has recovered. The subscribe frames below
     // verify whether the client also received its missed application events.
@@ -2539,7 +2727,9 @@ function handleOpen(
       ).length,
     };
     logger.info(OperationalOutcome.WS_TRANSPORT_RESTORED, evidence);
-    verifyReconnectedSubscriptions(logger, evidence);
+    if (subscriptionRecoveryContext) {
+      subscriptionRecoveryContext.evidence = evidence;
+    }
     for (const listener of reconnectListeners) {
       listener();
     }
@@ -2553,6 +2743,7 @@ function handleOpen(
   failedHandshakesDuringDrop = 0;
   firstFailedRetry = null;
   retryHandshakes.length = 0;
+  raceFailures.length = 0;
   lastFailedHandshakeRequestId = null;
   lastFailedHandshakeMs = null;
   lastFailedHandshakeCode = null;
@@ -2575,7 +2766,7 @@ function handleOpen(
       deferred = true;
       continue;
     }
-    sendSubscribe(channel, state);
+    sendSubscribe(channel, state, "reconnect");
   }
   if (deferred) {
     scheduleIdentityGraceResubscribe();
@@ -2866,6 +3057,48 @@ function scheduleBackgroundPark(): void {
   }
 }
 
+const readinessListeners = new Set<(channel: string) => void>();
+
+/** A prewarm may have opened the socket before the mounted widget can apply
+ * events. The first subscribe has no replay cursor, so a microphone upload
+ * must see both an admitted channel and its event handler before posting. */
+export function waitForChannelListener(
+  channel: string,
+  event: string,
+  signal: AbortSignal,
+  timeoutMs = 12_000,
+): Promise<boolean> {
+  const ready = (): boolean => {
+    const state = channels.get(channel);
+    return (
+      sharedWs?.readyState === WS_OPEN &&
+      !!state?.acked &&
+      !state.identityStale &&
+      !!state.listeners.get(event)?.size
+    );
+  };
+  if (signal.aborted || ready()) {
+    return Promise.resolve(!signal.aborted);
+  }
+  return new Promise<boolean>((resolve) => {
+    const settle = (result: boolean): void => {
+      clearTimeout(timer);
+      readinessListeners.delete(check);
+      signal.removeEventListener("abort", cancel);
+      resolve(result);
+    };
+    const check = (changed: string): void => {
+      if (changed === channel && ready()) {
+        settle(true);
+      }
+    };
+    const cancel = (): void => settle(false);
+    const timer = setTimeout(cancel, timeoutMs);
+    signal.addEventListener("abort", cancel, { once: true });
+    readinessListeners.add(check);
+  });
+}
+
 function handleSubscribed(
   frame: WsSubscribedFrame,
   logger: EndpointLogger,
@@ -2897,7 +3130,9 @@ function handleSubscribed(
   settleReconnectedSubscription(frame.channel, frame.complete);
   settleDeliveryChecks(frame.channel, "answered", frame.complete);
   settleResumeProbeChannel(frame.channel);
-  state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
+  if (!state.isPresenceOnly) {
+    state.lastSeq = Math.max(state.lastSeq ?? 0, frame.cursor);
+  }
   if (resyncAfterAck.has(frame.channel)) {
     const reconciledOn = resyncAfterAck.get(frame.channel);
     resyncAfterAck.delete(frame.channel);
@@ -2908,6 +3143,9 @@ function handleSubscribed(
       runResyncHandlers(frame.channel, logger, "resume-reconcile-ack");
     }
     return;
+  }
+  for (const check of readinessListeners) {
+    check(frame.channel);
   }
   if (frame.complete || askedSinceRead) {
     if (beforeFirstAck || !frame.complete) {
@@ -3109,6 +3347,28 @@ function waitsForLine(): boolean {
   );
 }
 
+/** Race a failed HTTP read with a WebSocket on the first foreground opportunity. */
+function probeAfterHttpReadFailure(logger: EndpointLogger): void {
+  const drop = pendingDrop;
+  if (
+    !drop ||
+    drop.transport !== "event-stream" ||
+    drop.connectedForMs === null ||
+    drop.readRecoveryProbed ||
+    !usesEventStream() ||
+    !waitsForLine() ||
+    !/^(?:event-stream-read-failed:(?:TypeError|NetworkError)|long-poll-network:(?:before-headers|response-body|request-limit-before-headers|request-limit-reading-body))$/.test(
+      drop.reason,
+    )
+  ) {
+    return;
+  }
+  drop.readRecoveryProbed = true;
+  if (wsProbeSocket === null) {
+    probeWebSocketNow(logger);
+  }
+}
+
 /** Ask the hub until the connection is back; ends itself when it is. */
 function watchLine(): void {
   if (lineWatchTimer !== null || lineCheckRunning || !waitsForLine()) {
@@ -3277,23 +3537,7 @@ function connect(logger: EndpointLogger): void {
   clearReconnectTimer();
   clearVisibilityResumeTimer();
   watchLine();
-  // A failed read on an established HTTP transport can leave the browser
-  // reusing the failed path for its next stream or poll. Try a WebSocket in
-  // parallel with that first HTTP retry so neither path has to time out first.
-  if (
-    usesEventStream() &&
-    pendingDrop?.transport === "event-stream" &&
-    pendingDrop.connectedForMs !== null &&
-    dropReconnectCount === 0 &&
-    isTabVisible() &&
-    isOnline() &&
-    wsProbeSocket === null &&
-    /^(?:event-stream-read-failed:(?:TypeError|NetworkError)|long-poll-network:(?:before-headers|response-body|request-limit-before-headers|request-limit-reading-body))$/.test(
-      pendingDrop.reason,
-    )
-  ) {
-    probeWebSocketNow(logger);
-  }
+  probeAfterHttpReadFailure(logger);
   if (upgradeTicketMode && wsTicketProvider !== null && !usesEventStream()) {
     // Tickets are single-use: every WebSocket upgrade asks for its own.
     // The HTTP event stream already carries same-origin cookies and must not
@@ -3419,6 +3663,7 @@ function openSocket(
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
   let serverRestartNotice: { reason: string } | null = null;
   let lastBrowserHeartbeatAt: number | null = null;
+  lastHeartbeatAt = null;
   sharedWs = ws;
   sharedWsRequestId = requestId;
   if (pendingDrop !== null) {
@@ -3627,12 +3872,16 @@ function openSocket(
       lastFailedHandshakeRequestId = requestId;
       lastFailedHandshakeMs = closedAt - connectStartedAt;
       lastFailedHandshakeCode = event.code;
-      const failedRetry = {
+      const failedRetry: FailedRetry = {
         requestId,
         startedAtMs: connectStartedAt,
         durationMs: lastFailedHandshakeMs,
         closeCode: event.code,
         closeReason: event.reason.slice(0, 200),
+        transport:
+          transport === "event-stream" && !streamingBody
+            ? "long-poll"
+            : transport,
         timedOut,
         visibleAtStart: handshakeVisibleAtStart,
         onlineAtClose,
@@ -3708,6 +3957,7 @@ function openSocket(
         firstBackgroundRetryAt: null,
         backgroundRetrySuspendedMs: 0,
         backgroundNetworkBlocked: false,
+        readRecoveryProbed: false,
         hiddenTimersStarved: false,
         foregroundWakeRecoveryGranted: false,
         edgeProvenRetry: null,
@@ -3760,7 +4010,7 @@ function openSocket(
     if (
       disconnectedAt !== null &&
       socketOpenedAt === null &&
-      isMidSessionCookieLossDrop()
+      (isMidSessionCookieLossDrop() || isIdentityRefusedDrop())
     ) {
       // Stop hammering `/ws` with doomed 401 upgrades until site cookies return
       // (or `reconnectForIdentityChange` establishes a fresh session).
@@ -3858,11 +4108,13 @@ function openSocket(
           reportedAtMs: reportedAt,
           offlineMs:
             disconnectedAt === null ? null : reportedAt - disconnectedAt,
+          lastWakeAtMs: pageLifecycle().lastWakeAt(),
           noticeableDownMs: currentNoticeableDownMs(),
           firstDropCode: pendingDrop?.code ?? null,
           failedHandshakesDuringDrop,
           firstFailedRetry,
           retryHandshakes: [...retryHandshakes],
+          ...(raceFailures.length > 0 && { raceFailures: [...raceFailures] }),
           lastFailedRetryTransport: lastFailedRetryTransport(),
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,
@@ -3964,6 +4216,7 @@ function openSocket(
     hiddenBeforeDeadlineAt: null,
   };
   refreshHandshakeDeadline();
+  raceEventStreamAfterProof();
 
   const onOpen = (): void => {
     if (sharedWs === ws) {
@@ -3995,6 +4248,9 @@ function openSocket(
         failedWsHandshakeIds.length = 0;
       } else {
         eventStreamSince ??= Date.now();
+        if (pendingDrop?.readRecoveryProbed) {
+          clearWsProbe();
+        }
         scheduleWsProbe(logger);
       }
       handleOpen(logger, requestId, connectStartedAt, handshakeVisibleAtStart);
@@ -4363,9 +4619,7 @@ async function replaceSilentSocket(
       return;
     }
     if (stillSilent()) {
-      await settleQueuedMessages(
-        Math.min(settleMs, remainingMs),
-      );
+      await settleQueuedMessages(Math.min(settleMs, remainingMs));
     }
     // Bytes meanwhile: slow, not dead.
     proven &&= !bytesArrived();
@@ -4479,6 +4733,10 @@ function resumeReconnect(): void {
   refreshHandshakeDeadline(true);
   reconcileChannelsAfterResume();
   probeSocketAfterResume();
+  if (lastLogger) {
+    // A hidden HTTP retry can still be connecting when the tab returns.
+    probeAfterHttpReadFailure(lastLogger);
+  }
   if (
     lastLogger &&
     channels.size > 0 &&
@@ -4500,6 +4758,9 @@ if (typeof document !== "undefined") {
     }
   });
   onBrowserEdgeResponse((response) => {
+    if (response.status >= 200 && response.status < 300) {
+      lastEdgeProof = response;
+    }
     raceEventStream(response);
     noteHeldEventStream(response);
     retryAfterEdgeResponse(response.requestId);
@@ -4674,8 +4935,9 @@ function getOrCreateChannel(
     }
     if (existing.identityStale || addedGuestRefresh || addedReadTime) {
       // A widget re-subscribed after the identity change: it is live again.
+      const trigger = existing.identityStale ? "reconnect" : undefined;
       existing.identityStale = false;
-      sendSubscribe(channel, existing);
+      sendSubscribe(channel, existing, trigger);
     }
     return existing;
   }
@@ -4696,6 +4958,7 @@ function getOrCreateChannel(
     firstAckDelayed: false,
     refreshGuestIdentity,
     canReadServerSnapshot,
+    isPresenceOnly: false,
   };
   channels.set(channel, state);
 
@@ -4716,6 +4979,9 @@ function addListener(
     state.listeners.set(event, handlers);
   }
   handlers.add(handler);
+  for (const check of readinessListeners) {
+    check(channel);
+  }
 
   return (): void => {
     handlers.delete(handler);
@@ -4745,6 +5011,12 @@ export function subscribeToChannel<T extends WireEvent = WsWireMessage["data"]>(
   channel: string,
   event: string,
   handler: EventHandler<T>,
+  /**
+   * The server could not replay everything that was missed: read the data
+   * again. Required, or the page goes on with a hole in it (prod
+   * K9PwsKzxadTxwNmr). A channel without data: joinChannel.
+   */
+  onGap: ChannelResyncHandler,
   locale: CountryLanguage,
   logger: EndpointLogger,
   descriptor?: WsChannelDescriptor,
@@ -4777,7 +5049,38 @@ export function subscribeToChannel<T extends WireEvent = WsWireMessage["data"]>(
     canReadServerSnapshot,
     dataReadTime,
   );
-  return addListener(state, event, handler, channel);
+  state.isPresenceOnly = false;
+  const stopResync = onChannelResync(channel, onGap, canReadServerSnapshot);
+  const removeListener = addListener(state, event, handler, channel);
+  return (): void => {
+    stopResync();
+    removeListener();
+  };
+}
+
+/**
+ * Be in a channel without reading from it: the server only looks whether this
+ * page is there. Nothing can be missed, so no replay is asked for.
+ */
+export function joinChannel(
+  channel: string,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+  refreshGuestIdentity: boolean,
+): () => void {
+  const isOpen = channels.has(channel);
+  const state = getOrCreateChannel(
+    channel,
+    locale,
+    logger,
+    "listener",
+    undefined,
+    refreshGuestIdentity,
+  );
+  if (!isOpen) {
+    state.isPresenceOnly = true;
+  }
+  return addListener(state, "__joined__", () => undefined, channel);
 }
 
 /**

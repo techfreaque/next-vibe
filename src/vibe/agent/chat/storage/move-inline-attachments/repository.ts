@@ -122,10 +122,7 @@ async function moveMessageAttachments(
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
     .where(
-      and(
-        eq(chatMessages.id, id),
-        eq(chatMessages.role, ChatMessageRole.USER),
-      ),
+      and(eq(chatMessages.id, id), eq(chatMessages.role, ChatMessageRole.USER)),
     )
     .limit(1);
   if (!row?.serialized) {
@@ -395,9 +392,7 @@ async function moveBatch(
         result.failed += 1;
         logger.error("Inline attachment storage or database write failed", {
           messageId: row.id,
-          failure: safeFailure(
-            error instanceof Error ? error : undefined,
-          ),
+          failure: safeFailure(error instanceof Error ? error : undefined),
         });
       }
     }

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Modelos sem censura no Ollama: escolha a tag | {{appName}}",
     description:
       "Ache um modelo sem censura no Ollama que caiba na sua memória. Veja o tamanho da tag antes do pull, ajuste o contexto e teste só com comandos oficiais.",
-    category: "Guia local",
     imageAlt:
       "Escolhendo pelo tamanho a tag de um modelo sem censura no Ollama",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia local",
     readTime: "9 min de leitura",
     title:
       "Modelos sem censura no Ollama. Escolha a tag que sua máquina aguenta.",

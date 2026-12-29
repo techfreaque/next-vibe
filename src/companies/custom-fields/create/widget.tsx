@@ -1,5 +1,6 @@
 "use client";
 
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -39,6 +40,7 @@ export function CustomFieldCreateWidget({
       title={t("create.title")}
       description={t("create.description")}
       alert={<FormAlertWidget field={{}} />}
+      saved={data !== undefined}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "create.action" }}
@@ -46,15 +48,17 @@ export function CustomFieldCreateWidget({
       }
       result={
         data ? (
-          <ResultBanner
-            variant="success"
-            title={t("create.success")}
-            message={data.savedLabel}
-          />
+          <Div aria-live="polite">
+            <ResultBanner
+              variant="success"
+              title={t("create.success")}
+              message={data.savedLabel}
+            />
+          </Div>
         ) : undefined
       }
     >
-      <AdminFormSection title={t("create.titleShort")} columns={2}>
+      <AdminFormSection title={t("fields.settings")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <SelectFieldWidget
           fieldName="entity"
@@ -69,10 +73,12 @@ export function CustomFieldCreateWidget({
           field={withValue(c.fieldType, undefined, null)}
         />
         {isChoice ? (
-          <TextareaFieldWidget
-            fieldName="optionsText"
-            field={withValue(c.optionsText, undefined, null)}
-          />
+          <Div className="col-span-full min-w-0">
+            <TextareaFieldWidget
+              fieldName="optionsText"
+              field={withValue(c.optionsText, undefined, null)}
+            />
+          </Div>
         ) : null}
         <BooleanFieldWidget
           fieldName="required"

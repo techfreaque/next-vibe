@@ -3,7 +3,7 @@ import { createServer, type Socket } from "node:net";
 
 import { expect, test } from "bun:test";
 
-test("coding-agent reports an unresponsive database before dispatch", async () => {
+test("a tool that needs an account reports an unresponsive database before dispatch", async () => {
   const sockets = new Set<Socket>();
   const database = createServer((socket) => {
     sockets.add(socket);
@@ -24,8 +24,7 @@ test("coding-agent reports an unresponsive database before dispatch", async () =
         process.execPath,
         "src/vibe/platforms/cli/vibe-runtime.ts",
         "--locale=en-US",
-        "coding-agent",
-        "--promptFile=missing-coding-agent-task.md",
+        "agent-list",
       ],
       {
         env: {
@@ -46,7 +45,6 @@ test("coding-agent reports an unresponsive database before dispatch", async () =
     expect(exitCode).toBe(1);
     expect(output).toContain("Database error while fetching CLI user");
     expect(output + errors).not.toContain("User public lacks required roles");
-    expect(output + errors).not.toContain("Cannot read task file");
   } finally {
     for (const socket of sockets) {
       socket.destroy();

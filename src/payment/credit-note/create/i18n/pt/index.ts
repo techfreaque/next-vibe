@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Informe os itens do crédito com quantidades positivas e as alíquotas de IVA da fatura original.",
-      creditLimit:
-        "Este crédito ultrapassaria o saldo do valor líquido, do IVA ou do total da fatura original.",
+      creditLimit: "É mais do que ainda dá para creditar nesta fatura.",
       originalPosting:
         "Concilie o lançamento da fatura original antes de emitir o crédito.",
       posting:
@@ -74,7 +73,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Não é possível emitir o crédito",
         description:
-          "Só faturas com status OPEN ou PAID podem receber notas de crédito.",
+          "Só é possível emitir notas de crédito para faturas em aberto ou pagas.",
       },
       unsavedChanges: {
         title: "Alterações não salvas",
@@ -97,13 +96,26 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Trocar fatura",
       openNamedNote: "Abrir nota de crédito {{reference}}",
       openNote: "Abrir nota de crédito",
+      itemsHint:
+        "Mude a quantidade ou o preço para o que você credita. Você confere tudo antes de emitir.",
+      remainsAfter: "Depois disso, restam {{amount}} da fatura.",
+      settleCredit: "Devolver ou guardar",
       reviewCredit: "Revisar crédito",
       backToItems: "Voltar aos itens",
       reviewStep: "Itens a creditar",
       openNamedSource: "Abrir fatura {{reference}}",
       openSource: "Abrir fatura original",
       chooseInvoice: "Escolha uma fatura emitida",
-      full: "Fatura inteira",
+      modes: {
+        amount: "Um valor",
+        items: "Itens selecionados",
+        full: "Fatura inteira",
+      },
+      amountQuestion: "Quanto foi cobrado a mais?",
+      amountHint: "Com IVA incluído. O IVA é corrigido junto.",
+      amountLimit:
+        "Você pode creditar no máximo {{amount}}. Digite um valor menor.",
+      amountLine: "Correção de preço de {{reference}}",
       partial: "Itens selecionados",
       creditTotal: "Crédito a emitir",
       unavailable: "Esta fatura não tem saldo disponível para crédito.",

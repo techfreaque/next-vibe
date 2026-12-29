@@ -82,20 +82,6 @@ export function mutualOffsetStatusLabelKey(
   return MUTUAL_OFFSET_STATUS_LABEL_KEYS[status];
 }
 
-const MUTUAL_OFFSET_SIDE_LABEL_KEYS: Record<
-  MutualOffsetSide,
-  MutualOffsetTranslationKey
-> = {
-  RECEIVABLE: "enums.offsetSide.RECEIVABLE",
-  PAYABLE: "enums.offsetSide.PAYABLE",
-};
-
-export function mutualOffsetSideLabelKey(
-  side: MutualOffsetSide,
-): MutualOffsetTranslationKey {
-  return MUTUAL_OFFSET_SIDE_LABEL_KEYS[side];
-}
-
 const MUTUAL_OFFSET_STATUS_VARIANTS: Record<
   MutualOffsetStatus,
   "default" | "success" | "warning" | "danger" | "info" | "muted"

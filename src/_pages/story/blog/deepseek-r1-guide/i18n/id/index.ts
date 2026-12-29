@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek R1 (2026): Spek, Chat Online & Upgrade V4",
     description:
       "Spesifikasi DeepSeek R1 dan penggantinya: kenapa V4 Pro dan V4.1 Flash mengungguli R1 di konteks dan kecepatan, plus cara coba DeepSeek tanpa sensor gratis.",
-    category: "Panduan model",
     imageAlt: "DeepSeek R1 di samping model DeepSeek V4 terbaru",
     keywords:
       "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 tanpa sensor, alternatif DeepSeek R1, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek tanpa batasan, DeepSeek abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan model",
     readTime: "6 menit baca",
     title: "DeepSeek R1 tahun 2026: masih layak, atau saatnya pindah?",
     subtitle:

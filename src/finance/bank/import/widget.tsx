@@ -47,7 +47,9 @@ import { z } from "zod";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { FileDropArea } from "@/finance/file-drop-area";
 
-import { BankAccountPicker } from "../account-picker";
+import listDefinition from "../list/definition";
+import { BankAccountPicker } from "../shared/account-picker";
+import { BankPageHeader } from "../shared/page-header";
 import {
   BANK_CSV_FIELDS,
   BANK_STATEMENT_CSV_LIMIT,
@@ -56,27 +58,28 @@ import {
   type BankCsvSeparator,
   mapBankCsvColumns,
   readBankCsvColumns,
-} from "../csv";
-import listDefinition from "../list/definition";
-import { BankPageHeader } from "../page-header";
-import { statementColumns, type StatementMapping } from "../statement-csv";
+} from "../statement/csv";
+import {
+  statementColumns,
+  type StatementMapping,
+} from "../statement/csv-columns";
 import {
   formatStatementMoney,
   formatStatementPeriod,
-} from "../statement-display";
+} from "../statement/display";
 import {
   detectStatementCsv,
   detectStatementFormatFromName,
   encodePdfBase64,
   parseStatementFile,
   validatePdfUploadBytes,
-} from "../statement-file";
+} from "../statement/file";
 import {
   BANK_STATEMENT_PDF_LIMIT,
   bankStatementFormats,
   bankStatementFormatSchema,
   type StatementBalances,
-} from "../statement-format";
+} from "../statement/format";
 import type definition from "./definition";
 
 function StatementBalancePreview({

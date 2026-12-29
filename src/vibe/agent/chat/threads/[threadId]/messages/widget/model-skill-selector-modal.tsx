@@ -13,7 +13,7 @@ import type { JSX } from "react";
 import { useState } from "react";
 
 import { Selector } from "../../../../../ai-stream/stream/widget/selector/index";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";
 import type { MessagesTranslationKey } from "../i18n";

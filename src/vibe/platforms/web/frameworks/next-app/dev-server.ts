@@ -10,11 +10,13 @@
  */
 
 import type { ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { appendRawToServerLog } from "../../../../logger/file";
 import { createNextjsFormatter } from "../../../../logger/formatters";
 import type { EndpointLogger } from "../../../../logger/types";
+import { NEXT_DEV_DIR, NEXT_PROFILE_DIR } from "../../../../working-paths";
 import { resolveStartNodeOptions } from "../../node-options";
 import { addPidToFile, removePidFromFile } from "../../pid";
 
@@ -60,10 +62,14 @@ export function startNextDev({
     // Drop stale reference from previous run to allow GC
     child = undefined;
 
+    if (profile) {
+      mkdirSync(NEXT_PROFILE_DIR, { recursive: true });
+    }
     const profilingEnv = profile
       ? {
           NEXT_TURBOPACK_TRACING: "1",
           NEXT_CPU_PROF: "1",
+          NEXT_CPU_PROF_DIR: resolve(NEXT_PROFILE_DIR),
         }
       : {};
 
@@ -155,15 +161,16 @@ export function startNextDev({
  */
 export async function openNextProfiles(): Promise<never> {
   const { default: open } = await import("open");
-  const { resolve } = await import("node:path");
 
   // 1. CPU profile → open directly (VS Code opens it natively on ctrl+click)
-  const cpuProfiles = (await import("node:fs"))
-    .readdirSync(process.cwd())
-    .filter((f: string) => f.endsWith(".cpuprofile"));
+  const cpuProfiles = existsSync(NEXT_PROFILE_DIR)
+    ? (await import("node:fs"))
+        .readdirSync(NEXT_PROFILE_DIR)
+        .filter((file) => file.endsWith(".cpuprofile"))
+    : [];
   if (cpuProfiles.length > 0) {
     const latest = cpuProfiles.toSorted().at(-1)!;
-    const latestPath = resolve(latest);
+    const latestPath = resolve(NEXT_PROFILE_DIR, latest);
     // eslint-disable-next-line i18next/no-literal-string
     process.stdout.write(`🔥 Opening CPU profile: ${latest}\n`);
     await open(latestPath);
@@ -175,7 +182,11 @@ export async function openNextProfiles(): Promise<never> {
   }
 
   // 2. Turbopack trace → open trace viewer (user drops file in)
-  const tracePath = resolve(".next/dev/trace-turbopack");
+  const tracePath = resolve(
+    process.env["NEXT_DIST_DIR"] || NEXT_DEV_DIR,
+    "dev",
+    "trace-turbopack",
+  );
   if (existsSync(tracePath)) {
     // eslint-disable-next-line i18next/no-literal-string
     process.stdout.write(`📊 Opening Turbopack trace viewer\n`);

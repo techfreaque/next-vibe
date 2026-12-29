@@ -17,7 +17,7 @@ import { DEV_SEED_DEMO_USER_EMAIL } from "@/user/dev-seed-users";
 
 import { crmActivities, crmOpportunities } from "./db";
 import { CrmActivityKind, OpportunityStatus } from "./enum";
-import { activeStages, ensureDefaultStages } from "./shared/access";
+import { activeStages, ensureDefaultStages } from "./stage/shared/stages";
 
 type ActivityKind = (typeof CrmActivityKind)[keyof typeof CrmActivityKind];
 
@@ -339,6 +339,12 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         lostReason: opportunity.lostReason ?? null,
         wonAt: opportunity.status === OpportunityStatus.WON ? closedAt : null,
         lostAt: opportunity.status === OpportunityStatus.LOST ? closedAt : null,
+        // A closed deal began a month before, else its days to win are negative.
+        ...(opportunity.status === OpportunityStatus.OPEN
+          ? {}
+          : {
+              createdAt: new Date(`${day(opportunity.closeIn - 30)}T09:00:00Z`),
+            }),
         createdByUserId: company.adminId,
       })
       .onConflictDoNothing();

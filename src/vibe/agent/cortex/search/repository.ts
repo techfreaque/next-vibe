@@ -5,8 +5,11 @@ import "server-only";
  * Hybrid search: FTS (keyword) + vector (semantic) with score-based ranking.
  * Falls back to FTS-only when embeddings are unavailable.
  */
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,14 +19,19 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, supportsAdvancedSql } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
+import { chatThreads } from "../../chat/db";
 import { isUuid } from "../../chat/slugify";
 import { cortexCoverage } from "../_shared/read-ledger";
-import { truncateContent } from "../_shared/text-utils";
+import { readableFileName } from "../_shared/readable-file-name";
+import { stripFrontmatter, truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
+import { embedsPath } from "../embeddings/chat-embedding";
+import { embedTogether } from "../embeddings/service";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import { uploadKey } from "../mounts/uploads";
 import {
@@ -39,7 +47,7 @@ import {
   indexLiveRoot,
   isLiveRoot,
   type LiveRoot,
-} from "../workspace-index";
+} from "../store/workspace-index";
 import type { CortexSearchResponseOutput } from "./definition";
 import type { CortexSearchT } from "./i18n";
 import { searchUploadText } from "./upload-text/repository";
@@ -48,6 +56,46 @@ import { searchUploadText } from "./upload-text/repository";
 const FTS_WEIGHT = 0.4;
 const VECTOR_WEIGHT = 0.6;
 
+/**
+ * Similarity (text and name, averaged) from which a file is about the
+ * question. None of 10 questions without an answer reaches it, and 35 of 37
+ * with one have it in view.
+ */
+const MEANING_FROM = 0.46;
+
+/** Further behind the best hit it is no answer. */
+const MEANING_WITHIN = 0.08;
+
+/** Files whose name is compared too. Beyond them nothing fits the question. */
+const MEANING_CANDIDATES = 40;
+
+/** How a file begins. An empty chat has nothing but its header. */
+function excerptOf(content: string): string {
+  return truncateContent(stripFrontmatter(content) || content, 150);
+}
+
+/** The line that holds a word of the question, with the word marked. */
+export function passageOf(text: string, query: string): string | null {
+  const words = query
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 2);
+  if (words.length === 0) {
+    return null;
+  }
+  const wanted = new RegExp(words.join("|"), "giu");
+  const line = text.split("\n").find((part) => part.search(wanted) !== -1);
+  if (line === undefined) {
+    return null;
+  }
+  // A long line starts a few words before the hit.
+  const at = line.search(wanted);
+  const from = at > 80 ? line.indexOf(" ", at - 60) + 1 : 0;
+  return truncateContent(line.slice(from), 220).replaceAll(
+    wanted,
+    (word) => `<b>${word}</b>`,
+  );
+}
+
 export class CortexSearchRepository {
   static async search({
     userId,
@@ -55,6 +103,7 @@ export class CortexSearchRepository {
     query,
     path: rawPath,
     maxResults,
+    wordsOnly = false,
     logger,
     t,
     locale,
@@ -65,6 +114,8 @@ export class CortexSearchRepository {
     query: string;
     path: string;
     maxResults: number;
+    /** Meaning is not compared: that costs credits. */
+    wordsOnly?: boolean;
     logger: EndpointLogger;
     t: CortexSearchT;
     locale: CountryLanguage;
@@ -82,32 +133,40 @@ export class CortexSearchRepository {
 
     try {
       // Check if any embeddings exist for this user (determines hybrid vs keyword-only)
-      const hasEmbeddings = await checkEmbeddingsExist(userId);
+      const hasEmbeddings =
+        !wordsOnly && embedsPath(path) && (await checkEmbeddingsExist(userId));
 
       // Run all searches in parallel
-      const [ftsResults, uploadResults, vectorResults, virtualResults, templateResults] =
-        await Promise.all([
-          runFtsSearch(userId, query, path, maxResults * 2),
-          searchUploadText(userId, query, path, maxResults * 2),
-          hasEmbeddings
-            ? runVectorSearch(
-                userId,
-                query,
-                path,
-                maxResults * 2,
-                logger,
-                user,
-                locale,
-                toolExecutionContext,
-              )
-            : Promise.resolve([]),
-          // Roots without index rows of their own (tasks, favorites)
-          runVirtualSearch(userId, query, path, maxResults),
-          // Template files (not in DB)
-          shouldSearchTemplates(path)
-            ? runTemplateSearch(userId, query, path, locale, maxResults)
-            : Promise.resolve([]),
-        ]);
+      const [
+        ftsResults,
+        nameResults,
+        uploadResults,
+        vectorResults,
+        virtualResults,
+        templateResults,
+      ] = await Promise.all([
+        runFtsSearch(userId, query, path, maxResults * 2),
+        runNameSearch(userId, query, path, maxResults * 2),
+        searchUploadText(userId, query, path, maxResults * 2),
+        hasEmbeddings
+          ? runVectorSearch(
+              userId,
+              query,
+              path,
+              Math.min(maxResults * 2, MEANING_CANDIDATES),
+              logger,
+              user,
+              locale,
+              toolExecutionContext,
+            )
+          : Promise.resolve([]),
+        // Roots searched in their own tables (chats, tasks, favorites)
+        runVirtualSearch(userId, query, path, maxResults),
+        // Template files (not in DB)
+        shouldSearchTemplates(path)
+          ? runTemplateSearch(userId, query, path, locale, maxResults)
+          : Promise.resolve([]),
+      ]);
 
       const searchMode: "hybrid" | "keyword" =
         vectorResults.length > 0 ? "hybrid" : "keyword";
@@ -118,7 +177,7 @@ export class CortexSearchRepository {
         locale,
         logger,
         mergeResults(
-          [...ftsResults, ...uploadResults],
+          [...nameResults, ...ftsResults, ...uploadResults],
           vectorResults,
           virtualResults,
           templateResults,
@@ -129,7 +188,7 @@ export class CortexSearchRepository {
       // Resolve excerpts from source for virtual-mount hits whose index row has
       // no content (only the final top-N, so source reads stay bounded).
       const [results, coverage] = await Promise.all([
-        resolveExcerpts(userId, merged, locale),
+        resolveExcerpts(userId, merged, query, locale),
         cortexCoverage({
           context: toolExecutionContext,
           user,
@@ -147,6 +206,7 @@ export class CortexSearchRepository {
         complete:
           found.length <= maxResults &&
           ftsResults.length < maxResults * 2 &&
+          nameResults.length < maxResults * 2 &&
           uploadResults.length < maxResults * 2,
         ...(coverage && { coverage }),
         searchMode,
@@ -229,6 +289,48 @@ async function runFtsSearch(
     excerpt: row.headline ?? "",
     score: row.rank / maxRank, // Normalized to 0-1
     updatedAt: row.updatedAt,
+    source: "fts" as const,
+  }));
+}
+
+/**
+ * Uploads, web searches, generated media and skills by the words of their
+ * name. Their rows hold no text, and the full-text index reads a path as one
+ * single word.
+ */
+async function runNameSearch(
+  userId: string,
+  query: string,
+  path: string,
+  limit: number,
+): ReturnType<typeof runFtsSearch> {
+  const words = sql`plainto_tsquery('english', ${query})`;
+  const name = sql`to_tsvector('english', regexp_replace(${cortexNodes.path}, '^/[^/]+/|[^[:alnum:]]+', ' ', 'g'))`;
+  const rows = await db
+    .select({ path: cortexNodes.path, updatedAt: cortexNodes.updatedAt })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        eq(cortexNodes.isDeleted, false),
+        isNull(cortexNodes.content),
+        inArray(sql`split_part(${cortexNodes.path}, '/', 2)`, [
+          "uploads",
+          "searches",
+          "gens",
+          "skills",
+        ]),
+        path === "/" ? undefined : atOrUnderPath(cortexNodes.path, path),
+        sql`${name} @@ ${words}`,
+      ),
+    )
+    .orderBy(sql`${cortexNodes.updatedAt} DESC`)
+    .limit(limit);
+  return rows.map((row) => ({
+    ...row,
+    excerpt: "",
+    score: 1,
     source: "fts" as const,
   }));
 }
@@ -324,14 +426,23 @@ async function runVectorSearch(
         )
         .limit(limit);
 
+  // A text covers many things, its name says what it is about. With both the
+  // wanted file came first for 30 of 37 questions, with the text alone for 25.
+  const names = await embedTogether(
+    rows.map((row) => readableFileName(row.path, locale)),
+    toolExecutionContext,
+  );
+
   // cortex_nodes is an index: content is NULL for virtual mounts. The excerpt
   // is resolved from the source AFTER merge, only for the final top-N (see
   // resolveExcerpts). Native paths still carry content in the column, so use it
   // directly when present to avoid an extra read.
-  return rows.map((row) => ({
+  return rows.map((row, at) => ({
     path: row.path,
-    excerpt: row.content !== null ? truncateContent(row.content, 150) : "",
-    score: row.similarity, // Already 0-1 (cosine similarity)
+    excerpt: row.content !== null ? excerptOf(row.content) : "",
+    score: names
+      ? (row.similarity + cosineSimilarity(queryEmbedding, names[at])) / 2
+      : row.similarity,
     updatedAt: row.updatedAt,
     source: "vector" as const,
   }));
@@ -346,9 +457,13 @@ async function runVectorSearch(
 async function resolveExcerpts(
   userId: string,
   results: CortexSearchResponseOutput["results"],
+  query: string,
   locale: CountryLanguage,
 ): Promise<CortexSearchResponseOutput["results"]> {
-  const { resolveVirtualRead } = await import("../mounts/resolver");
+  const [{ resolveVirtualRead }, { conversationText }] = await Promise.all([
+    import("../mounts/resolver"),
+    import("../mounts/threads"),
+  ]);
 
   return Promise.all(
     results.map(
@@ -367,9 +482,19 @@ async function resolveExcerpts(
           false,
           locale,
         ).catch(() => null);
-        return resolved
-          ? { ...r, excerpt: truncateContent(resolved.content, 150) }
-          : r;
+        if (!resolved) {
+          return r;
+        }
+        const said =
+          mountPrefix === "/threads" ? conversationText(resolved.content) : "";
+        // A chat where nothing was said yet: its title is all there is to show.
+        if (!said) {
+          return { ...r, excerpt: excerptOf(resolved.content) };
+        }
+        return {
+          ...r,
+          excerpt: passageOf(said, query) ?? truncateContent(said, 150),
+        };
       },
     ),
   );
@@ -417,7 +542,8 @@ async function keepExisting(
               [entryKey(entry.path), entry.path],
             ]),
         );
-        return [root, { byKey, complete, aliases }] as const;
+        const titles = new Map(entries.map(({ path, title }) => [path, title]));
+        return [root, { byKey, complete, aliases, titles }] as const;
       }),
     ),
   );
@@ -448,7 +574,8 @@ async function keepExisting(
       return [];
     }
     seen.add(resultPath);
-    return [{ ...hit, resultPath }];
+    const title = index?.titles.get(resultPath);
+    return [{ ...hit, resultPath, ...(title && { title }) }];
   });
   await reportUnlisted(userId, unlisted, logger);
   return existing;
@@ -485,6 +612,9 @@ async function reportUnlisted(
     logger.error("Cortex search dropped a hit that no listing shows", {
       root,
       dropped: dropped.length,
+      ...(root === "uploads" && {
+        refusalDetail: await describeUnlistedUploads(userId, dropped),
+      }),
       ...(root === "skills" && {
         refusalDetail: {
           legacyDefaultCount: dropped.filter(({ path }) =>
@@ -505,6 +635,60 @@ async function reportUnlisted(
 }
 
 const UUID_LENGTH = 36;
+
+/** Separate stale index rows from a live chat's upload missing from its listing. */
+async function describeUnlistedUploads(
+  userId: string,
+  rows: readonly { path: string }[],
+): Promise<LoggerMetadata> {
+  const threadIds = rows.map(({ path }) =>
+    uploadKey(path)?.slice(0, UUID_LENGTH),
+  );
+  const validIds = [...new Set(threadIds.filter((id) => id !== undefined))];
+  const counts = {
+    invalidUploadPathCount: rows.length - threadIds.filter(Boolean).length,
+    deletedChatCount: 0,
+    otherOwnerCount: 0,
+    incognitoChatCount: 0,
+    missingListedUploadCount: 0,
+  };
+  if (validIds.length === 0) {
+    return counts;
+  }
+  const chats = await db
+    .select({
+      id: chatThreads.id,
+      owned: sql<boolean>`coalesce(${chatThreads.userId} = ${userId}::uuid, false)`,
+      incognito: sql<boolean>`${chatThreads.rootFolderId} = ${DefaultFolderId.INCOGNITO}`,
+    })
+    .from(chatThreads)
+    .where(inArray(chatThreads.id, validIds))
+    .catch((error: Error) => ({ failure: databaseFailureDiagnostics(error) }));
+  if ("failure" in chats) {
+    return {
+      invalidUploadPathCount: counts.invalidUploadPathCount,
+      sourceLookupFailed: true,
+      ...chats.failure,
+    };
+  }
+  const byId = new Map(chats.map((chat) => [chat.id, chat]));
+  for (const id of threadIds) {
+    if (id === undefined) {
+      continue;
+    }
+    const chat = byId.get(id);
+    if (!chat) {
+      counts.deletedChatCount += 1;
+    } else if (!chat.owned) {
+      counts.otherOwnerCount += 1;
+    } else if (chat.incognito) {
+      counts.incognitoChatCount += 1;
+    } else {
+      counts.missingListedUploadCount += 1;
+    }
+  }
+  return counts;
+}
 
 /**
  * What stays the same when a chat is renamed or moved to another folder: the
@@ -531,8 +715,8 @@ function shouldSearchTemplates(path: string): boolean {
 }
 
 /**
- * Tasks by title and description, favorites by name. Both are read from their
- * own tables; searches, uploads, gens, skills and threads have index rows.
+ * Chats and tasks by title and description, favorites by name, all read from
+ * their own tables.
  */
 async function runVirtualSearch(
   userId: string,
@@ -550,7 +734,12 @@ async function runVirtualSearch(
 > {
   const covers = (root: string): boolean =>
     path === "/" || path === root || path.startsWith(`${root}/`);
-  const [taskHits, favorites] = await Promise.all([
+  const [threadHits, taskHits, favorites] = await Promise.all([
+    covers("/threads")
+      ? import("../mounts/threads").then((m) =>
+          m.searchThreads(userId, query, path, limit),
+        )
+      : [],
     covers("/tasks")
       ? import("../mounts/tasks").then((m) =>
           m.searchTasks(userId, query, limit),
@@ -562,6 +751,7 @@ async function runVirtualSearch(
   ]);
   const needle = query.toLowerCase();
   return [
+    ...threadHits,
     ...taskHits,
     ...favorites
       .filter((entry) => entry.name.toLowerCase().includes(needle))
@@ -698,18 +888,27 @@ function mergeResults(
     }
   }
 
+  const closest = Math.max(0, ...vectorResults.map(({ score }) => score));
+
   // Compute combined scores and sort DB results
-  const combined = [...resultMap.entries()]
+  const combined: CortexSearchResponseOutput["results"] = [
+    ...resultMap.entries(),
+  ]
     .map(([resultPath, data]) => ({
       resultPath,
       excerpt: data.excerpt,
-      score:
-        Math.round(
-          (data.ftsScore * FTS_WEIGHT + data.vectorScore * VECTOR_WEIGHT) * 100,
-        ) / 100,
+      score: data.ftsScore * FTS_WEIGHT + data.vectorScore * VECTOR_WEIGHT,
+      match:
+        data.ftsScore > 0
+          ? ("words" as const)
+          : data.vectorScore >= Math.max(MEANING_FROM, closest - MEANING_WITHIN)
+            ? ("meaning" as const)
+            : ("distant" as const),
       updatedAt: data.updatedAt,
     }))
-    .toSorted((a, b) => b.score - a.score);
+    // Rounded first, close hits would stand in any order.
+    .toSorted((a, b) => b.score - a.score)
+    .map((hit) => ({ ...hit, score: Math.round(hit.score * 100) / 100 }));
 
   // Append virtual and template results (dedup against DB results)
   const seen = new Set(combined.map((r) => r.resultPath));
@@ -722,6 +921,7 @@ function mergeResults(
       resultPath: r.path,
       excerpt: r.excerpt,
       score: r.score,
+      match: "words",
       updatedAt: r.updatedAt,
     });
   }

@@ -22,20 +22,20 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
-import { createOpenUncensored } from "../../providers/openuncensored";
+import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
 import {
   isProviderFailureLogged,
   markProviderRequestFailureLogged,
-} from "../../providers/shared/provider-failure-receipt";
-import { AbortReason, StreamAbortError } from "../core/constants";
-import { ProviderFactory } from "../core/infra";
-import { worstCaseInputCredits } from "../core/input-cost-gate";
-import { worstCaseOutputCredits } from "../core/output-cost-cap";
-import { estimateRequestMessageTokens } from "../core/request-input";
-import * as routeFailover from "../core/route-refusal-failover";
-import { ToolExecutionContextImpl } from "../core/stream";
-import { estimateInputTokens } from "../core/token-estimator";
-import { TurnTiming } from "../core/turn-timing";
+} from "../../providers/wire/provider-failure-receipt";
+import { AbortReason, StreamAbortError } from "../run-state/constants";
+import { ProviderFactory } from "../model-choice/infra";
+import { worstCaseInputCredits } from "../billing/input-cost-gate";
+import { worstCaseOutputCredits } from "../billing/output-cost-cap";
+import { estimateRequestMessageTokens } from "../context/request-input";
+import * as routeFailover from "../model-choice/route-refusal-failover";
+import { ToolExecutionContextImpl } from "../run-state/stream";
+import { estimateInputTokens } from "../billing/token-estimator";
+import { TurnTiming } from "../timing/turn-timing";
 import {
   runCompactingLLM,
   SUMMARY_BUDGET_FLOOR_TOKENS,
@@ -724,6 +724,8 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
       fallbackCostUsd: 0,
       upstreamProvider: "Relace",
       billingBasis: "upstream_cost",
+      // Far above the listed price: the person pays that price only.
+      shownPriceCarriedUsd: expect.any(Number),
     });
     expect(call?.[7]).toBe(ApiProvider.OPENROUTER);
     // The summary's debit deletes its own hold in the same transaction.
@@ -856,6 +858,7 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
 
 it("keeps and bills a summary that repeats itself as the model wrote it", async () => {
   const { logger, ctx, modelConfig } = budgetTestSetup();
+  const warnSpy = spyOn(logger, "warn");
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
@@ -902,17 +905,37 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
       saveCompactingState: async (_id, content) => {
         expect(queued).not.toHaveBeenCalled();
         expect(content).toBe(summary);
+        const reportedSnapshot = (): boolean =>
+          warnSpy.mock.calls.some(
+            ([message, details]) =>
+              message === "[Compacting] Summarizer still running" &&
+              JSON.stringify(details).includes('"progressPhase":"save-snapshot"'),
+          );
+        for (let i = 0; i < 100 && !reportedSnapshot(); i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
         return true;
       },
       user: budgetRunUser,
       abortSignal: new AbortController().signal,
       ctx,
       logger,
+      progressLogMs: 20,
     });
     expect(result).toEqual({ status: "done", compactedSummary: summary });
     expect(deductSpy).toHaveBeenCalledTimes(1);
     expect(queued).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[Compacting] Summarizer still running",
+      expect.objectContaining({
+        progressPhase: "save-snapshot",
+        phaseElapsedMs: expect.any(Number),
+        finishPartMs: expect.any(Number),
+        lastPartType: "finish",
+      }),
+    );
   } finally {
+    warnSpy.mockRestore();
     deductSpy.mockRestore();
     queued.mockRestore();
   }
@@ -1006,11 +1029,16 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
       logger,
       progressLogMs: 20,
     });
-    const stillRunning = (): boolean =>
+    // The log repeats: on a busy machine the first one can precede the second chunk.
+    const loggedWholeText = (): boolean =>
       warnSpy.mock.calls.some(
-        (call) => call[0] === "[Compacting] Summarizer still running",
+        ([message, details]) =>
+          message === "[Compacting] Summarizer still running" &&
+          JSON.stringify(details).includes(
+            `"summaryChars":${chunks.join("").length},`,
+          ),
       );
-    for (let i = 0; i < 100 && !stillRunning(); i++) {
+    for (let i = 0; i < 100 && !loggedWholeText(); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     expect(warnSpy).toHaveBeenCalledWith(
@@ -1024,6 +1052,8 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
         sdkRequestCount: 1,
         summaryChars: chunks.join("").length,
         summaryRetries: 0,
+        progressPhase: "stream",
+        finishPartMs: null,
       }),
     );
     expect(requestAborted).toBe(false);
@@ -2054,11 +2084,13 @@ it.each([true, false])(
       }
       // The first host's failure keeps its error row, recovered or not.
       expect(error).toHaveBeenCalledWith(
-        "[Compacting] Host failed the summary, next host asked",
-        expect.any(Error),
+        expect.stringContaining(
+          "[Route failover] Provider broke off an answer",
+        ),
         expect.objectContaining({
           apiProvider: ApiProvider.NANO_GPT,
           recovered: nextServes,
+          source: "compaction",
         }),
       );
     } finally {

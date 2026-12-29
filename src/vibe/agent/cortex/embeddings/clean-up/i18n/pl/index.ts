@@ -3,11 +3,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Porządkowanie wpisów wyszukiwania",
     titleShort: "Porządki",
-    description: "Liczy lub usuwa wpisy wyszukiwania Cortex, których czat, plik, skill albo zadanie już nie istnieje.",
+    description:
+      "Liczy lub usuwa wpisy wyszukiwania Cortex, których czat, plik, skill albo zadanie już nie istnieje.",
     status: { loading: "W toku...", done: "Gotowe" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Tylko policz", description: "Pokazuje, co zostałoby usunięte, i niczego nie zmienia. Wyłącz, aby usunąć." },
+      dryRun: {
+        label: "Tylko policz",
+        description:
+          "Pokazuje, co zostałoby usunięte, i niczego nie zmienia. Wyłącz, aby usunąć.",
+      },
     },
     submitButton: { label: "Start", loadingText: "W toku..." },
     response: {
@@ -62,7 +67,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Gotowe",
-      description: "Liczy lub usuwa wpisy wyszukiwania Cortex, których czat, plik, skill albo zadanie już nie istnieje.",
+      description:
+        "Liczy lub usuwa wpisy wyszukiwania Cortex, których czat, plik, skill albo zadanie już nie istnieje.",
     },
   },
 };

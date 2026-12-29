@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/de";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Der Anbieter braucht einen Identitätsnachweis",
     capTitle: "Guthabenlimit beim Anbieter erreicht",
@@ -27,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "KI-Herzschlag",
-      description:
-        "Hintergrund-KI-Agent, der den Systemzustand prüft, Aufgaben abarbeitet und den Menschen bei Bedarf kontaktiert",
-    },
     post: {
       title: "KI-Agent ausführen",
       titleShort: "Agent starten",
@@ -44,13 +43,60 @@ export const translations: typeof enTranslations = {
           "Vorausrufe und Prompt für headless KI-Ausführung konfigurieren",
       },
       fields: {
+        provider: {
+          label: "Eigenes Abo",
+          description:
+            "Läuft über ein Abo, in dem du auf diesem Computer angemeldet bist, statt über Credits. Der Modellname meint dann das Modell dieses Abos.",
+        },
+        cwd: {
+          missing: "Den Ordner {{cwd}} gibt es nicht.",
+          label: "Projektordner",
+          description:
+            "Der Ordner, in dem ein Agent über dein eigenes Abo arbeitet. Leer: ein eigener Arbeitsordner. Ein benannter Agent behält ihn.",
+        },
+        sandbox: {
+          label: "Was er darf",
+          description:
+            "Was ein Agent über dein eigenes Abo auf diesem Computer darf. Ein benannter Agent behält die Einstellung.",
+          options: {
+            readOnly: "Nur lesen",
+            workspaceWrite: "Dateien im Ordner ändern",
+            fullAccess: "Alles auf diesem Computer",
+          },
+        },
+        effort: {
+          label: "Denkaufwand",
+          description:
+            "Wie lange das Modell nachdenkt, bevor es handelt. Mehr dauert länger und verbraucht mehr von deinem Abo oder mehr Credits.",
+          options: {
+            low: "Niedrig",
+            medium: "Mittel",
+            high: "Hoch",
+            xhigh: "Sehr hoch",
+            max: "Maximal",
+            ultra: "Ultra",
+          },
+        },
+        promptFile: {
+          label: "Aufgabe aus einer Datei",
+          description:
+            "Eine Datei auf diesem Computer mit der Aufgabe, zum Beispiel ein langes Briefing.",
+          invalid: "Schreib die Aufgabe oder nenne eine Datei, nicht beides.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} ist in einem Terminal offen. Gehört eine Aufgabe zum Aufruf, kommt das Ergebnis von selbst.",
+          label: "Im Terminal öffnen",
+          description:
+            "Öffnet den Agenten in einem Terminalfenster auf diesem Computer. Dort sprichst du selbst mit ihm.",
+        },
         sessionName: "Sitzungsname",
         freshSession: "Neue Sitzung beginnen",
         taskTitle: "Aufgabentitel",
         favoriteId: {
           label: "Favoriten-ID",
           description:
-            "Slug eines gespeicherten Favoriten (z.B. 'thea-cheap'). Kein Skill-Slug – dafür das skill-Feld verwenden. Lädt Skill, Modell und Tool-Konfiguration in einem Schritt. Priorität: model > favoriteId > skill.",
+            "Slug eines gespeicherten Favoriten (z. B. 'thea-cheap'). Er lädt Skill, Modell und Tools in einem Schritt und hat Vorrang vor dem Feld skill. Ein Skill-Slug gehört in das Feld skill.",
           placeholder: "thea-cheap",
         },
         model: {
@@ -68,7 +114,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Prompt",
           description:
-            "Die Hauptanweisung oder Frage an die KI. Sei spezifisch - die KI nutzt Vorausruf-Ergebnisse als Kontext falls vorhanden.",
+            "Die Hauptanweisung oder Frage an die KI. Sei spezifisch - die KI nutzt Vorausruf-Ergebnisse als Kontext falls vorhanden. Links zu Dateien, die sie braucht, gehören in diesen Text.",
           placeholder: "Prompt eingeben...",
         },
         instructions: {
@@ -136,7 +182,6 @@ export const translations: typeof enTranslations = {
           label: "Speicherordner",
           description:
             "Wo der Thread gespeichert wird. Werte: cron (Hintergrund, Standard) sammelt alle automatischen Läufe (Dreamer, Autopilot, geplante Aufgaben). private ist dein Ordner, shared der Teamordner, public der öffentliche Ordner, incognito speichert nichts.",
-          placeholder: "cron",
           options: {
             background: "Hintergrund",
             private: "Privat",
@@ -158,6 +203,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Vorzeitig beendet",
         text: "Antworttext der KI (Think-Tags entfernt). Null wenn das Modell keine Ausgabe erzeugt hat.",
         promptTokens: "Verbrauchte Prompt-Token (Eingabekosten)",
         memoryRun: "Gedächtnislauf",
@@ -206,8 +252,6 @@ export const translations: typeof enTranslations = {
         },
         conflict: { title: "Konflikt", description: "Datenkonflikt" },
       },
-      requireFavOrSkill:
-        "Mindestens eines angeben: favoriteId, skill oder model (nur CLI). Ohne auflösbares Modell und Skill nicht ausführbar.",
       skillNotFound:
         "Es gibt keinen Skill '{{skill}}'. Nutzbar sind zum Beispiel: {{skills}}. Alle zeigt das Tool {{skillsTool}}. Ein gespeicherter Favorit gehört in favoriteId, nicht in skill.",
       success: {
@@ -252,13 +296,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Hauptordner",
       description: "Hauptordner-Kontext für die Nachricht",
-      options: {
-        private: "Privat",
-        shared: "Geteilt",
-        public: "Öffentlich",
-        incognito: "Inkognito (keine Speicherung)",
-        background: "Hintergrund",
-      },
     },
     subFolderId: {
       label: "Unterordner",
@@ -276,6 +313,11 @@ export const translations: typeof enTranslations = {
       label: "Eltern-Nachrichten-ID",
       description: "Eltern-Nachrichten-ID für Verzweigung/Threading",
     },
+    replacesMessageIds: {
+      label: "Ersetzte Nachrichten",
+      description:
+        "Nachrichten, die nicht durchkamen und die diese Nachricht ersetzt. Kommt eine davon später doch an, bleibt sie unbeantwortet",
+    },
     leafMessageId: {
       label: "Blatt-Nachrichten-ID",
       description: "Aktuelle Zweig-Blatt-Nachrichten-ID",
@@ -292,38 +334,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "Nachrichtenverlauf",
       description: "Optionaler Nachrichtenverlauf für Inkognito-Modus",
-      item: {
-        title: "Nachricht",
-        description: "Chat-Nachricht im Verlauf",
-        role: {
-          label: "Rolle",
-        },
-        content: {
-          label: "Inhalt",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Werkzeugname",
-            },
-            args: {
-              label: "Werkzeugargumente",
-            },
-            result: {
-              label: "Werkzeugergebnis",
-            },
-            error: {
-              label: "Werkzeugfehler",
-            },
-            executionTime: {
-              label: "Ausführungszeit (ms)",
-            },
-            creditsUsed: {
-              label: "Verwendete Credits",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Nachrichteninhalt",
@@ -333,13 +343,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rolle",
       description: "Rolle des Nachrichtensenders",
-      options: {
-        user: "Benutzer",
-        assistant: "Assistent",
-        system: "System",
-        tool: "Werkzeug",
-        error: "Fehler",
-      },
     },
     model: {
       label: "Modell",
@@ -354,15 +357,6 @@ export const translations: typeof enTranslations = {
       label: "System-Prompt",
       description: "Optionale Systemanweisungen",
       placeholder: "System-Prompt eingeben...",
-      now: "jetzt",
-      minutesAgo: "{{minutes}}m her",
-      hoursAgo: "{{hours}}h her",
-      daysAgo: "{{days}}t her",
-    },
-    enableSearch: {
-      label: "Web-Suche aktivieren",
-      description:
-        "KI erlauben, das Web nach aktuellen Informationen zu durchsuchen",
     },
     timezone: {
       label: "Zeitzone",
@@ -400,12 +394,6 @@ export const translations: typeof enTranslations = {
         description:
           "Sprachbasierte Interaktion mit Text-zu-Sprache aktivieren",
       },
-      voice: {
-        label: "Stimme",
-        description: "Stimmtyp für Text-zu-Sprache auswählen",
-        male: "Männliche Stimme",
-        female: "Weibliche Stimme",
-      },
     },
     audioInput: {
       language: "Sprache der Aufnahme",
@@ -426,31 +414,12 @@ export const translations: typeof enTranslations = {
       description:
         "Wie dieser Stream ausgeführt wird: lokal, Remote-Relay oder Inference-Provider. Normale Chat-Anfragen verwenden lokal (Standard).",
     },
-    enabledToolIds: {
-      label: "Aktivierte Tool-IDs",
-      description:
-        "Liste der KI-Tool-IDs, die für diese Konversation aktiviert werden sollen",
-    },
     toolConfirmation: {
       label: "Tool-Bestätigung",
       description: "Tool-Bestätigungsantwort vom Benutzer",
-      success: "Tool-Bestätigung erfolgreich verarbeitet",
-      messageId: {
-        label: "Nachrichten-ID",
-        description: "ID der Nachricht, die den Tool-Aufruf enthält",
-      },
-      confirmed: {
-        label: "Bestätigt",
-        description: "Ob der Benutzer die Tool-Ausführung bestätigt hat",
-      },
-      updatedArgs: {
-        label: "Aktualisierte Argumente",
-        description: "Optional aktualisierte Argumente für den Tool-Aufruf",
-      },
       errors: {
         messageNotFound: "Tool-Nachricht nicht gefunden",
         toolCallMissing: "ToolCall-Metadaten fehlen",
-        toolNotFound: "Tool nicht gefunden",
       },
     },
     response: {
@@ -486,6 +455,11 @@ export const translations: typeof enTranslations = {
         title: "Netzwerkfehler",
         description: "Netzwerkfehler beim Streaming aufgetreten",
       },
+      connectionGone: {
+        title: "Verbindung weg",
+        description:
+          "Deine Nachricht ist nicht angekommen: Die Verbindung zum Server ist weg. Prüf deine Internetverbindung und schick sie noch einmal.",
+      },
       serviceUnavailable: {
         title: "Remote-Instanz nicht erreichbar",
         description:
@@ -518,37 +492,18 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Benutzer",
       assistant: "Assistent",
-      system: "System",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "OpenAI API-Schlüssel fehlt",
-          invalid: "OpenAI API-Schlüssel ist ungültig",
-        },
-        configuration: "KI-Streaming-Konfigurationsfehler",
-        processing: "Fehler bei der Verarbeitung des KI-Streams",
-      },
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: Benutzerobjekt",
-      extracted: "AI Stream Route: Extrahierte Werte",
-    },
     errors: {
       invalidJson: "Ungültiges JSON im Anforderungstext",
       invalidRequestData: "Ungültige Anforderungsdaten ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} läuft nur auf diesem Rechner und nur in normalen Chats. Im Inkognito-Modus und über eine Remote-Verbindung ist es gesperrt.",
-      noNativeQuota:
-        "Für keinen installierten Agenten ist ein aktuelles Restkontingent bekannt. Aktualisiere die Verbrauchsdaten oder wähle ein Modell.",
-      nativeAgentQuotaExhausted:
-        "Das Abo-Kontingent für {{model}} ist bis {{resetsAt}} aufgebraucht. Wählen Sie ein anderes Modell oder warten Sie, bis es zurückgesetzt wird.",
       modelAdminOnly:
         "{{model}} ist für dein Konto nicht freigeschaltet. Wähle ein anderes Modell.",
+      unknownLinkedModel:
+        "Wähle ein anderes Modell, da „{{model}}“ nicht bekannt ist.",
       modelUnavailableHere:
         "{{model}} ist gerade nicht verfügbar. Wähle ein anderes Modell, um weiterzuschreiben.",
       threadPostForbidden:
@@ -556,22 +511,18 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Dateityp nicht zulässig: {{fileType}}",
       storedAttachmentUnavailable:
         "Eine angehängte Datei ist nicht mehr verfügbar. Hänge sie erneut an und sende noch einmal.",
-      uncensoredApiKeyMissing: "Uncensored.ai API-Schlüssel nicht konfiguriert",
-      openrouterApiKeyMissing: "OpenRouter API-Schlüssel nicht konfiguriert",
       fileNotSaved:
         "Ihre Datei konnte nicht gespeichert werden, deshalb wurde nichts gesendet. Ihr Text steht noch im Eingabefeld.",
       messageNotSaved:
         "Ihre Nachricht konnte nicht gespeichert werden, deshalb wurde nichts gesendet. Ihr Text steht noch im Eingabefeld. Bitte versuchen Sie es erneut.",
       streamCreationFailed:
         "Verbindung zum KI-Dienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
-      unknownError: "Ein Fehler ist aufgetreten",
       creditValidationFailed: "Fehler bei der Validierung des Guthabens",
       noIdentifier: "Keine Benutzer- oder Lead-Kennung angegeben",
       insufficientCredits:
         "Nicht genug Credits: Diese Anfrage kostet {{cost}}, Ihr Guthaben beträgt {{balance}}. Laden Sie auf oder wählen Sie ein günstigeres Modell.",
       authenticationRequired:
         "Bitte melden Sie sich an, um persistente Ordner zu verwenden. Verwenden Sie den Inkognito-Modus für anonyme Chats.",
-      noResponseBody: "Kein Antworttext vom Stream erhalten",
     },
   },
   debugView: {
@@ -580,9 +531,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Stream-Fehler",
-  },
-  errorThread: {
-    title: "Fehler",
   },
   error: {
     title: "Stream-Fehler",
@@ -602,6 +550,9 @@ export const translations: typeof enTranslations = {
       "Ein Werkzeug läuft noch im Hintergrund. Bitte warten Sie, bis es abgeschlossen ist.",
     streamError:
       "Die KI-Antwort konnte nicht vollständig verarbeitet werden. Bitte versuchen Sie es erneut.",
+    agentStopped: "Der Agent hat vorzeitig aufgehört: {{cause}}",
+    answerNotSaved:
+      "Die Antwort konnte wegen eines Datenbankfehlers nicht vollständig gespeichert werden ({{cause}}). Bitte versuchen Sie es erneut.",
     streamProcessingError:
       "Fehler beim Verarbeiten der KI-Antwort. Bitte versuchen Sie es erneut.",
     timeout: "Die KI antwortet nicht mehr. Versuch es erneut.",
@@ -622,9 +573,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Diese Antwort wurde vom Inhaltsfilter des Anbieters blockiert. Versuche ein anderes Modell.",
     contentFilteredByHost:
-      "{{host}} betreibt {{model}} und hat diese Anfrage nach eigenen Inhaltsregeln abgelehnt. Wir selbst filtern nichts. Diese Modelle laufen bei anderen Anbietern und übernehmen die Anfrage: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} betreibt {{model}} und hat diese Anfrage nach eigenen Inhaltsregeln abgelehnt. Wir selbst filtern nichts. Versuch es noch einmal, formuliere die Anfrage um oder wähle ein anderes Modell.",
+      "{{host}}, der Anbieter von {{model}}, hat diese Anfrage aufgrund seiner Inhaltsrichtlinien abgelehnt.",
+    contentFilteredByHostFree:
+      "{{host}}, der Anbieter von {{model}}, hat diese Anfrage aufgrund seiner Inhaltsrichtlinien abgelehnt. Für diese Anfrage wurden keine Credits abgebucht.",
     contextTooLong:
       "Zu lang für das Kontextfenster dieses Modells. Kürze deine Nachricht, starte einen neuen Chat oder wähle ein Modell mit größerem Kontextfenster.",
     providerRequestTextFirewall:
@@ -662,6 +613,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",
     balanceStoppedBeforeAnswer:
       "Für die Antwort reicht das Guthaben nicht mehr: Sie braucht {{cost}} Credits, übrig sind {{balance}}. Laden Sie auf oder wählen Sie ein günstigeres Modell und senden Sie erneut.",
+    balanceAnsweredEarly:
+      "Ihr Guthaben ist fast aufgebraucht. Deshalb hat die KI keine weiteren Tools gestartet und mit dem geantwortet, was sie bis dahin gefunden hatte. Laden Sie auf und schreiben Sie dann „Mach weiter“, damit sie dort weitermacht.",
     connectionFailed:
       "Verbindung zum KI-Dienst fehlgeschlagen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     upstreamConnectionClosed:
@@ -705,22 +658,33 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Die Antwort hat ihre maximale Länge erreicht. Wähle „Weiter“, um hier anzuknüpfen.",
     turnStepLimit:
-      "Die KI hat nach {{steps}} Schritten pausiert. Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
+      "Die KI hat nach {{steps}} Schritten pausiert. Mach hier weiter.",
+    runStepLimit:
+      "Die KI hat pausiert. Schrittlimit für diesen Lauf: {{steps}}. Mach hier weiter oder starte ihn mit einem höheren Limit neu.",
     raiseTurnStepLimit: "Schrittlimit in den Chat-Einstellungen erhöhen",
     turnCreditLimit:
-      "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
+      "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Mach hier weiter.",
     raiseTurnCreditLimit: "Credit-Limit in den Chat-Einstellungen ändern",
     truncatedToolCall:
-      "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Schreib „Mach weiter“, dann schreibt sie in kleineren Teilen.",
+      "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Mach hier weiter, dann schreibt sie in kleineren Teilen.",
     unavailableNextStep:
-      "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann geht es an derselben Stelle weiter.",
+      "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Mach hier weiter.",
   },
   modelRetiredNotice:
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",
   headless: {
     errors: {
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Diese Installation hat kein Modell namens {{model}}. Über deine eigenen Abos verfügbar: {{models}}.",
+      noEffort:
+        "{{model}} hat keine Einstellung für den Denkaufwand. Lass effort weg.",
+      effortUnsupported:
+        "{{model}} kennt den Denkaufwand {{effort}} nicht. Möglich sind: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} kann nicht in einem Ordner auf diesem Computer arbeiten. Lass cwd und sandbox weg oder setze provider, damit dein eigenes Abo die Arbeit übernimmt.",
       missingModelOrSkill:
-        "Modell oder Skill erforderlich - direkt angeben oder favoriteId mit auflösbarer Modellauswahl bereitstellen",
+        "Modell, Skill oder provider erforderlich - direkt angeben oder favoriteId mit auflösbarer Modellauswahl bereitstellen",
       favoriteNotFound:
         "Favorit nicht verfügbar. Verwende einen Favoriten aus diesem Konto oder entferne favoriteId und gib einen Skill oder ein Modell an.",
       ambiguousModel:
@@ -827,7 +791,7 @@ export const translations: typeof enTranslations = {
     noModel: {
       title: "Kein Modell gewählt",
       description:
-        "Wähle zuerst ein Modell. Keins verfügbar? Prüfe deine Provider-API-Schlüssel.",
+        "Wähle im Eingabefeld ein Modell aus und versuche es dann noch einmal.",
     },
     keyboardShortcuts: {
       enter: "Enter",

@@ -29,18 +29,18 @@ export const translations: typeof enTranslations = {
     title: "Valoración FIFO y antigüedad de inventario",
     titleShort: "Valoración y antigüedad",
     description:
-      "Cuánto valen sus lotes, cuánto llevan en almacén y cuáles caducan pronto.",
+      "Cuánto valen tus lotes, cuánto llevan en almacén y cuáles caducan pronto.",
     success: "Informe de valoración de inventario cargado",
     empty: "Todavía no hay mercancía registrada por lotes",
     pickCompany:
-      "Seleccione una empresa para ver la valoración FIFO y la antigüedad del inventario.",
+      "Elige una empresa para ver la valoración FIFO y la antigüedad de las existencias.",
     back: "Atrás",
     receiveLotAction: "Recibir lote",
     consumeFifoAction: "Consumir FIFO",
     stocktakeAction: "Inventario físico",
     totalValueLabel: "Valor FIFO ({{currency}})",
     openQtyLabel: "Unidades abiertas ({{currency}})",
-    expiringSoonLabel: "Próximos a caducar (≤ {{days}}d)",
+    expiringSoonLabel: "Caducan en {{days}} días o menos",
     expiredLabel: "Lotes caducados",
     ageingSection: "Desglose de antigüedad ({{currency}})",
     expiryAlertSection: "Alertas de caducidad",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     productSection: "Valoración por producto",
     lotSection: "Capas de lotes FIFO abiertas",
     daysLeft: "quedan {{days}}d",
-    daysPast: "{{days}}d vencidos",
+    daysPast: "Caducó hace {{days}} d",
     emptyHint:
       "Este informe muestra la antigüedad de los lotes y cuáles caducan. El valor del resto de las existencias está en los niveles de stock.",
     stockLevels: "Niveles de stock",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     ageDays: "Edad (días)",
     unitCost: "Coste unitario",
     weightedUnitCost: "Coste unitario ponderado",
-    expiryStatus: "Estado caducidad",
+    expiryStatus: "Estado de caducidad",
     status: "Estado",
     currencySummaries: "Resúmenes por moneda",
     warehouseSummaries: "Resúmenes por almacén",
@@ -88,17 +88,17 @@ export const translations: typeof enTranslations = {
     unauthorized: {
       title: "Inicio de sesión requerido",
       description:
-        "Inicie sesión para acceder a los informes de valoración de inventario.",
+        "Inicia sesión para consultar los informes de valoración de existencias.",
     },
     validation: {
       title: "Filtros de informe no válidos",
       description:
-        "Revise los filtros de empresa, fecha de corte y ventana de caducidad.",
+        "Revisa la empresa, la fecha de corte y el plazo de caducidad que has elegido.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para ver la valoración de inventario de esta empresa.",
+        "No tienes permiso para ver la valoración de inventario de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -124,8 +124,8 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en los filtros.",
+      description: "Tienes cambios sin guardar en los filtros.",
     },
-    invalidDate: "Introduzca una fecha de calendario válida (AAAA-MM-DD).",
+    invalidDate: "Introduce una fecha válida (AAAA-MM-DD).",
   },
 };

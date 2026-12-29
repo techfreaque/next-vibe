@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Účtovníctvo",
+  },
+  title: "Prehľad účtovníctva",
+  get: {
     title: "Prehľad účtovníctva",
     titleShort: "Prehľad",
     description:
@@ -9,19 +13,50 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Firma",
       description: "Firma, ktorej prehľad sa má zobraziť",
-      placeholder: "Vybrať firmu",
     },
-    response: {
-      currentPeriod: "Aktuálne obdobie",
-      accountCount: "Účty",
-      draftEntryCount: "Nezaúčtované návrhy",
-      postedThisMonthCount: "Zaúčtované tento mesiac",
-      hasSetup: "Nastavenie účtovníctva",
-      currency: "Mena",
+    period: "Obdobie",
+    selectCompany: {
+      title: "Vyberte spoločnosť, ktorej účtovníctvo chcete zobraziť.",
+      message:
+        "Vyberte vyššie spoločnosť, aby sa zobrazili zostatky, otvorené obdobie a skratky.",
+      action: "Spravovať firmy",
     },
-    success: {
-      title: "Prehľad sa načítal",
-      description: "Prehľad účtovníctva je pripravený.",
+    setup: {
+      title: "Nastavte si účtovníctvo",
+      message:
+        "Pred evidovaním transakcií pripravte účty a daňové nastavenia svojej firmy.",
+      askAdmin: "Požiadajte správcu firmy, aby nastavil účtovníctvo.",
+      action: "Začať nastavenie",
+    },
+    actions: {
+      newEntry: "Nový zápis",
+      createPeriod: "Vytvoriť obdobie",
+    },
+    groups: {
+      daily: "Denná práca a kontrola",
+      reports: "Finančné výkazy",
+      setup: "Nastavenie a exporty",
+    },
+    links: {
+      bills: "Dodávateľské faktúry",
+      invoices: "Faktúry",
+      bank: "Párovanie banky",
+      journalEntries: "Účtovné zápisy",
+      postingReview: "Kontrola zaúčtovania",
+      periods: "Účtovné obdobia",
+      supplierEvidence: "Doklady dodávateľov",
+      profitLoss: "Výkaz ziskov a strát",
+      trialBalance: "Obratová predvaha",
+      balanceSheet: "Súvaha",
+      receivablesAging: "Pohľadávky po splatnosti",
+      payablesAging: "Záväzky po splatnosti",
+      vatReturn: "Návrh DPH a export",
+      taxReport: "Daňový prehľad",
+      statutoryStatements: "Účtovná závierka (návrh)",
+      journalExport: "Export denníka",
+      chartOfAccounts: "Účtový rozvrh",
+      exchangeRates: "Výmenné kurzy",
+      companies: "Firmy",
     },
     errors: {
       unauthorized: {
@@ -44,81 +79,26 @@ export const translations: typeof enTranslations = {
         title: "Neznáma chyba",
         description: "Nastala neočakávaná chyba",
       },
-      conflict: { title: "Konflikt", description: "Konflikt údajov" },
+      conflict: {
+        title: "Konflikt",
+        description: "Konflikt údajov",
+      },
       network: {
         title: "Chyba siete",
         description: "Server sa nepodarilo kontaktovať",
       },
-      notFound: { title: "Nenašlo sa", description: "Firma sa nenašla" },
+      notFound: {
+        title: "Nenašlo sa",
+        description: "Firma sa nenašla",
+      },
       unsavedChanges: {
         title: "Neuložené zmeny",
         description: "Máte neuložené zmeny",
       },
     },
-    widget: {
-      noPeriodHint: "Pred zaúčtovaním zápisov otvorte účtovné obdobie.",
-      zeroMetricsHint:
-        "Sumy sa aktualizujú po vystavení faktúr, schválení prijatých faktúr a zaúčtovaní transakcií.",
-      financialOverview: "Finančný prehľad",
-      openReceivables: "Neuhradené pohľadávky",
-      approvedPayables: "Schválené dodávateľské faktúry na úhradu",
-      cashBalance: "Pokladnica a bankové účty",
-      monthToDateProfit: "Zisk za tento mesiac",
-      needsAttention: "Na vybavenie",
-      currentPeriod: "Aktuálne obdobie",
-      noPeriod: "Nie je otvorené žiadne obdobie",
-      createPeriod: "Vytvoriť obdobie",
-      totalAccounts: "Účty",
-      viewAccounts: "Zobraziť",
-      draftEntries: "Nezaúčtované návrhy",
-      viewDrafts: "Zobraziť",
-      postedThisMonth: "Zaúčtované tento mesiac",
-      configured: "Nastavené",
-      notSetUp: "Nastavte si účtovníctvo",
-      runSetup: "Začať nastavenie",
-      setupHint:
-        "Pred evidovaním transakcií pripravte účty a daňové nastavenia svojej firmy.",
-      setupAskAdmin: "Požiadajte správcu firmy, aby nastavil účtovníctvo.",
-      setupStatus: "Nastavenie účtovníctva",
-      loading: "Načítava sa prehľad…",
-      noData: "Nie sú k dispozícii žiadne účtovné údaje.",
-      navTitle: "Účtovníctvo",
-      chartOfAccounts: "Účtový rozvrh",
-      journalEntries: "Účtovné zápisy",
-      periods: "Účtovné obdobia",
-      balanceSheet: "Súvaha",
-      profitLoss: "Výkaz ziskov a strát",
-      trialBalance: "Obratová predvaha",
-      taxReport: "Daňový prehľad",
-      companies: "Firmy",
-      invoices: "Faktúry",
-      bills: "Dodávateľské faktúry",
-      newInvoice: "Nová faktúra",
-      newEntry: "Nový zápis",
-      statutoryStatements: "Účtovná závierka (návrh)",
-      vatReturn: "Návrh DPH a export",
-      bank: "Párovanie banky",
-      exchangeRates: "Výmenné kurzy",
-      journalExport: "Export denníka",
-      postingReview: "Kontrola zaúčtovania",
-      receivablesAging: "Pohľadávky po splatnosti",
-      payablesAging: "Záväzky po splatnosti",
-      supplierEvidence: "Doklady dodávateľov",
-      dailyTasks: "Denná práca a kontrola",
-      reportsGroup: "Finančné výkazy",
-      setupGroup: "Nastavenie a exporty",
-      reviewPeriods: "Skontrolovať a uzavrieť",
-      cashAsOf: "Zaúčtované zostatky hlavnej knihy ku dnešnému dňu",
-      cashLastPosted:
-        "Posledný zaúčtovaný pokladničný/bankový zápis: {{timestamp}}",
-      cashCalculatedAt:
-        "Vypočítané {{timestamp}} (zatiaľ bez pokladničných/bankových zápisov)",
-      openCompanies: "Spravovať firmy",
-      selectCompanyHint:
-        "Vyberte vyššie spoločnosť, aby sa zobrazili zostatky, otvorené obdobie a skratky.",
-      selectCompany: "Vyberte spoločnosť, ktorej účtovníctvo chcete zobraziť.",
+    success: {
+      title: "Prehľad sa načítal",
+      description: "Prehľad účtovníctva je pripravený.",
     },
   },
-  category: "Účtovníctvo",
-  tag: "prehľad",
 };

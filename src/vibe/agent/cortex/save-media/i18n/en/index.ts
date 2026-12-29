@@ -3,7 +3,7 @@ export const translations = {
     title: "Save Media to Cortex",
     titleShort: "Save to Cortex",
     description:
-      "Keep a generated or uploaded file for good. /gens/ and /uploads/ are automatic collections tied to chats: deleting a chat deletes its media. This tool stores an independent copy of the file and writes a Cortex file that shows it (default folder /documents/media/). Deleting the chat later does not touch the copy. Pass source: a /gens/ or /uploads/ path from cortex-list, or the exact stored file URL (imageUrl, audioUrl, videoUrl) of a file made or uploaded here. Optional path: where the Cortex file goes, under /documents/ or /memories/, ending in .md. Optional title. Not available in incognito chats. Returns path, link (put it into a note to point at the file; it survives a move or a new name) and mediaUrl (use mediaUrl as input for other media tools). Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Keep a generated or uploaded file for good. /gens/ and /uploads/ are automatic collections tied to chats: deleting a chat deletes its media. This tool stores an independent copy of the file and writes a Cortex file that shows it (default folder /documents/media/). Deleting the chat later does not touch the copy. Pass source: a /gens/ or /uploads/ path from cortex-list, or the exact stored file URL (imageUrl, audioUrl, videoUrl) of a file made or uploaded here. Optional path: where the Cortex file goes, under /documents/ or /memories/, ending in .md. Optional title. Not available in incognito chats. Returns path, link (put it into a note to point at the file; it survives a move or a new name) and mediaUrl (use mediaUrl as input for other media tools). Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id. Use the Cortex path to delete the saved copy. To check first, run cortex-preview with change=delete.",
     dynamicTitle: "Saved to {{path}}",
     status: {
       loading: "Saving...",
@@ -36,9 +36,9 @@ export const translations = {
       loadingText: "Saving...",
     },
     response: {
-      path: { content: "Saved as" },
+      path: { content: "Cortex path" },
       link: { content: "Link for notes" },
-      mediaUrl: { content: "Kept file" },
+      mediaUrl: { content: "Media URL" },
       mimeType: { content: "Type" },
       size: { text: "Size" },
     },
@@ -83,6 +83,8 @@ export const translations = {
       description: "The file now stays even if its chat is deleted",
     },
     widget: {
+      deleteHint:
+        "Use the Cortex path to delete the saved copy. To check first, run cortex-preview with change=delete.",
       keptHint:
         "This copy is yours: deleting the chat it came from does not remove it.",
       open: "Open in Cortex",

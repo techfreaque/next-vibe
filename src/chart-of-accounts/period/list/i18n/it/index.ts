@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Società non valida ID",
+        description: "ID dell’azienda non valido",
       },
       forbidden: {
         title: "Accesso negato",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore imprevisto",
       },
-      conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+      conflict: { title: "Conflitto", description: "Conflitto tra i dati" },
       network: {
         title: "Errore di rete",
         description: "Non è possibile raggiungere il server",
@@ -57,18 +57,9 @@ export const translations: typeof enTranslations = {
       description: "Periodi contabili recuperati",
     },
     widget: {
-      back: "Indietro",
-      loadFailed: "Impossibile caricare i periodi contabili",
-      retry: "Riprova",
-      loading: "Caricamento periodi…",
       empty: "Nessun periodo contabile",
       emptyHint:
         "Apri un periodo prima di registrare scritture o chiudere il mese.",
-      emptyFiltered: "Nessun periodo per questo filtro",
-      emptyFilteredHint:
-        "Azzera il filtro stato o azienda per mostrare tutti i periodi.",
-      clearFilters: "Mostra tutti i periodi",
-      allStatuses: "Tutti",
       createButton: "Crea periodo",
     },
   },

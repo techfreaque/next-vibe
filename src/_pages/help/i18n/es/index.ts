@@ -27,40 +27,8 @@ export const translations: typeof enTranslations = {
       title: "¿Cómo podemos ayudarte?",
       subtitle:
         "Primero, respuestas rápidas. Guías para profundizar. Una persona cuando la necesites.",
-      topics: {
-        title: "Encuentra tu camino",
-        models: {
-          title: "Modelos",
-          body: "Compara {{modelCount}} modelos de chat por precio, contexto y nivel de censura.",
-        },
-        uncensored: {
-          title: "Chat de IA sin censura",
-          body: "Qué modelos sin censura responden sin rodeos y cómo empezar.",
-        },
-        skills: {
-          title: "Skills",
-          body: "Especialistas y personajes listos para usar. O crea el tuyo.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Imágenes, vídeo, música, voz y transcripción en un solo lugar.",
-        },
-        pricing: {
-          title: "Planes y créditos",
-          body: "Qué incluye un plan, cómo funcionan los créditos y cómo recargar.",
-        },
-        api: {
-          title: "Documentación de la API",
-          body: "Endpoints compatibles con OpenAI y Anthropic, con ejemplos para copiar.",
-        },
-        selfHost: {
-          title: "Autoalojamiento",
-          body: "Ejecuta tu propia instancia desde el código abierto.",
-        },
-        security: {
-          title: "Seguridad y datos",
-          body: "Alojamiento en Alemania, cifrado en tránsito, estado en reposo y DPA.",
-        },
+      guide: {
+        open: "Abrir el chat de ayuda",
       },
       directSupport: {
         title: "Soporte directo",
@@ -73,9 +41,7 @@ export const translations: typeof enTranslations = {
         title: "¿Sigues atascado? Escríbenos",
         intro:
           "Envía un mensaje abajo o contáctanos directamente. Leemos cada solicitud.",
-        supportEmail: "Correo de soporte",
         discord: "Discord",
-        discordUrl: "Únete a nuestra comunidad de Discord",
       },
       notAllowed: {
         title: "Lo que no está permitido",

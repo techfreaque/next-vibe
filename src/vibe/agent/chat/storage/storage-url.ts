@@ -81,6 +81,10 @@ export function repairMangledStorageUrlsInText(text: string): string {
 const UUID_EXACT = new RegExp(`^${UUID_SOURCE}$`);
 const FILE_ID_NAME_EXACT = new RegExp(`^${UUID_SOURCE}\\.[A-Za-z0-9]+$`);
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`);
+}
+
 /**
  * True when `threadId` has the UUID shape required by the file-serving route
  * (`threads/files/[threadId]/[filename]`). All real namespaces (thread ids,
@@ -93,10 +97,12 @@ export function isStorageThreadUuid(threadId: string): boolean {
 
 /**
  * The storage link without its thread: `/files/{fileId}.webp`, alone or on the
- * storage route. A bare `/files/...` counts only without a host (another site
- * may have such a path) and only for a file id with a media extension.
+ * storage route. A bare `/files/...` counts only without a host or with our own
+ * (another site may have such a path) and only for a file id with a media
+ * extension.
  */
-const THREADLESS_STORAGE_URL_SOURCE = `(?<![A-Za-z0-9_./-])(?:(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/chat\\/threads)?\\/files\\/${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE}(?![A-Za-z0-9_/-])`;
+const threadlessStorageUrlSource = (appUrl: string): string =>
+  `(?<![A-Za-z0-9_./-])(?:${escapeRegExp(appUrl.replace(/\/+$/, ""))}|(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/chat\\/threads)?\\/files\\/${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE}(?![A-Za-z0-9_/-])`;
 
 /**
  * Storage links in an answer whose thread segment is not a UUID while the
@@ -111,10 +117,12 @@ const THREADLESS_STORAGE_URL_SOURCE = `(?<![A-Za-z0-9_./-])(?:(?:https?:\\/\\/[^
  * The same for a link that lost the thread segment altogether (prod
  * WaSou_65KiPHnxdk 12-27: `/files/{fileId}.webp` answered 404 with our HTML
  * page, and the reader saw no picture although the file was in the thread).
+ * The model also writes it with our own address in front (12-28): `appUrl`.
  */
 export function repairGarbledStorageThreadIdsInText(
   text: string,
   threadId: string,
+  appUrl: string,
 ): string {
   if (!UUID_EXACT.test(threadId)) {
     return text;
@@ -128,10 +136,19 @@ export function repairGarbledStorageThreadIdsInText(
           : buildStorageFilePath(threadId, filename),
     )
     .replace(
-      new RegExp(THREADLESS_STORAGE_URL_SOURCE, "g"),
+      new RegExp(threadlessStorageUrlSource(appUrl), "g"),
       (link: string): string =>
         buildStorageFilePath(threadId, link.slice(link.lastIndexOf("/") + 1)),
     );
+}
+
+/**
+ * A link to one of our files that cannot name one: its thread id was cut or
+ * garbled. A form shows no preview of it (prod -8n7UwZ2hEMr0Vpx).
+ */
+export function isDamagedStorageUrl(url: string): boolean {
+  const ref = parseStorageFileRef(url);
+  return ref !== null && !isStorageThreadUuid(ref.threadId);
 }
 
 /** Root-relative, host-free storage path: the form to persist. */

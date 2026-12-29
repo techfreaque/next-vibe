@@ -12,7 +12,6 @@ import type { JSX } from "react";
 import type endpoints from "./definition";
 
 const nodeIds = ["s1", "s2"] as const;
-const smokeIds = ["s1", "s2", "combined"] as const;
 
 export default function DeployStatusWidget(): JSX.Element | null {
   const value = useWidgetValue<typeof endpoints.GET>();
@@ -32,7 +31,9 @@ export default function DeployStatusWidget(): JSX.Element | null {
           {t(
             value.activity.stage === "smoke"
               ? "smokeRunning"
-              : value.activity.stage,
+              : value.activity.stage === "tests"
+                ? "testsRunning"
+                : value.activity.stage,
           )}
         </Span>
         {value.activity.target && (
@@ -76,11 +77,8 @@ export default function DeployStatusWidget(): JSX.Element | null {
       </Div>
       <Div className="flex flex-col gap-2">
         <Span className="font-semibold">{t("smoke")}</Span>
-        {smokeIds.map((id) => {
+        {nodeIds.map((id) => {
           const report = value.smoke[id];
-          if (id === "combined" && !report) {
-            return null;
-          }
           return (
             <Div key={id} className="flex flex-col gap-1">
               <Span>

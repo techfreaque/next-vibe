@@ -38,21 +38,21 @@ const manifest: PackageManifest = {
 
   exports: {
     // Library exports - importable from the package
-    ".": "src/vibe/tooling/check/vibe-check/repository.ts",
-    "./oxlint": "src/vibe/tooling/check/oxlint/repository.ts",
-    "./lint": "src/vibe/tooling/check/lint/repository.ts",
-    "./typecheck": "src/vibe/tooling/check/typecheck/repository.ts",
+    ".": "src/vibe/tooling/check/repository/repository.ts",
+    "./oxlint": "src/vibe/tooling/check/repository/oxlint/repository.ts",
+    "./lint": "src/vibe/tooling/check/repository/lint/repository.ts",
+    "./typecheck": "src/vibe/tooling/check/repository/typecheck/repository.ts",
     // Types used by check.config.ts (imported as @next-vibe/checker/tooling/check/config/types)
     "./tooling/check/config/types": "src/vibe/tooling/check/config/types.ts",
     // Custom oxlint JS plugins - referenced in check.config.ts jsPlugins array
     "./oxlint-plugins/restricted-syntax":
-      "src/vibe/tooling/check/oxlint/plugins/restricted-syntax/src/index.ts",
+      "src/vibe/tooling/check/repository/oxlint/plugins/restricted-syntax/src/index.ts",
     "./oxlint-plugins/jsx-capitalization":
-      "src/vibe/tooling/check/oxlint/plugins/jsx-capitalization/src/index.ts",
+      "src/vibe/tooling/check/repository/oxlint/plugins/jsx-capitalization/src/index.ts",
     "./oxlint-plugins/i18n":
-      "src/vibe/tooling/check/oxlint/plugins/i18n/src/index.ts",
+      "src/vibe/tooling/check/repository/oxlint/plugins/i18n/src/index.ts",
     "./oxlint-plugins/boilerplate":
-      "src/vibe/tooling/check/oxlint/plugins/boilerplate/src/index.ts",
+      "src/vibe/tooling/check/repository/oxlint/plugins/boilerplate/src/index.ts",
   },
 
   platforms: ["cli", "mcp"],
@@ -76,7 +76,7 @@ const manifest: PackageManifest = {
       type: "git",
       url: GITHUB_REPO_URL,
     },
-    license: "MIT",
+    license: "MIT AND GPL-3.0-only",
   },
 };
 

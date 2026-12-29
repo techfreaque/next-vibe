@@ -115,6 +115,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "Non siamo riusciti a registrare la tua scelta. Ricarica la pagina e riprova.",
     cannotLinkLeadToItself: "Il collegamento non può portare a se stesso",
     linkFailed: "Non è riuscito a collegare i cavi",
   },

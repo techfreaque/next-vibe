@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import type { NativeEvent } from "../../../../../coding-agent/runtime/native-events";
+import type { NativeEvent } from "../../native-events";
 import { OpenCodeNativeMapper } from "../mapper";
 import { openCodeConfig } from "../sandbox";
 

@@ -32,7 +32,7 @@ import {
   ensureProjectDimension,
   prepareProjectValues,
   projectSummaryColumns,
-} from "../write";
+} from "../shared/write";
 import type {
   ProjectCreateRequestOutput,
   ProjectCreateResponseOutput,

@@ -18,7 +18,7 @@ import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
-import { ToolConfirmationProcessor } from "../../ai-stream/repository/handlers/tool-confirmation-handler";
+import { ToolConfirmationProcessor } from "../../ai-stream/repository/setup/tool-confirmation-handler";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { chatMessages, chatThreads } from "../db";
 import { ChatMessageRole } from "../enum";

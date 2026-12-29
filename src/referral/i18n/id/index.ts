@@ -160,10 +160,7 @@ export const translations: typeof enTranslations = {
       title: "Statistik rujukan",
       titleShort: "Program referral",
       description: "Ambil statistik program rujukan Anda",
-      form: {
-        title: "Statistik rujukan Anda",
-        description: "Lihat kinerja rujukan Anda",
-      },
+      period: "Periode",
     },
     success: {
       title: "Statistik tersedia",
@@ -172,20 +169,19 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Buka ringkasan untuk melihat aktivitas seluruh program.",
-      loading: "Memuat statistik rujukan",
-      loadError: "Gagal memuat statistik rujukan",
-      retry: "Coba lagi",
       emptyTitle: "Belum ada aktivitas rujukan",
       openCodes: "Buka kode rujukan",
       revenueCoverage:
         "Nilai pembelian awal tercatat untuk {{measured}} dari {{total}} pembelian.",
-      revenueUnavailable: "Tidak tersedia",
-      walletUnits: "{{amount}} kredit",
-      adminNotice:
-        "Angka ini mencakup rujukan Anda. Buka ringkasan untuk melihat total program.",
       openOverview: "Buka ringkasan rujukan",
       emptyMessage:
         "Bagikan kode rujukan untuk mulai melacak pendaftaran dan komisi.",
+    },
+    figures: {
+      title: "Angka rujukan",
+      description:
+        "Pendaftaran, nilai pembelian, komisi, dan saldo Anda sebagai angka untuk dasbor.",
+      only: "Hanya angka ini",
     },
     fields: {
       totalSignups: "Total pendaftaran",

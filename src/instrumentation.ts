@@ -165,7 +165,7 @@ export async function register(): Promise<void> {
   }
 
   // Evaluate the debug request logging policy before the first AI request.
-  await import("@/vibe/agent/ai-stream/providers/shared/debug-file-logger");
+  await import("@/vibe/agent/ai-stream/providers/wire/debug-file-logger");
 
   // Bounded drain window. Long enough for a typical multi-step agent turn to
   // land, short enough that a deploy never stalls. Overridable via env.
@@ -181,7 +181,7 @@ export async function register(): Promise<void> {
     activeLoopCount,
     activeRunCount,
     stopRunsWithoutClaim,
-  } = await import("@/vibe/agent/ai-stream/repository/loop/active-loops");
+  } = await import("@/vibe/agent/ai-stream/repository/run-state/active-loops");
   const { RunningTaskRegistry } =
     await import("@/vibe/tasks/watchdog/registry");
   const { startDrainWatcher } = await import("@/vibe/platforms/web/drain");
@@ -333,6 +333,7 @@ export async function register(): Promise<void> {
       { loggerEnv },
       { hostBoxLabel },
       { startRendererMemoryCensus },
+      { enablePgResultDiagnostics, largePgDispatchesDuring },
     ] = await Promise.all([
       import("@/vibe/platforms/web/renderer-stalls"),
       import("@/vibe/platforms/web/in-flight-requests"),
@@ -345,6 +346,7 @@ export async function register(): Promise<void> {
       import("@/vibe/logger/env"),
       import("@/vibe/logger/host-box"),
       import("@/vibe/platforms/web/renderer-memory"),
+      import("@/vibe/database/pg-result-diagnostics"),
     ]);
     await startRendererMemoryCensus(
       (census) => logger.info("[Renderer] Memory census", { ...census }),
@@ -359,6 +361,7 @@ export async function register(): Promise<void> {
     // (S2): a 1.3 s busy pause with +510 MB RSS during an AI turn and two
     // threads renders, and nothing in the row said which code ran.
     PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
+    enablePgResultDiagnostics({ dispatchOnly: true });
     startRendererStallMonitor(
       () => inFlight.describeInFlightRequests(),
       (stall, cpu, procfs) => {
@@ -370,6 +373,10 @@ export async function register(): Promise<void> {
         );
         const admitted = listening && isRendererAdmitted();
         const warmup = rendererWarmupDuring(stall.startedAt, stall.endedAt);
+        const largePgDispatches = largePgDispatchesDuring(
+          stall.startedAt,
+          stall.endedAt,
+        );
         const details = {
           stallMs: stall.stallMs,
           stallStartedAt: new Date(stall.startedAt).toISOString(),
@@ -401,6 +408,7 @@ export async function register(): Promise<void> {
             ...cpu,
             hostContainerCpu,
             ...profile,
+            largePgDispatches,
             hotFrameCode: await codeAtBuiltFrames(frames, 4),
           };
           // Only a stall after `vibe start` opened the public proxy held user
@@ -428,6 +436,7 @@ export async function register(): Promise<void> {
               mainThreadRunnableMs: cpu.mainThreadRunnableMs ?? null,
               hostCpuStealPct: cpu.hostCpuStealPct ?? null,
               hostCpuWindowMs: cpu.hostCpuWindowMs ?? null,
+              hostCpuMinWindowMs: cpu.hostCpuMinWindowMs ?? null,
               mainThreadVcpuStealMs: cpu.mainThreadVcpuStealMs ?? null,
               hostPeakVcpuStealMs: cpu.hostPeakVcpuStealMs ?? null,
               profileEvidence: profile?.profileEvidence ?? null,

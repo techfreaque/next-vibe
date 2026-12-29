@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "इन्वेंटरी",
   shared: {
+    search: "खोजें",
+    clearFilters: "फ़िल्टर हटाएँ",
     errors: {
       failedToRecordMovement: "स्टॉक मूवमेंट दर्ज नहीं हो सका",
       failedToApplyMovement: "स्टॉक मूवमेंट लागू नहीं हो सका",
@@ -181,6 +183,10 @@ export const translations: typeof enTranslations = {
         load: "लोड करें",
         viewStock: "स्टॉक देखें",
         selectCompany: "वेयरहाउस लोड करने के लिए कंपनी ID डालें।",
+      },
+      search: {
+        placeholder: "नाम, कोड या पते से खोजें",
+        empty: "इस खोज से कोई गोदाम नहीं मिला।",
       },
       companyId: {
         label: "कंपनी",
@@ -411,8 +417,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "खोजें",
-        description: "प्रोडक्ट, SKU या वेयरहाउस",
-        placeholder: "प्रोडक्ट या वेयरहाउस खोजें",
+        description: "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
+        placeholder: "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
       },
       status: {
         label: "स्टॉक की स्थिति",
@@ -423,7 +429,7 @@ export const translations: typeof enTranslations = {
       description: "किसी वेयरहाउस के स्टॉक लेवल उपलब्धता और कम-स्टॉक संकेतकों के साथ देखें।",
       widget: {
         unnamedProduct: "प्रोडक्ट का नाम उपलब्ध नहीं",
-        search: "प्रोडक्ट या वेयरहाउस खोजें",
+        search: "उत्पाद, SKU, गोदाम या प्रति इकाई लागत",
         stockStatus: "स्टॉक स्टेटस",
         actions: "कार्रवाइयाँ",
         noMatches: "कोई मेल खाता स्टॉक रिकॉर्ड नहीं",
@@ -915,9 +921,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "खोजें",
-        description: "संदर्भ या गोदाम का नाम",
-        placeholder: "संदर्भ या गोदाम से खोजें",
+        placeholder: "संदर्भ, गोदाम के नाम या कोड से खोजें",
+        empty: "इन फ़िल्टर से कोई स्थानांतरण नहीं मिला।",
       },
       companyId: {
         label: "कंपनी",
@@ -1239,84 +1244,8 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "इन्वेंटरी ओवरव्यू",
-      titleShort: "ओवरव्यू",
-      description:
-        "स्टॉक की सेहत, पेंडिंग ट्रांसफ़र और वेयरहाउस की गिनती का लाइव स्नैपशॉट।",
-      widget: {
-        noWarehousesHint:
-          "स्टॉक प्राप्त करना और हिलाना शुरू करने के लिए वेयरहाउस बनाएँ।",
-        navStockLevelsHint: "मात्रा, वैल्यू और रीऑर्डर पॉइंट",
-        navTransfersHint: "रास्ते में: {{count}}",
-        navWarehousesHint: "लोकेशन: {{count}}",
-        noWarehouses: "अभी कोई वेयरहाउस नहीं",
-        kpiInStock: "स्टॉक में",
-        kpiOutOfStock: "स्टॉक ख़त्म",
-        kpiLowStock: "कम स्टॉक",
-        kpiWarehouses: "वेयरहाउस",
-        attention: "ध्यान चाहने वाला स्टॉक",
-        noAttention: "कोई आइटम अपनी स्टॉक सीमा से नीचे नहीं है।",
-        newPurchaseOrder: "नया परचेज़ ऑर्डर",
-        kpiTransfersInTransit: "रास्ते में ट्रांसफ़र",
-        alertOutOfStock: "{{count}} प्रोडक्ट स्टॉक में नहीं",
-        alertOutOfStockPlural: "{{count}} प्रोडक्ट स्टॉक में नहीं",
-        navStockLevels: "स्टॉक लेवल",
-        navTransfers: "ट्रांसफ़र",
-        navWarehouses: "वेयरहाउस",
-        loading: "लोड हो रहा है…",
-        pendingTransfers: "{{count}} ट्रांसफ़र रास्ते में",
-        pendingTransfersPlural: "{{count}} ट्रांसफ़र रास्ते में",
-        openReorder: "क्या मँगाना है",
-      },
-      companyId: {
-        label: "कंपनी",
-        description: "जिस कंपनी के इन्वेंटरी स्टैट्स दिखाने हैं (वैकल्पिक)",
-      },
-      errors: {
-        validation: {
-          title: "वैलिडेशन एरर",
-          description: "ज़रूरी फ़ील्ड जाँचें",
-        },
-        unauthorized: {
-          title: "साइन इन नहीं हैं",
-          description: "इन्वेंटरी ओवरव्यू देखने के लिए साइन इन करें",
-        },
-        forbidden: {
-          title: "एक्सेस नहीं मिला",
-          description: "इस कंपनी का एक्सेस नहीं",
-        },
-        conflict: { title: "टकराव", description: "डेटा टकराव" },
-        server: {
-          title: "सर्वर एरर",
-          description: "इन्वेंटरी ओवरव्यू लोड नहीं हो सका",
-        },
-        unknown: {
-          title: "अज्ञात एरर",
-          description: "कोई अनपेक्षित एरर आया",
-        },
-        network: {
-          title: "नेटवर्क एरर",
-          description: "अपना कनेक्शन जाँचें और दोबारा कोशिश करें",
-        },
-        notFound: { title: "नहीं मिला", description: "कंपनी नहीं मिली" },
-        unsavedChanges: {
-          title: "बिना सेव किए बदलाव",
-          description: "आपके बदलाव सेव नहीं हुए हैं",
-        },
-      },
-      success: {
-        title: "डैशबोर्ड लोड हो गया",
-        description: "इन्वेंटरी ओवरव्यू मिल गया",
-      },
-      response: {
-        inStockCount: "स्टॉक में",
-        outOfStockCount: "स्टॉक ख़त्म",
-        lowStockCount: "कम स्टॉक",
-        pendingTransferCount: "पेंडिंग ट्रांसफ़र",
-        warehouseCount: "वेयरहाउस",
-      },
-    },
+  company: {
+    label: "कंपनी",
+    description: "जिस कंपनी के इन्वेंटरी स्टैट्स दिखाने हैं (वैकल्पिक)",
   },
 };

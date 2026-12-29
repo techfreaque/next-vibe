@@ -363,7 +363,7 @@ export function PosSessionOpenWidget({
             </Button>
           ) : null}
           <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "dashboard.get.widget.openTill" }}
+            field={{ text: "shared.openTill" }}
           />
         </Div>
       )}

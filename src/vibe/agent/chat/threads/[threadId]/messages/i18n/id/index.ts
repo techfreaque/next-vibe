@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Berpikir…",
+    notArrived:
+      "Pesanmu belum sampai. Koneksi tidak merespons, kami terus mencoba.",
     receiving: "Menerima respons…",
     spentSoFar: "Terpakai sejauh ini: {{cost}} kredit",
   },
@@ -100,6 +102,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "Giliran terakhirmu berakhir tepat setelah menjalankan alat. Hasilnya sudah tersimpan di atas. Jangan jalankan lagi. Jawab berdasarkan hasil itu, lalu lanjut ke langkah berikutnya.",
+  },
+  answerNotStarted: {
+    label: "Jawaban belum dimulai",
+    hint: "Pesanmu tersimpan. Coba lagi untuk memulai jawaban.",
   },
   streamInterrupted: {
     label: "Pembuatan respons terhenti",

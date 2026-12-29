@@ -28,7 +28,7 @@ import {
   departmentSummaryColumns,
   ensureDepartmentDimension,
   validateDepartmentLinks,
-} from "../../write";
+} from "../../shared/write";
 import type {
   DepartmentUpdateRequestOutput,
   DepartmentUpdateResponseOutput,

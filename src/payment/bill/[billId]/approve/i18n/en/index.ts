@@ -13,6 +13,10 @@ export const translations = {
   approvalIntent: "Bill action",
   statusChanged:
     "The bill status changed. Reopen the bill and review its current status.",
+  approveNow: "Approve right away",
+  approveNowHelp:
+    "Books the draft in one step instead of only noting that it arrived.",
+  receiveOnly: "Only mark as received",
   receiveBill: "Mark bill received",
   supplierDocument: {
     confirmMissing: "Confirm no supplier document is available",
@@ -138,8 +142,6 @@ export const translations = {
       journalEntryId: "Journal entry ID",
     },
     widget: {
-      receiveDescription:
-        "Notes that the bill arrived. Nothing is booked until you approve it.",
       back: "Back",
       submit: "Approve bill",
       confirmTitle: "Approve this bill?",

@@ -87,7 +87,7 @@ describe("tool-help names tools the skill has switched off", () => {
 
   it("never names a tool the role may not use", async () => {
     const { hint } = await help("contract-reviewer", {
-      toolName: "coding-agent",
+      toolName: "sql",
     });
     expect(hint).toContain("not found");
   });

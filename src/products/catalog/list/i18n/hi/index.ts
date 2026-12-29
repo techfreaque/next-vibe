@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       checkoutReference: "चेकआउट रेफ़रेंस",
       checkoutCredits: "शामिल क्रेडिट",
       oneTime: "एकमुश्त कीमत",
-      searchPage: "नाम या SKU से खोजें",
+      searchPage: "नाम, SKU या मूल कीमत",
       noMatches: "इस पेज पर कोई मेल खाता प्रोडक्ट नहीं",
       retry: "दोबारा कोशिश करें",
       previous: "पिछला",

@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Empresa",
     employeeId: "Empleado que viaja",
-    employeeIdHelp: "Déjelo vacío para registrar el viaje a su nombre.",
+    employeeIdHelp: "Deja el campo vacío para registrar el viaje a tu nombre.",
     status: "Estado",
     purpose: "Motivo del viaje",
     destination: "Destino",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     perDiemAccountId: "Cuenta de dietas",
     mileageAccountId: "Cuenta de kilometraje",
     accountHelp:
-      "Déjelo vacío y el contable elegirá la cuenta al contabilizar.",
+      "Deja el campo vacío para que el contable elija la cuenta al registrar el asiento.",
     orderNumber: "Viaje",
     perDiem: "Dietas",
     mileage: "Kilometraje",
@@ -143,25 +143,31 @@ export const translations: typeof enTranslations = {
     description:
       "Cada viaje de trabajo con su aprobación, dietas, kilometraje y liquidación.",
     success: "Viajes cargados",
-    show: "Ver viajes",
     empty: "Aún no hay viajes de trabajo.",
-    all: "Todos",
-    decide: "Aprobar o rechazar",
-    noMatch: "No hay viajes con este estado.",
-    next: "Siguiente paso",
+  },
+  get: {
+    title: "Viaje de trabajo",
+    titleShort: "Viaje",
+    description:
+      "Un viaje de trabajo con su aprobación, dietas, kilometraje e informe de gastos.",
+    success: "Viaje cargado",
+    trip: "El viaje",
+    money: "Cuánto cuesta",
+    openTraveller: "Abrir la ficha del viajero",
+    back: "Atrás",
   },
   create: {
     title: "Solicitar un viaje de trabajo",
     titleShort: "Nuevo viaje",
     description:
-      "Indique adónde y cuándo. Las dietas y el kilometraje se estiman según las normas de su país.",
+      "Indica adónde vas y cuándo. Las dietas y el kilometraje se calculan según las normas de tu país.",
     success: "Viaje solicitado",
     submit: "Solicitar aprobación",
     more: "Comidas incluidas y anticipo",
   },
   decide: {
     title: "Aprobar o rechazar un viaje",
-    titleShort: "Decidir",
+    titleShort: "Aprobar o rechazar",
     description:
       "Antes del viaje decide el responsable del empleado, un propietario o un administrador. Nadie aprueba su propio viaje.",
     success: "Decisión guardada",
@@ -171,18 +177,18 @@ export const translations: typeof enTranslations = {
     title: "Liquidar un viaje de trabajo",
     titleShort: "Liquidar",
     description:
-      "Indique la hora real de regreso, los km y las comidas. Se crea la nota de gastos con dietas y kilometraje; añada allí los tiques de hotel y transporte.",
+      "Indica la hora real de regreso, los km recorridos y las comidas. Se creará una nota de gastos con las dietas y el kilometraje. Adjunta allí los justificantes de hotel y transporte.",
     success: "Viaje liquidado",
     submit: "Liquidar el viaje",
     openReport: "Abrir la nota de gastos",
-    meals: "Comidas que no pagó usted",
+    meals: "Comidas que no pagaste",
     accounts: "Cuentas para la contabilidad",
   },
   vehicle: {
     title: "Registrar un coche de empresa",
     titleShort: "Coche de empresa",
     description:
-      "Añada matrícula, motor y primera matriculación a un coche del registro de activos. El libro de ruta y el impuesto de circulación usan estos datos.",
+      "Añade la matrícula, el motor y la fecha de primera matriculación de un coche del registro de activos. El libro de ruta y el impuesto de circulación usan estos datos.",
     success: "Coche guardado",
     submit: "Guardar coche",
   },
@@ -195,7 +201,7 @@ export const translations: typeof enTranslations = {
     show: "Ver libro de ruta",
     empty: "Aún no hay trayectos para este coche.",
     noFindings: "Las lecturas del cuentakilómetros cuadran.",
-    chooseCar: "Elija un coche de empresa para ver sus viajes.",
+    chooseCar: "Elige un coche de empresa para ver sus trayectos.",
   },
   trip: {
     title: "Registrar un trayecto",
@@ -205,7 +211,7 @@ export const translations: typeof enTranslations = {
     success: "Trayecto registrado",
     submit: "Registrar trayecto",
     finding:
-      "Revise el cuentakilómetros: {{km}} km no cuadran con el trayecto anterior.",
+      "Revisa el cuentakilómetros. Hay una diferencia de {{km}} km con el trayecto anterior.",
     fuel: "Combustible repostado en este viaje",
   },
   motorTax: {
@@ -217,37 +223,38 @@ export const translations: typeof enTranslations = {
     submit: "Calcular",
     noVehicles: "Este año no se usó ningún coche de empresa para trabajo.",
     missingBase:
-      "A algunos coches les falta el importe anual de la tabla de tramos. Añádalo en el coche antes de presentar.",
+      "A algunos coches les falta el importe anual de la tabla de tramos. Añádelo en la ficha de cada coche antes de presentar la declaración.",
   },
   draft: {
     title: "Borrador para revisar",
     notice:
-      "Importes y normas son un borrador del perfil del país. Su gestor o asesor fiscal los revisa antes de pagar o presentar nada.",
+      "Los importes y las normas del perfil del país son provisionales. Pide a tu gestor o asesor fiscal que los revise antes de pagar o presentar nada.",
   },
   errors: {
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Faltan campos o no son válidos.",
     },
     network: {
       title: "Problema de conexión",
-      description: "La solicitud no llegó al servidor. Inténtelo de nuevo.",
+      description: "La solicitud no llegó al servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para gestionar viajes de trabajo.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar viajes de trabajo.",
     },
     forbidden: {
       title: "Sin acceso",
-      description: "Su rol en esta empresa no lo permite.",
+      description: "Tu rol en esta empresa no permite esta acción.",
     },
     notFound: {
       title: "No encontrado",
-      description: "Este viaje, coche o empresa no existe o no le pertenece.",
+      description:
+        "El viaje, el coche o la empresa no existe o no tienes acceso.",
     },
     server: {
       title: "Error del servidor",
-      description: "Algo falló por nuestra parte. Inténtelo en un momento.",
+      description: "Algo falló por nuestra parte. Inténtalo en un momento.",
     },
     unknown: {
       title: "Error inesperado",
@@ -255,28 +262,28 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Conflicto",
       description:
-        "El registro cambió mientras tanto. Recargue e inténtelo de nuevo.",
+        "El registro cambió mientras tanto. Recarga la página e inténtalo de nuevo.",
     },
     notConfigured:
-      "Las normas de viaje para {{country}} aún no están configuradas. Pida a su gestor que las añada al perfil del país.",
+      "Aún faltan las normas de viaje para {{country}}. Pide a tu gestor que las añada al perfil del país.",
     notConfiguredCurrency:
       "Las normas de viaje solo valen para contabilidades en {{currency}}.",
     motorTaxNotFiled:
       "En este país las empresas no presentan declaración; la administración liquida el impuesto por cada vehículo.",
     noEmployee:
-      "No tiene ficha de empleado en esta empresa. Pida a RR. HH. que la vincule a su cuenta.",
+      "No tienes ficha de empleado en esta empresa. Pide a Recursos Humanos que vincule tu cuenta.",
     employeeInvalid: "Esta persona no es un empleado activo de la empresa.",
     notSelfService:
       "Solo propietarios, administradores y contables registran viajes para otros.",
     returnBeforeDeparture: "El regreso debe ser posterior a la salida.",
     foreignRateMissing:
-      "Es un viaje al extranjero. Indique el importe por día completo para {{country}} según la tabla oficial.",
-    vehicleRequired: "Elija el coche de empresa para este viaje.",
+      "Para este viaje al extranjero, indica el importe por día completo en {{country}} según la tabla oficial.",
+    vehicleRequired: "Elige el coche de empresa para este viaje.",
     vehicleInvalid:
       "Este coche no figura en el registro de activos de la empresa.",
     wrongStatus:
@@ -287,7 +294,7 @@ export const translations: typeof enTranslations = {
     accountInvalid: "Esta cuenta no existe en el plan contable de la empresa.",
     odometerOrder: "La lectura final no puede ser menor que la inicial.",
     vehicleNotRegistered:
-      "Registre primero este coche (matrícula, motor, primera matriculación).",
+      "Registra primero el coche con la matrícula, el motor y la fecha de primera matriculación.",
     orderInvalid: "Esta orden de viaje no pertenece a la empresa.",
   },
 };

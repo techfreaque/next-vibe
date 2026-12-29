@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Grok के विकल्प: अनसेंसर्ड चैट और वेब सर्च | {{appName}}",
     description:
       "वेब सर्च, मीडिया और कम इनकार वाली चैट के लिए Grok के विकल्प: {{appName}} और Venice पर अनसेंसर्ड मॉडल, साथ में Perplexity, Gemini और लोकल ऐप।",
-    category: "तुलना",
     imageAlt: "Grok के साथ अनसेंसर्ड Grok विकल्प",
     keywords:
       "Grok alternative, Grok के विकल्प, Grok जैसा AI, Grok uncensored, क्या Grok अनसेंसर्ड है, uncensored Grok, बिना X अकाउंट Grok, Grok vs uncensored AI, sites like Grok, अनसेंसर्ड AI चैट, Grok Imagine, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "7 मिनट में पढ़ें",
     title: "सर्च, मीडिया और चैट के लिए Grok के विकल्प",
     subtitle:

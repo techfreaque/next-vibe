@@ -7,15 +7,17 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { PurchaseOrderStatus } from "../../../enum";
+import { PURCHASE_ORDER_BILLABLE_STATUSES } from "../../../enum";
 import { PurchaseOrderActionConfirm } from "../../action-confirm";
 import type definition from "./definition";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function OrderConvertToBillWidget(_props: {
+export function OrderConvertToBillWidget({
+  field,
+}: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
@@ -35,13 +37,17 @@ export function OrderConvertToBillWidget(_props: {
   return (
     <PurchaseOrderActionConfirm
       poId={poId}
+      picker={
+        <EntityPickerFieldWidget
+          fieldName="poId"
+          field={field.children.poId}
+          listData={{ readyToBill: true }}
+        />
+      }
       title={t("orderConvertToBill.post.title")}
       consequence={t("orderConvertToBill.post.widget.consequence")}
       tone="info"
-      allowedStatuses={[
-        PurchaseOrderStatus.PARTIALLY_RECEIVED,
-        PurchaseOrderStatus.RECEIVED,
-      ]}
+      allowedStatuses={PURCHASE_ORDER_BILLABLE_STATUSES}
       blockedMessage={t("orderConvertToBill.post.widget.blocked")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

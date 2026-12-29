@@ -9,8 +9,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Kategori",
     titleShort: "Kategori",
-    description:
-      "Lihat kategori produk milik perusahaan atau pemilik tertentu.",
+    description: "Kelompok produk Anda, misalnya jasa atau merchandise.",
     companyId: {
       label: "ID perusahaan",
       description: "Tampilkan hanya kategori milik perusahaan ini",
@@ -73,6 +72,9 @@ export const translations: typeof enTranslations = {
       isActive: "Aktif",
       createdAt: "Dibuat",
       total: "Total",
+      productCount: "Produk",
+      parentName: "Di bawah",
+      canWrite: "Ubah kategori",
     },
     widget: {
       addCategory: "Tambah kategori",
@@ -80,12 +82,6 @@ export const translations: typeof enTranslations = {
       inactive: "Nonaktif",
       emptyTitle: "Belum ada kategori",
       empty: "Kelompokkan produk agar katalog lebih mudah disaring.",
-      back: "Kembali",
-      count: "{{count}} kategori",
-      columnName: "Kategori",
-      columnOrder: "Urutan tampil",
-      columnStatus: "Status",
-      inParent: "Di {{parent}}",
     },
   },
 };

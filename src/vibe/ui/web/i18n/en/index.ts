@@ -1,4 +1,12 @@
 export const translations = {
+  answerFiles: {
+    save: "Save all as ZIP",
+    preparing: "Preparing ZIP…",
+    limit: "These files are too large for one ZIP. Download them individually.",
+    unavailable: "These files are no longer available to download.",
+    failed:
+      "The ZIP couldn’t be saved. Try downloading the files individually.",
+  },
   common: {
     accessibility: {
       srOnly: {

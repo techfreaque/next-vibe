@@ -22,7 +22,10 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../shared/definition-shared";
-import { departmentEditableFields, departmentSummaryResponse } from "../fields";
+import {
+  departmentEditableFields,
+  departmentSummaryResponse,
+} from "../shared/fields";
 
 const DepartmentCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DepartmentCreateWidget })),

@@ -36,6 +36,16 @@ export const translations: typeof enTranslations = {
       ok: {
         title: "Prijaté",
       },
+      notice: {
+        title: "Oznam pre používateľa",
+      },
+      noticeClose: {
+        title: "Text tlačidla na zatvorenie",
+      },
+    },
+    changedFile: {
+      text: "Niečo vo vašej sieti zmenilo súbor tejto stránky, preto jej časť nefunguje. Môže to byť filter obsahu, antivírus, VPN alebo blokovač reklám. Vypnite ho pre túto stránku alebo použite inú sieť a stránku znova načítajte.",
+      close: "Zavrieť",
     },
     success: {
       title: "Zaznamenané",

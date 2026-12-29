@@ -32,31 +32,31 @@ import {
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
-} from "../../../image-generation/models";
+} from "../../../media/image-generation/models";
 import {
   musicGenModelDefinitions,
   MusicGenModelId,
-} from "../../../music-generation/models";
+} from "../../../media/music-generation/models";
 import {
   sttModelDefinitions,
   SttModelId,
-} from "../../../speech-to-text/models";
+} from "../../../media/speech-to-text/models";
 import {
   ttsModelDefinitions,
   TtsModelId,
-} from "../../../text-to-speech/models";
+} from "../../../media/text-to-speech/models";
 import {
   videoGenModelDefinitions,
   VideoGenModelId,
-} from "../../../video-generation/models";
+} from "../../../media/video-generation/models";
 import type { ModelDefinition, ModelProviderConfig } from "../../models";
 import {
   ApiProvider,
+  getListedSettlementFactor,
   getProviderFundingFactor,
   getProviderMarkupFactor,
-  getListedSettlementFactor,
 } from "../../models";
-import { tokenTariffs } from "../../token-tariffs";
+import { tokenTariffs } from "../../pricing/token-tariffs";
 import { parseNumberMap } from "../source-patch";
 import type {
   PriceUpdate,

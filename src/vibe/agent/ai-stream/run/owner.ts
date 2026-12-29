@@ -1,0 +1,104 @@
+import "server-only";
+
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+import { getCliUser } from "next-vibe/platforms/cli/auth/cli-user";
+
+import { mayUseNamedAiRunSession } from "./constants";
+import type { AiStreamRunT } from "./i18n";
+
+export interface AgentOwner {
+  user: JwtPrivatePayloadType;
+  toolExecutionContext: ToolExecutionContext;
+}
+
+/**
+ * The account whose agents a call means. A local MCP server calls with the
+ * synthetic CLI identity, which owns no chats: it acts for the account the CLI
+ * itself would use. An admin who calls from a connected instance works with the
+ * agents of this one: chat, usage and quota are local, only the result goes back.
+ */
+export async function agentOwner(params: {
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  locale: CountryLanguage;
+  toolExecutionContext: ToolExecutionContext;
+}): Promise<AgentOwner | undefined> {
+  const { user, logger, locale, toolExecutionContext: context } = params;
+  if (user.isPublic) {
+    return undefined;
+  }
+  const isRemote = Boolean(
+    context.remoteHttpDispatch || context.remoteOriginInstanceId,
+  );
+  const toolExecutionContext: ToolExecutionContext =
+    isRemote && user.roles.includes(UserPermissionRole.ADMIN)
+      ? {
+          ...context,
+          remoteHttpDispatch: undefined,
+          remoteOriginInstanceId: undefined,
+          remoteConnectionId: undefined,
+        }
+      : context;
+  if (!mayUseNamedAiRunSession(false, toolExecutionContext)) {
+    return undefined;
+  }
+  if (user.id !== CLI_BYPASS_USER_ID || isRemote) {
+    return { user, toolExecutionContext };
+  }
+  const owner = await getCliUser(logger, locale, true);
+  if (!owner.success) {
+    logger.warn("The account of a local agent call could not be resolved", {
+      reason: owner.message,
+    });
+    return undefined;
+  }
+  return owner.data.isPublic
+    ? undefined
+    : { user: owner.data, toolExecutionContext };
+}
+
+export interface AgentVerbParams<Data> {
+  data: Data;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  locale: CountryLanguage;
+  t: AiStreamRunT;
+  toolExecutionContext: ToolExecutionContext;
+}
+
+/** Message, stop, list and follow act on the agents of one account. */
+export async function asAgentOwner<T>(
+  params: Omit<AgentVerbParams<never>, "data">,
+  work: (owner: AgentOwner) => Promise<ResponseType<T>>,
+): Promise<ResponseType<T>> {
+  const owner = await agentOwner(params);
+  return owner
+    ? work(owner)
+    : fail({
+        message: params.t("agent.errors.unauthorized.title"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+}
+
+export function noSuchAgent(
+  t: AiStreamRunT,
+  name: string,
+): ResponseType<never> {
+  return fail({
+    message: t("agent.errors.missing", { name }),
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+}

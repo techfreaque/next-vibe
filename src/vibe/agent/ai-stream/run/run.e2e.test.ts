@@ -24,10 +24,7 @@ import {
   sendThroughDevRestart,
   waitVisibleThroughDevReload,
 } from "../testing/e2e-chat";
-import {
-  createE2ECreditUser,
-  drainCredits,
-} from "../testing/e2e-credit-user";
+import { createE2ECreditUser, drainCredits } from "../testing/e2e-credit-user";
 import runEndpoints from "./definition";
 
 const endpoint = runEndpoints.POST;
@@ -72,92 +69,105 @@ async function openRunComposer({
 
 /** The visible composer's send button (see the hidden-instance note above). */
 function sendButton(page: E2EFixtures["page"]): Locator {
-  return page.locator(`button[title="${t("actions.sendMessage")}"]:visible`);
+  return page
+    .getByRole("button", { name: t("actions.sendMessage"), exact: true })
+    .filter({ visible: true });
 }
 
 describe("E2E: ai-run", () => {
   const e2e = useE2E("vibe/agent/ai-stream/run", { fixtures: true });
 
-  e2e.it("runs a one-shot prompt and shows the answer in the run's thread", async ({ page, goto, baseUrl, loginAs, capture, cleanup }) => {
-    const buyer = await createE2ECreditUser("ai-run", 100);
-    // Deleting the account cascades the run's thread + messages
-    cleanup(buyer.remove);
-    await loginAs(buyer.user);
+  e2e.it(
+    "runs a one-shot prompt and shows the answer in the run's thread",
+    async ({ page, goto, baseUrl, loginAs, capture, cleanup }) => {
+      const buyer = await createE2ECreditUser("ai-run", 100);
+      // Deleting the account cascades the run's thread + messages
+      cleanup(buyer.remove);
+      await loginAs(buyer.user);
 
-    const { call } = await sendThroughDevRestart(baseUrl, async () => {
-      const composer = await openRunComposer({ page, goto });
-      const send = sendButton(page);
-      expect(await send.isDisabled()).toBe(true);
-      const sent = await capture(endpoint, async () => {
-        await composer.fill(PROMPT);
-        await send.click();
+      const { call } = await sendThroughDevRestart(baseUrl, async () => {
+        const composer = await openRunComposer({ page, goto });
+        const send = sendButton(page);
+        expect(await send.isDisabled()).toBe(true);
+        const sent = await capture(endpoint, async () => {
+          await composer.fill(PROMPT);
+          await send.click();
+        });
+        return { call: sent };
       });
-      return { call: sent };
-    });
-    expect(call.response.success, JSON.stringify(call.response)).toBe(true);
-    expect(call.requestBody).toMatchObject({
-      prompt: PROMPT,
-      model: CHEAP_MODEL,
-    });
-    if (!call.response.success) return;
-    const run = call.response.data;
-    expect(run.text ?? "").toMatch(/\bpong\b/i);
-    expect(run.threadId).toBeTruthy();
-
-    // The answer renders in the run's thread view (if a dev-server reload kills
-    // the view, the run's own thread page must show it instead)
-    await waitVisibleThroughDevReload(
-      page,
-      page.getByText(/\bpong\b/i).first(),
-      () =>
-        goto(`/threads/${DefaultFolderId.BACKGROUND}/${String(run.threadId)}`),
-    );
-
-    // Persisted in the customer's background folder
-    const [thread] = await db
-      .select({
-        userId: chatThreads.userId,
-        rootFolderId: chatThreads.rootFolderId,
-        parentThreadId: chatThreads.parentThreadId,
-        folderName: chatFolders.name,
-        folderOwner: chatFolders.userId,
-        folderRoot: chatFolders.rootFolderId,
-      })
-      .from(chatThreads)
-      .leftJoin(chatFolders, eq(chatFolders.id, chatThreads.folderId))
-      .where(eq(chatThreads.id, String(run.threadId)));
-    expect(thread?.userId).toBe(buyer.user.id);
-    expect(thread?.rootFolderId).toBe(DefaultFolderId.BACKGROUND);
-    expect(thread?.parentThreadId).toBeNull();
-    expect(thread?.folderOwner).toBe(buyer.user.id);
-    expect(thread?.folderRoot).toBe(DefaultFolderId.BACKGROUND);
-    expect(thread?.folderName).toBe(PROMPT.slice(0, 100));
-  });
-
-  e2e.it("refuses a run the balance cannot cover and says why", async ({ page, goto, baseUrl, loginAs, capture, cleanup }) => {
-    const buyer = await createE2ECreditUser("ai-run-broke", 0);
-    cleanup(buyer.remove);
-    await loginAs(buyer.user);
-
-    const { call } = await sendThroughDevRestart(baseUrl, async () => {
-      const composer = await openRunComposer({ page, goto });
-      // Spend everything — after the page loaded, since the visit itself can
-      // attach a fresh lead (and its monthly allowance) to the session
-      await drainCredits(buyer.user);
-      const sent = await capture(endpoint, async () => {
-        await composer.fill(PROMPT);
-        await sendButton(page).click();
+      expect(call.response.success, JSON.stringify(call.response)).toBe(true);
+      expect(call.requestBody).toMatchObject({
+        prompt: PROMPT,
+        model: CHEAP_MODEL,
       });
-      return { call: sent };
-    });
-    expect(call.response.success).toBe(false);
-    if (call.response.success) return;
-    expect(call.status, JSON.stringify([call.response, call.requestBody])).toBe(402);
-    // The refusal is shown to the customer, not swallowed
-    await page
-      .getByRole("alert")
-      .filter({ hasText: call.response.message })
-      .first()
-      .waitFor({ state: "visible" });
-  });
+      if (!call.response.success) return;
+      const run = call.response.data;
+      expect(run.text ?? "").toMatch(/\bpong\b/i);
+      expect(run.threadId).toBeTruthy();
+
+      // The answer renders in the run's thread view (if a dev-server reload kills
+      // the view, the run's own thread page must show it instead)
+      await waitVisibleThroughDevReload(
+        page,
+        page.getByText(/\bpong\b/i).first(),
+        () =>
+          goto(
+            `/threads/${DefaultFolderId.BACKGROUND}/${String(run.threadId)}`,
+          ),
+      );
+
+      // Persisted in the customer's background folder
+      const [thread] = await db
+        .select({
+          userId: chatThreads.userId,
+          rootFolderId: chatThreads.rootFolderId,
+          parentThreadId: chatThreads.parentThreadId,
+          folderName: chatFolders.name,
+          folderOwner: chatFolders.userId,
+          folderRoot: chatFolders.rootFolderId,
+        })
+        .from(chatThreads)
+        .leftJoin(chatFolders, eq(chatFolders.id, chatThreads.folderId))
+        .where(eq(chatThreads.id, String(run.threadId)));
+      expect(thread?.userId).toBe(buyer.user.id);
+      expect(thread?.rootFolderId).toBe(DefaultFolderId.BACKGROUND);
+      expect(thread?.parentThreadId).toBeNull();
+      expect(thread?.folderOwner).toBe(buyer.user.id);
+      expect(thread?.folderRoot).toBe(DefaultFolderId.BACKGROUND);
+      expect(thread?.folderName).toBe("Subagents");
+    },
+  );
+
+  e2e.it(
+    "refuses a run the balance cannot cover and says why",
+    async ({ page, goto, baseUrl, loginAs, capture, cleanup }) => {
+      const buyer = await createE2ECreditUser("ai-run-broke", 0);
+      cleanup(buyer.remove);
+      await loginAs(buyer.user);
+
+      const { call } = await sendThroughDevRestart(baseUrl, async () => {
+        const composer = await openRunComposer({ page, goto });
+        // Spend everything — after the page loaded, since the visit itself can
+        // attach a fresh lead (and its monthly allowance) to the session
+        await drainCredits(buyer.user);
+        const sent = await capture(endpoint, async () => {
+          await composer.fill(PROMPT);
+          await sendButton(page).click();
+        });
+        return { call: sent };
+      });
+      expect(call.response.success).toBe(false);
+      if (call.response.success) return;
+      expect(
+        call.status,
+        JSON.stringify([call.response, call.requestBody]),
+      ).toBe(402);
+      // The refusal is shown to the customer, not swallowed
+      await page
+        .getByRole("alert")
+        .filter({ hasText: call.response.message })
+        .first()
+        .waitFor({ state: "visible" });
+    },
+  );
 });

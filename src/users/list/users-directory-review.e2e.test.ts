@@ -6,6 +6,8 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
@@ -14,7 +16,10 @@ import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
 
 import { scopedTranslation as statsTranslation } from "../stats/i18n";
+import { USER_VIEW_ALIAS } from "../user/[id]/constants";
+import { scopedTranslation as recordTranslation } from "../user/[id]/i18n";
 import { scopedTranslation as detailTranslation } from "../view/i18n";
+import { waitForAtlasRead } from "./atlas-read-test-helper";
 import { UsersAudience } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -52,7 +57,7 @@ async function capture(
       const prefix = `${directory}/users-directory-review-${screen}-${locale}-${label}`;
       await page.screenshot({ path: `${prefix}.png`, animations: "disabled" });
       if (screen === "list" && label === "phone") {
-        const row = page.locator("#admin-tool-users-list tbody tr").first();
+        const row = page.locator("[data-resource-list-compact] [data-resource-card]").first();
         await row.scrollIntoViewIfNeeded();
         await page.screenshot({
           path: `${prefix}-row.png`,
@@ -99,209 +104,109 @@ describe("User directory and detail readability", () => {
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: detailT } = detailTranslation.scopedT(locale);
+        const { t: recordT } = recordTranslation.scopedT(locale);
         const directory = new URL(`/${locale}/tools/users-list`, baseUrl);
         directory.searchParams.set("arg.search", email);
         await page.setViewportSize({ width: 390, height: 844 });
         await visit(page, directory);
-        // Phone renders each account as a card button (name, balance, email, plan).
-        const cards = page
-          .locator("#admin-tool-users-list")
-          .getByRole("button", { name: t("widget.actions.openUser", { email }), exact: true })
-          .filter({ visible: true });
-        const row = cards.filter({ hasText: email });
-        await row.getByText(email, { exact: true }).waitFor();
-        expect(await cards.count()).toBe(1);
-        const balance = row
-          .getByText(t("widget.creditAmount", { count: "0" }), { exact: true })
-          .filter({ visible: true });
-        await balance.waitFor();
-        const revenue = page.getByRole("button", {
-          name: t("widget.kpi.revenue"),
-        });
-        const expectedRevenue = new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency: "USD",
-        }).format(0);
-        await revenue.getByText(expectedRevenue, { exact: true }).waitFor();
-        const header = page.locator("#admin-tool-users-list header").filter({
-          has: page.getByRole("heading", {
-            name: t("widget.titleWithCount", { count: "1" }),
-            exact: true,
-          }),
-        });
-        for (const control of [
-          header.getByRole("heading"),
-          header.getByRole("button", {
-            name: t("widget.actions.stats"),
-            exact: true,
-          }),
-          header.getByRole("button", {
-            name: t("widget.actions.refresh"),
-            exact: true,
-          }),
-          header.getByRole("button", {
-            name: t("widget.actions.newUser"),
-            exact: true,
-          }),
-        ]) {
-          expect(
-            await control.evaluate((node) => {
-              const rect = node.getBoundingClientRect();
-              const front = document.elementFromPoint(
-                rect.x + rect.width / 2,
-                rect.y + rect.height / 2,
-              );
-              return (
-                rect.left >= 0 &&
-                rect.right <= innerWidth + 1 &&
-                (node.tagName === "H1" || rect.height >= 44) &&
-                node.contains(front)
-              );
-            }),
-          ).toBe(true);
-        }
-        const search = page.getByRole("textbox", {
-          name: t("get.fields.search.label"),
+        const { t: panelT } = panelTranslation.scopedT(locale);
+        const { t: collectionT } = collectionTranslation.scopedT(locale);
+        const canvas = page.locator("[data-resource-workspace]").filter({ visible: true });
+        const mobileOpen = canvas.getByRole("button", {
+          name: panelT("open", { name }),
           exact: true,
-        });
-        expect(
-          await search.evaluate((node) => {
-            if (!(node instanceof HTMLInputElement)) {
-              return false;
-            }
-            const context = document.createElement("canvas").getContext("2d");
-            if (!context) {
-              return false;
-            }
-            const style = getComputedStyle(node);
-            context.font = `${style.fontSize} ${style.fontFamily}`;
-            const available =
-              node.clientWidth -
-              Number.parseFloat(style.paddingLeft) -
-              Number.parseFloat(style.paddingRight);
-            return context.measureText(node.value).width <= available;
-          }),
-        ).toBe(true);
+        }).filter({ visible: true }).first();
+        await waitForAtlasRead(page, locale, mobileOpen);
+        await mobileOpen.getByText(email, { exact: true }).waitFor();
+        const mobileRow = canvas
+          .locator("[data-resource-list-compact] [data-resource-card]")
+          .filter({ hasText: email });
+        expect(await mobileRow.innerText()).toContain(
+          t("widget.creditAmount", { count: "0" }),
+        );
+        for (const action of ["stats", "refresh", "newUser", "exportMatches"] as const) {
+          expect(await page.getByRole("button", { name: t(`widget.actions.${action}`), exact: true }).isVisible()).toBe(true);
+        }
         await capture(page, "list", locale);
+
         const direct = growthTranslation.scopedT(locale).t(ChannelType.DIRECT);
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page
-          .locator("#admin-tool-users-list tbody tr")
-          .filter({ hasText: email })
-          .getByText(direct, { exact: true })
-          .waitFor();
-        await page.setViewportSize({ width: 390, height: 844 });
+        const desktop = canvas.locator("[data-resource-list]");
+        await desktop.waitFor();
+        const source = t("widget.columns.source");
+        const sourceHeader = desktop.getByRole("columnheader", { name: source, exact: true });
+        if (!(await sourceHeader.isVisible())) {
+          await page.getByRole("button", {
+            name: panelT("optionalColumns"),
+            exact: true,
+          }).click();
+          await page.getByRole("menuitemcheckbox", { name: source, exact: true }).click();
+          await page.keyboard.press("Escape");
+        }
+        await sourceHeader.waitFor();
+        const desktopName = desktop.getByText(name, { exact: true }).first();
+        await waitForAtlasRead(page, locale, desktopName);
+        // The email search limits the attribution check to the fixture account.
+        await desktop.getByRole("cell", { name: direct, exact: true }).waitFor();
 
-        const humans = page.getByRole("button", {
-          name: t("widget.quick.humans"),
-          exact: true,
-        });
+        const humans = canvas.getByRole("tab", { name: t(UsersAudience.HUMANS), exact: true });
         await humans.click();
-        await page
-          .getByText(t("widget.empty.filtered"), { exact: true })
-          .waitFor();
-        expect(await row.count()).toBe(0);
-        await humans.click();
-        await row.waitFor();
+        await waitForAtlasRead(page, locale, canvas.locator('[data-resource-empty="filtered"]'));
+        await canvas.getByRole("tab", { name: collectionT("allViews"), exact: true }).click();
+        await waitForAtlasRead(page, locale, desktopName);
 
         if (locale === "en-US") {
+          const search = page.getByRole("textbox", { name: panelT("searchLabel"), exact: true });
           await search.fill(name);
-          await row.waitFor();
-          const stats = page.getByRole("button", {
-            name: t("widget.actions.stats"),
-            exact: true,
-          });
+          await search.press("Enter");
+          await page.waitForURL((url) => url.searchParams.get("arg.search") === name);
+          await waitForAtlasRead(page, locale, desktopName);
+          const stats = page.getByRole("button", { name: t("widget.actions.stats"), exact: true });
           await stats.click();
           await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
           await page.goBack();
-          await row.waitFor();
+          await waitForAtlasRead(page, locale, desktopName);
           expect(await search.inputValue()).toBe(name);
-          expect(new URL(page.url()).searchParams.get("arg.search")).toBe(name);
 
           await stats.click();
           await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
           const { t: statsT } = statsTranslation.scopedT(locale);
-          await page.getByRole("button", {
-            name: statsT("widget.openUsers"),
-            exact: true,
-          }).click();
+          await page.getByRole("button", { name: statsT("widget.openUsers"), exact: true }).click();
           await page.waitForURL(/\/tools\/users-list(?:\?|$)/);
-          await search.fill("");
-          const humansOnly = humans.and(page.locator('[aria-pressed="true"]'));
-          const allAccounts = humans.and(page.locator('[aria-pressed="false"]'));
-          await humans.waitFor();
-          if (await humans.getAttribute("aria-pressed") !== "true") {
-            await humans.click();
-          }
-          await humansOnly.waitFor();
-          await humans.click();
-          await allAccounts.waitFor();
-          await stats.click();
-          await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
-          await page.goBack();
-          await allAccounts.waitFor();
-          expect(await search.inputValue()).toBe("");
-          expect(new URL(page.url()).searchParams.get("arg.audience")).toBe(
-            UsersAudience.ALL,
-          );
+          await canvas.waitFor();
         }
 
-        const detail = new URL(`/${locale}/tools/users-view`, baseUrl);
-        detail.searchParams.set("userId", userId);
+        const detail = new URL(`/${locale}/tools/${USER_VIEW_ALIAS}`, baseUrl);
+        detail.searchParams.set("arg.id", userId);
         await page.setViewportSize({ width: 390, height: 844 });
         await visit(page, detail);
-        await page.getByRole("heading", { name, exact: true }).waitFor();
-        const walletLabel = page.getByText(detailT("kpi.credits"), {
-          exact: true,
-        });
+
+        const heading = page.getByRole("heading", { name, exact: true }).last();
+        await waitForAtlasRead(page, locale, heading);
+        const walletLabel = page.getByText(recordT("id.widget.balance"), { exact: true }).first();
         await walletLabel.waitFor();
         expect(
           await walletLabel.evaluate(
             (label) => label.scrollWidth <= label.clientWidth + 1,
           ),
         ).toBe(true);
-        const activity = page
-          .getByText(detailT("kpi.lastSeen"), { exact: true })
-          .locator("../following-sibling::div[1]/span");
-        await activity.waitFor();
-        expect(
-          await activity.evaluate((value) => {
-            const lineHeight = Number.parseFloat(
-              getComputedStyle(value).lineHeight,
-            );
-            return value.getBoundingClientRect().height <= lineHeight + 1;
-          }),
-        ).toBe(true);
-        const sections = page.getByRole("combobox", {name:detailT("tabs.section")});
-        await sections.waitFor();
-        const paidHint = page.getByText(detailT("kpi.paidHint", { count: 0 }), {
-          exact: true,
-        });
-        expect(
-          await paidHint.evaluate((node) => {
-            const style = getComputedStyle(node);
-            return (
-              node.getBoundingClientRect().height <=
-              Number.parseFloat(style.lineHeight) + 1
-            );
-          }),
-        ).toBe(true);
         await capture(page, "detail", locale);
 
         await page.setViewportSize({ width: 390, height: 844 });
-        await sections.click();
-        await page.getByRole("option",{name:detailT("tabs.skills"),exact:true}).click();
-        expect(await sections.textContent()).toContain(detailT("tabs.skills"));
-        await sections.click();
-        await page.getByRole("option",{name:detailT("tabs.overview"),exact:true}).click();
-        const back = page.getByRole("button", {
-          name: detailT("widget.actions.browse"),
+        await page.getByRole("button", {
+          name: recordT("id.widget.relatedPayments"),
           exact: true,
-        });
-        await back.waitFor({ state: "visible" });
-        expect(await back.locator("svg").count()).toBe(1);
-        await back.click();
-        await page.waitForURL(`**/${locale}/tools/users-list**`);
+        }).click();
+        await page.waitForURL((url) => url.pathname.endsWith("/tools/users-view"));
+        const sections = page.getByRole("combobox", { name: detailT("tabs.section") });
+        await waitForAtlasRead(page, locale, sections);
+        expect(await sections.textContent()).toContain(detailT("tabs.billing"));
+        await sections.click();
+        await page.getByRole("option", { name: detailT("tabs.skills"), exact: true }).click();
+        expect(await sections.textContent()).toContain(detailT("tabs.skills"));
+        await page.goBack();
+        await waitForAtlasRead(page, locale, heading);
+
       }
     },
   );

@@ -4,7 +4,7 @@
  * /[locale]/story/blog/ai-video-generators-compared
  *
  * Models, inputs, frame control, clip lengths, resolutions, audio and prices
- * are read from src/vibe/agent/video-generation/models.ts with the same
+ * are read from src/vibe/agent/media/video-generation/models.ts with the same
  * route resolution and billing math the generator uses. Nothing numeric is
  * hardcoded in copy.
  */
@@ -13,19 +13,12 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { getCurrentChatModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
-import {
-  ApiProvider,
-  type ModelProviderConfig,
-  type ModelProviderConfigVideoBased,
-  routeRetailCredits,
-} from "next-vibe/agent/models/models";
-import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
+} from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   DEFAULT_VIDEO_DURATION_SECONDS,
   DEFAULT_VIDEO_GEN_MODEL_SELECTION,
-} from "next-vibe/agent/video-generation/constants";
+} from "next-vibe/agent/media/video-generation/constants";
 import {
   getVideoGenModelById,
   resolveVideoClipSeconds,
@@ -34,7 +27,22 @@ import {
   videoGenModelDefinitions,
   VideoGenModelId,
   type VideoGenModelOption,
-} from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/video-generation/models";
+import { getCurrentChatModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
+import {
+  ApiProvider,
+  type ModelProviderConfig,
+  type ModelProviderConfigVideoBased,
+  routeRetailCredits,
+} from "next-vibe/agent/models/models";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
+import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -57,12 +65,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
-import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import {
@@ -71,6 +73,7 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -90,6 +93,7 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -435,7 +439,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName, modelCount }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", {
       // The whole catalog: a snippet must not shrink when one host is offline.
       ...videoCopyParams(locale),
@@ -574,7 +578,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title", stats)}

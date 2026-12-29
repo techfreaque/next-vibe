@@ -9,8 +9,9 @@ export const translations: typeof enTranslations = {
   filters: {
     search: {
       label: "Hľadať",
-      description: "Vyhľadajte kontakty podľa e-mailu alebo názvu firmy",
-      placeholder: "Zadajte e-mail alebo názov firmy…",
+      description:
+        "Vyhľadajte kontakty podľa osoby, firmy, e-mailu alebo telefónneho čísla",
+      placeholder: "Osoba, firma, e-mail alebo telefón",
     },
     status: {
       label: "Stav",

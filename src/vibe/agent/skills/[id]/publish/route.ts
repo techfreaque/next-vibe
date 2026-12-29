@@ -17,9 +17,5 @@ export const { PATCH, tools } = endpointsHandler({
     handler: ({ data, urlPathParams, user, logger, locale }) =>
       SkillPublishRepository.publish(urlPathParams, data, user, logger, locale),
     resolveChannel: (ctx) => SkillsRepository.resolveSubscriptionChannel(ctx),
-    onRemoteEvent: {
-      "skill-updated": (props) =>
-        SkillPublishRepository.applyRemotePublish(props),
-    },
   },
 });

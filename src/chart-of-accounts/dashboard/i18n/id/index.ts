@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Akuntansi",
+  },
+  title: "Dasbor akuntansi",
+  get: {
     title: "Dasbor akuntansi",
     titleShort: "Dasbor",
     description:
@@ -9,19 +13,50 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan yang datanya ingin ditampilkan di dasbor",
-      placeholder: "Pilih perusahaan",
     },
-    response: {
-      currentPeriod: "Periode berjalan",
-      accountCount: "Akun",
-      draftEntryCount: "Draf jurnal",
-      postedThisMonthCount: "Dibukukan bulan ini",
-      hasSetup: "Pengaturan awal",
-      currency: "Mata uang",
+    period: "Periode",
+    selectCompany: {
+      title: "Pilih perusahaan untuk memuat catatan akuntansinya.",
+      message:
+        "Pilih perusahaan di atas untuk melihat saldo, periode berjalan, dan pintasan akuntansi.",
+      action: "Kelola perusahaan",
     },
-    success: {
-      title: "Dasbor dimuat",
-      description: "Ringkasan akuntansi berhasil dimuat",
+    setup: {
+      title: "Siapkan pembukuan",
+      message:
+        "Siapkan akun dan pengaturan pajak usaha Anda sebelum mencatat transaksi.",
+      askAdmin: "Minta administrator perusahaan menyiapkan pembukuan.",
+      action: "Mulai penyiapan",
+    },
+    actions: {
+      newEntry: "Buat jurnal",
+      createPeriod: "Buat periode",
+    },
+    groups: {
+      daily: "Pekerjaan harian dan peninjauan",
+      reports: "Laporan keuangan",
+      setup: "Pengaturan dan ekspor",
+    },
+    links: {
+      bills: "Tagihan",
+      invoices: "Faktur",
+      bank: "Rekonsiliasi bank",
+      journalEntries: "Jurnal",
+      postingReview: "Tinjau pembukuan",
+      periods: "Periode",
+      supplierEvidence: "Bukti dari pemasok",
+      profitLoss: "Laba rugi",
+      trialBalance: "Neraca saldo",
+      balanceSheet: "Neraca",
+      receivablesAging: "Umur piutang",
+      payablesAging: "Umur utang",
+      vatReturn: "Draf pelaporan PPN",
+      taxReport: "Laporan pajak",
+      statutoryStatements: "Laporan wajib menurut negara (draf)",
+      journalExport: "Ekspor jurnal",
+      chartOfAccounts: "Bagan akun",
+      exchangeRates: "Kurs",
+      companies: "Perusahaan",
     },
     errors: {
       unauthorized: {
@@ -44,7 +79,10 @@ export const translations: typeof enTranslations = {
         title: "Kesalahan tak dikenal",
         description: "Terjadi kesalahan tak terduga",
       },
-      conflict: { title: "Konflik", description: "Konflik data" },
+      conflict: {
+        title: "Konflik",
+        description: "Konflik data",
+      },
       network: {
         title: "Gangguan jaringan",
         description: "Server tidak dapat dijangkau",
@@ -58,70 +96,9 @@ export const translations: typeof enTranslations = {
         description: "Masih ada perubahan yang belum disimpan",
       },
     },
-    widget: {
-      noPeriodHint: "Buka periode akuntansi sebelum membukukan jurnal.",
-      zeroMetricsHint:
-        "Angka ini berubah saat Anda menerbitkan faktur, menyetujui tagihan, atau membukukan transaksi.",
-      financialOverview: "Ringkasan keuangan",
-      openReceivables: "Piutang pelanggan",
-      approvedPayables: "Tagihan pemasok yang sudah disetujui dan belum lunas",
-      cashBalance: "Kas dan bank",
-      monthToDateProfit: "Laba bulan ini",
-      needsAttention: "Perlu ditinjau",
-      currentPeriod: "Periode berjalan",
-      noPeriod: "Belum ada periode terbuka",
-      createPeriod: "Buat periode",
-      totalAccounts: "Akun",
-      viewAccounts: "Lihat",
-      draftEntries: "Draf jurnal",
-      viewDrafts: "Lihat",
-      postedThisMonth: "Dibukukan bulan ini",
-      configured: "Sudah diatur",
-      notSetUp: "Siapkan pembukuan",
-      runSetup: "Mulai penyiapan",
-      setupHint:
-        "Siapkan akun dan pengaturan pajak usaha Anda sebelum mencatat transaksi.",
-      setupAskAdmin: "Minta administrator perusahaan menyiapkan pembukuan.",
-      setupStatus: "Pengaturan awal",
-      loading: "Memuat dasbor…",
-      noData: "Belum ada data akuntansi.",
-      navTitle: "Akuntansi",
-      chartOfAccounts: "Bagan akun",
-      journalEntries: "Jurnal",
-      periods: "Periode",
-      balanceSheet: "Neraca",
-      profitLoss: "Laba rugi",
-      trialBalance: "Neraca saldo",
-      taxReport: "Laporan pajak",
-      companies: "Perusahaan",
-      invoices: "Faktur",
-      bills: "Tagihan",
-      newInvoice: "Buat faktur",
-      newEntry: "Buat jurnal",
-      statutoryStatements: "Laporan wajib menurut negara (draf)",
-      vatReturn: "Draf pelaporan PPN",
-      bank: "Rekonsiliasi bank",
-      exchangeRates: "Kurs",
-      journalExport: "Ekspor jurnal",
-      postingReview: "Tinjau pembukuan",
-      receivablesAging: "Umur piutang",
-      payablesAging: "Umur utang",
-      supplierEvidence: "Bukti dari pemasok",
-      dailyTasks: "Pekerjaan harian dan peninjauan",
-      reportsGroup: "Laporan keuangan",
-      setupGroup: "Pengaturan dan ekspor",
-      reviewPeriods: "Tinjau dan tutup periode",
-      cashAsOf: "Saldo yang tercatat di buku besar hingga hari ini",
-      cashLastPosted:
-        "Jurnal kas atau bank terakhir dibukukan pada {{timestamp}}",
-      cashCalculatedAt:
-        "Dihitung pada {{timestamp}} (belum ada jurnal kas atau bank yang dibukukan)",
-      openCompanies: "Kelola perusahaan",
-      selectCompanyHint:
-        "Pilih perusahaan di atas untuk melihat saldo, periode berjalan, dan pintasan akuntansi.",
-      selectCompany: "Pilih perusahaan untuk memuat catatan akuntansinya.",
+    success: {
+      title: "Dasbor dimuat",
+      description: "Ringkasan akuntansi berhasil dimuat",
     },
   },
-  category: "Akuntansi",
-  tag: "dasbor",
 };

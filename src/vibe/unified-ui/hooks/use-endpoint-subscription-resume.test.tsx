@@ -32,7 +32,7 @@ void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider,
   registerEventStreamTransport: (): (() => void) => (): void => undefined,
   subscribeToChannel: (
-    ...[channel, , , , , , , resumeFromSeq]: Parameters<
+    ...[channel, , , , , , , , resumeFromSeq]: Parameters<
       typeof subscribeToChannel
     >
   ): (() => void) => {
@@ -49,7 +49,6 @@ void mock.module("../../realtime/client/client", () => ({
     ),
   getChannelCursor: (channel: string): number | null =>
     cursors.get(channel) ?? null,
-  onChannelResync: (): (() => void) => (): void => undefined,
 }));
 void mock.module("../../realtime/core/channel", () => ({
   buildWsChannel: (): string => PATH_CHANNEL,

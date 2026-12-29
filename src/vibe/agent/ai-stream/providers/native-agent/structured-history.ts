@@ -7,7 +7,7 @@ import {
   withoutInlineMedia,
 } from "../../../chat/storage/inline-media";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
-import { stripThinkTags } from "../../../text-to-speech/content-processing";
+import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { isPriorSummary } from "../../repository/compacting/mid-stream-partition";
 import {
   isNativeToolCall,

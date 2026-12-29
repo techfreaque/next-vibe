@@ -298,4 +298,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}} j",
     },
   },
+  figures: {
+    title: "Tâches planifiées",
+    description:
+      "Le déroulement des tâches planifiées, par rapport à la période précédente.",
+    runs: "Exécutions de tâches",
+    failedRuns: "Exécutions de tâches en échec",
+    timedOut: "Exécutions ayant dépassé le délai",
+    successRate: "Exécutions de tâches réussies",
+    slowRuns: "95 % des exécutions se terminent en",
+    runsOverTime: "Exécutions de tâches dans le temps",
+    failuresByTask: "Échecs par tâche",
+    enabledOnly: "Tâches activées uniquement",
+  },
 };

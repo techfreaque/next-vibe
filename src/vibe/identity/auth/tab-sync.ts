@@ -55,6 +55,13 @@ export function onGuestLeadRecovered(handler: () => void): () => void {
   };
 }
 
+let identityChanged = false;
+
+/** Whether someone signed in, up or out since this page loaded, in any tab. */
+export function identityChangedInThisPage(): boolean {
+  return identityChanged;
+}
+
 let channel: BroadcastChannel | null | undefined;
 
 function getChannel(): BroadcastChannel | null {
@@ -76,6 +83,7 @@ export function broadcastAuthChange(
   kind: AuthChangeKind,
   logger: EndpointLogger,
 ): void {
+  identityChanged = true;
   const message: AuthChangeMessage = {
     type: "auth-changed",
     kind,
@@ -103,6 +111,7 @@ export function onAuthChangeInOtherTab(
   const deliver = (raw: MessageEvent["data"]): void => {
     const parsed = authChangeMessageSchema.safeParse(raw);
     if (parsed.success && parsed.data.tabId !== tabId) {
+      identityChanged = true;
       handler(parsed.data.kind);
     }
   };

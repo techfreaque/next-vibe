@@ -40,8 +40,8 @@ import type {
   KeyedSignalSubscription,
 } from "../../../../realtime/server/keyed-signal";
 import { AcceptSignals } from "../../../../execute-tool/repository/accept-signals";
-import { beatOwnedRuns } from "../core/run-heartbeat";
-import { StreamControl } from "../core/stream-control";
+import { beatOwnedRuns, releaseOwnedRun } from "../run-state/run-heartbeat";
+import { StreamControl } from "../run-state/stream-control";
 import {
   type AcceptedTurn,
   admitReplacing,
@@ -53,6 +53,7 @@ const PEER = "acceptance-peer";
 type Answer = ResponseType<AiStreamPostResponseOutput>;
 interface PeerCall {
   acceptSignalId?: string;
+  stopSignal?: AbortSignal;
   answer: (result: Answer) => void;
 }
 const called = vi.fn<(call: PeerCall) => void>();
@@ -60,10 +61,12 @@ const called = vi.fn<(call: PeerCall) => void>();
 vi.mock("../../../../execute-tool/repository/run-endpoint-remote", () => ({
   runEndpointRemote: (call: {
     input: { executionContext: { acceptSignalId?: string } };
+    toolExecutionContext: { peerStopSignal?: AbortSignal };
   }) =>
     new Promise<Answer>((resolve) => {
       called({
         acceptSignalId: call.input.executionContext.acceptSignalId,
+        stopSignal: call.toolExecutionContext.peerStopSignal,
         answer: resolve,
       });
     }),
@@ -324,6 +327,31 @@ describe("a turn another instance answers", () => {
     turn.peer.answer(refusal());
     expect((await turn.run)?.success).toBe(false);
     expect(await errorCards()).toEqual([questionId]);
+  }, 60_000);
+
+  it("stops a replaced peer call and leaves the successor's claim in place", async () => {
+    const turn = await start();
+    accept(turn.peer);
+    await turn.accepted;
+    const successor = await admitReplacing(threadId, logger);
+    try {
+      expect(turn.peer.stopSignal?.aborted).toBe(false);
+      if (!successor) {
+        expect.unreachable("The synthetic retry did not take the thread");
+      }
+      StreamControl.replace(successor, user, logger);
+      expect(turn.peer.stopSignal?.aborted).toBe(true);
+      turn.peer.answer(refusal());
+      await turn.run;
+      expect((await thread())?.runId).toBe(successor.runId);
+      expect(await errorCards()).toEqual([]);
+    } finally {
+      turn.peer.answer(refusal());
+      await turn.run;
+      if (successor) {
+        releaseOwnedRun(successor.runId);
+      }
+    }
   }, 60_000);
 
   it("a peer that never announces takes the thread with its finished answer", async () => {

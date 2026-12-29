@@ -81,6 +81,11 @@ export const translations: typeof enTranslations = {
         description: "रिफ़ंड की वजह",
         placeholder: "वजह लिखें",
       },
+      confirmationId: {
+        label: "पुष्टि आईडी",
+        description:
+          "जवाब न मिले तो उसी आईडी से अनुरोध दोहराएँ: रिफ़ंड एक ही बार होगा।",
+      },
       metadata: {
         label: "मेटाडेटा",
         description: "रिफ़ंड का अतिरिक्त मेटाडेटा",

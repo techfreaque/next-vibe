@@ -35,7 +35,7 @@ export const translations = {
       q: "How much does uncensored AI chat cost?",
       a: "Free credits come first, every month. After that, plans cost {{planList}} a month, from {{subCredits}} credits. Credit packs ({{packPrice}} for {{packCredits}} credits) top up an active plan and never expire.",
       cheapest:
-        "The cheapest uncensored model, {{model}}, costs about {{credits}} credits per message, so the {{subPrice}} plan covers about {{messages}} messages.",
+        "A short reply without history on {{model}} costs about {{credits}} credits.",
     },
     models: {
       q: "Which uncensored AI models can I use?",

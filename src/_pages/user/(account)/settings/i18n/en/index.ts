@@ -5,10 +5,4 @@ export const translations = {
     back: "Back",
     referral: "Referral Program",
   },
-  unauthenticated: {
-    title: "Sign in to see your settings",
-    subtitle: "Profile, plan and security live behind your login.",
-    logIn: "Log In",
-    signUp: "Create Account",
-  },
 };

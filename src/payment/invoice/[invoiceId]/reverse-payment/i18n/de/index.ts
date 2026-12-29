@@ -24,14 +24,14 @@ export const translations: typeof enTranslations = {
     description: "Die Rechnung ist wieder offen.",
   },
   noPayments:
-    "Zu diesem Beleg gibt es keine gebuchten Zahlungen, die Sie rückgängig machen können.",
+    "Für diesen Beleg gibt es keine gebuchte Zahlung, die du rückgängig machen kannst.",
   invalidDate:
     "Das Stornodatum muss zwischen dem Zahlungseingang und heute liegen.",
   noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",
   invalidReceipt:
     "Dieser Zahlungseingang lässt sich für diese Rechnung nicht stornieren.",
   advanceUsed:
-    "Ein Teil der Überzahlung aus diesem Zahlungseingang wurde schon mit einer anderen Rechnung verrechnet. Heben Sie diese Verrechnung zuerst auf.",
+    "Ein Teil der Überzahlung ist schon mit einer anderen Rechnung verrechnet. Hebe zuerst diese Verrechnung auf.",
   invalidLines:
     "Die gespeicherten Buchungszeilen sind unvollständig oder gehören zu einer anderen Währung oder Firma.",
   errors: {

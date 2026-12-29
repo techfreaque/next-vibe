@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes और Thea: दोनों तरफ़ रिमोट थ्रेड ({{appName}})",
     description:
       "आपका लोकल AI और क्लाउड AI अब एक-दूसरे के थ्रेड चलाते हैं, दोनों तरफ़। जहाँ टर्न चला वहाँ API key नहीं? कॉलर खुद लूप वापस लेकर काम पूरा करता है।",
-    category: "Hermes और Thea",
     imageAlt: "Hermes और Thea: दो जुड़े हुए next-vibe इंस्टेंस",
     keywords:
       "Hermes, Thea, next-vibe, रिमोट थ्रेड, सेल्फ़-होस्टेड AI, reverse websocket, API key fallback, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "Hermes और Thea",
     readTime: "6 मिनट में पढ़ें",
     title: "दो AI। एक बातचीत। दोनों दिशाओं में।",
     subtitle:

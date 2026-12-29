@@ -49,12 +49,17 @@ import { createNextjsFormatter } from "../../../logger/formatters";
 import type { EndpointLogger } from "../../../logger/types";
 import { applyResponseIdentityCookies } from "../../../platforms/web/middleware/utils";
 import { readLeadFailureTimingHeader } from "../../../realtime/core/proxy-timing";
+import {
+  TANSTACK_ROUTER_TMP_DIR,
+  TANSTACK_WORK_DIR,
+} from "../../../working-paths";
 import type { BuildProfile, FileToCompile } from "../definition";
 import { ViteBuildTypeEnum } from "../enum";
 import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
 import {
+  batchWatcherChanges,
   buildNitroReloadPayload,
   createCoalescedSsrEvictor,
   type NitroReloadPayload,
@@ -1134,7 +1139,7 @@ class ViteCompiler {
       "payment/refund/clawback.ts": "payment-clawback",
       "vibe/agent/ai-stream/repository/context/convert.ts": "stream-convert",
       "vibe/agent/ai-stream/repository/errors/errors.ts": "stream-errors",
-      "vibe/agent/ai-stream/repository/core/credit-validator-handler.ts":
+      "vibe/agent/ai-stream/repository/billing/credit-validator-handler.ts":
         "stream-credit-validator",
     }).map(([path, name]) => ({
       name,
@@ -1163,13 +1168,17 @@ class ViteCompiler {
               `${srcDir}/vibe/platforms/web/frameworks/tanstack-start/production-server.ts`,
             ),
           },
-          router: { enableRouteTreeFormatting: false },
+          router: {
+            enableRouteTreeFormatting: false,
+            tmpDir: TANSTACK_ROUTER_TMP_DIR,
+          },
           // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
           // so we get importer info in the error message instead of a generic proxy mock.
         }),
         react(),
         nitro({
           preset: "bun",
+          buildDir: resolve(ROOT_DIR, TANSTACK_WORK_DIR, "nitro-build"),
           // Next gzips every asset it serves. Ship .gz/.br next to each
           // public file; Nitro's static handler picks one by Accept-Encoding.
           compressPublicAssets: { gzip: true, brotli: true },
@@ -1750,12 +1759,21 @@ class ViteCompiler {
             srcDirectory,
             // Generated routes work directly from the generator's output.
             // Formatting the entire tree blocks dev requests during route edits.
-            router: { enableRouteTreeFormatting: false },
+            router: {
+              enableRouteTreeFormatting: false,
+              tmpDir: TANSTACK_ROUTER_TMP_DIR,
+            },
             // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
             // so we get importer info in the error message instead of a generic proxy mock.
           }),
           react(),
-          nitro(),
+          nitro({
+            buildDir: resolve(
+              ROOT_DIR,
+              TANSTACK_WORK_DIR,
+              `nitro-${String(publicPort ?? port ?? 3001)}`,
+            ),
+          }),
           ...(watchSources
             ? []
             : [
@@ -2120,6 +2138,86 @@ class ViteCompiler {
                 return "export default {};";
               }
               return null;
+            },
+          } as Plugin,
+          {
+            name: "batch-file-changes",
+            enforce: "pre",
+            configureServer: {
+              order: "pre",
+              handler(srv) {
+                batchWatcherChanges({
+                  watcher: srv.watcher,
+                  isSource: (file) =>
+                    file.replaceAll("\\", "/").startsWith(sourceWatchPrefix),
+                  onError: (error) => {
+                    viteLogger.error(
+                      `Reloading changed files failed: ${error.message}`,
+                    );
+                  },
+                  onBatch: async (paths) => {
+                    const files = paths.map((path) =>
+                      path.replaceAll("\\", "/"),
+                    );
+                    const environments = Object.values(srv.environments);
+                    await Promise.all(
+                      environments.flatMap((env) =>
+                        files.map((file) =>
+                          env.pluginContainer.watchChange(file, {
+                            event: "update",
+                          }),
+                        ),
+                      ),
+                    );
+                    let loaded = false;
+                    for (const env of environments) {
+                      const reloadFiles = new Set<string>();
+                      for (const file of files) {
+                        const getModules = (
+                          filePath: string,
+                        ): Set<EnvironmentModuleNode> | undefined =>
+                          env.moduleGraph.getModulesByFile(filePath);
+                        const targets = [
+                          ...resolveSsrHmrTargets(file, getModules)
+                            .triggeredByFiles,
+                          ...(transformRecovery.take(env.name, file, getModules)
+                            ?.importerFiles ?? []),
+                        ];
+                        for (const target of targets) {
+                          reloadFiles.add(target);
+                          env.moduleGraph.onFileChange(target);
+                        }
+                      }
+                      if (reloadFiles.size === 0) {
+                        continue;
+                      }
+                      loaded = true;
+                      if (env.config.consumer === "client") {
+                        continue;
+                      }
+                      if (isRunnableDevEnvironment(env)) {
+                        env.runner.evaluatedModules.clear();
+                        continue;
+                      }
+                      ssrHotChannels.set(env.name, env.hot);
+                      ssrEvictor.schedule(env.name, {
+                        scoped: true,
+                        triggeredByFiles: [...reloadFiles],
+                        displayFile: `${String(reloadFiles.size)} files`,
+                      });
+                    }
+                    if (loaded) {
+                      viteLogger.info(
+                        `${String(files.length)} files changed at once, one reload for all`,
+                      );
+                      srv.environments.client.hot.send({
+                        type: "full-reload",
+                        path: "*",
+                      });
+                    }
+                  },
+                });
+              },
             },
           } as Plugin,
           // After HMR invalidates any src/ module, surgically evict only the
@@ -2680,7 +2778,8 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
         // Use the public port so an internal fallback or restart keeps its cache.
         cacheDir: resolve(
           ROOT_DIR,
-          `node_modules/.vite-tanstack-${String(publicPort ?? port ?? 3001)}`,
+          TANSTACK_WORK_DIR,
+          `vite-${String(publicPort ?? port ?? 3001)}`,
         ),
         logLevel: "info",
         build,

@@ -27,7 +27,7 @@
 
 import "server-only";
 
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type {
@@ -275,13 +275,44 @@ async function getRequiredRoles(
 }
 
 /**
- * Check whether a folder is visible to an anonymous visitor.
+ * True when a link under /threads/public leads a guest to a public thread or
+ * folder, whether or not the guest has accepted the public rules yet. Missing,
+ * hidden and private ids all get the same false, so no answer gives one away.
  */
-export async function canGuestViewFolder(
-  folder: ChatFolder,
+export async function isPublicLinkOpenToGuests(id: string): Promise<boolean> {
+  const { chatFolders, chatThreads } = await import("../db");
+  const { db } = await import("next-vibe/database");
+  const [thread] = await db
+    .select()
+    .from(chatThreads)
+    .where(eq(chatThreads.id, id))
+    .limit(1);
+  if (thread) {
+    return (
+      thread.rootFolderId === DefaultFolderId.PUBLIC &&
+      thread.moderationStatus === ThreadModerationStatus.VISIBLE &&
+      (await canGuestView(thread, {}))
+    );
+  }
+  const [folder] = await db
+    .select()
+    .from(chatFolders)
+    .where(eq(chatFolders.id, id))
+    .limit(1);
+  return (
+    folder?.rootFolderId === DefaultFolderId.PUBLIC &&
+    (await canGuestView(folder, {}))
+  );
+}
+
+/**
+ * Check whether a folder or thread is visible to an anonymous visitor.
+ */
+export async function canGuestView(
+  resource: ChatFolder | ChatThread,
   allFolders: Record<string, ChatFolder>,
 ): Promise<boolean> {
-  const roleLists = await getRequiredRoles(folder, "rolesView", allFolders);
+  const roleLists = await getRequiredRoles(resource, "rolesView", allFolders);
   return (
     roleLists !== null &&
     [...roleLists].every((roles) => roles.includes(UserRole.PUBLIC))

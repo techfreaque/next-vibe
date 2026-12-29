@@ -3,8 +3,9 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { bankStatementLines } from "@/finance/bank/db";
-import { hasMatchedBankJournalEntry } from "@/finance/bank/reversal-guard";
+import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
 import { paymentBills, paymentInvoices } from "@/payment/db";
+import { isParkedCreditSpent } from "@/payment/invoice/[invoiceId]/apply-advance/advances";
 import { posOrders, posSessions, posTerminals } from "@/pos/db";
 
 import { journalEntries, type JournalEntry } from "../../../db";
@@ -76,6 +77,11 @@ export async function hasManagedJournalDocument(
           ),
         );
       return !!invoice;
+    }
+    case JournalSourceType.AR_REFUND: {
+      // A refund booked by mistake is undone here. Credit the customer already
+      // spent on another invoice has to be released there first.
+      return isParkedCreditSpent(tx, { ...entry, sourceId });
     }
     case JournalSourceType.AP_BILL:
     case JournalSourceType.AP_PAYMENT: {

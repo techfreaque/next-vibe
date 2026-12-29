@@ -142,12 +142,18 @@ export const translations: typeof enTranslations = {
     description:
       "Setiap perjalanan dinas lengkap dengan persetujuan, uang harian, penggantian kilometer, dan pertanggungjawaban.",
     success: "Perjalanan dimuat",
-    show: "Tampilkan perjalanan",
     empty: "Belum ada perjalanan dinas.",
-    all: "Semua",
-    decide: "Setujui atau tolak",
-    noMatch: "Tidak ada perjalanan dengan status ini.",
-    next: "Langkah berikutnya",
+  },
+  get: {
+    title: "Perjalanan dinas",
+    titleShort: "Perjalanan",
+    description:
+      "Satu perjalanan dinas dengan persetujuan, uang harian, penggantian kilometer, dan laporan pengeluaran.",
+    success: "Perjalanan dimuat",
+    trip: "Perjalanan",
+    money: "Biaya",
+    openTraveller: "Buka data karyawan",
+    back: "Kembali",
   },
   create: {
     title: "Ajukan perjalanan dinas",
@@ -160,7 +166,7 @@ export const translations: typeof enTranslations = {
   },
   decide: {
     title: "Setujui atau tolak perjalanan",
-    titleShort: "Putuskan",
+    titleShort: "Setujui atau tolak",
     description:
       "Atasan pegawai, pemilik, atau admin memutuskan sebelum berangkat. Tidak ada yang menyetujui perjalanannya sendiri.",
     success: "Keputusan disimpan",

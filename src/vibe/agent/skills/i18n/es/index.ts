@@ -1287,6 +1287,7 @@ export const translations: typeof enTranslations = {
         3: "Según lo de anoche, ¿en qué me centro hoy?",
       },
       variants: {
+        night: "Para cada noche",
         openSmart: "Abierto e inteligente",
         brilliant: "Brillante",
         uncensored: "Sin censura",
@@ -2008,6 +2009,19 @@ export const translations: typeof enTranslations = {
           strength: "Sin censura, inteligencia de primer nivel, contexto de 1M",
           weakness: "Solo texto, no lee fotos de análisis clínicos",
         },
+      },
+    },
+    firstSteps: {
+      name: "Primeros pasos",
+      tagline: "Familiarízate con el chat de IA",
+      description:
+        "Pregunta sobre el chat de IA, las imágenes, los costos o la privacidad. Recibe una respuesta clara y descubre cómo seguir.",
+      suggestedPrompts: {
+        0: "¿Cuánto cuesta?",
+        1: "¿Qué modelo me conviene para imágenes?",
+        2: "¿El chat se acordará de mí?",
+        3: "¿Cómo consigo una clave de API?",
+        4: "¿Cómo borro mis datos?",
       },
     },
     supportAgent: {
@@ -2925,7 +2939,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fics largos con una continuidad impecable. Le cabe la biblia entera de una saga en su contexto de 1M.",
           strength: "Escritura de primer nivel, recuerda cada detalle",
-          weakness: "Solo texto",
+          weakness: "Dibuja, pero no ve tus imágenes",
         },
         kimi: {
           description:
@@ -2962,7 +2976,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ajustado para rol. Campañas largas, PNJ con chispa y dados justos a buen precio.",
           strength: "Especializado en rol, memoria larga, barato",
-          weakness: "Solo texto",
+          weakness: "Dibuja, pero no ve tus imágenes",
         },
         venice: {
           description:
@@ -3099,7 +3113,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Buscar habilidades...",
-      noResults: "Ninguna habilidad coincide con tu búsqueda",
+      noResults: "No se encontraron habilidades",
       results: "Resultados de la búsqueda",
     },
     card: {

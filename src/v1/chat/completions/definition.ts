@@ -6,7 +6,7 @@
  */
 
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { cacheControlSchema } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
+import { cacheControlSchema } from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,

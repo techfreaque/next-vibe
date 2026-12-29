@@ -9,23 +9,23 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: {
       label: "Empresa",
-      description: "La empresa cuyo stock repone.",
-      placeholder: "Seleccione una empresa",
+      description: "La empresa para la que repones mercancía.",
+      placeholder: "Elige una empresa",
     },
     warehouseId: {
       label: "Almacén",
       description: "El almacén para el que se pide la mercancía.",
-      placeholder: "Seleccione un almacén",
+      placeholder: "Elige un almacén",
     },
     productId: {
       label: "Producto",
       description: "El producto al que se aplica la regla.",
-      placeholder: "Seleccione un producto",
+      placeholder: "Elige un producto",
     },
     vendorId: {
       label: "Proveedor",
       description: "Mostrar solo los productos que se piden a este proveedor.",
-      placeholder: "Seleccione un proveedor",
+      placeholder: "Elige un proveedor",
     },
     noVendor: {
       label: "Sin proveedor",
@@ -103,12 +103,12 @@ export const translations: typeof enTranslations = {
   order: {
     title: "Pedir estos productos",
     titleShort: "Pedir",
-    description: "Obtendrá un borrador de pedido por proveedor y almacén.",
+    description: "Recibirás un borrador de pedido por proveedor y almacén.",
     consequence:
-      "Los borradores no se envían. Revíselos y envíelos desde Compras.",
+      "Los borradores no se envían. Revísalos y envíalos desde Compras.",
     success: {
       title: "Borradores de pedido de compra creados",
-      description: "Revíselos y envíelos desde Compras.",
+      description: "Revísalos y envíalos desde Compras.",
     },
     response: {
       orders: "Borradores de pedido de compra",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       created: "Borradores de pedido creados: {{count}}",
       none: "Nada que pedir. Todos los productos con regla están cubiertos.",
       open: "Abrir",
-      skipped: "Omitidos, añada antes un precio de proveedor:",
+      skipped: "Productos omitidos. Añade primero un precio de proveedor:",
       submit: "Crear borradores de pedido",
     },
   },
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       edit: "Editar",
       remove: "Quitar",
       empty:
-        "Aún no hay reglas. Añada una para que el reaprovisionamiento sepa cuándo pedir.",
+        "Todavía no hay reglas. Crea una para que el sistema sepa cuándo proponer un pedido.",
       noCompany: "Aún no pertenece a ninguna empresa.",
       below: "Bajo mínimo",
     },
@@ -152,7 +152,7 @@ export const translations: typeof enTranslations = {
     title: "Definir regla de reaprovisionamiento",
     titleShort: "Regla de reposición",
     description:
-      "Defina el stock mínimo y la cantidad a pedir de un producto en un almacén.",
+      "Fija las existencias mínimas y la cantidad que se debe pedir de un producto en un almacén.",
     success: {
       title: "Regla guardada",
       description:
@@ -166,21 +166,21 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Falta algún campo o no es válido.",
     },
     network: {
       title: "Problema de conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para gestionar el reaprovisionamiento.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar el reaprovisionamiento.",
     },
     forbidden: {
       title: "Sin acceso",
       description:
-        "Necesita permiso de escritura en el inventario de esta empresa.",
+        "Necesitas permiso para modificar el inventario de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -188,23 +188,23 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "La solicitud ha fallado. Inténtelo de nuevo.",
+      description: "La solicitud ha fallado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo ha fallado. Inténtelo de nuevo.",
+      description: "Algo ha fallado. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Conflicto",
       description:
-        "Los datos han cambiado mientras tanto. Recargue e inténtelo de nuevo.",
+        "Los datos han cambiado mientras tanto. Vuelve a cargar los datos e inténtalo de nuevo.",
     },
     noVendor:
-      "No hay precio de proveedor para: {{products}}. Añada primero un precio de proveedor y vuelva a pedir.",
+      "Falta el precio de proveedor para {{products}}. Añádelo antes de volver a hacer el pedido.",
     warehouseNotFound:
       "Este almacén no existe, está inactivo o pertenece a otra empresa.",
     productNotFound: "Este producto no existe o pertenece a otra empresa.",

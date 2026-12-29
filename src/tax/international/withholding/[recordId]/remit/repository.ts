@@ -15,8 +15,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { taxWithholdingRecords } from "../../../db";
 import { WithholdingDirection, WithholdingStatus } from "../../../enum";
-import { toRecordView } from "../../../record-view";
-import { intlFail, loadIntlTaxCompany } from "../../../shared";
+import { intlFail } from "../../../shared/company";
+import { loadWithholdingRecord } from "../../shared/load-record";
+import { toRecordView } from "../../shared/record-view";
 import type {
   WithholdingRemitRequest,
   WithholdingRemitResponse,
@@ -32,44 +33,17 @@ export class WithholdingRemitRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<WithholdingRemitResponse>> {
     try {
-      const [existing] = await db
-        .select({ companyId: taxWithholdingRecords.companyId })
-        .from(taxWithholdingRecords)
-        .where(eq(taxWithholdingRecords.id, urlPathParams.recordId));
-      if (!existing) {
-        return intlFail(
-          locale,
-          "errors.notFound.description",
-          ErrorResponseTypes.NOT_FOUND,
-        );
-      }
-      const company = await loadIntlTaxCompany(
+      const found = await loadWithholdingRecord(
+        urlPathParams.recordId,
         userId,
-        existing.companyId,
         CompanyMemberRole.ACCOUNTANT,
         logger,
         locale,
       );
-      if (!company.success) {
-        return company.errorType === ErrorResponseTypes.FORBIDDEN
-          ? intlFail(
-              locale,
-              "errors.notFound.description",
-              ErrorResponseTypes.NOT_FOUND,
-            )
-          : company;
+      if (!found.success) {
+        return found;
       }
-      const [record] = await db
-        .select()
-        .from(taxWithholdingRecords)
-        .where(eq(taxWithholdingRecords.id, urlPathParams.recordId));
-      if (!record) {
-        return intlFail(
-          locale,
-          "errors.notFound.description",
-          ErrorResponseTypes.NOT_FOUND,
-        );
-      }
+      const { record } = found.data;
       const [updated] = await db
         .update(taxWithholdingRecords)
         .set({

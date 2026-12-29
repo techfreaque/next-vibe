@@ -2,6 +2,7 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useChatNavigationStore } from "../../../../../../chat/hooks/use-chat-navigation-store";
@@ -10,7 +11,8 @@ import {
   useSidebarCollapsed,
 } from "../use-sidebar-collapsed";
 import { AccountDock, AccountPanel, type SidebarAccountProps } from "./account";
-import { SegmentSpaces } from "./navigation";
+import { SegmentSpaces, SidebarSpacesContext } from "./navigation";
+import { SIDEBAR_GUTTER } from "./palette";
 
 export function SidebarContent({
   children,
@@ -48,23 +50,18 @@ export function SidebarContent({
     previous.current = { root, thread };
   }, [root, thread, isMobile, setCollapsed]);
 
-  // The folders endpoint owns the thread tree and its actions. Replace its root picker.
-  const history = (
-    <Div className="flex min-h-0 min-w-0 flex-1 flex-col [&_div:has(>[data-tour=root-folders])]:hidden [&_div:has(+div>[data-tour=root-folders])]:hidden">
-      {children}
-    </Div>
-  );
-
   return (
     <Div
       data-testid="chat-sidebar"
       className="flex h-full min-h-0 flex-col overflow-hidden bg-background pt-16 pb-[env(safe-area-inset-bottom)]"
     >
-      <Div className="shrink-0 px-2 pb-2">
+      <Div className={cn("shrink-0 pb-2", SIDEBAR_GUTTER)}>
         <SegmentSpaces locale={locale} user={user} />
       </Div>
       {/* The thread list keeps its place and shrinks above the account menu. */}
-      <Div className="flex min-h-40 flex-1 flex-col">{history}</Div>
+      <Div className="flex min-h-40 min-w-0 flex-1 flex-col">
+        <SidebarSpacesContext value={true}>{children}</SidebarSpacesContext>
+      </Div>
       <AccountPanel {...account} open={accountOpen} />
       <Div className="shrink-0 border-t border-border pb-2 pt-2">
         <AccountDock

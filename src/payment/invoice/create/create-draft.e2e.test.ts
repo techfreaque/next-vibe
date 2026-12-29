@@ -17,10 +17,15 @@ import {
 import { describe, expect } from "vitest";
 
 import { saveAdminViewMatrix } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import companyUpdate from "@/companies/[companyId]/update/definition";
+import { scopedTranslation as companyEditTranslation } from "@/companies/[companyId]/update/i18n";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
 import { scopedTranslation as contactCopy } from "@/contacts/i18n";
+import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
+import { scopedTranslation as invoiceListTranslation } from "@/payment/invoice/list/i18n";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
@@ -53,7 +58,15 @@ describe("E2E: invoice draft save and retry", () => {
   for (const { locale, company, customer, item } of fixtures) {
     e2e.it(
       `${locale}: retains a populated draft after save failure and retries successfully`,
-      async ({ page, cleanup, uniqueEmail, loginAs, baseUrl }) => {
+      async ({
+        page,
+        cleanup,
+        uniqueEmail,
+        loginAs,
+        baseUrl,
+        gotoReady,
+        capture: captureCall,
+      }) => {
         const companyId = crypto.randomUUID();
         const marker = companyId.slice(0, 6);
         const companyName = `${company} ${marker}`;
@@ -111,6 +124,7 @@ describe("E2E: invoice draft save and retry", () => {
         });
 
         const { t } = scopedTranslation.scopedT(locale);
+        const { t: lineT } = productsTranslation.scopedT(locale);
         const { t: tContacts } = contactCopy.scopedT(locale);
         const createPath = `/api/${locale}/payment/invoice/create`;
         let releaseFailure: (() => void) | undefined;
@@ -154,12 +168,33 @@ describe("E2E: invoice draft save and retry", () => {
           colorScheme: "light",
           reducedMotion: "reduce",
         });
-        await page.goto(
-          `${baseUrl}/${locale}/tools/${pathToAliasMap.payment_invoice_create_POST}`,
+        const { t: tCompany } = companyEditTranslation.scopedT(locale);
+        const { t: tInvoiceList } = invoiceListTranslation.scopedT(locale);
+        const companyNameField = page.getByRole("textbox", {
+          name: tCompany("patch.name.label"),
+          exact: true,
+        });
+        await gotoReady(
+          `/tools/${pathToAliasMap.companies_companyId_update_PATCH}?arg.companyId=${companyId}`,
+          () => companyNameField.waitFor(),
+          locale,
         );
-        const switcher = page.locator("#erp-company-switch");
-        await switcher.click();
-        await page.getByRole("menuitemradio").filter({ hasText: companyName }).click();
+        const revisedCompanyName = `${companyName} II`;
+        await companyNameField.fill(revisedCompanyName);
+        const updatedCompany = await captureCall(companyUpdate.PATCH, () =>
+          page.getByTestId("endpoint-submit").last().click(),
+        );
+        expect(
+          updatedCompany.response.success &&
+            updatedCompany.response.data.result.name,
+        ).toBe(revisedCompanyName);
+        await page
+          .getByRole("button", {
+            name: tInvoiceList("widget.newInvoice"),
+            exact: true,
+          })
+          .last()
+          .click();
         await page
           .getByRole("button", { name: tContacts("widget.pickCustomer") })
           .click();
@@ -172,15 +207,15 @@ describe("E2E: invoice draft save and retry", () => {
           .click();
         // The form opens with one empty line.
         const description = page.getByRole("textbox", {
-          name: t("post.widget.item"),
+          name: lineT("documentLine.item"),
           exact: true,
         });
         await description.fill(item);
         await page
-          .getByLabel(t("post.widget.quantity"), { exact: true })
+          .getByLabel(lineT("documentLine.quantity"), { exact: true })
           .fill("2");
         await page
-          .getByLabel(t("post.widget.unitPrice"), { exact: true })
+          .getByLabel(lineT("documentLine.unitPrice"), { exact: true })
           .fill("45");
         await description.focus();
         const total = page
@@ -247,7 +282,10 @@ describe("E2E: invoice draft save and retry", () => {
             new URL(response.url()).pathname === createPath &&
             response.request().method() === "POST",
         );
-        await retry.click();
+        // Saving opens the invoice by itself.
+        const opened = await captureCall(invoiceDetail.GET, () =>
+          retry.click(),
+        );
         expect((await saved).ok()).toBe(true);
         expect(submissions).toBe(2);
         const invoices = await db
@@ -275,23 +313,9 @@ describe("E2E: invoice draft save and retry", () => {
           locale + "-saved",
           async () => {
             await page
-              .getByText(
-                t("post.widget.draftSavedNumber", {
-                  number: invoice.invoiceSequenceNumber ?? 0,
-                }),
-                { exact: true },
-              )
-              .waitFor();
-            await page
               .getByText(customerName, { exact: true })
               .filter({ visible: true })
               .first()
-              .waitFor();
-            await page
-              .getByRole("button", {
-                name: t("post.widget.viewButton"),
-                exact: true,
-              })
               .waitFor();
             await page
               .getByText(formatMoney(90, "EUR", locale), { exact: true })
@@ -300,6 +324,12 @@ describe("E2E: invoice draft save and retry", () => {
               .waitFor();
           },
         );
+        expect(
+          opened.response.success && opened.response.data.companyName,
+        ).toBe(revisedCompanyName);
+        expect(
+          opened.response.success && opened.response.data.invoiceSequenceNumber,
+        ).toBe(1);
       },
     );
   }

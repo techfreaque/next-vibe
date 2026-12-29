@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "W tle",
       remote: "Zdalne",
     },
+    folderTitles: {
+      private: "Prywatne czaty",
+      incognito: "Czaty incognito",
+      shared: "Udostępnione czaty",
+      public: "Publiczne czaty",
+      background: "W tle",
+      remote: "Zdalne",
+    },
     foldersShort: {
       private: "Prywatny",
       shared: "Udostępniony",
@@ -237,6 +245,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 kredyt",
     creditsExact: "{{cost}} kredytów",
     modelOnly: "Tylko model",
+    chooseModel: "Wybierz model",
     editModelSettings: "Edytuj ustawienia modelu",
     editSettings: "Edytuj ustawienia",
     switchSkill: "Zmień skill",
@@ -287,7 +296,6 @@ export const translations: typeof enTranslations = {
     newChat: "Nowy czat",
     publicThreadCategoryRequired:
       "Wybierz folder kategorii dla publicznych wątków.",
-    privateChats: "Prywatne czaty",
     search: "Szukaj",
     delete: "Usuń",
     cancel: "Anuluj",
@@ -480,7 +488,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "Nie udało się wygenerować audio",
     },
   },
+  timestamp: {
+    justNow: "przed chwilą",
+    minutesAgo: "{{count}}m temu",
+    hoursAgo: "{{count}}h temu",
+    daysAgo: "{{count}}d temu",
+  },
   post: {
+    number: "Nr.{{number}}",
     title: "Czat",
     description: "Interfejs czatu",
   },

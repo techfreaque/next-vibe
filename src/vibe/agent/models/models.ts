@@ -2,7 +2,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
-import { toLedgerCredits } from "@/credits/precision";
+import { roundPrice, toLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_VALUE_USD,
   FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
@@ -12,23 +12,38 @@ import {
 } from "@/products/constants";
 
 import type { ChatModelId, ChatModelOption } from "../ai-stream/models";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../ai-stream/providers/openuncensored-pricing";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../ai-stream/providers/openuncensored/openuncensored-pricing";
 import type {
   AudioVisionModelId,
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
+import {
+  endedProviderRoute,
+  isRouteProviderPaused,
+} from "../availability/route-availability";
 import type { AgentTranslationKey } from "../i18n";
 import type {
   ImageGenModelId,
   ImageGenModelOption,
-} from "../image-generation/models";
+} from "../media/image-generation/models";
 import type {
   MusicGenModelId,
   MusicGenModelOption,
-} from "../music-generation/models";
-import { isRouteProviderPaused } from "../route-availability";
+} from "../media/music-generation/models";
+import type {
+  SttModelId,
+  SttModelOption,
+} from "../media/speech-to-text/models";
+import type {
+  TtsModelId,
+  TtsModelOption,
+} from "../media/text-to-speech/models";
+import type {
+  VideoGenModelId,
+  VideoGenModelOption,
+} from "../media/video-generation/models";
 import {
   ContentLevelDB,
   type ContentLevelValue,
@@ -40,15 +55,9 @@ import {
   PriceLevel,
   PriceLevelDB,
 } from "../skills/enum";
-import type { SttModelId, SttModelOption } from "../speech-to-text/models";
-import type { TtsModelId, TtsModelOption } from "../text-to-speech/models";
-import type {
-  VideoGenModelId,
-  VideoGenModelOption,
-} from "../video-generation/models";
 import type { CommercialUseInfo } from "./commercial-use/enum";
 import { type Modality, ModelUtility, type ModelUtilityValue } from "./enum";
-import { activeTokenRates, type TokenTariff } from "./token-tariffs";
+import { activeTokenRates, type TokenTariff } from "./pricing/token-tariffs";
 
 // ============================================
 // CORE TYPES AND INTERFACES
@@ -845,6 +854,12 @@ export interface ModelProviderConfigTokenBased {
    */
   maxInputTokenCost?: number;
   /**
+   * What the price refresh lists for a route whose router picks the host.
+   * Unset = the cheapest host that can serve a turn. "every-host" = the most
+   * any serving host asks: the router moves between them within one model.
+   */
+  priceBasis?: "every-host";
+  /**
    * Input modalities THIS route accepts, when narrower than the model's
    * `inputs` (an aggregator serving a text-only build of a vision model).
    * Unset = the model's `inputs`. A route that drops images must say so:
@@ -1189,7 +1204,7 @@ export interface ModelDefinition {
 }
 
 /** Recorded reasons a model was retired (model changelog keys). */
-export type ModelRetirementReason = "providerRetired";
+export type ModelRetirementReason = "providerRetired" | "freeOfferEnded";
 
 export interface ModelRetirement {
   reason: ModelRetirementReason;
@@ -1769,29 +1784,17 @@ export function isModelProviderAvailable(
   // cannot run until the hold ends, so pickers and resolvers skip it.
   if (
     model.providerModel !== undefined &&
-    isRouteProviderPaused(
-      { apiProvider: model.apiProvider, providerModel: model.providerModel },
-      availability,
-    )
+    (endedProviderRoute(model, availability) ||
+      isRouteProviderPaused(model, availability))
   ) {
     return false;
   }
   return isApiProviderAvailable(model.apiProvider, availability);
 }
 
-/** Media and fixed-price charges at the precision stored by the wallet. */
+/** The total of a media or fixed-price use, as shown and as charged. */
 export function roundMediaCost(credits: number): number {
-  return credits > 0 ? toLedgerCredits(credits) : 0;
-}
-
-/** Retail credits for a media call at the provider's cost plus markup. */
-export function chargeForProviderCredits(
-  providerCredits: number,
-  route?: PricedRoute,
-): number {
-  return roundMediaCost(
-    providerUsdToCredits(providerCredits * CREDIT_VALUE_USD, route),
-  );
+  return toLedgerCredits(roundPrice(credits));
 }
 
 /** The fields that decide what a media route's listed price costs a user. */
@@ -1801,39 +1804,62 @@ export interface RetailPriceRoute {
 }
 
 /**
- * Unrounded retail credits for `providerCredits` of a media route's listed
- * price (credits per image, clip, second or character, no markup): the
- * route's failed-job factor, its provider's funding factor and its provider's
- * markup. The single source for displayed media rates ("credits per second"
- * on model pages, blog tables and the /v1 catalog). Charges round it with
- * {@link chargeForRouteCredits}.
+ * Retail price of one unit (image, clip, second or character) whose listed
+ * price is `providerCredits` (no markup): the route's failed-job factor, its
+ * provider's funding factor and its provider's markup, rounded by roundPrice.
+ * The single source for displayed media rates ("credits per second" on model
+ * pages, blog tables and the /v1 catalog). A total is this rate x units,
+ * rounded once more with {@link roundMediaCost}.
  */
 export function routeRetailCredits(
   route: RetailPriceRoute,
   providerCredits: number,
 ): number {
   // A route prices with its failed-job factor, funding factor and own markup.
-  return providerUsdToCredits(providerCredits * CREDIT_VALUE_USD, {
-    apiProvider: route.apiProvider,
-    providerModel: route.providerModel,
-  });
+  return roundPrice(
+    providerUsdToCredits(providerCredits * CREDIT_VALUE_USD, {
+      apiProvider: route.apiProvider,
+      providerModel: route.providerModel,
+    }),
+  );
 }
 
 /**
- * What a user pays for `providerCredits` of a media route's listed price:
- * {@link routeRetailCredits} at ledger precision.
+ * What a user pays for `units` of a media route's listed unit price: the
+ * rounded unit price x units.
  */
 export function chargeForRouteCredits(
   route: RetailPriceRoute,
   providerCredits: number,
+  units = 1,
 ): number {
-  return roundMediaCost(routeRetailCredits(route, providerCredits));
+  return roundMediaCost(routeRetailCredits(route, providerCredits) * units);
+}
+
+/** Unit price and total each round up by less than 1 %. */
+const MAX_PRICE_ROUNDING = 1.01 ** 2;
+/** A receipt counts in the provider's own units, so it can end a hair above its list price. */
+const MAX_RECEIPT_ROUNDING = 1.0001;
+
+/**
+ * Credits for a use whose provider reported its cost. While the report agrees
+ * with the listed price, the quoted price is charged to the digit; only a
+ * cost that really differs replaces it.
+ */
+export function settleReportedCost(
+  exactCredits: number,
+  quotedCredits: number,
+): number {
+  return exactCredits <= quotedCredits * MAX_RECEIPT_ROUNDING &&
+    quotedCredits <= exactCredits * MAX_PRICE_ROUNDING
+    ? quotedCredits
+    : roundMediaCost(exactCredits);
 }
 
 /**
  * What a media call (image / video / music) is charged: the provider's REAL
- * reported USD cost x markup when it gave a finite cost > 0, otherwise the
- * listed price (`listedCredits`, markup already applied). `fromUpstreamCost`
+ * reported USD cost x markup when it gave a finite cost > 0 that differs from
+ * the listed price (settleReportedCost), otherwise the listed price (`listedCredits`, markup already applied). `fromUpstreamCost`
  * tells the caller which one it got, so a missing cost can be logged.
  */
 export function resolveMediaCharge(
@@ -1847,9 +1873,9 @@ export function resolveMediaCharge(
     upstreamCostUsd > 0
   ) {
     return {
-      credits: chargeForProviderCredits(
-        upstreamCostUsd / CREDIT_VALUE_USD,
-        route,
+      credits: settleReportedCost(
+        providerUsdToCredits(upstreamCostUsd, route),
+        listedCredits,
       ),
       fromUpstreamCost: true,
     };
@@ -1879,47 +1905,70 @@ export function ttsBilledCharacters(
 
 /**
  * Credits billed for speaking `characterCount` characters with a voice route:
- * that route's own per-character rate plus markup at ledger precision.
+ * that route's own rounded per-character price x characters.
  * Single source for billing, pre-flight checks and price hints.
  */
 export function calculateTtsCreditCost(
   option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
   characterCount: number,
 ): number {
-  return chargeForProviderCredits(
-    option.creditCostPerCharacter * Math.max(0, characterCount),
-    option.apiProvider,
+  return chargeForRouteCredits(
+    { apiProvider: option.apiProvider },
+    option.creditCostPerCharacter,
+    Math.max(0, characterCount),
   );
 }
 
 /**
  * Credits billed for transcribing `seconds` of audio in one request with an
- * STT route: that route's own per-second rate (never below its per-request
- * floor) plus markup at ledger precision.
- * Single source for billing, pre-flight checks and price hints.
+ * STT route. Single source for billing, pre-flight checks and price hints.
  */
 export function calculateSttCreditCost(
-  option: Pick<
-    ModelOptionSttBased,
-    | "apiProvider"
-    | "creditCostPerSecond"
-    | "roundUpAudioSeconds"
-    | "minimumCreditsPerRequest"
-  >,
+  option: SttPriceRoute,
+  seconds: number,
+): number {
+  return roundMediaCost(sttRequestCredits(option, seconds));
+}
+
+export type SttPriceRoute = Pick<
+  ModelOptionSttBased,
+  | "apiProvider"
+  | "creditCostPerSecond"
+  | "roundUpAudioSeconds"
+  | "minimumCreditsPerRequest"
+>;
+
+/**
+ * One request before its total is rounded: the route's price per minute (the
+ * rate every surface shows) x length, never below its per-request floor.
+ */
+export function sttRequestCredits(
+  option: SttPriceRoute,
   seconds: number,
 ): number {
   const audioSeconds = Math.max(
     0,
     option.roundUpAudioSeconds ? Math.ceil(seconds) : seconds,
   );
-  return chargeForProviderCredits(
-    audioSeconds > 0
-      ? Math.max(
-          option.creditCostPerSecond * audioSeconds,
-          option.minimumCreditsPerRequest ?? 0,
-        )
-      : 0,
-    option.apiProvider,
+  if (audioSeconds === 0) {
+    return 0;
+  }
+  return Math.max(
+    (sttCreditsPerMinute(option) * audioSeconds) / 60,
+    routeRetailCredits(
+      { apiProvider: option.apiProvider },
+      option.minimumCreditsPerRequest ?? 0,
+    ),
+  );
+}
+
+/** Transcription is priced per minute of audio. */
+export function sttCreditsPerMinute(
+  option: Pick<ModelOptionSttBased, "apiProvider" | "creditCostPerSecond">,
+): number {
+  return routeRetailCredits(
+    { apiProvider: option.apiProvider },
+    option.creditCostPerSecond * 60,
   );
 }
 
@@ -2043,24 +2092,26 @@ export function calculateCreditCost(
     modelOption.creditCostPerSecond !== undefined &&
     modelOption.defaultDurationSeconds !== undefined
   ) {
-    return chargeForRouteCredits(
+    return listedCostToCredits(
+      modelOption.creditCostPerSecond *
+        modelOption.defaultDurationSeconds *
+        CREDIT_VALUE_USD,
       modelOption,
-      modelOption.creditCostPerSecond * modelOption.defaultDurationSeconds,
     );
   }
   if (modelOption.creditCostPerSecond !== undefined) {
     return chargeForRouteCredits(modelOption, modelOption.creditCostPerSecond);
   }
   if (modelOption.creditCostPerCharacter !== undefined) {
-    return chargeForProviderCredits(
+    return chargeForRouteCredits(
+      { apiProvider: modelOption.apiProvider },
       modelOption.creditCostPerCharacter,
-      modelOption.apiProvider,
     );
   }
   if (typeof modelOption.creditCost === "number") {
-    // Fixed-credit models store raw API cost; apply markup here like all other billing types.
-    return chargeForProviderCredits(
-      modelOption.creditCost,
+    // A chat request at a fixed price is charged exactly, like token usage.
+    return listedCostToCredits(
+      modelOption.creditCost * CREDIT_VALUE_USD,
       modelOption.apiProvider,
     );
   }
@@ -2134,7 +2185,9 @@ export function listedCostToCredits(
   costUsd: number,
   route?: PricedRoute,
 ): number {
-  return roundMediaCost(providerUsdToCredits(costUsd, route));
+  return costUsd > 0
+    ? toLedgerCredits(providerUsdToCredits(costUsd, route))
+    : 0;
 }
 
 // Default features for models without specific features
@@ -2251,7 +2304,8 @@ export function getModelPrice(model: CreditCostInput): number {
   if (model.creditCostPerCharacter !== undefined) {
     return chargeForRouteCredits(
       model,
-      model.creditCostPerCharacter * PRICE_REFERENCE_TTS_CHARS,
+      model.creditCostPerCharacter,
+      PRICE_REFERENCE_TTS_CHARS,
     );
   }
   // STT: per-second billing without fixed duration → use reference recording length
@@ -2259,9 +2313,12 @@ export function getModelPrice(model: CreditCostInput): number {
     model.creditCostPerSecond !== undefined &&
     model.defaultDurationSeconds === undefined
   ) {
-    return chargeForRouteCredits(
-      model,
-      model.creditCostPerSecond * PRICE_REFERENCE_STT_SECONDS,
+    return calculateSttCreditCost(
+      {
+        apiProvider: model.apiProvider,
+        creditCostPerSecond: model.creditCostPerSecond,
+      },
+      PRICE_REFERENCE_STT_SECONDS,
     );
   }
   return estimateReferenceChatTurnCredits(model);
@@ -2383,7 +2440,7 @@ export function isProviderSellable(
   return getProviderPrice(p) > 0;
 }
 
-// Cross-domain aggregates (getModelDisplayName, getAvailableModelCount, etc.)
+// Cross-domain aggregates (getModelDisplayName, getAvailableChatModelCount, etc.)
 // live in ./all-models.ts to break the circular dependency with domain models files.
 
 // ============================================================
@@ -2556,7 +2613,7 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
  */
 export function servableModelNames(
   options: readonly Pick<ModelOptionBase, "id" | "name" | "utilities">[],
-  exceptId: string,
+  exceptId?: string,
   limit = 8,
 ): string {
   const names = new Set<string>();

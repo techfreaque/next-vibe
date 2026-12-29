@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Iné príjmy",
     },
     direction: {
-      withheld: "Zrazili sme my",
-      suffered: "Zrazené nám",
+      withheld: "Daň sme zrazili my",
+      suffered: "Daň zrazili nám",
     },
     basis: {
       statutory: "Zákonná sadzba",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Otvorené",
       remitted: "Odvedené správcovi dane",
       credited: "Započítané v našom priznaní",
+      cancelled: "Stornované",
     },
     exclusion: {
       domestic: "Tuzemský predaj",
@@ -65,7 +66,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Právny základ",
     totalVat: "DPH na úhradu",
     direction: "Druh",
-    payeeName: "Príjemca alebo platiteľ",
+    counterparty: "Príjemca alebo platiteľ",
+    payeeName: "Komu ste platili alebo kto platil vám",
     counterpartyCountry: "Krajina rezidencie",
     counterpartyCountryHelp:
       "Kde je druhá strana daňovým rezidentom, napríklad US alebo CZ.",
@@ -88,8 +90,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Vyplatené",
     dueDate: "Splatnosť",
     status: "Stav",
-    settledOn: "Vysporiadané dňa",
+    settledOn: "Zaplatené alebo započítané dňa",
     settlementRef: "Číslo platby alebo priznania",
+    correctsRecordId: "Opravovaný záznam",
+    correctsRecordIdHelp: "Chybný záznam, ktorý tento nahrádza.",
+    correctionReason: "Čo bolo nesprávne?",
+    correctionReasonHelp:
+      "Zostane pri zázname, aby bol dôvod pri kontrole viditeľný.",
     year: "Rok",
     records: "Záznamy",
     toRemit: "Zostáva odviesť správcovi dane",
@@ -103,7 +110,9 @@ export const translations: typeof enTranslations = {
     description:
       "DPH z predaja spotrebiteľom v iných krajinách EÚ podľa krajiny a sadzby, s opravami predchádzajúcich období a CSV pre osobitnú úpravu.",
     success: "Údaje OSS pripravené",
-    submit: "Pripraviť priznanie",
+    currentPeriod: "Aktuálne obdobie",
+    missingCountry:
+      "Pri {{count}} predajoch chýba krajina zákazníka. Doplňte ju, inak tu môže chýbať DPH.",
     noSupplies:
       "V tomto období žiadny predaj spotrebiteľom v iných krajinách EÚ.",
     rateMismatch:
@@ -115,9 +124,30 @@ export const translations: typeof enTranslations = {
     description:
       "Daň zrazená z platieb do zahraničia, ktorú ešte musíte odviesť, a daň zrazená vám, ktorú si môžete započítať.",
     success: "Register načítaný",
-    show: "Zobraziť register",
-    empty: "Za tento rok nie je zaznamenaná žiadna zrážková daň.",
+    empty: "Zatiaľ žiadna zrážková daň.",
+    emptyHint:
+      "Daň, ktorá sa zráža pri platbách do zahraničia. Zaznamenajte platbu a uvidíte sadzbu, daň a termín.",
     add: "Zaznamenať platbu",
+  },
+  withholdingGet: {
+    title: "Záznam o zrážkovej dani",
+    titleShort: "Záznam",
+    description:
+      "Jedna platba so zrazenou daňou, termínom a informáciou, či je vybavená.",
+    success: "Záznam načítaný",
+    markPaid: "Označiť ako zaplatené",
+    markCredited: "Označiť ako započítané",
+    markOffset: "Označiť ako vyrovnané",
+    correct: "Opraviť",
+    reverse: "Stornovať záznam",
+    reversedOn: "Stornované {{date}}",
+    counterEntry: "Protizápis",
+    counterEntryHelp:
+      "Ruší záznam, ktorý už bol vyrovnaný. Správca dane vám túto sumu dlhuje alebo ju započíta.",
+    openCounterEntry: "Otvoriť protizápis",
+    originalEntry: "Otvoriť pôvodný záznam",
+    replacedEntry: "Otvoriť nahradený záznam",
+    correctedEntry: "Otvoriť opravený záznam",
   },
   withholdingCreate: {
     title: "Zaznamenať zrážkovú daň",
@@ -126,6 +156,20 @@ export const translations: typeof enTranslations = {
       "Zadajte platbu. Sadzba vychádza z pravidiel vašej krajiny, zo zmluvy o zamedzení dvojitého zdanenia alebo z oslobodenia; daň a splatnosť dopočítame za vás.",
     success: "Zrážková daň zaznamenaná",
     submit: "Zaznamenať",
+  },
+  withholdingCorrect: {
+    title: "Opraviť záznam",
+    description:
+      "Zmeňte, čo bolo nesprávne, a uložte. Starý záznam zostane viditeľný ako stornovaný. Ak už bola daň odvedená alebo započítaná, zruší ju protizápis a otvorený zostane len rozdiel.",
+    submit: "Uložiť opravu",
+  },
+  withholdingReverse: {
+    title: "Stornovať tento záznam",
+    titleShort: "Stornovať",
+    description:
+      "Ak je daň ešte otvorená, záznam sa označí ako stornovaný. Ak už bola odvedená alebo započítaná, záznam zostane a sumu zruší protizápis. Nič sa nevymaže.",
+    success: "Záznam stornovaný",
+    submit: "Stornovať záznam",
   },
   withholdingRemit: {
     title: "Označiť ako odvedené alebo započítané",
@@ -193,5 +237,7 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Pravidlá zrážkovej dane pre krajinu {{country}} ešte nie sú nastavené. Zadajte zrazenú sadzbu ručne.",
     alreadySettled: "Tento záznam je už vysporiadaný.",
+    reasonRequired: "Uveďte, čo bolo v starom zázname nesprávne.",
+    alreadyReversed: "Tento záznam je už stornovaný alebo je sám protizápisom.",
   },
 };

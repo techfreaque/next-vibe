@@ -109,6 +109,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exporta el commit, ejecuta la puerta de seguridad previa a la compilación (comprobación de desvío de vibe gen y vibe check completo), escribe el marcador .checked si pasa y se detiene antes de compilar o subir la imagen Docker.",
       },
+      browserTests: {
+        title: "Pruebas de navegador",
+        description:
+          "Junto con checkOnly: ejecuta las pruebas de navegador que ninguna versión ejecuta, en lugar de las comprobaciones de la versión. Si una compilación o comprobación necesita la exportación, la ejecución termina tras el archivo actual y la siguiente continúa ahí. El informe está en .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Éxito",
       },
@@ -249,7 +254,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Toma de control rechazada: el despliegue en {{target}} sigue vivo o lo estaba hace muy poco: {{holder}}. Debe llevar 120 s en silencio.",
         rolloutLockStep:
-          "Un paso del despliegue anterior sigue activo en {{target}}: {{holder}}. Espera a que termine.",
+          "Un paso del despliegue anterior sigue activo en {{target}}: {{holder}}. Espera a que termine o detenlo con --takeover.",
+        rolloutStopped:
+          "Deteniendo el despliegue. Un paso que solo espera devuelve su servidor al servicio. Sigue con `vibe ops-deploy --mode=resume` o vuelve atrás con `--mode=rollback`.",
         rolloutLockUnreachable:
           "No se pudo obtener el bloqueo de despliegue en {{target}}: el nodo no responde o le falta flock.",
         drainStepFailed:
@@ -313,6 +320,12 @@ export const translations: typeof enTranslations = {
           "Despliegue bloqueado: falló vibe check para el commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Despliegue bloqueado: vibe check no se completó para el commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Ejecutando las pruebas de la versión {{sha}}, registros en {{dir}} ...",
+        gateTestsPassed:
+          "✅ Pruebas de la versión superadas para el commit {{sha}}",
+        gateTestsFailed:
+          "Despliegue bloqueado: fallaron las pruebas del commit {{sha}} (registros en {{dir}}): {{error}}",
         gateMigrationJournal:
           "Despliegue bloqueado: las migraciones del commit {{sha}} no coinciden con su journal: {{error}}. Sube drizzle/<tag>.sql en el mismo commit que drizzle/meta/_journal.json.",
         gateSetupFailed:

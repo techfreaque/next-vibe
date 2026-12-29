@@ -3,14 +3,12 @@ export const translations = {
     title: "ChatGPT Jailbreak Alternative (2026): Uncensored AI Chat",
     description:
       "Skip broken ChatGPT jailbreak prompts. Chat with uncensored and abliterated models free online on {{appName}} or Venice, or run locally with Ollama.",
-    category: "Model Guide",
     imageAlt: "ChatGPT jailbreak prompts compared with uncensored models",
     keywords:
       "ChatGPT jailbreak, ChatGPT jailbreak prompt, DAN prompt, bypass ChatGPT filter, ChatGPT without filter, ChatGPT no restrictions, does ChatGPT jailbreak still work, jailbreak alternative, uncensored ChatGPT alternative, abliterated model, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "7 min read",
     title:
       "ChatGPT jailbreak alternatives: uncensored AI without prompt tricks",

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isIP } from "node:net";
+
 import { beginPhase } from "next-vibe/tasks/watchdog/phase-tracker";
 
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
@@ -15,7 +17,10 @@ export interface FailedRecipient {
   smtpStatus?: string;
   deliveryStatus?: string;
   remoteSmtpStatus?: string;
+  remoteEnhancedStatus?: string;
+  remoteGreetingRefusal?: true;
   remoteMta?: string;
+  relayConnectFailure?: "timeout" | "refused" | "unreachable";
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -23,6 +28,7 @@ export interface FailedRecipient {
 
 export interface DeliveryReport {
   failures: FailedRecipient[];
+  delivery?: { envelopeId: string; recipients: string[] };
   complaint?: true;
   messageId?: string;
   envelopeMessageId?: string;
@@ -36,6 +42,7 @@ export interface DeliveryReport {
 
 export function isRecipientDeliveryFailure(failure: FailedRecipient): boolean {
   return (
+    !failure.relayConnectFailure &&
     !failure.policy?.block &&
     (failure.reason === SignupBounceReason.MAILBOX_FULL ||
       (!failure.temporary && !failure.delayed))
@@ -60,11 +67,39 @@ function dnsMta(header: string | undefined): string | undefined {
     ?.toLowerCase()
     .replace(/\.$/, "");
   return host &&
+    !isIP(host) &&
     /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
       host,
     )
     ? host
     : undefined;
+}
+
+function postfixConnectDiagnostic(diagnostic: string):
+  | {
+      remoteMta: string | undefined;
+      failure: NonNullable<FailedRecipient["relayConnectFailure"]>;
+    }
+  | undefined {
+  // Postfix can omit Remote-MTA when the connection never opened. Keep
+  // the validated DNS target and reason, never the address or raw text.
+  const [, host, reason] =
+    /^x-postfix;\s*(?:delivery temporarily suspended:\s*)?connect to ([a-z0-9.-]{1,253})\[[a-f0-9:.]+\]:\d{1,5}: (Connection timed out|Connection refused|No route to host|Network is unreachable)\.?$/i.exec(
+      diagnostic,
+    ) ?? [];
+  if (!host || !reason) {
+    return undefined;
+  }
+  const normalized = reason.toLowerCase();
+  return {
+    remoteMta: dnsMta(`dns; ${host}`),
+    failure:
+      normalized === "connection timed out"
+        ? "timeout"
+        : normalized === "connection refused"
+          ? "refused"
+          : "unreachable",
+  };
 }
 
 function recipientAddress(value: string): string | undefined {
@@ -121,6 +156,27 @@ function policyEvidence(diagnostic: string): FailedRecipient["policy"] {
   return status ? { status } : undefined;
 }
 
+function reportRecipient(fields: Map<string, string>): string | undefined {
+  return (
+    recipientAddress(fields.get("original-recipient") ?? "") ??
+    recipientAddress(fields.get("final-recipient") ?? "")
+  );
+}
+
+function deliveredRecipients(status: string): string[] {
+  return status.split(/\r?\n[ \t]*\r?\n/).flatMap((block) => {
+    const fields = readHeaders(block);
+    if (
+      fields.get("action")?.toLowerCase() !== "delivered" ||
+      !/^2\.\d{1,3}\.\d{1,3}$/.test(fields.get("status") ?? "")
+    ) {
+      return [];
+    }
+    const recipient = reportRecipient(fields);
+    return recipient ? [recipient] : [];
+  });
+}
+
 function structuredFailures(status: string): FailedRecipient[] {
   const failures: FailedRecipient[] = [];
   for (const block of status.split(/\r?\n[ \t]*\r?\n/)) {
@@ -131,9 +187,7 @@ function structuredFailures(status: string): FailedRecipient[] {
     if (!delayed && action !== "failed" && (action || !code.startsWith("5."))) {
       continue;
     }
-    const recipient =
-      recipientAddress(fields.get("original-recipient") ?? "") ??
-      recipientAddress(fields.get("final-recipient") ?? "");
+    const recipient = reportRecipient(fields);
     if (recipient) {
       const remoteDiagnostic = fields.get("diagnostic-code") ?? "";
       const diagnostic = `${code} ${remoteDiagnostic}`;
@@ -141,11 +195,12 @@ function structuredFailures(status: string): FailedRecipient[] {
       const deliveryStatus = /^[45]\.\d{1,3}\.\d{1,3}$/.test(code)
         ? code
         : undefined;
-      const remoteSmtpStatus =
-        /^(?:smtp;\s*|x-postfix;.*?refused to talk to me:\s*)([45]\d{2})(?:[ -]|$)/i.exec(
+      const [, greetingRefusal, remoteSmtpStatus, remoteEnhancedStatus] =
+        /^(?:smtp;\s*|(x-postfix;.*?refused to talk to me:\s*))([45]\d{2})(?:[ -]|$)(?:([45]\.\d{1,3}\.\d{1,3})(?=\s|$))?/i.exec(
           remoteDiagnostic,
-        )?.[1];
-      const remoteMta = dnsMta(fields.get("remote-mta"));
+        ) ?? [];
+      const connect = postfixConnectDiagnostic(remoteDiagnostic);
+      const remoteMta = dnsMta(fields.get("remote-mta")) ?? connect?.remoteMta;
       const smtpStatus =
         policy?.status ??
         (/\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(diagnostic)?.[0] || undefined);
@@ -155,9 +210,15 @@ function structuredFailures(status: string): FailedRecipient[] {
         ...(smtpStatus && { smtpStatus }),
         ...(deliveryStatus && { deliveryStatus }),
         ...(remoteSmtpStatus && { remoteSmtpStatus }),
+        ...(remoteEnhancedStatus && { remoteEnhancedStatus }),
+        ...(greetingRefusal && { remoteGreetingRefusal: true as const }),
         ...(remoteMta && { remoteMta }),
+        ...(connect && { relayConnectFailure: connect.failure }),
         ...(policy && { policy }),
-        ...((delayed || code.startsWith("4.") || code === "5.4.7") && {
+        ...((connect ||
+          delayed ||
+          code.startsWith("4.") ||
+          code === "5.4.7") && {
           temporary: true as const,
         }),
         ...(delayed && { delayed: true as const }),
@@ -277,7 +338,23 @@ export async function parseDeliveryReport(
   const failures = status.length
     ? status.flatMap(structuredFailures)
     : textFailures(text, failedRecipients);
-  if (!failures.length) {
+  const reportFields = status.map((part) =>
+    readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]),
+  );
+  const envelopeIds = [
+    ...new Set(
+      reportFields
+        .map((fields) => fields.get("original-envelope-id"))
+        .filter((id) => id !== undefined),
+    ),
+  ];
+  const [deliveryEnvelopeId] = envelopeIds;
+  const confirmed = standardReport ? status.flatMap(deliveredRecipients) : [];
+  const delivery =
+    envelopeIds.length === 1 && deliveryEnvelopeId && confirmed.length > 0
+      ? { envelopeId: deliveryEnvelopeId, recipients: [...new Set(confirmed)] }
+      : undefined;
+  if (!failures.length && !delivery) {
     return null;
   }
 
@@ -305,9 +382,6 @@ export async function parseDeliveryReport(
           originalPart.content.toString("utf8").split(/\r?\n\r?\n/, 1)[0],
         ).get("x-original-transport-message-id")
       : undefined;
-  const reportFields = status.map((part) =>
-    readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]),
-  );
   const messageId = [
     preservedMessageId,
     original?.messageId,
@@ -327,12 +401,13 @@ export async function parseDeliveryReport(
   )?.[0];
   const envelopeMessageId = reportFields
     .map((fields) => fields.get("original-envelope-id"))
-    .map(originalMessageId)
+    .map((id) => originalMessageId(id?.replace(/~[a-f\d]{32}$/i, "")))
     .find((id) => id && /^<(?:delivery|lifecycle)-/.test(id));
   const dateHeader = root.get("date");
   const reportTimestamp = dateHeader ? Date.parse(dateHeader) : Number.NaN;
   return {
     failures,
+    ...(delivery && { delivery }),
     messageId,
     ...(envelopeMessageId && { envelopeMessageId }),
     ...(reportingMta && { reportingMta }),

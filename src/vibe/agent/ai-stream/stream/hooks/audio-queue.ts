@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Audio Queue Manager
  * Manages playback of audio chunks in sequence to prevent overlap.
@@ -19,7 +21,7 @@ import {
   isOwnTeardownAbort,
   playMedia,
   SILENT_WAV_DATA_URI,
-} from "../../../text-to-speech/audio-diagnostics";
+} from "../../../media/text-to-speech/audio-diagnostics";
 import { useAutoplayBlockStore } from "./audio-autoplay-block";
 
 /** How many seconds before the current chunk ends to start preloading the next */

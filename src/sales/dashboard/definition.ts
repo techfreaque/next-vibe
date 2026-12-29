@@ -1,7 +1,6 @@
 /**
- * Sales Dashboard Endpoint Definition
- * GET: live snapshot of quotes, sales orders and sales (every channel, from
- * the sales register) for one company
+ * Sales overview of one company: a dashboard whose blocks everyone can change.
+ * What it shows by default is in ./layout.ts, the numbers in ../figures.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -11,25 +10,18 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
-import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  requestField,
-  responseField,
-} from "next-vibe/unified-ui/_shared/utils-i18n";
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+} from "next-vibe/dataflow/dashboard/fields";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { SalesInvoiceStatusDB, SalesOrderStatusDB } from "../enum";
-import { salesAllowedRoles } from "../order/definition-shared";
+import { salesAllowedRoles } from "../order/shared/endpoint-basics";
 import { SALES_DASHBOARD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
-
-const SalesDashboardWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.SalesDashboardWidget })),
-);
-
-export const SALES_DASHBOARD_RECENT_KINDS = ["order", "quote"] as const;
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -52,7 +44,7 @@ const { GET } = createEndpoint({
   },
 
   fields: customWidgetObject({
-    render: SalesDashboardWidgetLazy,
+    render: SenseDashboardWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {
@@ -66,122 +58,7 @@ const { GET } = createEndpoint({
         labelField: "name",
       }),
 
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.selectedCompanyId" as const,
-        hidden: true,
-        schema: z.uuid().nullable(),
-      }),
-      canWrite: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.canWrite" as const,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      openQuoteCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.openQuoteCount" as const,
-        schema: z.number(),
-      }),
-      toDeliverCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.toDeliverCount" as const,
-        schema: z.number(),
-      }),
-      toInvoiceCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.toInvoiceCount" as const,
-        schema: z.number(),
-      }),
-      confirmedThisMonthCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.confirmedThisMonthCount" as const,
-        schema: z.number(),
-      }),
-      moneyByCurrency: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.moneyByCurrency" as const,
-        schema: z.array(
-          z.object({
-            currency: z.string(),
-            openQuotes: z.number(),
-            salesThisMonth: z.number(),
-          }),
-        ),
-      }),
-      salesByMonth: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.salesByMonth" as const,
-        schema: z.array(
-          z.object({
-            month: z.string(),
-            currency: z.string(),
-            count: z.number(),
-            total: z.number(),
-          }),
-        ),
-      }),
-      workQueue: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.widget.workQueue",
-        schema: z
-          .object({
-            canInvoice: z.boolean(),
-            requestCount: z.number(),
-            draftCount: z.number(),
-            requests: z.array(
-              z.object({
-                id: z.uuid(),
-                title: z.string(),
-                customer: z.string().nullable(),
-                stage: z.string(),
-                currency: z.string(),
-                value: z.number().nullable(),
-                estimateId: z.uuid().nullable(),
-              }),
-            ),
-            drafts: z.array(
-              z.object({
-                id: z.uuid(),
-                number: z.string(),
-                customer: z.string().nullable(),
-                currency: z.string(),
-                total: z.number(),
-                date: z.string(),
-                status: z.enum(SalesOrderStatusDB),
-                invoiceStatus: z.enum(SalesInvoiceStatusDB),
-              }),
-            ),
-            toInvoice: z.array(
-              z.object({
-                id: z.uuid(),
-                number: z.string(),
-                customer: z.string().nullable(),
-                currency: z.string(),
-                total: z.number(),
-                date: z.string(),
-                status: z.enum(SalesOrderStatusDB),
-                invoiceStatus: z.enum(SalesInvoiceStatusDB),
-              }),
-            ),
-          })
-          .optional(),
-      }),
-      recent: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.recent" as const,
-        schema: z.array(
-          z.object({
-            id: z.uuid(),
-            kind: z.enum(SALES_DASHBOARD_RECENT_KINDS),
-            number: z.string(),
-            customer: z.string().nullable(),
-            date: z.string(),
-            currency: z.string(),
-            total: z.number(),
-          }),
-        ),
-      }),
+      ...dashboardFields(scopedTranslation, { period: "get.period" }),
     },
   }),
 
@@ -237,46 +114,21 @@ const { GET } = createEndpoint({
   },
 
   examples: {
-    requests: {
-      default: {
-        companyId: undefined,
-      },
-    },
+    requests: { default: {} },
     responses: {
       default: {
-        selectedCompanyId: "123e4567-e89b-12d3-a456-426614174000",
-        canWrite: true,
-        openQuoteCount: 4,
-        toDeliverCount: 3,
-        toInvoiceCount: 2,
-        confirmedThisMonthCount: 6,
-        moneyByCurrency: [
-          { currency: "EUR", openQuotes: 5280, salesThisMonth: 12430.5 },
-        ],
-        salesByMonth: [
-          { month: "2026-11", currency: "EUR", count: 38, total: 912.4 },
-          { month: "2026-12", currency: "EUR", count: 72, total: 1308.05 },
-        ],
-        recent: [
-          {
-            id: "423e4567-e89b-12d3-a456-426614174000",
-            kind: "order",
-            number: "SO-2026-0042",
-            customer: "Studio Linden",
-            date: "2026-12-08T09:30:00.000Z",
-            currency: "EUR",
-            total: 1792,
-          },
-          {
-            id: "923e4567-e89b-12d3-a456-426614174000",
-            kind: "quote",
-            number: "EST-2026-0017",
-            customer: "Mlin Paper",
-            date: "2026-12-07T14:00:00.000Z",
-            currency: "EUR",
-            total: 2840.5,
-          },
-        ],
+        view: {
+          dashboard: SALES_DASHBOARD_ALIAS,
+          title: "Sales",
+          companyId: null,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
       },
     },
   },

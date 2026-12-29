@@ -235,7 +235,7 @@ export const FileUploadButton = memo(function FileUploadButton({
                 onClick={handleButtonClick}
                 disabled={disabled}
                 className="h-8 w-8 @sm:h-9 @sm:w-9"
-                title={t("input.attachments.uploadFile")}
+                aria-label={t("input.attachments.uploadFile")}
               >
                 <Paperclip className="h-4 w-4" />
               </Button>

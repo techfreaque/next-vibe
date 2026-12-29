@@ -23,7 +23,7 @@ import type { ModelOptionTokenBased } from "../../../models/models";
 import {
   bindProviderRequestBody,
   readProviderRequestBody,
-} from "../shared/stream-transport";
+} from "../wire/stream-transport";
 import { readGenerationId } from "./generation-attempts";
 import { isJsonRecord, type JsonRecord } from "./routing";
 
@@ -91,10 +91,7 @@ export function withPriceLimitFallback(
   },
 ): typeof globalThis.fetch {
   return Object.assign(
-    async (
-      input: RequestInfo | URL,
-      init?: RequestInit,
-    ): Promise<Response> => {
+    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const body = readProviderRequestBody(init);
       const next = body ? withoutLimit(body) : null;
       if (!body || !next) {
@@ -120,13 +117,16 @@ export function withPriceLimitFallback(
       await response.body?.cancel();
       const served = await sendWithout();
       // provider_generation_attempts names host and cost of this generation.
-      logger.info("[OpenRouter] Not served under the price limit, sent without", {
-        model,
-        reason: uncovered ? "balance" : "hosts",
-        refusedStatus: response.status,
-        status: served.status,
-        generationId: readGenerationId(served.headers.get("x-generation-id")),
-      });
+      logger.info(
+        "[OpenRouter] Not served under the price limit, sent without",
+        {
+          model,
+          reason: uncovered ? "balance" : "hosts",
+          refusedStatus: response.status,
+          status: served.status,
+          generationId: readGenerationId(served.headers.get("x-generation-id")),
+        },
+      );
       return served;
     },
     { preconnect: fetchImpl.preconnect },

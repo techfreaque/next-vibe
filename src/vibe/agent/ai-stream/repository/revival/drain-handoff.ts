@@ -16,7 +16,7 @@ import {
 
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
-import { releaseOwnedRun } from "../core/run-heartbeat";
+import { releaseOwnedRun } from "../run-state/run-heartbeat";
 
 export function drainHandoffTaskId(runId: string): string {
   return `${REVIVAL_ALIAS}-drain-${runId}`;

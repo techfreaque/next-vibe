@@ -336,7 +336,7 @@ export function CashBookRecordWidget({
                   <Checkbox
                     id="cash-whole-amount"
                     checked={whole}
-                    onCheckedChange={(checked) => setWhole(checked === true)}
+                    onCheckedChange={(checked) => setWhole(checked)}
                   />
                   <Label
                     htmlFor="cash-whole-amount"

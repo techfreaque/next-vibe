@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Sin iniciar sesión",
-      description: "Inicie sesión como administrador",
+      description: "Inicia sesión como administrador",
     },
     forbidden: {
       title: "Solo administradores",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guardar o descartar sus cambios primero",
+      description: "Guarda o descarta primero tus cambios",
     },
     notConfigured:
       "Stripe no está configurado (STRIPE_SECRET_KEY desaparecido)",

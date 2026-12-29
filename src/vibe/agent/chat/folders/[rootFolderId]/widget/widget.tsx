@@ -5,6 +5,7 @@
  */
 
 "use client";
+import { buildFolderUrl } from "next-vibe/agent/chat/folders/navigation";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
@@ -39,204 +40,51 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
-
 import {
-  getFolderTourAttr,
-  TOUR_DATA_ATTRS,
-} from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import { TOUR_DATA_ATTRS } from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
+import {
+  SegmentSpaces,
+  SidebarSpacesContext,
+} from "../../../../ai-stream/stream/widget/chat-ui/sidebar/spaces/navigation";
+import {
+  SIDEBAR_CONTROL_GAP,
+  SIDEBAR_FOCUS,
+  SIDEBAR_GUTTER,
+  SIDEBAR_TILE,
+  spaceTone,
+} from "../../../../ai-stream/stream/widget/chat-ui/sidebar/spaces/palette";
 import cortexSearchDefinitions from "../../../../cortex/search/definition";
 import {
   refreshPublicFolderConsent,
   usePublicFolderAdmission,
 } from "../../../../models/uncensored-consent/hooks";
-import { DEFAULT_FOLDER_CONFIGS, isDefaultFolderId } from "../../../config";
 import { NEW_MESSAGE_ID } from "../../../enum";
 import folderContentsDefinition from "../../../folder-contents/[rootFolderId]/definition";
 import { folderIdToChannelKind } from "../../../folder-contents/[rootFolderId]/subscription";
 import { useBootSeed, useChatBootContext } from "../../../hooks/context";
 import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";
+import { getThreadsForRoot } from "../../../incognito/storage";
 import { ThreadsList } from "../../../threads/widget/widget";
 import createFolderDefinition from "../create/definition";
 import { scopedTranslation as createFolderTranslation } from "../create/i18n";
 import definition from "../definition";
 import { scopedTranslation } from "../i18n";
-import { FolderAccessModal } from "./folder-access-modal";
 
-/* eslint-disable i18next/no-literal-string */
-const ROOT_FOLDER_COLOR_MAP: Record<
-  string,
-  { active: string; hover: string; button: string }
-> = {
-  sky: {
-    active: "bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20",
-    hover: "hover:bg-sky-500/10 hover:text-sky-600",
-    button:
-      "bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 border-sky-500/30",
-  },
-  teal: {
-    active:
-      "bg-teal-500/15 text-teal-700 dark:text-teal-300 hover:bg-teal-500/20",
-    hover: "hover:bg-teal-500/10 hover:text-teal-600",
-    button:
-      "bg-teal-500/15 text-teal-700 dark:text-teal-300 hover:bg-teal-500/20 border-teal-500/30",
-  },
-  amber: {
-    active:
-      "bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20",
-    hover: "hover:bg-amber-500/10 hover:text-amber-600",
-    button:
-      "bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 border-amber-500/30",
-  },
-  purple: {
-    active:
-      "bg-purple-500/15 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20",
-    hover: "hover:bg-purple-500/10 hover:text-purple-600",
-    button:
-      "bg-purple-500/15 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 border-purple-500/30",
-  },
-  zinc: {
-    active:
-      "bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-500/20",
-    hover: "hover:bg-zinc-500/10 hover:text-zinc-600",
-    button:
-      "bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-500/20 border-zinc-500/30",
-  },
-  green: {
-    active:
-      "bg-green-500/15 text-green-700 dark:text-green-300 hover:bg-green-500/20",
-    hover: "hover:bg-green-500/10 hover:text-green-600",
-    button:
-      "bg-green-500/15 text-green-700 dark:text-green-300 hover:bg-green-500/20 border-green-500/30",
-  },
-  indigo: {
-    active:
-      "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20",
-    hover: "hover:bg-indigo-500/10 hover:text-indigo-600",
-    button:
-      "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 border-indigo-500/30",
-  },
-};
-/* eslint-enable i18next/no-literal-string */
-
-function getRootFolderColorName(folderId: DefaultFolderId): string {
-  return DEFAULT_FOLDER_CONFIGS[folderId]?.color ?? "zinc";
-}
-
-// ---------------------------------------------------------------------------
-// RootFolderBar
-// ---------------------------------------------------------------------------
-
-function RootFolderBar({
-  activeRootFolderId,
-  onSelectFolder,
-  isAuthenticated,
-}: {
-  activeRootFolderId: DefaultFolderId;
-  onSelectFolder: (folderId: DefaultFolderId) => void;
-  isAuthenticated: boolean;
-}): React.JSX.Element {
-  const { locale } = useWidgetContext();
-  const { t } = scopedTranslation.scopedT(locale);
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
-
-  const rootFolders = useMemo(
-    () =>
-      Object.values(DEFAULT_FOLDER_CONFIGS).toSorted(
-        (a, b) => a.order - b.order,
-      ),
-    [],
-  );
-
-  const isFolderAccessible = (folderId: DefaultFolderId): boolean => {
-    if (
-      folderId === DefaultFolderId.PUBLIC ||
-      folderId === DefaultFolderId.INCOGNITO
-    ) {
-      return true;
-    }
-    return isAuthenticated;
-  };
-
-  const handleClick = (folderId: string): void => {
-    if (!isDefaultFolderId(folderId)) {
-      return;
-    }
-    if (!isFolderAccessible(folderId)) {
-      setSelectedFolderId(folderId);
-      setModalOpen(true);
-      return;
-    }
-    onSelectFolder(folderId);
-  };
-
-  return (
-    <>
-      <Div className="overflow-x-auto">
-        <Div
-          className="flex flex-row items-center gap-1 px-3 py-2 min-w-max"
-          data-tour={TOUR_DATA_ATTRS.ROOT_FOLDERS}
-        >
-          {rootFolders.map((folderConfig) => {
-            const isActive = folderConfig.id === activeRootFolderId;
-            const color = folderConfig.color;
-            const colorEntry = ROOT_FOLDER_COLOR_MAP[color];
-            const colorClasses = isActive
-              ? (colorEntry?.active ?? "bg-primary text-primary-foreground")
-              : (colorEntry?.hover ?? "hover:bg-accent");
-
-            return (
-              <Div
-                key={folderConfig.id}
-                onClick={() => handleClick(folderConfig.id)}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleClick(folderConfig.id);
-                  }
-                }}
-                className={cn(
-                  "inline-flex items-center justify-center rounded-md h-13 w-13 flex-col gap-1 text-sm font-medium transition-colors no-underline cursor-pointer",
-                  colorClasses,
-                )}
-                data-tour={getFolderTourAttr(folderConfig.id)}
-              >
-                <Div className="h-5 w-5 flex items-center justify-center shrink-0">
-                  <Icon
-                    icon={folderConfig.icon}
-                    className="h-5 w-5 flex items-center justify-center"
-                  />
-                </Div>
-                <Span className="text-[9px] font-medium leading-none opacity-80">
-                  {t(`widget.config.foldersShort.${folderConfig.id}`)}
-                </Span>
-              </Div>
-            );
-          })}
-        </Div>
-      </Div>
-
-      {selectedFolderId && (
-        <FolderAccessModal
-          open={modalOpen}
-          onOpenChange={setModalOpen}
-          folderId={selectedFolderId}
-          locale={locale}
-        />
-      )}
-    </>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// UUID regex to extract thread IDs from cortex paths
-// ---------------------------------------------------------------------------
+const SIDEBAR_ICON_CELL = "aspect-square h-full w-auto shrink-0";
+const SIDEBAR_ICON_ACTION = cn(
+  SIDEBAR_TILE,
+  SIDEBAR_FOCUS,
+  SIDEBAR_ICON_CELL,
+  "bg-background text-muted-foreground",
+);
 
 const UUID_REGEX =
   /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
@@ -249,6 +97,7 @@ export function FoldersListContainer(): React.JSX.Element {
   const field = useWidgetValue<typeof definition.GET>();
   const { user, locale, logger } = useWidgetContext();
   const platform = useWidgetPlatform();
+  const hasSidebarSpaces = useContext(SidebarSpacesContext);
   const { initialFolderContentsData, initialRootFolderId } =
     useChatBootContext();
   const { t } = scopedTranslation.scopedT(locale);
@@ -284,15 +133,32 @@ export function FoldersListContainer(): React.JSX.Element {
   };
 
   // Search query persisted in Zustand store (survives sidebar unmount/remount)
-  const searchQuery = useChatNavigationStore((s) => s.sidebarSearchQuery);
+  const searchQuery = useChatNavigationStore((s) =>
+    s.sidebarSearchRootId === s.currentRootFolderId ? s.sidebarSearchQuery : "",
+  );
   const setSearchQuery = useChatNavigationStore((s) => s.setSidebarSearchQuery);
-  const [rawDebouncedQuery, setDebouncedQuery] = useState(searchQuery.trim());
-  // An empty search query clears the debounced value immediately (no debounce)
-  const debouncedQuery =
-    searchQuery.trim().length === 0 ? "" : rawDebouncedQuery;
+  const trimmedSearchQuery = searchQuery.trim();
+  const [rawDebouncedQuery, setDebouncedQuery] = useState(trimmedSearchQuery);
+  const debouncedQuery = trimmedSearchQuery ? rawDebouncedQuery : "";
   const [newFolderDialogOpen, setNewFolderDialogOpen] = useState(false);
-  const searchInputRef = useRef<InputRefObject>(null);
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const focusSearchInput = useRef(false);
+  const restoreSearchFocus = useRef(false);
+  const attachSearchInput = useCallback((input: InputRefObject | null) => {
+    if (input && focusSearchInput.current) {
+      focusSearchInput.current = false;
+      input.focus();
+    }
+  }, []);
+  const attachSearchButton = useCallback(
+    (button: { focus: () => void } | null) => {
+      if (button && restoreSearchFocus.current) {
+        restoreSearchFocus.current = false;
+        button.focus();
+      }
+    },
+    [],
+  );
 
   const rootFolderPermissions = field?.rootFolderPermissions;
 
@@ -304,6 +170,8 @@ export function FoldersListContainer(): React.JSX.Element {
   const activeRootFolderId = useChatNavigationStore(
     (s) => s.currentRootFolderId,
   );
+  const isIncognito = activeRootFolderId === DefaultFolderId.INCOGNITO;
+  const canSearchThreads = isAuthenticated;
   const subscribeToFolderEvents =
     folderIdToChannelKind(user, activeRootFolderId) !== "deny";
   const activeFolderId = useChatNavigationStore((s) => s.currentSubFolderId);
@@ -334,38 +202,23 @@ export function FoldersListContainer(): React.JSX.Element {
     user,
   );
 
-  // Debounce search query (300ms)
   useEffect(() => {
-    if (debounceTimerRef.current !== null) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    if (searchQuery.trim().length === 0) {
+    if (!trimmedSearchQuery) {
       return undefined;
     }
-    debounceTimerRef.current = setTimeout(() => {
-      setDebouncedQuery(searchQuery.trim());
-    }, 300);
-    return (): void => {
-      if (debounceTimerRef.current !== null) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [searchQuery, setDebouncedQuery]);
-
-  // Clear search when switching root folders (but not on initial mount)
-  const prevRootFolderRef = useRef(activeRootFolderId);
-  useEffect(() => {
-    if (prevRootFolderRef.current !== activeRootFolderId) {
-      prevRootFolderRef.current = activeRootFolderId;
-      setSearchQuery("");
-      setDebouncedQuery("");
-    }
-  }, [activeRootFolderId, setSearchQuery]);
+    const timer = setTimeout(() => setDebouncedQuery(trimmedSearchQuery), 300);
+    return (): void => clearTimeout(timer);
+  }, [trimmedSearchQuery]);
 
   // Trigger cortex search when debounced query changes or on mount with persisted query
   const searchSubmittedRef = useRef("");
   useEffect(() => {
-    if (!isAuthenticated || !debouncedQuery || !searchEndpoint?.read) {
+    if (
+      !canSearchThreads ||
+      isIncognito ||
+      !debouncedQuery ||
+      !searchEndpoint?.read
+    ) {
       searchSubmittedRef.current = "";
       return;
     }
@@ -379,11 +232,48 @@ export function FoldersListContainer(): React.JSX.Element {
     form.setValue("path", `/threads/${activeRootFolderId}`);
     form.setValue("maxResults", 20);
     void searchEndpoint.read.submitForm();
-  }, [debouncedQuery, activeRootFolderId, searchEndpoint, isAuthenticated]);
+  }, [
+    debouncedQuery,
+    activeRootFolderId,
+    searchEndpoint,
+    canSearchThreads,
+    isIncognito,
+  ]);
+
+  const [localSearch, setLocalSearch] = useState<{
+    query: string;
+    threadIds: string[];
+  } | null>(null);
+  useEffect(() => {
+    if (!canSearchThreads || !isIncognito || !debouncedQuery) {
+      return undefined;
+    }
+
+    let current = true;
+    const query = debouncedQuery.toLocaleLowerCase(locale);
+    void getThreadsForRoot(DefaultFolderId.INCOGNITO, logger).then(
+      (threads) => {
+        if (current) {
+          setLocalSearch({
+            query: debouncedQuery,
+            threadIds: threads
+              .filter((thread) =>
+                thread.title.toLocaleLowerCase(locale).includes(query),
+              )
+              .map((thread) => thread.id),
+          });
+        }
+        return undefined;
+      },
+    );
+    return (): void => {
+      current = false;
+    };
+  }, [canSearchThreads, isIncognito, debouncedQuery, locale, logger]);
 
   // Extract thread IDs from cortex search results
   const searchResponse = searchEndpoint?.read?.response;
-  const searchThreadIds = useMemo(() => {
+  const indexedThreadIds = useMemo(() => {
     if (!searchResponse?.success) {
       return [];
     }
@@ -398,15 +288,18 @@ export function FoldersListContainer(): React.JSX.Element {
     return ids;
   }, [searchResponse]);
 
-  // Show loading while debouncing OR while API is fetching
-  const isSearchActive = isAuthenticated && searchQuery.trim().length > 0;
-  const isDebouncePending =
-    isSearchActive && searchQuery.trim() !== debouncedQuery;
+  const isSearchActive = canSearchThreads && Boolean(trimmedSearchQuery);
+  const localSearchReady = localSearch?.query === debouncedQuery;
+  const searchThreadIds = isIncognito
+    ? (localSearch?.threadIds ?? [])
+    : indexedThreadIds;
+  const hasSearchError = !isIncognito && Boolean(searchEndpoint.error);
   const isSearching =
     isSearchActive &&
-    (isDebouncePending || (searchEndpoint?.read?.isLoading ?? false));
-  // Only show search results view after debounce fires AND API responds
-  const hasSearchResults = debouncedQuery.length > 0 && !isDebouncePending;
+    (trimmedSearchQuery !== debouncedQuery ||
+      (isIncognito
+        ? !localSearchReady
+        : searchEndpoint.isLoading || (!searchResponse && !hasSearchError)));
   // Page-load snapshot seeds the root list once; a later remount fetches
   // fresh so threads deleted since page load never come back.
   const rootListSeed = useBootSeed(
@@ -445,32 +338,11 @@ export function FoldersListContainer(): React.JSX.Element {
       : undefined;
   const newThreadFolderId = isPublicRoot ? (publicFolder?.id ?? null) : null;
 
-  const handleClearSearch = useCallback(() => {
+  const closeSearch = (restoreFocus: boolean): void => {
+    restoreSearchFocus.current = restoreFocus;
+    setSearchOpen(false);
     setSearchQuery("");
     setDebouncedQuery("");
-    searchInputRef.current?.focus();
-  }, [setSearchQuery]);
-
-  const rootFolderColor = getRootFolderColorName(activeRootFolderId);
-  const buttonColorClass = ROOT_FOLDER_COLOR_MAP[rootFolderColor]?.button ?? "";
-
-  const handleSelectRootFolder = (folderId: DefaultFolderId): void => {
-    const needsNewThread =
-      folderId === DefaultFolderId.PRIVATE ||
-      folderId === DefaultFolderId.SHARED ||
-      folderId === DefaultFolderId.INCOGNITO;
-
-    setNavigation({
-      currentRootFolderId: folderId,
-      currentSubFolderId: null,
-      activeThreadId: needsNewThread ? NEW_MESSAGE_ID : null,
-    });
-
-    const rootFolderUrl = `/${locale}/threads/${folderId}`;
-    const url = needsNewThread
-      ? `${rootFolderUrl}/${NEW_MESSAGE_ID}`
-      : rootFolderUrl;
-    pushState(url);
   };
 
   const handleCreateThread = (): void => {
@@ -496,154 +368,163 @@ export function FoldersListContainer(): React.JSX.Element {
   // Incognito folders live in browser storage (client route), so guests may
   // create them too; server roots need an account.
   const canCreateFolder =
-    (isAuthenticated || activeRootFolderId === DefaultFolderId.INCOGNITO) &&
-    rootFolderPermissions?.canCreateFolder === true;
+    isIncognito ||
+    (isAuthenticated && rootFolderPermissions?.canCreateFolder === true);
 
   return (
-    <Div className="flex flex-col h-full bg-background">
-      <Div className="bg-background flex flex-col gap-0 pt-15" />
+    <Div className={cn("flex h-full flex-col bg-background", SIDEBAR_GUTTER)}>
+      {!hasSidebarSpaces && (
+        <Div className="shrink-0 pb-2">
+          <SegmentSpaces locale={locale} user={user} />
+        </Div>
+      )}
 
-      <RootFolderBar
-        activeRootFolderId={activeRootFolderId}
-        onSelectFolder={handleSelectRootFolder}
-        isAuthenticated={isAuthenticated}
-      />
-
-      <Div className="flex flex-row items-center gap-1 px-3 pb-2 min-w-max">
-        {canCreateThread && (
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Div className="w-full">
-                  <Button
-                    onClick={handleCreateThread}
-                    disabled={isOnNewThreadPage}
-                    className={`w-full h-10 sm:h-9 ${buttonColorClass}`}
-                    data-tour={TOUR_DATA_ATTRS.NEW_CHAT_BUTTON}
-                  >
-                    <MessageSquarePlus className="h-4 w-4 mr-2" />
-                    {getNewChatLabel(activeRootFolderId)}
-                  </Button>
+      {(canCreateThread || canCreateFolder || canSearchThreads) && (
+        <Div className="pb-2">
+          <Div
+            className={cn(
+              "flex h-10 flex-row items-center justify-end sm:h-9 pointer-coarse:h-11",
+              SIDEBAR_CONTROL_GAP,
+            )}
+            data-tour={TOUR_DATA_ATTRS.SIDEBAR_ACTIONS}
+          >
+            {canSearchThreads && (searchOpen || isSearchActive) ? (
+              <Div
+                className={cn(
+                  SIDEBAR_TILE,
+                  "flex h-full min-w-0 flex-1 items-center border-0 bg-background text-muted-foreground ring-1 ring-inset ring-border/60 focus-within:ring-muted-foreground",
+                )}
+                onFocusLeave={() => {
+                  if (!isSearchActive) {
+                    closeSearch(false);
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeSearch(true);
+                  }
+                }}
+              >
+                <Div
+                  className={cn(
+                    "flex items-center justify-center",
+                    SIDEBAR_ICON_CELL,
+                  )}
+                >
+                  <Search className="size-4" />
                 </Div>
-              </TooltipTrigger>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-
-        {canCreateFolder && (
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>
+                <Input
+                  ref={attachSearchInput}
+                  type="text"
+                  name="threadSearch"
+                  aria-label={t("widget.common.searchThreads")}
+                  placeholder={t("widget.common.searchPlaceholder")}
+                  value={searchQuery}
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                    if (event.target.value.trim().length === 0) {
+                      setDebouncedQuery("");
+                    }
+                  }}
+                  className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 sm:text-sm pointer-coarse:text-base"
+                />
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-11 w-11 hover:bg-accent"
-                  onClick={() => setNewFolderDialogOpen(true)}
-                  title={getNewFolderLabel(activeRootFolderId)}
+                  className={cn(
+                    "relative rounded-lg text-muted-foreground hover:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 before:pointer-events-none before:absolute before:inset-px before:rounded-md hover:before:bg-accent focus-visible:before:bg-accent focus-visible:before:ring-1 focus-visible:before:ring-inset focus-visible:before:ring-muted-foreground",
+                    SIDEBAR_ICON_CELL,
+                  )}
+                  aria-label={t("widget.common.closeSearch")}
+                  onClick={() => closeSearch(true)}
                 >
-                  <FolderPlus className="h-5 w-5" />
+                  <X className="relative" />
                 </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {getNewFolderLabel(activeRootFolderId)}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-      </Div>
-
-      {/* Thread search is cortex vector search - account-scoped. Guests have
-          no cortex (the call was always 403), so the box is not offered. */}
-      {isAuthenticated && (
-        <Div className="px-3 pb-3 flex flex-row gap-2 border-b border-border">
-          <Div className="relative flex-1 flex flex-row">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <Input
-              ref={searchInputRef}
-              type="text"
-              name="threadSearch"
-              placeholder={t("widget.common.searchPlaceholder")}
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (e.target.value.trim().length === 0) {
-                  setDebouncedQuery("");
-                }
-              }}
-              className={cn(
-                "pl-8 h-10 sm:h-8 text-sm border-none bg-primary/10 focus-visible:ring-primary",
-                isSearchActive && "pr-8",
-              )}
-            />
-            {isSearchActive && (
-              <Div
-                onClick={handleClearSearch}
-                className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-0.5 hover:bg-primary/10"
-              >
-                <X className="h-3.5 w-3.5 text-muted-foreground" />
               </Div>
+            ) : (
+              <TooltipProvider delayDuration={300}>
+                {canCreateThread && (
+                  <Button
+                    onClick={handleCreateThread}
+                    disabled={isOnNewThreadPage}
+                    className={cn(
+                      "h-10 min-w-0 flex-1 px-3 sm:h-9",
+                      spaceTone(activeRootFolderId).threadButton,
+                    )}
+                    data-tour={TOUR_DATA_ATTRS.NEW_CHAT_BUTTON}
+                  >
+                    <MessageSquarePlus className="h-4 w-4 mr-2" />
+                    <Span className="min-w-0 truncate">
+                      {getNewChatLabel(activeRootFolderId)}
+                    </Span>
+                  </Button>
+                )}
+                {canSearchThreads && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        ref={attachSearchButton}
+                        variant="ghost"
+                        size="icon"
+                        className={SIDEBAR_ICON_ACTION}
+                        aria-label={t("widget.common.searchThreads")}
+                        onClick={() => {
+                          focusSearchInput.current = true;
+                          setSearchOpen(true);
+                        }}
+                      >
+                        <Search />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      {t("widget.common.searchThreads")}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+                {canCreateFolder && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={SIDEBAR_ICON_ACTION}
+                        aria-label={getNewFolderLabel(activeRootFolderId)}
+                        onClick={() => setNewFolderDialogOpen(true)}
+                      >
+                        <FolderPlus className="h-5 w-5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      {getNewFolderLabel(activeRootFolderId)}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </TooltipProvider>
             )}
           </Div>
         </Div>
       )}
 
-      <Div className="flex-1 overflow-hidden px-0">
+      <Div className="min-h-0 flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          {isSearchActive && hasSearchResults ? (
-            isSearching ? (
-              <Div className="flex items-center justify-center py-8">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              </Div>
-            ) : searchThreadIds.length > 0 ? (
-              <Div className="px-1 py-1">
-                <EndpointsPage
-                  logger={logger}
-                  key={searchThreadIds.join(",")}
-                  endpoint={folderContentsDefinition}
-                  locale={locale}
-                  user={user}
-                  platform={platform}
-                  endpointOptions={{
-                    read: {
-                      urlPathParams: { rootFolderId: activeRootFolderId },
-                      initialState: {
-                        subFolderId: null,
-                        threadIds: searchThreadIds,
-                      },
-                      queryOptions: {
-                        refetchOnWindowFocus:
-                          activeRootFolderId === DefaultFolderId.PUBLIC,
-                        staleTime: 30 * 1000,
-                        onError: ({ error }) => {
-                          if (
-                            error.errorType.errorKey ===
-                            ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED
-                              .errorKey
-                          ) {
-                            refreshPublicFolderConsent(logger);
-                          }
-                        },
-                      },
-                    },
-                    subscribeToEvents: subscribeToFolderEvents,
-                  }}
-                />
-              </Div>
-            ) : (
-              <Div className="flex items-center justify-center py-8">
-                <Span className="text-sm text-muted-foreground">
-                  {t("widget.common.noResults")}
-                </Span>
-              </Div>
-            )
-          ) : isSearchActive ? (
+          {isSearching ? (
             <Div className="flex items-center justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </Div>
+          ) : isSearchActive && searchThreadIds.length === 0 ? (
+            <Div className="flex items-center justify-center py-8">
+              <Span className="text-sm text-muted-foreground">
+                {t("widget.common.noResults")}
+              </Span>
             </Div>
           ) : (
-            <Div className="px-1 py-1">
+            <Div className="py-1">
               <EndpointsPage
                 logger={logger}
+                key={isSearchActive ? searchThreadIds.join(",") : undefined}
                 endpoint={folderContentsDefinition}
                 locale={locale}
                 user={user}
@@ -651,7 +532,10 @@ export function FoldersListContainer(): React.JSX.Element {
                 endpointOptions={{
                   read: {
                     urlPathParams: { rootFolderId: activeRootFolderId },
-                    initialState: { subFolderId: null, threadIds: null },
+                    initialState: {
+                      subFolderId: null,
+                      threadIds: isSearchActive ? searchThreadIds : null,
+                    },
                     initialData: rootListSeed,
                     queryOptions: {
                       refetchOnWindowFocus:

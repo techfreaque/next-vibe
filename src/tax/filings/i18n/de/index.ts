@@ -7,48 +7,45 @@ export const translations: typeof enTranslations = {
     description:
       "Steuermeldungen, Abschlüsse und Originalbestätigungen nach Unternehmen und Zeitraum einsehen.",
     empty: "Für diese Auswahl gibt es keine Meldungen.",
-    chooseCompany:
-      "Wählen Sie das Unternehmen aus, dessen Meldungen Sie einsehen möchten.",
-    loading: "Meldehistorie wird geladen …",
     clearPeriod: "Alle Zeiträume",
-    previous: "Zurück",
-    page: "Seite {{page}}",
-    next: "Weiter",
     total: "Meldungen",
+  },
+  record: {
+    title: "Meldung",
+    description:
+      "Was gemeldet wurde, für welchen Zeitraum, und ob das Amt den Eingang bestätigt hat.",
+    file: "Die Datei",
+    history: "Verlauf",
   },
   draft: {
     title: "Meldungsentwurf anlegen",
     description:
-      "Wählen Sie Meldeart, Zeitraum und Verfahren aus. Die Datei wird fest im Register hinterlegt.",
+      "Wähle Meldeart, Zeitraum und Verfahren aus. Das Register speichert eine unveränderliche Kopie der Datei.",
     save: "Entwurf speichern",
     saved: "Entwurf erfasst",
-    statementDates: "Geben Sie beide Daten im Format JJJJ-MM-TT ein.",
-    vatPeriod:
-      "Verwenden Sie JJJJ-MM, JJJJ-Q1 bis JJJJ-Q4 oder JJJJ für Jahresmeldungen.",
     controlHelp:
-      "Für einen regulären KVDPH erzeugt der Bericht die Datei. Hängen Sie bei einer Berichtigung oder Ersetzung einer bestätigten Meldung die amtliche XML-Datei an.",
+      "Für einen regulären KVDPH erzeugt der Bericht die Datei. Häng die amtliche XML-Datei an, wenn du eine bestätigte Meldung berichtigst oder ersetzt.",
     attachmentHelp:
-      "Hängen Sie genau die PDF- oder XML-Datei an, die Sie einreichen wollen. Geben Sie deren Formularcode ein. Höchstens 2 MiB.",
+      "Häng genau die PDF- oder XML-Datei an, die du einreichen willst. Gib den Formularcode aus der Datei ein. Die Datei darf höchstens 2 MiB groß sein.",
     choosePeriod: "Zeitraum wählen",
     firstFiling: "Keine, dies ist die erste",
   },
   actions: {
     chooseFiling: "Meldung auswählen",
     title: "Meldung bearbeiten",
-    description:
-      "Wählen Sie eine Aktion und prüfen Sie die Angaben zur Meldung.",
+    description: "Wähle eine Aktion und prüfe die Angaben zur Meldung.",
     export: "Download vorbereiten",
     simulate: "Simulation starten",
     confirm: "Eingangsbestätigung erfassen",
     saved: "Meldung aktualisiert",
     save: "Übernehmen",
     exportHelp:
-      "Verwenden Sie die gespeicherte Datei im zuständigen Portal. Sichern Sie die positive Eingangsbestätigung der Behörde und erfassen Sie sie hier.",
+      "Verwende die gespeicherte Datei im zuständigen Portal. Sichere die positive Eingangsbestätigung der Behörde und erfasse sie hier.",
     simulationHelp: "Die Simulation läuft lokal und erzeugt eine Testreferenz.",
     confirmedHelp:
       "Eine berechtigte Person hat eine positive Eingangsbestätigung der genannten Behörde erfasst.",
     receiptHelp:
-      "Geben Sie die Daten im Format JJJJ-MM-TT ein und hängen Sie die positive Originalbestätigung als PDF oder XML an. Höchstens 2 MiB.",
+      "Häng die positive Originalbestätigung als PDF oder XML an. Die Datei darf höchstens 2 MiB groß sein.",
     attest:
       "Ich habe die positive Eingangsbestätigung mit dem Unternehmen, dem Zeitraum und der konkreten Meldedatei abgeglichen.",
     saveOriginal: "Originaldatei speichern",
@@ -62,7 +59,7 @@ export const translations: typeof enTranslations = {
   original: {
     title: "Originale Eingangsbestätigung",
     description:
-      "Laden Sie die Originaldatei herunter, die beim Erfassen der Bestätigung hinterlegt wurde.",
+      "Lade die Originaldatei herunter, die beim Erfassen der Bestätigung hinterlegt wurde.",
   },
   fields: {
     company: "Unternehmen",
@@ -89,7 +86,7 @@ export const translations: typeof enTranslations = {
     platform: "Zugriffskanal",
     downloaded: "Download bereitgestellt",
     resolved: "Ergebnis erfasst",
-    successor: "ID der Folgemeldung",
+    successor: "Folgemeldung",
     simulation: "Testreferenz",
     reference: "Referenz der Eingangsbestätigung",
     issuer: "Ausstellende Behörde",
@@ -105,13 +102,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Manuelle Einreichung",
-    sandbox: "Lokale Testumgebung",
+    sandbox: "Probelauf",
   },
   statuses: {
     draft: "Entwurf",
     downloaded: "Heruntergeladen",
-    simulated: "Simuliert",
-    confirmed: "Manuell bestätigt",
+    simulated: "Probelauf fertig",
+    confirmed: "Eingang bestätigt",
   },
   relations: {
     correction: "Berichtigung zu",
@@ -122,23 +119,23 @@ export const translations: typeof enTranslations = {
     operator: "Original manuell hinterlegt",
   },
   errors: {
-    invalid: "Prüfen Sie die Angaben zur Meldung.",
+    invalid: "Prüfe die Angaben zur Meldung.",
     forbidden:
-      "Für diese Aktion benötigen Sie die entsprechende Unternehmensberechtigung.",
+      "Du brauchst für diese Aktion die entsprechende Berechtigung im Unternehmen.",
     missing:
       "Zu diesem Unternehmen und dieser ID wurde keine Meldung oder Originaldatei gefunden.",
     conflict:
       "Die Aktion ist mit dem aktuellen Stand der Meldung, einer Folgemeldung oder der Bestätigung unvereinbar.",
-    server: "Die Aktion ist fehlgeschlagen. Versuchen Sie es erneut.",
-    unsaved: "Prüfen Sie die ungespeicherten Änderungen.",
-    period: "Geben Sie einen gültigen Zeitraum für diese Meldeart ein.",
+    server: "Die Aktion ist fehlgeschlagen. Versuch es erneut.",
+    unsaved: "Prüfe die ungespeicherten Änderungen.",
+    period: "Gib einen gültigen Zeitraum für diese Meldeart ein.",
     previous:
-      "Wählen Sie eine passende Vorgängermeldung für dasselbe Unternehmen, Formular, Verfahren und denselben Zeitraum.",
+      "Wähle eine passende Vorgängermeldung für dasselbe Unternehmen, Formular und Verfahren sowie denselben Zeitraum.",
     artifact:
-      "Hängen Sie die konkrete PDF- oder XML-Datei an und prüfen Sie den Formularcode.",
+      "Häng die konkrete PDF- oder XML-Datei an und prüfe den Formularcode.",
     control:
       "Die Kontrollmeldung muss zum amtlichen Formular, zum Unternehmen, zum Zeitraum und zur Meldevariante passen und die XSD-Prüfung bestehen.",
     receipt:
-      "Hängen Sie die positive Eingangsbestätigung an und prüfen Sie Referenz, Daten und Prüfsumme der Meldedatei.",
+      "Häng die positive Eingangsbestätigung an und prüfe Referenz, Daten und Prüfsumme der Meldedatei.",
   },
 };

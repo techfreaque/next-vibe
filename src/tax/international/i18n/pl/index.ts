@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Inne przychody",
     },
     direction: {
-      withheld: "Pobraliśmy my",
-      suffered: "Pobrany od nas",
+      withheld: "My pobraliśmy podatek",
+      suffered: "Podatek pobrano od nas",
     },
     basis: {
       statutory: "Stawka ustawowa",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Otwarte",
       remitted: "Wpłacone do urzędu skarbowego",
       credited: "Odliczone w naszym zeznaniu",
+      cancelled: "Anulowane",
     },
     exclusion: {
       domestic: "Sprzedaż krajowa",
@@ -65,7 +66,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Podstawa prawna",
     totalVat: "VAT do zapłaty",
     direction: "Rodzaj",
-    payeeName: "Odbiorca lub płatnik",
+    counterparty: "Odbiorca lub płatnik",
+    payeeName: "Komu zapłacono lub kto zapłacił",
     counterpartyCountry: "Kraj rezydencji",
     counterpartyCountryHelp:
       "Gdzie druga strona jest rezydentem podatkowym, na przykład US lub CZ.",
@@ -88,8 +90,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Wypłacono",
     dueDate: "Termin",
     status: "Status",
-    settledOn: "Rozliczono",
+    settledOn: "Zapłacono lub odliczono",
     settlementRef: "Numer przelewu lub zeznania",
+    correctsRecordId: "Wpis do poprawienia",
+    correctsRecordIdHelp: "Błędny wpis, który ten zastępuje.",
+    correctionReason: "Co było nie tak?",
+    correctionReasonHelp:
+      "Zostaje przy wpisie, żeby podczas kontroli było widać powód.",
     year: "Rok",
     records: "Wpisy",
     toRemit: "Do wpłaty do urzędu skarbowego",
@@ -103,7 +110,9 @@ export const translations: typeof enTranslations = {
     description:
       "VAT od sprzedaży konsumentom w innych krajach UE, według kraju i stawki, z korektami poprzednich okresów i plikiem CSV do deklaracji.",
     success: "Dane OSS gotowe",
-    submit: "Przygotuj deklarację",
+    currentPeriod: "Bieżący okres",
+    missingCountry:
+      "Przy {{count}} sprzedażach brakuje kraju klienta. Uzupełnij go, inaczej może tu brakować VAT.",
     noSupplies: "W tym okresie brak sprzedaży konsumentom w innych krajach UE.",
     rateMismatch:
       "Stawka różni się od podstawowej. Sprawdź, czy przysługuje stawka obniżona.",
@@ -114,9 +123,30 @@ export const translations: typeof enTranslations = {
     description:
       "Podatek pobrany od płatności za granicę, który musisz jeszcze wpłacić, oraz podatek pobrany od Ciebie, który możesz odliczyć.",
     success: "Rejestr wczytany",
-    show: "Pokaż rejestr",
-    empty: "Brak podatku u źródła w tym roku.",
+    empty: "Nie ma jeszcze podatku u źródła.",
+    emptyHint:
+      "Podatek pobierany przy płatnościach za granicę. Dodaj płatność i zobacz stawkę, podatek i termin.",
     add: "Dodaj płatność",
+  },
+  withholdingGet: {
+    title: "Wpis podatku u źródła",
+    titleShort: "Wpis",
+    description:
+      "Jedna płatność z pobranym podatkiem, terminem i informacją, czy jest rozliczona.",
+    success: "Wpis wczytany",
+    markPaid: "Oznacz jako zapłacone",
+    markCredited: "Oznacz jako odliczone",
+    markOffset: "Oznacz jako rozliczone",
+    correct: "Popraw",
+    reverse: "Anuluj wpis",
+    reversedOn: "Anulowano {{date}}",
+    counterEntry: "Zapis przeciwny",
+    counterEntryHelp:
+      "Cofa wpis, który był już rozliczony. Urząd skarbowy zwróci tę kwotę albo zaliczy ją na poczet innej.",
+    openCounterEntry: "Otwórz zapis przeciwny",
+    originalEntry: "Otwórz pierwotny wpis",
+    replacedEntry: "Otwórz zastąpiony wpis",
+    correctedEntry: "Otwórz poprawiony wpis",
   },
   withholdingCreate: {
     title: "Dodaj podatek u źródła",
@@ -125,6 +155,20 @@ export const translations: typeof enTranslations = {
       "Wpisz płatność. Stawkę bierzemy z zasad Twojego kraju, umowy o unikaniu podwójnego opodatkowania lub zwolnienia; podatek i termin liczymy za Ciebie.",
     success: "Podatek u źródła zapisany",
     submit: "Zapisz",
+  },
+  withholdingCorrect: {
+    title: "Popraw wpis",
+    description:
+      "Zmień to, co było błędne, i zapisz. Stary wpis pozostaje widoczny jako anulowany. Jeśli podatek był już wpłacony lub odliczony, cofa go zapis przeciwny, a do rozliczenia zostaje tylko różnica.",
+    submit: "Zapisz poprawkę",
+  },
+  withholdingReverse: {
+    title: "Anuluj ten wpis",
+    titleShort: "Anuluj",
+    description:
+      "Jeśli podatek jest jeszcze otwarty, wpis zostaje oznaczony jako anulowany. Jeśli był już wpłacony lub odliczony, wpis zostaje, a zapis przeciwny cofa kwotę. Nic nie jest usuwane.",
+    success: "Wpis anulowany",
+    submit: "Anuluj wpis",
   },
   withholdingRemit: {
     title: "Oznacz jako wpłacone lub odliczone",
@@ -192,5 +236,8 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Zasady podatku u źródła dla {{country}} nie są jeszcze skonfigurowane. Wpisz pobraną stawkę ręcznie.",
     alreadySettled: "Ten wpis jest już rozliczony.",
+    reasonRequired: "Podaj, co było nie tak w starym wpisie.",
+    alreadyReversed:
+      "Ten wpis jest już anulowany albo sam jest zapisem przeciwnym.",
   },
 };

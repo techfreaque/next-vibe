@@ -3,7 +3,7 @@
  * Creates a new POS terminal for a company
  */
 
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -16,15 +16,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { accountNodes } from "@/chart-of-accounts/db";
-import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { warehouses } from "@/inventory/db";
 
 import { posTerminals } from "../../db";
 import { scopedTranslation } from "../../i18n";
+import { findTillWarehouse, isTillCashAccount } from "../shared/links";
 import type { PosTerminalCreatePostRequestOutput } from "./definition";
 
 export class PosTerminalCreateRepository {
@@ -63,19 +61,9 @@ export class PosTerminalCreateRepository {
       }
 
       return await db.transaction(async (tx) => {
-        const [warehouse] = details.warehouseId
-          ? await tx
-              .select({ name: warehouses.name })
-              .from(warehouses)
-              .where(
-                and(
-                  eq(warehouses.id, details.warehouseId),
-                  eq(warehouses.companyId, details.companyId),
-                  eq(warehouses.isActive, true),
-                ),
-              )
-              .for("share")
-          : [];
+        const warehouse = details.warehouseId
+          ? await findTillWarehouse(tx, details.companyId, details.warehouseId)
+          : undefined;
         if (details.warehouseId && !warehouse) {
           return fail({
             message: t("workflow.warehouseInstruction"),
@@ -83,26 +71,14 @@ export class PosTerminalCreateRepository {
           });
         }
 
-        // The drawer account must be a postable cash or bank account of this company.
-        const [cashAccount] = details.cashAccountNodeId
-          ? await tx
-              .select({ id: accountNodes.id })
-              .from(accountNodes)
-              .where(
-                and(
-                  eq(accountNodes.id, details.cashAccountNodeId),
-                  eq(accountNodes.companyId, details.companyId),
-                  eq(accountNodes.isPostable, true),
-                  eq(accountNodes.isActive, true),
-                  inArray(accountNodes.subtype, [
-                    AccountSubtype.CASH,
-                    AccountSubtype.BANK,
-                  ]),
-                ),
-              )
-              .limit(1)
-          : [];
-        if (details.cashAccountNodeId && !cashAccount) {
+        if (
+          details.cashAccountNodeId &&
+          !(await isTillCashAccount(
+            tx,
+            details.companyId,
+            details.cashAccountNodeId,
+          ))
+        ) {
           return fail({
             message: t("terminalCreate.post.cashAccountNodeId.invalid"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,

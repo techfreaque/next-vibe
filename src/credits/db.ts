@@ -29,15 +29,16 @@ import type { z } from "zod";
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
 import { paymentTransactions } from "../payment/db";
-import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/core/turn-timing-schema";
-import type { ImageUpscaleModelId } from "../vibe/agent/image-upscale/models";
+import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/timing/turn-timing-schema";
+import type { ImageUpscaleModelId } from "../vibe/agent/media/image-upscale/models";
+import type { SoundEffectModelId } from "../vibe/agent/media/sound-effects/models";
+import type { VoiceCloneModelId } from "../vibe/agent/media/text-to-speech/voices/clone-models";
+import type { VideoUpscaleModelId } from "../vibe/agent/media/video-upscale/pricing";
 import type {
   AnyModelId,
   ApiProvider,
   EmbeddingModelId,
 } from "../vibe/agent/models/models";
-import type { SoundEffectModelId } from "../vibe/agent/sound-effects/models";
-import type { VoiceCloneModelId } from "../vibe/agent/text-to-speech/voices/clone-models";
 import { CreditRevokeReasonDB } from "./admin-revoke/enum";
 import type { ChargeWaiver } from "./charge-waiver";
 import {
@@ -220,7 +221,7 @@ export interface UsageUpstreamCost {
   /**
    * Part of the cost (USD, no markup, inside the two costs above) that lies
    * over the price shown for the model: we sent the request to a dearer host
-   * and the person pays the shown price (ai-stream/providers/shown-price.ts).
+   * and the person pays the shown price (ai-stream/providers/routing/shown-price.ts).
    */
   shownPriceCarriedUsd?: number;
   /**
@@ -256,6 +257,7 @@ export interface UsageAttribution {
     | VoiceCloneModelId
     | SoundEffectModelId
     | ImageUpscaleModelId
+    | VideoUpscaleModelId
     | ToolChargeAttribution["modelId"];
   /** API that billed the instance, as distinct from an API's upstream endpoint. */
   apiProvider: ApiProvider | ToolChargeAttribution["apiProvider"];

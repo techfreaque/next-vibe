@@ -1,6 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  overview: {
+    title: "Prehľad pamäte",
+    description: "Čo sa vie o človeku podľa tém a naposledy použité súbory.",
+    topics: "Témy",
+    recent: "Najnovšie dokumenty",
+    guarded: "Chránené",
+    documents: "Dokumenty",
+    paths: "Všetky súbory",
+  },
   get: {
     title: "Zobraziť obsah priečinka",
     titleShort: "Zobraziť súbory",
@@ -28,25 +37,6 @@ export const translations: typeof enTranslations = {
       loadingText: "Načítava sa…",
     },
     emptyState: "Tento priečinok je prázdny",
-    folderNames: {
-      memories: "Spomienky",
-      documents: "Dokumenty",
-      threads: "Vlákna",
-      skills: "Zručnosti",
-      tasks: "Úlohy",
-      uploads: "Nahrané súbory",
-      searches: "Vyhľadávania",
-      gens: "Generované médiá",
-      favorites: "Obľúbené",
-      inbox: "Doručené",
-      projects: "Projekty",
-      knowledge: "Vedomosti",
-      journal: "Denník",
-      templates: "Šablóny",
-      identity: "Identita",
-      expertise: "Odborné znalosti",
-      context: "Kontext",
-    },
     response: {
       coverage: { content: "Prečítané v tejto konverzácii" },
       path: { content: "Cesta" },
@@ -56,6 +46,8 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Typ" },
         size: { text: "Veľkosť" },
         updatedAt: { content: "Aktualizované" },
+        lastChange: { content: "Naposledy zmenil" },
+        excerpt: { content: "Úryvok" },
         pinned: { text: "Pripnuté" },
         pinFits: { text: "Zmestí sa do promptu" },
       },

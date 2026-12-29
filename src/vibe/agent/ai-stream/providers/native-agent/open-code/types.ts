@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { jsonSchema } from "../../../../coding-agent/providers/codex/protocol";
-import type { NativeEventSink } from "../../../../coding-agent/runtime/native-events";
+import { jsonSchema } from "../codex/protocol";
+import type { NativeEventSink } from "../native-events";
 import type { NativeHistoryTurn } from "../structured-history";
 
 export const openCodeFrameSchema = z.object({

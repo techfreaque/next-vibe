@@ -23,6 +23,7 @@
 import { readFile } from "node:fs/promises";
 import { constants, PerformanceObserver } from "node:perf_hooks";
 
+import { allowProcessExit } from "../../core/utils/allow-process-exit";
 import {
   hostCpuStealPercent,
   hostCpuWindow,
@@ -34,6 +35,8 @@ import {
   vcpuStealMs,
 } from "./start/event-loop-scheduler";
 import { rendererRequestsDuring } from "./start/renderer-requests";
+
+export { allowProcessExit };
 
 const TICK_MS = 100;
 export const RENDERER_STALL_RECORD_MS = 1000;
@@ -75,9 +78,9 @@ interface RendererCpuSample {
   mainThreadUserCpuMs?: number;
   mainThreadSystemCpuMs?: number;
   hostCpuStealPct?: number;
-  /** Time the steal share was measured over; longer than the stall when the
-   * reading right before it was itself held up. */
+  /** Bounds on the time covered by the asynchronous host counter reads. */
   hostCpuWindowMs?: number;
+  hostCpuMinWindowMs?: number;
   /**
    * Guest CPU busy share (excluding idle, iowait and steal) and the most time
    * stolen from one vCPU in the window. A busy guest with the renderer
@@ -158,6 +161,7 @@ export function rendererStallHostSteal(
     RendererCpuSample,
     | "hostCpuStealPct"
     | "hostCpuWindowMs"
+    | "hostCpuMinWindowMs"
     | "mainThreadCpuMs"
     | "mainThreadUserCpuMs"
     | "mainThreadSystemCpuMs"
@@ -178,9 +182,12 @@ export function rendererStallHostSteal(
   ) {
     return undefined;
   }
-  const outsideMs = Math.max(0, hostCpuWindowMs - stallMs - TICK_MS);
-  const stolenAtLeastMs = Math.round(
-    (hostCpuWindowMs * hostCpuStealPct) / 100 - outsideMs,
+  const outsideMs = Math.max(0, hostCpuWindowMs - stallMs);
+  const minWindowMs = cpu.hostCpuMinWindowMs ?? hostCpuWindowMs;
+  // The host percentage is rounded, and the interval includes time before
+  // the missed tick and any delay while reading the counters after recovery.
+  const stolenAtLeastMs = Math.floor(
+    (minWindowMs * (hostCpuStealPct - 0.5)) / 100 - outsideMs,
   );
   if (stolenAtLeastMs < (stallMs * RENDERER_STEAL_MIN_PCT) / 100) {
     return undefined;
@@ -416,30 +423,42 @@ export function hostReclaimDelta(
 
 const LATEST_BEFORE_MS = 1_000;
 
+interface TickSample<T> {
+  tick: number;
+  value: T;
+  readStartedAt: number;
+  readCompletedAt: number;
+}
+
 // Keep at most one read outstanding per procfs file. Only a completed
 // sample from the previous tick can bracket a stall with the recovery read.
 // Exposed for tests.
 export function sampleAtTick<T>(read: () => Promise<T | undefined>): {
-  read: (tick: number) => Promise<T | undefined> | undefined;
+  read: (tick: number) => Promise<TickSample<T> | undefined> | undefined;
   /** A reading taken now, also when an older one is still on its way. */
-  readAfterPending: (tick: number) => Promise<T | undefined> | undefined;
+  readAfterPending: (
+    tick: number,
+  ) => Promise<TickSample<T> | undefined> | undefined;
   completedAt: (tick: number) => T | undefined;
   /** The newest reading that was complete in its own tick, up to 1 s old. */
-  latestBefore: (tick: number) => { tick: number; value: T } | undefined;
+  latestBefore: (tick: number) => TickSample<T> | undefined;
 } {
-  let pending: Promise<T | undefined> | undefined;
-  let last:
-    | { tick: number; completedAt: number; value: T | undefined }
-    | undefined;
-  let inTime: { tick: number; value: T } | undefined;
-  const start = (tick: number): Promise<T | undefined> => {
+  let pending: Promise<TickSample<T> | undefined> | undefined;
+  let last: TickSample<T> | undefined;
+  let inTime: TickSample<T> | undefined;
+  const start = (tick: number): Promise<TickSample<T> | undefined> => {
+    const readStartedAt = performance.now();
     pending = read().then((value) => {
-      last = { tick, completedAt: performance.now(), value };
-      if (value !== undefined && last.completedAt <= tick + TICK_MS) {
-        inTime = { tick, value };
+      const readCompletedAt = performance.now();
+      last =
+        value === undefined
+          ? undefined
+          : { tick, value, readStartedAt, readCompletedAt };
+      if (last && readCompletedAt <= tick + TICK_MS) {
+        inTime = last;
       }
       pending = undefined;
-      return value;
+      return last;
     });
     return pending;
   };
@@ -454,7 +473,7 @@ export function sampleAtTick<T>(read: () => Promise<T | undefined>): {
       return pending ? pending.then(() => pending ?? start(tick)) : start(tick);
     },
     completedAt(tick) {
-      return last?.tick === tick && last.completedAt <= tick + TICK_MS
+      return last?.tick === tick && last.readCompletedAt <= tick + TICK_MS
         ? last.value
         : undefined;
     },
@@ -658,35 +677,45 @@ export function startRendererStallMonitor(
             ]).then(([threadAfter, hostAfter, reclaimAfter]) => {
               const threadDelta = threadSchedulerDelta(
                 threadBefore,
-                threadAfter,
+                threadAfter?.value,
               );
               return Object.assign(cpu, {
                 mainThreadCpuMs: threadDelta?.stallThreadCpuMs,
                 mainThreadRunnableMs: threadDelta?.stallRunQueueMs,
                 hostCpuStealPct: hostCpuStealPercent(
                   hostBefore?.value,
-                  hostAfter,
+                  hostAfter?.value,
                 ),
                 hostCpuWindowMs:
                   hostBefore && hostAfter
-                    ? Math.round(now - hostBefore.tick)
+                    ? Math.ceil(
+                        hostAfter.readCompletedAt - hostBefore.readStartedAt,
+                      )
                     : undefined,
-                hostGuestBusyPct: hostCpuWindow(hostBefore?.value, hostAfter)
-                  ?.guestBusyPct,
+                hostCpuMinWindowMs:
+                  hostBefore && hostAfter
+                    ? Math.floor(
+                        hostAfter.readStartedAt - hostBefore.readCompletedAt,
+                      )
+                    : undefined,
+                hostGuestBusyPct: hostCpuWindow(
+                  hostBefore?.value,
+                  hostAfter?.value,
+                )?.guestBusyPct,
                 mainThreadVcpuStealMs:
                   threadBefore?.vcpu !== undefined &&
-                  threadBefore.vcpu === threadAfter?.vcpu
+                  threadBefore.vcpu === threadAfter?.value.vcpu
                     ? vcpuStealMs(
                         hostBefore?.value,
-                        hostAfter,
+                        hostAfter?.value,
                         threadBefore.vcpu,
                       )
                     : undefined,
                 hostPeakVcpuStealMs: peakVcpuStealMs(
                   hostBefore?.value,
-                  hostAfter,
+                  hostAfter?.value,
                 ),
-                ...hostReclaimDelta(reclaimBefore, reclaimAfter),
+                ...hostReclaimDelta(reclaimBefore, reclaimAfter?.value),
               });
             })
           : undefined;
@@ -705,14 +734,6 @@ function memoryBreakdownMb(
     externalMb: Math.round(memory.external / 1_048_576),
     arrayBuffersMb: Math.round(memory.arrayBuffers / 1_048_576),
   };
-}
-
-export function allowProcessExit(
-  handle: number | { unref?: () => void },
-): void {
-  if (typeof handle === "object") {
-    handle.unref?.();
-  }
 }
 
 /** Test hook. */

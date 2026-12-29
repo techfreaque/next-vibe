@@ -1,10 +1,9 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Custom fields and list bulk edits on a real (in-memory) Postgres:
  * definitions, typed values, list columns, list filters, roles, and the
  * per-row permission results of a product bulk edit.
  */
-
-import { readFileSync } from "node:fs";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
@@ -26,8 +25,14 @@ import { catalogProducts } from "@/products/db";
 
 import { companyMembers } from "../db";
 import { CompanyMemberRole } from "../enum";
+import { CustomFieldUpdateRepository } from "./[fieldId]/update/repository";
 import { CustomFieldCreateRepository } from "./create/repository";
-import { CustomFieldEntity, CustomFieldType } from "./enum";
+import {
+  CustomFieldEntity,
+  CustomFieldStatusFilter,
+  CustomFieldType,
+} from "./enum";
+import { CustomFieldListRepository } from "./list/repository";
 import { customColumnsForList, customFieldFilterCondition } from "./repository";
 import { CustomFieldValuesRepository } from "./values/repository";
 
@@ -98,16 +103,7 @@ beforeAll(async () => {
     ${looseTable(catalogProducts)}
     ${looseTable(contactPartners)}
   `);
-  const migration = readFileSync(
-    new URL(
-      "../../../drizzle/20261211175504_custom_fields.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  for (const statement of migration.split("--> statement-breakpoint")) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261211175504_custom_fields");
   for (const id of [owner, member, viewer, outsider]) {
     await pg.query("INSERT INTO users (id, email) VALUES ($1, $2)", [
       id,
@@ -219,6 +215,49 @@ describe("custom field definitions", () => {
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
+  });
+
+  test("definition actions match the selected company's role", async () => {
+    const list = (
+      userId: string,
+    ): ReturnType<typeof CustomFieldListRepository.list> =>
+      CustomFieldListRepository.list(
+        { companyId: company, status: CustomFieldStatusFilter.ACTIVE },
+        userId,
+        logger,
+        locale,
+      );
+    const manager = await list(owner);
+    expect(manager).toMatchObject({
+      success: true,
+      data: { canCreate: true },
+    });
+    expect(manager.success && manager.data.fields.every((field) => field.canManage)).toBe(true);
+    for (const userId of [member, viewer]) {
+      const readOnly = await list(userId);
+      expect(readOnly).toMatchObject({
+        success: true,
+        data: { canCreate: false, total: 3 },
+      });
+      expect(readOnly.success && readOnly.data.fields.some((field) => field.canManage)).toBe(false);
+    }
+    expect((await list(outsider)).success).toBe(false);
+    const field = manager.success ? manager.data.fields[0] : undefined;
+    expect(field).toBeDefined();
+    if (field) {
+      expect(
+        await CustomFieldUpdateRepository.update(
+          field.id,
+          { label: "Unauthorized rename" },
+          member,
+          logger,
+          locale,
+        ),
+      ).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
   });
 });
 

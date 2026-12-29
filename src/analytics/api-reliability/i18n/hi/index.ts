@@ -2,6 +2,15 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{provider}} पर {{model}} के अनुरोध विफल हो रहे हैं",
+    outageEvidence:
+      "{{hours}} घंटों में {{count}} अनुरोध विफल दर्ज हुए। इस रूट पर किसी अनुरोध के पूरा होने की पुष्टि नहीं हुई।",
+    outageConcurrency:
+      "अपस्ट्रीम HTTP 429। एक साथ चलने वाले अनुरोधों की सीमा पूरी हो गई।",
+    outageContext: "HTTP 400। अनुरोध प्रदाता की संदर्भ सीमा से बड़ा था।",
+    outageWorker: "HTTP 546। प्रदाता की वर्कर सीमा पूरी हो गई।",
+    outageStream: "प्रदाता का जवाब स्ट्रीमिंग त्रुटि के साथ समाप्त हुआ।",
+    outageHttp: "प्रदाता ने HTTP {{status}} लौटाया।",
     action: "अब क्या करें",
     dailySpend: "आज का खर्च",
     dailyCap: "दैनिक सीमा",
@@ -166,5 +175,18 @@ export const translations: typeof enTranslations = {
       title: "टकराव",
       description: "इस बीच डेटा बदल गया।",
     },
+  },
+  figures: {
+    title: "API विश्वसनीयता",
+    description: "कितनी API रिक्वेस्ट आईं, कितनी सफल रहीं और उनमें कितना समय लगा।",
+    requests: "API रिक्वेस्ट",
+    successRate: "सफल API रिक्वेस्ट",
+    slowRequests: "95% API रिक्वेस्ट इतने समय में पूरी",
+    firstToken: "95% API जवाब इतने समय में शुरू",
+    overTime: "समय के साथ API रिक्वेस्ट",
+    byModel: "मॉडल के अनुसार API रिक्वेस्ट",
+    succeeded: "सफल",
+    failed: "विफल",
+    callerError: "कॉल करने वाले की गलती",
   },
 };

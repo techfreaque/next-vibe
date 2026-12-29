@@ -64,10 +64,7 @@ const allowedSubdir = join(allowedRepo, "packages", "demo");
 const siblingPrefixRepo = join(tempBase, "repo-evil");
 const nonGitDir = join(tempBase, "plain-dir");
 const symlinkEscape = join(allowedRepo, "escape-link");
-const fakeAgy = join(
-  import.meta.dirname,
-  "../../../../coding-agent/tests/fake-agy.fixture.mjs",
-);
+const fakeAgy = join(import.meta.dirname, "fake-agy.fixture.mjs");
 
 mkdirSync(workspaceRoot, { recursive: true, mode: 0o700 });
 mkdirSync(join(allowedRepo, ".git"), { recursive: true, mode: 0o700 });
@@ -500,6 +497,14 @@ describe("provider capability contracts: sandbox, network, OS sandbox and effort
         checkExecutable: () => false,
       }),
     ).toBe(false);
+    // Without socat Claude would run the commands without any sandbox.
+    expect(
+      isClaudeOsSandboxAvailable({
+        platform: "linux",
+        pathEnv: "/usr/bin",
+        checkExecutable: (path) => path.endsWith("bwrap"),
+      }),
+    ).toBe(false);
 
     // Claude rejects "ultra" effort (CLI would silently ignore it).
     const ultraEffort = evaluateNativeRunPolicy(
@@ -669,11 +674,13 @@ const claudeSettingsSchema = z.object({
   sandbox: z.object({
     enabled: z.boolean(),
     allowUnsandboxedCommands: z.boolean(),
+    failIfUnavailable: z.boolean().optional(),
     autoAllowBashIfSandboxed: z.boolean().optional(),
     network: z.object({ allowedDomains: z.array(z.string()) }),
     filesystem: z
       .object({
         allowWrite: z.array(z.string()),
+        denyWrite: z.array(z.string()).optional(),
         denyRead: z.array(z.string()),
       })
       .optional(),
@@ -723,6 +730,7 @@ describe("Claude launch spec, env scrubbing and claude-session hardening", () =>
         sessionId,
         systemPromptFile,
         budgetUsd: 0.5,
+        osSandboxAvailable: true,
       });
       expect(launch.success).toBe(true);
       if (launch.success) {
@@ -730,7 +738,7 @@ describe("Claude launch spec, env scrubbing and claude-session hardening", () =>
         expect(launch.data.args).toContain("--permission-mode");
         expect(
           launch.data.args[launch.data.args.indexOf("--permission-mode") + 1],
-        ).toBe("plan");
+        ).toBe("dontAsk");
         expect(
           launch.data.args[
             launch.data.args.indexOf("--permission-prompts") + 1
@@ -743,8 +751,10 @@ describe("Claude launch spec, env scrubbing and claude-session hardening", () =>
           "claude-haiku-5-5",
         );
         expect(
-          launch.data.args[launch.data.args.indexOf("--disallowedTools") + 1],
-        ).toBe("Write,Edit,NotebookEdit,Bash,WebSearch,WebFetch");
+          launch.data.args[launch.data.args.indexOf("--tools") + 1],
+        ).toBe(
+          "Read,Grep,Glob,Task,TaskStop,SendMessage,Skill,ToolSearch,Bash",
+        );
         expect(launch.data.settingsFile).toBeDefined();
         if (launch.data.settingsFile) {
           if (process.platform !== "win32") {
@@ -756,8 +766,31 @@ describe("Claude launch spec, env scrubbing and claude-session hardening", () =>
           expect(settings.sandbox.enabled).toBe(true);
           expect(settings.sandbox.allowUnsandboxedCommands).toBe(false);
           expect(settings.sandbox.network.allowedDomains).toEqual([]);
+          expect(settings.sandbox.failIfUnavailable).toBe(true);
           expect(settings.sandbox.filesystem?.allowWrite).toEqual([]);
+          expect(settings.sandbox.filesystem?.denyWrite).toEqual([
+            canonicalAllowedRepo,
+          ]);
         }
+      }
+
+      // A computer that cannot hold the shell to reading gets none.
+      const withoutShell = prepareClaudeNativeLaunch({
+        policy: roPolicy.data,
+        runDir,
+        workspace: canonicalAllowedRepo,
+        sessionId,
+        systemPromptFile,
+        budgetUsd: 0.5,
+        osSandboxAvailable: false,
+      });
+      expect(withoutShell.success).toBe(true);
+      if (withoutShell.success) {
+        expect(
+          withoutShell.data.args[
+            withoutShell.data.args.indexOf("--tools") + 1
+          ],
+        ).toBe("Read,Grep,Glob,Task,TaskStop,SendMessage,Skill,ToolSearch");
       }
     }
 

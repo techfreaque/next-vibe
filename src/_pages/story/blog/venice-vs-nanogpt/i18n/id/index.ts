@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Venice vs NanoGPT: Harga, Privasi, API (Des 2026)",
     description:
       "Venice punya chat privat dan API sendiri. NanoGPT menyediakan 600+ model, bayar per pakai, tanpa akun. Bandingkan paket, pembayaran, privasi, harga GLM 5.3.",
-    category: "Perbandingan",
     imageAlt: "Venice vs NanoGPT: dua penyedia AI bayar per pakai berdampingan",
     keywords:
       "Venice vs NanoGPT, NanoGPT vs Venice, Venice AI atau NanoGPT, Venice AI tanpa sensor, harga Venice AI, review NanoGPT, NanoGPT ZDR, Venice API pricing, NanoGPT PRO, GLM 5.3 Flash Uncensored NanoGPT, GLM 5.3 Flash Uncensored Venice, API AI tanpa sensor, uncensored LLM API, AI bayar per pakai, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "8 menit baca",
     title: "Venice vs NanoGPT: mana yang layak dibayar per token",
     subtitle:

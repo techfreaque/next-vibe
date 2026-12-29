@@ -27,7 +27,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { buildUserWsChannel } from "next-vibe/realtime/core/channel";
 import { clearLocalBroadcast, registerLocalBroadcast } from "next-vibe/realtime/core/local-broadcast";
 
-import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
+import { scopedTranslation as sttScopedTranslation } from "../../../media/speech-to-text/i18n";
 
 const pg = new PGlite();
 void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));

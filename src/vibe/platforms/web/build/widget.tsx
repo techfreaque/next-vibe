@@ -14,23 +14,25 @@ import type { JSX } from "react";
 import {
   useWidgetForm,
   useWidgetOnSubmit,
+  useWidgetTranslation,
   useWidgetValue,
 } from "../../../unified-ui/_shared/use-widget-context";
 import type definition from "./definition";
 
-interface CustomWidgetProps {
-  field: (typeof definition.POST)["fields"];
-}
-
 function formatDuration(ms: number): string {
-  if (ms < 1000) {return `${ms}ms`;}
-  if (ms < 60_000) {return `${(ms / 1000).toFixed(1)}s`;}
+  if (ms < 1000) {
+    return `${ms}ms`;
+  }
+  if (ms < 60_000) {
+    return `${(ms / 1000).toFixed(1)}s`;
+  }
   const m = Math.floor(ms / 60_000);
   const s = Math.round((ms % 60_000) / 1000);
   return `${m}m ${s}s`;
 }
 
-export function BuildResultWidget({ field }: CustomWidgetProps): JSX.Element {
+export function BuildResultWidget(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm();
   const onSubmit = useWidgetOnSubmit();
   const value = useWidgetValue<typeof definition.POST>();
@@ -40,7 +42,7 @@ export function BuildResultWidget({ field }: CustomWidgetProps): JSX.Element {
       <Div className="flex flex-col gap-4 p-4">
         {form && onSubmit && (
           <Button onClick={onSubmit} size="sm">
-            Run Build
+            {t("widget.run")}
           </Button>
         )}
       </Div>
@@ -55,7 +57,7 @@ export function BuildResultWidget({ field }: CustomWidgetProps): JSX.Element {
       <Div className="flex items-center justify-between">
         <Div className="flex items-center gap-2">
           <Span className="text-base font-semibold">
-            {value.success ? "Build complete" : "Build failed"}
+            {value.success ? t("widget.complete") : t("widget.failed")}
           </Span>
           <Badge variant={value.success ? "default" : "destructive"}>
             {value.success ? "✓" : "✗"}
@@ -103,7 +105,7 @@ export function BuildResultWidget({ field }: CustomWidgetProps): JSX.Element {
           size="sm"
           className="w-fit"
         >
-          Run again
+          {t("widget.runAgain")}
         </Button>
       )}
     </Div>

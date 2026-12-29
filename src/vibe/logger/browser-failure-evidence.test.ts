@@ -1,6 +1,7 @@
 /// <reference path="../unified-ui/hooks/jsdom.d.ts" />
 
 import { afterEach, beforeEach, expect, it, mock } from "bun:test";
+import { createHash } from "node:crypto";
 import { JSDOM } from "jsdom";
 
 import {
@@ -17,6 +18,7 @@ import {
   scriptElementRequestEvidence,
   stackOverflowEvidence,
 } from "./browser-failure-evidence";
+import { parseReceivedScripts, receivedScripts } from "./received-scripts";
 
 const ORIGIN = "https://example.com";
 const CHUNK = "/_next/static/chunks/645163-3556fe2570fd2928.js";
@@ -102,7 +104,13 @@ it("measures nesting and the remaining stack", () => {
   expect(evidence.maxElementDepth).toBe(4);
   expect(evidence.elementCount).toBe(7);
   expect(evidence.freeStackCalls).toBeGreaterThan(100);
-  expect(evidence.deepestAncestorTags).toEqual(["b", "p", "div", "body", "html"]);
+  expect(evidence.deepestAncestorTags).toEqual([
+    "b",
+    "p",
+    "div",
+    "body",
+    "html",
+  ]);
 });
 
 it("reads only our bundle files from a component stack", () => {
@@ -115,12 +123,12 @@ it("reads only our bundle files from a component stack", () => {
 
 it("says where the browser's copy of a script differs from ours", async () => {
   serve('t("a You b")', 't("a\\" You b")');
-  expect(await compareScriptCopies([CHUNK])).toEqual([
+  expect(await compareScriptCopies([CHUNK])).toMatchObject([
     {
       asset: CHUNK,
       result: "different",
-      cachedLength: 12,
-      servedLength: 14,
+      cachedBytes: 12,
+      servedBytes: 14,
       differsAt: 4,
     },
   ]);
@@ -131,6 +139,26 @@ it("says where the browser's copy of a script differs from ours", async () => {
   expect(await compareScriptCopies([CHUNK])).toMatchObject([
     { result: "same", differsAt: null },
   ]);
+});
+
+it("counts bytes, not characters, and names the hash of what arrived", async () => {
+  serve("t(ä)", "t(ä)");
+  const copies = await compareScriptCopies([`${CHUNK}?dpl=build-a`]);
+  expect(copies).toMatchObject([{ cachedBytes: 5, servedBytes: 5 }]);
+  const flat = receivedScripts(copies);
+  expect(parseReceivedScripts(flat ?? "")).toEqual([
+    {
+      asset: CHUNK,
+      copies: [
+        {
+          bytes: 5,
+          sha256: createHash("sha256").update("t(ä)").digest("hex"),
+        },
+      ],
+    },
+  ]);
+  expect(receivedScripts(null)).toBeUndefined();
+  expect(parseReceivedScripts("a b c|/x 12:zz")).toEqual([]);
 });
 
 it("reports the exact parser location even when both acquired copies agree", async () => {
@@ -148,12 +176,19 @@ it("reports the exact parser location even when both acquired copies agree", asy
     crossOriginCredentials: 1,
   });
   serve("first\r\nsecond\u2028last", "first\r\nsecond\u2028last");
-  expect(scriptCopyFacts(await compareScriptCopies([request], position), position)).toBe(
-    "645163-3556fe2570fd2928.js:same:18/18 line=3 column=8 line-lengths=4/4",
+  expect(
+    scriptCopyFacts(await compareScriptCopies([request], position), position),
+  ).toBe(
+    "645163-3556fe2570fd2928.js:same:20/20 line=3 column=8 line-lengths=4/4",
   );
   serve(null, "first\nsecond\nlast");
   expect(await compareScriptCopies([CHUNK], position)).toMatchObject([
-    { result: "unread", cachedLength: null, cachedLineLength: null, servedLineLength: 4 },
+    {
+      result: "unread",
+      cachedBytes: null,
+      cachedLineLength: null,
+      servedLineLength: 4,
+    },
   ]);
 });
 

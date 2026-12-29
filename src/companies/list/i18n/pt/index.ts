@@ -79,21 +79,16 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       noMembership: "Sem vínculo",
-      back: "Voltar",
-      loading: "Carregando empresas…",
       title: "Empresas",
       create: "Nova empresa",
       previous: "Anterior",
       next: "Próxima",
-      total: "empresas",
-      totalSingular: "empresa",
       inactive: "Inativa",
       searchPlaceholder: "Filtrar por nome, país ou moeda…",
       selectedWorkspace: "Ativa",
       empty: {
         title: "Nenhuma empresa cadastrada",
         hint: "Crie uma empresa para gerenciar a contabilidade, as faturas e a equipe.",
-        cta: "Criar primeira empresa",
       },
     },
     response: {
@@ -105,8 +100,6 @@ export const translations: typeof enTranslations = {
       isActive: "Ativo",
       country: "País",
       currency: "Moeda",
-      email: "E-mail",
-      createdAt: "Data de criação",
     },
   },
 };

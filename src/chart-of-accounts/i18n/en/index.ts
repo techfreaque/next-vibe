@@ -59,13 +59,14 @@ export const translations = {
     },
     journalSourceType: {
       MANUAL: "Manual",
-      AR_INVOICE: "AR Invoice",
-      AR_PAYMENT: "AR Payment",
-      AP_BILL: "AP Bill",
-      AP_PAYMENT: "AP Payment",
+      AR_INVOICE: "Invoice to customer",
+      AR_PAYMENT: "Payment from customer",
+      AR_REFUND: "Refund to customer",
+      AP_BILL: "Supplier bill",
+      AP_PAYMENT: "Payment to supplier",
       SUPPLIER_EVIDENCE: "Supplier evidence",
       BANK_RECONCILIATION: "Bank reconciliation",
-      POS_ORDER: "POS Order",
+      POS_ORDER: "Till sale",
       TAX_PAYMENT: "Tax Payment",
       PERIOD_CLOSE: "Period Close",
       CREDIT_TRANSACTION: "Credit Transaction",
@@ -114,6 +115,7 @@ export const translations = {
     optional: "Choose an account (optional)",
     loading: "Loading",
     search: "Number or name",
+    financialExpenseHint: "Bank fees, account fees, interest",
   },
   accountGet: {
     title: "Get Account",
@@ -585,6 +587,8 @@ export const translations = {
     },
   },
   reports: {
+    invalidDateRange: "The end date must be on or after the start date.",
+    partialLedgerTotals: "Totals for the selected accounts or currency",
     switchReport: "Reports",
     currency: "Currency",
     mixedCurrency:
@@ -876,6 +880,7 @@ export const translations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Use the VAT return draft to review figures for filing.",
       filters: "Period and currency",
       window: "{{from}} to {{to}}",
       dateRange: "Period",

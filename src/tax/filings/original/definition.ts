@@ -3,6 +3,7 @@ import { Methods } from "next-vibe/core/definition/enums";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 
+import { scopedTranslation } from "../i18n";
 import {
   companyField,
   exampleCompany,
@@ -11,8 +12,7 @@ import {
   filingIdField,
   operatorRoles,
   originalFields,
-} from "../fields";
-import { scopedTranslation } from "../i18n";
+} from "../shared/fields";
 
 const OriginalWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FilingOriginalWidget })),

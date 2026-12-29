@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import {
@@ -15,14 +16,18 @@ import {
 } from "next-vibe/ui/components/status-pill";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { type JSX, type ReactNode, useMemo } from "react";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import type { JSX, ReactNode } from "react";
+import { z } from "zod";
 
 import type { ExpenseReportStatusDB } from "../enum";
 import { ExpenseReportStatus } from "../enum";
@@ -82,24 +87,28 @@ export function ExpensesBackButton(): JSX.Element | null {
 /** Read the report an action page works on. */
 export function useExpenseReport(reportId: string): {
   report: ExpenseReportGetResponseOutput | undefined;
-  loading: boolean;
+  /** The id names a report; without one the page offers a picker. */
+  valid: boolean;
+  errorMessage: string | undefined;
+  retry: () => void;
 } {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const options = useMemo(
-    () => ({
-      read: {
-        urlPathParams: { reportId },
-        queryOptions: { enabled: reportId !== "" },
-      },
-    }),
-    [reportId],
-  );
-  const read = useEndpoint(getDefinition, options, logger, user).read;
-  const report = read?.data;
+  const isInteractive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const valid = z.uuid().safeParse(reportId).success;
+  const query = useApiQuery({
+    endpoint: getDefinition.GET,
+    urlPathParams: { reportId },
+    options: { enabled: isInteractive && !responseOnly && valid },
+    logger,
+    user,
+  });
   return {
-    report: report?.id === reportId ? report : undefined,
-    loading: read.isLoading,
+    report: query.data?.id === reportId ? query.data : undefined,
+    valid,
+    errorMessage: query.error?.message,
+    retry: () => void query.refetch(),
   };
 }
 
@@ -112,6 +121,7 @@ export function ExpenseActionPage({
   title,
   consequence,
   tone = "info",
+  needsLine = false,
   allowed,
   primaryAction,
   done,
@@ -123,6 +133,7 @@ export function ExpenseActionPage({
   title: string;
   consequence?: string;
   tone?: ResultBannerVariant;
+  needsLine?: boolean;
   allowed: (report: ExpenseReportGetResponseOutput) => boolean;
   primaryAction: ReactNode;
   done: boolean;
@@ -133,7 +144,15 @@ export function ExpenseActionPage({
   const navigation = useWidgetNavigation();
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
-  const { report, loading } = useExpenseReport(reportId);
+  const isInteractive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = isInteractive && !responseOnly;
+  const {
+    report,
+    valid: validReport,
+    errorMessage,
+    retry,
+  } = useExpenseReport(reportId);
 
   const backToReport = (): void => {
     if (navigation.canGoBack) {
@@ -144,7 +163,7 @@ export function ExpenseActionPage({
       navigation.push(getDefinition.GET, { urlPathParams: { reportId } });
     }
   };
-  const isAllowed = report ? allowed(report) : true;
+  const isAllowed = report !== undefined && allowed(report);
 
   return (
     <AdminForm
@@ -153,28 +172,49 @@ export function ExpenseActionPage({
         report ? [report.reportNumber, report.title].join(" · ") : undefined
       }
       backButton={
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={backToReport}
-          className="-ml-1 gap-1.5 self-start"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {t("widget.back")}
-        </Button>
+        interactive &&
+        (navigation.canGoBack || validReport) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={backToReport}
+            className="-ml-1 gap-1.5 self-start"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            {t("widget.back")}
+          </Button>
+        )
       }
       primaryAction={
-        done || !isAllowed ? (
+        interactive && (done || (report && (!isAllowed || needsLine))) ? (
           <Button type="button" onClick={backToReport}>
             {t("widget.openReport")}
           </Button>
-        ) : (
+        ) : interactive && isAllowed ? (
           primaryAction
-        )
+        ) : null
       }
     >
-      {!report && loading ? <LoadingBlock /> : null}
+      {interactive && !validReport && !done ? (
+        <EntityPickerFieldWidget
+          fieldName="reportId"
+          field={getDefinition.GET.fields.children.reportId}
+        />
+      ) : null}
+      {!report && interactive && validReport && !done ? (
+        errorMessage ? (
+          <EmptyBlock
+            title={errorMessage}
+            action={{
+              label: t("widget.retry"),
+              onClick: retry,
+            }}
+          />
+        ) : (
+          <LoadingBlock message={t("widget.loading")} />
+        )
+      ) : null}
       {report ? (
         <Div className="grid gap-4 rounded-sm border bg-card p-4 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
           <Div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -209,13 +249,18 @@ export function ExpenseActionPage({
           title={doneTitle}
           message={doneMessage}
         />
-      ) : !isAllowed ? (
+      ) : report && !isAllowed ? (
         <ResultBanner
           variant="warning"
           title={t("errors.conflict.title")}
           message={t("widget.blocked")}
         />
-      ) : consequence ? (
+      ) : isAllowed && needsLine ? (
+        <ResultBanner
+          variant="info"
+          title={t("lineRemove.widget.chooseExpense")}
+        />
+      ) : isAllowed && consequence ? (
         <ResultBanner variant={tone} title={title} message={consequence} />
       ) : null}
     </AdminForm>

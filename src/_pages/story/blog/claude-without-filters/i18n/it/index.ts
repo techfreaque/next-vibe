@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude senza censura? Perché rifiuta | {{appName}}",
     description:
       "Claude senza censura non esiste. Perché rifiuta, perché jailbreak e siti falsi falliscono e cosa funziona: Claude e modelli senza censura insieme.",
-    category: "Guida ai modelli",
     imageAlt: "Claude accanto a modelli senza censura nella stessa chat",
     keywords:
       "Claude senza filtri, Claude senza censura, Claude uncensored, jailbreak Claude, Claude senza restrizioni, Claude rifiuta, alternativa a Claude per la narrativa, alternativa a Claude senza filtri, alternativa a Claude NSFW, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida ai modelli",
     readTime: "7 min di lettura",
     title: "Claude senza censura? Perché non esiste e cosa funziona davvero.",
     subtitle:

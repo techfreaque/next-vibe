@@ -1,6 +1,5 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -33,11 +32,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
-import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
-import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
-import { currentCollectionExport } from "next-vibe/unified-ui/templates/collection/model";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
-import { CollectionWorkspace } from "next-vibe/unified-ui/templates/collection/workspace";
 import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import {
   pickerDateFromUtcDay,
@@ -62,14 +57,10 @@ import { documentStatusVariant } from "@/finance/document-status";
 import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
 import { BillStatus, BillStatusDB } from "../../enum";
-import { BillDuplicateEvidence } from "../duplicate-evidence";
 import { scopedTranslation as paymentBatchTranslation } from "../payment-batch/i18n";
-import {
-  billCollectionDestination,
-  billCollectionRow,
-  billCollectionScope,
-} from "./collection";
-import definition from "./definition";
+import { BillDuplicateEvidence } from "../shared/duplicate-evidence";
+import { billCollectionDestination } from "./collection";
+import type definition from "./definition";
 
 type Row = (typeof definition.GET.types.ResponseOutput)["bills"][number];
 
@@ -125,8 +116,6 @@ export function BillListWidget(): JSX.Element {
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const companyId = form.watch("companyId");
-  const collection = form.watch("collection");
-  const dueInSevenDays = form.watch("dueInSevenDays");
   const needsReview = form.watch("needsReview");
   const dateFrom = form.watch("dateFrom");
   const dateTo = form.watch("dateTo");
@@ -428,248 +417,6 @@ export function BillListWidget(): JSX.Element {
       </Div>
     ) : undefined;
 
-  const parsedInput = definition.GET.requestSchema.safeParse(form.getValues());
-  if (
-    collectionPage &&
-    isInteractive &&
-    onSubmit &&
-    !onPick &&
-    data &&
-    parsedInput.success
-  ) {
-    const { t: copy } = collectionTranslation.scopedT(locale);
-    const numbers = new Intl.NumberFormat(toIntlLocale(locale));
-    const input = parsedInput.data;
-    const sourceScope = billCollectionScope(input);
-    const dateScope = [
-      ...(dateFrom
-        ? [
-            [t("collection.dateFrom"), formatDocDate(dateFrom, locale)].join(
-              " ",
-            ),
-          ]
-        : []),
-      ...(dateTo
-        ? [[t("collection.dateTo"), formatDocDate(dateTo, locale)].join(" ")]
-        : []),
-    ];
-    return (
-      <CollectionWorkspace
-        viewId="payment-bill-list"
-        companyId={data.selectedCompanyId ?? undefined}
-        scopeKey={JSON.stringify([sourceScope, data.collectionCompanyIds])}
-        locale={locale}
-        question={copy("billsQuestion")}
-        summary={copy("billsCount", { count: numbers.format(data.totalCount) })}
-        scope={[
-          data.selectedCompanyName
-            ? copy("companyScope", { name: data.selectedCompanyName })
-            : copy("authorizedCompanies"),
-          ...(dateScope.length > 0 ? dateScope : [copy("allDates")]),
-          ...(dueInSevenDays ? [t("collection.dueWeek")] : []),
-          ...(needsReview ? [t("collection.needsReview")] : []),
-          "UTC",
-        ]}
-        totals={
-          data.collectionTotals && {
-            label: copy("billed"),
-            values: data.collectionTotals,
-          }
-        }
-        views={(definition.GET.ui?.savedViews ?? []).map((preset) => {
-          const filter = preset.filters[0];
-          const value =
-            filter?.column === "status" && filter.operator === "equals"
-              ? filter.value
-              : undefined;
-          const state = BillStatusDB.find((option) => option === value);
-          const due = preset.id === "due-week";
-          const review = preset.id === "needs-review";
-          const active =
-            Boolean(dueInSevenDays) === due &&
-            Boolean(needsReview) === review &&
-            statusField.value === state;
-          return {
-            id: preset.id,
-            label: t(preset.title),
-            active,
-            count: active ? data.totalCount : undefined,
-            apply: () => {
-              form.setValue("dueInSevenDays", due || undefined, {
-                shouldDirty: true,
-              });
-              form.setValue("needsReview", review || undefined, {
-                shouldDirty: true,
-              });
-              statusField.onChange(state);
-              form.setValue(
-                "collection",
-                { sort: preset.sort, columns: collection?.columns },
-                { shouldDirty: true },
-              );
-              setPage(1);
-            },
-          };
-        })}
-        rows={data.bills.map((row) => {
-          const table = billCollectionRow(row);
-          const amount = {
-            currency: row.currency,
-            amount: row.billTotal.toFixed(4),
-          };
-          const shownAmount = formatCollectionAmount(amount, locale);
-          const reference = row.billNumber ?? row.supplierName;
-          const status = t(row.status);
-          const billDate = formatDocDate(row.billDate, locale);
-          const dueDate = row.dueDate && formatDocDate(row.dueDate, locale);
-          const statusPill = (
-            <StatusPill
-              label={status}
-              status={row.status}
-              variant={documentStatusVariant(row.status, {
-                overdue: row.isOverdue,
-              })}
-            />
-          );
-          return {
-            record: { recordOf: "bill", id: row.id },
-            title: reference,
-            detail:
-              row.openAmount !== null &&
-              row.openAmount > 0 &&
-              row.openAmount < row.billTotal
-                ? `${row.supplierName} · ${shownAmount} · ${t(
-                    "get.response.openShort",
-                    {
-                      amount: formatCollectionAmount(
-                        {
-                          currency: row.currency,
-                          amount: row.openAmount.toFixed(4),
-                        },
-                        locale,
-                      ),
-                    },
-                  )}`
-                : `${row.supplierName} · ${shownAmount}`,
-            amount,
-            table: {
-              ...table,
-              cells: {
-                ...table.cells,
-                reference,
-                status,
-                billed: billDate,
-                due: dueDate,
-                amount: shownAmount,
-              },
-            },
-            facts: [
-              { label: t("get.response.id"), value: row.id },
-              { label: t("companyId.label"), value: row.companyName },
-              {
-                label: t("get.response.status"),
-                value: statusPill,
-              },
-              { label: t("get.response.billDate"), value: billDate },
-              ...(dueDate
-                ? [{ label: t("get.response.dueDate"), value: dueDate }]
-                : []),
-            ],
-            open: () => openDocument(row),
-          };
-        })}
-        columns={[
-          { id: "reference", label: t("get.response.billNumber") },
-          { id: "supplier", label: t("get.response.supplierName") },
-          {
-            id: "company",
-            label: t("companyId.label"),
-            sortable: false,
-            defaultHidden: true,
-          },
-          { id: "billed", label: t("get.response.billDate"), nowrap: true },
-          { id: "due", label: t("get.response.dueDate"), nowrap: true },
-          { id: "status", label: t("get.response.status"), nowrap: true },
-          { id: "amount", label: t("get.response.billTotal"), numeric: true },
-          {
-            id: "currency",
-            label: t("get.response.currency"),
-            defaultHidden: true,
-          },
-          { id: "id", label: t("get.response.id"), defaultHidden: true },
-        ]}
-        result={{
-          total: data.totalCount,
-          ...currentCollectionExport(
-            data.collectionExport,
-            collection,
-            sourceScope,
-          ),
-        }}
-        pageSize={data.pageSizeApplied}
-        query={{
-          ...collection,
-          search: searchField.value ?? "",
-          page: data.currentPage,
-        }}
-        onQueryChange={(next) => {
-          searchField.onChange(next.search || undefined);
-          form.setValue(
-            "collection",
-            { sort: next.sort, columns: next.columns, export: next.export },
-            { shouldDirty: true },
-          );
-          setPage(next.page ?? 1, Boolean(next.export));
-        }}
-        searchField={{
-          label: t("search.label"),
-          placeholder: t("search.placeholder"),
-          maxLength: 160,
-        }}
-        filters={
-          <Div className="flex min-w-0 flex-col gap-2">
-            {companyPicker}
-            {reviewFilters}
-            <DocumentStatusTabs
-              allLabel={t("status.placeholder")}
-              selected={statusField.value}
-              options={BillStatusDB.map((status) => ({
-                status,
-                label: t(status),
-              }))}
-              onSelect={(value) => {
-                statusField.onChange(value);
-                if (dueInSevenDays) {
-                  form.setValue("dueInSevenDays", undefined, {
-                    shouldDirty: true,
-                  });
-                }
-                setPage(1);
-              }}
-            />
-            {data.hasFilters && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="self-start"
-                onClick={clearFilters}
-              >
-                {tDocument("documents.clear")}
-              </Button>
-            )}
-          </Div>
-        }
-        buttons={createButtons}
-        loading={
-          isFetching ||
-          Boolean(data.collectionScope && data.collectionScope !== sourceScope)
-        }
-        exportError={response?.success === false}
-        selectionMode="multiple"
-      />
-    );
-  }
   return (
     <DocumentList
       title={t("widget.title")}

@@ -5,7 +5,7 @@
  * types are skipped, so a new Claude Code field never breaks a session.
  */
 
-import { cacheControlSchema } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
+import { cacheControlSchema } from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
 import { z } from "zod";
 
 export const anthropicTextBlockSchema = z.object({

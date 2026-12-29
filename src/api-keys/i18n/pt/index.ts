@@ -9,7 +9,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "Não foi possível carregar suas chaves de API",
     retry: "Tentar novamente",
     revokeNamed: "Revogar {{name}}",
-    revokeConfirm: "Os apps que usam esta chave perdem o acesso na hora.",
+    revokeConfirm:
+      "Os aplicativos que usam esta chave perderão o acesso na hora. Essa ação é irreversível.",
+    close: "Fechar",
     cancel: "Cancelar",
     upgradeTitle:
       "Todos os planos incluem acesso à API, a partir de {{subPrice}} por mês",
@@ -18,10 +20,11 @@ export const translations: typeof enTranslations = {
     upgradeCta: "Escolher plano com API",
     createInactiveHint: "Escolha um plano para criar chaves.",
     docsLink: "Consultar a documentação da API",
+    codingGuideLink: "Guia de ferramentas de programação",
     back: "Voltar",
     loading: "Carregando chaves de API…",
     intro:
-      "Acesse {{modelCount}} modelos pelo seu código ou pelo seu agente de programação. Use os formatos da OpenAI e da Anthropic. O uso consome seus créditos pelo mesmo preço do chat.",
+      "Acesse {{modelCount}} modelos de chat pelo seu código ou pelo seu agente de programação. Use os formatos da OpenAI e da Anthropic. O uso consome seus créditos pelo mesmo preço do chat.",
     baseUrlTitle: "URL base",
     baseUrlHint: "SDKs da OpenAI, Codex, OpenCode, Continue, Aider e Cline.",
     anthropicBaseUrlTitle: "URL base da Anthropic",
@@ -38,6 +41,8 @@ export const translations: typeof enTranslations = {
     empty: "Você ainda não tem chaves de API",
     emptyHint: "Crie uma chave para começar a fazer chamadas à API.",
     nameLabel: "Nome da chave",
+    nameHint:
+      "Use o nome do aplicativo ou dispositivo que vai usar esta chave.",
     namePlaceholder: "Ex.: Claude Code no notebook",
     create: "Criar chave",
     creating: "Criando…",
@@ -91,6 +96,7 @@ export const translations: typeof enTranslations = {
       config: "Configuração permanente",
       run: "Como iniciar",
       fields: "Configurações",
+      credentials: "Arquivo da chave de API",
       check: "Verificar a chave",
       request: "Primeira requisição",
     },
@@ -108,13 +114,13 @@ export const translations: typeof enTranslations = {
         hint: "Salve como opencode.json no projeto ou em ~/.config/opencode/opencode.json para aplicar a todos os projetos. Adicione qualquer ID de modelo ao mapa models.",
       },
       continue: {
-        hint: "O comando executa a CLI do Continue. A extensão do IDE lê ~/.continue/config.yaml. Adicione a mesma entrada de modelo nesse arquivo.",
+        hint: "Salve o modelo na configuração local do Continue e a chave no arquivo .env. Selecione o modelo na extensão do VS Code. O comando abaixo é para a CLI.",
       },
       aider: {
         hint: "Use um comando só. O Aider exige openai/ antes do ID do modelo. Como de costume, informe os arquivos a editar depois do comando.",
       },
       cline: {
-        hint: "Use dois comandos na CLI do Cline. Salve o provedor uma vez e depois execute cline.",
+        hint: "Nas configurações do Cline no VS Code, selecione OpenAI Compatible e cole os valores abaixo. Os comandos são para a CLI do Cline.",
       },
       openaiCompatible: {
         hint: "Use qualquer ferramenta ou SDK com um campo de URL base. Para ferramentas no formato da OpenAI, use a URL com /v1. No formato da Anthropic, use a URL sem /v1. A chave e os modelos são os mesmos.",

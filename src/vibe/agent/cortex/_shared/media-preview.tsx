@@ -1,26 +1,27 @@
 "use client";
 
-import { Audio } from "next-vibe/ui/components/audio";
+import {
+  StoredAudio,
+  StoredVideo,
+} from "next-vibe/agent/chat/storage/stored-media";
 import { Div } from "next-vibe/ui/components/div";
 import { Iframe } from "next-vibe/ui/components/iframe";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { Video } from "next-vibe/ui/components/video";
 import { type JSX, useState } from "react";
 
 import type { CortexReadResponseOutput } from "../read/definition";
 
 interface CortexMediaPreviewProps {
   media: NonNullable<CortexReadResponseOutput["mediaPreview"]>;
-  path: string;
+  name: string;
 }
 
 export function CortexMediaPreview({
   media,
-  path,
+  name,
 }: CortexMediaPreviewProps): JSX.Element {
   const [failed, setFailed] = useState(false);
-  const name = path.split("/").at(-1) || path;
   const onError = (): void => setFailed(true);
   const fileLink = (
     <ExternalLink
@@ -49,9 +50,11 @@ export function CortexMediaPreview({
           className="mx-auto h-auto max-h-[65dvh] w-auto max-w-full rounded-lg object-contain"
         />
       );
+    case "file":
+      return fileLink;
     case "audio":
       return (
-        <Audio
+        <StoredAudio
           src={media.url}
           aria-label={name}
           controls
@@ -62,7 +65,7 @@ export function CortexMediaPreview({
       );
     case "video":
       return (
-        <Video
+        <StoredVideo
           src={media.url}
           aria-label={name}
           controls

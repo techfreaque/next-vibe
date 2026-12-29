@@ -31,7 +31,7 @@ import {
   salesRegister,
   type SalesRegisterFilter,
   salesRegisterWhere,
-} from "../register";
+} from "../shared/register";
 import type {
   SalesRegisterRequestOutput,
   SalesRegisterResponseOutput,

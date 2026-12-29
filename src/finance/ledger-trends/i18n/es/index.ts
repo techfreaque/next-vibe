@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     submit: "Ver evolución",
     success: "Evolución calculada",
     partialMonth:
-      "El último mes aún no ha cerrado. Sus cifras seguirán subiendo hasta fin de mes.",
+      "El último mes aún está abierto. Las cifras pueden cambiar hasta el cierre.",
     summaryTitle: "Tendencia",
     perMonth: "mes",
     monthsTitle: "Mes a mes",

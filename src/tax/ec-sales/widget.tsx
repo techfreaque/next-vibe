@@ -46,7 +46,7 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
 
 import { normalizeIdentifier } from "../compliance/identifiers";
-import { recentTaxPeriods, taxPeriodName } from "../filings/period-select";
+import { recentTaxPeriods, taxPeriodName } from "../filings/shared/period-name";
 import vatReturn from "../vat-return/definition";
 import type definition from "./definition";
 import type { EcDocument } from "./model";
@@ -203,14 +203,23 @@ export function EcSalesWidget({
             }}
           />
           <Div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="ec-sales-period">{t("period")}</Label>
+            <Label
+              htmlFor="ec-sales-period"
+              className="flex min-h-6 items-center"
+            >
+              {t("period")}
+            </Label>
             <Select
               value={period}
               onValueChange={(next) =>
                 form.setValue("period", next, { shouldDirty: true })
               }
             >
-              <SelectTrigger id="ec-sales-period" aria-label={t("period")}>
+              <SelectTrigger
+                id="ec-sales-period"
+                aria-label={t("period")}
+                className="h-10"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

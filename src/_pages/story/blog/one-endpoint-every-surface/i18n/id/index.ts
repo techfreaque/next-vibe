@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Satu endpoint. Semua platform. (next-vibe)",
     description:
       "Satu definition.ts per fitur, sekaligus jadi form web, perintah CLI, tool MCP, layar native, dan cron job. Tanpa duplikasi. Tipe dijaga ketat.",
-    category: "Arsitektur",
     imageAlt: "Arsitektur terpadu next-vibe: satu endpoint, semua platform",
     keywords:
       "next-vibe, TypeScript, permukaan terpadu, MCP, CLI, definition.ts, open source, framework SaaS",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Arsitektur",
     readTime: "5 menit baca",
     title: "Satu endpoint. Semua platform.",
     subtitle:

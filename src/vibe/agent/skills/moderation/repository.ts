@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { desc, eq, gte } from "drizzle-orm";
+import { count, desc, eq, gte } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -21,7 +21,7 @@ import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
 import { customSkills } from "../db";
 import { SkillStatus } from "../enum";
-import { publishSkillListChange } from "../list-invalidation";
+import { publishSkillListChange } from "../list/list-invalidation";
 import type {
   SkillModerationGetResponseOutput,
   SkillModerationPatchResponseOutput,
@@ -40,23 +40,27 @@ export class SkillModerationRepository {
       const limit = data.limit ?? 50;
       const offset = data.offset ?? 0;
 
-      const rows = await db
-        .select({
-          id: customSkills.id,
-          name: customSkills.name,
-          userId: customSkills.userId,
-          status: customSkills.status,
-          reportCount: customSkills.reportCount,
-          voteCount: customSkills.voteCount,
-          trustLevel: customSkills.trustLevel,
-          publishedAt: customSkills.publishedAt,
-          updatedAt: customSkills.updatedAt,
-        })
-        .from(customSkills)
-        .where(gte(customSkills.reportCount, minReports))
-        .orderBy(desc(customSkills.reportCount))
-        .limit(limit)
-        .offset(offset);
+      const filter = gte(customSkills.reportCount, minReports);
+      const [rows, [total]] = await Promise.all([
+        db
+          .select({
+            id: customSkills.id,
+            name: customSkills.name,
+            userId: customSkills.userId,
+            status: customSkills.status,
+            reportCount: customSkills.reportCount,
+            voteCount: customSkills.voteCount,
+            trustLevel: customSkills.trustLevel,
+            publishedAt: customSkills.publishedAt,
+            updatedAt: customSkills.updatedAt,
+          })
+          .from(customSkills)
+          .where(filter)
+          .orderBy(desc(customSkills.reportCount), customSkills.id)
+          .limit(limit)
+          .offset(offset),
+        db.select({ count: count() }).from(customSkills).where(filter),
+      ]);
 
       const skills = rows.map((row) => ({
         id: row.id,
@@ -70,7 +74,7 @@ export class SkillModerationRepository {
         updatedAt: row.updatedAt.toISOString(),
       }));
 
-      return success({ skills, totalCount: skills.length });
+      return success({ skills, totalCount: total?.count ?? 0 });
     } catch (error) {
       logger.error(
         "SkillModerationRepository.listReported failed",

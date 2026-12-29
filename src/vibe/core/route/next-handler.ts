@@ -62,6 +62,7 @@ import {
 } from "../../realtime/server/request-receipts";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
+import { endpointHttpLocale } from "../definition/http-address";
 import {
   isReadInBody,
   TAKES_READ_IN_BODY_HEADER,
@@ -157,7 +158,7 @@ export type NextHandlerReturnType<TResponseOutput, TUrlVariablesInput> = (
   request: NextRequest,
   {
     params,
-  }: { params: Promise<TUrlVariablesInput & { locale: CountryLanguage }> },
+  }: { params: Promise<TUrlVariablesInput & { locale?: CountryLanguage }> },
 ) => Promise<
   | NextResponse<ResponseType<TResponseOutput> | Buffer | ReadableStream | Blob>
   | Response
@@ -165,7 +166,9 @@ export type NextHandlerReturnType<TResponseOutput, TUrlVariablesInput> = (
 
 const routeParamsSchema = z
   .object({
-    locale: z.custom<CountryLanguage>((val) => typeof val === "string"),
+    locale: z
+      .custom<CountryLanguage>((val) => typeof val === "string")
+      .optional(),
   })
   .catchall(WidgetDataSchema);
 
@@ -195,7 +198,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       params,
     }: {
       params: Promise<
-        T["types"]["UrlVariablesOutput"] & { locale: CountryLanguage }
+        T["types"]["UrlVariablesOutput"] & { locale?: CountryLanguage }
       >;
     },
   ) => {
@@ -216,9 +219,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     }
     // Extract Next.js-specific data
     const parsedParams = routeParamsSchema.safeParse(await params);
-    const { locale, ...urlPathParams } = parsedParams.success
+    const { locale: routeLocale, ...urlPathParams } = parsedParams.success
       ? parsedParams.data
       : { locale: defaultLocale };
+    const locale = endpointHttpLocale(endpoint.http, routeLocale);
     const requestId = resolveRequestId(request);
     const guardIp = refusalGuardIp(request);
     const retryAfter = refusalGuardRetryAfter(guardIp);
@@ -251,6 +255,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       "csrf";
     let traceAbort: (() => void) | undefined;
     let responseStatus: number | null = null;
+    let handlerCancelled: boolean | undefined;
     let expectedRefusal = false;
     const respondWithError = (
       error: ErrorResponseType,
@@ -825,11 +830,44 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           await resolveHttpRefusalIdentity(logger, locale);
         }
         expectedRefusal = result.expected === true;
+        if (endpoint.http?.text && result.errorType.errorCode === 404) {
+          responseStatus = 404;
+          return new Response(result.message, { status: 404 });
+        }
         return respondWithError(result);
+      }
+
+      if (endpoint.http?.text) {
+        const textResult = z
+          .object({ body: z.string() })
+          .safeParse(result.data);
+        if (!textResult.success) {
+          const { t } = sharedScopedTranslation.scopedT(locale);
+          return respondWithError(
+            fail({
+              message: t("errors.internalDetail", {
+                error: "Missing HTTP response body",
+              }),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            }),
+          );
+        }
+        responseStatus = 200;
+        return new Response(textResult.data.body, {
+          headers: {
+            "Content-Type": endpoint.http.text.contentType,
+            "Cache-Control": endpoint.http.text.cacheControl,
+          },
+        });
       }
 
       // Wrap validated success result in NextResponse
       responseStatus = 200;
+      if (endpointPath === "vibe/agent/ai-stream/cancel") {
+        handlerCancelled = z
+          .object({ cancelled: z.boolean() })
+          .safeParse(result.data).data?.cancelled;
+      }
       const serverBuild = await readServerBuildId();
       return wrapSuccessResponse(result.data, 200, {
         ...result.headers,
@@ -902,6 +940,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             outcome: "api-handler-returned",
             handlerStage: traceStage,
             handlerClientDisconnected: request.signal.aborted,
+            ...(responseStatus === 200 &&
+              handlerCancelled !== undefined && { handlerCancelled }),
             responseStatus,
             receivedBytes: null,
             contentLength: null,

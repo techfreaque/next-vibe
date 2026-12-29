@@ -5,6 +5,7 @@
  */
 
 import { querySelector } from "next-vibe/ui/lib/dom";
+import { showPageNotice } from "next-vibe/ui/lib/page-notice";
 import type { ModuleNamespace, ViteHotContext } from "vite/types/hot.d.ts";
 import { z } from "zod";
 
@@ -64,6 +65,7 @@ const STRUCTURED_TRANSPORT_EVIDENCE: ReadonlySet<string> = new Set([
   "httpAcrossClose",
   "httpAfterClose",
   "lastFailedHandshakeContext",
+  "raceFailures",
   "resourceLoadContext",
   "retryHandshakes",
   "slowestFailedHandshake",
@@ -278,7 +280,7 @@ function transmit(payload: ReportPayload): void {
         roles: [UserPermissionRole.PUBLIC],
       };
 
-      await executeMutation({
+      const answer = await executeMutation({
         endpoint: POST,
         logger: createLogger(false, payload.locale),
         requestData: {
@@ -290,6 +292,9 @@ function transmit(payload: ReportPayload): void {
         locale: payload.locale,
         user: publicUser,
       });
+      if (answer.success && answer.data.notice) {
+        showPageNotice(answer.data.notice, answer.data.noticeClose ?? "");
+      }
     } catch {
       // silently swallow - client logger must never cascade
     }

@@ -14,8 +14,18 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/availability/env-availability";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  formatMoney,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -36,12 +46,9 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatMoney, tierName } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -64,7 +71,7 @@ import {
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -92,7 +99,7 @@ const FAQ_KEYS = ["nsfw", "filter", "which", "legacy", "edit", "free"] as const;
 const SOURCES = [
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/image-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/image-generation/models.ts",
   },
   { key: "openrouter", url: "https://openrouter.ai/api/v1/models" },
   {
@@ -180,7 +187,7 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -231,7 +238,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

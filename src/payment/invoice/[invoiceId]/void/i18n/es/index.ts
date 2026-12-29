@@ -8,17 +8,17 @@ export const translations: typeof enTranslations = {
     ar: "ar",
   },
   post: {
-    title: "Void Invoice",
-    titleShort: "Void Invoice",
+    title: "Anular factura",
+    titleShort: "Anular factura",
     description:
-      "Cancele un borrador o una factura abierta. Las facturas pagadas no pueden ser anuladas. Si existe una entrada de diario, se revierte.",
+      "Anula un borrador o una factura pendiente de cobro. Si existe un asiento contable, se revierte. Las facturas pagadas quedan excluidas.",
     form: {
-      title: "Void Invoice",
+      title: "Anular factura",
       description: "Esta acción no se puede deshacer.",
     },
     response: {
       success: "Factura anulada",
-      message: "Mensaje de Estado",
+      message: "Mensaje de estado",
     },
     errors: {
       openingItem:
@@ -61,18 +61,18 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
       title: "Operación completada",
-      description: "Factura anulada con éxito",
+      description: "Se ha anulado la factura",
     },
   },
   invoiceId: {
-    label: "Factura ID",
-    description: "ID de la factura para anular",
-    placeholder: "Introduzca la factura ID",
+    label: "ID de factura",
+    description: "ID de la factura que quieres anular",
+    placeholder: "Introduce el ID de la factura",
   },
   widget: {
     invoice: "Factura",
@@ -86,13 +86,12 @@ export const translations: typeof enTranslations = {
       "Un asiento de reversión con fecha de hoy salda el importe pendiente.",
     cancelOnly: "La factura se cancelará.",
     ineligible:
-      "Puede anular un borrador o una factura impagada sin pagos ni abonos aplicados.",
+      "Puedes anular un borrador o una factura impagada sin pagos ni abonos aplicados.",
     back: "Atrás",
-    submit: "Void Invoice",
-    warning:
-      "Esta acción no se puede deshacer. La factura será cancelada permanentemente.",
-    confirm: "Void Invoice",
+    submit: "Anular factura",
+    warning: "La factura se anulará de forma definitiva.",
+    confirm: "Anular factura",
     voided: "Factura anulada",
-    backToList: "Volver a facturas",
+    backToList: "Volver a las facturas",
   },
 };

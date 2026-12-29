@@ -50,6 +50,11 @@ export const releaseReportSchema = z.object({
   status: z.enum(["checked", "verified", "complete", "blocked"]),
   reason: z
     .enum([
+      "held",
+      "commitMissing",
+      "heldCommitPresent",
+      "migrationsMissing",
+      "migrationsUnexpected",
       "nodeMismatch",
       "browserFailed",
       "edgeReportFailed",
@@ -63,6 +68,8 @@ export const releaseReportSchema = z.object({
       "rollbackFailed",
     ])
     .optional(),
+  /** What `reason` concerns: commits, migrations or the text of the hold. */
+  details: z.array(z.string()).optional(),
   nodes: z
     .object({
       s1: runningNodeSchema.nullable(),

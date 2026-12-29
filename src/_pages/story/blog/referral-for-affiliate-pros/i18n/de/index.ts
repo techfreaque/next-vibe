@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Ich bin Affiliate-Marketer. Was ist bei KI-Abos anders?",
     description:
       "Für erfahrene Affiliates: Warum KI-Abo-Empfehlungen sich langfristig mehr lohnen als übliche Programme und wie Skill-Bonus plus Upline die Rechnung ändern.",
-    category: "Empfehlungsprogramm",
     imageAlt:
       "Ein Diagramm, das wiederkehrendes Umsatzwachstum über Zeit zeigt",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Für Affiliate-Profis",
     readTime: "6 Min. Lesezeit",
     title: "Ich bin Affiliate-Marketer. Was ist bei KI-Abos anders?",
     subtitle:

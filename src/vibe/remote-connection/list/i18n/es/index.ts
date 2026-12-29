@@ -67,7 +67,8 @@ export const translations: typeof enTranslations = {
       trustTools: "Permisos y herramientas",
       title: "Conexiones",
       subtitle: "Primero los problemas, luego el contacto más reciente.",
-      empty: "Ninguna conexión en este estado.",
+      empty: "Ninguna conexión coincide con los filtros.",
+      clearFilters: "Borrar filtros",
       emptyAll: "Ninguna instancia está vinculada a este servidor.",
       count: "{{shown}} de {{total}}",
     },
@@ -135,10 +136,10 @@ export const translations: typeof enTranslations = {
       no: "No",
       none: "Nada",
       unknown: "Desconocido",
-      openOwner: "Abrir dueño",
-      openDetail: "Ajustes de tu conexión",
-      showDetails: "Detalles",
-      hideDetails: "Ocultar",
+      openOwner: "Ver cuenta del propietario",
+      openDetail: "Ajustes de conexión",
+      showDetails: "Ver diagnóstico",
+      hideDetails: "Ocultar diagnóstico",
     },
     scope: {
       memories: "Memorias",
@@ -165,7 +166,7 @@ export const translations: typeof enTranslations = {
       count: "Eventos",
       recent: "Últimos eventos",
       empty: "Sin eventos de auditoría en este periodo.",
-      openRecent: "Ver registro",
+      openRecent: "Ver actividad de la conexión",
     },
     action: {
       registered: "Registrada",
@@ -191,6 +192,10 @@ export const translations: typeof enTranslations = {
     description:
       "Tus instancias vinculadas. Los admins ven también el estado de cada conexión en este servidor.",
     fields: {
+      fleetSearch: {
+        label: "Buscar conexiones",
+        description: "Busca por ID de instancia o propietario",
+      },
       activeOnly: {
         label: "Activo solamente",
         description: "Sólo devolver conexiones activas",

@@ -17,11 +17,18 @@ export const translations = {
     add: "Add line",
     remove: "Remove line",
     empty: "No lines yet. You can also add them later.",
-    invalid: "Fill in what it is, a quantity above 0 and a price.",
+    invalid: {
+      description: "Say what it is.",
+      quantity: "The quantity must be above 0.",
+      unitPrice: "Enter the price.",
+      discount: "Check the discount.",
+      taxRate: "Check the VAT rate.",
+    },
     pick: "Choose a product",
     linked: "From the product list",
     unlink: "Unlink",
     listPrice: "List price",
+    noListPrice: "No list price yet: type a price",
     pricesOnSave: "List prices are filled in when you save",
   },
 
@@ -51,14 +58,14 @@ export const translations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} credits per month with all {{modelCount}} AI models",
+      "{{subCredits}} credits per month with all {{modelCount}} chat models",
     longDescription:
-      "Monthly subscription with {{subCredits}} credits for all {{modelCount}} uncensored AI models",
+      "Monthly subscription with {{subCredits}} credits for all {{modelCount}} chat models",
     price: "Monthly subscription pricing",
     cta: "Subscribe now",
     features: {
       credits: "{{subCredits}} credits per month",
-      allModels: "All {{modelCount}} AI models",
+      allModels: "All {{modelCount}} chat models",
       allFeatures: "All features included",
       cancel: "Cancel anytime",
     },
@@ -84,7 +91,7 @@ export const translations = {
       "Run low before your plan renews? Add a pack. Packs stack on top of your monthly credits and never expire.",
     features: {
       credits: "{{packCredits}} credits per pack",
-      allModels: "All {{modelCount}} AI models included",
+      allModels: "All {{modelCount}} chat models included",
       allFeatures: "All features included",
       multiple: "Buy multiple packs",
       permanent: "Credits never expire",

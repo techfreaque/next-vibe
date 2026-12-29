@@ -21,7 +21,7 @@ import type { JSX } from "react";
 
 import { useCurrentYear } from "@/tax/advanced/use-current-year";
 
-import { money } from "../widget-parts";
+import { money } from "../shared/format";
 import type definition from "./definition";
 
 export function MotorTaxWidget({

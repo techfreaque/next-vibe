@@ -1,0 +1,211 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    video: "Vídeo",
+    generation: "Geração",
+    ai: "IA",
+  },
+  post: {
+    capabilities: {
+      textOnly: "Só texto",
+      startFrame: "Imagem inicial",
+      startEndFrame: "Imagem inicial + final",
+      startFrameRequired: "Exige imagem inicial",
+      guideImages: "Imagens de referência",
+      sourceVideo: "Edita um vídeo",
+      audio: "Faixa de áudio",
+      maxSeconds: "Até {{seconds}} s",
+      uncensored: "Sem censura",
+      open: "Moderação leve",
+      mainstream: "Moderado",
+      removeFrames: "Remover imagens",
+      textOnlyWithImage:
+        "{{model}} aceita apenas texto. Remova a imagem ou escolha um modelo que aceite imagem inicial.",
+      noEndFrameWithImage:
+        "{{model}} não aceita imagem final. Remova-a ou escolha um modelo com imagem inicial e final.",
+    },
+    title: "Gerar vídeo",
+    titleShort: "Gerar vídeo",
+    dynamicTitle: "Vídeo: {{prompt}}",
+    description:
+      "Use o id exato que models (modelType=video) retorna. Omita model para usar o modelo padrão salvo. Gere um vídeo a partir de um prompt de texto. Use a ferramenta de modelos (modelType=video) para consultar todos os modelos e seus recursos: supportedDurations (durações em segundos), supportedAspectRatios (proporções) e supportedFrameImages (first_frame/last_frame indica suporte a vídeo a partir de imagem). Use frameReferences para orientar o vídeo. O papel 'first' fixa o quadro inicial. O papel 'last' fixa o quadro final e requer suporte a last_frame. Os dois exigem URLs de imagem. O papel 'reference' (ou sem papel) usa uma imagem, áudio ou vídeo como referência. Informe negativePrompt nos modelos compatíveis. Retorna videoUrl. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+    form: {
+      title: "Geração de vídeo",
+      description: "Digite um prompt para gerar um vídeo",
+    },
+    prompt: {
+      label: "Prompt",
+      description: "Descreva o vídeo que você quer gerar",
+      placeholder:
+        "Uma tomada cinematográfica de um lago nas montanhas ao pôr do sol...",
+    },
+    model: {
+      label: "Modelo",
+      description:
+        "ID do modelo de vídeo. Deixe em branco para usar seu modelo padrão. Use a ferramenta de modelos (modelType=video) para consultar os modelos e seus recursos.",
+    },
+    duration: {
+      label: "Duração",
+      description: "Duração do clipe gerado",
+      short: "Curta (~5 s)",
+      medium: "Média (~10 s)",
+      long: "Longa (~15 s)",
+    },
+    aspectRatio: {
+      label: "Proporção",
+      description:
+        'Proporção do vídeo gerado. Deixe em branco para o padrão salvo no Studio; "auto" não envia nenhuma e o modelo decide.',
+    },
+    resolution: {
+      label: "Resolução",
+      description: "Resolução do vídeo gerado",
+    },
+    frameReferences: {
+      label: "Referências para o vídeo",
+      description:
+        "Cada referência segue o formato { url, role }. Informe URLs diretas de arquivos de mídia, caminhos de anexos do chat ou caminhos enviados ao Cortex, não links de páginas da web. Copie a URL ou o caminho completo exatamente como foi mostrado: apenas o nome do arquivo não é um link. Use uma URL de imagem com 'first' para o quadro inicial ou 'last' para o final. Confira supportedFrameImages do modelo escolhido em models (modelType=video). Use 'reference' ou deixe o papel em branco para usar uma imagem, um áudio ou um vídeo como referência. Para áudio e vídeo, inputs precisa incluir 'audio' ou 'video', respectivamente.",
+      placeholder: "https://example.com/first-frame.jpg",
+    },
+    negativePrompt: {
+      label: "Prompt negativo",
+      description:
+        "O que excluir do vídeo. O prompt só é enviado aos modelos que aceitam negative_prompt ou negativePrompt.",
+      placeholder: "desfocado, baixa qualidade, distorcido...",
+    },
+
+    download: "Baixar",
+    generatingNote: "O vídeo pode levar de 1 a 3 minutos para ficar pronto",
+    backButton: {
+      label: "Voltar",
+    },
+    submitButton: {
+      text: "Gerar vídeo",
+      label: "Gerar vídeo",
+      loadingText: "Gerando...",
+    },
+    response: {
+      videoUrl: "URL do vídeo gerado",
+      creditCost: "Créditos usados",
+      durationSeconds: "Duração em segundos",
+      jobId: "ID da tarefa assíncrona",
+    },
+    errors: {
+      promptTooLong:
+        "{{model}} aceita prompts de até {{limit}} caracteres. O seu tem {{length}}. Encurte o texto ou escolha um modelo com limite maior.",
+      referenceNotImage:
+        "O link em {{host}} abre uma página. Use o endereço direto da imagem (clique nela com o botão direito e copie o endereço) ou envie o arquivo.",
+      referenceUnreachable:
+        "O link da imagem em {{host}} não carrega (HTTP {{status}}). Confira o endereço ou envie o arquivo. Nenhum crédito foi cobrado.",
+      modelDiscontinued:
+        "O provedor desativou o modelo {{model}}. Escolha outro modelo de vídeo. Nenhum crédito foi cobrado.",
+      referenceStagingFailed:
+        "O provedor de vídeo não recebeu a imagem. Tente novamente ou escolha outro modelo. Nenhum crédito foi cobrado.",
+      referenceUnavailable:
+        "A imagem de entrada foi excluída ou está em uma conversa à qual você não tem acesso. Use uma imagem desta conversa ou envie o arquivo novamente.",
+      validation_failed: {
+        title: "Erro de validação",
+        description: "Confira seu prompt e as configurações",
+      },
+      network_error: {
+        title: "Erro de conexão",
+        description: "Não foi possível conectar ao serviço de geração de vídeo",
+      },
+      unauthorized: {
+        title: "Acesso não autorizado",
+        description: "Entre na sua conta para gerar vídeos",
+      },
+      forbidden: {
+        title: "Acesso negado",
+        description: "Você não tem permissão para usar este recurso",
+      },
+      not_found: {
+        title: "Não encontrado",
+        description: "O modelo solicitado não foi encontrado",
+      },
+      server_error: {
+        title: "Erro no servidor",
+        description: "Ocorreu um erro inesperado durante a geração do vídeo",
+      },
+      unknown_error: {
+        title: "Erro desconhecido",
+        description: "Ocorreu um erro desconhecido",
+      },
+      unsaved_changes: {
+        title: "Alterações não salvas",
+        description: "Salve as alterações antes de gerar o vídeo",
+      },
+      conflict: {
+        title: "Conflito",
+        description:
+          "O preço do vídeo mudou. Recarregue a página e confira o novo preço antes de gerar o vídeo. Nenhum crédito foi cobrado.",
+      },
+      notAVideoModel: "Escolha um modelo que gere vídeos.",
+      notConfigured:
+        "{{label}} não está configurado. Adicione {{envKey}} ao seu arquivo .env. Obtenha sua chave em {{url}}",
+      providerUnsupported: "{{label}} ainda não é compatível",
+      modelUnavailable:
+        "Este modelo está indisponível no momento. Escolha outro.",
+      insufficientCredits:
+        "Créditos insuficientes. Saldo de {{balance}}, mínimo de {{minimum}}.",
+      balanceCheckFailed: "Não foi possível consultar seu saldo de créditos",
+      unsupportedDuration:
+        "O modelo {{model}} não aceita a duração {{duration}}. Durações aceitas: {{supported}}",
+      unsupportedAspectRatio:
+        "O modelo {{model}} não aceita a proporção {{aspectRatio}}. Proporções aceitas: {{supported}}",
+      unsupportedResolution:
+        "O modelo {{model}} não aceita a resolução {{resolution}}. Resoluções aceitas: {{supported}}",
+      generationFailed: "Não foi possível gerar o vídeo ({{error}})",
+      providerError: "Erro do provedor de vídeo ({{error}})",
+      noVideoUrl: "O provedor não retornou a URL do vídeo",
+      generationFailedUnknown:
+        "A geração de vídeo falhou e o provedor não informou o motivo",
+      providerErrorUnknown: "O provedor de vídeo falhou sem informar o erro",
+      nonJsonResponse:
+        "O provedor de vídeo retornou uma resposta fora do formato JSON (HTTP {{status}}): {{body}}",
+      providerHttpError:
+        "O provedor de vídeo retornou HTTP {{status}}: {{body}}",
+      jobFailedStatus: "A tarefa de vídeo terminou com status {{status}}",
+      requestAborted: "A geração do vídeo foi interrompida",
+      requestTimedOut: "O tempo de espera pela geração do vídeo terminou",
+      providerPolicyRefused:
+        "O provedor de vídeo recusou o pedido de acordo com suas regras de conteúdo. Nenhum crédito foi cobrado.",
+      providerPolicyRefusedTool:
+        "O provedor de vídeo recusou o pedido de acordo com suas regras de conteúdo. Nenhum crédito foi cobrado. Explique o motivo da recusa. Antes de tentar de novo, espere a pessoa dizer o que quer mudar.",
+      contentRejected:
+        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Modelos com menos filtros: {{models}}. Ofereça um ao usuário ou reformule o prompt. Nenhum crédito foi cobrado.",
+      contentRejectedNoAlternative:
+        "O filtro de conteúdo do provedor de vídeo recusou este prompt: {{error}}. Este modelo vai recusar o mesmo prompt de novo, então não o envie sem mudanças. Reformule o prompt. Nenhum crédito foi cobrado.",
+      providerAccountUnavailable:
+        "Este modelo está indisponível no momento por um problema do nosso lado. Escolha outro modelo ou tente mais tarde. Nenhum crédito foi cobrado.",
+      providerOutage:
+        "O provedor de vídeo está fora do ar ou sobrecarregado ({{error}}). Tente novamente em um minuto ou escolha outro modelo. Nenhum crédito foi cobrado.",
+      consentRequired:
+        "O provedor de vídeo exige confirmação de consentimento para usar rostos de pessoas reais ({{error}}). Use uma imagem sem rostos de pessoas reais ou escolha outro modelo. Nenhum crédito foi cobrado.",
+      storageFailed:
+        "O vídeo ficou pronto, mas não foi possível salvá-lo. Nenhum crédito foi cobrado. Tente novamente.",
+      creditsFailed:
+        "Não foi possível descontar os créditos da geração de vídeo",
+      referenceImagesUnsupported:
+        "O modelo {{model}} aceita só uma imagem, usada como quadro inicial. Envie uma única imagem ou escolha um modelo de vídeo que aceite várias. Você não foi cobrado.",
+      audioReferenceUnsupported:
+        "{{model}} não aceita áudio como referência. Confira inputs em models (modelType=video) e escolha um modelo que aceite 'audio' ou remova a referência de áudio. Nada foi cobrado.",
+      videoReferenceUnsupported:
+        "{{model}} não aceita vídeo como referência. Confira inputs em models (modelType=video) e escolha um modelo que aceite 'video' ou remova a referência de vídeo. Nada foi cobrado.",
+      imageRequiredForModel:
+        "O modelo {{model}} anima imagens. Adicione uma imagem inicial e tente gerar o vídeo novamente.",
+      inputMediaRequired:
+        "Este modelo precisa da URL de uma imagem. Cole o link da imagem que você quer animar.",
+      imageInputUnsupported:
+        "O modelo de vídeo {{model}} recusou a imagem. Escolha um modelo que aceite uma imagem inicial (o parâmetro model de generate_video mostra o que cada modelo aceita) ou remova a imagem.",
+      modelTextOnly:
+        "{{model}} aceita apenas texto, sem imagem inicial. Modelos que aceitam imagem inicial: {{models}}. Remova a imagem ou escolha um deles. Você não foi cobrado.",
+      modelNoEndFrame:
+        "{{model}} aceita imagem inicial, mas não final. Modelos com imagem inicial e final: {{models}}. Remova a imagem final ou escolha um deles. Você não foi cobrado.",
+    },
+    success: {
+      title: "Vídeo gerado",
+      description: "Seu vídeo está pronto",
+    },
+  },
+};

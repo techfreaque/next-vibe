@@ -45,6 +45,7 @@ import {
   isIosBraveOpaqueScriptError,
   isMqqBrowserInjectedOpaqueScriptError,
   isPagehideCancelledResource,
+  chunkRetryRefused,
   isPagehideDuringWebpackChunkRetry,
   isRecoveredSameOriginEdgeImage,
   isRetryablePublicEdgeImageBody,
@@ -1822,6 +1823,36 @@ describe("429 from a proxy outside our edge", () => {
       isPagehideDuringWebpackChunkRetry({ ...base, completed: true }),
     ).toBe(false);
   });
+});
+
+it("tells a retry the browser refused from one that was lost on the way (prod zX-2eyQgK-hIXVuA 12-28)", () => {
+  const retry = {
+    retryStartedAt: 1_000,
+    retryFailure: {
+      failedAt: 1_005,
+      attempts: 1,
+      failKind: "error",
+      responseStatus: null,
+      responseSource: null,
+      resourceFailureKind: "no-resource-timing",
+      transferSize: null,
+      encodedBodySize: null,
+    },
+  };
+  expect(chunkRetryRefused(retry)).toBe(true);
+  expect(chunkRetryRefused(null)).toBe(false);
+  expect(
+    chunkRetryRefused({
+      ...retry,
+      retryFailure: { ...retry.retryFailure, failedAt: 1_400 },
+    }),
+  ).toBe(false);
+  expect(
+    chunkRetryRefused({
+      ...retry,
+      retryFailure: { ...retry.retryFailure, resourceFailureKind: "http-error" },
+    }),
+  ).toBe(false);
 });
 
 describe("isInjectedSnippetHelperException", () => {

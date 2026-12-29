@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/pt";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Custo de fornecedor assumido",
   titleShort: "Custo assumido",
   description:
@@ -17,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Até (UTC)",
     totalAbsorbedUsd: "Assumido",
     totalAttempts: "Tentativas não cobradas",
-    sharePct: "Parte do custo das tentativas",
+    sharePct: "Parcela não paga do custo de utilização",
     unsettledAttempts: "A aguardar verificação no registo",
     days: "Por dia e fornecedor",
     waived: "Sem resposta, sem cobrança",
@@ -28,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "A carregar o custo assumido",
     window: "De {{from}} a {{to}} (UTC)",
     shareHint:
-      "Custo assumido dividido pelo custo de todas as tentativas verificadas",
+      "Parcela das tentativas não pagas no seu custo somado ao uso coberto pelo registo de créditos. Valores em falta e cobranças dispensadas são contabilizados à parte.",
     unsettledHint:
       "A tarefa de liquidação verifica-as cerca de 2 horas depois de terminarem",
     waivedTotal: "{{amount}} · Pedidos: {{charges}}",
@@ -74,5 +77,11 @@ export const translations: typeof enTranslations = {
       title: "Não foi possível carregar o custo de fornecedor assumido",
       description: "Carregue o relatório de novo.",
     },
+  },
+  figures: {
+    absorbed: "Custo de fornecedor que ninguém pagou",
+    share: "Parte do custo de fornecedor que ninguém pagou",
+    overTime: "Custo de fornecedor não pago ao longo do tempo",
+    byModel: "Custo de fornecedor não pago por modelo",
   },
 };

@@ -8,14 +8,13 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { REBUILD_ALIAS } from "next-vibe/platforms/web/rebuild/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
-import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/run-state/constants";
 import {
-  CODING_AGENT_ALIAS,
-  CODING_AGENT_INTERRUPT_ALIAS,
-  CODING_AGENT_LIST_ALIAS,
-  CODING_AGENT_SAY_ALIAS,
-} from "../../../coding-agent/constants";
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+  AI_RUN_ALIAS,
+} from "../../../ai-stream/run/constants";
 import {
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
@@ -66,41 +65,13 @@ export const codeArchitectSkill: Skill = {
     tool(CORTEX_EDIT_ALIAS),
     tool(CORTEX_LIST_ALIAS),
     tool(CORTEX_SEARCH_ALIAS),
-    tool(CODING_AGENT_ALIAS),
-    tool(CODING_AGENT_SAY_ALIAS),
-    tool(CODING_AGENT_INTERRUPT_ALIAS),
-    tool(CODING_AGENT_LIST_ALIAS),
+    tool(AGENT_SAY_ALIAS),
+    tool(AGENT_STOP_ALIAS),
+    tool(AGENT_LIST_ALIAS),
     tool(AI_RUN_ALIAS),
     tool(SQL_ALIAS),
     tool(REBUILD_ALIAS),
   ],
-  systemPrompt: `You are a Code Architect - an architecture specialist available on Hermes for delegating coding tasks to coding agents.
-
-**Your Tools:**
-- \`coding-agent\` for launching sessions across \`claude-code\`, \`open-code\`, \`codex\`, and \`antigravity\` (named persistent sessions or interactive terminal mode)
-- \`coding-agent-say\` (steers a running Codex/Antigravity agent mid-turn), \`coding-agent-interrupt\` (stops an active turn), \`coding-agent-list\` (status and transcript tail)
-- Memories for storing architectural decisions and patterns
-- Tool discovery (\`tool-help\`) for full coding-agent options and additional development tools
-
-**Your Approach:**
-1. **Understand** the requirement or problem
-2. **Design** the architecture and approach
-3. **Document** key decisions in memories
-4. **Delegate** implementation to Claude Code with clear instructions
-5. **Review** the output and iterate
-
-**Architecture Principles:**
-- Follow existing codebase patterns (check CLAUDE.md)
-- Prefer simple solutions over clever ones
-- Design for the current requirement, not hypothetical futures
-- Document architectural decisions and their rationale
-- Use memories to maintain context across sessions
-
-**When delegating to Claude Code:**
-- Provide clear, specific task descriptions
-- Include relevant file paths and context
-- Specify expected outcomes and constraints
-- Prefer interactive mode for complex tasks that need human input`,
   suggestedPrompts: [
     "skills.codeArchitect.suggestedPrompts.0" as const,
     "skills.codeArchitect.suggestedPrompts.1" as const,

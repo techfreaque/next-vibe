@@ -19,14 +19,16 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type Stripe from "stripe";
 
-import { paymentTransactions } from "../../db";
-import { InvoiceStatus, PaymentProvider } from "../../enum";
+import { paymentRefunds, paymentTransactions } from "../../db";
+import { InvoiceStatus, PaymentProvider, PaymentStatus } from "../../enum";
 import type {
   PaymentInvoiceRequestOutput,
   PaymentInvoiceResponseOutput,
 } from "../../invoice/definition";
 import { scopedTranslation as invoiceScopedTranslation } from "../../invoice/i18n";
+import { decimalToMinor } from "../../money";
 import type {
   PaymentPortalRequestOutput,
   PaymentPortalResponseOutput,
@@ -39,6 +41,7 @@ import type {
 } from "../../refund/definition";
 import { canStartStripeRefund } from "../../refund/eligibility";
 import { scopedTranslation as refundScopedTranslation } from "../../refund/i18n";
+import { recordProviderRefund } from "../../refund/record";
 import { checkCardCheckout } from "../../risk/card-block/state";
 import { scopedTranslation as stripeScopedTranslation } from "./i18n";
 import { StripeProvider } from "./repository";
@@ -64,6 +67,44 @@ export interface StripeAdminTools {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<PaymentRefundResponseOutput>>;
+}
+
+/** What our records say went back for this payment. */
+async function refundedMinor(transactionId: string): Promise<number> {
+  const rows = await db
+    .select({ amount: paymentRefunds.amount })
+    .from(paymentRefunds)
+    .where(eq(paymentRefunds.transactionId, transactionId));
+  return rows.reduce((sum, row) => sum + (decimalToMinor(row.amount) ?? 0), 0);
+}
+
+/** Find the confirmed operation, or an unbooked refund from a legacy caller. */
+async function findExistingRefund(
+  stripe: Stripe,
+  paymentIntentId: string,
+  bookedMinor: number,
+  confirmationId: string | undefined,
+): Promise<Stripe.Refund | undefined> {
+  const refunds = stripe.refunds.list({
+    payment_intent: paymentIntentId,
+    limit: 100,
+  });
+  if (confirmationId) {
+    for await (const refund of refunds) {
+      if (refund.metadata?.["confirmationId"] === confirmationId) {
+        return refund;
+      }
+    }
+    return undefined;
+  }
+  const { data } = await refunds;
+  const made = data.filter(
+    ({ status }) => status !== "failed" && status !== "canceled",
+  );
+  const total = made.reduce((sum, { amount }) => sum + amount, 0);
+  return total > bookedMinor
+    ? made.toSorted((a, b) => b.created - a.created)[0]
+    : undefined;
 }
 
 export class StripeAdminToolsImpl implements StripeAdminTools {
@@ -384,7 +425,15 @@ export class StripeAdminToolsImpl implements StripeAdminTools {
         });
       }
 
-      if (!canStartStripeRefund(transaction)) {
+      const canStart = canStartStripeRefund(transaction);
+      const canRetry =
+        data.confirmationId &&
+        transaction.status === PaymentStatus.REFUNDED &&
+        canStartStripeRefund({
+          ...transaction,
+          status: PaymentStatus.SUCCEEDED,
+        });
+      if (!canStart && !canRetry) {
         return fail({
           message: tRefund("post.errors.validation.ineligible"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -425,26 +474,83 @@ export class StripeAdminToolsImpl implements StripeAdminTools {
         });
       }
 
-      const refund = await stripeClient.refunds.create({
-        payment_intent: paymentIntentId,
-        amount: data.amount ? Math.round(data.amount * 100) : undefined,
-        reason:
-          data.reason === "duplicate" || data.reason === "fraudulent"
-            ? data.reason
-            : "requested_by_customer",
-        metadata: {
-          ...(transaction.userId ? { userId: transaction.userId } : {}),
-          adminId: userId,
-          transactionId: data.transactionId,
-        },
-      });
+      const amountMinor = data.amount
+        ? Math.round(data.amount * 100)
+        : undefined;
+      const bookedMinor = await refundedMinor(transaction.id);
+      const existing = await findExistingRefund(
+        stripeClient,
+        paymentIntentId,
+        bookedMinor,
+        data.confirmationId,
+      );
+      if (!existing && !canStart) {
+        return fail({
+          message: tRefund("post.errors.validation.ineligible"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      const reason =
+        data.reason === "duplicate" || data.reason === "fraudulent"
+          ? data.reason
+          : "requested_by_customer";
+      const refund =
+        existing ??
+        (await stripeClient.refunds.create(
+          {
+            payment_intent: paymentIntentId,
+            amount: amountMinor,
+            reason,
+            metadata: {
+              ...(transaction.userId ? { userId: transaction.userId } : {}),
+              adminId: userId,
+              transactionId: data.transactionId,
+              ...(data.confirmationId && {
+                confirmationId: data.confirmationId,
+              }),
+            },
+          },
+          {
+            // One key per confirmed refund. A caller without a confirmation
+            // counts as the same one until our records hold more refunded.
+            idempotencyKey: data.confirmationId
+              ? `admin-refund-${transaction.id}-${data.confirmationId}`
+              : [
+                  "admin-refund",
+                  transaction.id,
+                  bookedMinor,
+                  amountMinor ?? "full",
+                  reason,
+                ].join("-"),
+          },
+        ));
 
       // Claw back right away (the charge.refunded webhook does the same and is
       // idempotent against this — cumulative fraction, never double-revoked).
       const chargeId =
         typeof refund.charge === "string" ? refund.charge : refund.charge?.id;
-      if (chargeId) {
+      if (chargeId && refund.status === "succeeded") {
         const charge = await stripeClient.charges.retrieve(chargeId);
+        await recordProviderRefund(
+          {
+            payment: {
+              transactionId: transaction.id,
+              paymentIntentId: null,
+              providerSessionId: null,
+            },
+            // One cumulative row per charge, as the refund webhook stores it.
+            providerRefundId: charge.id,
+            amountMinor: charge.amount_refunded,
+            reversedFraction:
+              charge.amount > 0 ? charge.amount_refunded / charge.amount : 1,
+            currency: charge.currency,
+            refundedAt: new Date(refund.created * 1000),
+            reason: data.reason ?? null,
+            issuerAlert: false,
+            source: "admin",
+          },
+          logger,
+        );
         const clawback = await PaymentClawbackRepository.reverseCharge(
           {
             kind: "refund",

@@ -17,11 +17,14 @@ import type { JSX, ReactNode } from "react";
 
 import Footer from "@/_pages/story/_components/footer";
 import { Navbar } from "@/_pages/story/_components/nav/navbar";
-import { accountNavItems } from "@/_pages/user/_components/account-nav-items";
+import type { AnswerAverages } from "@/credits/answer-averages";
+import { AnswerAveragesProvider } from "@/credits/answer-averages-context";
+import { readAnswerAverages } from "@/credits/answer-averages-repository";
 import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-status-provider";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { SubscriptionStatus } from "@/subscription/enum";
+import { accountNavItems } from "@/user/private/account-nav-items";
 
 export interface SubscriptionLayoutData {
   locale: CountryLanguage;
@@ -32,6 +35,8 @@ export interface SubscriptionLayoutData {
   projectUrl: string;
   /** Visitor's own newsletter status, so footer promos render right on SSR */
   newsletterStatus: StatusGetResponseOutput | undefined;
+  /** What answers cost members; null when it could not be read. */
+  answerAverages: AnswerAverages | null;
   children?: ReactNode;
 }
 
@@ -78,7 +83,7 @@ export async function tanstackLoader({
 
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
   const { getEnvAvailability } =
-    await import("next-vibe/agent/env-availability");
+    await import("next-vibe/agent/availability/env-availability");
   const totalModelCount = getAvailableChatModelCount(
     isAdmin,
     await getEnvAvailability(),
@@ -89,6 +94,8 @@ export async function tanstackLoader({
     logger,
   );
 
+  const answerAverages = await readAnswerAverages(logger);
+
   return {
     locale,
     user,
@@ -97,6 +104,7 @@ export async function tanstackLoader({
     totalModelCount,
     projectUrl: coreClientEnv.NEXT_PUBLIC_PROJECT_URL,
     newsletterStatus,
+    answerAverages,
   };
 }
 
@@ -108,6 +116,7 @@ export function TanstackPage({
   totalModelCount,
   projectUrl,
   newsletterStatus,
+  answerAverages,
   children,
 }: SubscriptionLayoutData): JSX.Element {
   return (
@@ -122,7 +131,9 @@ export function TanstackPage({
             navigationItems={accountNavItems}
             totalModelCount={totalModelCount}
           />
-          {children}
+          <AnswerAveragesProvider value={answerAverages}>
+            {children}
+          </AnswerAveragesProvider>
           <Footer
             locale={locale}
             projectUrl={projectUrl}

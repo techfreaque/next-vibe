@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Jalankan perintah",
     titleShort: "Jalankan perintah",
     description:
-      "Jalankan perintah shell pada mesin. Hanya mendukung jalur /ssh/. Terminal tetap aktif sehingga cwd dipertahankan antar-pemanggilan. Jika direktori mount bawaan sudah diatur, sesi baru dimulai di sana.",
+      "Jalankan perintah shell pada mesin. Hanya mendukung jalur /ssh/. Terminal tetap aktif sehingga cwd dipertahankan antar-pemanggilan. Jika direktori mount bawaan sudah diatur, sesi baru dimulai di sana. Gunakan path /ssh/ lengkap dari cortex-list. Untuk melanjutkan sesi terminal, salin terminalId dari cortex-exec atau cortex-terminals. Jika terminalId dikosongkan, terminal bawaan akan digunakan.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Berjalan...",

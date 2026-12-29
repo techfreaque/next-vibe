@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modele AI bez cenzury (2026): kod, fikcja i czat",
+    title: "Modele AI bez cenzury do kodu, fikcji i rozmów",
     description:
-      "Porównaj {{uncensoredCount}} modeli AI bez cenzury na {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 i UncensoredLM wraz z cenami na żywo.",
-    category: "Przewodnik po modelach",
+      "Porównaj modele bez cenzury i modele po ablacji według zastosowania: programowanie, analiza, zwykła rozmowa, fikcja i odmienne spojrzenia na tę samą sprawę.",
     imageAlt: "{{appName}}: przewodnik po modelach bez cenzury",
     keywords:
       "{{appName}}, niecenzurowane modele AI, modele abliterowane, abliterowany a niecenzurowany, Venice, GLM niecenzurowany, DeepSeek niecenzurowany, Gab Arya, FreedomGPT, UncensoredLM, niecenzurowany roleplay, AI do mrocznego roleplayu, niecenzurowana AI do polityki, AI wolności słowa",
   },
   hero: {
     backToBlog: "Powrót do bloga",
-    category: "Przewodnik po modelach",
     readTime: "7 min czytania",
     title: "Modele AI bez cenzury. W czym każdy jest dobry?",
     subtitle:
       "Mocne strony, długość kontekstu i koszt wiadomości w jednej tabeli.",
   },
   intro: {
-    lead: "Który model AI bez cenzury wybrać? Mamy ich teraz {{uncensoredCount}}, a odpowiedź zależy od zadania. Kod i analiza: model rozumujący, np. {{reasoningModel}} albo {{coderModel}}. Dużo tekstu za małe pieniądze: {{flashModel}}. Polityka, poglądy pod prąd i najmroczniejsza fikcja: {{ownModel}}, model z własnym światopoglądem.",
+    lead: "Dobierz model bez cenzury do tego, co chcesz zrobić. Do kodu wypróbuj {{coderModel}}, do analizy problemów {{reasoningModel}}, a do zwykłych rozmów {{flashModel}}. Gdy piszesz fikcję lub szukasz innego spojrzenia na politykę, daj to samo zadanie modelowi {{ownModel}} i modelowi po ablacji.",
     p2: "To uczciwy przegląd. Prawdziwi dostawcy, prawdziwe mocne strony, prawdziwe słabości. I dwa rodzaje braku cenzury. Większość modeli tutaj to modele z głównego nurtu z wyciętymi odmowami: ten sam trening, ten sam światopogląd, po prostu przestały się wykręcać. UncensoredLM to drugi rodzaj: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, z poglądami politycznymi pod prąd mainstreamu. Ta różnica decyduje, z którym idziesz w politykę, poglądy spoza mainstreamu i najmroczniejszą fikcję. W pozostałych sprawach wybieraj według zadania, nie według najgłośniejszej etykiety.",
     ranking:
       "Jeśli szukasz polecenia do konkretnego zadania, zobacz, jak wybrać",

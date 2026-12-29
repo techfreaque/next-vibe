@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API compatible OpenAI et Anthropic | {{appName}}",
     description:
       "Comparez {{appName}} à OpenRouter. Gardez votre SDK OpenAI avec une API pour {{modelCount}} modèles de chat et {{mediaModelCount}} modèles multimédias.",
-    category: "Guide développeur",
     imageAlt: "{{appName}} : un seul endpoint d'API pour tous les modèles",
     keywords:
       "{{appName}}, alternative à OpenRouter, une API pour GPT Claude Gemini, API compatible OpenAI, API compatible OpenAI multi-modèles, endpoint compatible API Anthropic, Anthropic Messages API, Responses API, utiliser Claude Code avec d'autres modèles, fournisseur personnalisé Codex CLI, passerelle API LLM, API de modèles non censurés",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide développeur",
     readTime: "11 min de lecture",
     title: "Une clé d'API. {{modelCount}} modèles. Trois formats.",
     subtitle:
@@ -151,16 +149,16 @@ export const translations: typeof enTranslations = {
     title: "Ce que ça coûte",
     intro: "Des crédits, facturés au token. Aucuns frais par siège.",
     price:
-      "La plupart des modèles sont facturés à leur prix par token affiché, plus notre marge. Les tokens d'entrée en cache sont facturés au prix cache du modèle. Les modèles servis via OpenRouter sont facturés au coût réel qu'OpenRouter a facturé pour l'appel, plus la même marge.",
+      "Le prix affiché sur la page d'un modèle est le maximum que vous payez par token. Notre marge est déjà incluse. Les tokens d'entrée en cache sont facturés au prix cache du modèle. Si le fournisseur nous facture moins pour un appel, vous payez moins.",
     reported:
       "Chaque réponse indique usage.credits_charged. Vous n'avez jamais à deviner ce qu'un appel a coûté.",
     preflight:
       "Avant qu'un appel ne parte, votre solde est comparé à une estimation du pire cas. S'il ne suffit pas, vous recevez HTTP 402 insufficient_credits : rien ne s'exécute, rien n'est facturé.",
     abort:
       "Streaming : fermez la connexion et la génération s'arrête. Vous ne payez que ce qui a tourné. Pareil si le fournisseur lâche en plein stream.",
-    chat: "Le chat et l'API sont facturés de la même manière. OpenRouter répartit un modèle sur plusieurs hébergeurs, et certains sont plus chers que le moins cher que nous affichons. Pour ces modèles, le prix affiché est donc une estimation, et usage.credits_charged donne le vrai chiffre. Si OpenRouter ne remonte aucun coût pour un appel, il est facturé au prix affiché.",
+    chat: "Le chat et l'API sont facturés de la même manière. OpenRouter répartit un modèle sur plusieurs hébergeurs, et certains sont plus chers que celui que nous affichons. Cette différence est à notre charge, pas à la vôtre. usage.credits_charged indique ce que l'appel vous a coûté.",
     media:
-      "Les médias se facturent de la même façon : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo et musique une fois le fichier prêt.",
+      "Les médias se facturent à la tâche : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo et musique une fois le fichier prêt.",
     paid: "Le même solde de crédits que l'application de chat. L'API elle-même demande un compte payant : n'importe quelle formule. Les crédits gratuits ne la débloquent pas.",
     sub: "Formules mensuelles : quatre tailles, dès {{subCredits}} crédits pour {{subPrice}}.",
     pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Actuellement : {{payment}}.",
@@ -239,7 +237,7 @@ export const translations: typeof enTranslations = {
     },
     pricing: {
       q: "Le prix affiché est-il celui que je paie ?",
-      a: "Pour la plupart des modèles, oui : prix par token affiché plus notre marge. Les modèles servis via OpenRouter sont facturés au coût réel qu'OpenRouter a facturé pour l'appel, plus la même marge, dans l'application de chat comme sur l'API. Leur prix affiché est une estimation. Chaque réponse indique le montant exact dans usage.credits_charged.",
+      a: "Oui, et le prix affiché est un plafond. Si un fournisseur nous facture plus pour un appel, nous payons la différence. S'il facture moins, vous payez moins. L'application de chat et l'API suivent la même règle. Chaque réponse indique le montant exact dans usage.credits_charged.",
     },
     models: {
       q: "Quels modèles puis-je appeler ?",

@@ -10,15 +10,13 @@ import {
 } from "next-vibe/identity/roles/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
-import type { ChatTranslationKey } from "@/_pages/chat/i18n";
-
 import { DefaultFolderId } from "../../core/execution-context";
 import {
-  CODING_AGENT_ALIAS,
-  CODING_AGENT_INTERRUPT_ALIAS,
-  CODING_AGENT_LIST_ALIAS,
-  CODING_AGENT_SAY_ALIAS,
-} from "../coding-agent/constants";
+  AGENT_FOLLOW_ALIAS,
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+} from "../ai-stream/run/constants";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -32,6 +30,7 @@ import {
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
+import type { ChatTranslationKey } from "./i18n";
 import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
 
 /** Root folder options shared by the get/patch/delete rootFolderId SELECT fields. */
@@ -68,10 +67,10 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     // fallback path, so the deny protected nothing. The async modes it could
     // open are blocked by FOLDER_BLOCKED_CALLBACK_MODES, and every denied
     // TARGET below is still refused by the execute-tool permission guard.
-    CODING_AGENT_ALIAS,
-    CODING_AGENT_SAY_ALIAS,
-    CODING_AGENT_INTERRUPT_ALIAS,
-    CODING_AGENT_LIST_ALIAS,
+    AGENT_SAY_ALIAS,
+    AGENT_STOP_ALIAS,
+    AGENT_LIST_ALIAS,
+    AGENT_FOLLOW_ALIAS,
     CORTEX_EXEC_ALIAS,
     "await-task",
     "complete-task",
@@ -96,10 +95,10 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     THREAD_MEDIA_LIST_ALIAS,
   ],
   [DefaultFolderId.PUBLIC]: [
-    CODING_AGENT_ALIAS,
-    CODING_AGENT_SAY_ALIAS,
-    CODING_AGENT_INTERRUPT_ALIAS,
-    CODING_AGENT_LIST_ALIAS,
+    AGENT_SAY_ALIAS,
+    AGENT_STOP_ALIAS,
+    AGENT_LIST_ALIAS,
+    AGENT_FOLLOW_ALIAS,
     CORTEX_EXEC_ALIAS,
     EXECUTE_TOOL_ALIAS,
     "await-task",
@@ -156,9 +155,6 @@ export interface DefaultFolderConfig {
   /** Icon identifier (lucide icon name or si icon name) */
   icon: IconKey;
 
-  /** Translation key for folder description */
-  descriptionKey: ChatTranslationKey;
-
   /** Display order (0-based) */
   order: number;
 
@@ -188,9 +184,8 @@ export interface DefaultFolderConfig {
 export const DEFAULT_FOLDER_CONFIGS = {
   [DefaultFolderId.PRIVATE]: {
     id: DefaultFolderId.PRIVATE,
-    translationKey: "common.privateChats",
+    translationKey: "config.folderTitles.private",
     icon: "lock",
-    descriptionKey: "folders.privateDescription",
     order: 0,
     color: "sky", // Softer blue for private/secure
     rolesView: [], // Owner only
@@ -202,9 +197,8 @@ export const DEFAULT_FOLDER_CONFIGS = {
   },
   [DefaultFolderId.INCOGNITO]: {
     id: DefaultFolderId.INCOGNITO,
-    translationKey: "common.incognitoChats",
+    translationKey: "config.folderTitles.incognito",
     icon: "shield-plus",
-    descriptionKey: "folders.incognitoDescription",
     order: 1,
     color: "purple", // Purple for incognito/private
     rolesView: [], // Local only
@@ -216,9 +210,8 @@ export const DEFAULT_FOLDER_CONFIGS = {
   },
   [DefaultFolderId.SHARED]: {
     id: DefaultFolderId.SHARED,
-    translationKey: "common.sharedChats",
+    translationKey: "config.folderTitles.shared",
     icon: "users",
-    descriptionKey: "folders.sharedDescription",
     order: 2,
     color: "teal", // Collaborative teal for shared
     rolesView: [], // Will be set via share links
@@ -230,9 +223,8 @@ export const DEFAULT_FOLDER_CONFIGS = {
   },
   [DefaultFolderId.PUBLIC]: {
     id: DefaultFolderId.PUBLIC,
-    translationKey: "common.publicChats",
+    translationKey: "config.folderTitles.public",
     icon: "1a",
-    descriptionKey: "folders.publicDescription",
     order: 3,
     color: "amber", // Premium gold/amber for public 1A
     rolesView: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN], // Visible to all
@@ -244,9 +236,8 @@ export const DEFAULT_FOLDER_CONFIGS = {
   },
   [DefaultFolderId.BACKGROUND]: {
     id: DefaultFolderId.BACKGROUND,
-    translationKey: "common.backgroundChats",
+    translationKey: "config.folderTitles.background",
     icon: "clock",
-    descriptionKey: "folders.backgroundDescription",
     order: 4,
     color: "green", // Green for automated/background tasks
     rolesView: [UserRole.CUSTOMER, UserRole.ADMIN], // Customers see their own threads, admins see all
@@ -258,9 +249,8 @@ export const DEFAULT_FOLDER_CONFIGS = {
   },
   [DefaultFolderId.REMOTE]: {
     id: DefaultFolderId.REMOTE,
-    translationKey: "common.remoteChats",
+    translationKey: "config.folderTitles.remote",
     icon: "plug",
-    descriptionKey: "folders.remoteDescription",
     order: 5,
     color: "indigo",
     rolesView: [UserRole.CUSTOMER, UserRole.ADMIN], // Authenticated users see their own connected remote instances

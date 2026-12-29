@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -6,26 +7,23 @@ import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { loadEarlyPurchaseActivity } from "./repository";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-void mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE payment_transactions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, provider text,
-      provider_session_id text, provider_payment_intent_id text, created_at timestamp,
-      updated_at timestamp, status text, amount numeric(10, 2), currency text,
-      metadata jsonb, mode text, deleted_user_ref text, provider_invoice_id text,
-      failure_code text, failure_message text
-    );
-    CREATE TABLE payment_webhooks (id uuid DEFAULT gen_random_uuid(), provider_event_id text, event_type text, data jsonb, processed boolean DEFAULT false, created_at timestamp DEFAULT now(), processed_at timestamp);
-  `);
+  pg = await createTestDatabase();
+  db = drizzle(pg);
+  void mock.module("next-vibe/database", () => ({ db }));
 });
+
 afterAll(async () => pg.close());
 
 it("counts the second distinct purchase within 15 minutes by settlement time", async () => {
   const userId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES ($1, $2, 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
+    [userId, userId + "@example.invalid"],
+  );
   const signedUpAt = new Date("2026-01-03T12:00:00Z");
   const at = (minute: number): Date =>
     new Date(signedUpAt.getTime() + minute * 60_000);
@@ -97,6 +95,10 @@ it("counts the second distinct purchase within 15 minutes by settlement time", a
 
 it("removes recovered checkout rows and keeps other declines in the ladder", async () => {
   const userId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES ($1, $2, 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
+    [userId, userId + "@example.invalid"],
+  );
   const signup = new Date("2026-01-03T12:00:00Z");
   const paidAt = new Date("2026-01-03T12:05:00Z");
   const base: Omit<typeof paymentTransactions.$inferInsert, "amount"> = {
@@ -109,28 +111,49 @@ it("removes recovered checkout rows and keeps other declines in the ladder", asy
   const otherId = crypto.randomUUID();
   await db.insert(paymentTransactions).values([
     {
-      ...base, status: PaymentStatus.EXPIRED, amount: "5.00",
-      providerSessionId: "ch_recovered_fixture", createdAt: new Date("2026-01-03T12:01:00Z"),
+      ...base,
+      status: PaymentStatus.EXPIRED,
+      amount: "5.00",
+      providerSessionId: "ch_recovered_fixture",
+      createdAt: new Date("2026-01-03T12:01:00Z"),
     },
     {
-      ...base, id: recoveredId, status: PaymentStatus.FAILED, amount: "5.00",
-      providerSessionId: "pay_recovered_fixture", createdAt: new Date("2026-01-03T12:02:00Z"),
+      ...base,
+      id: recoveredId,
+      status: PaymentStatus.FAILED,
+      amount: "5.00",
+      providerSessionId: "pay_recovered_fixture",
+      createdAt: new Date("2026-01-03T12:02:00Z"),
       metadata: { checkoutSessionId: "ch_recovered_fixture" },
     },
     {
-      ...base, id: otherId, status: PaymentStatus.FAILED, amount: "10.00",
-      providerSessionId: "ch_other_card_fixture", createdAt: new Date("2026-01-03T12:03:00Z"),
+      ...base,
+      id: otherId,
+      status: PaymentStatus.FAILED,
+      amount: "10.00",
+      providerSessionId: "ch_other_card_fixture",
+      createdAt: new Date("2026-01-03T12:03:00Z"),
       failureCode: "stolen_card",
     },
     {
-      ...base, status: PaymentStatus.SUCCEEDED, amount: "15.00",
-      providerSessionId: "ch_paid_fixture", createdAt: new Date("2026-01-03T12:04:00Z"), updatedAt: paidAt,
+      ...base,
+      status: PaymentStatus.SUCCEEDED,
+      amount: "15.00",
+      providerSessionId: "ch_paid_fixture",
+      createdAt: new Date("2026-01-03T12:04:00Z"),
+      updatedAt: paidAt,
     },
   ]);
   expect(await loadEarlyPurchaseActivity(userId, signup, paidAt)).toEqual({
-    earlyRisingAttempts: 3, earlyPaidPurchases: 1,
+    earlyRisingAttempts: 3,
+    earlyPaidPurchases: 1,
   });
-  expect(await loadEarlyPurchaseActivity(userId, signup, paidAt, undefined, [recoveredId])).toEqual({
-    earlyRisingAttempts: 2, earlyPaidPurchases: 1,
+  expect(
+    await loadEarlyPurchaseActivity(userId, signup, paidAt, undefined, [
+      recoveredId,
+    ]),
+  ).toEqual({
+    earlyRisingAttempts: 2,
+    earlyPaidPurchases: 1,
   });
 });

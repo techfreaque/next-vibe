@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Panoramica dell’abbonamento",
     titleShort: "Dashboard",
-    description: "Il tuo abbonamento a colpo d’occhio",
+    description: "Abbonamenti attivi, in scadenza e di prova",
+    period: "Periodo",
     errors: {
       unauthorized: {
         title: "Accedi per continuare",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Errore del server",
         description: "Non è possibile caricare i dati di abbonamento",
-        detail: "Non è possibile caricare il tuo abbonamento: {{error}}",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -53,15 +53,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "Abbonamenti attivi: {{active}} su {{total}}.",
-    platformScope: "Abbonamenti attuali di tutta la piattaforma",
-    selfScope: "Abbonamenti attuali del tuo account",
-    loading: "Caricamento degli abbonamenti",
     renewalDiagnostics: "Rinnovi e guasti di pagamento",
-    actions: "Azioni rapide",
     mySubscription: "Il mio abbonamento",
     manage: "Gestisci",
-    refresh: "Aggiorna",
-    noData: "Nessun dato di abbonamento disponibile",
+  },
+  figures: {
+    title: "Cifre degli abbonamenti",
+    description:
+      "Abbonamenti attivi, in disdetta e in prova, come cifre per le dashboard.",
+    only: "Solo questi dati",
+    byStatus: "Abbonamenti per stato",
+    byInterval: "Abbonamenti in corso per periodo di fatturazione",
+    interval: "Periodo di fatturazione",
+    status: "Stato",
+    count: "Abbonamenti",
   },
 };

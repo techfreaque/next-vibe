@@ -1,0 +1,168 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  related: "Panduan dan perbandingan terkait",
+  topics: {
+    home: {
+      title: "Chat AI Tanpa Sensor: Pilih Model | {{appName}}",
+      description:
+        "Mulai chat AI tanpa sensor di browser dengan kredit tamu gratis. Pilih sendiri modelnya. Riwayat chat incognito tersimpan di perangkat ini.",
+      heading: "Bagaimana cara mulai chat tanpa sensor?",
+      answer:
+        "Buka chat incognito, lalu pilih model tanpa sensor. Konfirmasikan sekali bahwa usia Anda minimal 18 tahun. Kredit tamu gratis bisa dipakai sebelum membuat akun.",
+      link: "Buka chat AI tanpa sensor",
+    },
+    guest: {
+      title: "Chat AI Tanpa Sensor Tanpa Akun: Kredit Gratis",
+      description:
+        "Coba model AI tanpa sensor langsung di browser tanpa email atau kartu. Mulai dengan kredit tamu bulanan dan simpan riwayat incognito hanya di perangkat ini.",
+      heading: "Bagaimana jika kredit tamu habis?",
+      answer:
+        "Kredit tamu diisi ulang setiap bulan. Anda bisa menunggu jatah berikutnya atau membuat akun gratis untuk mendapat kredit tambahan. Riwayat incognito tersimpan di browser ini.",
+      link: "Mulai chat tanpa daftar",
+    },
+    api: {
+      title: "API LLM Tanpa Sensor untuk SDK OpenAI dan Anthropic",
+      description:
+        "Pakai SDK OpenAI atau Anthropic untuk mengakses model tanpa sensor. Lihat ID model, syarat mendapatkan kunci API, dan contoh permintaan.",
+      heading: "Bagaimana cara mengirim permintaan API pertama?",
+      answer:
+        "Akses API terbuka setelah pembelian. Buat kunci, masukkan alamat di bawah ini ke pengaturan SDK, lalu pakai ID dari tabel. Konfirmasikan sekali bahwa Anda berusia minimal 18 tahun sebelum memanggil model tanpa sensor.",
+      link: "Gunakan API LLM tanpa sensor",
+    },
+    platforms: {
+      title: "Platform AI Tanpa Sensor Terbaik (2026): Harga & API",
+      description:
+        "Bandingkan harga, filter, privasi, dan akses API Venice, NanoGPT, OpenRouter, Sidehop, Janitor AI, aplikasi lokal, dan {{appName}}.",
+      heading: "Layanan mana yang sebaiknya dicoba dulu?",
+      answer:
+        "Untuk mencoba cepat di browser, pilih layanan dengan kredit tamu gratis. Untuk membuat aplikasi, cek ID model, tarif, dan dukungan API. Untuk jalan penuh secara lokal, pakai bobot terbuka di Ollama atau LM Studio.",
+      link: "Bandingkan layanan AI tanpa sensor",
+    },
+    gpt5: {
+      title: "{{lab}} {{model}}: spesifikasi asli dan model pengganti",
+      description:
+        "Mencari {{model}}? Lihat spesifikasi aslinya dan cara {{successor}} menangani permintaan yang sebelumnya ditujukan ke model ini di {{appName}}.",
+      heading: "Apa yang terjadi jika memilih GPT-5 sekarang?",
+      answer:
+        "Buka halaman pengganti yang tercantum di sini untuk melihat model yang tersedia. Permintaan lama GPT-5 di {{appName}} memakai penggantinya, dengan harga, konteks, dan dukungan alat milik model tersebut. Gunakan spesifikasi di bawah untuk membandingkan dengan GPT-5 asli.",
+      link: "Lihat spesifikasi GPT-5 dan penggantinya",
+    },
+    lustify: {
+      title: "Lustify v8 Online Gratis: SDXL Tanpa Sensor & GPU",
+      description:
+        "Jalankan Lustify v8 (SDXL) di browser tanpa GPU atau unduhan. Mulai dengan {{guestCredits}} kredit gratis per bulan, {{credits}} kredit per gambar, tanpa sensor.",
+      heading: "Cara pakai Lustify v8 online tanpa GPU dan unduhan",
+      answer:
+        "Jalankan Lustify v8 (SDXL) langsung di browser tanpa kartu grafis atau instalasi lokal. Tamu mendapat {{guestCredits}} kredit gratis tiap bulan dan setiap gambar memakai {{credits}} kredit. Tulis subjek, cahaya, dan komposisi, lalu ubah satu detail tiap percobaan.",
+      link: "Lustify v8 online: kredit gratis dan harga gambar",
+    },
+    venice: {
+      title: "Venice Uncensored 1.2 online: chat, harga, dan ID API",
+      description:
+        "Coba Venice Uncensored 1.2 di chat. Cek harga, jendela konteks, dan ID API yang tepat, lalu bandingkan dengan versi Role Play.",
+      heading: "Bagaimana mencoba Venice Uncensored 1.2?",
+      answer:
+        "Mulai chat dari halaman ini untuk menulis draf atau bertanya. Untuk percakapan panjang sebagai karakter, pilih versi Role Play. Salin ID API dari spesifikasi jika ingin memanggil model ini dari kode.",
+      link: "Lihat spesifikasi Venice Uncensored 1.2",
+    },
+    deepseek: {
+      title: "DeepSeek R1 dan V4 Pro: spesifikasi, pengganti, dan harga",
+      description:
+        "Bandingkan DeepSeek R1 dengan V4 Pro. Lihat model yang kini menangani permintaan R1 dan kelebihan V4 Pro untuk masukan panjang.",
+      heading: "DeepSeek R1 sekarang: pakai model apa?",
+      answer:
+        "Untuk mengulang hasil R1, gunakan model dan pengaturan asli di tempat versi itu masih tersedia. Permintaan R1 di {{appName}} kini memakai V4.1 Flash. Untuk masukan panjang, bandingkan jendela konteks dan pertimbangkan V4 Pro. Untuk chat tanpa sensor, pilih V4.1 Flash Uncensored.",
+      link: "Bandingkan DeepSeek R1 dan V4 Pro",
+    },
+    wan30: {
+      title: "Apakah Wan 3.0 Tanpa Sensor? Aturan dan Harga per Klip",
+      description:
+        "Wan 3.0 dari Alibaba mengubah teks atau gambar menjadi video dengan audio bawaan hingga {{seconds}} detik. Cek filter yang berlaku di {{appName}} dan harga satu klip.",
+      heading: "Apakah Wan 3.0 tanpa sensor?",
+      answer: "{{wanAnswer}} {{wanSpecs}}",
+      link: "Wan 3.0: filter dan harga per klip",
+    },
+    seedance25: {
+      title: "Seedance 2.5 Flash Tanpa Sensor? Filter & Harganya",
+      description:
+        "Seedance 2.5 Flash membuat video beraudio hingga {{seconds}} detik. Lihat filter yang berlaku di {{appName}} dan model video mana yang tanpa sensor.",
+      heading: "Apakah Seedance 2.5 Flash tanpa sensor?",
+      answer:
+        "Seedance 2.5 Flash standar berada di tier Open: moderasi penyedia tetap berlaku dan tugas yang ditolak tidak dikenai biaya. {{videoTiers}}",
+      link: "Seedance 2.5 Flash: filter dan harga",
+    },
+    seedream45: {
+      title: "Seedream 4.5: Aturan NSFW, Harga per Gambar, Editing",
+      description:
+        "Seedream 4.5 dari ByteDance membuat dan menyunting gambar dari teks dan foto referensi. Lihat batas NSFW-nya, harga per gambar, dan opsi tanpa sensor.",
+      heading: "Bisakah Seedream 4.5 membuat gambar NSFW?",
+      answer:
+        "Tidak bisa diandalkan. Seedream 4.5 ada di tier Open kami: filternya ringan, tetapi ByteDance dan host tetap punya aturan konten sendiri, jadi prompt eksplisit bisa ditolak di sisi penyedia. Kami tidak menambah filter apa pun di atasnya. Untuk gambar eksplisit, beralih ke Lustify v8 atau Chroma di tier Tanpa sensor. Seedream 5.5 adalah versi lebih baru dari model ini.",
+      link: "Seedream 4.5: batas NSFW dan harga",
+    },
+    liberty: {
+      title: "FreedomGPT Liberty: Chat Online Tanpa Aplikasi",
+      description:
+        "Chat dengan FreedomGPT Liberty langsung di browser, tanpa aplikasi atau akun. Bandingkan dengan model tanpa sensor lain dalam satu chat, harga per pesan jelas.",
+      heading: "Apakah ini aplikasi FreedomGPT?",
+      answer:
+        "Bukan. {{appName}} menjalankan Liberty, model milik FreedomGPT sendiri, lewat API FreedomGPT, jadi Anda bisa chat dengannya di browser tanpa aplikasi atau akun FreedomGPT. FreedomGPT tidak menyebutkan model dasar Liberty. Model ini ada di tier Tanpa sensor kami: konfirmasikan sekali bahwa usia Anda minimal 18 tahun, lalu bandingkan jawabannya dengan model tanpa sensor lain di thread yang sama.",
+      link: "FreedomGPT Liberty di browser",
+    },
+    arya: {
+      title: "Gab AI Arya: Chat Online, ID API, dan Harga",
+      description:
+        "Chat dengan Gab AI Arya di browser atau panggil lewat API sebagai gab-ai-arya. Bandingkan jawabannya dengan UncensoredLM dan model mainstream di satu thread.",
+      heading: "Bisakah Arya dipakai lewat API?",
+      answer:
+        "Bisa. API resmi Gab mensyaratkan paket Plus yang aktif. Di {{appName}}, pembelian apa pun membuka API yang kompatibel dengan OpenAI, dan Arya menjawab dengan ID model gab-ai-arya, dijalankan lewat API milik Gab sendiri. Di browser, konfirmasikan sekali bahwa usia Anda minimal 18 tahun, lalu tanyai Arya berdampingan dengan model lain dalam satu chat.",
+      link: "Gab AI Arya: chat dan API",
+    },
+    fable52: {
+      title: "Claude Fable 5.2: Spesifikasi, Harga, dan ID API",
+      description:
+        "Claude Fable 5.2 adalah model penalaran terdepan dari Anthropic dengan konteks 1M token. Lihat harga per pesan, jenis masukan, dan ID API, lalu chat online.",
+      heading: "Apa itu Claude Fable 5.2?",
+      answer:
+        "Model penalaran terdepan dari Anthropic, dibuat untuk sintesis mendalam dan perencanaan jangka panjang. Di {{appName}}, model ini menggantikan Fable 5.1: chat dan panggilan API yang memakai Fable 5.1 atau Fable 5 kini berjalan di 5.2. Ia membaca teks dan gambar, memanggil tool, dan menampung konteks 1M token. ID API-nya claude-fable-5.2. Filter Anthropic tetap berlaku; pilih model tanpa sensor jika ingin jawaban yang tidak dibatasi filter itu.",
+      link: "Claude Fable 5.2: spesifikasi dan harga",
+    },
+    deepseekR1: {
+      title: "DeepSeek R1: Spesifikasi, Pengganti, dan Chat Online",
+      description:
+        "DeepSeek R1 adalah model penalaran terbuka dari Januari 2025. Lihat spesifikasi, pengganti R1 di {{appName}}, dan kapan memilih V4 Pro.",
+      heading: "Apa itu DeepSeek R1, dan apa penggantinya?",
+      answer:
+        "Model penalaran open-weight dari DeepSeek yang rilis Januari 2025: 671 miliar parameter, konteks 164 ribu token, hanya teks. Di {{appName}} model ini sudah legacy: chat dan panggilan API yang memakai R1 kini dijalankan oleh {{successor}}, pilihan murah untuk sehari-hari. Untuk penalaran panjang, pilih DeepSeek V4 Pro dengan konteks 1 juta token. Untuk jawaban tanpa penolakan, pakai {{uncensored}}.",
+      link: "DeepSeek R1: spesifikasi dan penggantinya",
+    },
+    deepseekV4Pro: {
+      title: "DeepSeek V4 online: chat V4 Pro, harga, dan ID API",
+      description:
+        "Coba model Pro dari keluarga DeepSeek V4. Cek konteks, harga, dan ID API serta kapan memakai DeepSeek Flash untuk chat tanpa sensor.",
+      heading: "Model DeepSeek V4 mana yang cocok?",
+      answer:
+        "Pakai V4 Pro untuk teks panjang, basis kode, atau tugas yang memanggil alat. Untuk uji coba, buka chat dan beri satu masalah konkret. Untuk jawaban tanpa sensor, ganti ke DeepSeek V4.1 Flash Uncensored.",
+      link: "DeepSeek V4 Pro: konteks 1M dan API",
+    },
+    deepseekFlashUncensored: {
+      title: "{{model}}: Chat Tanpa Sensor",
+      description:
+        "Chat online dengan {{model}}: DeepSeek versi abliterated, konteks 1M, membaca gambar, ID API {{apiId}}.",
+      heading: "Apa itu {{model}}?",
+      answer:
+        "Versi abliterated {{base}}: model mainstream yang sedikit diubah agar berhenti mengelak. Pelatihan dan cara pandangnya sama: sudut pandang DeepSeek masih membentuk jawaban soal politik. Model ini membaca gambar, memanggil tool, dan menampung konteks 1 juta token. ID API: {{apiId}}. Anda cukup sekali mengonfirmasi bahwa usia Anda 18 tahun ke atas. Alternatif tanpa sensor yang lebih murah: {{alternative}}.",
+      link: "{{model}} di browser",
+    },
+    glmFlashUncensored: {
+      title: "GLM 5.3 Flash Uncensored: GLM Tanpa Sensor, Chat dan API",
+      description:
+        "GLM 5.3 Flash Uncensored adalah GLM dari Z.AI tanpa penolakan: MoE 320 miliar, konteks 1M, membaca gambar, memanggil tool. Chat online atau lewat API.",
+      heading: "Apa itu GLM 5.3 Flash Uncensored?",
+      answer:
+        "GLM 5.3 Flash dari Z.AI versi abliterated: penolakannya dihapus, pelatihan dan cara pandangnya tetap, termasuk soal politik. Mixture-of-experts 320 miliar parameter yang membaca gambar, memanggil tool, dan menampung konteks 1 juta token, disajikan lewat Venice.ai, NanoGPT, dan host lain. ID API: glm-5.3-flash-uncensored. Anda cukup sekali mengonfirmasi usia 18 tahun ke atas. Untuk penalaran paling berat, naik ke GLM 5.3 Uncensored.",
+      link: "GLM 5.3 Flash Uncensored: chat dan API",
+    },
+  },
+};

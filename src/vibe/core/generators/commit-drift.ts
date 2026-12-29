@@ -160,7 +160,7 @@ async function exportCommit(
       "-o",
       "pipefail",
       "-c",
-      'git archive --format=tar "$1" | tar -x -C "$2"',
+      'command -p git archive --format=tar "$1" | tar -x -C "$2"',
       "export-commit",
       sha,
       dir,
@@ -306,12 +306,11 @@ async function scanDrift(
   repoRoot: string,
   gitDir: string,
   sha: string,
-  workDir: string,
+  exportDir: string,
   logger: EndpointLogger,
 ): Promise<ResponseType<DriftScan>> {
-  const gitEnv = buildGateGitEnv(process.env);
-  const exportDir = join(workDir, `${sha.slice(0, 12)}-${String(Date.now())}`);
   mkdirSync(exportDir, { recursive: true });
+  const gitEnv = buildGateGitEnv(process.env);
 
   logger.info(`vibe gen --commit: exporting ${sha.slice(0, 10)}`);
   const exportError = await exportCommit(repoRoot, sha, exportDir, gitEnv);
@@ -322,6 +321,7 @@ async function scanDrift(
     });
   }
 
+  symlinkSync(join(repoRoot, "node_modules"), join(exportDir, "node_modules"));
   // The model changelog reads Git history. Give the export its own detached
   // HEAD and refs, with read access to the source repository's objects.
   const history = await runCommand("git", ["init", "--quiet", "--template="], {
@@ -349,7 +349,6 @@ async function scanDrift(
   }
 
   // Same secretless setup as the deploy gate (image-push/deploy-gate.ts).
-  symlinkSync(join(repoRoot, "node_modules"), join(exportDir, "node_modules"));
   const envExample = join(exportDir, ".env.example");
   if (existsSync(envExample)) {
     copyFileSync(envExample, join(exportDir, ".env"));
@@ -449,6 +448,7 @@ function removeExport(exportDir: string): void {
   // rmSync never follows the node_modules symlink.
   rmSync(exportDir, { recursive: true, force: true });
   rmSync(`${exportDir}.index`, { force: true });
+  rmSync(`${exportDir}.index.lock`, { force: true });
 }
 
 async function git(repoRoot: string, args: string[]): Promise<CommandResult> {
@@ -539,11 +539,12 @@ export async function commitGeneratedDrift(
         });
       }
 
-      const scan = await scanDrift(repoRoot, gitDir, sha, workDir, logger);
+      // Own the export before any fallible setup or generator work starts.
+      exportDir = join(workDir, "context");
+      const scan = await scanDrift(repoRoot, gitDir, sha, exportDir, logger);
       if (!scan.success) {
         return scan;
       }
-      exportDir = scan.data.exportDir;
       const drift = scan.data.files;
 
       if (drift.length === 0) {
@@ -593,10 +594,13 @@ export async function commitGeneratedDrift(
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
   } finally {
-    if (exportDir) {
-      removeExport(exportDir);
+    try {
+      if (exportDir) {
+        removeExport(exportDir);
+      }
+    } finally {
+      unlinkIfPresent(lockPath);
     }
-    unlinkIfPresent(lockPath);
   }
 }
 

@@ -14,6 +14,8 @@ import {
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
 
+import { paymentTransactions } from "../../db";
+import { PaymentProvider } from "../../enum";
 import { buildProtectiveRefundAppealPath } from "../appeal/constants";
 import {
   protectiveRefundCases,
@@ -65,6 +67,21 @@ export async function sendProtectiveRefundNotice(
         ),
       )
       .limit(1);
+    const [crypto] = await db
+      .select({ id: paymentTransactions.id })
+      .from(protectiveRefundPayments)
+      .innerJoin(
+        paymentTransactions,
+        eq(paymentTransactions.id, protectiveRefundPayments.paymentId),
+      )
+      .where(
+        and(
+          eq(protectiveRefundPayments.caseId, caseId),
+          eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+        ),
+      )
+      .limit(1);
+    const cardOnly = !crypto;
     const locale = await accountCorrespondenceLocale(
       userId,
       buyer.locale,
@@ -106,7 +123,7 @@ export async function sendProtectiveRefundNotice(
     const result = await sendViaPlatformMailer(
       {
         to: email,
-        subject: t("email.subject"),
+        subject: t(cardOnly ? "email.subject" : "email.paymentSubject"),
         replyToEmail: PLATFORM_SENDER,
         jsx: ProtectiveRefundEmail({
           locale,
@@ -122,6 +139,7 @@ export async function sendProtectiveRefundNotice(
           ).href,
           refunds,
           endedPlan: !!endedMembership,
+          cardOnly,
         }),
       },
       logger,

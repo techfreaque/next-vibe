@@ -24,20 +24,20 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 
 import type { ChatModelId } from "../ai-stream/models";
 import { NATIVE_CLIS } from "../ai-stream/providers/native-agent/tool-name";
-import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
+import type { MessageVariant } from "../ai-stream/repository/model-choice/modality-resolver";
 import {
   providerFailureDetailSchema,
   turnTimingSchema,
-} from "../ai-stream/repository/core/turn-timing-schema";
+} from "../ai-stream/repository/timing/turn-timing-schema";
 import { audioAttachmentModeSchema } from "../ai-stream/stream/audio-attachment-mode";
+import { ttsLanguageSchema } from "../media/shared/speech-language";
 import type { Modality } from "../models/enum";
-import { ttsLanguageSchema } from "../shared/speech-language";
 import type { FavoriteConfig } from "../skills/favorites/db";
 import { usageMeterMetadataSchema } from "../usage-meter/schema";
 import type { ChatMessage, MessageMetadata, ToolCall } from "./db";
 import { ChatMessageRole } from "./enum";
-import { QUEUE_DELIVERIES } from "./queue-delivery";
 import { removedAttachmentSchema } from "./threads/[threadId]/messages/attachment-moderation";
+import { QUEUE_DELIVERIES } from "./threads/[threadId]/messages/queue-delivery";
 
 /**
  * Field-level tolerance: a metadata field that doesn't match its schema is
@@ -187,6 +187,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   ),
   creditCost: tolerant(z.number()),
   usageChannel: tolerant(z.enum(CreditUsageChannel)),
+  isRunOrder: tolerant(z.boolean()),
   usageMeter: tolerant(usageMeterMetadataSchema),
   stepCreditCost: tolerant(z.number()),
   finishReason: tolerant(z.string()),
@@ -245,7 +246,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
     z.object({ start: z.string(), end: z.string() }),
   ),
   originalMessageIds: tolerant(z.array(z.string())),
-  /** Messages a mid-stream summary did not cover (chat/live-history.ts). */
+  /** Messages a mid-stream summary did not cover (chat/threads/[threadId]/messages/live-history.ts). */
   keptMessageIds: tolerant(z.array(z.string())),
   containsMediaReferences: tolerant(z.boolean()),
   /** Stored files of the summarized messages: the model keeps their paths. */

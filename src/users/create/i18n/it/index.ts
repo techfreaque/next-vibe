@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     description: "Creare un nuovo account utente",
     form: {
       title: "Modulo di creazione dell'utente",
-      description: "Compila i dettagli per creare un nuovo utente",
+      description: "Inserisci i dati del nuovo account",
     },
     email: {
       label: "Indirizzo email",
@@ -179,11 +179,11 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Accesso non autorizzato",
-        description: "Devi essere connesso per creare utenti",
+        description: "Accedi per creare account utente",
       },
       validation: {
         title: "Convalida non riuscita",
-        description: "Si prega di controllare i dati del modulo e riprovare",
+        description: "Controlla i dati del modulo e riprova",
       },
       server: {
         title: "Errore del server",
@@ -215,7 +215,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Hai dei cambiamenti non salvati che saranno persi",
+        description: "Perderai le modifiche che non hai salvato",
       },
       internal: {
         title: "Errore interno: {{details}}",
@@ -250,7 +250,8 @@ export const translations: typeof enTranslations = {
   widget: {
     headerCreated: "Creato dall'utente",
     headerCreate: "Nuovo utente",
-    headerSubtitle: "Aggiungi un account admin o cliente. Può accedere subito.",
+    headerSubtitle:
+      "Crea un account per un amministratore o un cliente. Se l’email è ancora da confermare, la persona riceverà un codice al momento dell’accesso.",
     activeBadge: "Attivo",
     verifiedBadge: "Verificato",
     copiedTooltip: "Copiato",

@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -7,13 +8,15 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { CreditPackType, CreditTransactionType } from "./enum";
 import { monthPeriod } from "./anti-farming/personal-links";
 
-const pg = new PGlite();
-const db = drizzle(pg);
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 const legacySeed = crypto.randomUUID();
 const legacyBridge = crypto.randomUUID();
 const legacyPeer = crypto.randomUUID();
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  db = drizzle(pg);
   const database = { ...(await import("next-vibe/database/index")) };
   const client = { ...(await import("next-vibe/database/client")) };
   void mock.module("next-vibe/database/index", () => ({
@@ -28,45 +31,21 @@ beforeAll(async () => {
     pool: pg,
   }));
 
-  await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY);
-    CREATE TABLE leads (id uuid PRIMARY KEY, converted_user_id uuid, is_bot boolean DEFAULT false);
-    CREATE TABLE lead_lead_links (lead_id_1 uuid, lead_id_2 uuid, link_reason text);
-    CREATE TABLE user_lead_links (user_id uuid, lead_id uuid);
-    CREATE TABLE credit_wallets (
-      id uuid PRIMARY KEY, user_id uuid, lead_id uuid, balance numeric(16, 6),
-      free_credits_remaining numeric(16, 6), free_period_start timestamp,
-      free_period_id text, updated_at timestamp
-    );
-    CREATE TABLE credit_packs (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, type text,
-      remaining numeric(16, 6), original_amount numeric(16, 6),
-      expires_at timestamp, updated_at timestamp
-    );
-    CREATE TABLE credit_transactions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      wallet_id uuid, free_period_id text, type text, metadata jsonb,
-      amount numeric(16, 6), balance_after numeric(16, 6), pack_id uuid
-    );
-  `);
-  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2), ($3)", [
-    legacySeed,
-    legacyBridge,
-    legacyPeer,
-  ]);
+  // These guests are older than the pool triggers.
+  await pg.exec("SET session_replication_role = replica");
   await pg.query(
-    "INSERT INTO lead_lead_links VALUES ($1, $2, 'ip_match'), ($2, $3, 'track_page')",
+    "INSERT INTO leads (id, business_name, country, language, source) SELECT id, 'Fixture', 'US', 'en', 'enums.leadSource.website' FROM unnest(ARRAY[$1::uuid, $2::uuid, $3::uuid]) AS l(id)",
+    [legacySeed, legacyBridge, legacyPeer],
+  );
+  await pg.query(
+    "INSERT INTO lead_lead_links (lead_id_1, lead_id_2, link_reason) VALUES ($1, $2, 'ip_match'), ($2, $3, 'track_page')",
     [legacySeed, legacyBridge, legacyPeer],
   );
   await pg.query(
     "INSERT INTO credit_wallets (id, lead_id, free_credits_remaining) VALUES (gen_random_uuid(), $1, 3.25)",
     [legacyPeer],
   );
-  await pg.exec(
-    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
-      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()) +
-      (await Bun.file("drizzle/20261221135031_special_archangel.sql").text()),
-  );
+  await pg.exec("SET session_replication_role = origin");
 });
 
 afterAll(async () => {
@@ -77,7 +56,12 @@ it("reads the same guest balance before and after backfill, then drops a split w
   const { maintainGuestPools } = await import("./guest-pool/repository");
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: null, p_lead_id: legacySeed, p_free_cap: 10, p_period_id: monthPeriod(new Date()) };
+  const params = {
+    p_user_id: null,
+    p_lead_id: legacySeed,
+    p_free_cap: 10,
+    p_period_id: monthPeriod(new Date()),
+  };
   const cleanMembershipSql = `
     SELECT 1 FROM guest_pool_members JOIN guest_pools USING (pool_id)
     WHERE lead_id = $1 AND dirty_since IS NULL
@@ -108,17 +92,23 @@ it("reads the same guest balance before and after backfill, then drops a split w
 
 it("adds raw fractional wallet and pack numerics and counts legacy free usage", async () => {
   const user = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES ($1, $2, 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
+    [user, user + "@example.invalid"],
+  );
   const lead = crypto.randomUUID();
   const otherLead = crypto.randomUUID();
   const paidWallet = crypto.randomUUID();
   const leadWallet = crypto.randomUUID();
   const otherLeadWallet = crypto.randomUUID();
-  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2)", [lead, otherLead]);
-  await pg.query("INSERT INTO user_lead_links VALUES ($1, $2), ($1, $3)", [
-    user,
-    lead,
-    otherLead,
-  ]);
+  await pg.query(
+    "INSERT INTO leads (id, business_name, country, language, source) SELECT id, 'Fixture', 'US', 'en', 'enums.leadSource.website' FROM unnest(ARRAY[$1::uuid, $2::uuid]) AS l(id)",
+    [lead, otherLead],
+  );
+  await pg.query(
+    "INSERT INTO user_lead_links (user_id, lead_id, link_reason) VALUES ($1, $2, 'signup'), ($1, $3, 'signup')",
+    [user, lead, otherLead],
+  );
   await pg.query(
     `INSERT INTO credit_wallets (id, user_id, lead_id, free_credits_remaining)
        VALUES ($1, $2, NULL, 0), ($3, NULL, $4, 5.25), ($5, NULL, $6, 6.5)`,
@@ -132,8 +122,8 @@ it("adds raw fractional wallet and pack numerics and counts legacy free usage", 
   const now = new Date();
   const period = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   await pg.query(
-    `INSERT INTO credit_transactions (wallet_id, free_period_id, type, metadata)
-       VALUES ($1, $3, $4, $5), ($2, $3, $4, $6)`,
+    `INSERT INTO credit_transactions (wallet_id, free_period_id, type, metadata, amount, balance_after)
+       VALUES ($1, $3, $4, $5, -3.25, 2), ($2, $3, $4, $6, -1.5, 5)`,
     [
       leadWallet,
       otherLeadWallet,
@@ -146,7 +136,11 @@ it("adds raw fractional wallet and pack numerics and counts legacy free usage", 
 
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: user, p_lead_id: lead, p_period_id: monthPeriod(new Date()) };
+  const params = {
+    p_user_id: user,
+    p_lead_id: lead,
+    p_period_id: monthPeriod(new Date()),
+  };
   const capped = await getPoolBalance.call(
     { ...params, p_free_cap: 10 },
     logger,
@@ -167,19 +161,23 @@ it("adds raw fractional wallet and pack numerics and counts legacy free usage", 
 
 it("expires only account-pool packs and still counts an unlinked session lead's free balance", async () => {
   const user = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES ($1, $2, 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
+    [user, user + "@example.invalid"],
+  );
   const linkedLead = crypto.randomUUID();
   const sessionLead = crypto.randomUUID();
   const userWallet = crypto.randomUUID();
   const linkedWallet = crypto.randomUUID();
   const sessionWallet = crypto.randomUUID();
-  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2)", [
-    linkedLead,
-    sessionLead,
-  ]);
-  await pg.query("INSERT INTO user_lead_links VALUES ($1, $2)", [
-    user,
-    linkedLead,
-  ]);
+  await pg.query(
+    "INSERT INTO leads (id, business_name, country, language, source) SELECT id, 'Fixture', 'US', 'en', 'enums.leadSource.website' FROM unnest(ARRAY[$1::uuid, $2::uuid]) AS l(id)",
+    [linkedLead, sessionLead],
+  );
+  await pg.query(
+    "INSERT INTO user_lead_links (user_id, lead_id, link_reason) VALUES ($1, $2, 'signup')",
+    [user, linkedLead],
+  );
   await pg.query(
     `INSERT INTO credit_wallets (id, user_id, lead_id, balance, free_credits_remaining)
        VALUES ($1, $2, NULL, 4, 0), ($3, NULL, $4, 4, 3), ($5, NULL, $6, 4, 2)`,
@@ -194,7 +192,12 @@ it("expires only account-pool packs and still counts an unlinked session lead's 
 
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: user, p_lead_id: sessionLead, p_free_cap: 10, p_period_id: monthPeriod(new Date()) };
+  const params = {
+    p_user_id: user,
+    p_lead_id: sessionLead,
+    p_free_cap: 10,
+    p_period_id: monthPeriod(new Date()),
+  };
   expect(await getPoolBalance.call(params, logger)).toMatchObject({
     total: 5,
     free: 5,

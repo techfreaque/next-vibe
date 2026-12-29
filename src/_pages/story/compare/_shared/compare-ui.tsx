@@ -3,6 +3,7 @@
  * Server-rendered (no client state), so every fact is in the initial HTML.
  */
 
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
@@ -18,7 +19,6 @@ import {
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

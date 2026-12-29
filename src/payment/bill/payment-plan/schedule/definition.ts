@@ -16,15 +16,15 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { PlanDateSource, PlanStatus } from "../enum";
+import { scopedTranslation } from "../i18n";
 import {
   EXAMPLE_BILL_ID,
   paymentPlanErrorTypes,
   paymentPlanRoles,
   planDateSchema,
   planRowSchema,
-} from "../definition-shared";
-import { PlanDateSource, PlanStatus } from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const PaymentPlanScheduleWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentPlanScheduleWidget })),
@@ -131,6 +131,7 @@ const { POST } = createEndpoint({
           billId: EXAMPLE_BILL_ID,
           billNumber: "INV-2026-118",
           supplierName: "Office Supply s.r.o.",
+          vendorId: null,
           approved: true,
           currency: "EUR",
           dueDate: "2027-01-10",

@@ -13,7 +13,6 @@ import {
 import { z } from "zod";
 
 import { taxAllowedRoles } from "../../allowed-roles";
-import { EXAMPLE_COMPANY_ID, intlTaxErrorTypes } from "../definition-shared";
 import {
   OssExclusionDB,
   OssScheme,
@@ -21,6 +20,10 @@ import {
   OssSchemeOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import {
+  EXAMPLE_COMPANY_ID,
+  intlTaxErrorTypes,
+} from "../shared/endpoint-basics";
 
 const OssReturnWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.OssReturnWidget })),

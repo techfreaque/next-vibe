@@ -29,19 +29,13 @@ import type { ProviderKey } from "../../../../env/providers/catalog";
 import { PROVIDER_KEY_GROUPS } from "../../../../env/providers/catalog";
 import type { ProviderT } from "../../../../env/providers/i18n";
 import { scopedTranslation as providerTranslation } from "../../../../env/providers/i18n";
-import { translations as providerEn } from "../../../../env/providers/i18n/en";
 import type { ProviderGroup } from "../../../../env/providers/types";
+import { isUnlocksKey } from "../../../../env/providers/unlocks";
 import type { ProviderKeyCheckResult, ProviderKeyValues } from "../protocol";
 import { PasswordInput } from "./password-input";
 import { useInstaller } from "./store";
 
 type CheckState = ProviderKeyCheckResult | "checking";
-
-type UnlocksKey = keyof typeof providerEn.keys;
-
-function isUnlocksKey(envKey: string): envKey is UnlocksKey {
-  return Object.hasOwn(providerEn.keys, envKey);
-}
 
 /** Filled keys in a group. */
 function filledCount(

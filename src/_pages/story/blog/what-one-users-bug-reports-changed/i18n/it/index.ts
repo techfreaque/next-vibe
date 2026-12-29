@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Cosa hanno cambiato le segnalazioni di un solo utente",
     description:
       "Un utente, oltre 50 ticket in dieci giorni. Cosa abbiamo sistemato, dove ci sono voluti più tentativi, cosa resta aperto e quanto vale una segnalazione.",
-    category: "Dietro le quinte",
     imageAlt: "Come le segnalazioni di un utente hanno cambiato {{appName}}",
     keywords:
       "segnalazione bug, feedback degli utenti, bug della chat IA, ticket di assistenza, agente IA, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Dietro le quinte",
     readTime: "5 min di lettura",
     title: "Oltre 50 ticket da un solo utente. E per fortuna.",
     subtitle:

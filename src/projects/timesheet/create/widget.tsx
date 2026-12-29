@@ -4,8 +4,10 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -22,6 +24,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo } from "react";
 
+import { scopedTranslation as hrTranslation } from "@/hr/i18n";
+
 import { ProjectBillingMode } from "../../enum";
 import projectDefinition from "../../project/[projectId]/get/definition";
 import { ProjectsBackButton, useHoursLabel } from "../../shared/widget-parts";
@@ -36,6 +40,8 @@ export function TimesheetCreateWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const hours = useHoursLabel();
+  const locale = useWidgetLocale();
+  const { t: tHr } = hrTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.POST>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -85,12 +91,20 @@ export function TimesheetCreateWidget({
         }),
       );
     };
+    const openLeave = (): void => {
+      void import("@/hr/time-off/request/create/definition").then(
+        ({ default: leave }) =>
+          navigation.push(leave.POST, {
+            data: { employeeId: data.entry.employeeId },
+          }),
+      );
+    };
     return (
       <AdminForm
         title={t("timesheetCreate.success.title")}
         description={t("widget.loggedOn", {
           hours: hours(data.entry.hours),
-          date: data.entry.entryDate,
+          date: formatDocDate(data.entry.entryDate, locale),
         })}
         backButton={<ProjectsBackButton />}
         primaryAction={
@@ -103,7 +117,11 @@ export function TimesheetCreateWidget({
           variant="success"
           title={t("timesheetCreate.success.title")}
           message={t("timesheetCreate.success.description")}
-        />
+        >
+          <Button type="button" variant="outline" onClick={openLeave}>
+            {tHr("widget.newRequest")}
+          </Button>
+        </ResultBanner>
       </AdminForm>
     );
   }
@@ -120,12 +138,21 @@ export function TimesheetCreateWidget({
       }
     >
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <EntityPickerFieldWidget fieldName="projectId" field={c.projectId} />
         <EntityPickerFieldWidget
-          fieldName="taskId"
-          field={withValue(c.taskId, undefined, null)}
-          listData={projectId ? { projectId } : undefined}
+          fieldName="projectId"
+          field={c.projectId}
+          onValueChange={() => {
+            form.setValue("taskId", null, { shouldDirty: true });
+            form.setValue("employeeId", undefined, { shouldDirty: true });
+          }}
         />
+        {projectId && (
+          <EntityPickerFieldWidget
+            fieldName="taskId"
+            field={withValue(c.taskId, undefined, null)}
+            listData={{ projectId }}
+          />
+        )}
         <NumberFieldWidget
           fieldName="hours"
           presentation="quantity"
@@ -141,6 +168,9 @@ export function TimesheetCreateWidget({
         <EntityPickerFieldWidget
           fieldName="employeeId"
           field={withValue(c.employeeId, undefined, null)}
+          listData={
+            project?.companyId ? { companyId: project.companyId } : undefined
+          }
         />
         <NumberFieldWidget
           fieldName="hourlyRate"

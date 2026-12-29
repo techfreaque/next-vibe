@@ -58,7 +58,8 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "DPH",
-      description: "Použije sa v nových ponukách a faktúrach. Desatinne: 0,19 pre 19 %",
+      description:
+        "Použije sa v nových ponukách a faktúrach. Desatinne: 0,19 pre 19 %",
       placeholder: "0.19",
     },
     categoryId: {

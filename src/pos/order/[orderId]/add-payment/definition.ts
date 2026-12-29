@@ -25,7 +25,7 @@ import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { PosPaymentMethod, PosPaymentMethodOptions } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { refreshPosOrder } from "../../refresh";
+import { refreshPosOrder } from "../../shared/refresh";
 
 const PosOrderAddPaymentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosOrderAddPaymentWidget })),
@@ -129,7 +129,7 @@ const { POST } = createEndpoint({
         children: {
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.response.currency",
+            label: "shared.currency",
             schema: z.string().optional(),
           }),
           id: responseField(scopedTranslation, {

@@ -22,6 +22,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import { z } from "zod";
 
 import type { ChatModelSelection } from "../../ai-stream/models";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { STORAGE_KEYS } from "../../chat/constants";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import {
@@ -31,21 +32,20 @@ import {
   generateSlug,
   parseSkillId,
 } from "../../chat/slugify";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { getModelDisplayName } from "../../models/all-models";
-import { modelProviders } from "../../models/models";
-import { DEFAULT_TTS_VOICE_ID } from "../../text-to-speech/constants";
+import { DEFAULT_TTS_VOICE_ID } from "../../media/text-to-speech/constants";
 import type {
   TtsModelId,
   VoiceModelSelection,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
+import { getModelDisplayName } from "../../models/all-models";
+import { modelProviders } from "../../models/models";
 import skillSingleDefinition from "../[id]/definition";
 import { DEFAULT_SKILLS, type SkillVariant } from "../config";
 import { NO_SKILL_ID } from "../constants";
 import type { SkillVariantData } from "../db";
 import { ModelSelectionType } from "../enum";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";
-import { pickSkillVariant } from "../pick-variant";
+import { pickSkillVariant } from "../variants/pick-variant";
 import type {
   FavoriteGetResponseOutput,
   FavoriteUpdateRequestOutput,
@@ -64,6 +64,7 @@ import {
 } from "./default-companion";
 import type { FavoriteCard, FavoritesListResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { favoriteSettingsKey, markIdenticalFavorites } from "./identical";
 import type { FavoritesReorderRequestOutput } from "./reorder/definition";
 
 /**
@@ -270,7 +271,7 @@ export class ChatFavoritesRepositoryClient {
       );
 
       const { t: tChar } = charactersScopedTranslation.scopedT(locale);
-      const cards = storedConfigs.map((config): FavoriteCard => {
+      const toCard = (config: StoredLocalFavorite): FavoriteCard => {
         // skillId is stored merged ("thea__brilliant") - look skills up by base id
         const { skillId: baseSkillId, variantId: configVariantId } =
           parseSkillId(config.skillId);
@@ -310,10 +311,13 @@ export class ChatFavoritesRepositoryClient {
           availability,
           fetchedVariant?.displayName,
         );
-      });
+      };
 
-      // Sort by position (ascending)
-      const favorites = cards.toSorted((a, b) => a.position - b.position);
+      const favorites = markIdenticalFavorites(
+        storedConfigs
+          .toSorted((a, b) => a.position - b.position)
+          .map((config) => ({ card: toCard(config), settings: config })),
+      );
 
       return success({
         favorites,
@@ -413,6 +417,15 @@ export class ChatFavoritesRepositoryClient {
         customIcon: null,
         position: currentConfigs.length,
       };
+
+      // Mirrors the server: the same entry is saved once.
+      const newKey = favoriteSettingsKey(newConfig);
+      const identical = currentConfigs.find(
+        (config) => favoriteSettingsKey(config) === newKey,
+      );
+      if (identical) {
+        return success({ success: t("post.success.title"), id: identical.id });
+      }
 
       // Mirrors the server's ensureDefaultCompanion: a non-companion favorite
       // on a set without any companion also stores every variant of the

@@ -1,3 +1,4 @@
+import { File as LocalFile } from "expo-file-system";
 import type { JSX } from "react";
 import * as React from "react";
 import type { TextInputInstance } from "react-native";
@@ -7,6 +8,7 @@ import { cn } from "../../../unified-ui/_shared/cn";
 import type {
   InferValueType,
   InputChangeEvent,
+  InputEventTarget,
   InputFocusEvent,
   InputGenericTarget,
   InputProps as InputBaseProps,
@@ -104,10 +106,37 @@ function createInputGenericTarget<T = undefined>(
   };
 }
 
+function readPickedFile(file: LocalFile): Promise<File> {
+  return new Promise((resolve, reject) => {
+    // React Native uses a native Blob for FileReader and a local URI for
+    // multipart uploads. The system picker supplies the URI for both.
+    const request = new XMLHttpRequest();
+    request.open("GET", file.uri);
+    request.responseType = "blob";
+    request.addEventListener("load", (): void => {
+      if (!(request.response instanceof Blob)) {
+        reject(new Error("Could not read the selected file"));
+        return;
+      }
+      const picked = new File([request.response], file.name, {
+        type: file.type,
+      });
+      resolve(Object.assign(picked, { uri: file.uri }));
+    });
+    request.addEventListener("error", (): void =>
+      reject(new Error("Could not read the selected file")),
+    );
+    request.send();
+  });
+}
+
 export function Input<T extends NativeInputType = undefined>({
   className,
   style,
   type,
+  accept,
+  multiple,
+  onFileReadError,
   onChange,
   onChangeText,
   onBlur,
@@ -135,10 +164,60 @@ export function Input<T extends NativeInputType = undefined>({
 
   const nativeRef = React.useRef<TextInputInstance>(null);
 
-  // Handle ref forwarding
+  const pickFiles = async (): Promise<void> => {
+    if (disabled || readOnly || !onChange) {
+      return;
+    }
+    try {
+      // The OS chooser filters on MIME types. Extensions are checked by the
+      // caller against the picked files as on web.
+      const mimeTypes = accept
+        ?.split(",")
+        .filter((entry) => entry.includes("/"));
+      const options = { mimeTypes: mimeTypes?.length ? mimeTypes : undefined };
+      const selection = multiple
+        ? await LocalFile.pickFileAsync({ ...options, multipleFiles: true })
+        : await LocalFile.pickFileAsync(options);
+      if (selection.canceled) {
+        return;
+      }
+      const picked = await Promise.all(
+        (Array.isArray(selection.result)
+          ? selection.result
+          : [selection.result]
+        ).map(readPickedFile),
+      );
+      const files: FileList = Object.assign(picked, {
+        item: (index: number) => picked[index] ?? null,
+      });
+      const typedValue = parseNativeInputValue<T>(type, picked[0]?.name ?? "");
+      const target: InputEventTarget<T> = { value: typedValue, name, files };
+      onChange({
+        target,
+        currentTarget: createInputGenericTarget(typedValue),
+        preventDefault: (): void => undefined,
+        stopPropagation: (): void => undefined,
+        bubbles: true,
+        cancelable: true,
+        defaultPrevented: false,
+        eventPhase: 0,
+        isTrusted: true,
+        timeStamp: Date.now(),
+        type: "change",
+      });
+    } catch (error) {
+      onFileReadError?.(
+        error instanceof Error ? error : new Error(String(error)),
+      );
+    }
+  };
+
   React.useImperativeHandle(ref, (): InputRefObject => {
-    return createInputRefObject(nativeRef.current, stringValue);
-  }, [stringValue]);
+    const input = createInputRefObject(nativeRef.current, stringValue);
+    return type === "file"
+      ? { ...input, click: () => void pickFiles() }
+      : input;
+  });
 
   // Map web input type to React Native keyboard type
   const resolvedKeyboardType =
@@ -249,6 +328,10 @@ export function Input<T extends NativeInputType = undefined>({
     };
     onFocus(focusEvent);
   }, [onFocus, value]);
+
+  if (type === "file") {
+    return <></>;
+  }
 
   const nativeStyle = style ? convertCSSToTextStyle(style) : undefined;
   const disabledStyle = disabled ? { opacity: 0.5 } : undefined;

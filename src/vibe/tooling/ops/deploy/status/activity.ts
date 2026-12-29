@@ -27,9 +27,6 @@ function isDeployment(args: string): boolean {
     ) ||
     /^(?:\S*\/(?:bun|vibe)|bun|vibe)\s+(?:\S*\/vibe\s+)?(?:ops-deploy|image-push)(?:\s|$)/u.test(
       args,
-    ) ||
-    /^(?:\S*\/)?(?:bash|sh)\s+\S*(?:deploy-scripts\/r[\da-z]+|deploy-head)\.sh(?:\s|$)/u.test(
-      args,
     )
   );
 }
@@ -84,6 +81,10 @@ export async function inspectDeployActivity(
     )
   ) {
     return { stage: "smoke", target };
+  }
+  // Ahead of the gate: `--mode=check` names the gate for its whole life.
+  if (args.some((line) => /testing\/ci\/run-release\.sh(?:\s|$)/u.test(line))) {
+    return { stage: "tests", target };
   }
   if (
     args.some((line) =>

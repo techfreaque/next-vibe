@@ -22,6 +22,10 @@ export const translations: typeof enTranslations = {
   denied:
     "O módulo {{module}} está desativado. Um administrador pode ativá-lo em Configurações > Módulos.",
   preview: "Revisar alteração",
+  back: "Voltar",
+  continue: "Continuar",
+  skip: "Pular por enquanto",
+  retry: "Tentar novamente",
   modules: {
     invoicing: {
       name: "Clientes e faturas",

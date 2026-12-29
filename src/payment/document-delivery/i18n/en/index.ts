@@ -22,6 +22,11 @@ export const translations = {
     back: "Back",
   },
   deliver: {
+    notSent: "Email not sent",
+    retryAction: "Send again",
+    checkOriginal:
+      "We can’t confirm that the mail server accepted this email. Check the original submission before sending another copy.",
+    retryUnavailable: "This email can’t be sent again right now.",
     logTitle: "Email delivery log",
     logDescription:
       "Review sent invoice emails and resend the PDF attachment through the platform mailer.",

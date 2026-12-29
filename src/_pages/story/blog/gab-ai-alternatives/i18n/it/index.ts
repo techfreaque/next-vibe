@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternative a Gab AI (2026): Chat IA Senza Censura e Arya",
     description:
       "Confronta Gab AI e Arya con {{appName}}, Venice, Grok, Perplexity e IA locale: neutralità politica, regole adulti, privacy, accesso API e crediti gratis.",
-    category: "Confronto",
     imageAlt: "Alternative a Gab AI messe a confronto",
     keywords:
       "alternativa a Gab AI, alternative Gab AI, siti come Gab AI, Gab AI Arya, Gab AI vs Venice, chatbot AI conservatore, AI senza censura, IA senza censura per la politica, AI senza bias politico, AI libertà di parola, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Confronto",
     readTime: "9 min di lettura",
     title: "Alternative a Gab AI per ricerca, chat e contenuti multimediali",
     subtitle:

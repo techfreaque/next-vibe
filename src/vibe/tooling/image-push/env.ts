@@ -49,6 +49,31 @@ export const {
     comment:
       "Optional destination for the last browser-verified deployment SHA.",
   },
+  VIBE_OPS_DEPLOY_HOLD: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Optional file that stops releases: while it exists ops-deploy rolls nothing out and prints its text. Rollbacks stay possible.",
+  },
+  VIBE_OPS_DEPLOY_RUNNING: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Optional file that holds the process id of a running release, for local jobs that must wait for it.",
+  },
+  VIBE_OPS_DEPLOY_TEST_LANE: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Optional executable that starts the release tests when this machine has room. It gets their command as arguments.",
+  },
+  VIBE_OPS_DEPLOY_FREE_MEMORY_GB: {
+    schema: z.coerce.number().positive().optional(),
+    example: false,
+    fieldType: "number",
+    comment:
+      "ops-deploy starts its check and its image build only while this much memory is available on this machine.",
+  },
   DOCKER_BUILD_MEMORY_GB: {
     schema: z.coerce
       .number()

@@ -1,3 +1,4 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
@@ -57,8 +58,7 @@ beforeAll(async () => {
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
     CREATE TABLE company_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp, created_at timestamp, updated_at timestamp);
-    CREATE TABLE accounting_periods (id uuid PRIMARY KEY, company_id uuid, name text, start_date timestamp,
-      end_date timestamp, status text, closed_at timestamp, closed_by_user_id uuid, created_at timestamp, updated_at timestamp);
+    ${looseTable(accountingPeriods)}
     CREATE TABLE bank_statement_lines (id uuid PRIMARY KEY, company_id uuid, transaction_id text,
       booked_date date, matched_journal_line_id uuid, matched_at timestamp);
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, bill_number text, bill_date timestamp, status text, vendor_id uuid, purchase_order_id uuid);

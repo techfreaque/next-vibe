@@ -9,7 +9,11 @@ export const translations: typeof enTranslations = {
     netting: "compensation-bilaterale",
   },
   disclaimer:
-    "Projet d'avis de compensation bilatérale — vérifiez les conditions légales et les signatures avec votre conseil juridique ou comptable.",
+    "Ceci est un projet. Avant de l'envoyer, faites vérifier les conditions et les signatures par votre conseil juridique ou comptable.",
+  letter: {
+    invoicesFrom: "Factures de {{name}}",
+    between: "Entre",
+  },
   enums: {
     offsetStatus: {
       DRAFT: "Brouillon",
@@ -80,7 +84,7 @@ export const translations: typeof enTranslations = {
     invalidReversalDate:
       "La date de contrepassation doit être égale ou postérieure à la date de compensation.",
     documentUnavailable:
-      "Un ou plusieurs documents sélectionnés ne sont plus ouverts.",
+      "Un ou plusieurs documents sélectionnés ne peuvent plus être compensés.",
     controlAccountMissing:
       "Des comptes collectifs clients (AR) et fournisseurs (AP) actifs sont requis.",
     controlAccountInvalid:
@@ -110,6 +114,11 @@ export const translations: typeof enTranslations = {
       description: "Contreparties éligibles et compensations récupérées.",
     },
     fields: {
+      search: {
+        label: "Rechercher",
+        description: "Numéro de compensation, entreprise ou n° de TVA.",
+        placeholder: "Numéro, entreprise ou n° de TVA",
+      },
       companyId: {
         label: "Entreprise",
         description: "Entreprise pour laquelle afficher les compensations.",
@@ -135,65 +144,56 @@ export const translations: typeof enTranslations = {
     },
     response: {
       totalCount: "Total compensations",
-      selectedCompanyId: "ID entreprise",
       selectedCompanyName: "Entreprise",
-      eligibleCounterparties: "Contreparties bilatérales éligibles",
-      offsets: "Compensations mutuelles",
-      offsetNumber: "Numéro de compensation",
+      offsetNumber: "Numéro",
       counterpartyName: "Contrepartie",
       counterpartyTaxId: "N° TVA / fiscal",
       currency: "Devise",
-      offsetDate: "Date de compensation",
-      totalOffsetCents: "Total compensé (centimes)",
-      totalOffsetFormatted: "Total compensé",
+      offsetDate: "Date",
+      totalOffsetFormatted: "Montant",
       status: "Statut",
-      writtenNoticeReference: "Référence d'avis",
       notes: "Notes",
-      journalEntryId: "Écriture GL principale",
-      reversalJournalEntryId: "Écriture de contrepassation",
-      postedAt: "Comptabilisé le",
-      reversedAt: "Contrepassé le",
+      postedAt: "Comptabilisée le",
+      reversedAt: "Annulée le",
       createdAt: "Créé le",
       documentNumber: "Document",
       side: "Côté",
-      allocatedCents: "Affecté (centimes)",
-      allocatedFormatted: "Affecté",
+      allocatedFormatted: "Compensé",
       openBeforeCents: "Ouvert avant (centimes)",
-      openBeforeFormatted: "Ouvert avant",
+      openBeforeFormatted: "Dû avant",
       receivableOpenCents: "AR ouvert (centimes)",
       payableOpenCents: "AP ouvert (centimes)",
       maxOffsettableCents: "Max compensable (centimes)",
     },
     widget: {
       createOffset: "Nouvelle compensation",
-      allStatuses: "Toutes",
       eligibleHeading: "Vous vous devez mutuellement",
       eligibleSubtitle:
         "Des factures qu'ils ne vous ont pas réglées et d'autres que vous leur devez, dans la même devise.",
       noEligibleTitle: "Rien à compenser",
       noEligibleMessage:
-        "Une entreprise apparaît ici dès qu'elle vous doit une facture et que vous lui en devez une dans la même devise.",
+        "Une entreprise apparaît ici lorsque vous avez chacun une facture impayée envers l’autre, dans la même devise.",
       openReceivables: "On vous doit",
       openPayables: "Vous devez",
-      maxOffsettable: "Compensable",
-      documentsSummary: "Factures émises : {{arCount}}, reçues : {{apCount}}",
       createFromCounterparty: "Compenser",
-      offsetsHeading: "Vos compensations",
       emptyTitle: "Aucune compensation pour l'instant",
       emptyMessage:
-        "Choisissez une entreprise ci-dessus pour créer la première.",
+        "Quand une entreprise vous doit de l'argent et que vous lui en devez aussi, vous soldez les deux ici.",
       postAction: "Comptabiliser",
       reverseAction: "Annuler",
-      viewNotice: "Voir la lettre",
-      hideNotice: "Masquer la lettre",
       downloadNotice: "Télécharger la lettre",
-      allocationsCount: "Factures : {{count}}",
-      offsetDateLabel: "{{date}}",
       noticeTitle: "Projet de lettre à l'autre entreprise",
-      pageInfo: "Page {{page}} sur {{total}}",
-      previous: "Précédent",
-      next: "Suivant",
     },
+  },
+  record: {
+    title: "Compensation",
+    description:
+      "Les factures qu'elle solde et la lettre à l'autre entreprise.",
+    loaded: "Compensation chargée",
+    documents: "Factures",
+    copyLetter: "Copier la lettre",
+    letterCopied: "Lettre copiée",
+    copyFailed: "La copie a échoué",
   },
   create: {
     title: "Nouvelle compensation",

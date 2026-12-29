@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Dua cara menghasilkan. Tak perlu memilih salah satu.",
     description:
       "Program referral {{appName}} dengan bahasa sederhana. Bagikan tautan, dapat {{directPct}}. Buat skill, dapat {{skillBonusPct}} pasif meski orang lain yang membagikannya.",
-    category: "Program Affiliate",
     imageAlt: "Seseorang membagikan tautan dan mendapat uang secara pasif",
     keywords:
       "program referral, affiliate marketing pemula, penghasilan pasif AI, penghasilan dari skill",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Untuk pemula",
     readTime: "5 menit baca",
     title: "Dua cara menghasilkan. Tak perlu memilih salah satu.",
     subtitle:

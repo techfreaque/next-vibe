@@ -57,6 +57,9 @@ export const PGLITE_STEP_DOWN_SIGNAL = "SIGUSR2";
 
 const HEARTBEAT_FILE = "pglite-host.json";
 
+/** From a database's port to the one it had before the move (pglite-port.ts). */
+export const TO_OLD_PORT = 20_000;
+
 export interface PgliteHostHeartbeat {
   pid: number;
   port: number;
@@ -71,6 +74,7 @@ export const pgliteWorkerDataSchema = z.object({
   port: z.number().int().positive(),
   resolvedUrl: z.string(),
   stateDir: z.string(),
+  olderStateDir: z.string(),
   selfHeal: z.boolean(),
 });
 
@@ -224,6 +228,28 @@ function procStartMs(pid: number): number | undefined {
   }
 }
 
+/** Does the process that wrote the heartbeat still run? A recycled pid does not count. */
+function isHostRunning(host: PgliteHostHeartbeat): boolean {
+  if (!isAlive(host.pid)) {
+    return false;
+  }
+  const started = procStartMs(host.pid);
+  return started === undefined || started <= host.startedAt + 1000;
+}
+
+/**
+ * The host that runs now. Processes with code from before the state folder
+ * moved write to the older one, and a host that died leaves its file behind:
+ * so every folder is asked, and a dead entry never hides a living host.
+ */
+export function findRunningHost(
+  stateDirs: readonly string[],
+): PgliteHostHeartbeat | undefined {
+  return stateDirs
+    .map((dir) => readHostHeartbeat(dir))
+    .find((host) => host !== undefined && isHostRunning(host));
+}
+
 /**
  * Only the process that wrote the heartbeat, in this checkout, is ever
  * signalled (Linux: same cwd, and started before it wrote the heartbeat, so
@@ -244,11 +270,29 @@ function isHeartbeatOwner(host: PgliteHostHeartbeat): boolean {
   return started !== undefined && started <= host.startedAt + 1000;
 }
 
-/** What the heartbeat says about the current host of `port`. */
+/** What the heartbeats say about the current host of the database at `port`. */
 export function diagnosePgliteHost(
   stateDir: string,
   port: number,
   now = Date.now(),
+  olderStateDir?: string,
+): PgliteHostDiagnosis {
+  const current = diagnoseStateDir(stateDir, port, now);
+  if (
+    olderStateDir === undefined ||
+    current.state === "healthy" ||
+    current.state === "stalled"
+  ) {
+    return current;
+  }
+  const older = diagnoseStateDir(olderStateDir, port, now);
+  return older.state === "none" ? current : older;
+}
+
+function diagnoseStateDir(
+  stateDir: string,
+  port: number,
+  now: number,
 ): PgliteHostDiagnosis {
   if (!existsSync(heartbeatPath(stateDir))) {
     return { state: "none" };
@@ -257,13 +301,13 @@ export function diagnosePgliteHost(
   if (!host) {
     return { state: "unknown", reason: "unreadable heartbeat" };
   }
-  if (host.port !== port) {
+  if (host.port !== port && Math.abs(host.port - port) !== TO_OLD_PORT) {
     return { state: "unknown", reason: "heartbeat names another port" };
   }
   if (host.pid === process.pid) {
     return { state: "healthy", host, staleMs: 0 };
   }
-  if (!isAlive(host.pid)) {
+  if (!isHostRunning(host)) {
     return { state: "none" };
   }
   const staleMs = Math.max(0, now - host.heartbeatAt);
@@ -324,8 +368,14 @@ export async function reclaimFromNonPreferredHost(
   stateDir: string,
   port: number,
   termGraceMs = 5000,
+  olderStateDir?: string,
 ): Promise<HandOffResult> {
-  const diagnosis = diagnosePgliteHost(stateDir, port);
+  const diagnosis = diagnosePgliteHost(
+    stateDir,
+    port,
+    Date.now(),
+    olderStateDir,
+  );
   if (
     (diagnosis.state !== "healthy" && diagnosis.state !== "stalled") ||
     diagnosis.host.preferred ||
@@ -357,6 +407,9 @@ export async function reclaimFromNonPreferredHost(
     await waitForExit(pid, termGraceMs);
   }
   clearHostHeartbeat(stateDir, pid);
+  if (olderStateDir !== undefined) {
+    clearHostHeartbeat(olderStateDir, pid);
+  }
   return { action: "stopped-stalled-host", pid, staleMs: diagnosis.staleMs };
 }
 
@@ -365,7 +418,9 @@ export async function reclaimFromNonPreferredHost(
  * survives (a typed const narrows to whichever setInterval overload the active
  * lib picked).
  */
-function allowProcessExit(handle: number | { unref?: () => void }): void {
+export function allowProcessExit(
+  handle: number | { unref?: () => void },
+): void {
   if (typeof handle === "object") {
     handle.unref?.();
   }

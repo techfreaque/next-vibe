@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -17,9 +17,9 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { getReferralExampleParams } from "@/_pages/user/(account)/referral/i18n/utils";
 import { configScopedTranslation } from "@/env/i18n";
 import { getReferralRateParams } from "@/referral/config";
+import { getReferralExampleParams } from "@/referral/dashboard/commission";
 
 import {
   ArticleBody,
@@ -36,6 +36,7 @@ import {
   FeatureCard,
   FeatureGrid,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -56,7 +57,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/referral-for-affiliate-pros",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("referral-for-affiliate-pros", locale),
     description: t("meta.description"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
@@ -160,7 +161,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "referral-for-affiliate-pros", locale }}
         title={t("hero.title")}

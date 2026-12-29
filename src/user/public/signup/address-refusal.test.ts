@@ -17,6 +17,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { BEARER_LEAD_ID_SEPARATOR } from "@/env/constants";
+
 import signupEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { SignupRepository } from "./repository";
@@ -659,6 +661,69 @@ it("counts same-origin status polls for unavailable pending signups while keepin
         pendingLookup: "different-lead",
       }),
     );
+
+    for (const { input, pendingLookup } of [
+      { input: { pendingId, resend: true }, pendingLookup: "different-lead" },
+      {
+        input: { pendingId, includeConfirmedStatus: true },
+        pendingLookup: "different-lead",
+      },
+      { input: { includeConfirmedStatus: true }, pendingLookup: undefined },
+    ]) {
+      info.mockClear();
+      warn.mockClear();
+      const scriptReq = new NextRequest(
+        `${appOrigin}/api/${defaultLocale}/vibe/execute-tool`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${BEARER_LEAD_ID_SEPARATOR}${otherGuest.leadId}`,
+            origin: appOrigin,
+            referer: `${appOrigin}/${defaultLocale}/chat`,
+            "user-agent": "Mozilla/5.0",
+          },
+        },
+      );
+      setHttpSecurityContext(logger, scriptReq.headers, undefined, scriptReq);
+      const result = await SignupRepository.confirmation(
+        input,
+        otherUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        scriptReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(hasReportedHttpRefusal(result)).toBe(true);
+        const response = wrapErrorResponse(
+          result,
+          logger,
+          defaultLocale,
+          signupEndpoints.PATCH,
+          scriptReq,
+        );
+        expect(response.status).toBe(404);
+        expect(await response.json()).toMatchObject({
+          message: t("confirmation.expired"),
+        });
+      }
+      expect(info).toHaveBeenCalledTimes(1);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+        expect.objectContaining({
+          endpoint: "user/public/signup",
+          ...(pendingLookup && {
+            pendingLookup,
+            reason: "signup-confirmation-no-pending-row",
+          }),
+        }),
+      );
+      expect(warn).not.toHaveBeenCalled();
+    }
   } finally {
     mock.restore();
     await ownerGuest.remove();

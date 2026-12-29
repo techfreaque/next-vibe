@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à FreedomGPT (2026) : chat IA sans censure",
     description:
       "Comparez les alternatives à FreedomGPT pour le chat sans censure, l’API et le local : {{appName}}, Venice et Ollama sur les prix, la vie privée et le gratuit.",
-    category: "Comparatif",
     imageAlt: "Alternatives à FreedomGPT comparées côte à côte",
     keywords:
       "alternative à FreedomGPT, alternatives FreedomGPT, sites comme FreedomGPT, applis comme FreedomGPT, FreedomGPT vs Venice, FreedomGPT Liberty, alternative FreedomGPT desktop, IA sans censure, IA non censurée, chat IA sans filtre, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "9 min de lecture",
     title:
       "Alternatives à FreedomGPT (2026) : chat sans censure, API et IA locale",

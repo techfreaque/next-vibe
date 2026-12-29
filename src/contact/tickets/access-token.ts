@@ -2,7 +2,7 @@
  * Ticket access tokens: the link in a support reply mail opens that one
  * ticket for reading and answering, in any browser, without the requester's
  * session (guests own tickets only through their lead cookie). Same scheme as
- * the public invoice link (src/payment/invoice/token.ts), with its own
+ * the public invoice link (src/payment/invoice/shared/view-token.ts), with its own
  * purpose prefix so a token for one kind of record never opens another.
  */
 

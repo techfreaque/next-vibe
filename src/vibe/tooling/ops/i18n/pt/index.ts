@@ -40,13 +40,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Ação",
     modeDescription:
-      "Verifique a implantação ativa, analise ou publique um commit, retome uma implantação ou reversão interrompida ou volte à imagem anterior salva. A reversão esvazia e restaura um nó por vez e depois verifica os dois.",
+      "Verifique a implantação ativa, analise ou publique um commit, retome uma implantação ou reversão interrompida ou volte à imagem anterior salva. A reversão esvazia e restaura um nó por vez e depois verifica os dois. browserTests executa os testes no navegador que nenhuma versão executa.",
     commitDescription:
       "Commit a analisar, publicar ou verificar. Para reverter, mantenha HEAD e use a imagem salva, ou informe a versão à qual deseja voltar.",
     checked: "O commit passou pelas verificações de implantação",
     verified: "Os dois nós e pontos de entrada foram verificados",
     complete: "Implantação concluída",
     blocked: "A implantação requer atenção",
+    includes: "Deve conter",
+    includesDescription:
+      "Commits que esta implantação deve conter, separados por vírgulas. Ela para se algum faltar ou tiver sido revertido.",
+    excludes: "Não deve conter",
+    excludesDescription:
+      "Commits retidos, separados por vírgulas. A implantação para se contiver algum que não foi revertido.",
+    newMigrations: "Novas migrações",
+    newMigrationsDescription:
+      "Quantas migrações esta implantação adiciona ao banco ativo. Se o número for diferente, ela para e as lista.",
+    held: "As implantações estão suspensas.",
+    commitMissing:
+      "Faltam no commit mudanças que esta implantação deve conter:",
+    heldCommitPresent: "O commit contém mudanças retidas:",
+    migrationsMissing:
+      "O banco ativo tem migrações que faltam neste commit, aplicadas em:",
+    migrationsUnexpected:
+      "O número de novas migrações é diferente do esperado. Confira-as e informe quantas são com --newMigrations:",
     nodeMismatch: "Os nós em execução não correspondem ao commit de destino.",
     browserFailed:
       "A verificação no navegador falhou em pelo menos um ponto de entrada.",

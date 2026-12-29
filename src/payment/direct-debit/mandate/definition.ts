@@ -17,15 +17,6 @@ import {
 import { z } from "zod";
 
 import {
-  ddDateSchema,
-  directDebitErrorTypes,
-  directDebitRoles,
-  EXAMPLE_COMPANY_ID,
-  EXAMPLE_MANDATE_ID,
-  EXAMPLE_PARTNER_ID,
-  mandateRowSchema,
-} from "../definition-shared";
-import {
   MandateAction,
   MandateActionDB,
   MandateActionOptions,
@@ -35,6 +26,15 @@ import {
   MandateStatus,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import {
+  ddDateSchema,
+  directDebitErrorTypes,
+  directDebitRoles,
+  EXAMPLE_COMPANY_ID,
+  EXAMPLE_MANDATE_ID,
+  EXAMPLE_PARTNER_ID,
+  mandateRowSchema,
+} from "../shared/endpoint-basics";
 
 const MandateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DirectDebitMandateWidget })),
@@ -58,11 +58,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, overview] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(overview.default.GET, logger);
+        const { refetchDirectDebit } = await import("../shared/refetch");
+        await refetchDirectDebit(logger);
       },
     },
   },
@@ -197,7 +194,9 @@ const { POST } = createEndpoint({
           bic: null,
           status: MandateStatus.ACTIVE,
           lastCollectionOn: null,
+          revokedOn: null,
           revokeReason: null,
+          note: null,
         },
       },
     },

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
   tags: {
@@ -19,22 +19,24 @@ export const translations: typeof enTranslations = {
     invite: "Invitar",
   },
   post: {
-    title: "Invitar Miembro",
-    titleShort: "Invitar Miembro",
-    description: "Invitar a un usuario registrado a la empresa por email",
+    title: "Invitar a un miembro",
+    titleShort: "Invitar a un miembro",
+    description:
+      "Invita a una persona que ya tenga cuenta con su correo electrónico.",
     companyId: {
-      label: "Company ID",
-      description: "La empresa para invitar al usuario a",
+      label: "ID de empresa",
+      description: "Empresa a la que quieres invitar a la persona.",
     },
     email: {
       label: "Correo electrónico",
-      description: "Email del usuario registrado para invitar",
+      description:
+        "Correo de la cuenta de la persona a la que quieres invitar.",
       placeholder: "colleague@company.com",
     },
     role: {
-      label: "Función",
-      description: "Función de asignar al nuevo miembro",
-      placeholder: "Seleccionar el papel",
+      label: "Rol",
+      description: "Permisos que tendrá el nuevo miembro en la empresa.",
+      placeholder: "Elige un rol",
     },
     errors: {
       validation: {
@@ -42,13 +44,13 @@ export const translations: typeof enTranslations = {
         description: "Revisa el correo electrónico y prueba de nuevo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para invitar a miembros",
+        title: "Inicia sesión",
+        description: "Inicia sesión para invitar a miembros",
       },
       forbidden: {
         title: "Acceso denegado",
         description:
-          "Función de administrador o propietario requerida para invitar a miembros",
+          "Solo los propietarios y administradores pueden invitar a nuevos miembros.",
       },
       conflict: {
         title: "Ya es miembro",
@@ -56,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo ha fallado. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -64,12 +66,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
-        title: "Usuario No encontrado",
-        description:
-          "No se ha encontrado ningún usuario registrado en este correo electrónico",
+        title: "Usuario no encontrado",
+        description: "No hay ninguna cuenta con este correo.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -79,17 +80,17 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Invitación procesada",
       description:
-        "Si el correo tiene cuenta, esa persona ya es miembro. ¿Aún no tiene cuenta? Pídele que se registre con ese correo y vuelve a invitarla.",
+        "Si ya hay una cuenta con ese correo, la persona se ha añadido al equipo. Si aún no tiene cuenta, pídele que se registre con esa dirección y vuelve a invitarla.",
     },
     response: {
       email: "Correo",
-      role: "Función",
+      role: "Rol",
     },
     widget: {
-      back: "Volver a los Miembros",
+      back: "Volver a miembros",
       invited: "Invitación procesada",
       invitedHint:
-        "Si {{email}} tiene cuenta, esa persona ya es miembro. ¿Aún no tiene cuenta? Pídele que se registre con este correo y vuelve a invitarla.",
+        "Si ya hay una cuenta con {{email}}, la persona se ha añadido al equipo. Si aún no tiene cuenta, pídele que se registre con esa dirección y vuelve a invitarla.",
     },
   },
 };

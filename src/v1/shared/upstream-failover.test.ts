@@ -14,9 +14,9 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
-import { clearRouteStalls } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
-import { ProviderRequestContextError } from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import { clearRouteStalls } from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
+import { ProviderRequestContextError } from "next-vibe/agent/ai-stream/repository/billing/provider-request-budget";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -64,7 +64,7 @@ const availability: AgentEnvAvailability = {
   unbottledSystem: false,
   unbottledForce: false,
 };
-void mock.module("next-vibe/agent/env-availability", () => ({
+void mock.module("next-vibe/agent/availability/env-availability", () => ({
   getEnvAvailability: (): Promise<AgentEnvAvailability> =>
     Promise.resolve(availability),
 }));
@@ -238,7 +238,7 @@ it("returns a v1 context error without billing a request refused before dispatch
 
 it("picks the model's next route on another provider after its OpenUncensored route failed", async () => {
   const { nextRouteAfter } =
-    await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");
+    await import("next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover");
   const failed = route(ApiProvider.OPENUNCENSORED);
   const next = await nextRouteAfter(failed, payer, null);
   expect(next?.id).toBe(failed.id);
@@ -247,7 +247,7 @@ it("picks the model's next route on another provider after its OpenUncensored ro
 
 it("skips other routes on the failed provider before selecting an alternate", async () => {
   const { nextRouteAfter } =
-    await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");
+    await import("next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover");
   const primary = chatModelOptionsPool.find(
     (option) =>
       option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
@@ -264,7 +264,7 @@ it("skips other routes on the failed provider before selecting an alternate", as
 
 it("keeps an image on an image-capable route after a Venice overload", async () => {
   const { nextRouteAfter } =
-    await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");
+    await import("next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover");
   const primary = chatModelOptionsPool.find(
     (option) =>
       option.id === ChatModelId.GEMMA_4_UNCENSORED &&

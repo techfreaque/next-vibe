@@ -33,7 +33,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { useMemo } from "react";
 import { type JSX, useState } from "react";
 
-import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
+import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 
 import detailDefinition from "../../[estimateId]/get/definition";

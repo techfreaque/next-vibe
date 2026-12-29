@@ -573,6 +573,8 @@ export const translations: typeof enTranslations = {
       securityHint: "Mantén tu cuenta cerrada.",
       data: "Datos y privacidad",
       dataHint: "Tus datos, tu llamada.",
+      cloudSync: "Sincronización en la nube",
+      cloudSyncHint: "Sincroniza tus chats con tu propia instalación",
       creatorHint: "Crece su público y sus ingresos.",
       basics: "Básicos",
       basicsHint:
@@ -607,7 +609,8 @@ export const translations: typeof enTranslations = {
       off: "Desactivados",
       sessionsHint: "Ver todos los dispositivos y firmarlos",
       apiKeys: "Llaves API",
-      apiKeysHint: "Modelos {{modelCount}} en su código, Codex o Claude",
+      apiKeysHint:
+        "{{modelCount}} modelos de chat en tu código, Codex o Claude Code",
       exportData: "Exportar mis datos",
       exportDataHint: "Descargue una copia de todo lo que tenemos sobre usted",
       importChats: "Importar chats de ChatGPT y Claude",

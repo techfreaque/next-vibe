@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
       "Získajte zoznam modelov každého poskytovateľa a živé ceny teraz, diff je proti našim definíciám, uložiť správu a poslať ju do priečinkov operácií. Nikdy neupravujte kód.",
     fields: {
       force: {
-        label: "Spustiť aj v prípade, že nedávno",
+        label: "Spustiť aj pri čerstvej správe",
         description:
-          "Preskočte 5-dňovú stráž. Bez nej sa sken mladší ako 5 dní vráti tak, ako je.",
+          "Spustí nový sken, aj keď už existuje dnešná správa. Bez tejto voľby dostaneš dnešnú správu.",
       },
       sendEmail: {
         label: "E-mailom správu",
@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Model",
+    providerModel: "Poskytovateľ a ID modelu",
+    details: "Podrobnosti",
+    kind: "Typ",
+    publishedAt: "Dátum zverejnenia",
+    expiresAt: "Dátum vypnutia",
     back: "Späť",
     runNow: "Spustite skenovanie",
     running: "Prehľadáva sa…",
@@ -57,7 +63,7 @@ export const translations: typeof enTranslations = {
         "Prvý sken beží na svojom dennom rozvrhu. Spustite jeden teraz vidieť, čo zmenilo proti prúdu.",
     },
     skipped:
-      'Sken z posledných 5 dní už existuje, takže nič nové bolo prinesené. Tick "Utekať aj keď nedávna" vynútiť jeden.',
+      "Dnešná správa už existuje, preto sa nič nové nenačítalo. Nový sken spustíš voľbou „Spustiť aj pri čerstvej správe“.",
     scannedAt: "Skenované",
     newSince: "Nový od",
     emailedTo: "E-mail",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "modely",
     perMillion: "na 1M",
     context: "ctx",
-    nothing: "Nič tu nie je.",
   },
 
   reportEmail: {
@@ -97,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Nové modely u poskytovateľov od {{date}}. Kontrola nevykonala žiadne automatické zmeny.",
     underPriced: "{{count}} s príliš nízkou cenou",
     belowLive: "Cena v katalógu je nižšia než aktuálna cena",
+    rises: "Zvýšenia cien do ďalšieho vydania",
+    riseRates: "vstup / výstup / cache, USD za 1 mil. tokenov",
+    riseCost: "pri súčasnom používaní nás stojí asi {{cost}} denne",
+    riseCostUnknown: "denné náklady nie sú známe",
     observed: "Cena v katalógu je nižšia než zistené náklady",
     observedRow:
       "Požiadavky stoja {{ratio}}-násobok ceny v katalógu ({{samples}} požiadaviek, katalógová cena {{listed}}, zistené náklady {{observed}})",
@@ -109,7 +118,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Vzor katalógu Scan",
     description:
-      "Každých 5 dní: zoznam modelov a ceny pre poskytovateľa diff oproti nášmu katalógu, skladovaniu a pošte správu.",
+      "Každý deň porovná zoznamy modelov a ceny poskytovateľov s naším katalógom, uloží správu a pri novinkách ju pošle e-mailom.",
   },
 
   errors: {

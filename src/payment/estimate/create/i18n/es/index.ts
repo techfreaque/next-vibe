@@ -1,11 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimación",
+  category: "Presupuesto",
   tags: {
     payment: "pago",
-    estimate: "Estimaciones",
-    ar: "contabilidad-receptible",
+    estimate: "presupuesto",
+    ar: "cuentas por cobrar",
   },
   post: {
     title: "Nuevo presupuesto",
@@ -13,33 +13,33 @@ export const translations: typeof enTranslations = {
     description:
       "Qué ofreces y a qué precio. Queda como borrador hasta que lo envíes.",
     form: {
-      title: "Nueva estimación",
-      description: "Rellene los detalles estimados",
+      title: "Nuevo presupuesto",
+      description: "Rellena los datos del presupuesto",
     },
     response: {
-      success: "Estimación creada",
-      message: "Mensaje de Estado",
+      success: "Presupuesto creado",
+      message: "Mensaje de estado",
       estimate: {
-        title: "Estimación",
-        subtitle: "Estimaciones establecidas",
-        id: "Estimación ID",
-        companyId: "Company ID",
-        estimateNumber: "Número de estimaciones",
-        status: "Situación",
-        customerId: "Cliente ID",
+        title: "Presupuesto",
+        subtitle: "Datos del presupuesto",
+        id: "ID del presupuesto",
+        companyId: "ID de la empresa",
+        estimateNumber: "Número de presupuesto",
+        status: "Estado",
+        customerId: "ID del cliente",
         customerEmail: "Email del cliente",
         customerName: "Nombre del cliente",
         currency: "Moneda",
         validUntil: "Válido hasta",
         title_field: "Título",
         notes: "Notas",
-        terms: "Términos",
+        terms: "Condiciones",
         subtotal: "Subtotal",
-        taxAmount: "Cuantía fiscal",
+        taxAmount: "Importe del IVA",
         total: "Total",
-        invoiceId: "Factura ID",
-        createdAt: "Creado en",
-        updatedAt: "Actualizado en",
+        invoiceId: "ID de la factura",
+        createdAt: "Fecha de creación",
+        updatedAt: "Última modificación",
       },
     },
     errors: {
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Parámetros de estimación inválidos",
+        description: "Revisa los datos del presupuesto.",
       },
       server: {
         title: "Error del servidor",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser un administrador o contador de esta empresa",
+        description:
+          "Tienes que ser administrador o llevar la contabilidad de esta empresa",
       },
       notFound: {
         title: "No encontrado",
@@ -77,12 +78,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
       title: "Operación completada",
-      description: "Estimación creada en el proyecto de estatuto",
+      description: "Presupuesto guardado como borrador.",
     },
     widget: {
       send: "Enviar al cliente",
@@ -104,58 +105,58 @@ export const translations: typeof enTranslations = {
     },
   },
   companyId: {
-    label: "Company ID",
-    description: "La empresa que emite esta estimación",
-    placeholder: "Entrar en la empresa ID",
+    label: "ID de la empresa",
+    description: "Empresa que emite el presupuesto.",
+    placeholder: "Introduce el ID de la empresa",
   },
   partnerId: {
     label: "Cliente",
     description:
-      "Elija el cliente de sus contactos. Se copian el nombre y el correo.",
+      "Elige al cliente en tus contactos. Se copiarán su nombre y su correo.",
   },
   customerId: {
-    label: "Cliente ID",
+    label: "ID del cliente",
     description: "Opcional: UUID del cliente",
-    placeholder: "Ingrese al cliente ID",
+    placeholder: "Introduce el ID del cliente",
   },
   customerEmail: {
     label: "Email del cliente",
-    description: "Dirección de correo electrónico al cliente",
+    description: "Dirección de correo electrónico del cliente.",
     placeholder: "customer@example.com",
   },
   customerName: {
     label: "Nombre del cliente",
     description: "Nombre del cliente",
-    placeholder: "Ingrese el nombre del cliente",
+    placeholder: "Introduce el nombre del cliente",
   },
   currency: {
     code: "{{code}}",
     label: "Moneda",
-    description: "Moneda estimada",
+    description: "Moneda del presupuesto.",
     placeholder: "Moneda de la empresa",
   },
   validUntil: {
     label: "Válido hasta",
-    description: "Fecha hasta que esta estimación sea válida",
-    placeholder: "Seleccionar fecha de expiración",
+    description: "Último día de validez del presupuesto.",
+    placeholder: "Elige la fecha de validez",
   },
   title: {
     label: "Título",
-    description: "Título corto para esta estimación",
-    placeholder: "Por ejemplo. Estimación de rediseño del sitio web",
+    description: "Título breve para el presupuesto.",
+    placeholder: "Por ejemplo, renovación de la tienda en línea",
   },
   notes: {
     label: "Notas",
-    description: "Notas opcionales visibles en la estimación",
-    placeholder: "Por ejemplo. Precios válidos durante 30 días",
+    description: "Notas opcionales visibles en el presupuesto.",
+    placeholder: "Por ejemplo, precios válidos durante 30 días",
   },
   terms: {
-    label: "Términos",
+    label: "Condiciones",
     description: "Condiciones de pago o entrega",
-    placeholder: "por ejemplo, 50% en la parte delantera, 50% en la entrega",
+    placeholder: "Por ejemplo, 50% por adelantado y 50% a la entrega",
   },
   lines: {
-    label: "Temas de línea",
-    description: "Temas incluidos en esta estimación",
+    label: "Líneas",
+    description: "Productos o servicios incluidos en el presupuesto.",
   },
 };

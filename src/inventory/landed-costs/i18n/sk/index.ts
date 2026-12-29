@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "vedľajšie obstarávacie náklady",
   },
   list: {
+    page: "Strana",
+    pageSize: "Záznamov na stranu",
+    search: "Hľadať podľa referencie alebo dodávateľa",
+    eligibleLots: "Šarže na rozpočítanie nákladov",
     title: "Vedľajšie obstarávacie náklady",
     titleShort: "Vedľajšie náklady",
     description:
       "Doprava, clo a ďalšie náklady na obstaranie pripočítané k prijatému tovaru. Kusy na sklade dostanú vyššiu jednotkovú cenu, už predané kusy idú do nákladov na predaný tovar.",
     success: "Vedľajšie náklady načítané",
-    show: "Zobraziť",
     add: "Pripočítať dopravu alebo clo",
     addCost: "Pridať náklad",
     empty: "Zatiaľ žiadne vedľajšie náklady",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Nezaúčtované",
   },
   allocate: {
+    openAllocation: "Otvoriť rozpočítanie",
+    retry: "Skúsiť znova",
+    noMatchingLots: "Vyhľadávaniu nezodpovedá žiadna šarža.",
     title: "Pripočítať dopravu alebo clo k zásobám",
     titleShort: "Pripočítať vedľajší náklad",
     description:
       "Doprava, clo alebo manipulácia predražujú tovar. Vyberte, ktorého tovaru sa týkajú.",
     success: "Vedľajší náklad uložený",
-    submit: "Vypočítať",
     done: "{{reference}} pripočítané k zásobám",
     previewTitle: "Zatiaľ nezaúčtované. Skontrolujte rozdelenie.",
     summary:

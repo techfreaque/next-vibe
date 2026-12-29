@@ -3,14 +3,12 @@ export const translations = {
     title: "Seedream 4.5 NSFW? What It Allows, What to Use",
     description:
       "Is Seedream uncensored? How Seedream 4.5 and 5.5 handle NSFW prompts, why we list them as Open, and which uncensored image models to use for explicit work.",
-    category: "Image models",
     imageAlt: "Seedream image models next to uncensored image models",
     keywords:
       "Seedream 4.5 NSFW, Seedream uncensored, uncensored Seedream, Seedream 5.5, Seedream v4.5, Seedream NSFW, Seedream alternative NSFW, uncensored image generator, Lustify v8, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Image models",
     readTime: "6 min read",
     title:
       "Seedream uncensored? What 4.5 and 5.5 allow, and what to use instead",

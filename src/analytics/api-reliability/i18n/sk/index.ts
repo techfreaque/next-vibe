@@ -2,6 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} zlyháva u poskytovateľa {{provider}}",
+    outageEvidence:
+      "Za {{hours}} hodiny zlyhalo {{count}} požiadaviek a na tejto trase sa nepotvrdilo dokončenie žiadnej odpovede.",
+    outageConcurrency:
+      "HTTP 429. Poskytovateľ dosiahol limit súbežných požiadaviek.",
+    outageContext:
+      "HTTP 400. Požiadavka prekročila kontextové okno poskytovateľa.",
+    outageWorker: "HTTP 546. Poskytovateľ dosiahol limit pracovných procesov.",
+    outageStream: "Odpoveď poskytovateľa sa skončila chybou streamovania.",
+    outageHttp: "Poskytovateľ vrátil HTTP {{status}}.",
     action: "Čo urobiť",
     dailySpend: "Dnešné výdavky",
     dailyCap: "Denný limit",
@@ -169,5 +179,19 @@ export const translations: typeof enTranslations = {
       title: "Konflikt",
       description: "Údaje sa medzitým zmenili.",
     },
+  },
+  figures: {
+    title: "Spoľahlivosť API",
+    description:
+      "Koľko požiadaviek API prišlo, koľko sa podarilo a ako dlho trvali.",
+    requests: "Požiadavky API",
+    successRate: "Úspešné požiadavky API",
+    slowRequests: "95 % požiadaviek API sa dokončí do",
+    firstToken: "95 % odpovedí API začne do",
+    overTime: "Požiadavky API v čase",
+    byModel: "Požiadavky API podľa modelu",
+    succeeded: "Úspešné",
+    failed: "Neúspešné",
+    callerError: "Chyba volajúceho",
   },
 };

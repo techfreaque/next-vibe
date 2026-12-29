@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड ChatGPT विकल्प: फ्री ऑनलाइन चैट (2026)",
     description:
       "ChatGPT जैसा अनसेंसर्ड AI चाहिए? एक ही चैट में आधिकारिक GPT के साथ एब्लिटरेटेड और अनसेंसर्ड मॉडल चलाएँ, बिना इनकार के और हर महीने फ्री क्रेडिट के साथ।",
-    category: "गाइड",
     imageAlt: "{{appName}}: बिना पाबंदी वाले ChatGPT विकल्प",
     keywords:
       "अनसेंसर्ड ChatGPT विकल्प, अनसेंसर्ड ChatGPT के विकल्प, uncensored ChatGPT alternative, uncensored ChatGPT alternatives, uncensored chat GPT alternative, ChatGPT alternative with no restrictions, बिना पाबंदी वाला ChatGPT विकल्प, ChatGPT विकल्प, बिना फ़िल्टर ChatGPT, बिना पाबंदी ChatGPT, अनसेंसर्ड AI चैट, ChatGPT alternative, ChatGPT alternative without filters, uncensored AI, UncensoredLM, राजनीति के लिए अनसेंसर्ड AI, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "7 मिनट पढ़ें",
     title: "अनसेंसर्ड ChatGPT विकल्प: ऐसे मॉडल जो वहाँ जवाब दें जहाँ GPT मना करे",
     subtitle:

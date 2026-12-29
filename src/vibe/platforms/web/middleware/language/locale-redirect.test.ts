@@ -223,6 +223,20 @@ describe("locale redirect mapping", () => {
 });
 
 describe("middleware locale redirect", () => {
+  it.each([
+    ["/de-AT/install", 308],
+    ["/install", 307],
+  ])("redirects %s to setup and keeps the query", async (path, status) => {
+    const res = await middleware(
+      request(`${path}?source=installer`, { "accept-language": "de-AT" }),
+      options,
+    );
+    expect(res.status).toBe(status);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost:3000/de-AT/setup?source=installer",
+    );
+  });
+
   it("redirects once and keeps the query string", async () => {
     const res = await middleware(
       request("/nl-NL/user/referral?ref=abc&utm_source=x"),
@@ -306,6 +320,29 @@ describe("middleware locale redirect", () => {
       options,
     );
     expect(signedIn.headers.get("location")).toBeNull();
+  });
+
+  it("moves legacy Studio links to the localized page in one permanent hop", async () => {
+    const headers = { "accept-language": "de-DE,de;q=0.9" };
+    const cases = [
+      ["/create?ref=email", "/de-DE/media-studio?ref=email"],
+      [
+        "/pl-PL/create/video?model=a%2Fb&ref=mail",
+        "/pl-PL/media-studio/video?model=a%2Fb&ref=mail",
+      ],
+      ["/de-de/create/image?mode=edit", "/de-DE/media-studio/image?mode=edit"],
+      [
+        "/de-DE/media-studio/video/old?ref=mail",
+        "/de-DE/media-studio/video?ref=mail",
+      ],
+    ];
+    for (const [source, target] of cases) {
+      const result = await middleware(request(source, headers), options);
+      expect(result.status, source).toBe(308);
+      expect(result.headers.get("location"), source).toBe(
+        `http://localhost:3000${target}`,
+      );
+    }
   });
 
   it("sends crawlers from non-indexed locales to the canonical locale and leaves browsers alone", async () => {

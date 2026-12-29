@@ -14,13 +14,13 @@ import { trackOpenRouterFetch } from "../../ai-stream/provider-costs/recorder";
 import { readGenerationId } from "../../ai-stream/providers/openrouter/generation-attempts";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
-import { ApiProvider, listedCostToCredits } from "../../models/models";
 /**
  * Cortex Embedding Service
  * Generates text embeddings via OpenRouter (baai/bge-m3, 1024 dims, 8192-token input limit).
  * Used for semantic search across cortex nodes and chat messages.
  */
-import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
+import { resolveOpenRouterUsageCost } from "../../media/shared/openrouter-usage-cost";
+import { ApiProvider, listedCostToCredits } from "../../models/models";
 import {
   chunkTextForEmbedding,
   EMBEDDING_MIN_SPLIT_CHARS,
@@ -284,6 +284,55 @@ export async function generateEmbeddingWithCost(
 }
 
 /**
+ * Vectors of many short texts from one request, in their order. They only
+ * refine an order that stands without them, so a failure is null and reported.
+ */
+export async function embedTogether(
+  texts: readonly string[],
+  toolExecutionContext: ToolExecutionContext,
+): Promise<number[][] | null> {
+  const apiKey = agentEnv.OPENROUTER_API_KEY;
+  if (!apiKey || texts.length === 0) {
+    return null;
+  }
+  const fetchImpl = trackOpenRouterFetch(
+    createFixtureFetch(toolExecutionContext),
+    {
+      logger: embeddingAttemptLogger,
+      modelId: EMBEDDING_MODEL,
+      threadId: toolExecutionContext.threadId,
+      messageId: toolExecutionContext.aiMessageId,
+      absorptionReason: "system-embedding",
+    },
+  );
+  try {
+    const response = await requestEmbeddings(apiKey, texts, fetchImpl);
+    const parsed = response.ok
+      ? embeddingResponseSchema.safeParse(await response.json())
+      : null;
+    const vectors = parsed?.data?.data
+      ?.toSorted((a, b) => a.index - b.index)
+      .map(({ embedding }) => embedding.slice(0, EMBEDDING_DIMENSIONS));
+    if (vectors?.length === texts.length) {
+      return vectors;
+    }
+    // eslint-disable-next-line no-console
+    console.error("[cortex-embedding] Names were not embedded", {
+      status: response.status,
+      asked: texts.length,
+      received: vectors?.length ?? 0,
+    });
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error(
+      "[cortex-embedding] Names were not embedded",
+      parseError(error),
+    );
+  }
+  return null;
+}
+
+/**
  * True when the stream is running under a fixtures context (its threadId maps to
  * a fixtures row) — i.e. a test record/replay run, where a failed embedding must
  * fail the run rather than silently degrade.
@@ -459,15 +508,12 @@ export const EMBEDDING_PROVIDER_ROUTING = {
   allow_fallbacks: true,
 } as const;
 
-/**
- * Call the OpenRouter embeddings API for a single text chunk.
- */
-async function callEmbeddingApi(
+function requestEmbeddings(
   apiKey: string,
-  text: string,
+  input: string | readonly string[],
   fetchImpl: typeof globalThis.fetch,
-): Promise<EmbeddingCallResult> {
-  const response = await fetchImpl("https://openrouter.ai/api/v1/embeddings", {
+): Promise<Response> {
+  return fetchImpl("https://openrouter.ai/api/v1/embeddings", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -477,11 +523,22 @@ async function callEmbeddingApi(
     },
     body: JSON.stringify({
       model: EMBEDDING_MODEL,
-      input: text,
+      input,
       encoding_format: "float",
       provider: EMBEDDING_PROVIDER_ROUTING,
     }),
   });
+}
+
+/**
+ * Call the OpenRouter embeddings API for a single text chunk.
+ */
+async function callEmbeddingApi(
+  apiKey: string,
+  text: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<EmbeddingCallResult> {
+  const response = await requestEmbeddings(apiKey, text, fetchImpl);
 
   if (!response.ok) {
     // The status line alone ("400 Bad Request") never says WHY: log the

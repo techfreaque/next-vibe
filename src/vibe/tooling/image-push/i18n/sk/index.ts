@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exportuje commit, spustí bezpečnostnú kontrolu pred zostavením (overenie vibe gen a úplný vibe check), pri úspechu zapíše značku .checked a skončí pred zostavením a odoslaním obrazu Docker.",
       },
+      browserTests: {
+        title: "Testy v prehliadači",
+        description:
+          "Spolu s checkOnly: namiesto kontrol vydania spustí testy v prehliadači, ktoré nespúšťa žiadne vydanie. Keď export potrebuje zostavenie alebo kontrola, beh sa skončí po aktuálnom súbore a ďalší pokračuje od neho. Správa je v .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Úspech",
       },
@@ -246,7 +251,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Prevzatie zamietnuté, nasadenie na {{target}} beží alebo ešte pred chvíľou bežalo: {{holder}}. Musí byť ticho 120 s.",
         rolloutLockStep:
-          "Na {{target}} stále beží krok predchádzajúceho nasadenia: {{holder}}. Počkajte, kým skončí.",
+          "Na {{target}} stále beží krok predchádzajúceho nasadenia: {{holder}}. Počkajte, kým skončí, alebo ho ukončite cez --takeover.",
+        rolloutStopped:
+          "Nasadenie sa zastavuje. Krok, ktorý iba čaká, vráti svoj server do prevádzky. Pokračujte cez `vibe ops-deploy --mode=resume`, vráťte sa cez `--mode=rollback`.",
         rolloutLockUnreachable:
           "Zámok nasadenia na {{target}} sa nepodarilo získať: uzol je nedostupný alebo na ňom chýba flock.",
         drainStepFailed:
@@ -308,6 +315,11 @@ export const translations: typeof enTranslations = {
           "Nasadenie zablokované: vibe check zlyhal pre commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Nasadenie zablokované: vibe check sa nedokončil pre commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Prebiehajú testy vydania pre {{sha}}, záznamy v {{dir}} ...",
+        gateTestsPassed: "✅ Testy vydania prešli pre commit {{sha}}",
+        gateTestsFailed:
+          "Nasadenie zablokované: testy vydania pre commit {{sha}} zlyhali (záznamy v {{dir}}): {{error}}",
         gateMigrationJournal:
           "Nasadenie zablokované: migrácie v commite {{sha}} nesedia so žurnálom: {{error}}. drizzle/<tag>.sql commitujte spolu s drizzle/meta/_journal.json.",
         gateSetupFailed:

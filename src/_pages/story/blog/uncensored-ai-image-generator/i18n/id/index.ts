@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Generator Gambar AI Tanpa Sensor (2026): Online Tanpa GPU",
     description:
       "Buat dan edit gambar AI tanpa sensor di browser pakai Lustify v8, Chroma, Z-Image Turbo, dan Seedream 5.5. Harga per gambar transparan, tanpa GPU, gratis.",
-    category: "Perbandingan Model",
     imageAlt: "{{appName}}: perbandingan generator gambar AI tanpa sensor",
     keywords:
       "generator gambar AI tanpa sensor, uncensored AI image generator, generator gambar AI tanpa batasan, generator gambar AI NSFW, edit gambar tanpa sensor, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, harga generator gambar AI per gambar, generator gambar AI termurah, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan Model",
     readTime: "8 menit baca",
     title: "Generator gambar AI tanpa sensor untuk membuat dan mengedit gambar",
     subtitle:
@@ -149,8 +147,7 @@ export const translations: typeof enTranslations = {
       "Model tanpa sensor adalah spesialis. Untuk tipografi, logo, dan foto produk yang bersih, model mainstream dan terbuka lebih baik.",
     upstream:
       "Model terbuka dan mainstream berjalan di balik moderasi penyedianya. Jika salah satunya menolak, tidak ada biaya. Beralih ke model tanpa sensor alih-alih mengubah kata-kata.",
-    video:
-      "Video punya model tanpa sensor sendiri. {{videoTiers}}",
+    video: "Video punya model tanpa sensor sendiri. {{videoTiers}}",
     law: "Tanpa sensor berarti tanpa jaring pengaman. Apa yang Anda buat dan publikasikan adalah tanggung jawab Anda, dan hukum di tempat tinggal Anda tetap berlaku. Gambar seksual anak di bawah umur ilegal di mana pun. Di banyak negara, begitu pula gambar seksual orang sungguhan yang dibuat tanpa persetujuannya.",
     callout:
       "Orang dewasa menentukan sendiri apa yang mereka lihat. Kami memberi alat dan faktanya, bukan ceramah.",

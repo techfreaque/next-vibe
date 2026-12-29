@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
         description: "Non è possibile raggiungere il server",
       },
       notFound: {
-        title: "Template Non trovato",
+        title: "Modello non trovato",
         description:
           "Nessun grafico del modello di account trovato per questo paese",
       },
@@ -88,8 +88,8 @@ export const translations: typeof enTranslations = {
       viewPeriods: "Vedi i periodi contabili",
     },
   },
-  title: "Grafico della configurazione dei conti",
-  description: "Inizializzare gli account aziendali dal modello",
-  category: "Grafico dei conti",
+  title: "Configura il piano dei conti",
+  description: "Aggiungi i conti all’azienda a partire da un modello.",
+  category: "Piano dei conti",
   tag: "Configurazione iniziale",
 };

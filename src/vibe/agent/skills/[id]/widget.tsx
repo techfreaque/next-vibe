@@ -109,16 +109,37 @@ import {
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
 } from "../../ai-stream/vision-models";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { useProviderAvailability } from "../../availability/env-availability-store";
 import { CompactTriggerEdit } from "../../chat/settings/widget";
 import { formatSkillId, parseSkillId } from "../../chat/slugify";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { useProviderAvailability } from "../../env-availability-store";
-import { IMAGE_GEN_ALIAS } from "../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../media/image-generation/constants";
 import {
   getBestImageGenModel,
   imageGenModelSelectionSchema,
-} from "../../image-generation/models";
+} from "../../media/image-generation/models";
+import { MUSIC_GEN_ALIAS } from "../../media/music-generation/constants";
+import {
+  getBestMusicGenModel,
+  musicGenModelSelectionSchema,
+} from "../../media/music-generation/models";
+import {
+  getBestSttModel,
+  sttModelSelectionSchema,
+} from "../../media/speech-to-text/models";
+import {
+  getBestTtsModel,
+  ttsModelOptions,
+  voiceModelSelectionSchema,
+} from "../../media/text-to-speech/models";
+import { keepClonedVoice } from "../../media/text-to-speech/voices/selection";
+import { ClonedVoiceSelectionPicker } from "../../media/text-to-speech/voices/widget";
+import { VIDEO_GEN_ALIAS } from "../../media/video-generation/constants";
+import {
+  getBestVideoGenModel,
+  videoGenModelSelectionSchema,
+} from "../../media/video-generation/models";
 import { type AnyModelOptionWithVision } from "../../models/all-models";
 import { modelProviders } from "../../models/models";
 import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
@@ -132,31 +153,10 @@ import {
   ModelSelectorTrigger,
 } from "../../models/widget/model-selector";
 import { DEFAULT_MODEL_SORT } from "../../models/widget/model-sort";
-import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
-import {
-  getBestMusicGenModel,
-  musicGenModelSelectionSchema,
-} from "../../music-generation/models";
-import {
-  getBestSttModel,
-  sttModelSelectionSchema,
-} from "../../speech-to-text/models";
-import {
-  getBestTtsModel,
-  ttsModelOptions,
-  voiceModelSelectionSchema,
-} from "../../text-to-speech/models";
-import { keepClonedVoice } from "../../text-to-speech/voices/selection";
-import { ClonedVoiceSelectionPicker } from "../../text-to-speech/voices/widget";
 import {
   ToolsConfigEdit,
   type ToolsConfigValue,
-} from "../../tools/widget/tools-config-widget";
-import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
-import {
-  getBestVideoGenModel,
-  videoGenModelSelectionSchema,
-} from "../../video-generation/models";
+} from "../../tools/picker/widget/tools-config-widget";
 import type { SkillVariantData } from "../db";
 import {
   ModelSelectionType,
@@ -171,8 +171,8 @@ import {
 import type { FavoriteCard } from "../favorites/definition";
 import { useChatFavorites } from "../favorites/hooks/hooks";
 import { scopedTranslation as skillImportTranslation } from "../import/i18n";
-import { pickSkillVariant } from "../pick-variant";
-import { skillListAllowsTool } from "../tool-access";
+import { skillListAllowsTool } from "../resolve/tool-access";
+import { pickSkillVariant } from "../variants/pick-variant";
 import type {
   default as definitionGet,
   default as definitionPatch,
@@ -619,6 +619,7 @@ function ModelCard({
           <ViewerModelCreditDisplay
             modelId={model.id}
             variant="text"
+            perAnswer
             className="text-xs opacity-45 leading-none"
             locale={locale}
             user={user}
@@ -1498,6 +1499,7 @@ function VariantCard({
                 <ViewerModelCreditDisplay
                   modelId={resolved.chat.id}
                   variant="text"
+                  perAnswer
                   className="text-xs text-muted-foreground"
                   locale={locale}
                   user={user}

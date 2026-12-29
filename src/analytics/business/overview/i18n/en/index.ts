@@ -54,14 +54,7 @@ export const translations = {
     titleShort: "Overview",
     description:
       "Traffic, leads, signups, payers, revenue, AI cost and alerts for a period, compared with the previous period. Every number opens the report behind it.",
-    response: {
-      window: "Period",
-      generatedAt: "Data as of",
-      acquisition: "Acquisition",
-      referral: "Referrals",
-      money: "Money",
-      ops: "Operations",
-    },
+    response: { window: "Period" },
     widget: {
       today: "Today (UTC)",
       topCustomers: "Top customers",
@@ -77,6 +70,8 @@ export const translations = {
           "{{bots}} bot and {{unknown}} unknown visits excluded",
         creditSpendHintNoPrevCost:
           "Provider cost {{cost}} (not recorded in the previous period). {{guests}} by guests.",
+        creditSpendHintNoCost:
+          "No provider costs recorded for this period. Guests used {{guests}}.",
         creditSpendHintNoCompare:
           "Provider cost {{cost}}. {{guests}} by guests.",
         payersHint: "Distinct payers in period",
@@ -85,22 +80,14 @@ export const translations = {
         payers: "Customers who paid",
         revenue: "Gross collections",
         revenueHint: "Payments received before refunds, in approximate USD",
-        revenueNetHint:
-          "Cash collected, approx. USD. {{net}} after AI provider cost.",
         creditSpend: "AI usage (credits consumed)",
-        guestSpendHint: "{{amount}} by guests",
         creditSpendHint:
           "Provider cost {{cost}} (vs {{previous}}). {{guests}} by guests.",
         margin: "AI usage margin",
-        marginPartial: "AI margin (partial)",
         marginHint:
           "Provider cost {{cost}}. Billed minus cost where cost is known.",
-        marginBaseHint:
-          "{{rate}} of {{base}} billed usage with cost data. Provider cost {{cost}}.",
         marginRateHint:
           "{{margin}} on {{base}} with cost data ({{coverage}} of usage).",
-        errors: "Unresolved errors",
-        errorsHint: "{{count}} occurrences in period",
         botShare: "Bot share of leads",
         botShareHint: "{{count}} bot leads, top source in Needs attention",
         botShareTopHint: "{{count}} bot leads. Top burst {{prefix}}.",
@@ -110,12 +97,9 @@ export const translations = {
       moneyChart: "Gross collections over time",
       moneyChartHint: "Payments received per period, before refunds.",
       series: {
-        visits: "Visits",
         leads: "New leads",
         signups: "Signups",
         revenueUsd: "Revenue",
-        spendUsd: "AI usage billed",
-        upstreamCostUsd: "Provider cost",
       },
       sources: "Where leads come from (first touch)",
       sourcesDimension: "Channel",
@@ -123,7 +107,6 @@ export const translations = {
         "Activity in this period by each person's first-touch channel",
       referralsHint:
         "Clicks, signups and payments credited to the code in this period",
-      leadShare: "Lead share",
       revenueShare: "Revenue share",
       footerSources:
         "Revenue in these rows: {{rows}} of {{total}} collected in the period",
@@ -137,11 +120,9 @@ export const translations = {
         payers: "Payers",
         clicks: "Clicks",
         revenueUsd: "Revenue",
-        conversion: "Lead to signup",
         clickToSignup: "Click to signup",
       },
       alerts: {
-        severity: { high: "High", medium: "Medium", low: "Low" },
         title: "Needs attention",
         none: "Nothing needs attention in this period.",
         abuse:
@@ -164,11 +145,7 @@ export const translations = {
         funnel: "Funnel",
         referrals: "Referral overview",
         revenue: "Revenue report",
-        usage: "AI usage report",
-        errors: "Error logs",
       },
-      unavailable: "This section could not be loaded.",
-      asOf: "Data as of {{time}}. Cached for one minute.",
       loading: "Loading overview",
     },
     errors: {

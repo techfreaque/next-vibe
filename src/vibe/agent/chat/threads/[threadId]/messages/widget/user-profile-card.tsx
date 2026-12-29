@@ -10,10 +10,9 @@ import { Div } from "next-vibe/ui/components/div";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { formatRelativeTime } from "@/_pages/chat/lib/utils/formatting";
-
 import type { ChatMessage } from "../../../../db";
 import { scopedTranslation } from "../i18n";
+import { formatRelativeTime } from "./relative-time";
 
 interface UserProfileCardProps {
   userId: string;

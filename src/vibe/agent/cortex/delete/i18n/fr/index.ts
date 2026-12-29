@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Chemin",
-        description: "Ce qu'il faut supprimer",
+        description:
+          "Chemin Cortex exact. Avec cortex-preview et change=delete, vérifie d’abord un chemin, un lien Cortex ou une adresse de média.",
       },
       recursive: {
         label: "Inclure le contenu",
@@ -26,6 +27,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Vérifier la suppression",
       label: "Supprimer",
       loadingText: "Suppression...",
     },

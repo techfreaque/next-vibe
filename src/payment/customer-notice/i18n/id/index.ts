@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Pembayaran",
     preview: {
       kind: {
+        planChangeScheduled: "Perubahan paket sudah dijadwalkan",
+        planChangeReminder: "Paket Anda akan segera berubah",
         partialCryptoCredit: "Pembayaran kripto sudah dikreditkan",
         label: "Jenis",
         description: "Peristiwa pembayaran yang dibahas email ini",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Perubahan langganan terjadwal",
+      subject: "Perubahan paket sudah dijadwalkan",
+      headline: "Perubahan paket sudah dijadwalkan",
+      previewText:
+        "Paket Anda akan berganti ke {{itemName}} pada {{date}}. Anda akan ditagih {{amount}} pada hari itu.",
+      body: "Paket Anda akan berganti ke {{itemName}} pada {{date}}. Anda akan ditagih {{amount}} pada hari itu.",
+      next: "Tidak ada tagihan hari ini. Paket dan kredit Anda saat ini tetap berlaku hingga waktu perubahan. Anda bisa membatalkan perubahan di halaman langganan sebelum berlaku.",
+      cta: "Kelola langganan",
+    },
+    planChangeReminder: {
+      subject: "Paket Anda akan segera berubah",
+      headline: "Paket Anda akan segera berubah",
+      previewText:
+        "Paket Anda akan berganti ke {{itemName}} pada {{date}}. Anda akan ditagih {{amount}} pada hari itu.",
+      body: "Paket Anda akan berganti ke {{itemName}} pada {{date}}. Anda akan ditagih {{amount}} pada hari itu.",
+      next: "Anda bisa membatalkan perubahan di halaman langganan sebelum berlaku.",
+      cta: "Kelola langganan",
+    },
     partialCryptoCredit: {
       reference: "Referensi NOWPayments {{itemName}}.",
       details:
@@ -121,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} diperpanjang pada {{date}}. Kalau mau lanjut, kamu tidak perlu melakukan apa pun.",
       headline: "Paketmu segera diperpanjang",
       body: "{{itemName}} diperpanjang pada {{date}}. Hari itu kartumu ditagih lagi dan kredit bulananmu diisi ulang.",
+      bodyWithAmount:
+        "{{itemName}} diperpanjang pada {{date}}. Hari itu kartumu ditagih {{amount}} dan kredit bulananmu diisi ulang.",
       next: "Mau lanjut? Tidak perlu melakukan apa pun. Untuk menghentikan perpanjangan, buka halaman langgananmu sebelum {{date}}.",
       cta: "Buka langganan",
     },

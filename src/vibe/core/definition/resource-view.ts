@@ -172,11 +172,13 @@ export const resourceViewSchema = z.strictObject({
   rows: fieldPath,
   identity: fieldKey,
   title: fieldKey,
-  presentation: z.strictObject({
-    heading: fieldKey.optional(),
-    reference: fieldKey.optional(),
-    priority: fieldList.optional(),
-  }).optional(),
+  presentation: z
+    .strictObject({
+      heading: fieldKey.optional(),
+      reference: fieldKey.optional(),
+      priority: fieldList.optional(),
+    })
+    .optional(),
   columns: fieldList.optional(),
   filters: fieldPathList.optional(),
   sort: fieldPathList.optional(),

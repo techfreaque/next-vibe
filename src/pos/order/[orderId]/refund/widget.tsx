@@ -200,7 +200,7 @@ export function PosOrderRefundsWidget(): JSX.Element {
                   className="flex min-w-0 flex-col gap-0.5 py-3"
                 >
                   <Div className="flex items-baseline justify-between gap-3">
-                    <Span className="min-w-0 truncate text-sm font-medium">
+                    <Span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
                       {line.description}
                     </Span>
                     <Span className="whitespace-nowrap text-sm font-semibold tabular-nums">
@@ -614,8 +614,8 @@ export function PosOrderRefundWidget({
                       key={line.orderItemId}
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
                     >
-                      <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <Span className="truncate text-sm font-medium">
+                      <Div className="flex min-w-0 flex-1 basis-44 flex-col gap-0.5">
+                        <Span className="text-sm font-medium [overflow-wrap:anywhere]">
                           {line.description}
                         </Span>
                         <Span className="text-xs text-muted-foreground tabular-nums">

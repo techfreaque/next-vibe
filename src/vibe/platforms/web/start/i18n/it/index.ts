@@ -52,6 +52,11 @@ export const translations: typeof enTranslations = {
         description:
           "Eseguire la configurazione del database e le migrazioni all'avvio",
       },
+      taskStandby: {
+        title: "Riserva per le attività",
+        description:
+          "Prende in carico le attività pianificate che un altro server ha lasciato in ritardo. Nessun effetto se il task runner è attivo",
+      },
       taskRunner: {
         title: "Funzionalità Runner",
         description: "Avviare il sistema task runner",

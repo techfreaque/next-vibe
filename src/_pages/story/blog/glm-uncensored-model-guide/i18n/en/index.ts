@@ -3,7 +3,6 @@ export const translations = {
     title: "GLM 5.3 Uncensored: Flash or Full? | {{appName}}",
     description:
       "GLM 5.3 Uncensored vs GLM 5.3 Flash Uncensored: speed, price per message, context and image input compared, with verified model IDs for chat and API.",
-    category: "Model Guide",
     imageAlt:
       "GLM 5.3 Flash Uncensored and GLM 5.3 Uncensored compared on speed, cost and context",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "7 min read",
     title: "GLM 5.3 uncensored: Flash or the full model?",
     subtitle:

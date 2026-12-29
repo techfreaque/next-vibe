@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Akceptacja oferty",
     titleShort: "Akceptacja oferty",
     description:
-      "Zaakceptuj ofertę, wpisując imię i nazwisko. To jest zamówienie.",
+      "Wpisz imię i nazwisko, aby zaakceptować ofertę i złożyć zamówienie.",
     response: {
       status: "Status",
       acceptedName: "Zaakceptował(a)",

@@ -18,8 +18,8 @@ import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { allModelDefinitions } from "@/vibe/agent/models/all-models";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 import { usageSourceKey } from "@/vibe/agent/usage-meter/measurement";
 

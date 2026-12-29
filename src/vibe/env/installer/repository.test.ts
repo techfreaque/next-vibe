@@ -1,9 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { mkdirSync, mkdtempSync, renameSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 import { defaultLocale } from "../../core/i18n/core/config";
+import { UserPermissionRole } from "../../identity/roles/enum";
+import { SetupStatusRepository } from "../settings/setup-status";
 import { createEndpointLogger } from "../../logger/server";
 import { SystemSettingsRepository } from "../settings/repository";
 import { InstallerAction, InstallerStepStatus } from "./enum";
@@ -41,7 +51,10 @@ afterEach(() => {
       continue;
     }
     try {
-      renameSync(dir, path.join(trashBase, `${path.basename(dir)}-${Date.now()}`));
+      renameSync(
+        dir,
+        path.join(trashBase, `${path.basename(dir)}-${Date.now()}`),
+      );
     } catch {
       // Already cleaned up
     }
@@ -98,12 +111,38 @@ describe("InstallerRepository helpers", () => {
   });
 });
 
+const installerAdmin = { isPublic: false, roles: [UserPermissionRole.ADMIN] };
+
 describe("InstallerRepository status and actions", () => {
   beforeEach(() => {
     spyOn(SystemSettingsRepository, "isDevMode").mockReturnValue(true);
   });
   afterEach(() => {
     mock.restore();
+  });
+
+  it("keeps the installer tool private after setup completes", async () => {
+    spyOn(SetupStatusRepository, "getStatus").mockResolvedValue({
+      firstRun: false,
+      pending: false,
+      complete: true,
+      writable: false,
+    });
+    expect(
+      await InstallerRepository.isLocalInstallerAllowed({
+        isPublic: true,
+        roles: [UserPermissionRole.PUBLIC],
+      }),
+    ).toBe(false);
+    expect(
+      await InstallerRepository.isLocalInstallerAllowed({
+        isPublic: false,
+        roles: [UserPermissionRole.CUSTOMER],
+      }),
+    ).toBe(false);
+    expect(
+      await InstallerRepository.isLocalInstallerAllowed(installerAdmin),
+    ).toBe(true);
   });
 
   it("probes live local status and persists skip/reset idempotently", async () => {
@@ -114,7 +153,11 @@ describe("InstallerRepository status and actions", () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const { t } = scopedTranslation.scopedT(defaultLocale);
 
-    const statusRes = await InstallerRepository.getStatus(logger, t);
+    const statusRes = await InstallerRepository.getStatus(
+      logger,
+      t,
+      installerAdmin,
+    );
     expect(statusRes.success).toBe(true);
     if (!statusRes.success) {
       return;
@@ -138,6 +181,7 @@ describe("InstallerRepository status and actions", () => {
       { action: InstallerAction.GITHUB_SKIP },
       logger,
       t,
+      installerAdmin,
     );
     expect(skipRes.success).toBe(true);
     if (!skipRes.success) {
@@ -151,6 +195,7 @@ describe("InstallerRepository status and actions", () => {
       { action: InstallerAction.GITHUB_RESET },
       logger,
       t,
+      installerAdmin,
     );
     expect(resetRes.success).toBe(true);
     if (!resetRes.success) {
@@ -170,6 +215,7 @@ describe("InstallerRepository status and actions", () => {
       },
       logger,
       t,
+      installerAdmin,
     );
     expect(badRes.success).toBe(false);
   });

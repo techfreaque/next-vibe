@@ -141,6 +141,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    matchingSection: "E-Mails zuordnen",
+    bookingSection: "Buchung",
     chooseAccount: "Konto wählen",
     panelTitle: "Rechnungen per Mail",
     panelHint:

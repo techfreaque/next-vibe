@@ -60,16 +60,9 @@ describe("Admin shell responsive forms", () => {
         .last();
       const description = panel.locator('input[name="description"]');
       await description.fill("Unsaved resize fixture");
-      await panel
-        .getByRole("button", {
-          name: t("journalCreate.widget.addLine"),
-          exact: true,
-        })
-        .click();
-      const debit = panel.getByRole("textbox", {
-        name: t(LineType.DEBIT),
-        exact: true,
-      });
+      const debit = panel
+        .getByRole("textbox", { name: t(LineType.DEBIT), exact: true })
+        .first();
       await debit.fill("32.125");
       await debit.press("Tab");
       expect(await debit.inputValue()).toBe("32.13");

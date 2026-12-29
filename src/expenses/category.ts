@@ -13,7 +13,7 @@ import { EXPENSE_REPORTS_ALIAS } from "./report/list/constants";
 import {
   TRAVEL_ORDERS_ALIAS,
   VEHICLE_LOGBOOK_ALIAS,
-} from "./travel/definition-shared";
+} from "./travel/shared/endpoint-basics";
 
 export const category: CategoryDefinition = {
   key: "expenses",
@@ -72,9 +72,9 @@ export const category: CategoryDefinition = {
         "fr-FR":
           "Vos notes de frais et celles à valider, à comptabiliser ou à rembourser.",
         "it-IT":
-          "Le sue note spese e quelle da approvare, registrare o rimborsare.",
+          "Le tue note spese e quelle da approvare, registrare o rimborsare.",
         "es-ES":
-          "Sus informes y los pendientes de aprobar, contabilizar o reembolsar.",
+          "Tus informes y los que quedan por aprobar, contabilizar o reembolsar.",
         "sk-SK":
           "Vaše vyúčtovania a tie, ktoré čakajú na schválenie, zaúčtovanie alebo preplatenie.",
         "hi-IN": "आपकी रिपोर्ट और वे जो मंज़ूरी, बुकिंग या भुगतान का इंतज़ार कर रही हैं।",

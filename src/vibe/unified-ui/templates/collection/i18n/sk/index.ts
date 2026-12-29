@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   closePreview: "Zavrieť náhľad",
   compactDensity: "Kompaktné riadky",
   workspaceRowKeys:
-    "V zozname sa pohybujte klávesmi J a K, náhľad zobrazíte medzerníkom a záznam otvoríte klávesom Enter.",
+    "V zozname sa pohybuj klávesmi J a K, náhľad zobrazíš medzerníkom a záznam otvoríš klávesom Enter.",
   layout: "Rozloženie",
   views: "Zobrazenia",
   personalView: "Moje zobrazenie",
@@ -24,15 +24,12 @@ export const translations: typeof enTranslations = {
   recordDetails: "Podrobnosti záznamu",
   paymentsQuestion: "Ktoré transakcie zodpovedajú filtrom?",
   usersQuestion: "Ktoré účty zodpovedajú filtrom?",
-  billsQuestion: "Ktoré dodávateľské faktúry zodpovedajú filtrom?",
   paymentsCount: "Počet transakcií: {{count}}",
   usersCountOne: "1 účet",
   usersCount: "Počet účtov: {{count}}",
-  billsCount: "Počet dodávateľských faktúr: {{count}}",
   allDates: "Celé obdobie",
   platformScope: "Celá platforma",
   companyScope: "Firma: {{name}}",
-  authorizedCompanies: "Firmy, ku ktorým máte prístup",
   charges: "Čisté inkaso",
   billed: "Fakturovaná suma",
   paidUsd: "Platby v USD",
@@ -79,7 +76,7 @@ export const translations: typeof enTranslations = {
   bulkConfirm:
     "Akcia prebehne postupne pre každý záznam. Počet záznamov: {{count}}",
   bulkRunning:
-    "Počet záznamov: {{count}}. Nechajte toto okno otvorené, kým sa všetko nedokončí.",
+    "Počet záznamov: {{count}}. Nechaj toto okno otvorené, kým sa všetko nedokončí.",
   bulkSkipped: "Preskočené, akcia sa na ne nevzťahuje: {{count}}",
   bulkRun: "Spustiť ({{count}})",
   bulkCancel: "Späť",
@@ -105,7 +102,7 @@ export const translations: typeof enTranslations = {
   bulkEditField: "Pole",
   bulkEditFieldPlaceholder: "Vyberte pole",
   bulkEditHint:
-    "Nová hodnota nahradí súčasnú v každom vybranom zázname, ktorý môžete meniť.",
+    "Nová hodnota nahradí súčasnú v každom vybranom zázname, ktorý môžeš meniť.",
   bulkEditApply: "Použiť na {{count}}",
   bulkEditDone: "{{field}}: zmenené",
   bulkEditMissing: "K tomuto záznamu neprišla odpoveď",

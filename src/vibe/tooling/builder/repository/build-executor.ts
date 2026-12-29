@@ -13,6 +13,10 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
+import {
+  BUILDER_OUTPUT_DIR,
+  BUILDER_REGISTRY_DIR,
+} from "../../../working-paths";
 import type {
   BuildConfig,
   BuilderRequest,
@@ -133,19 +137,13 @@ export class BuildExecutor {
         output.push(outputFormatter.formatWarning(t("messages.dryRunMode")));
       }
 
-      // Manifest-driven package build: auto-generate scoped endpoint registry
-      // and inject standard package plugins into every EXECUTABLE entry.
-      if (buildConfig.manifest) {
-        buildConfig = await this.applyManifest(buildConfig, logger);
-      }
-
       // Execute pre-build hook
       if (buildConfig.hooks?.preBuild) {
         output.push(outputFormatter.formatStep(t("messages.runningPreBuild")));
         await buildConfig.hooks.preBuild({
           config: buildConfig,
           profile,
-          outputDir: buildConfig.foldersToClean?.[0] || "dist",
+          outputDir: buildConfig.foldersToClean?.[0] || BUILDER_OUTPUT_DIR,
           logger,
           addOutput: (msg) =>
             output.push(outputFormatter.formatItem("hook", msg)),
@@ -168,6 +166,11 @@ export class BuildExecutor {
           duration: Date.now() - stepStart,
           filesAffected: buildConfig.foldersToClean,
         });
+      }
+
+      // Generate the package registry after cleaning so it ships beside the bundle.
+      if (buildConfig.manifest && !dryRun) {
+        buildConfig = await this.applyManifest(buildConfig, logger);
       }
 
       // Step 2: Compile files with Vite
@@ -243,7 +246,7 @@ export class BuildExecutor {
       // Step 6: Bundle analysis (if enabled)
       if (analyze && !dryRun) {
         const analysis = await bundleAnalyzer.analyze(
-          buildConfig.foldersToClean?.[0] || "dist",
+          buildConfig.foldersToClean?.[0] || BUILDER_OUTPUT_DIR,
           output,
           t,
         );
@@ -263,7 +266,7 @@ export class BuildExecutor {
         await buildConfig.hooks.postBuild({
           config: buildConfig,
           profile,
-          outputDir: buildConfig.foldersToClean?.[0] || "dist",
+          outputDir: buildConfig.foldersToClean?.[0] || BUILDER_OUTPUT_DIR,
           logger,
           addOutput: (msg) =>
             output.push(outputFormatter.formatItem("hook", msg)),
@@ -292,7 +295,7 @@ export class BuildExecutor {
       if (report && !dryRun) {
         const bundleAnalysisResult = analyze
           ? await bundleAnalyzer.analyze(
-              buildConfig.foldersToClean?.[0] || "dist",
+              buildConfig.foldersToClean?.[0] || BUILDER_OUTPUT_DIR,
               [],
               t,
             )
@@ -514,7 +517,7 @@ export class BuildExecutor {
 
   /**
    * Apply manifest-driven defaults:
-   *  1. Generate scoped endpoint registry into .dist/<package>/generated/
+   *  1. Generate a scoped endpoint registry for this package
    *  2. Inject standard package plugins into every EXECUTABLE filesToCompile entry
    *  3. Inject VIBE_PACKAGE_NAME + VIBE_PACKAGE_DEFAULT_ENDPOINT defines
    */
@@ -527,11 +530,10 @@ export class BuildExecutor {
       return buildConfig;
     }
 
-    // Derive output dir from first foldersToClean entry (e.g. ".dist/checker/bin" → ".dist/checker")
-    const firstClean = buildConfig.foldersToClean?.[0] ?? ".dist/package";
-    // Strip the last path segment to get the package root
-    const packageRoot = firstClean.replace(/\/[^/]+$/, "");
-    const generatedDir = resolve(process.cwd(), `${packageRoot}/generated`);
+    const packageRoot =
+      buildConfig.npmPackage?.outputDir ??
+      `${BUILDER_REGISTRY_DIR}/${manifest.name}`;
+    const generatedDir = resolve(process.cwd(), packageRoot, "generated");
 
     // Generate scoped endpoint registry
     logger.info(

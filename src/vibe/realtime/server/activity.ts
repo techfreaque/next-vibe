@@ -11,6 +11,40 @@
 
 import "server-only";
 
+import { endpointWsChannelTemplate } from "../core/channel";
+
+const recentNativeUpgrades: { startedAt: number; endedAt: number }[] = [];
+const MAX_RECORDED_UPGRADES = 32;
+
+export function recordWsNativeUpgrade(
+  startedAt: number,
+  endedAt: number,
+): void {
+  if (endedAt <= startedAt) {
+    return;
+  }
+  recentNativeUpgrades.push({ startedAt, endedAt });
+  if (recentNativeUpgrades.length > MAX_RECORDED_UPGRADES) {
+    recentNativeUpgrades.shift();
+  }
+}
+
+/** Wall time in Bun's upgrade call, including time the thread was descheduled. */
+export function summarizeWsNativeUpgrades(
+  from: number,
+  to: number,
+): { durationMs: number; overlapMs: number }[] | undefined {
+  const upgrades = recentNativeUpgrades.flatMap(({ startedAt, endedAt }) => {
+    const overlapMs = Math.min(endedAt, to) - Math.max(startedAt, from);
+    return overlapMs > 0
+      ? [{ durationMs: endedAt - startedAt, overlapMs: Math.round(overlapMs) }]
+      : [];
+  });
+  return upgrades.length
+    ? upgrades.toSorted((a, b) => b.overlapMs - a.overlapMs).slice(0, 4)
+    : undefined;
+}
+
 interface WsActivityWindow {
   broadcasts: number;
   payloadBytes: number;
@@ -74,16 +108,8 @@ function kb(bytes: number): string {
   return `${String(Math.round(bytes / 1024))}KB`;
 }
 
-/**
- * The method ends the static endpoint key. The user prefix and the rest of
- * the channel carry identities, path parameters or request data.
- */
 function shortChannel(channel: string): string {
-  const generic = channel.replace(/^(batch:)?user\/[^/]+\//, "$1user/*/");
-  const endpoint =
-    /^(?:(?:batch:)?user\/\*\/)?ws-[a-zA-Z0-9_[\]-]+?-(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)(?=$|[-/])/.exec(
-      generic,
-    )?.[0] ?? "unclassified channel";
+  const endpoint = endpointWsChannelTemplate(channel) ?? "unclassified channel";
   return endpoint.length > 80 ? `${endpoint.slice(0, 77)}...` : endpoint;
 }
 

@@ -18,6 +18,7 @@ import {
   rootlessToolExecutionContext,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import {
   CHAT_MESSAGE_COLUMNS,
   chatFolders,
@@ -26,34 +27,33 @@ import {
 } from "../../../chat/db";
 import { canViewThread } from "../../../chat/permissions/permissions";
 import { loadRawEmbeddingScores } from "../../../cortex/system-prompt";
-import { getEnvAvailability } from "../../../env-availability";
 import {
   getBestImageGenModel,
   type ImageGenModelSelection,
   imageGenReferenceSupport,
-} from "../../../image-generation/models";
-import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
-import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
-import { mediaRefusalQuote } from "../../../models/media-refusal";
-import { getModelPrice } from "../../../models/models";
+} from "../../../media/image-generation/models";
+import { IMAGE_PROMPT_LIMITS } from "../../../media/image-generation/prompt-limits";
+import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
-} from "../../../music-generation/models";
-import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
-import { resolveSkillFavoriteContext } from "../../../skills/resolver";
-import { resolveTurnSlot } from "../../../skills/turn-slot";
+} from "../../../media/music-generation/models";
+import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
 import {
   getBestVideoGenModel,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
-} from "../../../video-generation/models";
-import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
+} from "../../../media/video-generation/models";
+import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
+import { getModelPrice } from "../../../models/models";
+import { mediaRefusalQuote } from "../../../models/pricing/media-refusal";
+import { resolveSkillFavoriteContext } from "../../../skills/resolve/resolver";
+import { resolveTurnSlot } from "../../../skills/resolve/turn-slot";
 import type { ChatModelId } from "../../models";
 import {
   type BridgeContext,
   ModalityResolver,
-} from "../../repository/core/modality-resolver";
+} from "../../repository/model-choice/modality-resolver";
 import { buildSystemPrompt, createMetadataSystemMessage } from "../builder";
 import type { SystemPromptDebugResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";

@@ -7,11 +7,4 @@ export const translations: typeof enTranslations = {
     back: "Obnovený",
     referral: "Program odporúčaní",
   },
-  unauthenticated: {
-    title: "Prihlás sa a otvor nastavenia",
-    subtitle:
-      "Po prihlásení môžeš upraviť svoj profil, predplatné aj zabezpečenie účtu.",
-    logIn: "Prihlásiť sa",
-    signUp: "Vytvoriť účet",
-  },
 };

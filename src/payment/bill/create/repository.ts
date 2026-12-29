@@ -21,7 +21,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
-import { markPartnerAsSupplier } from "@/contacts/document-partner";
+import { markPartnerAsSupplier } from "@/contacts/partner/shared/document-customer";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   partnerPaymentTermsId,
@@ -36,8 +36,8 @@ import {
 } from "@/tax/line-settlement";
 
 import { paymentBillLines, paymentBills } from "../../db";
-import { hasExactIncomingBill } from "../duplicates";
-import { billLineRefsInCompany } from "../line-refs";
+import { hasExactIncomingBill } from "../shared/duplicates";
+import { billLineRefsInCompany } from "../shared/line-refs";
 import { calculateBillLine, summarizeBillLines } from "./amounts";
 import { billDateToday, billDueDateFromTerms } from "./dates";
 import type {

@@ -5,7 +5,10 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -22,9 +25,7 @@ import taskGet from "../task/[taskId]/get/definition";
 import taskMove from "../task/[taskId]/move/definition";
 import taskUpdate from "../task/[taskId]/update/definition";
 import taskCreate from "../task/create/definition";
-import taskList, {
-  type TaskListResponseOutput,
-} from "../task/list/definition";
+import taskList, { type TaskListResponseOutput } from "../task/list/definition";
 import { createProjectsCompany, deleteProjectsCompany } from "./fixture";
 
 const TIMEOUT = 60_000;
@@ -75,7 +76,13 @@ describe("task activity", () => {
     sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: taskList.GET,
-      data: { companyId, scope: ProjectsScope.ALL, page: 1, pageSize: 50, ...data },
+      data: {
+        companyId,
+        scope: ProjectsScope.ALL,
+        page: 1,
+        pageSize: 50,
+        ...data,
+      },
       user: owner,
     });
 
@@ -112,9 +119,9 @@ describe("task activity", () => {
       agentTaskId = agent.success ? agent.data.task.id : "";
 
       const inbox = await list({ inbox: TaskInbox.NEW_FROM_PEOPLE });
-      expect(inbox.success && inbox.data.tasks.map((task) => task.id)).toEqual(
-        [personTaskId],
-      );
+      expect(inbox.success && inbox.data.tasks.map((task) => task.id)).toEqual([
+        personTaskId,
+      ]);
 
       const record = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -163,9 +170,9 @@ describe("task activity", () => {
       expect(inbox.success && inbox.data.tasks).toEqual([]);
 
       const changed = await list({ activitySince: since });
-      expect(changed.success && changed.data.tasks.map((task) => task.id)).toEqual(
-        [personTaskId],
-      );
+      expect(
+        changed.success && changed.data.tasks.map((task) => task.id),
+      ).toEqual([personTaskId]);
 
       const record = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -244,16 +251,18 @@ describe("task activity", () => {
       expect(done.success).toBe(true);
 
       const tagged = await list({ tag: "#erp" });
-      expect(tagged.success && tagged.data.tasks.map((task) => task.id)).toEqual(
-        [personTaskId],
-      );
+      expect(
+        tagged.success && tagged.data.tasks.map((task) => task.id),
+      ).toEqual([personTaskId]);
 
       const open = await list({ inbox: TaskInbox.OPEN });
       expect(open.success && open.data.tasks.map((task) => task.id)).toEqual([
         personTaskId,
       ]);
 
-      const waiting = await list({ status: ProjectTaskStatus.WAITING_DECISION });
+      const waiting = await list({
+        status: ProjectTaskStatus.WAITING_DECISION,
+      });
       expect(waiting.success).toBe(true);
       if (!waiting.success) {
         return;
@@ -263,6 +272,71 @@ describe("task activity", () => {
         [ProjectTaskStatus.WAITING_DECISION]: 1,
         [ProjectTaskStatus.DONE]: 1,
       });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "rejects an automation write after a person changes the reviewed task",
+    async () => {
+      const read = () =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: taskGet.GET,
+          urlPathParams: { taskId: personTaskId },
+          user: owner,
+        });
+      const reviewed = await read();
+      expect(reviewed.success).toBe(true);
+      if (!reviewed.success) {
+        return;
+      }
+
+      const person = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: taskComment.POST,
+        urlPathParams: { taskId: personTaskId },
+        data: {
+          body: "Review before closing.",
+          status: ProjectTaskStatus.TODO,
+        },
+        user: owner,
+      });
+      expect(person.success).toBe(true);
+
+      const update = (expectedUpdatedAt: string, title: string) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: taskUpdate.PATCH,
+          urlPathParams: { taskId: personTaskId },
+          data: { title, expectedUpdatedAt, agent: AGENT },
+          user: owner,
+        });
+      const stale = await update(
+        reviewed.data.updatedAt,
+        "Old automated title",
+      );
+      expect(!stale.success && stale.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+      const current = await read();
+      expect(current.success && current.data.status).toBe(
+        ProjectTaskStatus.TODO,
+      );
+      if (!current.success) {
+        return;
+      }
+      expect(current.data.title).toBe(reviewed.data.title);
+      expect(current.data.activities[0]?.body).toBe("Review before closing.");
+
+      const concurrent = await Promise.all([
+        update(current.data.updatedAt, "First proposal"),
+        update(current.data.updatedAt, "Second proposal"),
+      ]);
+      expect(concurrent.filter((result) => result.success)).toHaveLength(1);
+      expect(concurrent.find((result) => !result.success)?.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
     },
     TIMEOUT,
   );

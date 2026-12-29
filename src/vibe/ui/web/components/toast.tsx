@@ -5,8 +5,10 @@ import { cva } from "class-variance-authority";
 import { X } from "next-vibe/ui/components/icons/X";
 import * as React from "react";
 
+import { useTranslation } from "../../../core/i18n/core/client";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { useTouchDevice } from "../hooks/use-touch-device";
+import { scopedTranslation } from "../i18n";
 import type { StyleType } from "../utils/style-type";
 
 export interface ToastProviderProps {
@@ -152,9 +154,12 @@ export function ToastClose({
   children,
 }: ToastCloseProps): React.JSX.Element {
   const isTouchDevice = useTouchDevice();
+  const { locale } = useTranslation();
+  const { t } = scopedTranslation.scopedT(locale);
 
   return (
     <ToastPrimitives.Close
+      aria-label={t("common.accessibility.srOnly.close")}
       className={cn(
         "absolute right-2 top-2 rounded-md p-1 text-foreground/50 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-2 group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive group-[.destructive]:focus:ring-offset-destructive",
         isTouchDevice ? "opacity-100" : "opacity-0 group-hover:opacity-100",

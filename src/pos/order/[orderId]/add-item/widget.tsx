@@ -28,10 +28,10 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
-import { PosOrderStatus } from "@/pos/enum";
 import { useEffect, useState } from "react";
 
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { PosOrderStatus } from "@/pos/enum";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 import { TaxCalculator } from "@/tax/calculator";
 import {
@@ -39,7 +39,7 @@ import {
   LINE_SETTLEMENT_V1,
 } from "@/tax/line-settlement";
 
-import { formatPosSettlement } from "../../format-settlement";
+import { formatPosSettlement } from "../../shared/format-settlement";
 import { useOrderPreview } from "../get/use-order-preview";
 import type definition from "./definition";
 

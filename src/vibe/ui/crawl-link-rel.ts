@@ -9,7 +9,7 @@ export function crawlLinkRel(href: string, rel?: string): string | undefined {
   const isAuthEntry =
     /^\/[a-z]{2}-[A-Z]+\/user\/(?:signup|login)(?:[/?#]|$)/.test(href);
   const isModelPrefill =
-    /^\/[a-z]{2}-[A-Z]+\/create\/[^/?#]+\?(?:[^#]*&)?(?:model|modelId|voiceId)=/.test(
+    /^\/[a-z]{2}-[A-Z]+\/(?:create|media-studio)\/[^/?#]+\?(?:[^#]*&)?(?:model|modelId|voiceId)=/.test(
       href,
     );
 

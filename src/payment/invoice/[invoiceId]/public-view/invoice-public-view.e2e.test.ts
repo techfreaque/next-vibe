@@ -22,7 +22,7 @@ import { describe, expect } from "vitest";
 import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
 import { scopedTranslation as paymentScopedTranslation } from "../../../i18n";
-import { generateInvoiceViewToken } from "../../token";
+import { generateInvoiceViewToken } from "../../shared/view-token";
 import invoicePublicViewEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 

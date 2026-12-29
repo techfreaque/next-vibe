@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "KI-Musik, KI-Stimmen und Transkription | {{appName}}",
     description:
       "{{musicCount}} KI-Musikmodelle, {{voiceCount}} KI-Stimmen, {{sttCount}} Transkriptionsmodelle. Suno-Alternativen mit echten Preisen pro Clip und Minute. Gratis-Credits zum Start.",
-    category: "Modellvergleich",
     imageAlt:
       "{{appName}}: KI-Musik, KI-Stimmen und Transkriptionsmodelle im Vergleich",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modellvergleich",
     readTime: "11 Min. Lesezeit",
     title: "Songs, Beats, Stimmen, Transkripte. Ein Konto.",
     subtitle:

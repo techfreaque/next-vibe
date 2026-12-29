@@ -25,7 +25,7 @@ import {
 } from "../../../core/execution-context";
 import type { MessageMetadata } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
-import type { QueueDelivery } from "../../chat/queue-delivery";
+import type { QueueDelivery } from "../../chat/threads/[threadId]/messages/queue-delivery";
 import { NO_SKILL_ID } from "../../skills/constants";
 import type { FavoriteConfig } from "../../skills/favorites/db";
 import type { ChatModelId } from "../models";
@@ -270,7 +270,7 @@ export interface SlimMessage {
   finishReason: string | null;
   /** True when this user message is queued waiting for an active stream to finish */
   isQueued: boolean;
-  /** How a message sent during a reply reached the model (chat/queue-delivery.ts) */
+  /** How a message sent during a reply reached the model (chat/threads/[threadId]/messages/queue-delivery.ts) */
   queueDelivery: QueueDelivery | null;
 }
 
@@ -620,7 +620,8 @@ export async function fetchFavoriteConfigAndModel(
   // Resolve the model the favorite would run — same cascade the client uses:
   // favorite modelSelection → skill variant modelSelection.
   const { getBestChatModel } = await import("../models");
-  const { getEnvAvailability } = await import("../../env-availability");
+  const { getEnvAvailability } =
+    await import("../../availability/env-availability");
   const availability = await getEnvAvailability();
   let model: ChatModelId | undefined;
   if (favoriteConfig.modelSelection) {
@@ -646,7 +647,7 @@ export async function fetchFavoriteConfigAndModel(
       const variantId =
         favoriteConfig.variantId ??
         parseSkillId(favoriteConfig.skillId).variantId;
-      // Same fallback as the production resolver (skills/resolver.ts): a
+      // Same fallback as the production resolver (skills/resolve/resolver.ts): a
       // favorite pinned to a variant the skill no longer has (e.g. a removed
       // "kimi" variant) runs the default variant instead of resolving nothing.
       const variant = variants
@@ -722,7 +723,8 @@ export async function runTestStream(
     skill = skillParam ?? resolved.skill;
   } else if (favoriteConfig) {
     const { getBestChatModel } = await import("../models");
-    const { getEnvAvailability } = await import("../../env-availability");
+    const { getEnvAvailability } =
+      await import("../../availability/env-availability");
     if (favoriteConfig.modelSelection) {
       model = getBestChatModel(
         favoriteConfig.modelSelection,

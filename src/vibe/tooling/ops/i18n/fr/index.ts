@@ -40,13 +40,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Action",
     modeDescription:
-      "Vérifiez le déploiement en cours, contrôlez ou déployez un commit, reprenez un déploiement ou un retour arrière interrompu, ou revenez à l’image précédente enregistrée. Le retour arrière vide et restaure un nœud à la fois, puis vérifie les deux.",
+      "Vérifiez le déploiement en cours, contrôlez ou déployez un commit, reprenez un déploiement ou un retour arrière interrompu, ou revenez à l’image précédente enregistrée. Le retour arrière vide et restaure un nœud à la fois, puis vérifie les deux. browserTests lance les tests navigateur qu’aucune version ne lance.",
     commitDescription:
       "Commit à contrôler, déployer ou vérifier. Pour un retour arrière, laissez HEAD pour utiliser l’image enregistrée ou indiquez la version à rétablir.",
     checked: "Le commit a passé les contrôles de déploiement",
     verified: "Les deux nœuds et points d’entrée ont été vérifiés",
     complete: "Déploiement terminé",
     blocked: "Le déploiement nécessite une intervention",
+    includes: "Doit contenir",
+    includesDescription:
+      "Commits que ce déploiement doit contenir, séparés par des virgules. Il s’arrête si l’un d’eux manque ou a été annulé.",
+    excludes: "Ne doit pas contenir",
+    excludesDescription:
+      "Commits retenus, séparés par des virgules. Le déploiement s’arrête s’il en contient un qui n’a pas été annulé.",
+    newMigrations: "Nouvelles migrations",
+    newMigrationsDescription:
+      "Nombre de migrations que ce déploiement ajoute à la base en service. Si le nombre diffère, il s’arrête et les nomme.",
+    held: "Les déploiements sont suspendus.",
+    commitMissing:
+      "Il manque au commit des changements que ce déploiement doit contenir :",
+    heldCommitPresent: "Le commit contient des changements retenus :",
+    migrationsMissing:
+      "La base en service a des migrations absentes de ce commit, appliquées le :",
+    migrationsUnexpected:
+      "Le nombre de nouvelles migrations n’est pas celui attendu. Vérifiez-les, puis indiquez leur nombre avec --newMigrations :",
     nodeMismatch: "Les nœuds actifs ne correspondent pas au commit cible.",
     browserFailed:
       "Le test en navigateur a échoué sur au moins un point d’entrée.",

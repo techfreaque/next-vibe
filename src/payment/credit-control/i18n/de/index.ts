@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
   common: {
     back: "Zurück",
     saveAction: "Speichern",
-    pickCompany: "Wählen Sie zuerst ein Unternehmen.",
+    pickCompany: "Wähle zuerst ein Unternehmen.",
     openLimits: "Kreditlimits",
     openInstalments: "Ratenzahlungen",
     openLateCharges: "Verzugskosten",
@@ -24,11 +24,12 @@ export const translations: typeof enTranslations = {
     title: "Kunden-Kreditlimits",
     titleShort: "Kreditlimits",
     description:
-      "Wie viel ein Kunde offen haben darf, bevor Sie nicht mehr liefern, und wer darüber liegt.",
+      "Lege fest, wie viel bei einem Kunden offen sein darf, und sieh, wer bereits über dem Limit liegt.",
     loadSuccess: "Kunden-Kreditlimits geladen",
     saveTitle: "Kreditlimit festlegen",
     saveTitleShort: "Kreditlimit festlegen",
-    saveDescription: "Sie werden gewarnt, bevor der Kunde das Limit erreicht.",
+    saveDescription:
+      "Du bekommst eine Warnung, bevor der Kunde das Limit erreicht.",
     saveSuccess: "Kunden-Kreditlimit aktualisiert",
     addAction: "Kreditlimit festlegen",
     editAction: "Bearbeiten",
@@ -46,11 +47,10 @@ export const translations: typeof enTranslations = {
     utilizationLabel: "{{percent}}% ausgelastet",
     invalidEmail: "Eine gültige Kunden-E-Mail-Adresse ist erforderlich.",
     invalidCurrency:
-      "Geben Sie einen 3-stelligen ISO-Währungscode ein (z. B. EUR, USD).",
+      "Gib einen Währungscode mit drei Buchstaben ein, etwa EUR oder USD.",
     invalidAmount:
       "Das Kreditlimit muss ein gültiger nicht-negativer Betrag sein.",
-    holdReasonRequired:
-      "Geben Sie beim Setzen einer Kreditsperre einen Grund an.",
+    holdReasonRequired: "Gib beim Setzen einer Kreditsperre einen Grund an.",
     limitNotFound:
       "Das Kunden-Kreditlimit wurde für dieses Unternehmen nicht gefunden.",
   },
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
     saveTitle: "Ratenzahlung",
     saveTitleShort: "Ratenzahlung",
     saveDescription:
-      "Teilen Sie eine offene Rechnung in Raten mit festen Terminen auf.",
+      "Teile eine offene Rechnung in Raten mit festen Terminen auf.",
     saveSuccess: "Ratenzahlung gespeichert",
     createAction: "Neue Ratenzahlung",
     recordPaymentAction: "Rate abhaken",
@@ -92,9 +92,8 @@ export const translations: typeof enTranslations = {
     summaryDefaulted: "Zahlen nicht mehr",
     progressLabel: "{{paid}} von {{total}} bezahlt",
     instalmentNumber: "Rate {{index}}",
-    invoiceRequired: "Wählen Sie eine offene Rechnung dieses Unternehmens aus.",
-    planRequired:
-      "Wählen Sie einen bestehenden Ratenplan dieses Unternehmens aus.",
+    invoiceRequired: "Wähle eine offene Rechnung dieses Unternehmens.",
+    planRequired: "Wähle einen bestehenden Ratenplan dieses Unternehmens.",
     invoiceNotFound:
       "Die Rechnung wurde im ausgewählten Unternehmen nicht gefunden.",
     planNotFound:
@@ -108,7 +107,7 @@ export const translations: typeof enTranslations = {
       "Der vereinbarte Gesamtbetrag darf den offenen Rechnungsbetrag nicht überschreiten.",
     invalidSchedule:
       "Aus diesen Angaben konnte kein gültiger centgenauer Ratenplan erstellt werden.",
-    invalidPayment: "Geben Sie einen gültigen positiven Zahlungsbetrag ein.",
+    invalidPayment: "Gib einen gültigen Zahlungsbetrag über null ein.",
     overpaymentBlocked:
       "Die Zahlung übersteigt den offenen Restbetrag der Rate oder des Plans.",
     planNotModifiable:
@@ -152,19 +151,19 @@ export const translations: typeof enTranslations = {
     title: "Verzugskosten",
     titleShort: "Verzugskosten",
     description:
-      "Berechnen Sie, was Sie einem säumigen Kunden berechnen dürfen.",
+      "Ermittle, welche Verzugszinsen und Gebühren für eine überfällige Rechnung anfallen können.",
     loadSuccess: "Verzugszins-Entwürfe geladen",
     saveTitle: "Verzugskosten berechnen",
     saveTitleShort: "Verzugskosten berechnen",
     saveDescription:
-      "Es wird nichts verschickt und nichts gebucht. Sie sehen zuerst den Betrag zum Prüfen.",
+      "Es wird nichts verschickt und nichts gebucht. Du siehst zuerst den Betrag und kannst ihn prüfen.",
     saveSuccess: "Verzugskosten berechnet",
     calculateAction: "Verzugskosten berechnen",
     approveAction: "Geprüft",
     waiveAction: "Nicht berechnen",
     disclaimerTitle: "Vor dem Berechnen prüfen",
     disclaimer:
-      "Die Sätze geben Sie selbst ein. Welcher Zinssatz und welche Pauschale gelten, hängt vom Land, vom Vertrag und davon ab, ob der Kunde ein Unternehmen ist. Fragen Sie im Zweifel Ihre Steuerberatung oder Ihren Anwalt.",
+      "Gib die Sätze selbst ein. Welcher Zinssatz und welche Pauschale gelten, hängt vom Land, vom Vertrag und davon ab, ob der Kunde ein Unternehmen ist. Frag im Zweifel bei deiner Steuer- oder Rechtsberatung nach.",
     draftsSection: "Bisher berechnet",
     overdueInvoicesSection: "Überfällige Rechnungen",
     calculationSection: "So wird gerechnet",
@@ -182,7 +181,7 @@ export const translations: typeof enTranslations = {
     invoiceAlreadySettled:
       "Die Rechnung weist keinen offenen Restbetrag auf und kann keine Verzugszinsen erzeugen.",
     invalidParameters:
-      "Prüfen Sie Zinssatz, Zinstagebasis, Verzugspauschale und Vertragsstrafen-Werte.",
+      "Prüfe Zinssatz, Berechnungsbasis, Verzugspauschale und Vertragsstrafe.",
     draftNotFound:
       "Der Verzugszins-Entwurf wurde im ausgewählten Unternehmen nicht gefunden.",
     draftAlreadyWaived: "Ein erlassener Entwurf kann nicht freigegeben werden.",
@@ -197,8 +196,8 @@ export const translations: typeof enTranslations = {
   },
   lateChargeRegime: {
     STATUTORY_B2B_DRAFT: "Zinsen und Pauschale (Geschäftskunden)",
-    CONTRACTUAL_PERCENT: "Prozentsatz aus Ihrem Vertrag",
-    CONTRACTUAL_FIXED: "Fester Betrag aus Ihrem Vertrag",
+    CONTRACTUAL_PERCENT: "Prozentsatz aus deinem Vertrag",
+    CONTRACTUAL_FIXED: "Fester Betrag aus deinem Vertrag",
   },
   lateChargeStatus: {
     DRAFT: "Zu prüfen",
@@ -207,7 +206,7 @@ export const translations: typeof enTranslations = {
   },
   fields: {
     companyId: "Unternehmen",
-    action: "Was möchten Sie tun?",
+    action: "Was möchtest du tun?",
     customerEmail: "Kunden-E-Mail",
     customerName: "Kundenname",
     currency: "Währung",
@@ -246,7 +245,7 @@ export const translations: typeof enTranslations = {
     revision: "Revision",
     note: "Notiz",
     draftId: "Berechnung",
-    regime: "Was Sie berechnen",
+    regime: "Was du berechnest",
     annualInterestRatePercent: "Zinsen pro Jahr",
     dayCountBasis: "Tage im Zinsjahr",
     flatRecoveryAmount: "Pauschale",
@@ -265,19 +264,19 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Eingabe prüfen",
-      description: "Prüfen Sie Beträge, Daten, Zinssätze und Pflichtfelder.",
+      description: "Prüfe Beträge, Datumsangaben, Zinssätze und Pflichtfelder.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Verbindung und versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um die Kreditkontrolle zu verwalten.",
+      description: "Melde dich an, um die Kreditkontrolle zu verwalten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Ihre Unternehmensrolle erlaubt diese Aktion nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Eintrag nicht gefunden",
@@ -287,16 +286,16 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Vorgang fehlgeschlagen",
       description:
-        "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+        "Ein unerwarteter Fehler ist aufgetreten. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
       description:
-        "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+        "Ein unerwarteter Fehler ist aufgetreten. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihre Änderungen befinden sich noch in diesem Formular.",
+      description: "Deine Änderungen stehen noch in diesem Formular.",
     },
     conflict: {
       title: "Aktion blockiert",

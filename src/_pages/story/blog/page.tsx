@@ -11,21 +11,26 @@ import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Mail } from "next-vibe/ui/components/icons/Mail";
+import { Pin } from "next-vibe/ui/components/icons/Pin";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
+import { Nav } from "next-vibe/ui/components/nav";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
-import { H2, H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { getReferralRateParams } from "@/referral/config";
-
 import {
-  buildBreadcrumbList,
-  buildItemList,
-} from "../../_components/structured-data";
+  BLOG_CATEGORIES,
+  type BlogCategory,
+  isPinnedBlogPost,
+} from "@/seo/blog-posts";
+import { buildBreadcrumbList, buildItemList } from "@/seo/page-structured-data";
+
 import { CONTAINER, Cta, CtaBand, PageHero } from "../_shared/marketing";
 import { formatCompareDate } from "../compare/_shared/compare-data";
 import {
@@ -34,15 +39,23 @@ import {
 } from "../compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../compare/i18n";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
+import {
+  BLOG_PATH,
+  blogCategoryPath,
+  parseBlogCategory,
+  selectBlogPosts,
+} from "./categories";
+import { BlogCategoryBadge } from "./category-badge";
 import { scopedTranslation } from "./i18n";
 import { type BlogPostCard, listBlogPostCards } from "./posts-cards";
-import { BLOG_TOPICS, POST_TOPICS, UNCENSORED_AI_FAQ_PATH } from "./topics";
+import { UNCENSORED_AI_FAQ_PATH } from "./topics";
 
 // Per-visitor newsletter CTA (the story layout is force-dynamic anyway)
 export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const generateMetadata = async ({
@@ -64,12 +77,15 @@ export const generateMetadata = async ({
 
 export interface BlogIndexPageData {
   locale: CountryLanguage;
+  /** Category in the address, or null for all posts. */
+  category: BlogCategory | null;
   /** Visitor is on the newsletter list (confirmed or pending): no signup CTA */
   onNewsletterList: boolean;
 }
 
 export async function tanstackLoader({
   params,
+  searchParams,
 }: Props): Promise<BlogIndexPageData> {
   const { locale } = await params;
   const logger = createEndpointLogger(false, locale);
@@ -84,6 +100,7 @@ export async function tanstackLoader({
   );
   return {
     locale,
+    category: parseBlogCategory((await searchParams)["category"]),
     onNewsletterList: newsletterStatus?.subscribed === true,
   };
 }
@@ -91,75 +108,51 @@ export async function tanstackLoader({
 interface BlogCardData {
   href: string;
   title: string;
-  category: string;
+  category: BlogCategory;
   excerpt: string;
   readTime: string;
   date: string | undefined;
-}
-
-function PostMeta({ post }: { post: BlogCardData }): JSX.Element {
-  return (
-    <Div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-      <Span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 font-semibold text-primary">
-        {post.category}
-      </Span>
-      {post.date !== undefined && (
-        <Span className="inline-flex items-center gap-1">
-          <Calendar className="h-3 w-3" />
-          {post.date}
-        </Span>
-      )}
-      <Span className="inline-flex items-center gap-1">
-        <Clock className="h-3 w-3" />
-        {post.readTime}
-      </Span>
-    </Div>
-  );
-}
-
-function FeaturedPostCard({
-  post,
-  readMore,
-}: {
-  post: BlogCardData;
-  readMore: string;
-}): JSX.Element {
-  return (
-    <Link
-      href={post.href}
-      className="group block rounded-2xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-primary/40 md:p-10"
-    >
-      <PostMeta post={post} />
-      <H2 className="mt-4 max-w-3xl border-none pb-0 text-2xl font-semibold tracking-tight text-balance md:text-4xl">
-        {post.title}
-      </H2>
-      <P className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-        {post.excerpt}
-      </P>
-      <Span className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary">
-        {readMore}
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </Span>
-    </Link>
-  );
+  pinned: boolean;
 }
 
 function PostCard({
   post,
+  locale,
   readMore,
+  pinnedLabel,
 }: {
   post: BlogCardData;
+  locale: CountryLanguage;
   readMore: string;
+  pinnedLabel: string;
 }): JSX.Element {
   return (
-    <Link
-      href={post.href}
-      className="group flex h-full flex-col rounded-xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-primary/40"
-    >
-      <PostMeta post={post} />
-      <H3 className="mt-4 text-lg font-semibold leading-snug tracking-tight text-balance">
-        {post.title}
-      </H3>
+    <Div className="group relative flex h-full flex-col rounded-xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-primary/40">
+      <Div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+        <BlogCategoryBadge category={post.category} locale={locale} />
+        {post.pinned && (
+          <Span className="inline-flex items-center gap-1 font-semibold text-foreground">
+            <Pin className="h-3 w-3" />
+            {pinnedLabel}
+          </Span>
+        )}
+        {post.date !== undefined && (
+          <Span className="inline-flex items-center gap-1">
+            <Calendar className="h-3 w-3" />
+            {post.date}
+          </Span>
+        )}
+        <Span className="inline-flex items-center gap-1">
+          <Clock className="h-3 w-3" />
+          {post.readTime}
+        </Span>
+      </Div>
+      <H2 className="mt-4 border-none pb-0 text-lg font-semibold leading-snug tracking-tight text-balance">
+        {/* The link covers the card; the category badge lies above it. */}
+        <Link href={post.href} className="after:absolute after:inset-0">
+          {post.title}
+        </Link>
+      </H2>
       <P className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {post.excerpt}
       </P>
@@ -167,12 +160,64 @@ function PostCard({
         {readMore}
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </Span>
-    </Link>
+    </Div>
+  );
+}
+
+function CategoryFilter({
+  locale,
+  active,
+  options,
+  label,
+}: {
+  locale: CountryLanguage;
+  active: BlogCategory | null;
+  options: readonly {
+    category: BlogCategory | null;
+    title: string;
+    count: number;
+  }[];
+  label: string;
+}): JSX.Element {
+  return (
+    <Nav
+      aria-label={label}
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0"
+    >
+      {/* The row scrolls sideways on a phone: the chosen category leads it. */}
+      {options.map(({ category, title, count }) => (
+        <Link
+          key={category ?? "all"}
+          href={`/${locale}${blogCategoryPath(category)}`}
+          ariaCurrent={category === active ? "page" : undefined}
+          exactActiveMatch
+          className={cn(
+            "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
+            category === active
+              ? "border-primary bg-primary text-primary-foreground max-sm:order-first"
+              : "border-border bg-card text-foreground hover:border-primary/40",
+          )}
+        >
+          {title}
+          <Span
+            className={cn(
+              "text-xs tabular-nums",
+              category === active
+                ? "text-primary-foreground/80"
+                : "text-muted-foreground",
+            )}
+          >
+            {count}
+          </Span>
+        </Link>
+      ))}
+    </Nav>
   );
 }
 
 export function TanstackPage({
   locale,
+  category: active,
   onNewsletterList,
 }: BlogIndexPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -189,16 +234,15 @@ export function TanstackPage({
     category: card.category,
     excerpt: card.excerpt,
     readTime: card.readTime,
+    pinned: isPinnedBlogPost(card.slug),
   });
-  const [newest, ...older] = postCards;
-  const featured = newest === undefined ? undefined : toCardData(newest);
-  // The platform comparison is a standing page, not a dated post: it leads
-  // the uncensored section. The referral landing closes the referral one.
+  // Standing pages, not dated posts: they close the list of their category.
   const compareCard: BlogCardData = {
     href: `/${locale}${COMPARE_HUB_PATH}`,
     date: formatCompareDate(COMPARE_CHECKED_DATE, locale),
     title: compareT("links.hub"),
-    category: compareT("common.category"),
+    category: "alternatives",
+    pinned: false,
     excerpt: compareT("links.hubDesc"),
     readTime: compareT("hub.hero.readTime"),
   };
@@ -206,7 +250,8 @@ export function TanstackPage({
     href: `/${locale}${UNCENSORED_AI_FAQ_PATH}`,
     date: undefined,
     title: faqT("hero.title"),
-    category: faqT("hero.category"),
+    category: "chat",
+    pinned: false,
     excerpt: faqT("card"),
     readTime: faqT("hero.readTime"),
   };
@@ -214,25 +259,26 @@ export function TanstackPage({
     href: `/${locale}/story/earn`,
     date: undefined,
     title: t("posts.referralLanding.title", getReferralRateParams(locale)),
-    category: t("posts.referralLanding.category"),
+    category: "earning",
+    pinned: false,
     excerpt: t("posts.referralLanding.excerpt"),
     readTime: t("posts.referralLanding.readTime"),
   };
-  // Newest first inside each topic; the featured post is not repeated.
-  const sections = BLOG_TOPICS.map((topic) => {
-    const posts = older
-      .filter((card) => POST_TOPICS[card.slug] === topic)
-      .map(toCardData);
-    return {
-      topic,
-      posts:
-        topic === "uncensored"
-          ? [compareCard, faqCard, ...posts]
-          : topic === "referral"
-            ? [...posts, earnCard]
-            : posts,
-    };
-  }).filter((section) => section.posts.length > 0);
+  const standing = [compareCard, faqCard, earnCard];
+  const cardsIn = (category: BlogCategory | null): BlogCardData[] => [
+    ...selectBlogPosts(postCards, category).map(toCardData),
+    ...standing.filter(
+      (card) => category === null || card.category === category,
+    ),
+  ];
+  const options = [null, ...BLOG_CATEGORIES].map((category) => ({
+    category,
+    title:
+      category === null
+        ? t("labels.allPosts")
+        : t(`categories.${category}.title`),
+    count: cardsIn(category).length,
+  }));
 
   const readMore = t("labels.readMore");
 
@@ -244,47 +290,51 @@ export function TanstackPage({
           "@context": "https://schema.org",
           "@graph": [
             buildBreadcrumbList(locale, [
-              { name: t("page.title"), path: "/story/blog" },
+              { name: t("page.title"), path: BLOG_PATH },
             ]),
             buildItemList(
               locale,
-              postCards.map(({ title, path }) => ({ name: title, path })),
+              selectBlogPosts(postCards, null).map(({ title, path }) => ({
+                name: title,
+                path,
+              })),
             ),
           ],
         }}
       />
       <PageHero
-        eyebrow={t("labels.allPosts")}
+        eyebrow={
+          active === null
+            ? t("labels.allPosts")
+            : t(`categories.${active}.title`)
+        }
         eyebrowIcon={BookOpen}
         title={t("page.title")}
         subtitle={t("page.subtitle", { appName })}
       />
 
-      <Section className="py-12 md:py-20">
+      <Section className="pt-6 pb-12 md:pt-10 md:pb-20">
         <Div className={CONTAINER}>
-          {featured !== undefined && (
-            <Div className="mb-12 md:mb-16">
-              <Span className="mb-4 block text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                {t("labels.featured")}
-              </Span>
-              <FeaturedPostCard post={featured} readMore={readMore} />
-            </Div>
+          <CategoryFilter
+            locale={locale}
+            active={active}
+            options={options}
+            label={t("labels.categories")}
+          />
+          {active !== null && (
+            <P className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
+              {t(`categories.${active}.intro`)}
+            </P>
           )}
-          <Div className="flex flex-col gap-14 md:gap-20">
-            {sections.map(({ topic, posts }) => (
-              <Section key={topic} id={topic} className="scroll-mt-20">
-                <H2 className="border-none pb-0 text-2xl font-semibold tracking-tight md:text-3xl">
-                  {t(`topics.${topic}.title`)}
-                </H2>
-                <P className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                  {t(`topics.${topic}.intro`)}
-                </P>
-                <Div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
-                  {posts.map((item) => (
-                    <PostCard key={item.href} post={item} readMore={readMore} />
-                  ))}
-                </Div>
-              </Section>
+          <Div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            {cardsIn(active).map((post) => (
+              <PostCard
+                key={post.href}
+                post={post}
+                locale={locale}
+                readMore={readMore}
+                pinnedLabel={t("labels.pinned")}
+              />
             ))}
           </Div>
         </Div>
@@ -325,9 +375,9 @@ export function TanstackPage({
   );
 }
 
-export default async function BlogIndexPage({
-  params,
-}: Props): Promise<JSX.Element> {
-  const data = await tanstackLoader({ params });
+export default async function BlogIndexPage(
+  props: Props,
+): Promise<JSX.Element> {
+  const data = await tanstackLoader(props);
   return <TanstackPage {...data} />;
 }

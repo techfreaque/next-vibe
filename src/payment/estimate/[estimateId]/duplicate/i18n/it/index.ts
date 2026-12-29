@@ -1,20 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo" },
   post: {
     title: "Duplica preventivo",
     titleShort: "Duplica preventivo",
-    description: "Sostituire questa stima a un nuovo progetto",
+    description: "Crea una nuova bozza a partire da questo preventivo.",
     form: {
-      title: "Stime duplicate",
-      description: "Sostituire questa stima a un nuovo progetto",
+      title: "Duplica preventivo",
+      description: "Crea una nuova bozza a partire da questo preventivo.",
     },
     response: {
       success: "Operazione riuscita",
       message: "Messaggio di stato",
-      newEstimateId: "Nuova stima ID",
+      newEstimateId: "ID del nuovo preventivo",
       estimateNumber: "Nuovo numero di preventivo",
     },
     errors: {
@@ -42,21 +42,21 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       conflict: {
         title: "Conflitto",
-        description: "Non può eseguire l'azione nello stato attuale",
+        description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Stima Duplicata",
-      description: "È stato creato un nuovo progetto di stima",
+      title: "Preventivo duplicato",
+      description: "È stata creata una nuova bozza di preventivo.",
     },
   },
   estimateId: {
-    label: "Stima ID",
-    description: "La stima per duplicare",
+    label: "ID del preventivo",
+    description: "Preventivo da duplicare.",
   },
   widget: {
     cancel: "Annulla",
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
     created: "Bozza {{number}} creata con le stesse righe.",
     back: "Indietro",
     submit: "Duplica preventivo",
-    viewDuplicate: "Visualizza Duplicato",
+    viewDuplicate: "Apri la copia",
     duplicateNote:
-      "Una nuova stima del progetto verrà creata con le stesse linee e dettagli.",
+      "La nuova bozza avrà le stesse righe e gli stessi dati del preventivo originale.",
   },
 };

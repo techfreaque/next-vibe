@@ -8,7 +8,15 @@ const nodeStatusSchema = runningNodeSchema.extend({
 });
 
 const activitySchema = z.object({
-  stage: z.enum(["gate", "push", "smoke", "running", "idle", "unavailable"]),
+  stage: z.enum([
+    "gate",
+    "tests",
+    "push",
+    "smoke",
+    "running",
+    "idle",
+    "unavailable",
+  ]),
   target: healthRevisionSchema.nullable(),
 });
 
@@ -29,7 +37,6 @@ export const deployStatusSchema = z.object({
   smoke: z.object({
     s1: smokeStatusSchema.nullable(),
     s2: smokeStatusSchema.nullable(),
-    combined: smokeStatusSchema.nullable(),
   }),
 });
 

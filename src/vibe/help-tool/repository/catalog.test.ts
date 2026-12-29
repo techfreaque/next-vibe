@@ -7,7 +7,7 @@ import {
   readEndpointSearchParams,
   withEndpointSearchParams,
   writeCatalogFilter,
-} from "@/_pages/tools/initial-state";
+} from "next-vibe/help-tool/shell/initial-state";
 import {
   readWorkspaceCompanyCookie,
   resolveWorkspaceCompany,
@@ -193,18 +193,37 @@ describe("admin catalog", () => {
   });
 
   test("identifies a directory by its primary, secondary and full route names", () => {
-    for (const alias of ["task-list", "cron-list", "vibe/tasks/cron/tasks/GET"]) {
-      expect(matchesDirectoryPath(`/en-US/tools/${alias}`, "task-list")).toBe(true);
+    for (const alias of [
+      "task-list",
+      "cron-list",
+      "vibe/tasks/cron/tasks/GET",
+    ]) {
+      expect(matchesDirectoryPath(`/en-US/tools/${alias}`, "task-list")).toBe(
+        true,
+      );
     }
-    expect(matchesDirectoryPath("/en-US/tools/cron-get", "task-list")).toBe(false);
+    expect(matchesDirectoryPath("/en-US/tools/cron-get", "task-list")).toBe(
+      false,
+    );
     expect(matchesDirectoryPath("/en-US/account", "task-list")).toBe(false);
   });
 
   test("replaces cleared directory filters while retaining catalog search and pagination", () => {
-    const prior = new URLSearchParams("q=leads&p=2&arg.filters.q=old&arg.tags[]=stale&email=legacy");
-    const next = withEndpointSearchParams(prior, { "filters.q": "new", page: "4" });
-    expect(readEndpointSearchParams(next)).toEqual({ "filters.q": "new", page: "4" });
-    expect(parseToolsInitialState(next)).toMatchObject({ query: "leads", page: 2 });
+    const prior = new URLSearchParams(
+      "q=leads&p=2&arg.filters.q=old&arg.tags[]=stale&email=legacy",
+    );
+    const next = withEndpointSearchParams(prior, {
+      "filters.q": "new",
+      page: "4",
+    });
+    expect(readEndpointSearchParams(next)).toEqual({
+      "filters.q": "new",
+      page: "4",
+    });
+    expect(parseToolsInitialState(next)).toMatchObject({
+      query: "leads",
+      page: 2,
+    });
     next.set("inst", "preview");
     writeCatalogFilter(next, "all");
     next.delete("inst");

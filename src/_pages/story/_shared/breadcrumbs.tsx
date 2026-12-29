@@ -16,10 +16,7 @@ import {
 import { Link } from "next-vibe/ui/components/link";
 import { Fragment, type JSX } from "react";
 
-import {
-  type BreadcrumbEntry,
-  withHomeBreadcrumb,
-} from "../../_components/breadcrumbs";
+import { type BreadcrumbEntry, withHomeBreadcrumb } from "@/seo/breadcrumbs";
 
 export interface BreadcrumbTrailItem {
   name: string;

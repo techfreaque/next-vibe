@@ -154,6 +154,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "Limpar filtros",
       search: "Buscar nos e-mails",
       previousPage: "Mensagens mais recentes",
       nextPage: "Mensagens mais antigas",
@@ -447,8 +448,12 @@ export const translations: typeof enTranslations = {
       "Não foi possível verificar ou reservar a resposta. Nenhum e-mail foi enviado.",
     mailDeliveryFailed: "O servidor de e-mail não aceitou a mensagem.",
     mailConnectionFailed: "Não foi possível conectar à caixa de e-mail.",
-    cannotReply:
-      "Esta mensagem precisa de um Message-ID válido e de um endereço para resposta.",
+    cannotReply: "Esta mensagem precisa de um único endereço de resposta.",
+    replyInvalidMessageId: "O Message-ID desta mensagem é inválido.",
+    replySelfAddress:
+      "O endereço de resposta pertence a esta caixa de correio.",
+    replyOriginalUnresolved:
+      "Não foi possível identificar a mensagem original neste encaminhamento.",
     staleInbox:
       "Os IDs da caixa de entrada mudaram. Atualize a caixa de entrada e use os IDs atuais.",
     suppressionUnavailable:

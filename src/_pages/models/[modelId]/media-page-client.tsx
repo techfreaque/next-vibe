@@ -6,6 +6,22 @@ import {
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  ModelIcon,
+  TierBadge,
+} from "next-vibe/agent/models/public-catalog/model-badges";
+import {
+  formatMoney,
+  mediaUnitText,
+  modalityList,
+  tierLine,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import {
+  createPageHref,
+  type MediaModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/labels/i18n";
@@ -16,6 +32,8 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import {
   Cta,
   CtaBand,
@@ -23,23 +41,9 @@ import {
   PageSection,
 } from "../../story/_shared/marketing";
 import {
-  formatMoney,
-  formatNumber,
-  mediaUnitText,
-  modalityList,
-  tierLine,
-  tierName,
-} from "../_shared/model-format";
-import {
-  createPageHref,
-  type MediaModelFacts,
-} from "../_shared/model-media-facts";
-import {
   ModelApiDocsLink,
   ModelPricingLink,
 } from "../_shared/model-research-links";
-import { ModelIcon, TierBadge } from "../_shared/model-ui";
-import { scopedTranslation } from "../i18n";
 
 interface MediaFactRow {
   key: string;
@@ -106,7 +110,7 @@ export function MediaModelPageClient({
         : facts.price === null
           ? t("facts.notListed")
           : t("media.priceValue", {
-              credits: formatNumber(facts.price.credits, locale),
+              credits: formatCreditPrice(facts.price.credits, locale),
               unit: mediaUnitText(facts.price, t),
             }),
       hint: facts.variablePrice

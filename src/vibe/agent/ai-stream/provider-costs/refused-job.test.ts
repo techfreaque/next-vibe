@@ -11,11 +11,13 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ApiProvider } from "../../models/models";
 import type { GenerationAttemptRecord } from "../providers/openrouter/generation-attempts";
 import { PROVIDER_ATTEMPT_SETTLE_DELAY_MS } from "./constants";
 import { providerGenerationAttempts } from "./db";
 import {
   createDbGenerationAttemptRecorder,
+  scheduleUnchargedProviderReceipt,
   settleRefusedJobSoon,
 } from "./recorder";
 
@@ -55,6 +57,8 @@ function record(generationId: string): GenerationAttemptRecord {
 async function readRow(id: string): Promise<
   | {
       ledgered: boolean | null;
+      absorptionReason: string | null;
+      providerCostUsd: number | null;
       nextLookupAt: Date;
       lookupState: string;
     }
@@ -63,6 +67,8 @@ async function readRow(id: string): Promise<
   const [row] = await db
     .select({
       ledgered: providerGenerationAttempts.ledgered,
+      absorptionReason: providerGenerationAttempts.absorptionReason,
+      providerCostUsd: providerGenerationAttempts.providerCostUsd,
       nextLookupAt: providerGenerationAttempts.nextLookupAt,
       lookupState: providerGenerationAttempts.lookupState,
     })
@@ -104,5 +110,82 @@ describe("settleRefusedJobSoon", () => {
     expect(row?.nextLookupAt.getTime()).toBeGreaterThan(
       Date.now() + PROVIDER_ATTEMPT_SETTLE_DELAY_MS / 2,
     );
+  });
+
+  it("preserves the looked-up cost when the provider's end record arrives late", async () => {
+    const recorder = createDbGenerationAttemptRecorder(logger);
+    const cutoff = record(`gen-${stamp}-ReceiptBeforeEnd`);
+    await recorder.started(cutoff);
+    await db
+      .update(providerGenerationAttempts)
+      .set({
+        providerCostUsd: 0.083734,
+        costSource: "generation-lookup",
+        lookupState: "settled",
+        settledAt: new Date(),
+      })
+      .where(eq(providerGenerationAttempts.id, cutoff.id));
+
+    await recorder.ended({
+      ...cutoff,
+      endedBy: "cancelled",
+      endedAt: new Date(),
+    });
+
+    expect(await readRow(cutoff.id)).toMatchObject({
+      lookupState: "settled",
+      providerCostUsd: 0.083734,
+    });
+  });
+
+  it("makes only the confirmed uncharged cutoff due once its attempt lands", async () => {
+    const recorder = createDbGenerationAttemptRecorder(logger);
+    const cutoff = record(`gen-${stamp}-CutBeforeAnswer`);
+    const sameIdOnAnotherProvider = crypto.randomUUID();
+    rowIds.push(sameIdOnAnotherProvider);
+    const future = new Date(Date.now() + PROVIDER_ATTEMPT_SETTLE_DELAY_MS);
+    await db.insert(providerGenerationAttempts).values({
+      id: sameIdOnAnotherProvider,
+      generationId: cutoff.generationId,
+      apiProvider: ApiProvider.NANO_GPT,
+      nextLookupAt: future,
+      startedAt: cutoff.startedAt,
+    });
+    const recorded = recorder.started(cutoff).then(() =>
+      recorder.ended({ ...cutoff, endedBy: "cancelled", endedAt: new Date() }),
+    );
+    await scheduleUnchargedProviderReceipt(
+      {
+        apiProvider: ApiProvider.OPENROUTER,
+        generationId: cutoff.generationId ?? "",
+        reason: "cut-without-text",
+        afterAttemptRecorded: recorded,
+      },
+      logger,
+    );
+
+    expect(await readRow(cutoff.id)).toMatchObject({
+      ledgered: false,
+      absorptionReason: "cut-without-text",
+      lookupState: "pending",
+      nextLookupAt: cutoff.startedAt,
+    });
+    expect(await readRow(sameIdOnAnotherProvider)).toMatchObject({
+      ledgered: null,
+      nextLookupAt: future,
+    });
+    await scheduleUnchargedProviderReceipt(
+      {
+        apiProvider: ApiProvider.NANO_GPT,
+        generationId: cutoff.generationId ?? "",
+        reason: "cut-without-text",
+      },
+      logger,
+    );
+    expect(await readRow(sameIdOnAnotherProvider)).toMatchObject({
+      ledgered: false,
+      absorptionReason: "cut-without-text",
+      nextLookupAt: cutoff.startedAt,
+    });
   });
 });

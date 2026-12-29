@@ -163,6 +163,7 @@ export const translations: typeof enTranslations = {
     monthlyGuest: "मासिक फ़्री क्रेडिट (बिना अकाउंट)",
     monthlyAccount: "मासिक फ़्री क्रेडिट (फ़्री अकाउंट)",
     monthlyAccountNewsletter: "मासिक फ़्री क्रेडिट (अकाउंट + न्यूज़लेटर)",
+    freeBeforeSignup: "साइन अप से पहले के फ़्री क्रेडिट",
     freeGuest: "फ़्री क्रेडिट (बिना अकाउंट)",
     accountUpgrade: "फ़्री अकाउंट बोनस",
     newsletterBonus: "न्यूज़लेटर बोनस",
@@ -413,6 +414,12 @@ export const translations: typeof enTranslations = {
   history: {
     get: {
       packId: "क्रेडिट पैक",
+      grouped: "लगातार एक जैसी कटौतियाँ एक पंक्ति में",
+      groupedDescription:
+        "एक ही चीज़ की कटौतियाँ, जिनके बीच ज़्यादा से ज़्यादा पाँच मिनट का अंतर हो, एक पंक्ति में दिखती हैं। सिर्फ़ आपके अपने इतिहास के लिए।",
+      groupOf: "एक पंक्ति की प्रविष्टियाँ",
+      groupOfDescription:
+        "पंक्ति की किसी भी प्रविष्टि की ID। उस पंक्ति की हर प्रविष्टि अलग-अलग लौटाता है।",
       showFilters: "फ़िल्टर दिखाएँ",
       hideFilters: "फ़िल्टर छिपाएँ",
       guestGrantsHidden: "गेस्ट फ़्री ग्रांट छिपे हुए हैं",
@@ -428,6 +435,9 @@ export const translations: typeof enTranslations = {
       grantedByUnknown: "अज्ञात अकाउंट",
       currentBalance: "मौजूदा बैलेंस",
       currentBalanceHint: "पैक में {{paid}} · फ़्री {{free}}",
+      timeZone: "टाइम ज़ोन",
+      timeZoneDescription:
+        "शुरू और आख़िरी तारीख़ का IANA टाइम ज़ोन, जैसे Asia/Kolkata. खाली हो तो UTC.",
       showingRange: "{{total}} में से {{from}} से {{to}}",
       from: "से",
       to: "तक",

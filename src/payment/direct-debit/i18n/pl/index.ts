@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Cykliczne",
     },
     itemStatus: {
-      submitted: "Wysłane do banku",
+      submitted: "Czeka na wpływ",
       returned: "Zwrócone",
     },
     mandateAction: {
@@ -43,24 +43,23 @@ export const translations: typeof enTranslations = {
     description:
       "Pobieraj otwarte faktury od klientów, którzy podpisali mandat SEPA. Tu tworzysz plik obciążeń i wgrywasz go do banku. Wpłata księguje się, gdy pozycja z wyciągu zostanie dopasowana.",
     success: "Polecenie zapłaty wczytane",
-    show: "Pokaż",
-    createCollection: "Utwórz plik obciążeń",
     addMandate: "Dodaj mandat",
-    settings: "Identyfikator wierzyciela",
     notAvailableTitle: "Polecenie zapłaty niedostępne",
     setupTitle: "Brakuje konfiguracji",
     setupMessage:
-      "Zanim utworzysz plik obciążeń, podaj identyfikator wierzyciela SEPA i rachunek firmy (IBAN w ustawieniach płatności).",
+      "Bank przyjmie plik obciążeń tylko z twoim identyfikatorem wierzyciela i kontem bankowym.",
     rules:
-      "Klient dostaje zawiadomienie {{notice}} dni wcześniej, plik idzie do banku {{lead}} dzień roboczy przed terminem, mandat wygasa po {{months}} miesiącach bez użycia.",
-    change: "Zmień",
-    revoke: "Odwołaj",
+      "Uprzedź klienta {{notice}} dni wcześniej. Tyle dni roboczych wcześniej bank potrzebuje pliku: {{lead}}. Mandat wygasa po {{months}} miesiącach bez użycia.",
     markReturned: "Oznacz jako zwrot",
-    nextTitle: "Faktury do pobrania {{date}}: {{count}}, {{total}}",
-    noMandates: "Nie ma jeszcze mandatów",
-    openFile: "Otwórz plik",
     enterCreditorId: "Wpisz identyfikator wierzyciela",
     enterIban: "Dodaj konto bankowe",
+    empty: "Nie ma jeszcze plików obciążeń",
+    emptyHint:
+      "Klient podpisuje mandat, ty wpisujesz go tutaj. Potem jeden plik pobiera wszystkie jego zaległe faktury.",
+    readyFor: "Do pobrania {{date}}",
+    nothingReady: "Na razie nic",
+    setupOthers:
+      "Brakuje identyfikatora wierzyciela albo konta bankowego. Wpisać je może właściciel lub administrator firmy.",
   },
   mandate: {
     title: "Mandat SEPA",
@@ -89,6 +88,19 @@ export const translations: typeof enTranslations = {
         "Ten klient ma już aktywny mandat w tym schemacie. Zmień go albo odwołaj.",
     },
     more: "Numer mandatu, właściciel konta i notatka",
+    loaded: "Mandat wczytany",
+    recordDescription:
+      "Jeden mandat: dane bankowe, status i wszystko, co na jego podstawie pobrano.",
+    change: "Zmień",
+    changeTitle: "Zmień mandat",
+    signAgain: "Dodaj nowy mandat",
+    lapsedTitle: "Ten mandat wygasł",
+    lapsedHint:
+      "Zbyt długo nic z niego nie pobrano. Poproś klienta o podpisanie nowego.",
+    revokedOn: "Odwołany {{date}}",
+    nothingCollected: "Nic jeszcze nie pobrano",
+    nothingCollectedHint:
+      "Zaległe faktury klienta trafią do następnego pliku obciążeń.",
   },
   settings: {
     title: "Identyfikator wierzyciela SEPA",
@@ -109,16 +121,16 @@ export const translations: typeof enTranslations = {
     title: "Plik obciążeń",
     titleShort: "Obciążenie",
     description:
-      "Bierze wszystkie otwarte faktury klientów z aktywnym mandatem, płatne do daty obciążenia. Najpierw podgląd, potem wyłącz podgląd i utwórz plik.",
+      "Plik obejmuje nieopłacone faktury z terminem płatności najpóźniej w dniu obciążenia, jeśli klient ma aktywną zgodę na polecenie zapłaty. Sprawdź podgląd, a potem go wyłącz, aby utworzyć plik.",
     success: "Gotowe",
     submit: "Oblicz",
-    download: "Pobierz {{fileName}}",
+    download: "Pobierz plik",
     copy: "Kopiuj XML",
     copied: "Skopiowano",
     copyFailed: "Nie udało się skopiować",
     created: "Obciążenie {{number}} utworzone",
     previewTitle: "Podgląd: plik jeszcze nie powstał",
-    summary: "{{count}} faktur, {{total}}",
+    summary: "Faktury: {{count}}, {{total}}",
     errors: {
       tooEarly:
         "Bank potrzebuje pliku wcześniej. Najbliższa możliwa data obciążenia to {{date}}.",
@@ -126,23 +138,27 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "Brak IBAN lub BIC firmy w ustawieniach płatności albo są błędne.",
       nothingToCollect: "W dniu {{date}} nie ma czego pobrać.",
-      notFound: "Tego pliku nie ma w firmie.",
+      notFound: "Ten plik obciążeń nie istnieje.",
     },
-    create: "Utwórz plik poleceń zapłaty",
+    create: "Utwórz plik obciążeń",
     uploadHint:
-      "Faktury: {{count}}, {{total}}. Pobierz plik i wgraj go w bankowości internetowej.",
+      "Pobierz go i wgraj w bankowości internetowej. Do tego czasu nic się nie dzieje z pieniędzmi.",
     nothing: "Tego dnia nie można pobrać żadnej faktury",
     nothingHint:
-      "Klient musi mieć aktywny mandat, a termin płatności faktury musi minąć do dnia pobrania.",
+      "Klient musi mieć aktywny mandat, a termin płatności faktury musi minąć do dnia obciążenia.",
     leftOut: "Pominięte: {{count}}",
     intro:
       "Wybierz dzień i faktury. Plik trafia do banku, który pobiera pieniądze z kont klientów.",
+    loaded: "Plik obciążeń wczytany",
+    recordDescription:
+      "Jeden plik obciążeń z fakturami. Pobierz go dla banku i zapisuj zwroty.",
+    uploadTitle: "Ten plik trafia do banku",
+    moneyReceived: "Pieniądze wpłynęły",
   },
   returned: {
     title: "Zwrot polecenia zapłaty",
     titleShort: "Zwrot",
-    description:
-      "Bank zwrócił obciążenie. Wpisz kod przyczyny z wyciągu: faktura znów jest otwarta, a zamknięty rachunek lub brak mandatu kończy mandat.",
+    description: "Bank zwrócił obciążenie. Wybierz przyczynę z wyciągu.",
     success: "Zwrot zapisany",
     submit: "Zapisz zwrot",
     done: "Zwrot dla {{invoice}} zapisany",
@@ -154,6 +170,26 @@ export const translations: typeof enTranslations = {
       notFound: "Ta pozycja obciążenia nie istnieje.",
       alreadyReturned: "To obciążenie jest już oznaczone jako zwrócone.",
     },
+    question: "Co podaje bank?",
+    endsMandate: "Ta przyczyna kończy mandat. Klient musi podpisać nowy.",
+    pickTitle: "Która faktura wróciła?",
+    pickHint:
+      "Otwórz plik obciążeń i kliknij „Oznacz jako zwrot” obok faktury.",
+    stillPaid:
+      "Faktura nadal ma status opłaconej. Cofnij przy niej płatność, wtedy można ją pobrać ponownie.",
+    reasons: {
+      am04: "Brak środków na koncie",
+      md06: "Klient zażądał zwrotu pieniędzy",
+      ms02: "Klient odmówił",
+      ac04: "Konto zamknięte",
+      md01: "Brak ważnego mandatu",
+      ac01: "Błędny IBAN",
+      ac06: "Konto zablokowane",
+      ac13: "Konto prywatne, niedozwolone w B2B",
+      md07: "Właściciel konta nie żyje",
+      ms03: "Bank nie podaje przyczyny",
+      sl01: "Bank klienta blokuje twoje obciążenia",
+    },
   },
   fields: {
     companyId: "Firma",
@@ -161,14 +197,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Dzień pobrania pieniędzy (RRRR-MM-DD). Puste pole oznacza najbliższy możliwy dzień.",
     datePlaceholder: "2026-12-31",
-    profile: "Zasady",
     rules: "Zasady",
     creditorId: "Identyfikator wierzyciela",
     creditorIdHint:
       "Kod kraju, cyfry kontrolne, kod działalności i identyfikator krajowy.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Wpływa na",
-    mandates: "Mandaty",
     candidates: "Faktury na ten dzień",
     collections: "Pliki obciążeń",
     items: "Pobrane faktury",
@@ -208,20 +242,23 @@ export const translations: typeof enTranslations = {
     itemId: "Pozycja obciążenia",
     itemIdHint: "Pobrana faktura, którą bank zwrócił.",
     reasonCode: "Kod przyczyny",
-    reasonCodeHint:
-      "Cztery znaki z wyciągu bankowego, na przykład AM04 (brak środków) lub MD01 (brak mandatu).",
+    reasonCodeHint: "Cztery znaki z wyciągu, jeśli bank podaje inną przyczynę.",
     reasonCodePlaceholder: "AM04",
     status: "Status",
     invoiceNumber: "Faktura",
-    invoiceDate: "Data faktury",
     dueDate: "Termin",
     amount: "Kwota",
     mandateRevoked: "Mandat odwołany",
     lastCollection: "Ostatnie obciążenie",
     sequence: "Rodzaj obciążenia",
-    existingCollectionId: "Wcześniejsze pobranie",
-    existingCollectionIdHint:
-      "Zwraca zapisany plik tego pobrania zamiast tworzyć nowy.",
+    createdAt: "Utworzono",
+    currency: "Waluta",
+    returnedCount: "Zwroty",
+    revokedOn: "Odwołano dnia",
+    withReturns: "Ze zwrotami",
+    withReturnsHint: "Tylko pliki, z których bank coś zwrócił.",
+    collectionIdHint: "Plik obciążeń, w którym jest faktura.",
+    invoicePaid: "Faktura opłacona",
   },
   errors: {
     validation: {
@@ -263,5 +300,16 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Polecenie zapłaty SEPA nie jest dostępne dla firm z kraju {{country}}. Wymaga firmy w kraju SEPA i faktur w euro.",
+    noCountry:
+      "Ta firma nie ma jeszcze podanego kraju. Wpisz go w danych firmy: polecenie zapłaty działa w każdym kraju SEPA.",
+  },
+  mandates: {
+    title: "Mandaty",
+    description:
+      "Klienci, którzy pozwolili ci pobierać pieniądze z konta, i czy ta zgoda nadal obowiązuje.",
+    success: "Mandaty wczytane",
+    empty: "Nie ma jeszcze mandatów",
+    emptyHint:
+      "Daj klientowi formularz mandatu do podpisu, potem wpisz tutaj datę i IBAN.",
   },
 };

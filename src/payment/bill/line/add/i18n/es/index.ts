@@ -3,36 +3,36 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "pago", bill: "factura", ap: "cuentas pagaderas" },
   post: {
-    title: "Añadir Bill Line",
+    title: "Añadir línea a la factura",
     titleShort: "Añadir línea",
     description:
-      "Añadir un artículo de la línea de gastos a un proyecto de ley del proveedor",
+      "Añade una línea de gasto al borrador de una factura de proveedor.",
     form: {
-      title: "New Bill Line",
-      description: "Introduzca los detalles del gasto",
+      title: "Nueva línea de factura",
+      description: "Introduce los datos del gasto",
     },
     errors: {
       evidenceReview:
-        "Revise la factura original del proveedor antes de cambiar su imputación.",
+        "Revisa la factura original del proveedor antes de cambiar las cuentas asignadas.",
       validation: {
         title: "Error de validación",
-        description: "Ver todos los campos",
+        description: "Revisa los campos",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para añadir líneas de factura",
+        title: "Inicia sesión",
+        description: "Inicia sesión para añadir líneas a la factura",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Función contable o de personal",
+        description: "Necesitas permisos de contabilidad o administración",
       },
       conflict: {
-        title: "Bill no editable",
-        description: "Sólo las facturas DRAFT pueden tener líneas agregadas",
+        title: "Factura no editable",
+        description: "Solo puedes añadir líneas a un borrador",
       },
       server: {
         title: "Error del servidor",
-        description: "No podía añadir la línea",
+        description: "No se pudo añadir la línea",
       },
       unknown: {
         title: "Error desconocido",
@@ -40,8 +40,8 @@ export const translations: typeof enTranslations = {
       },
       network: { title: "Error de red", description: "Comprueba tu conexión" },
       notFound: {
-        title: "Bill no se encontró",
-        description: "Esta medida no existe",
+        title: "Factura no encontrada",
+        description: "Esta factura no existe",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Línea añadida",
-      description: "Línea de gastos agregada a la factura",
+      description: "Línea de gasto añadida a la factura",
     },
     response: {
       success: "Operación completada",
@@ -58,27 +58,27 @@ export const translations: typeof enTranslations = {
       line: {
         currency: "Divisa",
         title: "Detalles de la línea",
-        subtitle: "Añadido el objeto de línea",
-        id: "Línea ID",
-        billId: "Bill ID",
+        subtitle: "Línea añadida",
+        id: "ID de línea",
+        billId: "ID de factura",
         lineDescription: "Descripción",
-        productId: "Producto ID",
+        productId: "ID de producto",
         quantity: "Cantidad",
         unitPrice: "Precio unitario",
-        taxRate: "Tasa de impuestos",
-        taxAmount: "Cuantía fiscal",
+        taxRate: "Tipo impositivo",
+        taxAmount: "Importe del impuesto",
         lineTotal: "Total",
         expenseAccountId: "Cuenta de gastos",
-        sortOrder: "Ordenar orden",
+        sortOrder: "Orden",
         createdAt: "Creado",
         updatedAt: "Actualizado",
       },
     },
   },
   billId: {
-    label: "Bill ID",
-    description: "La cuenta para añadir esta línea",
-    placeholder: "Bill UUID",
+    label: "ID de factura",
+    description: "Factura a la que quieres añadir la línea",
+    placeholder: "UUID de la factura",
   },
   description: {
     label: "Descripción",
@@ -86,9 +86,9 @@ export const translations: typeof enTranslations = {
     placeholder: "Suministros de oficina",
   },
   productId: {
-    label: "Producto ID",
+    label: "ID de producto",
     description: "Referencia del producto opcional",
-    placeholder: "Producto UUID",
+    placeholder: "UUID del producto",
   },
   quantity: {
     label: "Cantidad",
@@ -101,14 +101,15 @@ export const translations: typeof enTranslations = {
     placeholder: "100.00",
   },
   taxRate: {
-    label: "Tasa de impuestos",
-    description: "VAT / tasa de impuestos (0–1, p. ej. 0,19 por 19%)",
+    label: "Tipo impositivo",
+    description:
+      "Tipo de IVA o de otro impuesto en formato decimal (0,19 para el 19 %).",
     placeholder: "0.19",
   },
   expenseAccountId: {
     label: "Cuenta de gastos",
     description: "Cuenta de gastos en la que se contabiliza esta línea",
-    placeholder: "Seleccionar cuenta de gastos",
+    placeholder: "Elige una cuenta de gastos",
   },
   dimensionId: {
     label: "Centro de coste / proyecto",
@@ -121,16 +122,16 @@ export const translations: typeof enTranslations = {
     accountingHint:
       "Opcional. Rellénalo solo si la línea va a otra cuenta o pertenece a un centro de coste o proyecto.",
     submit: "Añadir línea",
-    searchProduct: "Búsqueda de Producto",
+    searchProduct: "Buscar producto",
     searchPlaceholder: "Nombre del producto o SKU...",
     searchButton: "Buscar",
     clearProduct: "Limpiar",
-    noProductResults: "No hay productos encontrados.",
-    orManual: "o introducir manualmente",
+    noProductResults: "No se han encontrado productos.",
+    orManual: "O introduce los datos a mano",
     multiplier: "×",
-    taxLabel: "impuesto fiscal",
-    linePreview: "Total de líneas (previsualización)",
+    taxLabel: "impuesto",
+    linePreview: "Total de la línea (vista previa)",
     addAnotherLine: "Añadir otra línea",
-    viewBill: "Ver Bill",
+    viewBill: "Ver factura",
   },
 };

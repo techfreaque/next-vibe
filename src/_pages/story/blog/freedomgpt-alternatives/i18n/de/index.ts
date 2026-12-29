@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "FreedomGPT-Alternativen (2026): Unzensierter KI-Chat",
     description:
       "FreedomGPT-Alternativen für unzensierten Chat, API und Offline-KI: {{appName}}, Venice und Ollama im Vergleich bei Preisen, Datenschutz und Gratis-Start.",
-    category: "Vergleich",
     imageAlt: "FreedomGPT-Alternativen im direkten Vergleich",
     keywords:
       "FreedomGPT Alternative, FreedomGPT Alternativen, Seiten wie FreedomGPT, Apps wie FreedomGPT, FreedomGPT vs Venice, FreedomGPT Liberty, FreedomGPT Desktop Alternative, unzensierte KI App, KI ohne Zensur, unzensierter KI-Chat, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title:
       "FreedomGPT-Alternativen (2026): unzensierter Chat, API und Offline-KI",

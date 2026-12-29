@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "झलक लोड हो रही है...", done: "झलक तैयार" },
     fields: {
       change: { label: "बदलाव" },
-      path: { label: "पाथ" },
+      path: {
+        label: "पाथ",
+        description:
+          "मिटाने से पहले जाँच करने के लिए Cortex पाथ, Cortex लिंक या सहेजी हुई कॉपी का मीडिया URL दें।",
+      },
       to: { label: "नया पाथ" },
       find: { label: "जो टेक्स्ट बदलना है" },
       replace: { label: "नया टेक्स्ट" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "चैट" },
     },
     response: {
+      eligibility: { content: "मिटाने की अनुमति" },
       path: { content: "पाथ" },
       files: { content: "फ़ाइलें" },
       fileCount: { content: "फ़ाइलों की संख्या" },
@@ -49,7 +54,27 @@ export const translations: typeof enTranslations = {
       hide: "फ़ील्ड छिपाएँ",
       failed: "झलक लोड नहीं हो सकी। नीचे के फ़ील्ड दिखाते हैं कि क्या माँगा गया था।",
     },
+    eligibility: {
+      eligible: "इसे ट्रैश में भेज सकते हैं।",
+      confirmationRequired: "मिटाने के लिए आपकी पुष्टि चाहिए।",
+      confirmationUnavailable:
+        "मिटाने के लिए पुष्टि चाहिए। इस अनुरोध से पुष्टि नहीं माँगी जा सकती।",
+      blocked: "सुरक्षा नियम इस अनुरोध को मिटाने से रोकता है।",
+      needsProposal: "सहायक को पहले मिटाने का प्रस्ताव देना होगा।",
+    },
+    protection: {
+      confirm: "सहायकों को {{path}} मिटाने के लिए आपकी पुष्टि चाहिए।",
+      block: "सहायक {{path}} को मिटा नहीं सकते।",
+    },
     problems: {
+      invalidPath: "मान्य Cortex पाथ या सहेजी हुई कॉपी का संदर्भ दें।",
+      root: "यह मुख्य फ़ोल्डर बना रहेगा। इसके अंदर की फ़ाइलें मिटा सकते हैं।",
+      readOnly: "यह जगह सिर्फ़ पढ़ने के लिए है।",
+      alreadyDeleted: "यह आइटम पहले से ट्रैश में है या हमेशा के लिए मिट चुका है।",
+      ambiguousMedia:
+        "कई Cortex फ़ाइलें इस मीडिया को दिखाती हैं। जिस कॉपी को मिटाना है, उसका सटीक Cortex पाथ दें।",
+      mount:
+        "इस आइटम की जाँच वहीं करें जहाँ यह सहेजा है। यह पूर्वावलोकन Cortex के दस्तावेज़ों और यादों के लिए है।",
       unreachable:
         "फ़ाइल {{instance}} पर है और उस इंस्टेंस ने उसकी सामग्री नहीं भेजी। बदलाव यहाँ नहीं दिख सकता। मंज़ूरी देने पर वह वहाँ फिर भी हो जाएगा।",
       missing: "यह फ़ाइल मौजूद नहीं है। मंज़ूरी देने पर कुछ नहीं बदलेगा।",

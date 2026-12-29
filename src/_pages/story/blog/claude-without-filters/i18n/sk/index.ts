@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude bez cenzúry? Prečo odmieta, čo funguje | {{appName}}",
     description:
       "Claude bez cenzúry neexistuje. Prečo odmieta, prečo jailbreaky a weby s falošným Claude bez cenzúry nepomáhajú a ako kombinovať Claude s modelmi bez cenzúry.",
-    category: "Sprievodca modelmi",
     imageAlt: "Claude a modely bez cenzúry v jednom čete",
     keywords:
       "Claude bez filtrov, Claude bez cenzúry, Claude jailbreak, Claude bez obmedzení, Claude odmieta, alternatíva k Claude na fikciu, alternatíva k Claude bez filtra, alternatíva k Claude pre NSFW, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "Čítanie na 7 minút",
     title: "Claude bez cenzúry? Prečo neexistuje a čo funguje.",
     subtitle:

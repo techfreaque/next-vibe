@@ -269,10 +269,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Brak pomiaru",
     title: "Statystyki e-mail",
     total: "Łącznie",
     sent: "Wysłane",
-    delivered: "Dostarczone",
+    delivered: "Potwierdzone doręczenie",
     opened: "Otwarte",
     clicked: "Kliknięte",
     bounced: "Odrzucone",
@@ -330,5 +331,16 @@ export const translations: typeof enTranslations = {
       asc: "Rosnąco",
       desc: "Malejąco",
     },
+  },
+  figures: {
+    title: "Wysyłka maili",
+    description:
+      "Maile wysłane, odbite i nieudane w porównaniu z poprzednim okresem.",
+    sent: "Wysłane maile",
+    bounced: "Odbite maile",
+    bounceRate: "Odsetek odbitych maili",
+    failed: "Maile, których nie udało się wysłać",
+    overTime: "Maile w czasie",
+    byType: "Maile według rodzaju",
   },
 };

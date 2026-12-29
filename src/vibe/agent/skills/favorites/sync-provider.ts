@@ -39,24 +39,24 @@ import {
 import {
   type ImageGenModelSelection,
   imageGenModelSelectionSchema,
-} from "../../image-generation/models";
+} from "../../media/image-generation/models";
 import {
   type MusicGenModelSelection,
   musicGenModelSelectionSchema,
-} from "../../music-generation/models";
+} from "../../media/music-generation/models";
 import {
   type SttModelSelection,
   sttModelSelectionSchema,
-} from "../../speech-to-text/models";
+} from "../../media/speech-to-text/models";
 import {
   type VoiceModelSelection,
   voiceModelSelectionSchema,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   type VideoGenModelSelection,
   videoGenModelSelectionSchema,
-} from "../../video-generation/models";
-import { isSkillVisibleToUser } from "../resolver";
+} from "../../media/video-generation/models";
+import { isSkillVisibleToUser } from "../resolve/resolver";
 import { chatFavorites } from "./db";
 import type { VariantsModeValue } from "./enum";
 import { VariantsModeDB } from "./enum";

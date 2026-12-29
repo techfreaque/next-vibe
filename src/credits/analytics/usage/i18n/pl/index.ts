@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     extra: {
+      creditsPurchased: "Kupione kredyty",
+      creditsUnused: "Niewykorzystane opłacone kredyty",
       nothingRecorded: "Nic nie zapisano",
       paidShareHint2:
         "Kupione pakiety i subskrypcje, w zużyciu ze znanym źródłem; {{missing}} bez źródła",

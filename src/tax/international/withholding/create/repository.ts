@@ -12,36 +12,26 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import {
-  calculateWithholding,
-  type IncomeTypeKey,
-  withholdingDueDate,
-} from "../../calculator";
 import { taxWithholdingRecords } from "../../db";
 import {
   WithholdingBasis,
   WithholdingDirection,
-  WithholdingIncomeType,
   WithholdingStatus,
 } from "../../enum";
-import { getWithholdingRules } from "../../profile";
-import { toRecordView } from "../../record-view";
-import { intlFail, loadIntlTaxCompany } from "../../shared";
+import {
+  calculateWithholding,
+  withholdingDueDate,
+} from "../../shared/calculator";
+import { intlFail, loadIntlTaxCompany } from "../../shared/company";
+import { getWithholdingRules } from "../../shared/country-rules";
+import { INCOME_KEYS } from "../shared/income-keys";
+import { loadWithholdingRecord } from "../shared/load-record";
+import { toRecordView } from "../shared/record-view";
+import { reverseWithholdingRecord } from "../shared/reverse";
 import type {
   WithholdingCreateRequest,
   WithholdingCreateResponse,
 } from "./definition";
-
-const INCOME_KEYS: Record<
-  (typeof WithholdingIncomeType)[keyof typeof WithholdingIncomeType],
-  IncomeTypeKey
-> = {
-  [WithholdingIncomeType.DIVIDENDS]: "DIVIDENDS",
-  [WithholdingIncomeType.INTEREST]: "INTEREST",
-  [WithholdingIncomeType.ROYALTIES]: "ROYALTIES",
-  [WithholdingIncomeType.SERVICES]: "SERVICES",
-  [WithholdingIncomeType.OTHER]: "OTHER",
-};
 
 const toPpm = (percent: number | undefined): number | null =>
   percent === undefined ? null : Math.round(percent * 10_000);
@@ -63,6 +53,33 @@ export class WithholdingCreateRepository {
       );
       if (!company.success) {
         return company;
+      }
+      const reason = data.correctionReason;
+      if (data.correctsRecordId && !reason) {
+        return intlFail(
+          locale,
+          "errors.reasonRequired",
+          ErrorResponseTypes.VALIDATION_ERROR,
+        );
+      }
+      const original = data.correctsRecordId
+        ? await loadWithholdingRecord(
+            data.correctsRecordId,
+            userId,
+            CompanyMemberRole.ACCOUNTANT,
+            logger,
+            locale,
+          )
+        : null;
+      if (original && !original.success) {
+        return original;
+      }
+      if (original && original.data.record.companyId !== data.companyId) {
+        return intlFail(
+          locale,
+          "errors.notFound.description",
+          ErrorResponseTypes.NOT_FOUND,
+        );
       }
       const suffered = data.direction === WithholdingDirection.SUFFERED;
       const certificateRef = data.certificateRef?.trim() || null;
@@ -110,33 +127,60 @@ export class WithholdingCreateRepository {
             );
       }
       const paymentDate = data.paymentDate.toISOString().slice(0, 10);
-      const [created] = await db
-        .insert(taxWithholdingRecords)
-        .values({
-          companyId: data.companyId,
-          direction: data.direction,
-          payeeName: data.payeeName,
-          counterpartyCountry: data.counterpartyCountry,
-          sourceDocumentId: data.sourceDocumentId ?? null,
-          incomeType: data.incomeType,
-          paymentDate,
-          currency: data.currency ?? company.data.currency,
-          grossCents,
-          basis: WithholdingBasis[calculation.basis],
-          statutoryRatePpm: calculation.statutoryRatePpm,
-          appliedRatePpm: calculation.appliedRatePpm,
-          withheldCents: calculation.withheldCents,
-          netCents: calculation.netCents,
-          certificateRef,
-          dueDate:
-            rules && !suffered && calculation.withheldCents > 0
-              ? withholdingDueDate(rules, paymentDate)
-              : null,
-          status: WithholdingStatus.OPEN,
-          profileId: rules?.id ?? null,
-          createdByUserId: userId,
-        })
-        .returning();
+      const created = await db.transaction(async (tx) => {
+        if (
+          data.correctsRecordId &&
+          reason &&
+          !(await reverseWithholdingRecord(
+            tx,
+            data.correctsRecordId,
+            reason,
+            userId,
+          ))
+        ) {
+          return null;
+        }
+        const [row] = await tx
+          .insert(taxWithholdingRecords)
+          .values({
+            companyId: data.companyId,
+            direction: data.direction,
+            payeeName: data.payeeName,
+            counterpartyCountry: data.counterpartyCountry,
+            partnerId: original?.data.record.partnerId ?? null,
+            sourceDocumentId:
+              data.sourceDocumentId ??
+              original?.data.record.sourceDocumentId ??
+              null,
+            correctsRecordId: data.correctsRecordId ?? null,
+            incomeType: data.incomeType,
+            paymentDate,
+            currency: data.currency ?? company.data.currency,
+            grossCents,
+            basis: WithholdingBasis[calculation.basis],
+            statutoryRatePpm: calculation.statutoryRatePpm,
+            appliedRatePpm: calculation.appliedRatePpm,
+            withheldCents: calculation.withheldCents,
+            netCents: calculation.netCents,
+            certificateRef,
+            dueDate:
+              rules && !suffered && calculation.withheldCents > 0
+                ? withholdingDueDate(rules, paymentDate)
+                : null,
+            status: WithholdingStatus.OPEN,
+            profileId: rules?.id ?? null,
+            createdByUserId: userId,
+          })
+          .returning();
+        return row;
+      });
+      if (created === null) {
+        return intlFail(
+          locale,
+          "errors.alreadyReversed",
+          ErrorResponseTypes.CONFLICT,
+        );
+      }
       if (!created) {
         return intlFail(
           locale,

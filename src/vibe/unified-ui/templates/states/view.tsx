@@ -1,6 +1,5 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Alert } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -21,6 +20,7 @@ import {
   AdminRecordDetail,
   type AdminRecordSkeleton,
 } from "../../_shared/admin-record-detail";
+import { documentDateFormatter } from "../../_shared/format-money";
 import { ToolUnavailableState } from "../../_shared/tool-unavailable-state";
 import { scopedTranslation } from "./i18n";
 import type { ToolPageState } from "./model";
@@ -106,11 +106,8 @@ export function ToolPageStateView({
   picker?: ReactNode;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
-  const formatTime = (time: number): string =>
-    new Intl.DateTimeFormat(stableIntlLocale(locale), {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(time);
+  const dateTime = documentDateFormatter(locale, { includeTime: true });
+  const formatTime = (time: number): string => dateTime.format(time);
 
   switch (state.kind) {
     case "ready":
@@ -126,7 +123,7 @@ export function ToolPageStateView({
         />
       ) : (
         <ToolUnavailableState
-          reason="unknown"
+          reason="permission"
           locale={locale}
           back={actions.back}
         />

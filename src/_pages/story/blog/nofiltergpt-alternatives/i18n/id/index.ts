@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif NoFilterGPT (2026): Chat AI Tanpa Filter",
     description:
       "Bandingkan alternatif AI tanpa filter untuk NoFilterGPT: {{appName}}, Venice, Unrestricted.chat, dan Ollama. Pilihan model jelas, kredit gratis, privasi, API.",
-    category: "Perbandingan",
     imageAlt: "Alternatif NoFilterGPT, dibandingkan berdampingan",
     keywords:
       "alternatif NoFilterGPT, situs seperti NoFilterGPT, NoFilterGPT vs Venice, chat AI tanpa sensor, ChatGPT tanpa sensor, chatbot tanpa sensor, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "8 menit baca",
     title:
       "Alternatif NoFilterGPT: chat AI tanpa filter dengan pilihan model nyata",

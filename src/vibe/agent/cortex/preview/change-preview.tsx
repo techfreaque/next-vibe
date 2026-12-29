@@ -18,7 +18,6 @@ import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetOnCancel,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
@@ -107,6 +106,7 @@ export function ChangePreviewResult({
     isNew,
     diff,
     problem,
+    deleteEligibility,
     responseInstance: instance,
   } = result;
   const takesFiles = change === "delete" || change === "move";
@@ -138,6 +138,18 @@ export function ChangePreviewResult({
       {problem ? (
         <Notice>
           {t(`post.problems.${problem}`, { instance: instance ?? "" })}
+        </Notice>
+      ) : null}
+      {deleteEligibility ? (
+        <Span className="text-sm">
+          {t(`post.eligibility.${deleteEligibility.status}`)}
+        </Span>
+      ) : null}
+      {deleteEligibility?.protection ? (
+        <Notice>
+          {t(`post.protection.${deleteEligibility.protection.mode}`, {
+            path: deleteEligibility.protection.path,
+          })}
         </Notice>
       ) : null}
       {takesFiles && fileCount > 0 ? (
@@ -208,7 +220,7 @@ export function AskedFields({
   change: ReactNode;
   children: ReactNode;
 }): JSX.Element {
-  const asking = useWidgetOnCancel() !== undefined;
+  const { waiting: asking } = useApprovalTarget();
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const [open, setOpen] = useState(false);
   if (!asking) {

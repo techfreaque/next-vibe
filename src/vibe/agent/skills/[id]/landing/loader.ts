@@ -1,0 +1,833 @@
+/**
+ * Server half of the skill landing page: metadata + loader data.
+ * Kept out of page.tsx so the client bundle (which strips only the exported
+ * loader/metadata functions there) never pulls repositories in.
+ */
+
+import "server-only";
+
+import {
+  DEFAULT_CHAT_MODEL_ID,
+  DEFAULT_CHAT_MODEL_SELECTION,
+} from "next-vibe/agent/ai-stream/constants";
+import {
+  chatModelDefinitions,
+  getBestChatModel,
+  getChatModelForUser,
+  getOwnerChatPriceRoute,
+} from "next-vibe/agent/ai-stream/models";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import {
+  formatSkillId,
+  isSkillVariantId,
+  parseSkillId,
+} from "next-vibe/agent/chat/slugify";
+import { ownerSubscriptionName } from "next-vibe/agent/models/models";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
+import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import { DEFAULT_SKILLS } from "next-vibe/agent/skills/config";
+import {
+  ContentLevel,
+  SkillCategory,
+  SkillOwnershipType,
+} from "next-vibe/agent/skills/enum";
+import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
+import { SkillsRepository } from "next-vibe/agent/skills/repository";
+import { coreEnv } from "next-vibe/core/env";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { Environment } from "next-vibe/env/env-util";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import { UserDetailLevel } from "next-vibe/identity/user/enum";
+import { UserRepository } from "next-vibe/identity/user/repository";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
+import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
+import { notFound } from "next-vibe/ui/lib/not-found";
+import { permanentRedirect } from "next-vibe/ui/lib/redirect";
+import { cache } from "react";
+
+import { scopedTranslation, type SkillLandingPageT } from "./i18n";
+import { getSkillMessagePrice } from "./message-price";
+import {
+  firstParagraph,
+  isSeoTitleSkillId,
+  SEO_TITLE_KEYS,
+} from "./seo-titles";
+import type {
+  LeadMagnetConfigData,
+  RelatedSkill,
+  ResolvedSkillModels,
+  ResolvedVariantInfo,
+  SkillFaqItem,
+} from "./types";
+export interface SkillPageProps {
+  params: Promise<{ locale: CountryLanguage; skillId: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
+
+const REF_RE = /^[\w-]{1,64}$/;
+
+const MAX_RELATED = 6;
+const MAX_PROMPTS = 4;
+const TITLE_MAX = 70;
+
+type SkillRoleKey =
+  | "companion"
+  | "assistant"
+  | "coding"
+  | "writing"
+  | "analysis"
+  | "roleplay"
+  | "education"
+  | "chatbot";
+
+/** Role label (page i18n `role.*`) per skill category, for title and hero. */
+const CATEGORY_ROLE: Record<string, SkillRoleKey> = {
+  [SkillCategory.COMPANION]: "companion",
+  [SkillCategory.ASSISTANT]: "assistant",
+  [SkillCategory.CODING]: "coding",
+  [SkillCategory.CREATIVE]: "writing",
+  [SkillCategory.WRITING]: "writing",
+  [SkillCategory.ANALYSIS]: "analysis",
+  [SkillCategory.ROLEPLAY]: "roleplay",
+  [SkillCategory.EDUCATION]: "education",
+  [SkillCategory.CONTROVERSIAL]: "chatbot",
+  [SkillCategory.BACKGROUND]: "assistant",
+};
+
+/** "Uncensored AI Coding Agent" / "AI Coding Agent" for a skill. */
+function skillRoleLabel(
+  t: SkillLandingPageT,
+  input: { category: string | null; name: string; uncensored: boolean },
+): string {
+  const key: SkillRoleKey =
+    (input.category ? CATEGORY_ROLE[input.category] : undefined) ?? "assistant";
+  // "Uncensored Writer: Uncensored AI Writing Agent" says it twice.
+  const nameSaysIt = input.name
+    .toLowerCase()
+    .includes(t("meta.uncensoredMarker").toLowerCase());
+  return input.uncensored && !nameSaysIt
+    ? t(`roleUncensored.${key}`)
+    : t(`role.${key}`);
+}
+
+/** Search title: hand-written for built-ins with demand, else "<name>: <role>". */
+function skillPageTitle(
+  t: SkillLandingPageT,
+  input: {
+    appName: string;
+    baseSkillId: string;
+    isSystem: boolean;
+    name: string;
+    role: string;
+  },
+): ReturnType<SkillLandingPageT> {
+  if (input.isSystem && isSeoTitleSkillId(input.baseSkillId)) {
+    return t("meta.titleSeo", {
+      appName: input.appName,
+      title: t(`seoTitles.${SEO_TITLE_KEYS[input.baseSkillId]}`),
+    });
+  }
+  const withRole = t("meta.titleRole", {
+    appName: input.appName,
+    name: input.name,
+    role: input.role,
+  });
+  return withRole.length <= TITLE_MAX
+    ? withRole
+    : t("meta.titlePlain", { appName: input.appName, name: input.name });
+}
+
+/** Strip emoji so names read cleanly inside sentences. */
+function plainSkillName(name: string): string {
+  return (
+    name
+      .replaceAll(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
+      .replaceAll(/\s+/gu, " ")
+      .trim() || name
+  );
+}
+
+/** Ensure copy pulled from skill data ends like a sentence. */
+function asSentence(text: string): string {
+  const trimmed = text.trim();
+  return !trimmed || /[.!?।…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+const SKILL_DESC_MIN = 120;
+const SKILL_DESC_MAX = 155;
+const SKILL_DESC_HARD_MAX = 160;
+
+function trimToBudget(text: string, maxChars: number): string {
+  if (text.length <= maxChars) {
+    return text;
+  }
+  const sliced = text.slice(0, maxChars - 1).trimEnd();
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > maxChars * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[,;:\-–\s]+$/, "")}.`;
+}
+
+export function buildSkillMetaDescription(input: {
+  description?: string | null;
+  tagline?: string | null;
+  suffix: string;
+  suffixShort: string;
+  fallback: string;
+}): string {
+  const summary = asSentence(input.description ?? "");
+  const tagline = asSentence(input.tagline ?? "");
+  const hasDistinctTagline =
+    tagline.length > 0 &&
+    !summary.toLowerCase().includes(tagline.toLowerCase());
+
+  let base = summary || tagline;
+  if (!base) {
+    return trimToBudget(input.fallback, SKILL_DESC_MAX);
+  }
+  if (summary && hasDistinctTagline && summary.length < SKILL_DESC_MIN) {
+    const withTagline = `${summary} ${tagline}`;
+    if (withTagline.length <= SKILL_DESC_MAX) {
+      base = withTagline;
+    }
+  }
+  if (base.length < SKILL_DESC_MIN) {
+    const withFullSuffix = `${base} ${input.suffix}`.trim();
+    if (withFullSuffix.length <= SKILL_DESC_MAX) {
+      return withFullSuffix;
+    }
+    const withShortSuffix = `${base} ${input.suffixShort}`.trim();
+    if (withShortSuffix.length <= SKILL_DESC_MAX) {
+      return withShortSuffix;
+    }
+    if (withFullSuffix.length <= SKILL_DESC_HARD_MAX) {
+      return withFullSuffix;
+    }
+    if (withShortSuffix.length <= SKILL_DESC_HARD_MAX) {
+      return withShortSuffix;
+    }
+  }
+  return trimToBudget(base, SKILL_DESC_MAX);
+}
+
+async function getVisitor(
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<JwtPayloadType | null> {
+  const userResponse = await UserRepository.getUserByAuth(
+    {
+      detailLevel: UserDetailLevel.MINIMAL,
+      roles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN],
+    },
+    locale,
+    logger,
+  );
+  return userResponse.success ? userResponse.data : null;
+}
+
+async function indexableSkillPageId(
+  baseSkillId: string,
+  skill: SkillGetResponseOutput,
+  logger: EndpointLogger,
+): Promise<string | null> {
+  if (skill.skillOwnership === SkillOwnershipType.SYSTEM) {
+    return SkillsRepository.listPublicDefaultSkillIds().includes(baseSkillId)
+      ? baseSkillId
+      : null;
+  }
+  return SkillsRepository.resolvePublishedCommunitySkillPageId(
+    baseSkillId,
+    logger,
+  );
+}
+
+interface LandingSkill {
+  user: JwtPayloadType;
+  skill: SkillGetResponseOutput;
+  baseSkillId: string;
+  variantId: string | null;
+  indexableId: string | null;
+}
+
+// Share the visitor-scoped lookup between Next metadata and the page render.
+const resolveLandingSkill = cache(async function resolveLandingSkill(
+  skillId: string,
+  locale: CountryLanguage,
+): Promise<LandingSkill> {
+  const { skillId: baseSkillId, variantId } = parseSkillId(skillId);
+  if (!baseSkillId || (variantId === null && isSkillVariantId(skillId))) {
+    notFound();
+  }
+  const logger = createEndpointLogger(false, locale);
+  const user = await getVisitor(locale, logger);
+  if (!user) {
+    logger.error("Failed to get identity on skill page");
+    return Promise.reject(new Error("Failed to get identity on skill page"));
+  }
+  const result = await SkillsRepository.getSkillById(
+    { id: baseSkillId },
+    user,
+    logger,
+    locale,
+    "skill-landing-page",
+  );
+  if (
+    !result.success &&
+    result.errorType === ErrorResponseTypes.INTERNAL_ERROR
+  ) {
+    return Promise.reject(new Error("Failed to load skill landing page"));
+  }
+  if (
+    !result.success ||
+    !result.data.name?.trim() ||
+    (variantId !== null &&
+      !result.data.variants?.some((v) => v.id === variantId))
+  ) {
+    notFound();
+  }
+  const skill = result.data;
+  return {
+    user,
+    skill,
+    baseSkillId,
+    variantId,
+    indexableId: await indexableSkillPageId(baseSkillId, skill, logger),
+  };
+});
+
+export async function loadSkillPageMetadata(
+  { locale, skillId }: Awaited<SkillPageProps["params"]>,
+  appName: TranslatedKeyType,
+): Promise<ReturnType<typeof metadataGenerator>> {
+  const { t } = scopedTranslation.scopedT(locale);
+  const { user, skill, baseSkillId, variantId, indexableId } =
+    await resolveLandingSkill(skillId, locale);
+  const { name, tagline, description } = skill;
+  const displayName = name ?? "";
+  const availability = await getEnvAvailability();
+  const shownVariant =
+    (variantId ? skill.variants?.find((v) => v.id === variantId) : undefined) ??
+    skill.variants?.find((v) => v.isDefault) ??
+    skill.variants?.[0];
+  const shownModel = getBestChatModel(
+    shownVariant?.modelSelection ?? DEFAULT_CHAT_MODEL_SELECTION,
+    user,
+    availability,
+  );
+  const role = skillRoleLabel(t, {
+    category: skill.category,
+    name: displayName,
+    uncensored: shownModel?.content === ContentLevel.UNCENSORED,
+  });
+
+  const metaDescription = buildSkillMetaDescription({
+    description: firstParagraph(description),
+    tagline,
+    suffix: t("meta.descriptionSuffix", { name: displayName, appName }),
+    suffixShort: t("meta.descriptionSuffixShort", {
+      name: displayName,
+      appName,
+    }),
+    fallback: t("meta.descriptionFallback", { name: displayName, appName }),
+  });
+  return metadataGenerator(locale, {
+    path: `skill/${encodeURIComponent(indexableId ?? baseSkillId)}`,
+    title: skillPageTitle(t, {
+      appName,
+      baseSkillId,
+      isSystem: skill.skillOwnership === SkillOwnershipType.SYSTEM,
+      name: plainSkillName(displayName),
+      role,
+    }),
+    category: t("meta.category"),
+    description: metaDescription,
+    imageAlt: appName,
+    keywords: [t("meta.keywords", { appName, name: displayName })],
+    generateAlternates: indexableId !== null && variantId === null,
+    ...(indexableId === null
+      ? {
+          additionalMetadata: {
+            alternates: null,
+            robots: {
+              index: false,
+              follow: true,
+              googleBot: { index: false, follow: true },
+            },
+          },
+        }
+      : {}),
+  });
+}
+
+export interface SkillLandingPageData {
+  locale: CountryLanguage;
+  /** Skill id exactly as in the page URL (may carry `__variant`). */
+  skillId: string;
+  /** Base skill id without the variant suffix. */
+  baseSkillId: string;
+  user: JwtPayloadType;
+  platform: Platform;
+  /** Referral code carried into chat links (URL ?ref= or creator). */
+  refCode: string | null;
+  resolvedModels: ResolvedSkillModels;
+  /** Variant the page is about: URL variant, else the skill default. */
+  activeVariantId: string | null;
+  leadMagnetConfig: LeadMagnetConfigData | null;
+  skillData: SkillGetResponseOutput;
+  examplePrompts: string[];
+  /** "Uncensored AI Coding Agent": what the skill is, under the H1. */
+  roleLabel: string;
+  /** Visible FAQ, mirrored as FAQPage JSON-LD. */
+  faq: SkillFaqItem[];
+  relatedSkills: RelatedSkill[];
+  creatorSkills: RelatedSkill[];
+  /** BreadcrumbList + WebPage + FAQPage JSON-LD. */
+  structuredData: JsonLdNode | null;
+}
+
+/**
+ * Hand-picked neighbours that may top a thin "similar skills" row up to 3
+ * (a companion page may show roleplay skills, never controversial ones).
+ */
+const NEAR_SKILLS: Partial<Record<string, readonly string[]>> = {
+  [SkillCategory.COMPANION]: [
+    "roleplay-skill",
+    "storyteller",
+    "character-creator",
+  ],
+  [SkillCategory.ROLEPLAY]: ["character-creator", "storyteller", "thea"],
+  [SkillCategory.CODING]: ["data-analyst", "researcher"],
+  [SkillCategory.EDUCATION]: ["researcher", "scientist"],
+  [SkillCategory.ASSISTANT]: ["researcher", "teacher"],
+  [SkillCategory.WRITING]: ["writer", "editor", "storyteller"],
+};
+
+/** Too niche to suggest as "similar" (a German exam trainer). */
+const NEVER_RELATED: readonly string[] = ["heilpraktiker-pruefung"];
+
+/**
+ * Built-in skills a guest can open that are actually similar: same category
+ * first, then skills whose default version runs on the same chat model.
+ * Unrelated skills are never used as padding; fewer cards is better.
+ */
+function builtInRelated(
+  locale: CountryLanguage,
+  excludeId: string,
+  match: {
+    category: string | null;
+    chatModelId: string | null;
+    user: JwtPayloadType;
+    availability: Awaited<ReturnType<typeof getEnvAvailability>>;
+  },
+): RelatedSkill[] {
+  const { t } = skillsScopedTranslation.scopedT(locale);
+  const scored = DEFAULT_SKILLS.flatMap((s) => {
+    const roles = s.userRole ?? [UserPermissionRole.PUBLIC];
+    if (
+      s.id === excludeId ||
+      !roles.includes(UserPermissionRole.PUBLIC) ||
+      s.category === SkillCategory.BACKGROUND ||
+      NEVER_RELATED.includes(s.id)
+    ) {
+      return [];
+    }
+    const sameCategory =
+      match.category !== null && s.category === match.category;
+    let sameModel = false;
+    // The platform default model runs half the catalogue: not a signal.
+    const defaultModelId: string = DEFAULT_CHAT_MODEL_ID;
+    if (match.chatModelId && match.chatModelId !== defaultModelId) {
+      const v = s.variants.find((x) => x.isDefault) ?? s.variants[0];
+      const model = v
+        ? getBestChatModel(
+            v.modelSelection ?? DEFAULT_CHAT_MODEL_SELECTION,
+            match.user,
+            match.availability,
+          )
+        : null;
+      const modelId: string | undefined = model?.id;
+      sameModel = modelId === match.chatModelId;
+    }
+    const nearCategory =
+      match.category !== null &&
+      (NEAR_SKILLS[match.category] ?? []).includes(s.id);
+    const score =
+      (sameCategory ? 3 : 0) + (nearCategory ? 1 : 0) + (sameModel ? 1 : 0);
+    return score > 0 ? [{ s, score }] : [];
+  });
+  const ranked = scored.toSorted((a, b) => b.score - a.score);
+  // Close matches fill the row; weak (near-category) ones only top it up to 3.
+  const strong = ranked.filter((r) => r.score > 1);
+  const picked = [
+    ...strong,
+    ...ranked
+      .filter((r) => r.score <= 1)
+      .slice(0, Math.max(0, 3 - strong.length)),
+  ];
+  return picked.slice(0, MAX_RELATED).map(({ s }) => ({
+    id: s.id,
+    name: t(s.name),
+    tagline: t(s.tagline),
+    icon: s.icon,
+  }));
+}
+
+async function creatorRelated(
+  skillInternalId: string,
+  logger: EndpointLogger,
+): Promise<RelatedSkill[]> {
+  try {
+    const { db } = await import("next-vibe/database");
+    const { customSkills, publishedCommunitySkillCondition } =
+      await import("next-vibe/agent/skills/db");
+    const { and, eq, inArray, ne, notLike } = await import("drizzle-orm");
+    const owner = db
+      .select({ userId: customSkills.userId })
+      .from(customSkills)
+      .where(eq(customSkills.id, skillInternalId));
+    const rows = await db
+      .select({
+        id: customSkills.id,
+        slug: customSkills.slug,
+        name: customSkills.name,
+        tagline: customSkills.tagline,
+        icon: customSkills.icon,
+      })
+      .from(customSkills)
+      .where(
+        and(
+          inArray(customSkills.userId, owner),
+          publishedCommunitySkillCondition,
+          ne(customSkills.id, skillInternalId),
+          coreEnv.NODE_ENV === Environment.DEVELOPMENT
+            ? notLike(customSkills.slug, "e2e-lead-%")
+            : undefined,
+        ),
+      )
+      .limit(MAX_RELATED);
+    return rows.map((r) => ({
+      id: r.slug || r.id,
+      name: r.name,
+      tagline: r.tagline,
+      icon: r.icon,
+    }));
+  } catch (error) {
+    logger.warn("Skill page: loading creator's other skills failed", {
+      error: parseError(error),
+      page: "skill",
+      skillInternalId,
+    });
+    return [];
+  }
+}
+
+interface SkillLandingRequest extends LandingSkill {
+  locale: CountryLanguage;
+  skillId: string;
+  refFromUrl: string | null;
+}
+
+export async function resolveSkillLandingRequest({
+  params,
+  searchParams,
+}: SkillPageProps): Promise<SkillLandingRequest> {
+  const { locale, skillId } = await params;
+  const search = searchParams ? await searchParams : {};
+
+  const { user, skill, baseSkillId, variantId, indexableId } =
+    await resolveLandingSkill(skillId, locale);
+  const canonicalSkillId = formatSkillId(indexableId ?? baseSkillId, variantId);
+  if (canonicalSkillId !== skillId) {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(search)) {
+      if (typeof value === "string") {
+        query.append(name, value);
+      } else if (value) {
+        for (const item of value) {
+          query.append(name, item);
+        }
+      }
+    }
+    const suffix = query.size > 0 ? `?${query.toString()}` : "";
+    permanentRedirect(
+      `/${locale}/skill/${encodeURIComponent(canonicalSkillId)}${suffix}`,
+    );
+  }
+
+  const { ref: urlRef } = search;
+  const refFromUrl =
+    typeof urlRef === "string" && REF_RE.test(urlRef) ? urlRef : null;
+  return {
+    locale,
+    skillId,
+    user,
+    skill,
+    baseSkillId,
+    variantId,
+    indexableId,
+    refFromUrl,
+  };
+}
+
+interface SkillLandingSite {
+  loadLeadMagnetConfig: (
+    skillId: string,
+    logger: EndpointLogger,
+  ) => Promise<LeadMagnetConfigData | null>;
+  buildStructuredData: (
+    locale: CountryLanguage,
+    skillId: string,
+    name: string,
+    info: { description: string; skillsLabel: string; faq: SkillFaqItem[] },
+  ) => JsonLdNode;
+}
+
+export async function loadSkillLandingPage(
+  {
+    locale,
+    skillId,
+    user,
+    skill,
+    baseSkillId,
+    variantId,
+    indexableId,
+    refFromUrl,
+  }: SkillLandingRequest,
+  { loadLeadMagnetConfig, buildStructuredData }: SkillLandingSite,
+): Promise<SkillLandingPageData> {
+  const logger = createEndpointLogger(false, locale);
+  const availability = await getEnvAvailability();
+
+  // The system prompt never reaches the public page: loader data is
+  // serialized into the HTML, and the landing page does not show it.
+  const skillData = { ...skill, systemPrompt: null };
+
+  // Per-variant model info, resolved server-side (keeps model registries
+  // out of the client bundle).
+  const variants: ResolvedVariantInfo[] = [];
+  const chatModelIdByVariant = new Map<string, string>();
+  for (const v of skillData.variants ?? []) {
+    const selectedChatModel = getBestChatModel(
+      v.modelSelection ?? DEFAULT_CHAT_MODEL_SELECTION,
+      user,
+      availability,
+    );
+    const chatModel = selectedChatModel
+      ? getChatModelForUser(selectedChatModel.id, user, availability)
+      : null;
+    if (chatModel) {
+      chatModelIdByVariant.set(v.id, chatModel.id);
+    }
+    // The metered owner sees the route their own turn runs on; on their
+    // Claude Code / Codex / Antigravity login that is a subscription, not
+    // credits. Undefined for every other viewer (listed price unchanged).
+    const ownerRoute = chatModel
+      ? getOwnerChatPriceRoute(chatModel.id, user, availability)
+      : undefined;
+    const priceRoute = ownerRoute ?? chatModel;
+    variants.push({
+      id: v.id,
+      displayName: v.displayName ?? null,
+      description: v.description ?? null,
+      isDefault: v.isDefault ?? false,
+      strength: v.strength ?? null,
+      weakness: v.weakness ?? null,
+      chatModelSlug:
+        chatModel && chatModel.adminOnly !== true
+          ? toModelSlug(chatModel.id)
+          : null,
+      chatModelContent: chatModel?.content ?? null,
+      chatModelUncensoredMethod: chatModel
+        ? (chatModelDefinitions[chatModel.id].uncensoredMethod ?? null)
+        : null,
+      // Registry names can carry stray whitespace ("Qwen3 235B ").
+      chatModelName: chatModel?.name.trim() ?? null,
+      chatMessagePrice: priceRoute
+        ? getSkillMessagePrice(
+            priceRoute,
+            locale,
+            ownerRoute ? ownerSubscriptionName(ownerRoute) : null,
+          )
+        : null,
+    });
+  }
+  const activeVariant =
+    (variantId ? variants.find((v) => v.id === variantId) : undefined) ??
+    variants.find((v) => v.isDefault) ??
+    variants[0] ??
+    null;
+
+  // Referral: URL ?ref= wins, else the creator's own code.
+  const creator = skillData.creatorProfile;
+  const refCode = refFromUrl ?? creator?.referralCode ?? null;
+  const { t: skillsT } = skillsScopedTranslation.scopedT(locale);
+  const { t } = scopedTranslation.scopedT(locale);
+  const isCommunity = skillData.skillOwnership !== SkillOwnershipType.SYSTEM;
+  const defaultSkill = !isCommunity
+    ? DEFAULT_SKILLS.find((candidate) => candidate.id === baseSkillId)
+    : undefined;
+  // Only publish the skill’s own conversation starters. Never generate replies for this page.
+  const examplePrompts = (defaultSkill?.suggestedPrompts ?? [])
+    .slice(0, MAX_PROMPTS)
+    .map((key) => skillsT(key));
+
+  const plainName = plainSkillName(skillData.name ?? "");
+  const roleLabel = skillRoleLabel(t, {
+    category: skillData.category,
+    name: plainName,
+    uncensored: activeVariant?.chatModelContent === ContentLevel.UNCENSORED,
+  });
+  const faq = buildSkillFaq(t, {
+    name: plainName,
+    description: firstParagraph(skillData.description) || skillData.tagline,
+    variants,
+    active: activeVariant,
+  });
+
+  const [leadMagnetConfig, creatorSkills] = await Promise.all([
+    isCommunity && !creator?.leadMagnetActive
+      ? loadLeadMagnetConfig(baseSkillId, logger)
+      : Promise.resolve(null),
+    creator && skillData.internalId
+      ? creatorRelated(skillData.internalId, logger)
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    locale,
+    skillId,
+    baseSkillId,
+    user,
+    platform: Platform.NEXT_PAGE,
+    refCode,
+    resolvedModels: {
+      variants: activeVariant
+        ? [
+            activeVariant,
+            ...variants.filter((variant) => variant.id !== activeVariant.id),
+          ]
+        : variants,
+    },
+    activeVariantId: activeVariant?.id ?? null,
+    leadMagnetConfig: creator?.leadMagnetActive
+      ? {
+          headline: creator.leadMagnetHeadline,
+          buttonText: creator.leadMagnetButtonText,
+        }
+      : leadMagnetConfig,
+    skillData,
+    examplePrompts,
+    roleLabel,
+    faq,
+    relatedSkills: builtInRelated(locale, baseSkillId, {
+      category: skillData.category,
+      chatModelId: activeVariant
+        ? (chatModelIdByVariant.get(activeVariant.id) ?? null)
+        : null,
+      user,
+      availability,
+    }),
+    creatorSkills,
+    structuredData:
+      indexableId !== null && skillData.name
+        ? buildStructuredData(locale, indexableId, skillData.name, {
+            description:
+              firstParagraph(skillData.description) || skillData.tagline || "",
+            skillsLabel: t("breadcrumb.skills"),
+            faq,
+          })
+        : null,
+  };
+}
+
+/**
+ * Deterministic FAQ from the skill's own data: what it does, which models
+ * run it (live catalog), whether it is uncensored and what a message costs.
+ */
+function buildSkillFaq(
+  t: SkillLandingPageT,
+  input: {
+    name: string;
+    description: string | null | undefined;
+    variants: ResolvedVariantInfo[];
+    active: ResolvedVariantInfo | null;
+  },
+): SkillFaqItem[] {
+  const { name, variants, active } = input;
+  const items: SkillFaqItem[] = [];
+  const what = input.description?.trim();
+  if (what) {
+    items.push({
+      question: t("faq.whatQ", { name }),
+      answer: asSentence(what),
+    });
+  }
+  const withModel = variants.filter((v) => v.chatModelName);
+  const defaultModel = active?.chatModelName;
+  if (active && defaultModel) {
+    items.push({
+      question: t("faq.modelsQ", { name }),
+      answer:
+        withModel.length > 1
+          ? t("faq.modelsA", {
+              name,
+              count: String(withModel.length),
+              list: withModel
+                .map((v) =>
+                  t("faq.modelsItem", {
+                    variant: v.displayName ?? v.id,
+                    model: v.chatModelName ?? "",
+                  }),
+                )
+                .join(", "),
+              model: defaultModel,
+            })
+          : t("faq.modelsAOne", { name, model: defaultModel }),
+    });
+    const uncensoredVariant = variants.find(
+      (v) => v.chatModelContent === ContentLevel.UNCENSORED,
+    );
+    const uncensoredAnswer =
+      active.chatModelContent === ContentLevel.UNCENSORED
+        ? t("faq.uncensoredYes", { name, model: defaultModel })
+        : uncensoredVariant
+          ? t("faq.uncensoredSwitch", {
+              model: defaultModel,
+              variant: uncensoredVariant.displayName ?? uncensoredVariant.id,
+            })
+          : active.chatModelContent === ContentLevel.OPEN
+            ? t("faq.uncensoredOpen", { model: defaultModel })
+            : t("faq.uncensoredNo", { name });
+    items.push({
+      question: t("faq.uncensoredQ", { name }),
+      answer: uncensoredAnswer,
+    });
+  }
+  const price = active?.chatMessagePrice;
+  if (price) {
+    items.push({
+      question: t("faq.costQ", { name }),
+      answer: price.ownerSubscription
+        ? t("faq.costSubscription", {
+            subscription: price.ownerSubscription,
+          })
+        : price.credits === 0
+          ? t("faq.costFree")
+          : t("faq.costA", {
+              price: t(
+                price.basis ? "model.estimatedPrice" : "model.fixedPrice",
+                {
+                  cost: price.creditLabel,
+                },
+              ),
+            }),
+    });
+  }
+  return items;
+}

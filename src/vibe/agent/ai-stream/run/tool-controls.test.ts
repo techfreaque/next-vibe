@@ -23,13 +23,14 @@ import * as inferenceState from "next-vibe/remote-connection/inference-state";
 import { ChatMessageRole } from "../../chat/enum";
 import { THREAD_RENAME_ALIAS } from "../../chat/threads/rename/constants";
 import { NO_SKILL_ID } from "../../skills/constants";
-import { resolveAgentContext } from "../../skills/resolve-context";
+import { resolveAgentContext } from "../../skills/resolve/resolve-context";
 import { ChatModelId, getChatModelById } from "../models";
 import { AiStreamRepository } from "../repository";
-import { ProviderFactory } from "../repository/core/infra";
-import { StreamControl } from "../repository/core/stream-control";
-import { TurnTiming } from "../repository/core/turn-timing";
-import { ToolsSetupHandler } from "../repository/core/tools-setup-handler";
+import { HeadlessRun } from "./headless-run";
+import { ProviderFactory } from "../repository/model-choice/infra";
+import { StreamControl } from "../repository/run-state/stream-control";
+import { TurnTiming } from "../repository/timing/turn-timing";
+import { ToolsSetupHandler } from "../repository/setup/tools-setup-handler";
 import * as modelCreditPhase from "../repository/setup/model-credit-phase";
 import { setupAiStream } from "../repository/setup/setup";
 import type { AiStreamPostRequestOutput } from "../stream/definition";
@@ -77,7 +78,7 @@ describe("ai-run availableTools and pinnedTools forwarding", () => {
     const run = async (
       overrides: Partial<AiStreamRunPostRequestOutput>,
     ): Promise<void> => {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: { ...baseRunRequest, ...overrides },
         user: guestUser,
         locale: defaultLocale,
@@ -512,7 +513,7 @@ describe("ai-run pre-call refused for something only a human can give", () => {
       }),
     );
     try {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: {
           ...baseRunRequest,
           preCalls: [{ routeId: "forum-threads", args: { limit: 1 } }],

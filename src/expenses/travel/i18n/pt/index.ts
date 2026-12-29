@@ -142,12 +142,18 @@ export const translations: typeof enTranslations = {
     description:
       "Cada viagem a trabalho com aprovação, diárias, quilometragem e acerto de contas.",
     success: "Viagens carregadas",
-    show: "Ver viagens",
     empty: "Nenhuma viagem a trabalho ainda.",
-    all: "Todas",
-    decide: "Aprovar ou recusar",
-    noMatch: "Nenhuma viagem com este estado.",
-    next: "Próximo passo",
+  },
+  get: {
+    title: "Viagem a trabalho",
+    titleShort: "Viagem",
+    description:
+      "Uma viagem a trabalho com aprovação, diárias, quilometragem e relatório de despesas.",
+    success: "Viagem carregada",
+    trip: "A viagem",
+    money: "Quanto custa",
+    openTraveller: "Abrir a ficha do viajante",
+    back: "Voltar",
   },
   create: {
     title: "Solicitar viagem a trabalho",
@@ -160,7 +166,7 @@ export const translations: typeof enTranslations = {
   },
   decide: {
     title: "Aprovar ou recusar uma viagem",
-    titleShort: "Decidir",
+    titleShort: "Aprovar ou recusar",
     description:
       "Antes da viagem, decide o gestor do colaborador, um sócio ou um administrador. Ninguém aprova a própria viagem.",
     success: "Decisão salva",

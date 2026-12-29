@@ -79,14 +79,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       noMembership: "Tanpa keanggotaan",
-      back: "Kembali",
-      loading: "Memuat daftar perusahaan...",
       title: "Perusahaan",
       create: "Buat perusahaan",
       previous: "Sebelumnya",
       next: "Berikutnya",
-      total: "perusahaan",
-      totalSingular: "perusahaan",
       inactive: "Tidak aktif",
       searchPlaceholder:
         "Saring perusahaan menurut nama, negara, atau mata uang...",
@@ -94,7 +90,6 @@ export const translations: typeof enTranslations = {
       empty: {
         title: "Belum ada perusahaan",
         hint: "Buat perusahaan untuk mulai mengelola pembukuan, faktur, dan tim.",
-        cta: "Buat perusahaan pertama",
       },
     },
     response: {
@@ -106,8 +101,6 @@ export const translations: typeof enTranslations = {
       isActive: "Aktif",
       country: "Negara",
       currency: "Mata uang",
-      email: "Email",
-      createdAt: "Dibuat",
     },
   },
 };

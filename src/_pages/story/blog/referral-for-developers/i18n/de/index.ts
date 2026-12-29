@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Du hast mit KI gebaut. Verdiene jetzt beim Teilen.",
     description:
       "Für Entwickler: Deine READMEs, Blogposts und Tutorials haben schon Empfehlungspotenzial. Die Rechnung plus Skill-Bonus, wenn andere deinen Skill teilen.",
-    category: "Empfehlungsprogramm",
     imageAlt:
       "Das Terminal eines Entwicklers mit Einnahmenstatistiken neben Code",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Für Entwickler",
     readTime: "5 Min. Lesezeit",
     title: "Du hast mit KI etwas gebaut. Teil es und verdien mit.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: chat IA senza censura, gratis e senza account",
     description:
       "Apri {{appName}} come ospite, scegli un modello senza censura e chatta. Scopri come funzionano i crediti gratuiti e dove resta la cronologia in incognito.",
-    category: "Guida",
     imageAlt: "Una chat IA senza censura che parte senza registrazione",
     keywords:
       "chat IA senza censura senza registrazione, chat AI gratis senza registrazione, chat IA senza registrazione, chat AI anonima, chat IA anonima, IA senza account, chat IA gratis senza registrazione, chat IA senza login, chat IA privata, chat IA in incognito, chatbot senza email, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida",
     readTime: "6 min di lettura",
     title: "Come usare {{appName}} senza registrarti",
     subtitle:
@@ -63,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "I due modelli di testo più economici di ogni fascia, presi dal nostro registro. Economico non vuol dire debole: sono quelli che fanno durare di più {{guestCredits}} crediti.",
     footnote:
-      "Per messaggio indica uno scambio di riferimento sulla rotta più economica. Con {{cheapestModel}}, {{guestCredits}} crediti ospite bastano per circa {{guestMessages}} messaggi brevi. Le chat lunghe e le risposte lunghe costano di più.",
+      "I prezzi si riferiscono a una risposta breve senza cronologia con il fornitore più economico. Le conversazioni lunghe possono costare di più.",
   },
   table: {
     model: "Modello",

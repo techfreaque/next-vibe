@@ -4,7 +4,7 @@
  */
 
 import { chatModelSelectionSchema } from "next-vibe/agent/ai-stream/models";
-import { voiceModelSelectionSchema } from "next-vibe/agent/text-to-speech/models";
+import { voiceModelSelectionSchema } from "next-vibe/agent/media/text-to-speech/models";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
@@ -526,6 +526,12 @@ const { PATCH } = createEndpoint({
         type: WidgetType.TEXT,
         label: "confirmation.resend",
         schema: z.number().optional(),
+      }),
+      codeExhausted: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "confirmation.code",
+        hidden: true,
+        schema: z.boolean().optional(),
       }),
       redirectTo: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -22,9 +22,11 @@ import { ONE_TIME_PLAN_DAYS } from "@/subscription/one-time-plan";
 import { scopedTranslation as productsScopedTranslation } from "../../../products/i18n";
 import {
   CREDIT_PACK_PRODUCT_IDS,
+  isSubscriptionTierProductId,
   type ProductIds,
   productsRepository,
   SUBSCRIPTION_TIER_PRODUCT_IDS,
+  type SubscriptionTierProductId,
 } from "../../../products/repository-client";
 import {
   type LiveWhopOfferRef,
@@ -34,6 +36,7 @@ import { decimalToMinor, minorToDecimal } from "../../money";
 import type { PaymentInterval } from "../types";
 import {
   getWhopAccountId,
+  getWhopVariant,
   whopListSchema,
   whopMoneyToMinor,
   type WhopProduct,
@@ -357,11 +360,7 @@ export interface EnsuredWhopVariant {
 export async function getWhopOfferSku(
   offerId: string,
 ): Promise<WhopResult<string | null>> {
-  const response = await whopRequest({
-    method: "GET",
-    path: `/variants/${encodeURIComponent(offerId)}`,
-    schema: whopVariantSchema,
-  });
+  const response = await getWhopVariant(offerId);
   if (!response.ok) {
     return response;
   }
@@ -372,6 +371,25 @@ export async function getWhopOfferSku(
       billingType: response.data.billing_type,
       billingPeriod: response.data.billing_period,
     }),
+  };
+}
+
+export async function getWhopTierForVariant(
+  variantId: string,
+): Promise<WhopResult<SubscriptionTierProductId | null>> {
+  const variant = await getWhopVariant(variantId);
+  if (!variant.ok) {
+    return variant;
+  }
+  const product = variant.data.metadata?.ubProductId;
+  return {
+    ok: true,
+    data:
+      variant.data.billing_type === "renewal" &&
+      typeof product === "string" &&
+      isSubscriptionTierProductId(product)
+        ? product
+        : null,
   };
 }
 

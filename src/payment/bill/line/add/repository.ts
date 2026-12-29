@@ -24,7 +24,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
-import { validateLineAccounting } from "@/payment/invoice/line/accounting";
+import { validateLineAccounting } from "@/payment/invoice/line/shared/accounting";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentBillLines, paymentBills } from "../../../db";
@@ -35,7 +35,7 @@ import {
   hasBillSourceEvidence,
   summarizeBillLines,
 } from "../../create/amounts";
-import { billLineRefsInCompany } from "../../line-refs";
+import { billLineRefsInCompany } from "../../shared/line-refs";
 import type {
   BillLineAddRequestOutput,
   BillLineAddResponseOutput,

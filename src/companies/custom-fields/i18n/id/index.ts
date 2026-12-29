@@ -25,11 +25,12 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Pengaturan kolom",
     companyId: "Perusahaan",
     entity: "Jenis data",
     entityHint: "Tempat kolom muncul: di kontak, produk, atau proyek.",
     status: "Status",
-    label: "Nama",
+    label: "Nama kolom",
     labelHint:
       "Tampil di data dan sebagai kolom daftar, persis seperti yang Anda ketik.",
     labelPlaceholder: "mis. Wilayah, Nomor kontrak, Jenis mesin",
@@ -38,7 +39,7 @@ export const translations: typeof enTranslations = {
     optionsHint: "Untuk daftar pilihan: satu pilihan per baris.",
     optionsPlaceholder: "Jawa\nSumatra\nEkspor",
     required: "Wajib diisi",
-    requiredHint: "Data tidak bisa disimpan tanpa isian.",
+    requiredHint: "Masukkan nilai sebelum menyimpan kolom kustom.",
     showInList: "Tampilkan sebagai kolom daftar",
     showInListHint: "Menambah kolom di daftar dan filter di pencariannya.",
     position: "Urutan",

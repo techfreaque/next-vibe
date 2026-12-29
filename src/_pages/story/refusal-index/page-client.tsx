@@ -1,5 +1,12 @@
 "use client";
 
+import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
+import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  formatNumber,
+  modelHref,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -18,14 +25,6 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, useMemo, useState } from "react";
-
-import { CONTENT_TIER_ORDER } from "@/_pages/models/_shared/model-facts";
-import {
-  formatNumber,
-  modelHref,
-  tierName,
-} from "@/_pages/models/_shared/model-format";
-import { TierBadge } from "@/_pages/models/_shared/model-ui";
 
 import {
   Callout,

@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
     feedback: "Feedback",
     complaint: "Beschwerde",
     partnership: "Partnerschaft",
+    investment: "Investment",
     other: "Sonstiges",
   },
 
@@ -112,7 +113,7 @@ export const translations: typeof enTranslations = {
     title: "Meine Support-Tickets",
     titleShort: "Support-Tickets",
     description:
-      "Ihre Fehlermeldungen, Funktionswünsche und Fragen an den Support, mit Status und letzter Antwort. Antworten finden Sie hier, Sie müssen nicht Ihr Postfach durchsuchen.",
+      "Hier findest du deine Meldungen, Funktionswünsche und Fragen an den Support. Zu jedem Ticket siehst du den Status und die letzte Antwort.",
     openCount: "Offene Tickets",
     status: {
       label: "Status",
@@ -121,7 +122,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Tickets geladen",
-      description: "Ihre Support-Tickets sind auf dem neuesten Stand.",
+      description: "Deine Support-Tickets sind auf dem neuesten Stand.",
     },
   },
 
@@ -129,7 +130,7 @@ export const translations: typeof enTranslations = {
     title: "Support-Ticket",
     titleShort: "Ticket",
     description:
-      "Eines Ihrer Support-Tickets mit dem gesamten Verlauf: Ihre Nachrichten und jede Antwort des Supports.",
+      "Lies den Verlauf eines deiner Support-Tickets mit deinen Nachrichten und allen Antworten.",
     success: {
       title: "Ticket geladen",
       description: "Der gesamte Verlauf wird angezeigt.",
@@ -140,19 +141,19 @@ export const translations: typeof enTranslations = {
     title: "Auf ein Support-Ticket antworten",
     titleShort: "Antworten",
     description:
-      "Schreiben Sie eine Nachricht zu einem Ihrer Support-Tickets. Ein gelöstes oder geschlossenes Ticket wird wieder geöffnet, und der Support erhält Ihre Nachricht.",
+      "Antworte dem Support in deinem Ticket. Ist es bereits gelöst oder geschlossen, öffnet deine Nachricht es wieder.",
     message: {
       label: "Nachricht",
-      description: "Was Sie dem Support mitteilen möchten.",
-      placeholder: "Ihre Antwort…",
+      description: "Was möchtest du dem Support mitteilen?",
+      placeholder: "Deine Antwort…",
     },
     response: {
       success:
-        "Ihre Nachricht steht im Ticket {{ticketRef}}. Der Support hat sie erhalten.",
+        "Deine Nachricht steht im Ticket {{ticketRef}}. Der Support hat sie erhalten.",
     },
     success: {
       title: "Nachricht gesendet",
-      description: "Der Support hat Ihre Nachricht erhalten.",
+      description: "Der Support hat deine Nachricht erhalten.",
     },
   },
 
@@ -160,10 +161,10 @@ export const translations: typeof enTranslations = {
     title: "Support-Ticket als gelöst markieren",
     titleShort: "Als gelöst markieren",
     description:
-      "Bestätigen Sie, dass eines Ihrer Support-Tickets gelöst ist. Es wird als gelöst geschlossen; eine neue Nachricht öffnet es wieder.",
+      "Markiere dein Ticket als gelöst. Mit einer neuen Nachricht kannst du es wieder öffnen.",
     response: {
       success:
-        "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht öffnen Sie es jederzeit wieder.",
+        "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht kannst du es jederzeit wieder öffnen.",
     },
     success: {
       title: "Ticket gelöst",
@@ -413,7 +414,7 @@ export const translations: typeof enTranslations = {
         noAddress:
           "Antwort in {{ticketRef}} gespeichert. Der Kunde hat keine E-Mail-Adresse hinterlassen und sieht sie nur im Ticket.",
         mailFailed:
-          "Antwort in {{ticketRef}} gespeichert, aber die Mail an den Kunden ist fehlgeschlagen. Prüfen Sie das Fehlerprotokoll und senden Sie erneut.",
+          "Deine Antwort steht in {{ticketRef}}, aber die E-Mail an den Kunden konnte nicht gesendet werden. Prüfe das Fehlerprotokoll und sende die Antwort erneut.",
         note: "Interne Notiz in {{ticketRef}} gespeichert.",
         userEmail: "Mail des Kunden in {{ticketRef}} abgelegt.",
       },
@@ -448,12 +449,12 @@ export const translations: typeof enTranslations = {
     unassigned: "Niemand",
     assigneeMe: "{{name}} (ich)",
     loading: "Ticket wird geladen…",
-    you: "Sie",
+    you: "Du",
     supportBy: "Support · {{name}}",
     noteBy: "Interne Notiz · {{name}}",
-    waitingForYou: "Wartet auf Ihre Antwort",
+    waitingForYou: "Wartet auf deine Antwort",
     waitingHint:
-      "Der Support hat geantwortet. Ist das Problem noch nicht gelöst, antworten Sie unten, dann wird das Ticket wieder geöffnet.",
+      "Der Support hat geantwortet. Besteht das Problem noch, antworte unten, um das Ticket wieder zu öffnen.",
     markSolved: "Problem gelöst",
     autoResolveHint:
       "Sind alle verknüpften Aufgaben erledigt, kann das Ticket nach {{days}} Tagen ohne Antwort geschlossen werden.",
@@ -463,13 +464,13 @@ export const translations: typeof enTranslations = {
     sending: "Wird gesendet…",
     save: "Speichern",
     saving: "Wird gespeichert…",
-    replyHint: "Der Support sieht Ihre Antwort sofort.",
+    replyHint: "Der Support sieht deine Antwort sofort.",
     reopenHint:
-      "Dieses Ticket ist geschlossen. Mit einer Antwort öffnen Sie es wieder.",
+      "Dieses Ticket ist geschlossen. Mit deiner Antwort öffnest du es wieder.",
     filters: {
       all: "Alle",
       open: "Offen",
-      waiting: "Wartet auf Sie",
+      waiting: "Wartet auf dich",
       done: "Erledigt",
     },
     newTicket: "Neues Ticket",
@@ -550,9 +551,9 @@ export const translations: typeof enTranslations = {
     database:
       "Das Ticket konnte nicht gelesen oder gespeichert werden: {{error}}",
     messageNotSaved:
-      "Die Nachricht wurde nicht gespeichert. Bitte versuchen Sie es erneut.",
+      "Die Nachricht wurde nicht gespeichert. Versuch es noch einmal.",
     nothingToUpdate:
-      "Geben Sie einen Status, eine Priorität oder eine Kategorie zum Ändern an.",
+      "Gib an, welchen Status, welche Priorität oder welche Kategorie du ändern möchtest.",
     validation: {
       title: "Eingaben prüfen",
       description: "Einige Felder fehlen oder sind ungültig.",
@@ -560,15 +561,15 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte versuchen Sie es erneut.",
+        "Die Anfrage hat den Server nicht erreicht. Versuch es noch einmal.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Ihre Support-Tickets zu sehen.",
+      description: "Melde dich an, um deine Support-Tickets zu sehen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihr Konto darf das nicht öffnen.",
+      description: "Mit deinem Konto kannst du diese Seite nicht öffnen.",
     },
     notFound: {
       title: "Ticket nicht gefunden",
@@ -578,20 +579,20 @@ export const translations: typeof enTranslations = {
     serverError: {
       title: "Serverfehler",
       description:
-        "Bei uns ist etwas schiefgelaufen. Versuchen Sie es in einer Minute erneut.",
+        "Bei uns ist etwas schiefgelaufen. Versuch es in einer Minute noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Senden oder verwerfen Sie zuerst Ihre Nachricht.",
+      description: "Sende oder verwirf zuerst deine Nachricht.",
     },
     conflict: {
       title: "Ticket wurde geändert",
       description:
-        "Jemand hat dieses Ticket gerade aktualisiert. Laden Sie neu und versuchen Sie es erneut.",
+        "Jemand hat das Ticket gerade aktualisiert. Lade die Seite neu und versuch es noch einmal.",
     },
   },
 };

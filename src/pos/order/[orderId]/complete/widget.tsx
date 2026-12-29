@@ -16,7 +16,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
 
-import { formatPosSettlement } from "../../format-settlement";
+import { formatPosSettlement } from "../../shared/format-settlement";
 import type definition from "./definition";
 
 export function PosOrderCompleteWidget({

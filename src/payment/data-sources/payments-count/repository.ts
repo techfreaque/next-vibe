@@ -25,7 +25,7 @@ import type { QueryResultRow } from "pg";
 import {
   paidStatusSql,
   REPORTABLE_PAYMENT_SQL,
-  reportingUserSql,
+  reportingPaymentUserSql,
   utcTs,
 } from "../../analytics/money-sql";
 import { CheckoutMode } from "../../enum";
@@ -50,7 +50,7 @@ export class QueryPaymentsCountRepository {
       FROM payment_transactions pt
       WHERE ${REPORTABLE_PAYMENT_SQL} AND ${paidStatusSql("pt")}
         AND pt.mode <> ${CheckoutMode.SETUP}
-        AND ${reportingUserSql("pt.user_id")}
+        AND ${reportingPaymentUserSql()}
         AND pt.created_at >= ${utcTs(range.from)}
         AND pt.created_at <= ${utcTs(range.to)}
       GROUP BY 1 ORDER BY 1`);

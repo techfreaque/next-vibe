@@ -2,21 +2,21 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { listModelFacts } from "@/_pages/models/_shared/model-facts";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { getProjectRoot } from "@/env/paths";
 
 import {
   getTtsEngineId,
   ttsModelDefinitions,
   TtsModelId,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   allModelDefinitions,
   getModelCatalogCounts,
   type ModelCatalogScope,
 } from "../all-models";
-import { formatModelCountClaim } from "../model-count-claim";
+import { formatModelCountClaim } from "./model-count-claim";
 import type { ModelDefinition } from "../models";
 import {
   getCatalogChatModelCount,

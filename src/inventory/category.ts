@@ -29,14 +29,14 @@ export const category: CategoryDefinition = {
   },
   description: {
     "en-US": "Track physical stock, warehouse movements and transfers.",
-    "de-DE": "Verfolgen Sie Warenbestände, Lagerbewegungen und Umlagerungen.",
+    "de-DE": "Verfolge Warenbestände, Lagerbewegungen und Umlagerungen.",
     "pl-PL": "Śledź stany magazynowe, ruch towarów i przesunięcia.",
     "fr-FR":
       "Suivez les stocks physiques, les mouvements et les transferts entre entrepôts.",
     "it-IT":
-      "Controlli le giacenze, i movimenti e i trasferimenti tra magazzini.",
+      "Controlla le giacenze, i movimenti e i trasferimenti tra magazzini.",
     "es-ES":
-      "Controle las existencias, los movimientos y los traslados entre almacenes.",
+      "Controla las existencias, los movimientos y los traslados entre almacenes.",
     "sk-SK": "Sledujte stav zásob, skladové pohyby a presuny medzi skladmi.",
     "hi-IN": "फ़िज़िकल स्टॉक, वेयरहाउस मूवमेंट और ट्रांसफ़र ट्रैक करें।",
     "pt-BR":
@@ -82,11 +82,11 @@ export const category: CategoryDefinition = {
       "inventory-warehouses": {
         "en-US": "Every warehouse and stock location you run.",
         "en-GLOBAL": "Every warehouse and stock location you run.",
-        "de-DE": "Alle Lager und Lagerorte Ihres Unternehmens.",
+        "de-DE": "Alle Lager und Lagerorte deines Unternehmens.",
         "pl-PL": "Wszystkie magazyny i miejsca składowania.",
         "fr-FR": "Tous vos entrepôts et emplacements de stock.",
-        "it-IT": "Tutti i magazzini e i punti di stoccaggio.",
-        "es-ES": "Todos sus almacenes y ubicaciones de stock.",
+        "it-IT": "Tutti i tuoi magazzini e le tue ubicazioni.",
+        "es-ES": "Todos tus almacenes y ubicaciones de stock.",
         "sk-SK": "Všetky sklady a skladové miesta.",
         "hi-IN": "आपके सभी वेयरहाउस और स्टॉक लोकेशन।",
         "pt-BR": "Todos os depósitos e locais de estoque que você opera.",

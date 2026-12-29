@@ -28,7 +28,7 @@ import * as embeddingService from "../../../cortex/embeddings/service";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
-import { activeAiWork } from "../../repository/loop/active-loops";
+import { activeAiWork } from "../../repository/run-state/active-loops";
 import { publishWakeUpSignal } from "../../repository/revival/revival";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { until } from "../../testing/e2e-chat";

@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Bagaimana cara mendapat model tanpa sensor?",
-        a: "Hubungkan akun {{appName}} di wizard penyiapan. Langganan {{appName}} atau paket kredit apa pun membuka seluruh katalog {{modelCount}} model di instance Anda.",
+        a: "Hubungkan akun {{appName}} di wizard penyiapan. Langganan {{appName}} atau paket kredit apa pun membuka semua {{modelCount}} model chat di instance Anda.",
       },
       requirements: {
         q: "Apa saja yang dibutuhkan?",

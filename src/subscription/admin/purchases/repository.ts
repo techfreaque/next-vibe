@@ -12,7 +12,6 @@ import {
   desc,
   eq,
   gte,
-  ilike,
   inArray,
   lte,
   or,
@@ -36,12 +35,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType } from "@/credits/enum";
+import { documentAmountMatch } from "@/finance/document-list";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { whopCheckoutIdSql } from "@/payment/providers/whop/api";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlanDB } from "@/subscription/enum";
 import { subscriptionProviderSwitches } from "@/subscription/provider-switch/db";
 import { SwitchCarryOver } from "@/subscription/provider-switch/enum";
+import { accountSearchSql } from "@/users/account-search-sql";
 
 import {
   CreditPackSourceAdminFilter,
@@ -165,7 +167,7 @@ export class SubscriptionAdminPurchasesRepository {
           and payments.mode = ${CheckoutMode.SUBSCRIPTION} and payments.invoice_id is null
           and payments.period_end is null and payments.switch_id is null
           and ${webhook}->>'id' = payments.intent_id
-          and coalesce(${webhook}->>'checkout_configuration_id', payments.intent_id) = payments.session_id
+          and coalesce(${whopCheckoutIdSql(webhook)}, payments.intent_id) = payments.session_id
           and ${webhook} #>> '{metadata,userId}' = payments.user_id::text
           and ${webhook} #>> '{metadata,type}' = 'subscription'
           and ${recordedPaidSecond} = floor(extract(epoch from ${subscriptions.currentPeriodStart}))
@@ -279,15 +281,21 @@ export class SubscriptionAdminPurchasesRepository {
         conditions.push(lte(creditPacks.createdAt, searchFilters.dateTo));
       }
 
-      // Search on user email/name
-      if (searchFilters?.search) {
-        const searchTerm = `%${searchFilters.search}%`;
-        conditions.push(
-          or(
-            ilike(users.email, searchTerm),
-            ilike(users.privateName, searchTerm),
-          )!,
-        );
+      const search = or(
+        accountSearchSql(users, searchFilters?.search),
+        documentAmountMatch(
+          creditPacks.originalAmount,
+          searchFilters?.search?.trim(),
+          locale,
+        ),
+        documentAmountMatch(
+          creditPacks.remaining,
+          searchFilters?.search?.trim(),
+          locale,
+        ),
+      );
+      if (search) {
+        conditions.push(search);
       }
 
       const scope = and(...conditions);

@@ -55,11 +55,11 @@ export const TRANSPORT_RACE_CLOSE_REASON = "transport-race";
  */
 export const HELD_STREAM_CLOSE_REASON = "event-stream-held";
 
-function streamRequestId(url: string): string | null {
+function streamRequestId(url: string): string {
   try {
-    return new URL(url).searchParams.get("requestId");
+    return new URL(url).searchParams.get("requestId") ?? "";
   } catch {
-    return null;
+    return "";
   }
 }
 
@@ -70,10 +70,11 @@ function streamRequestId(url: string): string | null {
  */
 function recordStreamAbort(
   signal: AbortSignal,
-  url: string,
+  requestId: string,
   phase: string,
   responseStatus: number | null = null,
   responsePhase?: "before-headers" | "before-open" | "open",
+  method: "GET" | "POST" = "GET",
 ): void {
   if (
     !(signal.reason instanceof Error) &&
@@ -85,8 +86,8 @@ function recordStreamAbort(
     return;
   }
   recordBrowserRequestAbort(signal.reason, {
-    endpoint: `${EVENT_STREAM_PATH}/GET`,
-    requestId: streamRequestId(url) ?? "",
+    endpoint: `${EVENT_STREAM_PATH}/${method}`,
+    requestId,
     phase,
     responseStatus,
     ...(responsePhase && { responsePhase }),
@@ -271,7 +272,7 @@ export class EventStreamSocket implements RealtimeSocket {
   private recordReadAbort(reason: string, previousState: number): void {
     recordStreamAbort(
       this.abort.signal,
-      this.url,
+      streamRequestId(this.url),
       reason,
       this.responseStatus,
       previousState === OPEN
@@ -453,8 +454,10 @@ export type StreamSendEvidence = {
 class StreamFrameSender {
   private readonly outbox: string[] = [];
   private flushScheduled = false;
-  private pending: { startedAt: number; attempt: AbortController } | null =
-    null;
+  private pending: {
+    startedAt: number;
+    cancel: (phase: string) => void;
+  } | null = null;
   private answeredPosts = 0;
   private repeatedPosts = 0;
   private lastPostStatus: number | null = null;
@@ -483,7 +486,7 @@ class StreamFrameSender {
   }
 
   renewPending(): void {
-    this.pending?.attempt.abort();
+    this.pending?.cancel("frame-post-renewed");
   }
 
   evidence(): StreamSendEvidence {
@@ -504,10 +507,21 @@ class StreamFrameSender {
     frames: string[],
   ): Promise<{ status: number | null; renewed: boolean }> {
     const attempt = new AbortController();
-    const stop = (): void => attempt.abort();
+    const id = mintRequestId();
+    // Each cancel is written down for this very request, with its own reason
+    // (prod jHyDMS_UfjU2GcXq: nobody knew who had cancelled a frame POST).
+    const cancel = (phase: string): void => {
+      if (attempt.signal.aborted) {
+        return;
+      }
+      attempt.abort();
+      recordStreamAbort(attempt.signal, id, phase, null, undefined, "POST");
+    };
+    const stop = (): void => cancel("frame-post-stream-ended");
     this.streamSignal.addEventListener("abort", stop, { once: true });
-    this.pending = { startedAt: Date.now(), attempt };
-    const requestId = this.answeredPosts === 0 ? mintRequestId() : null;
+    this.pending = { startedAt: Date.now(), cancel };
+    // The server keeps receipts only for the first POSTs of a stream.
+    const requestId = this.answeredPosts === 0 ? id : null;
     if (requestId !== null) {
       this.startupPostRequestIds.push(requestId);
       if (this.startupPostRequestIds.length > 2) {
@@ -659,7 +673,11 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
       // instead: the client reconnects and resubscribes every channel from
       // its cursor (404 = another node holds the stream, or it ended).
       this.abort.abort();
-      recordStreamAbort(this.abort.signal, this.url, "long-poll-post");
+      recordStreamAbort(
+        this.abort.signal,
+        streamRequestId(this.url),
+        "long-poll-post",
+      );
       this.fail(`long-poll-post-${failure}`);
     },
   );
@@ -732,7 +750,11 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     }
     this.state = CLOSING;
     this.abort.abort();
-    recordStreamAbort(this.abort.signal, this.url, reason || "long-poll-close");
+    recordStreamAbort(
+      this.abort.signal,
+      streamRequestId(this.url),
+      reason || "long-poll-close",
+    );
     setTimeout(() => this.finish(code, reason, true), 0);
   }
 
@@ -742,6 +764,8 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     target.searchParams.set(EVENT_STREAM_LONG_POLL_PARAM, "1");
     target.searchParams.set(EVENT_STREAM_ID_PARAM, this.streamId ?? "");
     target.searchParams.set(EVENT_STREAM_ACK_PARAM, String(this.ack));
+    // The edge records each poll's outcome under its own request ID.
+    target.searchParams.set("requestId", mintRequestId());
     return target.toString();
   }
 
@@ -759,7 +783,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
       limit.abort();
       recordStreamAbort(
         limit.signal,
-        this.url,
+        streamRequestId(url),
         phase,
         responseStatus,
         responseStatus === null
@@ -906,7 +930,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     this.abort.abort();
     recordStreamAbort(
       this.abort.signal,
-      this.url,
+      streamRequestId(this.url),
       reason || "event-stream-finish",
     );
     this.emit("close", { code, reason, wasClean });

@@ -35,6 +35,7 @@ export async function removeNewsletterSubscription(
       .select({
         id: newsletterSubscriptions.id,
         email: newsletterSubscriptions.email,
+        name: newsletterSubscriptions.name,
         status: newsletterSubscriptions.status,
         marketingConsent: newsletterSubscriptions.marketingConsent,
       })
@@ -60,8 +61,18 @@ export async function removeNewsletterSubscription(
     const wouldRemove =
       subscription.status !== NewsletterSubscriptionStatus.UNSUBSCRIBED ||
       subscription.marketingConsent;
+    const record = {
+      subscriptionEmail: subscription.email,
+      matchedSubscriptionId: subscription.id,
+      subscriberName: subscription.name?.trim() || undefined,
+    };
     if (data.dryRun) {
-      return success({ preview: true, wouldRemove, removed: false });
+      return success({
+        ...record,
+        preview: true,
+        wouldRemove,
+        removed: false,
+      });
     }
     const result = await NewsletterUnsubscribeRepository.suppress({
       email: subscription.email,
@@ -70,6 +81,7 @@ export async function removeNewsletterSubscription(
       subscriptionId: subscription.id,
     });
     return success({
+      ...record,
       preview: false,
       wouldRemove,
       removed: result === "updated",

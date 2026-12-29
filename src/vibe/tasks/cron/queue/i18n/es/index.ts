@@ -184,15 +184,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Búsqueda de cola...",
     },
     queue: {
-      position: "#",
+      manual: "Solo manual",
+      created: "Creada {{age}}",
+      late: "{{duration}} de retraso",
+      average: "Media de {{duration}}",
       nextRun: "Siguiente carrera",
       lastRun: "Última carrera.",
       never: "Nunca.",
       notScheduled: "No está programado",
-      in: "en",
-      ago: "hace mucho tiempo.",
-      justNow: "ahora",
-      overdue: "atrasado",
       hiddenBadge: "Oculto",
       owner: {
         system: "Sistema",
@@ -206,8 +205,12 @@ export const translations: typeof enTranslations = {
       run: "Ejecutar ahora",
     },
     bulk: {
+      confirmDisable:
+        "Estas tareas saldrán de la cola y dejarán de ejecutarse según su programación. Puedes volver a activarlas en «Todas las tareas».",
+      confirmRun:
+        "Estas tareas se ejecutarán ahora. Consulta sus resultados en el historial.",
       selected: "{count} seleccionado",
-      selectAll: "Seleccione todo",
+      selectAll: "Seleccionar esta página",
       selectTask: "Seleccionar {{name}}",
       clearSelection: "Selección clara",
       enable: "Habilitación",
@@ -215,13 +218,15 @@ export const translations: typeof enTranslations = {
       runNow: "Ejecutar ahora",
       delete: "Eliminar",
       confirmDeleteTitle: "¿Supir tareas?",
-      confirmDelete: "Eliminar tareas {count}(s)? Esto no puede ser deshecho.",
+      confirmDelete:
+        "Al eliminar estas tareas también se borrará su historial de ejecuciones. Esta acción es irreversible.",
       cancel: "Cancelar",
       success: "{{succeeded}} logró, {{failed}} falló",
     },
     empty: {
       noTasks: "La cola está vacía",
-      noTasksDesc: "No hay tareas habilitadas con las carreras programadas",
+      noTasksDesc:
+        "Aquí aparecen las tareas activas, incluidas las que se ejecutan manualmente.",
       noMatches: "No hay tareas que coincidan con sus filtros",
       noMatchesDesc: "Intente ajustar sus criterios de búsqueda o filtro",
       clearFilters: "Quitar filtros",

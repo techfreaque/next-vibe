@@ -3,38 +3,38 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   list: {
     empty: "Noch keine Anlagen",
-    emptyHint: "Erfassen Sie einen Kauf, dann entsteht der Abschreibungsplan.",
+    emptyHint: "Erfasse einen Kauf, um den Abschreibungsplan zu erstellen.",
     title: "Anlagenverzeichnis",
     description: "Firmenanlagen finden und ihre Abschreibungspläne einsehen.",
   },
   detail: {
     title: "Anlagenstammdaten",
     description:
-      "Sehen Sie Stammdaten, den voraussichtlichen Buchwert und den Stand der Steuerprüfung.",
+      "Hier siehst du die Stammdaten, den voraussichtlichen Buchwert und den Stand der Steuerprüfung.",
   },
   create: {
     title: "Anlage hinzufügen",
     description:
-      "Halten Sie fest, was Ihr Unternehmen gekauft hat und jahrelang nutzt: Preis, Ort, Person und später die Abschreibung.",
+      "Erfasse, was dein Unternehmen gekauft hat und über mehrere Jahre nutzt. Gib den Preis, den Standort und die zuständige Person an. Die Abschreibung folgt später.",
     submit: "Anlage hinzufügen",
-    next: "Die Anlage steht in Ihrer Liste. Der Kauf ist noch nicht gebucht.",
+    next: "Die Anlage steht in deiner Liste. Der Kauf ist noch nicht gebucht.",
     book: "Kauf buchen",
   },
   edit: {
     title: "Anlage bearbeiten",
     description:
-      "Anschaffungsdaten können Sie bis zur Inbetriebnahme korrigieren. Name, Standort und Zuständigkeit bleiben im Betrieb änderbar.",
+      "Bis zur Inbetriebnahme kannst du die Anschaffungsdaten korrigieren. Namen, Standort und Zuständigkeit kannst du auch später ändern.",
     submit: "Speichern",
   },
   commission: {
     title: "Anlage in Betrieb nehmen",
     description:
-      "Legen Sie Abschreibungsbeginn, Nutzungsdauer und Restwert fest. Die Inbetriebnahme schreibt diese Angaben fest.",
+      "Lege Abschreibungsbeginn, Nutzungsdauer und Restwert fest. Mit der Inbetriebnahme werden diese Angaben verbindlich.",
   },
   retire: {
     title: "Anlagenabgang erfassen",
     description:
-      "Erfassen Sie Abgangstag und Grund. Die Abschreibung läuft bis einschließlich Vortag.",
+      "Erfasse das Datum und den Grund für den Abgang. Die Abschreibung läuft bis zum Tag davor.",
   },
   fields: {
     companyId: "Unternehmen",
@@ -86,18 +86,18 @@ export const translations: typeof enTranslations = {
   },
   format: {
     date: "Datum im Format JJJJ-MM-TT eingeben.",
-    amount: "Verwenden Sie einen Punkt und höchstens vier Nachkommastellen.",
-    currency: "Geben Sie einen dreistelligen Währungscode ein, etwa EUR.",
+    amount: "Verwende einen Punkt und höchstens vier Nachkommastellen.",
+    currency:
+      "Gib einen Währungscode aus drei Buchstaben ein, zum Beispiel EUR.",
   },
   feedback: {
     done: "Gespeichert",
     loaded: "Anlagendaten geladen",
     empty: "Keine passenden Anlagen gefunden.",
-    pickCompany: "Wählen Sie ein Unternehmen, um seine Anlagen zu sehen.",
+    pickCompany: "Wähle ein Unternehmen, um seine Anlagen zu sehen.",
     missing: "Die Anlage wurde in diesem Unternehmen nicht gefunden.",
     duplicate: "Dieses Unternehmen verwendet die Inventarnummer bereits.",
-    stale:
-      "Die Anlage wurde geändert. Öffnen Sie sie vor dem Speichern erneut.",
+    stale: "Die Anlage wurde geändert. Öffne sie erneut, bevor du speicherst.",
     state: "Der aktuelle Anlagenstatus lässt diese Aktion nicht zu.",
     frozen:
       "Anschaffungskosten, Währung und Anschaffungsdatum sind nach der Inbetriebnahme gesperrt.",
@@ -108,14 +108,13 @@ export const translations: typeof enTranslations = {
       "Diese Anlage wurde als geringwertiges Wirtschaftsgut sofort abgeschrieben. Sie bleibt im Verzeichnis, wird aber nicht mehr planmäßig abgeschrieben.",
     retireDate:
       "Der Abgang darf frühestens am Tag der Inbetriebnahme erfolgen.",
-    fiscal:
-      "Legen Sie zuerst einen gültigen Startmonat für das Geschäftsjahr fest.",
-    validation: "Prüfen Sie die Anlagendaten.",
-    signIn: "Melden Sie sich an, um das Anlagenverzeichnis zu öffnen.",
-    forbidden: "Ihre Rolle im Unternehmen erlaubt diese Aktion nicht.",
+    fiscal: "Lege zuerst einen gültigen Startmonat für das Geschäftsjahr fest.",
+    validation: "Prüfe die Anlagendaten.",
+    signIn: "Melde dich an, um das Anlagenverzeichnis zu öffnen.",
+    forbidden: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     error: "Das Anlagenverzeichnis konnte die Anfrage nicht abschließen.",
-    network: "Prüfen Sie die Verbindung und versuchen Sie es erneut.",
-    unsaved: "Sie haben ungespeicherte Änderungen.",
+    network: "Prüfe die Verbindung und versuch es erneut.",
+    unsaved: "Du hast Änderungen, die noch nicht gespeichert sind.",
   },
   navigation: {
     previous: "Vorherige Seite",

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice alebo NanoGPT: ceny, súkromie, API (dec. 2026)",
     description:
       "Venice prevádzkuje vlastný súkromný čet a API. NanoGPT ponúka 600+ modelov, platba za použitie, bez účtu. Plány, platby, súkromie a ceny GLM 5.3 vedľa seba.",
-    category: "Porovnanie",
     imageAlt:
       "Venice alebo NanoGPT: dvaja poskytovatelia s platbou za použitie vedľa seba",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "8 min čítania",
     title: "Venice alebo NanoGPT: komu platiť za tokeny",
     subtitle:

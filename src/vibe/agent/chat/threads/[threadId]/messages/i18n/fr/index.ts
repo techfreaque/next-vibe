@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Réflexion en cours…",
+    notArrived:
+      "Votre message n’est pas encore arrivé. La connexion ne répond pas, on continue d’essayer.",
     receiving: "Réponse en cours de réception…",
     spentSoFar: "Dépensé jusqu'ici : {{cost}} crédits",
   },
@@ -102,6 +104,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "Tu as terminé ton dernier tour juste après avoir lancé des outils. Leurs résultats sont enregistrés plus haut. Ne les relance pas. Réponds à partir de ces résultats, puis passe à l'étape suivante.",
+  },
+  answerNotStarted: {
+    label: "Aucune réponse lancée",
+    hint: "Votre message est enregistré. Réessayez pour lancer la réponse.",
   },
   streamInterrupted: {
     label: "Génération interrompue",

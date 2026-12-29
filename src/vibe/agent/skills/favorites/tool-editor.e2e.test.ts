@@ -18,7 +18,7 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
-import { scopedTranslation as toolsT } from "@/_pages/tools/i18n";
+import { scopedTranslation as toolsT } from "next-vibe/help-tool/shell/i18n";
 
 import {
   getTourSelector,
@@ -226,10 +226,10 @@ describe("E2E: favorite tool editor", () => {
         publicName: "Buyer",
       };
       await seedPublicChatConsent(account);
-      const threadId = await seedThread(
-        account,
-        { rootFolderId: DefaultFolderId.PRIVATE, title: "Synthetic open chat" },
-      );
+      const threadId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "Synthetic open chat",
+      });
       const path = `/threads/private/${threadId}`;
 
       await fixtures.gotoReady(path, chatReady(page));

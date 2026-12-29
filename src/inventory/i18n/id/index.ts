@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Inventaris",
   shared: {
+    search: "Cari",
+    clearFilters: "Hapus filter",
     errors: {
       failedToRecordMovement: "Gagal mencatat pergerakan stok",
       failedToApplyMovement: "Gagal menerapkan pergerakan stok",
@@ -13,7 +15,7 @@ export const translations: typeof enTranslations = {
     inventory: "Inventaris",
     warehouse: "Gudang",
     stock: "Stok",
-    transfer: "Transfer",
+    transfer: "Pemindahan",
     create: "Buat",
     list: "Daftar",
     get: "Detail",
@@ -27,7 +29,7 @@ export const translations: typeof enTranslations = {
     inventory: "Inventaris",
     warehouses: "Gudang",
     stock: "Level stok",
-    transfers: "Transfer",
+    transfers: "Pemindahan",
   },
   enums: {
     stockStatus: {
@@ -186,6 +188,10 @@ export const translations: typeof enTranslations = {
         load: "Muat",
         viewStock: "Lihat stok",
         selectCompany: "Masukkan ID perusahaan untuk memuat daftar gudang.",
+      },
+      search: {
+        placeholder: "Cari dengan nama, kode, atau alamat",
+        empty: "Tidak ada gudang yang sesuai dengan pencarian.",
       },
       companyId: {
         label: "Perusahaan",
@@ -420,8 +426,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Cari",
-        description: "Produk, SKU, atau gudang",
-        placeholder: "Cari produk atau gudang",
+        description: "Produk, SKU, gudang, atau biaya per unit",
+        placeholder: "Produk, SKU, gudang, atau biaya per unit",
       },
       status: {
         label: "Status stok",
@@ -433,7 +439,7 @@ export const translations: typeof enTranslations = {
         "Lihat level stok di suatu gudang beserta ketersediaan dan indikator stok menipis.",
       widget: {
         unnamedProduct: "Nama produk tidak tersedia",
-        search: "Cari produk atau gudang",
+        search: "Produk, SKU, gudang, atau biaya per unit",
         stockStatus: "Status stok",
         actions: "Aksi",
         noMatches: "Tidak ada data stok yang cocok",
@@ -460,7 +466,7 @@ export const translations: typeof enTranslations = {
         selectWarehouse: "Masukkan ID gudang untuk melihat level stok.",
         total: "item",
         adjust: "Sesuaikan",
-        transfer: "Transfer",
+        transfer: "Pemindahan",
         outOfStock: "stok habis",
         belowReorderPoint: "di bawah batas pesan ulang",
         bulletSeparator: "·",
@@ -917,8 +923,8 @@ export const translations: typeof enTranslations = {
   // Transfer list
   transferList: {
     get: {
-      title: "Transfer",
-      titleShort: "Transfer",
+      title: "Pemindahan",
+      titleShort: "Pemindahan",
       description: "Tampilkan daftar transfer gudang untuk perusahaan.",
       widget: {
         back: "Kembali",
@@ -942,9 +948,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Cari",
-        description: "Referensi atau nama gudang",
-        placeholder: "Cari berdasarkan referensi atau gudang",
+        placeholder: "Cari dengan referensi, nama, atau kode gudang",
+        empty: "Tidak ada transfer yang sesuai dengan filter.",
       },
       companyId: {
         label: "Perusahaan",
@@ -1007,7 +1012,7 @@ export const translations: typeof enTranslations = {
   transferGet: {
     get: {
       title: "Detail transfer",
-      titleShort: "Transfer",
+      titleShort: "Pemindahan",
       description: "Ambil detail transfer beserta seluruh daftar itemnya.",
       widget: {
         cancel: "Batalkan transfer",
@@ -1024,7 +1029,7 @@ export const translations: typeof enTranslations = {
         select: "Pilih transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin dilihat",
       },
       errors: {
@@ -1099,7 +1104,7 @@ export const translations: typeof enTranslations = {
         backToTransfer: "Kembali ke transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin dibatalkan",
       },
       errors: {
@@ -1147,7 +1152,7 @@ export const translations: typeof enTranslations = {
           "Tidak ada lagi barang dari transfer ini yang masih dalam pengiriman.",
       },
       response: {
-        id: "Transfer",
+        id: "Pemindahan",
         status: "Status",
       },
     },
@@ -1162,7 +1167,7 @@ export const translations: typeof enTranslations = {
         backToTransfer: "Kembali ke transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin dikirim",
       },
       errors: {
@@ -1227,7 +1232,7 @@ export const translations: typeof enTranslations = {
         backToTransfer: "Kembali ke transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin diterima",
       },
       errors: {
@@ -1282,89 +1287,9 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Ringkasan inventaris",
-      titleShort: "Ringkasan",
-      description:
-        "Gambaran langsung kondisi stok, transfer tertunda, dan jumlah gudang.",
-      widget: {
-        noWarehousesHint:
-          "Buat gudang untuk mulai menerima dan memindahkan stok.",
-        navStockLevelsHint: "Jumlah, nilai, dan batas pesan ulang",
-        navTransfersHint: "Dalam pengiriman: {{count}}",
-        navWarehousesHint: "Lokasi: {{count}}",
-        noWarehouses: "Belum ada gudang",
-        kpiInStock: "Tersedia",
-        kpiOutOfStock: "Stok habis",
-        kpiLowStock: "Stok menipis",
-        kpiWarehouses: "Gudang",
-        attention: "Stok perlu perhatian",
-        noAttention: "Semua produk masih di atas batas stok minimum.",
-        newPurchaseOrder: "Pesanan pembelian baru",
-        kpiTransfersInTransit: "Transfer dalam pengiriman",
-        alertOutOfStock: "{{count}} produk habis",
-        alertOutOfStockPlural: "{{count}} produk habis",
-        navStockLevels: "Level stok",
-        navTransfers: "Transfer",
-        navWarehouses: "Gudang",
-        loading: "Memuat…",
-        pendingTransfers: "{{count}} transfer dalam pengiriman",
-        pendingTransfersPlural: "{{count}} transfer dalam pengiriman",
-        openReorder: "Yang perlu dipesan ulang",
-      },
-      companyId: {
-        label: "Perusahaan",
-        description:
-          "Perusahaan yang statistik inventarisnya ditampilkan (opsional)",
-      },
-      errors: {
-        validation: {
-          title: "Kesalahan validasi",
-          description: "Periksa kolom yang wajib diisi",
-        },
-        unauthorized: {
-          title: "Belum masuk",
-          description:
-            "Masuk terlebih dahulu untuk melihat ringkasan inventaris",
-        },
-        forbidden: {
-          title: "Akses ditolak",
-          description: "Tidak ada akses ke perusahaan ini",
-        },
-        conflict: { title: "Konflik", description: "Terjadi konflik data" },
-        server: {
-          title: "Kesalahan server",
-          description: "Gagal memuat ringkasan inventaris",
-        },
-        unknown: {
-          title: "Kesalahan tidak diketahui",
-          description: "Terjadi kesalahan yang tidak terduga",
-        },
-        network: {
-          title: "Kesalahan jaringan",
-          description: "Periksa koneksi Anda lalu coba lagi",
-        },
-        notFound: {
-          title: "Tidak ditemukan",
-          description: "Perusahaan tidak ditemukan",
-        },
-        unsavedChanges: {
-          title: "Perubahan belum disimpan",
-          description: "Ada perubahan yang belum disimpan",
-        },
-      },
-      success: {
-        title: "Ringkasan dimuat",
-        description: "Ringkasan inventaris berhasil dimuat",
-      },
-      response: {
-        inStockCount: "Tersedia",
-        outOfStockCount: "Stok habis",
-        lowStockCount: "Stok menipis",
-        pendingTransferCount: "Transfer tertunda",
-        warehouseCount: "Gudang",
-      },
-    },
+  company: {
+    label: "Perusahaan",
+    description:
+      "Perusahaan yang statistik inventarisnya ditampilkan (opsional)",
   },
 };

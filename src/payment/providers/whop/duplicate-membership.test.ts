@@ -32,7 +32,7 @@ import {
   SubscriptionStatus,
 } from "../../../subscription/enum";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
-import { paymentTransactions } from "../../db";
+import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { PaymentRepository } from "../../repository";
 import { getWhopCredentials } from "./config";
@@ -369,9 +369,22 @@ it.skipIf(!secret)(
       });
       const second = await deliver("payment.succeeded", secondPayload);
       expect(second.success, JSON.stringify(second)).toBe(true);
-      // Whop retries the same payment: nothing is granted twice.
+      // A completed delivery is skipped, including its provider cancellation.
       const retry = await deliver("payment.succeeded", secondPayload);
       expect(retry.success, JSON.stringify(retry)).toBe(true);
+      expect(
+        calls.filter((call) => call.path.endsWith("/cancel")),
+      ).toHaveLength(1);
+
+      // After an interruption the receipt stays unprocessed, even if credits were granted.
+      await db
+        .update(paymentWebhooks)
+        .set({ processed: false })
+        .where(
+          eq(paymentWebhooks.providerEventId, `whop_payment_${secondPayment}`),
+        );
+      const recovered = await deliver("payment.succeeded", secondPayload);
+      expect(recovered.success, JSON.stringify(recovered)).toBe(true);
 
       const [row] = await db
         .select()
@@ -440,11 +453,13 @@ it.skipIf(!secret)(
         },
       });
 
-      // The second membership stops renewing, the link is closed.
+      // The second membership stops renewing, the link is closed. The retry
+      // asks again: the first delivery may have died before its cancel.
       const cancels = calls.filter(
         (call) => call.method === "POST" && call.path.endsWith("/cancel"),
       );
       expect(cancels.map((call) => call.path)).toEqual([
+        `/memberships/${secondMembership}/cancel`,
         `/memberships/${secondMembership}/cancel`,
       ]);
       expect(cancels[0]?.body).toContain('"cancel_at_period_end":true');

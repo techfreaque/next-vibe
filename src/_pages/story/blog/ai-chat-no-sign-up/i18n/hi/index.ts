@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: बिना साइन अप मुफ़्त, बिना सेंसर वाली AI चैट",
     description:
       "{{appName}} को मेहमान के तौर पर खोलें, बिना सेंसर वाला मॉडल चुनें और चैट करें। जानें मुफ़्त क्रेडिट कैसे इस्तेमाल होते हैं और इन्कॉग्निटो चैट कहाँ रहती है।",
-    category: "गाइड",
     imageAlt: "बिना साइन-अप शुरू होने वाली अनसेंसर्ड AI चैट",
     keywords:
       "अनसेंसर्ड AI चैट बिना साइन अप, बिना लॉगिन AI चैट, बिना साइन अप AI चैट, बिना अकाउंट AI चैट, फ़्री AI चैट हिंदी, गुमनाम AI चैट, uncensored AI chat no sign up, AI chat without account, anonymous AI chat, AI chat no login, इनकॉग्निटो AI चैट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "6 मिनट में पढ़ें",
     title: "बिना साइन अप {{appName}} इस्तेमाल करें",
     subtitle:
@@ -61,7 +59,7 @@ export const translations: typeof enTranslations = {
     intro:
       "हर टियर के दो सबसे सस्ते टेक्स्ट मॉडल, हमारी रजिस्ट्री से। सस्ता मतलब कमज़ोर नहीं: यही मॉडल {{guestCredits}} क्रेडिट को सबसे दूर तक ले जाते हैं।",
     footnote:
-      "प्रति मैसेज का मतलब है सबसे सस्ते रूट पर एक स्टैंडर्ड सवाल-जवाब। {{cheapestModel}} पर {{guestCredits}} गेस्ट क्रेडिट में करीब {{guestMessages}} छोटे मैसेज हो जाते हैं। लंबी चैट और लंबे जवाब ज़्यादा खर्च करते हैं।",
+      "ये कीमतें सबसे सस्ते प्रदाता पर पिछली चैट के बिना एक छोटे जवाब की हैं। लंबी बातचीत पर ज़्यादा खर्च हो सकता है।",
   },
   table: {
     model: "मॉडल",

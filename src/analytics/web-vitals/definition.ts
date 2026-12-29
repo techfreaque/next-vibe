@@ -48,7 +48,7 @@ export const WEB_VITALS_ALIAS = "web-vitals" as const;
 /** One page view reports at most one value per metric. */
 const MAX_METRICS_PER_VIEW = 5;
 
-const errorTypes = {
+export const errorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
     title: "errors.validation.title" as const,
     description: "errors.validation.description" as const,

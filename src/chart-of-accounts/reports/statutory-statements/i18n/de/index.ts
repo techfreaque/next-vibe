@@ -48,11 +48,11 @@ export const translations: typeof enTranslations = {
     statement: "Bericht",
   },
   widget: {
-    selectCompany: "Wählen Sie ein Unternehmen, um den Abschluss zu erstellen.",
+    selectCompany: "Wähle ein Unternehmen, um den Abschluss zu erstellen.",
     back: "Zurück",
     notAvailableTitle: "Für dieses Land gibt es noch kein Länderschema",
     notAvailableMessage:
-      "Nutzen Sie Bilanz und GuV-Bericht. Länderschemata unterstützen derzeit Deutschland (HGB), Österreich (UGB), die Slowakei (Úč MÚJ) und IFRS.",
+      "Nutze Bilanz und GuV-Bericht. Länderschemata unterstützen derzeit Deutschland (HGB), Österreich (UGB), die Slowakei (Úč MÚJ) und IFRS.",
     layoutSkMuj: "Úč MÚJ, Abschluss für Kleinstunternehmen (Slowakei)",
     periods: "Laufend {{current}} · Vorperiode {{previous}}",
     assets: "Aktiva",
@@ -61,14 +61,14 @@ export const translations: typeof enTranslations = {
     notBalanced: "Aktiva und Passiva weichen um {{amount}} ab.",
     unmappedTitle: "{{count}} Konten liegen außerhalb des Schemas",
     unmappedDescription:
-      "Ihre Salden stehen in keiner Zeile. Buchen Sie sie auf ein Konto des amtlichen Kontenrahmens um oder korrigieren Sie die Kontonummer.",
+      "Diese Salden passen in keine Zeile. Buche sie auf ein Konto des amtlichen Kontenrahmens um oder korrigiere die Kontonummer.",
     disclaimer:
-      "Wir liefern Werkzeuge, keine Steuerberatung. Prüfen Sie Einreichungen mit Ihrer Steuerberatung.",
+      "Wir liefern Werkzeuge, keine Steuerberatung. Prüfe Einreichungen mit deiner Steuerberatung.",
     autoCurrency: "Automatisch",
     download: "CSV herunterladen",
     copy: "CSV kopieren",
     copied: "CSV kopiert",
-    copyFailed: "CSV konnte nicht kopiert werden. Bitte erneut versuchen.",
+    copyFailed: "CSV konnte nicht kopiert werden. Versuch es erneut.",
     csvTooLarge: "Die CSV-Datei ist zu groß für den Export.",
     range: "{{from}} bis {{to}}",
   },
@@ -85,28 +85,28 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um den Abschluss zu erstellen.",
+      description: "Melde dich an, um den Abschluss zu erstellen.",
     },
     validation: {
       title: "Eingaben prüfen",
-      description: "Wählen Sie ein Unternehmen und einen gültigen Zeitraum.",
+      description: "Wähle ein Unternehmen und einen gültigen Zeitraum.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Sie sind kein Mitglied dieses Unternehmens.",
+      description: "Du bist kein Mitglied dieses Unternehmens.",
     },
     server: {
       title: "Abschluss konnte nicht erstellt werden",
       description:
-        "Das Hauptbuch konnte nicht gelesen werden. Bitte erneut versuchen.",
+        "Das Hauptbuch konnte nicht gelesen werden. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      description: "Etwas ist schiefgelaufen. Versuch es erneut.",
     },
     conflict: {
       title: "Mehrere Währungen",
-      description: "Das Hauptbuch enthält mehrere Währungen. Wählen Sie eine.",
+      description: "Das Hauptbuch enthält mehrere Währungen. Wähle eine davon.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen.",
+      description: "Du hast ungespeicherte Änderungen.",
     },
   },
   success: {

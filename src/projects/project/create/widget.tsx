@@ -10,6 +10,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -19,7 +20,7 @@ import { type JSX, useEffect } from "react";
 
 import { ProjectBillingMode } from "../../enum";
 import { ProjectsBackButton } from "../../shared/widget-parts";
-import { ProjectFormFields } from "../project-form-fields";
+import { ProjectFormFields } from "../shared/project-form-fields";
 import type definition from "./definition";
 
 export function ProjectCreateWidget({
@@ -49,9 +50,11 @@ export function ProjectCreateWidget({
       return;
     }
     void import("../[projectId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { projectId: id } }),
+      navigation.replace(def.default.GET, { urlPathParams: { projectId: id } }),
     );
   };
+
+  useOpenSaved(data?.project.id, openProject);
 
   if (data !== undefined) {
     return (

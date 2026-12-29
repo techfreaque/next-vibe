@@ -70,7 +70,7 @@ const features = {
   jsxCapitalization: true, // Enforce capitalized JSX components
   restrictedSyntax: true, // No throw, unknown, object types
   boilerplate: true, // Enforce route.ts and i18n boilerplate patterns
-  vibeBoundary: true, // Enforce src/vibe/ internal boundary (no cross-boundary imports)
+  vibeBoundary: true, // Enforce framework and page import boundaries
   importSort: true, // simple-import-sort, run as an oxlint JS plugin
   // TypeScript
   strictTypes: true, // Strict type checking rules
@@ -137,9 +137,9 @@ const { oxlintIgnores, eslintIgnores } = formatIgnorePatterns([
   ".next",
   ".next-prod",
   ".next-rebuild",
-  ".next-prod",
   ".next-old",
   ".tmp",
+  "chat-data",
   "node_modules",
   ".git",
   "coverage",
@@ -441,6 +441,7 @@ const oxlint: CheckConfig["oxlint"] = {
             "error",
             restrictedSyntaxOptions,
           ],
+          "oxlint-plugin-restricted/no-tooltip-title": "error",
           "oxlint-plugin-restricted/no-raw-fetch": [
             "error",
             restrictedSyntaxOptions,
@@ -699,7 +700,20 @@ const oxlint: CheckConfig["oxlint"] = {
       : {}),
     ...(features.vibeBoundary
       ? {
-          "oxlint-plugin-vibe-boundary/vibe-internal-boundary": ["error"],
+          "oxlint-plugin-vibe-boundary/vibe-internal-boundary": [
+            "error",
+            {
+              // Owners are still moving cross-route content in these areas.
+              deferredPageFolders: [
+                "[...notFound]",
+                "design-test",
+                "i18n",
+                "media-studio",
+                "story",
+                "subscription",
+              ],
+            },
+          ],
         }
       : {}),
 
@@ -858,7 +872,7 @@ const vscode: CheckConfig["vscode"] = {
       validateEnable: true,
       suggestAutoImports: true,
       preferTypeOnlyAutoImports: true,
-      useTsgo: typecheck.enabled,
+      useTsrs: typecheck.enabled,
     },
     files: { eol: "\n" },
     search: {

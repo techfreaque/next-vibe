@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Conciliar assinaturas",
     titleShort: "Conciliar planos",
     description:
-      "Relê do provedor as assinaturas do Stripe e do Whop que seguiram ativas após a data de término e aplica o resultado pelo fluxo de webhook.",
+      "Relê do provedor as assinaturas do Stripe e do Whop que seguiram ativas após a data de término e aplica o resultado pelo fluxo de webhook. Também interrompe planos que encerramos e que o provedor ainda renova.",
     tag: "Pagamentos",
     container: {
       title: "Conciliar assinaturas",
@@ -60,6 +60,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Conciliar assinaturas",
     description:
-      "Diariamente: planos do Stripe e do Whop ainda ativos após a data de término são relidos do provedor",
+      "De hora em hora: relê planos do Stripe e do Whop ainda ativos após a data de término e interrompe os que encerramos e ainda se renovam",
   },
 };

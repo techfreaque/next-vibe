@@ -272,10 +272,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Não medido",
     title: "Estatísticas de e-mail",
     total: "Total",
     sent: "Enviados",
-    delivered: "Entregues",
+    delivered: "Entrega confirmada",
     opened: "Abertos",
     clicked: "Com cliques",
     bounced: "Devolvidos",
@@ -333,5 +334,16 @@ export const translations: typeof enTranslations = {
       asc: "Crescente",
       desc: "Decrescente",
     },
+  },
+  figures: {
+    title: "Envio de e-mails",
+    description:
+      "E-mails enviados, devolvidos e com falha, em comparação com o período anterior.",
+    sent: "E-mails enviados",
+    bounced: "E-mails devolvidos",
+    bounceRate: "Parcela de e-mails devolvidos",
+    failed: "E-mails que não puderam ser enviados",
+    overTime: "E-mails ao longo do tempo",
+    byType: "E-mails por tipo",
   },
 };

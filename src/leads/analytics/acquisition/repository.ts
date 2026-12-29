@@ -74,12 +74,11 @@ import {
   LEAD_SEGMENT_TEXT_KEYS,
   pickSegmentFilters,
 } from "../filters";
+import { andAll, dimensionColumn, segmentConditions } from "../segment-sql";
 import {
-  andAll,
-  dimensionColumn,
-  leadFactsSql,
-  segmentConditions,
-} from "../segment-sql";
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "../visitor-facts/repository";
 import { leadDataFloor, relevantLeadsCondition } from "../window-sql";
 import {
   resolveCompleteLeadWindow,
@@ -148,13 +147,14 @@ interface AcquisitionTotals {
 }
 
 /** `WITH seg AS (...)`: lead facts restricted to the win and the segment. */
-function segmentCte(
+async function segmentCte(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   columns: SQL,
-): SQL {
+): Promise<SQL> {
+  const settledAt = await visitorFactsSettledAt();
   return sql`seg AS (
-    SELECT ${columns} FROM (${leadFactsSql(relevantLeadsCondition(win))}) f
+    SELECT ${columns} FROM (${storedLeadFactsSql(settledAt, win.to, relevantLeadsCondition(win))}) f
     WHERE ${andAll(segmentConditions(filters))}
   ),
   seg_users AS (
@@ -280,7 +280,7 @@ export async function computeAcquisitionCore(
   const crawlerBucket = sql`cv.bucket_hour`;
   // Totals and time buckets share the same filtered lead facts and snapshot.
   // Carry only the fields both aggregates need.
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_chat_at, f.first_paid_at, f.bot_family`,
@@ -296,7 +296,14 @@ export async function computeAcquisitionCore(
     }
   >(sql`
     WITH ${segment},
-    -- One pass over the visits answers the totals and the time buckets.
+    -- One pass over the visits answers the totals, the time buckets and the
+    -- signups after a visit.
+    period_visits AS MATERIALIZED (
+      SELECT v.lead_id, v.visited_at, seg.bot_family, seg.user_id, seg.signed_up_at,
+        (${w(visited)}) AS current
+      FROM growth_visits v JOIN seg ON seg.id = v.lead_id
+      WHERE ${w(visited)} OR ${p(visited)}
+    ),
     visit_groups AS (
       SELECT current, bucket_at, grouping(bucket_at) = 1 AS whole_period,
         count(*)::int AS visits,
@@ -305,10 +312,9 @@ export async function computeAcquisitionCore(
         count(*) FILTER (WHERE ${isBot(sql`bot_family`)})::int AS bot_visits,
         count(*) FILTER (WHERE bot_family = ${NO_UA})::int AS unknown_visits
       FROM (
-        SELECT v.lead_id, seg.bot_family, (${w(visited)}) AS current,
-          CASE WHEN ${w(visited)} THEN ${bucketStartSql(visited, bucket)} END AS bucket_at
-        FROM growth_visits v JOIN seg ON seg.id = v.lead_id
-        WHERE ${w(visited)} OR ${p(visited)}
+        SELECT v.lead_id, v.bot_family, v.current,
+          CASE WHEN v.current THEN ${bucketStartSql(visited, bucket)} END AS bucket_at
+        FROM period_visits v
       ) visit
       GROUP BY GROUPING SETS ((current), (current, bucket_at))
     ),
@@ -319,12 +325,11 @@ export async function computeAcquisitionCore(
       ),
     )}),
     visit_signup_counts AS (
-      SELECT count(DISTINCT seg.user_id) FILTER (WHERE ${w(visited)} AND ${w(sql`seg.signed_up_at`)})::int AS current,
-        count(DISTINCT seg.user_id) FILTER (WHERE ${p(visited)} AND ${p(sql`seg.signed_up_at`)})::int AS previous
-      FROM growth_visits v JOIN seg ON seg.id = v.lead_id
-      WHERE seg.bot_family = ${HUMAN} AND v.visited_at <= seg.signed_up_at
-        AND (${w(visited)} OR ${p(visited)})
-        AND NOT EXISTS (SELECT 1 FROM automated a WHERE a.user_id = seg.user_id)
+      SELECT count(DISTINCT v.user_id) FILTER (WHERE v.current AND ${w(sql`v.signed_up_at`)})::int AS current,
+        count(DISTINCT v.user_id) FILTER (WHERE NOT v.current AND ${p(sql`v.signed_up_at`)})::int AS previous
+      FROM period_visits v
+      WHERE v.bot_family = ${HUMAN} AND v.visited_at <= v.signed_up_at
+        AND v.user_id NOT IN (SELECT user_id FROM automated)
     ),
     visit_totals AS (
       SELECT
@@ -353,16 +358,16 @@ export async function computeAcquisitionCore(
         count(*) FILTER (WHERE ${w(created)} AND ${isBot(sql`bot_family`)})::int AS "botLeads",
         count(*) FILTER (WHERE ${w(created)} AND bot_family = ${NO_UA})::int AS "unknownLeads",
         (SELECT count(*)::int FROM seg_users WHERE ${w(signed)}) AS signups,
-        (SELECT count(*)::int FROM seg_users JOIN automated USING (user_id)
-          WHERE ${w(signed)}) AS "automatedSignups",
+        (SELECT count(*) FILTER (WHERE user_id IN (SELECT user_id FROM automated))::int
+          FROM seg_users WHERE ${w(signed)}) AS "automatedSignups",
         count(DISTINCT ${PERSON}) FILTER (WHERE ${w(chat)})::int AS "firstChats",
         (SELECT count(*)::int FROM seg_users WHERE ${w(paid)}) AS payers,
         count(*) FILTER (WHERE ${p(created)} AND bot_family = ${HUMAN})::int AS "prevHumanLeads",
         count(*) FILTER (WHERE ${p(created)} AND ${isBot(sql`bot_family`)})::int AS "prevBotLeads",
         count(*) FILTER (WHERE ${p(created)} AND bot_family = ${NO_UA})::int AS "prevUnknownLeads",
         (SELECT count(*)::int FROM seg_users WHERE ${p(signed)}) AS "prevSignups",
-        (SELECT count(*)::int FROM seg_users JOIN automated USING (user_id)
-          WHERE ${p(signed)}) AS "prevAutomatedSignups",
+        (SELECT count(*) FILTER (WHERE user_id IN (SELECT user_id FROM automated))::int
+          FROM seg_users WHERE ${p(signed)}) AS "prevAutomatedSignups",
         count(DISTINCT ${PERSON}) FILTER (WHERE ${p(chat)})::int AS "prevFirstChats",
         (SELECT count(*)::int FROM seg_users WHERE ${p(paid)}) AS "prevPayers",
         ((SELECT visits FROM visit_totals) + (SELECT visits FROM crawler_visit_totals))::int AS visits,
@@ -504,11 +509,11 @@ interface AcquisitionBreakdownRecord {
   revenueUsd: string;
 }
 
-function acquisitionBreakdownSql(
+async function acquisitionBreakdownSql(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   dimension: LeadDimensionValue,
-): SQL {
+): Promise<SQL> {
   const w = (column: SQL): SQL => inWindowSql(column, win);
   const key = dimensionColumn(dimension);
   const crawlerDimKey =
@@ -526,7 +531,7 @@ function acquisitionBreakdownSql(
     : sql`FALSE`;
   // This CTE is reused by the lead and revenue aggregates. Keep only the
   // selected dimension and the fields they both can need.
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel`,
@@ -599,7 +604,7 @@ export async function computeAcquisitionBreakdown(
   const { rows } = await db.execute<
     QueryResultRow & AcquisitionBreakdownRecord
   >(sql`
-    ${acquisitionBreakdownSql(win, filters, dimension)}
+    ${await acquisitionBreakdownSql(win, filters, dimension)}
     SELECT * FROM report_rows
     ORDER BY (key IS NULL), leads DESC, visits DESC, signups DESC, key
     LIMIT ${limit}
@@ -721,7 +726,7 @@ async function computeAcquisitionSourceTable(
         | null;
     }
   >(sql`
-    ${acquisitionBreakdownSql(win, filters, dimension)},
+    ${await acquisitionBreakdownSql(win, filters, dimension)},
     ${signupAccountCte(win, filters, dimension, win.from, win.to)},
     signup_counts AS (
       SELECT key, count(*)::int AS signups FROM signup_accounts GROUP BY key
@@ -810,7 +815,7 @@ async function computeSignupEvidence(
     : null;
   const from = bucket ? new Date(bucket.from) : win.from;
   const to = bucket ? new Date(bucket.to) : win.to;
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.channel, ${dimensionColumn(dimension)} AS key`,
@@ -965,17 +970,14 @@ export async function computePrimaryLanguagesLast30Days(
   limit = 50,
 ): Promise<PrimaryLanguageCount[]> {
   const since = new Date(now.getTime() - THIRTY_DAYS_MS);
+  const settledAt = await visitorFactsSettledAt();
   const { rows } = await db.execute<
     QueryResultRow & { language: string; count: number }
   >(sql`
     SELECT f.browser_language AS language, count(*)::int AS count
-    FROM (${leadFactsSql(sql`
-      l.created_at >= ${utcSql(since)}
-      AND l.created_at <= ${utcSql(now)}
-      AND NOT l.is_bot
-      AND l.accept_language IS NOT NULL
-    `)}) f
-    WHERE ${notBotFamilySql(sql`f.bot_family`)}
+    FROM (${storedLeadFactsSql(settledAt, now, sql`l.created_at >= ${utcSql(since)}`)}) f
+    WHERE f.created_at >= ${utcSql(since)} AND f.browser_language IS NOT NULL
+      AND ${notBotFamilySql(sql`f.bot_family`)}
     GROUP BY f.browser_language
     ORDER BY count DESC, f.browser_language ASC
     LIMIT ${limit}
@@ -1002,7 +1004,7 @@ async function computeTodayPace(
     buckets: [toDayKey(todayStart)],
     range: "analytics.range.custom",
   };
-  const segment = segmentCte(
+  const segment = await segmentCte(
     paceWin,
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family`,
@@ -1072,7 +1074,7 @@ async function computeSourceComparisonAndCoverage(
   >;
 }> {
   const key = dimensionColumn(dimension);
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel, f.channel_type, f.campaign, f.ref_code`,

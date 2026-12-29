@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     empty: "Nessun saldo presso i fornitori o prodotto digitale",
     success: "Scorte digitali caricate",
     back: "Indietro",
-    pickCompany: "Scelga un'azienda per vederne le scorte digitali.",
+    pickCompany: "Scegli un'azienda per vederne le scorte digitali.",
     walletsSection: "Credito presso i fornitori",
     walletsHint:
       "I saldi arrivano dalle letture orarie dei fornitori. Punto di riordino = soglia di avviso per saldo basso.",
@@ -86,15 +86,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Dati non validi",
-      description: "Controlli azienda e anno.",
+      description: "Controlla l'azienda e l'anno.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per vedere le scorte digitali.",
+      description: "Accedi per vedere le scorte digitali.",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Non può vedere le scorte di questa azienda.",
+      description: "Non hai accesso alle scorte di questa azienda.",
     },
     notFound: {
       title: "Non trovato",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono cambiati, ricarichi.",
+      description: "I dati sono cambiati. Ricaricali.",
     },
     server: {
       title: "Errore del server",
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Salva o scarta prima le modifiche.",
     },
   },
 };

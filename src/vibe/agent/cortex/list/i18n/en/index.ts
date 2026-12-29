@@ -1,4 +1,14 @@
 export const translations = {
+  overview: {
+    title: "Memory Overview",
+    description:
+      "What is known about a person, by topic, and the files used last.",
+    topics: "Topics",
+    recent: "Recent documents",
+    guarded: "Protected",
+    documents: "Documents",
+    paths: "All files",
+  },
   get: {
     title: "List Folder",
     titleShort: "List Files",
@@ -26,25 +36,6 @@ export const translations = {
       loadingText: "Loading...",
     },
     emptyState: "This folder is empty",
-    folderNames: {
-      memories: "Memories",
-      documents: "Documents",
-      threads: "Threads",
-      skills: "Skills",
-      tasks: "Tasks",
-      uploads: "Uploads",
-      searches: "Searches",
-      gens: "Generated Media",
-      favorites: "Favorites",
-      inbox: "Inbox",
-      projects: "Projects",
-      knowledge: "Knowledge",
-      journal: "Journal",
-      templates: "Templates",
-      identity: "Identity",
-      expertise: "Expertise",
-      context: "Context",
-    },
     response: {
       coverage: { content: "Read in this chat" },
       path: { content: "Path" },
@@ -54,8 +45,10 @@ export const translations = {
         nodeType: { text: "Type" },
         size: { text: "Size" },
         updatedAt: { content: "Updated" },
+        lastChange: { content: "Last changed by" },
         pinned: { text: "Pinned" },
         pinFits: { text: "Fits the prompt" },
+        excerpt: { content: "Excerpt" },
       },
       total: { text: "Total" },
       complete: {

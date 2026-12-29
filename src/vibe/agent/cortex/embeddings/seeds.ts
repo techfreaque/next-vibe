@@ -60,7 +60,7 @@ async function runBackfill(logger: EndpointLogger): Promise<void> {
       });
     }
     const { backfillEmbeddings, backfillMessageEmbeddings } =
-      await import("./backfill");
+      await import("./backfill/missing");
     const [nodes, messages] = await Promise.all([
       backfillEmbeddings(logger, modelChanged),
       backfillMessageEmbeddings(logger, modelChanged),

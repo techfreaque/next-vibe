@@ -17,6 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -88,10 +90,12 @@ export class CostClassifyRepository {
           id: accountNodes.id,
           code: accountNodes.code,
           name: accountNodes.name,
+          country: companies.country,
           type: accountNodes.type,
           subtype: accountNodes.subtype,
         })
         .from(accountNodes)
+        .innerJoin(companies, eq(companies.id, accountNodes.companyId))
         .where(
           and(
             eq(accountNodes.id, data.accountId),
@@ -151,7 +155,12 @@ export class CostClassifyRepository {
       const isExpense = account.type === AccountType.EXPENSE;
       return success({
         code: account.code,
-        name: account.name,
+        name: templateAccountLabel(
+          account.country,
+          account.code,
+          account.name,
+          locale,
+        ),
         role,
         roleSuggested: suggested,
         effectiveCostClass: isExpense

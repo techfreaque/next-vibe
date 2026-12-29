@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Najlepsze Generatory Wideo AI (2026): Kling, Seedance, Veo",
     description:
       "Porównaj {{modelCount}} modeli wideo AI na żywo: {{kling}}, {{seedance25}}, {{veo}} i {{wan30Uncensored}}. Ceny za klip, dźwięk i brak znaku wodnego.",
-    category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory wideo AI porównane obok siebie",
     keywords:
       "generator wideo AI bez cenzury, najlepszy generator wideo AI, generator wideo AI, generator filmów AI, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine wideo, Gemini Omni, Runway Gen-4.5, zdjęcie na wideo AI, obraz na wideo AI, tekst na wideo AI, wideo AI bez znaku wodnego, cena wideo AI za sekundę, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie modeli",
     readTime: "10 min czytania",
     title: "Najlepsze generatory wideo AI: {{modelCount}} modeli na żywo",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
         body: "Klip odtwarza się od razu w czacie i trafia do twojego własnego magazynu. Czaty incognito wiążą go z twoją sesją przeglądarki. Licz się z czasem od około minuty do kilku minut na klip.",
       },
     },
-    toolPage:
-      "{{chatSettings}}",
+    toolPage: "{{chatSettings}}",
     toolLink: "Otwórz generator wideo",
   },
   pricing: {

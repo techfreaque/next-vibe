@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Ringkasan langganan",
     titleShort: "Dasbor",
-    description: "Lihat status langganan Anda",
+    description: "Langganan aktif, akan berakhir, dan uji coba",
+    period: "Periode",
     errors: {
       unauthorized: {
         title: "Perlu masuk",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Kesalahan server",
         description: "Gagal memuat data langganan",
-        detail: "Gagal memuat langganan Anda: {{error}}",
       },
       unknown: {
         title: "Kesalahan tidak diketahui",
@@ -53,15 +53,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "Ada {{active}} langganan aktif dari total {{total}}.",
-    platformScope: "Langganan saat ini di seluruh platform",
-    selfScope: "Langganan saat ini di akun Anda",
-    loading: "Memuat langganan",
     renewalDiagnostics: "Perpanjangan dan pembayaran gagal",
-    actions: "Tindakan cepat",
     mySubscription: "Langganan saya",
     manage: "Kelola",
-    refresh: "Muat ulang",
-    noData: "Belum ada data langganan",
+  },
+  figures: {
+    title: "Angka langganan",
+    description:
+      "Langganan aktif, yang akan dibatalkan, dan masa uji coba, sebagai angka untuk dasbor.",
+    only: "Hanya angka ini",
+    byStatus: "Langganan menurut status",
+    byInterval: "Langganan berjalan menurut periode tagihan",
+    interval: "Periode tagihan",
+    status: "Status",
+    count: "Langganan",
   },
 };

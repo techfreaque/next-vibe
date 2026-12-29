@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "Odvolania proti vráteniu platieb z bezpečnostných dôvodov",
   customer: {
     title: "Odvolania proti rozhodnutiu o platbe",
+    refundedTitle: "Vrátili sme ti {{amount}}",
+    voidedTitle: "Zrušili sme platbu {{amount}}",
+    paidOn: "Platba kartou z {{date}}",
     description:
       "Pozrite si platby kartou, ktoré sme z bezpečnostných dôvodov vrátili alebo zrušili, a sledujte stav svojich odvolaní.",
     appeal: "Požiadať o prehodnotenie s dokladom",

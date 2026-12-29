@@ -40,6 +40,7 @@ const { GET } = createEndpoint({
   tags: ["tags.pos", "tags.session", "tags.get"],
   allowedRoles: posAllowedRoles,
   icon: "file-text",
+  ui: { kind: "record", recordOf: "pos-session", scope: "company" },
 
   fields: customWidgetObject({
     render: PosSessionGetWidgetLazy,
@@ -60,7 +61,7 @@ const { GET } = createEndpoint({
         children: {
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "dashboard.get.response.currency",
+            label: "shared.currency",
             schema: z.string().optional(),
           }),
           id: responseField(scopedTranslation, {

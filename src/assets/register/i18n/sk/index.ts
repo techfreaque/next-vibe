@@ -100,7 +100,6 @@ export const translations: typeof enTranslations = {
       description:
         "Majetok do vašej hranice: hneď do nákladov a ďalej v evidencii pre inventúru a zodpovednosť.",
       success: "Drobný majetok načítaný",
-      show: "Zobraziť",
       empty: "Žiadny drobný majetok",
       emptyMessage:
         "Žiadny majetok v tejto mene nie je pod hranicou. Zaevidujte nový majetok alebo hranicu zvýšte.",
@@ -139,7 +138,6 @@ export const translations: typeof enTranslations = {
       description:
         "Kto mal ktorý majetok, kde a odkedy: každý presun medzi miestami, ľuďmi a oddeleniami.",
       success: "Presuny načítané",
-      show: "Zobraziť",
       empty: "Zatiaľ žiadne presuny",
       emptyMessage: "Presuňte majetok a začne sa jeho história.",
       newTransfer: "Presunúť majetok",
@@ -160,7 +158,6 @@ export const translations: typeof enTranslations = {
       description:
         "Fyzická inventúra dlhodobého majetku: čo sa našlo, čo sa presunulo, čo chýba.",
       success: "Inventúry načítané",
-      show: "Zobraziť",
       empty: "Zatiaľ žiadna inventúra",
       emptyMessage:
         "Spustite inventúru a porovnajte evidenciu so skutočnosťou.",

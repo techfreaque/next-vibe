@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
   },
   deliver: {
+    notSent: "Email belum terkirim",
+    retryAction: "Kirim lagi",
+    checkOriginal:
+      "Kami belum bisa memastikan server menerima email ini. Periksa pengiriman pertama sebelum mengirim salinan lain.",
+    retryUnavailable: "Email ini belum bisa dikirim lagi.",
     logTitle: "Log pengiriman email",
     logDescription:
       "Tinjau email faktur yang sudah dikirim dan kirim ulang lampiran PDF lewat pengirim email platform.",

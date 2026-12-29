@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "Meldet Bing, Yandex, Seznam, Naver und Yep jede neue oder geänderte Sitemap-URL. Nur in Produktion, bereits gemeldete URLs werden übersprungen.",
     tag: "SEO",
-    container: {
-      title: "IndexNow-Lauf",
-      description: "Was an die Suchmaschinen ging",
-    },
     fields: {
       force: {
         label: "Alles neu melden",
@@ -65,11 +61,32 @@ export const translations: typeof enTranslations = {
     },
     success: { title: "Fertig", description: "IndexNow-Lauf abgeschlossen." },
   },
+  widget: {
+    intro:
+      "Prüfe, welche Seiten der Sitemap noch an IndexNow gesendet werden müssen.",
+    url: "Seiten-URL",
+    urlHelp:
+      "Lass das Feld frei, um die ganze Sitemap zu prüfen. Du kannst auch eine vollständige URL oder einen Pfad wie /en-GLOBAL/story eingeben.",
+    checkUrl: "Diese Seite prüfen",
+    checkSitemap: "Ausstehende URLs prüfen",
+    working: "Sitemap wird geprüft…",
+    submissionOptions: "Versandoptionen",
+    clearUrl: "Leere das URL-Feld, um Änderungen an der Sitemap zu senden.",
+    submitHelp: "Nur die Live-Website kann Suchmaschinen benachrichtigen.",
+    submit: "Neue und geänderte URLs senden",
+    cancel: "Abbrechen",
+    indexingNote:
+      "IndexNow zeigt, welche URLs gesendet wurden. Ob eine Seite in den Index kommt, entscheidet die jeweilige Suchmaschine.",
+    checkedUrl: "Geprüfte Seite",
+    inSitemap: "In der Sitemap und noch nicht gesendet",
+    alreadySent: "Diese Version wurde an IndexNow gesendet",
+    outsideSitemap: "Diese Seite steht nicht in der Sitemap",
+  },
   enums: {
     status: {
       submitted: "Gemeldet",
       unchanged: "Nichts Neues",
-      dryRun: "Probelauf",
+      dryRun: "Sitemap geprüft",
       notProduction: "Übersprungen (keine Produktion)",
     },
   },

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k SillyTavern pre AI roleplay bez cenzúry",
     description:
       "Porovnaj aplikácie na AI roleplay bez cenzúry v mobilnom prehliadači s nástrojmi, ktoré spustíš lokálne. Zisti, ako začať s {{appName}} a ďalšími možnosťami.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie online a lokálnych alternatív k SillyTavern",
     keywords:
       "alternatívy k SillyTavern, aplikácie ako SillyTavern, SillyTavern pre iPhone, SillyTavern online, SillyTavern bez inštalácie, RisuAI a SillyTavern, KoboldCpp, Agnaistic, rozhranie na hranie rolí s AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "9 min čítania",
     title: "Náhrady za SillyTavern na hranie rolí s AI bez cenzúry",
     subtitle:

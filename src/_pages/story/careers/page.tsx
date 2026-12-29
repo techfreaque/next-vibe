@@ -69,7 +69,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     path: "story/careers",
     category: t("meta.category"),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/careers-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

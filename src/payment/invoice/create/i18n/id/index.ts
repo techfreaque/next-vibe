@@ -78,7 +78,6 @@ export const translations: typeof enTranslations = {
       description: "Faktur dibuat sebagai draf",
     },
     widget: {
-      linePlaceholder: "Apa yang ditagihkan?",
       sendNow: "Kirim ke pelanggan",
       customerMissing: "Pilih siapa yang menerima faktur ini.",
       closeDefaults: "Selesai",
@@ -91,32 +90,13 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} hari",
       draftSaved: "Draf faktur tersimpan",
       draftSavedNumber: "Draf faktur #{{number}} tersimpan",
-      details: "Rincian faktur",
       draftHint: "Simpan draf untuk ditinjau sebelum faktur diterbitkan.",
       items: "Rincian barang dan jasa",
       itemsDescription:
         "Rincian draf ini opsional. Gunakan tarif PPN dalam bentuk desimal dari 0 sampai 1.",
-      itemsHint: "Tambahkan barang atau jasa untuk menghitung total faktur.",
-      item: "Deskripsi",
-      quantity: "Jumlah",
-      unitPrice: "Harga satuan",
-      manualTaxRate: "Tarif lain",
-      taxRate: "PPN %",
-      addItem: "Tambah item",
-      removeItem: "Hapus item",
-      itemError:
-        "Isi deskripsi, jumlah lebih dari nol, harga, dan tarif PPN dari 0 sampai 100%.",
       itemsTotalError: "Total melebihi batas untuk satu faktur.",
-      summary: "Ringkasan",
-      net: "Neto",
-      tax: "PPN",
-      total: "Total",
       customerSelected: "Pelanggan dipilih",
       clearCustomer: "Hapus pilihan pelanggan",
-      lineTotal: "Total per baris",
-      companyCurrencyValue: "Mata uang perusahaan: {{currency}}",
-      companyCurrency:
-        "Jika tidak memilih, faktur memakai mata uang perusahaan.",
       back: "Kembali",
       submit: "Simpan draf",
       saving: "Menyimpan draf…",
@@ -125,6 +105,23 @@ export const translations: typeof enTranslations = {
       saveFailedHint:
         "Isian Anda masih ada. Periksa, lalu coba simpan draf lagi.",
       viewButton: "Lihat faktur",
+    },
+  },
+  update: {
+    title: "Ubah draf",
+    titleShort: "Ubah",
+    description:
+      "Ubah pelanggan, tanggal, baris, atau catatan sebelum faktur dikirim.",
+    submit: "Simpan perubahan",
+    notFound: "Faktur ini tidak ada.",
+    onlyDrafts:
+      "Faktur ini sudah diterbitkan. Batalkan atau buat nota kredit untuk memperbaikinya.",
+    invoiceId: { label: "Faktur", description: "Draf yang ingin diubah" },
+    linesDescription:
+      "Daftar lengkap baris. Baris dengan ID diubah, tanpa ID ditambahkan, yang tidak ada dihapus.",
+    success: {
+      title: "Draf tersimpan",
+      description: "Faktur menampilkan perubahan Anda.",
     },
   },
   companyId: {

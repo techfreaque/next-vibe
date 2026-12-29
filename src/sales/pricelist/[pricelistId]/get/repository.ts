@@ -28,7 +28,7 @@ import {
   canWritePricelists,
   pricelistItemSummary,
   pricelistSummary,
-} from "../../shared";
+} from "../../shared/access";
 import type { PricelistGetResponseOutput } from "./definition";
 
 export class PricelistGetRepository {

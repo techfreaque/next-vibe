@@ -4,6 +4,7 @@
  */
 
 "use client";
+import { chatAnimations } from "next-vibe/agent/chat/design-tokens";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -15,10 +16,8 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import React, { memo, useMemo } from "react";
 
-import { chatAnimations } from "@/_pages/chat/lib/design-tokens";
-
 import type { SendMessageParams } from "../../../../../../ai-stream/stream/hooks/send-message";
-import type { TtsModelId } from "../../../../../../text-to-speech/models";
+import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { PublicMessageVoteButtons } from "../../[messageId]/vote/buttons";
@@ -62,7 +61,7 @@ export interface LinearMessageViewProps {
         content: string,
         audioInput: { file: File } | undefined,
         attachments: File[] | undefined,
-      ) => Promise<void>)
+      ) => Promise<boolean>)
     | null;
   onStartEdit: ((messageId: string) => void) | null;
   onStartRetry: ((messageId: string) => void) | null;

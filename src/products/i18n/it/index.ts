@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     searchProduct: "Nome o codice articolo",
     noProduct: "Nessun prodotto trovato.",
     supplierPrice: "Prezzo fornitore",
-    supplierPricesOnSave: "I prezzi fornitore si aggiungono al salvataggio",
+    supplierPricesOnSave: "Al salvataggio si applicano i prezzi del fornitore",
     item: "Articolo o servizio",
     itemExample: "Di cosa si tratta?",
     quantity: "Quantità",
@@ -19,12 +19,19 @@ export const translations: typeof enTranslations = {
     add: "Aggiungi riga",
     remove: "Rimuovi riga",
     empty: "Ancora nessuna riga. Si possono aggiungere anche dopo.",
-    invalid: "Manca il nome, una quantità maggiore di 0 o il prezzo.",
+    invalid: {
+      description: "Scrivi di cosa si tratta.",
+      quantity: "La quantità deve essere maggiore di 0.",
+      unitPrice: "Inserisci il prezzo.",
+      discount: "Controlla lo sconto.",
+      taxRate: "Controlla l’aliquota IVA.",
+    },
     pick: "Scegli un prodotto",
     linked: "Dalla lista dei prodotti",
     unlink: "Scollega",
     listPrice: "Prezzo di listino",
-    pricesOnSave: "I prezzi di listino si aggiungono al salvataggio",
+    noListPrice: "Nessun prezzo di listino: scrivi un prezzo",
+    pricesOnSave: "Al salvataggio si applicano i prezzi di listino",
   },
 
   // Product category
@@ -34,7 +41,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servizio",
-      physical: "Fisica",
+      physical: "Prodotto fisico",
       digital: "Digitale",
     },
   },
@@ -53,14 +60,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} crediti al mese da usare con tutti i {{modelCount}} modelli di IA",
+      "{{subCredits}} crediti al mese da usare con tutti i {{modelCount}} modelli di chat",
     longDescription:
-      "Abbonamento mensile da {{subCredits}} crediti per tutti i {{modelCount}} modelli di IA senza censura",
+      "Abbonamento mensile con {{subCredits}} crediti per tutti i {{modelCount}} modelli di chat",
     price: "Prezzo dell’abbonamento mensile",
     cta: "Abbonati",
     features: {
       credits: "{{subCredits}} crediti al mese",
-      allModels: "Tutti i {{modelCount}} modelli di IA",
+      allModels: "Tutti i {{modelCount}} modelli di chat",
       allFeatures: "Tutte le funzioni incluse",
       cancel: "Disdici quando vuoi",
     },
@@ -86,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Ti restano pochi crediti prima del rinnovo? Aggiungi un pacchetto. I crediti si sommano a quelli mensili e non scadono mai.",
     features: {
       credits: "{{packCredits}} crediti per pacchetto",
-      allModels: "Tutti i {{modelCount}} modelli di IA inclusi",
+      allModels: "Tutti i {{modelCount}} modelli di chat inclusi",
       allFeatures: "Tutte le funzioni incluse",
       multiple: "Acquista più pacchetti",
       permanent: "I crediti non scadono mai",

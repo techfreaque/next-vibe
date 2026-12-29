@@ -117,6 +117,7 @@ export function pendingStatus(
     address: row.email,
     bounced: row.bounced || suppressed,
     resendAt: row.sentAt.getTime() + MINUTE,
+    codeExhausted: row.attempts >= MAX_GUESSES,
     message:
       row.bounced || suppressed
         ? t(row.bounceReason ?? SignupBounceReason.OTHER, { email: row.email })

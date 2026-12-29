@@ -14,9 +14,9 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { isQueryRequestValid } from "next-vibe/unified-ui/hooks/query-executor";
 
 import { fetchThreadMessages } from "../../../ai-stream/testing/headless-test-runner";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
-import { SOUND_EFFECT_ALIAS } from "../../../sound-effects/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../../../text-to-speech/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { SOUND_EFFECT_ALIAS } from "../../../media/sound-effects/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../../media/text-to-speech/constants";
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import {

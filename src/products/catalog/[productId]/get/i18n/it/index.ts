@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   tags: {
     products: "Prodotti",
     catalog: "Catalogo",
-    get: "Vai!",
+    get: "Consulta",
   },
   get: {
     title: "Vedi prodotto",
@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
         description: "Controllare il prodotto ID e riprovare",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi",
         description: "Accedi per visualizzare i dettagli del prodotto",
       },
       forbidden: {
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova",
       },
       notFound: {
         title: "Non trovato",
@@ -84,10 +84,10 @@ export const translations: typeof enTranslations = {
       unavailable: "Prodotto non disponibile",
       prices: "Fasce di prezzo attive",
       stock: "Magazzino",
-      viewStock: "Veda le giacenze",
+      viewStock: "Visualizza le giacenze",
       offers: "Offerte di pagamento",
       noOffers: "Nessuna offerta attiva è collegata a questo prodotto.",
-      configureOffer: "Configuri un’offerta di pagamento",
+      configureOffer: "Configura un’offerta di pagamento",
       offerNeedsSku:
         "Attiva il prodotto e aggiungi un codice articolo per collegare un'offerta.",
       revenueAccount: "Conto dei ricavi",
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       back: "Indietro",
       loading: "Caricamento del prodotto...",
       typeService: "Servizio",
-      typePhysical: "Fisica",
+      typePhysical: "Prodotto fisico",
       typeDigital: "Digitale",
       recurring: "Ripresa",
       billingMonthly: "Mensile",

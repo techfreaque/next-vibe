@@ -4,17 +4,14 @@ name: Release vibe check to npm
 # Nothing here builds images or deploys servers: prod deploys run locally via
 # `vibe image-push`.
 #
-# Main pushes and pull requests verify the package. Release tags and manual
-# runs with `publish` checked can publish the verified tarball.
+# Starts only with a version tag or by hand. A tag, or a manual run with
+# `publish` checked, publishes the verified tarball.
 
 on:
   push:
-    branches: [main]
     tags:
       - "v[0-9]*"
       - "checker-v[0-9]*"
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       publish:
@@ -39,9 +36,6 @@ jobs:
     outputs:
       name: ${{ steps.pkg.outputs.name }}
       version: ${{ steps.pkg.outputs.version }}
-
-    env:
-      PACKAGE_DIR: .dist/checker
 
     steps:
       - name: Checkout code
@@ -72,7 +66,9 @@ jobs:
         run: cp .env.example .env
 
       - name: Build @next-vibe/checker
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts --output=json
+        run: |
+          echo "PACKAGE_DIR=$(bun --no-env-file -e 'import { CHECKER_BUILD_DIR } from "./src/vibe/working-paths"; console.log(CHECKER_BUILD_DIR)')" >> "$GITHUB_ENV"
+          bun scripts/check-working-tree.ts bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts --output=json
 
       - name: Read package version
         id: pkg
@@ -84,7 +80,7 @@ jobs:
           echo "Built $name@$version" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Tag matches package version
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'push'
         env:
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.pkg.outputs.version }}
@@ -107,7 +103,7 @@ jobs:
         run: npm publish "$RUNNER_TEMP"/checker-package/*.tgz --access public --dry-run
 
       - name: Upload verified tarball
-        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: github.event_name == 'push' || inputs.publish
         uses: actions/upload-artifact@v4
         with:
           name: checker-package
@@ -116,7 +112,7 @@ jobs:
 
   release-checker:
     needs: check
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
 

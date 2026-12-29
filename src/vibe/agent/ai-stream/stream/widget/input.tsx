@@ -60,7 +60,7 @@ import rootPermissionsDefinition from "../../../chat/folders/[rootFolderId]/root
 import { useChatBootContext } from "../../../chat/hooks/context";
 import { useChatStore } from "../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
-import { useModelSelectorState } from "../../../chat/model-selector-state";
+import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatSettings } from "../../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-client";
 import { endsWithCreditCard } from "../../../chat/threads/[threadId]/messages/credit-refusal";
@@ -70,12 +70,12 @@ import {
   useMessageOperations,
 } from "../../../chat/threads/[threadId]/messages/hooks/use-operations";
 import { CortexButton } from "../../../cortex/widget/cortex-button";
-import { useProviderAvailability } from "../../../env-availability-store";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
   IMAGE_GEN_ALIAS,
-} from "../../../image-generation/constants";
-import { getBestImageGenModel } from "../../../image-generation/models";
+} from "../../../media/image-generation/constants";
+import { getBestImageGenModel } from "../../../media/image-generation/models";
 import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,
@@ -90,10 +90,10 @@ import {
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   getDefaultImageVisionModel,
 } from "../../constants";
+import { endedChatModelRoute } from "../../../models/selection/model-retirement";
 import {
   getChatModelForUser,
   getChatModelInputsForUser,
-  getChatModelSuccessorSuggestion,
   isRetiredChatModel,
 } from "../../models";
 import {
@@ -117,6 +117,7 @@ import {
   getChatAttachmentRefusalMessage,
 } from "../hooks/upload-limit";
 import { useAIStream } from "../hooks/use-ai-stream";
+import { useRestoreUnsentMessages } from "../hooks/unsent-message";
 import { getDraftKey } from "../hooks/use-input-autosave";
 import { useVoiceRecording } from "../hooks/use-voice-recording";
 import { useVoiceRuntimeState } from "../hooks/voice-mode/store";
@@ -125,6 +126,7 @@ import { TOUR_DATA_ATTRS } from "./chat-ui/data-attrs";
 import { GuestTermsNotice } from "./guest-terms-notice";
 import { InferenceAccessCard } from "./inference-access-card";
 import { assessMediaRequest, recommendMediaModel } from "./media-compatibility";
+import { ModelRetirementNotice } from "./model-retirement-notice";
 import { OutOfCreditsCard, SignInToPostCard } from "./out-of-credits-card";
 import { Selector } from "./selector";
 import { TapToPlayButton } from "./tap-to-play-button";
@@ -179,12 +181,13 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const ttsAutoplay = effectiveSettings.ttsAutoplay;
   const selectedSkill = effectiveSettings.selectedSkill;
   const selectedModel = effectiveSettings.selectedModel;
+  const ended = selectedModel
+    ? endedChatModelRoute(selectedModel, availability, user)
+    : undefined;
   const retiredModel =
-    selectedModel && isRetiredChatModel(selectedModel) ? selectedModel : null;
-  const successor = retiredModel
-    ? getChatModelSuccessorSuggestion(retiredModel, user, availability)
-    : null;
-
+    selectedModel && (isRetiredChatModel(selectedModel) || ended)
+      ? selectedModel
+      : null;
   // Draft key - unique per thread/folder context
   const draftKey = getDraftKey(
     activeThreadId,
@@ -195,6 +198,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   useLayoutEffect(() => {
     openDraft(draftKey, logger);
   }, [draftKey, logger, openDraft]);
+  useRestoreUnsentMessages({ draftKey, user, locale, logger });
 
   const [attachmentRefusal, setAttachmentRefusal] = useState<{
     draftKey: string;
@@ -590,6 +594,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // Input handlers
   const inputHandlers = useInputHandlers({
     sendMessage: sendMessageWithStreamNotify,
+    user,
     locale,
     logger,
     draftKey,
@@ -650,7 +655,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const isSubmitting = useChatInputStore((s) =>
     s.pendingSubmissions.has(draftKey),
   );
-
 
   // Background tasks for this thread (wakeUp tasks still pending/running)
   // Only these two fields: the input must not render for every piece of a
@@ -838,50 +842,35 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       {/* Send refused for lack of credits (402): the way forward, not an error */}
       {!retiredModel &&
         (creditRefusal || (outOfCredits && !creditCardInChat)) && (
-        <OutOfCreditsCard
-          locale={locale}
-          isGuest={user.isPublic}
-          reason={typeof creditRefusal === "string" ? creditRefusal : undefined}
-          variant="composer"
-          allowance={creditRefusal ? creditRefusalAllowance : undefined}
-          balance={messageOps.creditsTotal}
-          currentModelId={selectedModel ?? undefined}
-          onDismiss={
-            outOfCredits ? undefined : (): void => setCreditRefusal(false)
-          }
-          className="mb-2 @sm:mb-3"
-        />
-      )}
+          <OutOfCreditsCard
+            locale={locale}
+            isGuest={user.isPublic}
+            reason={
+              typeof creditRefusal === "string" ? creditRefusal : undefined
+            }
+            variant="composer"
+            allowance={creditRefusal ? creditRefusalAllowance : undefined}
+            balance={messageOps.creditsTotal}
+            currentModelId={selectedModel ?? undefined}
+            onDismiss={
+              outOfCredits ? undefined : (): void => setCreditRefusal(false)
+            }
+            className="mb-2 @sm:mb-3"
+          />
+        )}
 
       {guestNeedsAccount && (
         <SignInToPostCard locale={locale} className="mb-2 @sm:mb-3" />
       )}
 
-      {retiredModel && currentModel && (
-        <Div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2">
-          <P
-            role="alert"
-            accessibilityRole="alert"
-            className="min-w-0 flex-1 basis-56 text-sm"
-          >
-            {t("errors.modelRetired", { model: currentModel.name })}
-          </P>
-          {successor && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={(): void => {
-                void updateSettings({
-                  activeFavoriteId: null,
-                  selectedModel: successor.id,
-                });
-              }}
-            >
-              {t("mediaCompatibility.switchModel", { model: successor.name })}
-            </Button>
-          )}
-        </Div>
+      {retiredModel && (
+        <ModelRetirementNotice
+          modelId={retiredModel}
+          ended={ended}
+          onSelect={(id): void => {
+            void updateSettings({ activeFavoriteId: null, selectedModel: id });
+          }}
+        />
       )}
 
       {/* One-time 18+ consent for uncensored models (selection or held send) */}
@@ -1236,7 +1225,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                         "bg-success hover:bg-success/90",
                       voiceUnconfigured && "opacity-50 cursor-not-allowed",
                     )}
-                    title={t("voiceMode.callMode")}
+                    aria-label={t("voiceMode.callMode")}
                     data-tour={TOUR_DATA_ATTRS.CALL_MODE_BUTTON}
                   >
                     <Phone className="h-4 w-4" />
@@ -1280,7 +1269,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                       "h-8 w-8 @sm:h-9 @sm:w-9",
                       voiceUnconfigured && "opacity-50 cursor-not-allowed",
                     )}
-                    title={t("voiceMode.tapToRecord")}
+                    aria-label={t("voiceMode.tapToRecord")}
                     data-tour={TOUR_DATA_ATTRS.SPEECH_INPUT}
                   >
                     <Mic className="h-4 w-4" />
@@ -1322,7 +1311,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                     onClick={isAborting ? undefined : stopGeneration}
                     disabled={isAborting}
                     className="h-8 w-8 @sm:h-9 @sm:w-9"
-                    title={
+                    aria-label={
                       isAborting
                         ? t("actions.cancellingGeneration")
                         : t("actions.stopGeneration")
@@ -1361,7 +1350,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                   }
                   onClick={handleSmartSend}
                   className="h-8 w-8 @sm:h-9 @sm:w-9"
-                  title={t("actions.sendMessage")}
+                  aria-label={t("actions.sendMessage")}
                 >
                   <Send className="h-4 w-4" />
                 </Button>

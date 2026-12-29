@@ -17,7 +17,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
-import stringWidth from "string-width";
 import { z } from "zod";
 
 import { GENERATED_DIR, getApiDir, getVibeDir } from "@/env/paths";
@@ -46,6 +45,7 @@ import {
   UserPermissionRole,
 } from "../identity/roles/enum";
 import type { EndpointLogger } from "../logger/types";
+import { serializeCapabilityFields } from "./capability-fields";
 import type { RemoteToolCapability } from "./db";
 
 const OUTPUT_DIR = `${GENERATED_DIR}/remote-capabilities`;
@@ -407,20 +407,12 @@ class RemoteCapabilitiesGenerator {
 
         // Serialize fields - JSON.stringify drops render/function refs,
         // then walk the result and resolve all translatable string values.
-        // Avoid calling WidgetDataSchema.safeParse here: invoking z.lazy on
-        // the shared WidgetDataSchema singleton caches a cyclic reference on
-        // its def, which breaks subsequent JSON.stringify calls on endpoints
-        // whose definitions embed WidgetDataSchema.
         const parsedFields = z
           .custom<Record<string, WidgetData>>(
             (val) =>
               typeof val === "object" && val !== null && !Array.isArray(val),
           )
-          .safeParse(
-            JSON.parse(
-              RemoteCapabilitiesGenerator.serializeFields(definition.fields),
-            ),
-          );
+          .safeParse(JSON.parse(serializeCapabilityFields(definition.fields)));
         const fields = RemoteCapabilitiesGenerator.translateFieldStrings(
           parsedFields.success ? parsedFields.data : {},
           t,
@@ -447,59 +439,6 @@ class RemoteCapabilitiesGenerator {
     }
 
     return capabilities;
-  }
-
-  /**
-   * Serialize endpoint fields to JSON. JSON.stringify drops function refs
-   * (render, execute, etc.).
-   *
-   * Zod default/prefault defs expose `defaultValue` as an enumerable getter
-   * that invokes the default function on every read, and zod gives no way to
-   * tell a static default from a `.default(fn)` one. Serializing it would run
-   * functions such as `Intl.DateTimeFormat().resolvedOptions().timeZone` at
-   * generation time and bake the generating machine's state into committed
-   * output and the version hash. So the getter is never read: those defs are
-   * emitted without `defaultValue`. Nothing on the receiving side reads it
-   * (see extractParametersFromCapabilityFields); the owning instance applies
-   * its own defaults when it executes the tool.
-   */
-  private static serializeFields(
-    fields: CreateApiEndpointAny["fields"],
-  ): string {
-    return JSON.stringify(fields ?? {}, (key, value) => {
-      // Zod v4 lazy schemas cache `_cachedInner` on `.def` after the first
-      // parse, creating a cyclic reference for recursive schemas like
-      // WidgetDataSchema. Drop the cache slot so serialization stays acyclic
-      // and matches unparsed schemas byte-for-byte.
-      if (key === "_cachedInner") {
-        return undefined;
-      }
-      // The root is the fields tree itself, never a zod def.
-      if (
-        key === "" ||
-        value === null ||
-        typeof value !== "object" ||
-        !Object.hasOwn(value, "defaultValue") ||
-        !Object.hasOwn(value, "innerType")
-      ) {
-        return value;
-      }
-      const typeProp = z
-        .string()
-        .safeParse(Object.getOwnPropertyDescriptor(value, "type")?.value).data;
-      if (typeProp !== "default" && typeProp !== "prefault") {
-        return value;
-      }
-      // Copy own keys without touching the defaultValue getter.
-      return Object.fromEntries(
-        Object.keys(value)
-          .filter((prop) => prop !== "defaultValue")
-          .map((prop) => [
-            prop,
-            Object.getOwnPropertyDescriptor(value, prop)?.value,
-          ]),
-      );
-    });
   }
 
   /**
@@ -567,22 +506,10 @@ class RemoteCapabilitiesGenerator {
   private static renderCapabilitiesFile(
     capabilities: RemoteToolCapability[],
   ): string {
-    const raw = JSON.stringify(capabilities, null, 2);
-    // Match the formatter's 80-column limit, including the key, trailing
-    // comma, and display width of translated labels.
-    const collapsed = raw.replaceAll(
-      /^( *"[^"]+": )\[(?:\n\s+(?:"[^"]*"|true|false|null|-?\d+(?:\.\d+)?|{}),?\s*)+\n\s*\](,?)/gm,
-      (match, prefix: string, comma: string) => {
-        const inner = match.slice(prefix.length + 1, comma ? -2 : -1).trim();
-        const items = inner
-          .split(/,\s*\n\s*/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-        const inlined = `${prefix}[${items.join(", ")}]${comma}`;
-        return stringWidth(inlined) <= 80 ? inlined : match;
-      },
-    );
-    return `${collapsed}\n`;
+    // One line per tool: small, and a change shows up as the tool it belongs to.
+    return `[\n${capabilities
+      .map((capability) => JSON.stringify(capability))
+      .join(",\n")}\n]\n`;
   }
 
   private static renderVersionFile(version: string): string {
@@ -633,9 +560,9 @@ export const generator: GeneratorDefinition = {
       join(agentDir, "ai-stream", "models-definitions.ts"),
       join(agentDir, "ai-stream", "vision-models.ts"),
       join(agentDir, "ai-stream", "vision-models.generated.ts"),
-      join(agentDir, "image-generation", "models.ts"),
-      join(agentDir, "music-generation", "models.ts"),
-      join(agentDir, "video-generation", "models.ts"),
+      join(agentDir, "media", "image-generation", "models.ts"),
+      join(agentDir, "media", "music-generation", "models.ts"),
+      join(agentDir, "media", "video-generation", "models.ts"),
     ];
     if (live) {
       return [

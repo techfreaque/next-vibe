@@ -19,7 +19,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { supportTicketActivitySchema } from "@/crm/shared/support-ticket-activity.schema";
+import { supportTicketActivitySchema } from "@/crm/activity/shared/support-tickets.schema";
 
 import {
   CrmActivityKindDB,
@@ -32,7 +32,7 @@ import {
   crmAllowedRoles,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../../shared/definition-shared";
+} from "../../../shared/endpoint-basics";
 
 const OpportunityGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmOpportunityGetWidget })),

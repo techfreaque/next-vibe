@@ -20,11 +20,18 @@ export const translations: typeof enTranslations = {
     remove: "Supprimer la ligne",
     empty:
       "Aucune ligne pour l'instant. Vous pourrez aussi en ajouter plus tard.",
-    invalid: "Il manque le nom, une quantité supérieure à 0 ou le prix.",
+    invalid: {
+      description: "Indiquez de quoi il s’agit.",
+      quantity: "La quantité doit être supérieure à 0.",
+      unitPrice: "Indiquez le prix.",
+      discount: "Vérifiez la remise.",
+      taxRate: "Vérifiez le taux de TVA.",
+    },
     pick: "Choisir un produit",
     linked: "Issu de la liste des produits",
     unlink: "Dissocier",
     listPrice: "Prix catalogue",
+    noListPrice: "Pas encore de prix catalogue : saisissez un prix",
     pricesOnSave: "Les prix catalogue s'ajoutent à l'enregistrement",
   },
 
@@ -54,14 +61,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} crédits par mois, {{modelCount}} modèles d'IA inclus",
+      "{{subCredits}} crédits par mois, {{modelCount}} modèles de chat inclus",
     longDescription:
-      "Abonnement mensuel avec {{subCredits}} crédits pour les {{modelCount}} modèles d'IA non censurés",
+      "Abonnement mensuel avec {{subCredits}} crédits pour les {{modelCount}} modèles de chat",
     price: "Tarif de l'abonnement mensuel",
     cta: "S'abonner",
     features: {
       credits: "{{subCredits}} crédits par mois",
-      allModels: "Les {{modelCount}} modèles d'IA",
+      allModels: "Les {{modelCount}} modèles de chat",
       allFeatures: "Toutes les fonctionnalités incluses",
       cancel: "Résiliable à tout moment",
     },
@@ -87,7 +94,7 @@ export const translations: typeof enTranslations = {
       "Plus assez de crédits avant le renouvellement ? Ajoutez un pack. Les packs s'ajoutent à vos crédits mensuels et n'expirent jamais.",
     features: {
       credits: "{{packCredits}} crédits par pack",
-      allModels: "Les {{modelCount}} modèles d'IA inclus",
+      allModels: "Les {{modelCount}} modèles de chat inclus",
       allFeatures: "Toutes les fonctionnalités incluses",
       multiple: "Achetez plusieurs packs",
       permanent: "Les crédits n'expirent jamais",

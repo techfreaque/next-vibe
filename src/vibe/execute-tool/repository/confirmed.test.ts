@@ -11,11 +11,11 @@ import {
 } from "next-vibe/logger/security-event";
 import { z } from "zod";
 
-import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import type { ChatMessage } from "../../agent/chat/db";
 import { ChatMessageRole } from "../../agent/chat/enum";
-import videoEndpoints from "../../agent/video-generation/definition";
-import { scopedTranslation } from "../../agent/video-generation/i18n";
+import videoEndpoints from "../../agent/media/video-generation/definition";
+import { scopedTranslation } from "../../agent/media/video-generation/i18n";
 import { validateData } from "../../core/core-utils/validation";
 import { Platform } from "../../platforms/platforms";
 

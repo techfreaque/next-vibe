@@ -40,15 +40,15 @@ import { getCompanyTaxRegime, notesWithTaxNotice } from "@/tax/regime/policy";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
+import { scopedTranslation as lineAccountingTranslation } from "../../line/i18n";
 import {
   activeDimensionIds,
   defaultRevenueAccountId,
   type DimensionShare,
   groupRevenue,
   tagPostedLines,
-} from "../../line/accounting";
-import { scopedTranslation as lineAccountingTranslation } from "../../line/i18n";
-import { buildInvoiceViewUrl } from "../../token";
+} from "../../line/shared/accounting";
+import { buildInvoiceViewUrl } from "../../shared/view-token";
 import type {
   InvoiceSendResponseOutput,
   InvoiceSendUrlPathParams,
@@ -470,7 +470,7 @@ export class InvoiceSendRepository {
             // Best-effort Stripe Checkout link preparation if enabled for the company.
             // Never fails invoice issuance when Stripe is unavailable or unconfigured.
             const { prepareInvoiceStripeCheckout } =
-              await import("../../stripe-checkout");
+              await import("../../shared/stripe-checkout");
             await prepareInvoiceStripeCheckout(
               urlPathParams.invoiceId,
               logger,

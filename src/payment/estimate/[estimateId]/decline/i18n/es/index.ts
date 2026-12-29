@@ -1,17 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimación",
-  tags: { payment: "pago", estimate: "Estimaciones" },
+  category: "Presupuesto",
+  tags: { payment: "pago", estimate: "presupuesto" },
   post: {
-    title: "Estimación",
-    titleShort: "Estimación",
-    description: "Estimación de la marca según declinó el cliente",
+    title: "Registrar rechazo del presupuesto",
+    titleShort: "Registrar rechazo",
+    description: "Indica que el cliente ha rechazado el presupuesto.",
     form: {
-      title: "Estimación",
-      description: "Estimación de la marca según declinó el cliente",
+      title: "Registrar rechazo del presupuesto",
+      description: "Indica que el cliente ha rechazado el presupuesto.",
     },
-    response: { success: "Operación completada", message: "Mensaje de Estado" },
+    response: {
+      success: "Presupuesto rechazado",
+      message: "Mensaje de estado",
+    },
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
@@ -36,37 +39,37 @@ export const translations: typeof enTranslations = {
       forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
       notFound: {
         title: "No encontrado",
-        description: "Estimación no encontrada",
+        description: "Presupuesto no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "No puede actuar en el estado actual",
+        description: "Esta acción no está disponible en el estado actual",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
-      title: "Operación completada",
-      description: "Estimación de la marca según declinó el cliente",
+      title: "Presupuesto rechazado",
+      description: "Se ha registrado el rechazo del cliente.",
     },
   },
   estimateId: {
-    label: "Estimación ID",
-    description: "La estimación para actuar en",
+    label: "ID del presupuesto",
+    description: "Presupuesto cuyo rechazo quieres registrar.",
   },
   widget: {
     loading: "Cargando presupuesto",
     unavailable: "Solo se pueden rechazar presupuestos enviados.",
     total: "Total",
     back: "Atrás",
-    submit: "Estimación",
-    declined: "Estimación marcada como la disminución.",
-    confirmTitle: "¿Descifrar esta estimación?",
+    submit: "Registrar rechazo",
+    declined: "Presupuesto marcado como rechazado.",
+    confirmTitle: "¿Registrar el rechazo de este presupuesto?",
     confirmDescription:
-      "Esto marcará la estimación como declinado. Esta acción no se puede deshacer.",
-    confirmButton: "Declin",
+      "El presupuesto quedará marcado como rechazado. Esta acción es definitiva.",
+    confirmButton: "Registrar rechazo",
     cancelButton: "Cancelar",
   },
 };

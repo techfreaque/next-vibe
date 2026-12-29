@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checklist: {
-    nothingHint: "Nie je čo uzavrieť. Vyberte iný rok alebo najprv doplňte chýbajúce zápisy.",
+    nothingHint:
+      "Nie je čo uzavrieť. Vyberte iný rok alebo najprv doplňte chýbajúce zápisy.",
     nothingTitle: "V tomto roku nie sú žiadne zápisy",
     title: "Kontrolný zoznam k uzávierke",
     next: "Ďalší krok",

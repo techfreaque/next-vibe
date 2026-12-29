@@ -56,10 +56,11 @@ export function TimesheetCollectionControls({
             locale={locale}
             label={t("widget.logTime")}
             onClick={() => {
-              void import("../create/definition").then(({ default: endpoint }) =>
-                navigation.push(endpoint.POST, {
-                  data: projectId ? { projectId } : undefined,
-                }),
+              void import("../create/definition").then(
+                ({ default: endpoint }) =>
+                  navigation.push(endpoint.POST, {
+                    data: projectId ? { projectId } : undefined,
+                  }),
               );
             }}
           />
@@ -229,18 +230,20 @@ export function TimesheetListWidget(): JSX.Element {
       createLabel={data?.canWrite ? t("widget.logTime") : undefined}
       onCreate={data?.canWrite ? create : undefined}
       search={form?.watch("search") ?? ""}
-      onSearch={(value) =>
-        form?.setValue("search", value, { shouldDirty: true })
-      }
+      onSearch={(value) => {
+        form?.setValue("page", 1, { shouldDirty: true });
+        form?.setValue("search", value, { shouldDirty: true });
+      }}
       filters={
         <>
           <ProjectsFilterChips
             values={TimesheetPeriodDB}
             current={period}
             label={(value) => t(value)}
-            onSelect={(value) =>
-              form?.setValue("period", value, { shouldDirty: true })
-            }
+            onSelect={(value) => {
+              form?.setValue("page", 1, { shouldDirty: true });
+              form?.setValue("period", value, { shouldDirty: true });
+            }}
           />
           {weekStart ? (
             <Button
@@ -256,6 +259,8 @@ export function TimesheetListWidget(): JSX.Element {
         </>
       }
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "date", label: t("fields.entryDate.label") },
         { id: "employee", label: t("fields.employeeId.label") },

@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
   widget: {
     verifying: "Ausgewählte Position wird geprüft…",
     unavailable:
-      "Diese Position kann nicht mehr entfernt werden. Öffnen Sie den Entwurf erneut und prüfen Sie die aktuellen Positionen.",
+      "Diese Position lässt sich nicht mehr entfernen. Öffne den Entwurf neu und prüfe die aktuellen Positionen.",
     lineGross: "Bruttobetrag der Position: {{amount}}",
 
     back: "Zurück",

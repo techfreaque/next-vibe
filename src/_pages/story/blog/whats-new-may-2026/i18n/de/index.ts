@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex. Dreamer. Autopilot. Deine KI erinnert sich jetzt.",
     description:
       "Persistenter Speicher, nächtliche Reflexion, Hintergrund-Jobs. Dazu Bild-, Video- und Musikgenerierung. Melde Fehler und erhalte {{credits}} Credits.",
-    category: "Produkt-Update",
     imageAlt: "unbottled.ai: Produkt-Update Mai 2026",
     keywords:
       "unbottled ai, Cortex KI-Gedächtnis, Dreamer KI-Reflexion, Autopilot KI, Bildgenerierung, Videogenerierung, Musikgenerierung, Redefreiheit KI",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Produkt-Update",
     readTime: "6 Min. Lesezeit",
     title: "Cortex. Dreamer. Autopilot. Deine KI erinnert sich jetzt.",
     subtitle:

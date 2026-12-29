@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     eventType: "Che cosa è successo",
     eventDate: "Data",
     currency: "Valuta",
+    inventoryNumber: "N. inventario",
+    amount: "Importo",
     amountCents: "Importo lordo (centesimi)",
     accumulatedDepreciationCents: "Ammortamento accumulato (centesimi)",
     proceedsCents: "Ricavo di vendita (centesimi)",
@@ -60,34 +62,21 @@ export const translations: typeof enTranslations = {
     selectAsset: "Seleziona cespite",
   },
   list: {
-    title: "Registrazioni ciclo di vita cespiti",
-    titleShort: "Ciclo di vita",
+    title: "Cespiti: acquisti e dismissioni",
+    titleShort: "Registrazioni cespiti",
     description:
-      "Consulta acquisizioni, migliorie tecniche e dismissioni collegate al libro mastro.",
-    success: "Eventi caricati",
-    back: "Indietro",
-    postAction: "Registra evento",
+      "Tutti i cespiti che hai acquistato, migliorato, venduto o rottamato, con la loro registrazione.",
+    success: "Registrazioni cespiti caricate",
+    postAction: "Registra cespite",
     taxPlanAction: "Piano ammortamento fiscale",
-    allEvents: "Tutti i tipi di evento",
-    emptyTitle: "Nessuna registrazione ciclo di vita",
+    emptyTitle: "Ancora nessuna registrazione di cespiti",
     emptyDescription:
-      "Registra un'acquisizione, miglioria tecnica, vendita o rottamazione.",
-    metrics: {
-      totalEvents: "Eventi registrati",
-      capitalizedTotal: "Incrementi capitalizzati",
-      disposalNetGainLoss: "Risultato netto dismissioni",
-    },
-    columns: {
-      eventDate: "Data",
-      asset: "Cespite",
-      eventType: "Evento",
-      amount: "Importo lordo",
-      nbv: "Valore netto",
-      gainLoss: "Plus / minus",
-      journalEntry: "Registrazione",
-    },
+      "Registra qui l'acquisto, la miglioria, la vendita o la rottamazione di un cespite. La scrittura contabile si crea da sola.",
   },
   post: {
+    back: "Indietro",
+    noAccounts:
+      "Non ci sono conti disponibili per la registrazione. Aggiungi un conto attivo nel piano dei conti.",
     title: "Registra l'acquisto, la vendita o la dismissione di un cespite",
     titleShort: "Registra cespite",
     description:
@@ -149,7 +138,7 @@ export const translations: typeof enTranslations = {
     },
     accountsInvalid:
       "Tutti i conti selezionati devono essere attivi e movimentabili in questa azienda.",
-    invalidAmount: "Inserisca un importo maggiore di 0.",
+    invalidAmount: "Inserisci un importo maggiore di 0.",
     invalidAccumulatedDep:
       "Il fondo ammortamento deve essere compreso tra 0 e il costo lordo.",
     invalidProceeds: "Il ricavo di vendita deve essere zero o positivo.",

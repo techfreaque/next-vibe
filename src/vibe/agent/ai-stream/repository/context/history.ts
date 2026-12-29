@@ -15,8 +15,12 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
+import { parseStorageUrl } from "../../../chat/storage/url-utils";
+import {
+  selectLiveHistory,
+  walkBranch,
+} from "../../../chat/threads/[threadId]/messages/live-history";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import {
   type ChatModelId,
@@ -27,14 +31,15 @@ import {
   CONTEXT_LINE_PREFIX,
   formatAbsoluteTimestamp,
 } from "../../system-prompt/builder";
-import { fetchAncestorBranch } from "../core/tree-walk";
+import type { AttachmentPreparationTiming } from "../timing/turn-timing-schema";
 import { stripAttachmentsFromMessages } from "./attachments";
 import { type MediaPreparation, toAiSdkMessages } from "./convert";
-import { attachInlineMedia } from "./inline-media";
 import {
   failedAttemptNote,
   fetchFailedAttemptCalls,
 } from "./failed-attempt-calls";
+import { attachInlineMedia } from "./inline-media";
+import { fetchAncestorBranch } from "./tree-walk";
 
 // ─── Stage: fetch (history DB/incognito, branch walk) ───
 // Full-history fetch (DB via MessagesRepository / passed incognito history) lives
@@ -88,13 +93,6 @@ export async function fetchBranchMessages(params: {
 
 /** Stored attachments read at once while the history loads. */
 const ATTACHMENT_READ_CONCURRENCY = 6;
-
-// ─── Stage: hydrate (attachment files) ───
-// Server-mode attachment hydration (storage.readFileBytes → attachInlineMedia)
-// happens inline in buildMessageContext: it MUTATES the history ChatMessage
-// attachment objects in place - callers rely on that identity, so it is not
-// extracted here. Per-part attachment fetching during conversion lives in the
-// convert stage (toAiSdkMessage).
 
 // ─── Stage: assemble (synthesize current msg, waiting-confirmation strip) ───
 // The waiting-for-confirmation strip operates inline in buildMessageContext
@@ -184,6 +182,8 @@ export type HistoryPreparationTiming = {
   convertedMessageCount: number;
   /** Pictures and videos the conversion got ready, when there were any. */
   media?: MediaPreparation[];
+  firstTurn?: boolean;
+  attachments?: AttachmentPreparationTiming[];
 };
 
 interface BuildMessageContextParams {
@@ -310,38 +310,40 @@ export async function buildMessageContext(
     }
     branchReadMs = Math.round(performance.now() - branchReadStartedAt);
 
-    // Fetch file data for attachments in server mode
+    // Legacy document rows can have only the attachment id as a usable
+    // storage reference. Modern rows are loaded on demand by the converter.
     const attachmentReadStartedAt = performance.now();
-    const { getStorageAdapter } = await import("../../../chat/storage");
-    const storage = getStorageAdapter();
-
     const threadId = params.threadId;
-    // Read in parallel (bounded): one storage round trip per file in a row
-    // held the first token for seconds on image-heavy threads (prod
-    // 2026-12-19: a thread with 34 images spent 1.4-2.3 s here every turn).
     const pending = history.flatMap((message) =>
-      (message.metadata?.attachments ?? []).filter(
-        // Large uploads (over the request limit) stay in storage: the
-        // model gets their link (convert.ts), never their bytes.
-        (attachment) =>
-          attachment.url &&
-          !attachment.data &&
-          !attachment.mimeType.startsWith("image/") &&
-          !attachment.mimeType.startsWith("audio/") &&
-          !attachment.mimeType.startsWith("video/") &&
-          attachment.size <= MAX_UPLOAD_BYTES,
-      ),
-    );
-    await mapWithConcurrency(
-      pending,
-      ATTACHMENT_READ_CONCURRENCY,
-      async (attachment): Promise<void> => {
-        const file = await storage.readFileBytes(attachment.id, threadId);
-        if (file?.bytes.byteLength) {
-          attachInlineMedia(attachment, file.bytes);
+      (message.metadata?.attachments ?? []).filter((attachment) => {
+        if (
+          !attachment.url ||
+          attachment.data ||
+          /^(image|audio|video)\//.test(attachment.mimeType) ||
+          attachment.size > MAX_UPLOAD_BYTES
+        ) {
+          return false;
         }
-      },
+        const ref = parseStorageUrl(attachment.url);
+        return (
+          !ref || ref.threadId !== threadId || ref.fileId !== attachment.id
+        );
+      }),
     );
+    if (pending.length > 0) {
+      const { getStorageAdapter } = await import("../../../chat/storage");
+      const storage = getStorageAdapter();
+      await mapWithConcurrency(
+        pending,
+        ATTACHMENT_READ_CONCURRENCY,
+        async (attachment): Promise<void> => {
+          const file = await storage.readFileBytes(attachment.id, threadId);
+          if (file?.bytes.byteLength) {
+            attachInlineMedia(attachment, file.bytes);
+          }
+        },
+      );
+    }
     attachmentReadMs = Math.round(performance.now() - attachmentReadStartedAt);
     attachmentReadCount = pending.length;
 
@@ -365,13 +367,11 @@ export async function buildMessageContext(
   const shouldAddCurrentMessage =
     params.operation !== "answer-as-ai" &&
     params.operation !== "wakeup-resume" &&
-    params.content.trim();
+    (params.content.trim() ||
+      (params.userMessageMetadata?.attachments?.length ?? 0) > 0);
 
-  if (shouldAddCurrentMessage) {
-    // userMessageId is guaranteed to be non-null here because:
-    // - answer-as-ai sets shouldAddCurrentMessage = false
-    // - all other operations require userMessageId (validated in stream-setup.ts)
-    const userMessageId = params.userMessageId!;
+  if (shouldAddCurrentMessage && params.userMessageId) {
+    const { userMessageId } = params;
     const currentMessage: ChatMessage = buildCurrentUserChatMessage({
       id: userMessageId,
       threadId: params.threadId || "",
@@ -449,6 +449,7 @@ export async function buildMessageContext(
   }
 
   const media: MediaPreparation[] = [];
+  const attachments: AttachmentPreparationTiming[] = [];
   const conversionStartedAt = performance.now();
   const messages =
     contextMessages.length > 0
@@ -463,6 +464,7 @@ export async function buildMessageContext(
           params.locale,
           "inline",
           (preparation) => media.push(preparation),
+          (preparation) => attachments.push(preparation),
         )
       : [];
   params.reportHistoryPreparation?.({
@@ -474,6 +476,10 @@ export async function buildMessageContext(
     conversionMs: Math.round(performance.now() - conversionStartedAt),
     convertedMessageCount: contextMessages.length,
     ...(media.length > 0 && { media }),
+    ...(attachments.length > 0 && {
+      firstTurn: !params.parentMessageId,
+      attachments,
+    }),
   });
 
   params.logger.debug("[BuildMessageContext] Converted to AI SDK format", {

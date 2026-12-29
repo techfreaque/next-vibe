@@ -21,8 +21,8 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { requirePartnerAccess } from "../../shared";
-import { partnerSummary } from "../../write";
+import { requirePartnerAccess } from "../../shared/checks";
+import { partnerSummary } from "../../shared/write";
 import type {
   PartnerArchiveRequestOutput,
   PartnerArchiveResponseOutput,

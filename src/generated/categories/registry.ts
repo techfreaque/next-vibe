@@ -136,6 +136,7 @@ export type SubCategoryKey =
   | "Program"
   | "Payouts"
   | "appMenuCustomers"
+  | "appMenuDirectDebit"
   | "salesInvoices"
   | "supplierBills"
   | "quotes"
@@ -166,6 +167,7 @@ export type SubCategoryKey =
   | "CRM: Activities"
   | "CRM: Reporting"
   | "CRM: Configuration"
+  | "appMenuShifts"
   | "POS: Orders"
   | "POS: Sessions"
   | "POS: Terminals"
@@ -217,7 +219,6 @@ export type SubCategoryKey =
   | "appMenuTickets"
   | "appMenuMailbox"
   | "appMenuNotifications"
-  | "Support"
   | "Inbox"
   | "Messages"
   | "appMenuSite"
@@ -748,7 +749,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       summary: { alias: "ai-admin-summary", scope: "platform" },
       actions: ["skill-create"],
       destinations: [
-        "coding-agent-list",
+        "agent-list",
         "ai-stream",
         "models",
         "skills",
@@ -920,151 +921,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "agentes de desenvolvimento",
         ],
         id: ["agen koding", "agen pemrograman", "agen pengembang"],
-      },
-    },
-    toolCopy: {
-      "coding-agent": {
-        en: {
-          title: "Start a coding agent",
-          description: "Run a coding agent with a prompt you provide.",
-        },
-        de: {
-          title: "Coding-Agent starten",
-          description:
-            "Einen Coding-Agenten mit einer eigenen Aufgabe starten.",
-        },
-        pl: {
-          title: "Uruchom agenta programistycznego",
-          description: "Uruchom agenta z własnym poleceniem.",
-        },
-        es: {
-          title: "Iniciar un agente de programación",
-          description: "Ejecuta un agente con las instrucciones que escribas.",
-        },
-        fr: {
-          title: "Lancer un agent de programmation",
-          description:
-            "Exécutez un agent avec les instructions de votre choix.",
-        },
-        it: {
-          title: "Avvia un agente di programmazione",
-          description: "Esegui un agente con le istruzioni che scrivi.",
-        },
-        sk: {
-          title: "Spustiť programátorského agenta",
-          description: "Spustite agenta s vlastným zadaním.",
-        },
-        hi: {
-          title: "कोडिंग एजेंट शुरू करें",
-          description: "अपना काम लिखकर एक कोडिंग एजेंट चलाएँ।",
-        },
-        pt: {
-          title: "Iniciar um agente de programação",
-          description: "Execute um agente com as instruções que você escrever.",
-        },
-        id: {
-          title: "Jalankan agen pemrograman",
-          description: "Jalankan agen dengan instruksi yang Anda tulis.",
-        },
-      },
-      "coding-agent-follow": {
-        en: {
-          title: "Follow agent activity",
-          description: "Watch new messages from a running coding agent.",
-        },
-        de: {
-          title: "Agentenaktivität verfolgen",
-          description: "Neue Meldungen eines laufenden Coding-Agenten ansehen.",
-        },
-        pl: {
-          title: "Śledź aktywność agenta",
-          description: "Przeglądaj nowe komunikaty działającego agenta.",
-        },
-        es: {
-          title: "Seguir la actividad del agente",
-          description:
-            "Lee los mensajes nuevos de un agente de programación en ejecución.",
-        },
-        fr: {
-          title: "Suivre l’activité d’un agent",
-          description:
-            "Consultez les nouveaux messages d’un agent de programmation en cours d’exécution.",
-        },
-        it: {
-          title: "Segui l’attività di un agente",
-          description:
-            "Leggi i nuovi messaggi di un agente di programmazione in esecuzione.",
-        },
-        sk: {
-          title: "Sledovať činnosť agenta",
-          description:
-            "Prezerajte si nové správy bežiaceho programátorského agenta.",
-        },
-        hi: {
-          title: "एजेंट की गतिविधि देखें",
-          description: "चल रहे कोडिंग एजेंट के नए संदेश देखें।",
-        },
-        pt: {
-          title: "Acompanhar a atividade do agente",
-          description:
-            "Veja as novas mensagens de um agente de programação em execução.",
-        },
-        id: {
-          title: "Pantau aktivitas agen",
-          description:
-            "Lihat pesan baru dari agen pemrograman yang sedang berjalan.",
-        },
-      },
-      "coding-agent-list": {
-        en: {
-          title: "Coding agents",
-          description:
-            "Check active and saved agents and read their latest activity.",
-        },
-        de: {
-          title: "Coding-Agenten",
-          description:
-            "Laufende und gespeicherte Agenten prüfen und ihre letzte Aktivität ansehen.",
-        },
-        pl: {
-          title: "Agenci programistyczni",
-          description:
-            "Sprawdź aktywnych i zapisanych agentów oraz ich ostatnią aktywność.",
-        },
-        es: {
-          title: "Agentes de programación",
-          description:
-            "Consulta los agentes activos y guardados y revisa su actividad reciente.",
-        },
-        fr: {
-          title: "Agents de programmation",
-          description:
-            "Consultez les agents actifs et enregistrés, ainsi que leur activité récente.",
-        },
-        it: {
-          title: "Agenti di programmazione",
-          description:
-            "Controlla gli agenti attivi e salvati e consulta le loro ultime attività.",
-        },
-        sk: {
-          title: "Programátorskí agenti",
-          description:
-            "Pozrite si aktívnych aj uložených agentov a ich poslednú činnosť.",
-        },
-        hi: {
-          title: "कोडिंग एजेंट",
-          description: "चल रहे और सहेजे गए एजेंटों की हाल की गतिविधि देखें।",
-        },
-        pt: {
-          title: "Agentes de programação",
-          description:
-            "Veja os agentes ativos e salvos e consulte a atividade mais recente.",
-        },
-        id: {
-          title: "Agen pemrograman",
-          description:
-            "Lihat agen aktif dan tersimpan serta aktivitas terakhirnya.",
-        },
       },
     },
     appHome: ["ai-admin-summary"],
@@ -1258,6 +1114,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
           },
           "cortex-terminals",
+          "ai-providers",
           {
             alias: "tool-help",
             labels: {
@@ -3737,9 +3594,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "fr-FR":
             "Rapprochez versements et frais des prestataires avec votre comptabilité.",
           "it-IT":
-            "Riconcili versamenti e commissioni dei processori con la contabilità.",
+            "Riconcilia i versamenti e le commissioni dei gestori di pagamento con la contabilità.",
           "es-ES":
-            "Concilie liquidaciones y comisiones de los procesadores con la contabilidad.",
+            "Concilia los abonos y las comisiones de los proveedores de pagos con tu contabilidad.",
           "sk-SK": "Spárujte výplaty a poplatky spracovateľov s účtovníctvom.",
           "hi-IN": "प्रोसेसर पेआउट और फ़ीस को अपने खातों से मिलाएँ।",
           "pt-BR":
@@ -3750,11 +3607,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "products-catalog-list": {
           "en-US": "Plans, credit packs and goods you sell.",
           "en-GLOBAL": "Plans, credit packs and goods you sell.",
-          "de-DE": "Tarife, Credit-Pakete und Waren, die Sie verkaufen.",
+          "de-DE": "Tarife, Guthabenpakete und Waren, die du verkaufst.",
           "pl-PL": "Plany, pakiety kredytów i towary, które sprzedajesz.",
           "fr-FR": "Offres, packs de crédits et produits que vous vendez.",
-          "it-IT": "Piani, pacchetti di crediti e prodotti che vende.",
-          "es-ES": "Planes, paquetes de créditos y productos que vende.",
+          "it-IT": "Piani, pacchetti di crediti e prodotti che vendi.",
+          "es-ES": "Planes, paquetes de créditos y productos que vendes.",
           "sk-SK": "Plány, balíky kreditov a tovar, ktorý predávate.",
           "hi-IN": "आपके बेचे जाने वाले प्लान, क्रेडिट पैक और सामान।",
           "pt-BR": "Planos, pacotes de créditos e produtos que você vende.",
@@ -3765,14 +3622,14 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     descriptions: {
       "en-US": "Track payments, refunds and processor settlement.",
       "de-DE":
-        "Prüfen Sie Zahlungen, Erstattungen und Abrechnungen der Zahlungsanbieter.",
+        "Prüfe Zahlungen, Erstattungen und Abrechnungen der Zahlungsanbieter.",
       "pl-PL": "Śledź płatności, zwroty i rozliczenia operatorów płatności.",
       "fr-FR":
         "Suivez les paiements, les remboursements et les règlements des prestataires.",
       "it-IT":
-        "Controlli i pagamenti, i rimborsi e gli accrediti dei gestori di pagamento.",
+        "Controlla pagamenti, rimborsi e accrediti dei gestori di pagamento.",
       "es-ES":
-        "Revise los pagos, los reembolsos y las liquidaciones de los procesadores.",
+        "Revisa los pagos, los reembolsos y las liquidaciones de los proveedores de pagos.",
       "sk-SK": "Sledujte platby, refundácie a zúčtovanie platieb.",
       "hi-IN": "पेमेंट, रिफ़ंड और प्रोसेसर सेटलमेंट ट्रैक करें।",
       "pt-BR": "Acompanhe pagamentos, reembolsos e repasses dos processadores.",
@@ -3874,7 +3731,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         de: {
           title: "Zahlungen und Transaktionen",
           description:
-            "Zahlungen bei Whop und anderen Anbietern suchen und ihren Status prüfen.",
+            "Finde Zahlungen bei Whop und anderen Anbietern und prüfe ihren Status.",
         },
         pl: {
           title: "Płatności i transakcje",
@@ -4745,23 +4602,20 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Jadwal penerbitan faktur bulanan, triwulanan, dan tahunan.",
         },
         "company-payment-settings": {
-          "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
+          "en-US": "Your bank account and what customers see when they pay.",
           "en-GLOBAL":
-            "IBAN, QR transfer details, Stripe links and auto-issuance.",
-          "de-DE": "IBAN, QR-Überweisung, Stripe-Links und Auto-Ausstellung.",
-          "pl-PL": "IBAN, kod QR, linki Stripe i automatyczne wystawianie.",
+            "Your bank account and what customers see when they pay.",
+          "de-DE": "Dein Bankkonto und was Kunden beim Bezahlen sehen.",
+          "pl-PL": "Twoje konto bankowe i to, co klient widzi przy płatności.",
           "fr-FR":
-            "IBAN, QR de virement, liens Stripe et émission automatique.",
-          "it-IT": "IBAN, QR bonifico, link Stripe ed emissione automatica.",
-          "es-ES":
-            "IBAN, QR de transferencia, enlaces Stripe y emisión automática.",
-          "sk-SK":
-            "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
-          "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
-          "pt-BR":
-            "IBAN, dados de transferência por QR, links do Stripe e emissão automática de faturas.",
+            "Votre compte bancaire et ce que vos clients voient au paiement.",
+          "it-IT": "Il tuo conto e ciò che i clienti vedono quando pagano.",
+          "es-ES": "Tu cuenta bancaria y lo que ven tus clientes al pagar.",
+          "sk-SK": "Váš bankový účet a čo zákazníci vidia pri platbe.",
+          "hi-IN": "आपका बैंक खाता और भुगतान करते समय ग्राहक क्या देखते हैं।",
+          "pt-BR": "Sua conta bancária e o que os clientes veem ao pagar.",
           "id-ID":
-            "IBAN, detail transfer via QR, tautan Stripe, dan penerbitan faktur otomatis.",
+            "Rekening bank Anda dan yang dilihat pelanggan saat membayar.",
         },
       },
     },
@@ -4769,7 +4623,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-US":
         "Issue customer invoices, enter supplier bills and track estimates.",
       "de-DE":
-        "Erstellen Sie Ausgangsrechnungen und Angebote und erfassen Sie Eingangsrechnungen.",
+        "Schreibe Rechnungen und Angebote und erfasse, was andere dir berechnen.",
       "pl-PL": "Wystawiaj faktury, rejestruj faktury zakupu i śledź oferty.",
       "fr-FR":
         "Émettez des factures, enregistrez les factures fournisseurs et suivez les devis.",
@@ -4927,6 +4781,58 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         adminPathPrefixes: ["payment/bill"],
       },
+      appMenuDirectDebit: {
+        icon: "repeat",
+        order: 2,
+        label: "Direct debit",
+        labels: {
+          "en-US": "Direct debit",
+          "en-GLOBAL": "Direct debit",
+          "de-DE": "Lastschrift",
+          "pl-PL": "Polecenie zapłaty",
+          "fr-FR": "Prélèvement",
+          "it-IT": "Addebito diretto",
+          "es-ES": "Domiciliación",
+          "sk-SK": "Inkaso",
+          "hi-IN": "डायरेक्ट डेबिट",
+          "pt-BR": "Débito direto",
+          "id-ID": "Debit langsung",
+        },
+        items: [
+          {
+            alias: "direct-debit",
+            labels: {
+              "en-US": "Collections",
+              "en-GLOBAL": "Collections",
+              "de-DE": "Einzüge",
+              "pl-PL": "Pobrania",
+              "fr-FR": "Prélèvements",
+              "it-IT": "Incassi",
+              "es-ES": "Cobros",
+              "sk-SK": "Inkasá",
+              "hi-IN": "वसूली",
+              "pt-BR": "Cobranças",
+              "id-ID": "Penagihan",
+            },
+          },
+          {
+            alias: "direct-debit-mandates",
+            labels: {
+              "en-US": "Mandates",
+              "en-GLOBAL": "Mandates",
+              "de-DE": "Mandate",
+              "pl-PL": "Upoważnienia",
+              "fr-FR": "Mandats",
+              "it-IT": "Mandati",
+              "es-ES": "Mandatos",
+              "sk-SK": "Mandáty",
+              "hi-IN": "मैंडेट",
+              "pt-BR": "Mandatos",
+              "id-ID": "Mandat",
+            },
+          },
+        ],
+      },
       quotes: {
         icon: "file-text",
         order: 2,
@@ -5056,11 +4962,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "coa-account-list": {
           "en-US": "Your full chart of accounts with live balances.",
           "en-GLOBAL": "Your full chart of accounts with live balances.",
-          "de-DE": "Ihr vollständiger Kontenplan mit aktuellen Salden.",
+          "de-DE": "Dein vollständiger Kontenplan mit aktuellen Salden.",
           "pl-PL": "Pełny plan kont z aktualnymi saldami.",
           "fr-FR": "Votre plan comptable complet avec les soldes en cours.",
-          "it-IT": "Il piano dei conti completo con i saldi aggiornati.",
-          "es-ES": "Su plan de cuentas completo con saldos actuales.",
+          "it-IT": "Il tuo piano dei conti completo con i saldi aggiornati.",
+          "es-ES": "Tu plan de cuentas completo con los saldos actualizados.",
           "sk-SK": "Váš úplný účtový rozvrh s aktuálnymi zostatkami.",
           "hi-IN": "लाइव बैलेंस के साथ आपका पूरा चार्ट ऑफ़ अकाउंट्स।",
           "pt-BR": "Seu plano de contas completo com saldos em tempo real.",
@@ -5099,9 +5005,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "fr-FR":
             "Vérifiez les écritures comptabilisées et les liens de factures avant clôture.",
           "it-IT":
-            "Verifichi le scritture contabili e i collegamenti a fatture prima della chiusura.",
+            "Prima della chiusura, verifica le scritture contabilizzate e i collegamenti alle fatture.",
           "es-ES":
-            "Revise los asientos contabilizados y los vínculos con facturas antes del cierre.",
+            "Antes del cierre, revisa los asientos contabilizados y su vínculo con las facturas.",
           "sk-SK":
             "Skontrolujte zaúčtované zápisy a väzby na faktúry pred uzávierkou.",
           "hi-IN":
@@ -5117,7 +5023,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Balance sheet and P&L draft in your country's reporting layout.",
           "de-DE":
-            "Entwurf für Bilanz und GuV im Gliederungsschema Ihres Landes.",
+            "Entwurf für Bilanz und GuV nach dem Gliederungsschema deines Landes.",
           "pl-PL":
             "Roboczy bilans i rachunek zysków i strat w układzie dla Twojego kraju.",
           "fr-FR":
@@ -5145,8 +5051,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Eksportuj zaksięgowane zapisy do CSV dla biura rachunkowego.",
           "fr-FR":
             "Exportez les écritures comptables en CSV pour votre comptable.",
-          "it-IT": "Esporti le registrazioni in CSV per il commercialista.",
-          "es-ES": "Exporte los asientos contabilizados a CSV para su asesor.",
+          "it-IT":
+            "Esporta le scritture contabilizzate in CSV per il tuo commercialista.",
+          "es-ES":
+            "Exporta los asientos contabilizados en CSV para tu asesor fiscal.",
           "sk-SK": "Exportujte zaúčtované zápisy do CSV pre účtovníka.",
           "hi-IN":
             "अपने टैक्स सलाहकार के लिए पोस्ट की गई जर्नल एंट्री CSV में एक्सपोर्ट करें।",
@@ -5258,8 +5166,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "de-DE": "Buchungsperioden öffnen und abschließen.",
           "pl-PL": "Otwieraj i zamykaj okresy księgowe.",
           "fr-FR": "Ouvrez et clôturez les périodes comptables.",
-          "it-IT": "Apra e chiuda i periodi contabili.",
-          "es-ES": "Abra y cierre periodos contables.",
+          "it-IT": "Apri e chiudi i periodi contabili.",
+          "es-ES": "Abre y cierra períodos contables.",
           "sk-SK": "Otvárajte a uzatvárajte účtovné obdobia.",
           "hi-IN": "अकाउंटिंग अवधियाँ खोलें और बंद करें।",
           "pt-BR": "Abra e feche períodos contábeis.",
@@ -5269,13 +5177,14 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     descriptions: {
       "en-US": "Review journals, outstanding balances and open periods.",
-      "de-DE": "Prüfen Sie Buchungen, offene Posten und Perioden.",
+      "de-DE":
+        "Prüfe deine Buchungen und sieh nach, welche Posten und Buchungsperioden offen sind.",
       "pl-PL": "Sprawdź zapisy księgowe, rozrachunki i otwarte okresy.",
       "fr-FR": "Consultez les écritures, les soldes et les périodes ouvertes.",
       "it-IT":
-        "Consulti le registrazioni, le partite aperte e i periodi contabili.",
+        "Consulta le scritture, le partite aperte e i periodi contabili aperti.",
       "es-ES":
-        "Revise los asientos, los saldos pendientes y los períodos abiertos.",
+        "Revisa los asientos, los saldos pendientes y los períodos abiertos.",
       "sk-SK":
         "Skontrolujte účtovné zápisy, neuhradené položky a otvorené obdobia.",
       "hi-IN": "जर्नल, बकाया बैलेंस और खुली अवधियाँ देखें।",
@@ -5449,7 +5358,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "de-DE": "Konten",
           "pl-PL": "Konta",
           "fr-FR": "Comptes",
-          "it-IT": "Account",
+          "it-IT": "Conti",
           "es-ES": "Cuentas",
           "sk-SK": "Účty",
           "hi-IN": "अकाउंट",
@@ -6575,14 +6484,15 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Every sale and refund: website, invoices and shop counter.",
           "de-DE":
-            "Jeder Verkauf und jede Erstattung: Website, Rechnungen, Ladenkasse.",
+            "Sieh alle Verkäufe und Erstattungen aus Website, Rechnungen und Ladenkasse.",
           "pl-PL":
             "Każda sprzedaż i każdy zwrot: strona, faktury i kasa w sklepie.",
           "fr-FR":
             "Chaque vente et chaque remboursement : site, factures et caisse.",
-          "it-IT": "Ogni vendita e ogni rimborso: sito, fatture e cassa.",
+          "it-IT":
+            "Consulta tutte le vendite e tutti i rimborsi da sito, fatture e cassa.",
           "es-ES":
-            "Cada venta y cada reembolso: web, facturas y caja de tienda.",
+            "Consulta todas las ventas y reembolsos de la web, las facturas y la caja de la tienda.",
           "sk-SK": "Každý predaj a vrátenie peňazí: web, faktúry a pokladnica.",
           "hi-IN": "हर बिक्री और रिफंड: वेबसाइट, इनवॉइस और दुकान का काउंटर।",
           "pt-BR": "Cada venda e reembolso: site, faturas e caixa da loja.",
@@ -6592,11 +6502,14 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "sales-orders": {
           "en-US": "Orders by customer, delivery and invoicing status.",
           "en-GLOBAL": "Orders by customer, delivery and invoicing status.",
-          "de-DE": "Aufträge nach Kunde, Liefer- und Abrechnungsstand.",
+          "de-DE":
+            "Sieh dir Aufträge nach Kunde, Lieferstand und Abrechnungsstand an.",
           "pl-PL": "Zamówienia według klienta, stanu dostawy i fakturowania.",
           "fr-FR": "Commandes par client, état de livraison et de facturation.",
-          "it-IT": "Ordini per cliente, stato di consegna e fatturazione.",
-          "es-ES": "Pedidos por cliente, estado de entrega y de facturación.",
+          "it-IT":
+            "Consulta gli ordini per cliente, stato di consegna e stato di fatturazione.",
+          "es-ES":
+            "Consulta los pedidos por cliente, estado de entrega y estado de facturación.",
           "sk-SK": "Objednávky podľa zákazníka, stavu dodania a fakturácie.",
           "hi-IN": "ग्राहक, डिलीवरी और इनवॉइस स्टेटस के हिसाब से ऑर्डर।",
           "pt-BR": "Pedidos por cliente, status de entrega e de faturamento.",
@@ -6606,11 +6519,13 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "payment-invoice-list": {
           "en-US": "Customer invoices, including those raised from orders.",
           "en-GLOBAL": "Customer invoices, including those raised from orders.",
-          "de-DE": "Ausgangsrechnungen, auch die aus Aufträgen.",
+          "de-DE": "Sieh deine Ausgangsrechnungen, auch die aus Aufträgen.",
           "pl-PL": "Faktury sprzedaży, także te wystawione z zamówień.",
           "fr-FR": "Factures clients, y compris celles issues des commandes.",
-          "it-IT": "Fatture ai clienti, anche quelle generate dagli ordini.",
-          "es-ES": "Facturas a clientes, también las emitidas desde pedidos.",
+          "it-IT":
+            "Consulta le fatture ai clienti, comprese quelle generate dagli ordini.",
+          "es-ES":
+            "Consulta las facturas a clientes, incluidas las emitidas a partir de pedidos.",
           "sk-SK": "Vydané faktúry vrátane faktúr z objednávok.",
           "hi-IN": "ग्राहक इनवॉइस, ऑर्डर से बने इनवॉइस भी।",
           "pt-BR":
@@ -6625,15 +6540,15 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL":
         "Turn quotes into orders, ship goods and invoice what you delivered.",
       "de-DE":
-        "Aus Angeboten Aufträge machen, Ware ausliefern und Geliefertes abrechnen.",
+        "Mach aus Angeboten Aufträge, liefere die Ware und rechne ab, was du geliefert hast.",
       "pl-PL":
         "Zamieniaj oferty w zamówienia, wysyłaj towar i fakturuj to, co dostarczono.",
       "fr-FR":
         "Transformez vos devis en commandes, livrez et facturez ce qui est livré.",
       "it-IT":
-        "Trasformi i preventivi in ordini, spedisca la merce e fatturi il consegnato.",
+        "Trasforma i preventivi in ordini, spedisci la merce e fattura ciò che hai consegnato.",
       "es-ES":
-        "Convierta presupuestos en pedidos, entregue la mercancía y facture lo entregado.",
+        "Convierte presupuestos en pedidos, entrega la mercancía y factura lo que hayas entregado.",
       "sk-SK": "Z ponúk robte objednávky, expedujte tovar a fakturujte dodané.",
       "hi-IN":
         "कोटेशन को ऑर्डर बनाएं, माल भेजें और जो डिलीवर हुआ उसका इनवॉइस बनाएं।",
@@ -7208,11 +7123,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "products-catalog-list": {
           "en-US": "The products your tills can sell.",
           "en-GLOBAL": "The products your tills can sell.",
-          "de-DE": "Die Produkte, die Ihre Kassen verkaufen können.",
+          "de-DE": "Die Produkte, die du an deinen Kassen verkaufen kannst.",
           "pl-PL": "Produkty, które mogą sprzedawać twoje kasy.",
           "fr-FR": "Les produits que vos caisses peuvent vendre.",
-          "it-IT": "I prodotti che le sue casse possono vendere.",
-          "es-ES": "Los productos que pueden vender sus cajas.",
+          "it-IT": "I prodotti che puoi vendere alle tue casse.",
+          "es-ES": "Los productos que puedes vender en tus cajas.",
           "sk-SK": "Produkty, ktoré môžu vaše pokladne predávať.",
           "hi-IN": "वे प्रोडक्ट जो आपके काउंटर बेच सकते हैं।",
           "pt-BR": "Produtos disponíveis para venda nos seus caixas.",
@@ -7223,13 +7138,12 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     descriptions: {
       "en-US": "Open a till, record sales and close the shift.",
       "en-GLOBAL": "Open a till, record sales and close the shift.",
-      "de-DE":
-        "Öffnen Sie die Kasse, erfassen Sie Verkäufe und schließen Sie die Schicht ab.",
+      "de-DE": "Öffne die Kasse, erfasse Verkäufe und schließe die Schicht ab.",
       "pl-PL": "Otwórz kasę, zarejestruj sprzedaż i zamknij zmianę.",
       "fr-FR":
         "Ouvrez une caisse, enregistrez les ventes et clôturez le service.",
-      "it-IT": "Apra la cassa, registri le vendite e chiuda il turno.",
-      "es-ES": "Abra la caja, registre ventas y cierre el turno.",
+      "it-IT": "Apri la cassa, registra le vendite e chiudi il turno.",
+      "es-ES": "Abre la caja, registra las ventas y cierra el turno.",
       "sk-SK": "Otvorte pokladnicu, zaevidujte predaj a uzavrite zmenu.",
       "hi-IN": "काउंटर खोलें, बिक्री दर्ज करें और शिफ़्ट बंद करें।",
       "pt-BR": "Abra o caixa, registre as vendas e encerre o turno.",
@@ -7312,6 +7226,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Sessões",
           "id-ID": "Sesi",
         },
+      },
+      appMenuShifts: {
+        icon: "clock",
+        order: 2,
+        label: "Shifts",
+        labels: {
+          "en-US": "Shifts",
+          "en-GLOBAL": "Shifts",
+          "de-DE": "Schichten",
+          "pl-PL": "Zmiany",
+          "fr-FR": "Services",
+          "it-IT": "Turni",
+          "es-ES": "Turnos",
+          "sk-SK": "Zmeny",
+          "hi-IN": "शिफ़्ट",
+          "pt-BR": "Turnos",
+          "id-ID": "Sif",
+        },
+        items: ["pos-session-list"],
       },
       "POS: Terminals": {
         icon: "monitor",
@@ -7417,11 +7350,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "contacts-partners": {
           "en-US": "Everyone you sell to or buy from.",
           "en-GLOBAL": "Everyone you sell to or buy from.",
-          "de-DE": "Alle, an die Sie verkaufen oder bei denen Sie einkaufen.",
+          "de-DE": "Alle, an die du verkaufst oder bei denen du einkaufst.",
           "pl-PL": "Wszyscy, którym sprzedajesz i od których kupujesz.",
           "fr-FR": "Tous ceux à qui vous vendez ou chez qui vous achetez.",
-          "it-IT": "Tutti quelli a cui vende o da cui compra.",
-          "es-ES": "Todos a quienes vende o a quienes compra.",
+          "it-IT": "Tutti quelli a cui vendi o da cui compri.",
+          "es-ES": "A quién vendes y a quién compras.",
           "sk-SK": "Všetci, ktorým predávate alebo od ktorých nakupujete.",
           "hi-IN": "हर वह पार्टी जिसे आप बेचते हैं या जिससे खरीदते हैं।",
           "pt-BR": "Todos para quem você vende ou de quem compra.",
@@ -7609,12 +7542,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "payment-bill-list": {
           "en-US": "Bills from your vendors, ready to approve and pay.",
           "en-GLOBAL": "Bills from your vendors, ready to approve and pay.",
-          "de-DE":
-            "Rechnungen Ihrer Lieferanten, bereit zum Freigeben und Bezahlen.",
+          "de-DE": "Rechnungen deiner Lieferanten zum Freigeben und Bezahlen.",
           "pl-PL": "Rachunki od dostawców gotowe do akceptacji i zapłaty.",
           "fr-FR": "Factures de vos fournisseurs, prêtes à valider et payer.",
           "it-IT": "Fatture dei fornitori, pronte da approvare e pagare.",
-          "es-ES": "Facturas de sus proveedores, listas para aprobar y pagar.",
+          "es-ES": "Facturas de tus proveedores, listas para aprobar y pagar.",
           "sk-SK": "Faktúry od dodávateľov pripravené na schválenie a úhradu.",
           "hi-IN": "आपके वेंडर के बिल, मंज़ूरी और पेमेंट के लिए तैयार।",
           "pt-BR":
@@ -7625,11 +7557,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     descriptions: {
       "en-US": "Manage suppliers, purchase orders and deliveries.",
-      "de-DE": "Verwalten Sie Lieferanten, Bestellungen und Lieferungen.",
+      "de-DE": "Verwalte Lieferanten, Bestellungen und Lieferungen.",
       "pl-PL": "Zarządzaj dostawcami, zamówieniami i dostawami.",
       "fr-FR": "Gérez les fournisseurs, les commandes et les livraisons.",
-      "it-IT": "Gestisca i fornitori, gli ordini di acquisto e le consegne.",
-      "es-ES": "Gestione proveedores, pedidos de compra y entregas.",
+      "it-IT": "Gestisci fornitori, ordini di acquisto e consegne.",
+      "es-ES": "Gestiona proveedores, pedidos de compra y entregas.",
       "sk-SK": "Spravujte dodávateľov, nákupné objednávky a dodávky.",
       "hi-IN": "सप्लायर, परचेज़ ऑर्डर और डिलीवरी मैनेज करें।",
       "pt-BR": "Gerencie fornecedores, pedidos de compra e entregas.",
@@ -7928,11 +7860,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "inventory-warehouses": {
           "en-US": "Every warehouse and stock location you run.",
           "en-GLOBAL": "Every warehouse and stock location you run.",
-          "de-DE": "Alle Lager und Lagerorte Ihres Unternehmens.",
+          "de-DE": "Alle Lager und Lagerorte deines Unternehmens.",
           "pl-PL": "Wszystkie magazyny i miejsca składowania.",
           "fr-FR": "Tous vos entrepôts et emplacements de stock.",
-          "it-IT": "Tutti i magazzini e i punti di stoccaggio.",
-          "es-ES": "Todos sus almacenes y ubicaciones de stock.",
+          "it-IT": "Tutti i tuoi magazzini e le tue ubicazioni.",
+          "es-ES": "Todos tus almacenes y ubicaciones de stock.",
           "sk-SK": "Všetky sklady a skladové miesta.",
           "hi-IN": "आपके सभी वेयरहाउस और स्टॉक लोकेशन।",
           "pt-BR": "Todos os depósitos e locais de estoque que você opera.",
@@ -7957,14 +7889,14 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     descriptions: {
       "en-US": "Track physical stock, warehouse movements and transfers.",
-      "de-DE": "Verfolgen Sie Warenbestände, Lagerbewegungen und Umlagerungen.",
+      "de-DE": "Verfolge Warenbestände, Lagerbewegungen und Umlagerungen.",
       "pl-PL": "Śledź stany magazynowe, ruch towarów i przesunięcia.",
       "fr-FR":
         "Suivez les stocks physiques, les mouvements et les transferts entre entrepôts.",
       "it-IT":
-        "Controlli le giacenze, i movimenti e i trasferimenti tra magazzini.",
+        "Controlla le giacenze, i movimenti e i trasferimenti tra magazzini.",
       "es-ES":
-        "Controle las existencias, los movimientos y los traslados entre almacenes.",
+        "Controla las existencias, los movimientos y los traslados entre almacenes.",
       "sk-SK": "Sledujte stav zásob, skladové pohyby a presuny medzi skladmi.",
       "hi-IN": "फ़िज़िकल स्टॉक, वेयरहाउस मूवमेंट और ट्रांसफ़र ट्रैक करें।",
       "pt-BR":
@@ -8206,9 +8138,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "fr-FR":
             "Vos notes de frais et celles à valider, à comptabiliser ou à rembourser.",
           "it-IT":
-            "Le sue note spese e quelle da approvare, registrare o rimborsare.",
+            "Le tue note spese e quelle da approvare, registrare o rimborsare.",
           "es-ES":
-            "Sus informes y los pendientes de aprobar, contabilizar o reembolsar.",
+            "Tus informes y los que quedan por aprobar, contabilizar o reembolsar.",
           "sk-SK":
             "Vaše vyúčtovania a tie, ktoré čakajú na schválenie, zaúčtovanie alebo preplatenie.",
           "hi-IN":
@@ -8401,15 +8333,15 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-US": "Hours logged this week, yours, or still to invoice.",
           "en-GLOBAL": "Hours logged this week, yours, or still to invoice.",
           "de-DE":
-            "Erfasste Stunden dieser Woche, Ihre eigenen oder noch abzurechnende.",
+            "Erfasste Stunden dieser Woche, deine eigenen oder noch abzurechnende.",
           "pl-PL":
             "Godziny z tego tygodnia, twoje własne lub jeszcze do zafakturowania.",
           "fr-FR":
             "Les heures saisies cette semaine, les vôtres, ou celles à facturer.",
           "it-IT":
-            "Ore registrate questa settimana, le sue o quelle ancora da fatturare.",
+            "Consulta le ore registrate questa settimana, le tue o quelle ancora da fatturare.",
           "es-ES":
-            "Horas registradas esta semana, las suyas o las pendientes de facturar.",
+            "Consulta las horas de esta semana, tus horas o las que quedan por facturar.",
           "sk-SK":
             "Hodiny zapísané tento týždeň, vaše vlastné alebo ešte nevyfakturované.",
           "hi-IN": "इस हफ्ते के घंटे, आपके अपने, या जिनका बिल अभी बनना है।",
@@ -8594,13 +8526,12 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "hr-employees": {
           "en-US": "Everyone who works for you, by department.",
           "en-GLOBAL": "Everyone who works for you, by department.",
-          "de-DE": "Alle, die für Sie arbeiten, nach Abteilung.",
+          "de-DE": "Die Menschen, die für dich arbeiten, nach Abteilung.",
           "pl-PL": "Wszyscy, którzy dla ciebie pracują, według działów.",
           "fr-FR":
             "Toutes les personnes qui travaillent pour vous, par service.",
-          "it-IT": "Tutte le persone che lavorano per lei, per reparto.",
-          "es-ES":
-            "Todas las personas que trabajan para usted, por departamento.",
+          "it-IT": "Tutte le persone che lavorano per te, divise per reparto.",
+          "es-ES": "Todas las personas que trabajan para ti, por departamento.",
           "sk-SK": "Všetci, ktorí pre vás pracujú, podľa oddelení.",
           "hi-IN": "आपके लिए काम करने वाले सभी लोग, विभाग के हिसाब से।",
           "pt-BR": "Todos que trabalham para você, por departamento.",
@@ -8937,7 +8868,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL":
         "Find every signed order, delivery note, contract and receipt attached to your records.",
       "de-DE":
-        "Jeder unterschriebene Auftrag, Lieferschein, Vertrag und Beleg zu Ihren Vorgängen an einem Ort.",
+        "Jeder unterschriebene Auftrag, Lieferschein, Vertrag und Beleg zu deinen Vorgängen an einem Ort.",
       "pl-PL":
         "Wszystkie podpisane zamówienia, WZ-ki, umowy i dowody księgowe przypięte do Twoich dokumentów.",
       "fr-FR":
@@ -9149,8 +9080,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "de-DE": "Umsätze aus einem verbundenen Bankkonto importieren.",
           "pl-PL": "Importuj transakcje z połączonego konta bankowego.",
           "fr-FR": "Importez les opérations d’un compte bancaire connecté.",
-          "it-IT": "Importi i movimenti da un conto bancario collegato.",
-          "es-ES": "Importe movimientos de una cuenta bancaria conectada.",
+          "it-IT": "Importa i movimenti da un conto bancario collegato.",
+          "es-ES": "Importa movimientos de una cuenta bancaria conectada.",
           "sk-SK": "Importujte transakcie z pripojeného bankového účtu.",
           "hi-IN": "कनेक्टेड बैंक अकाउंट से ट्रांज़ैक्शन इंपोर्ट करें।",
           "pt-BR": "Importe movimentações de uma conta bancária conectada.",
@@ -9195,15 +9126,16 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     descriptions: {
       "en-US": "Review monthly profit, provider costs and bank transactions.",
-      "de-DE": "Prüfen Sie Monatsergebnis, Anbieterkosten und Bankumsätze.",
+      "de-DE":
+        "Prüfe das Monatsergebnis, die Anbieterkosten und die Bankumsätze.",
       "pl-PL":
         "Sprawdź miesięczny wynik, koszty dostawców i transakcje bankowe.",
       "fr-FR":
         "Consultez le résultat mensuel, les coûts des prestataires et les opérations bancaires.",
       "it-IT":
-        "Consulti il risultato mensile, i costi dei fornitori e i movimenti bancari.",
+        "Consulta il risultato del mese, i costi dei fornitori e i movimenti bancari.",
       "es-ES":
-        "Revise el resultado mensual, los costes de los proveedores y los movimientos bancarios.",
+        "Consulta el resultado del mes, los costes de los proveedores y los movimientos bancarios.",
       "sk-SK":
         "Skontrolujte mesačný výsledok, náklady na poskytovateľov a bankové pohyby.",
       "hi-IN": "मासिक मुनाफ़ा, प्रोवाइडर खर्च और बैंक ट्रांज़ैक्शन देखें।",
@@ -9322,11 +9254,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "products-catalog-list": {
           "en-US": "Plans, credit packs and goods you sell.",
           "en-GLOBAL": "Plans, credit packs and goods you sell.",
-          "de-DE": "Tarife, Credit-Pakete und Waren, die Sie verkaufen.",
+          "de-DE": "Tarife, Guthabenpakete und Waren, die du verkaufst.",
           "pl-PL": "Plany, pakiety kredytów i towary, które sprzedajesz.",
           "fr-FR": "Offres, packs de crédits et produits que vous vendez.",
-          "it-IT": "Piani, pacchetti di crediti e prodotti che vende.",
-          "es-ES": "Planes, paquetes de créditos y productos que vende.",
+          "it-IT": "Piani, pacchetti di crediti e prodotti che vendi.",
+          "es-ES": "Planes, paquetes de créditos y productos que vendes.",
           "sk-SK": "Plány, balíky kreditov a tovar, ktorý predávate.",
           "hi-IN": "आपके बेचे जाने वाले प्लान, क्रेडिट पैक और सामान।",
           "pt-BR": "Planos, pacotes de créditos e mercadorias que você vende.",
@@ -9349,11 +9281,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     descriptions: {
       "en-US": "Manage products, services, plans and prices.",
-      "de-DE": "Verwalten Sie Produkte, Leistungen, Tarife und Preise.",
+      "de-DE": "Verwalte Produkte, Leistungen, Tarife und Preise.",
       "pl-PL": "Zarządzaj produktami, usługami, planami i cenami.",
       "fr-FR": "Gérez les produits, les services, les offres et leurs prix.",
-      "it-IT": "Gestisca prodotti, servizi, piani e prezzi.",
-      "es-ES": "Gestione productos, servicios, planes y precios.",
+      "it-IT": "Gestisci prodotti, servizi, piani e prezzi.",
+      "es-ES": "Gestiona productos, servicios, planes y precios.",
       "sk-SK": "Spravujte produkty, služby, predplatné a ceny.",
       "hi-IN": "प्रोडक्ट, सर्विस, प्लान और कीमतें मैनेज करें।",
       "pt-BR": "Gerencie produtos, serviços, planos e preços.",
@@ -9535,11 +9467,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-US": "Choose how VAT applies to your documents.",
           "en-GLOBAL": "Choose how VAT applies to your documents.",
           "de-DE":
-            "Festlegen, wie die Umsatzsteuer auf Ihre Belege angewendet wird.",
+            "Lege fest, wie du die Umsatzsteuer auf deine Belege anwendest.",
           "pl-PL": "Wybierz, jak VAT ma działać na dokumentach.",
           "fr-FR": "Choisissez le régime de TVA appliqué à vos documents.",
-          "it-IT": "Scelga come applicare l’IVA ai documenti.",
-          "es-ES": "Elija cómo se aplica el IVA a sus documentos.",
+          "it-IT": "Scegli come applicare l’IVA ai tuoi documenti.",
+          "es-ES": "Elige cómo se aplica el IVA a tus documentos.",
           "sk-SK": "Vyberte, ako sa DPH uplatňuje na vaše doklady.",
           "hi-IN": "चुनें कि आपके दस्तावेज़ों पर VAT कैसे लागू हो।",
           "pt-BR": "Defina como o IVA incide sobre seus documentos.",
@@ -9548,11 +9480,12 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "tax-rate-list": {
           "en-US": "The tax rates your documents can use.",
           "en-GLOBAL": "The tax rates your documents can use.",
-          "de-DE": "Die Steuersätze, die Ihre Belege verwenden können.",
+          "de-DE": "Diese Steuersätze kannst du auf deinen Belegen verwenden.",
           "pl-PL": "Stawki podatku dostępne w dokumentach.",
           "fr-FR": "Les taux de taxe utilisables dans vos documents.",
           "it-IT": "Le aliquote disponibili per i documenti.",
-          "es-ES": "Los tipos impositivos disponibles para sus documentos.",
+          "es-ES":
+            "Consulta los tipos impositivos que puedes aplicar en tus documentos.",
           "sk-SK": "Sadzby dane, ktoré môžu používať vaše doklady.",
           "hi-IN": "वे टैक्स दरें जो आपके दस्तावेज़ इस्तेमाल कर सकते हैं।",
           "pt-BR": "Alíquotas que você pode aplicar aos seus documentos.",
@@ -9596,7 +9529,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Check company tax details, VAT regime, rates, and setup gaps for your country.",
           "de-DE":
-            "Unternehmensdaten, Umsatzsteuerregelung, Steuersätze und Einrichtungslücken für Ihr Land prüfen.",
+            "Prüfe die Unternehmensdaten, die Umsatzsteuerregelung, die Steuersätze und was bei der Einrichtung für dein Land noch fehlt.",
           "pl-PL":
             "Sprawdź dane podatkowe firmy, status VAT, stawki i braki konfiguracji dla Twojego kraju.",
           "fr-FR":
@@ -9620,7 +9553,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Draft VAT return and CSV/XML export for review before submitting through your tax portal or adviser.",
           "de-DE":
-            "Entwurf der Umsatzsteuer-Voranmeldung mit CSV/XML-Export zur Prüfung vor der Übermittlung über Ihr Steuerportal oder Ihre Steuerberatung.",
+            "Erstelle den Entwurf der Umsatzsteuer-Voranmeldung und exportiere ihn als CSV oder XML. Prüfe ihn vor der Abgabe über dein Steuerportal oder deine Steuerberatung.",
           "pl-PL":
             "Robocza deklaracja VAT z eksportem CSV/XML do weryfikacji przed złożeniem w portalu podatkowym lub z księgowym.",
           "fr-FR":
@@ -9643,12 +9576,14 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     descriptions: {
       "en-US": "Review your tax regime, rates and VAT summary.",
       "de-DE":
-        "Prüfen Sie Steuerregelung, Steuersätze und Umsatzsteuerübersicht.",
+        "Prüfe deine Steuerregelung, Steuersätze und Umsatzsteuerübersicht.",
       "pl-PL": "Sprawdź sposób rozliczania podatku, stawki i podsumowanie VAT.",
       "fr-FR":
         "Consultez votre régime fiscal, vos taux et votre synthèse de TVA.",
-      "it-IT": "Consulti il regime fiscale, le aliquote e il riepilogo IVA.",
-      "es-ES": "Revise su régimen fiscal, tipos impositivos y resumen de IVA.",
+      "it-IT":
+        "Controlla il tuo regime fiscale, le aliquote e il riepilogo IVA.",
+      "es-ES":
+        "Revisa tu régimen fiscal, los tipos impositivos y el resumen de IVA.",
       "sk-SK": "Skontrolujte daňový režim firmy, sadzby a prehľad DPH.",
       "hi-IN": "अपना टैक्स सिस्टम, दरें और VAT सारांश देखें।",
       "pt-BR":
@@ -9694,7 +9629,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         de: {
           title: "Umsatzsteuervoranmeldung",
           description:
-            "Den Entwurf für einen Meldezeitraum erstellen und prüfen.",
+            "Erstelle und prüfe den Entwurf für einen Meldezeitraum.",
         },
         pl: {
           title: "Deklaracja VAT",
@@ -10003,14 +9938,15 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Everything that finished while you were away, unread first.",
           "de-DE":
-            "Alles, was in Ihrer Abwesenheit fertig wurde, Ungelesenes zuerst.",
+            "Sieh, was fertig ist, seit du weg warst. Ungelesenes zuerst.",
           "pl-PL":
             "Wszystko, co zakończyło się pod twoją nieobecność, nieprzeczytane najpierw.",
           "fr-FR":
             "Tout ce qui s’est terminé en votre absence, non lus en premier.",
           "it-IT":
-            "Tutto ciò che si è concluso in sua assenza, prima i non letti.",
-          "es-ES": "Todo lo que terminó en su ausencia, primero lo no leído.",
+            "Vedi cosa si è concluso mentre eri via. Le notifiche non lette vengono prima.",
+          "es-ES":
+            "Mira qué ha terminado mientras no estabas. Las notificaciones sin leer aparecen primero.",
           "sk-SK":
             "Všetko, čo sa dokončilo počas vašej neprítomnosti, neprečítané navrchu.",
           "hi-IN": "आपकी गैरमौजूदगी में जो भी पूरा हुआ, अनपढ़ा पहले।",
@@ -10279,24 +10215,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     appHome: ["messenger-inbox"],
     launcher: { group: "team", order: 2 },
     subcategories: {
-      Support: {
-        icon: "help-circle",
-        order: -1,
-        label: "Support tickets",
-        labels: {
-          "en-US": "Support tickets",
-          "en-GLOBAL": "Support tickets",
-          "de-DE": "Support-Tickets",
-          "pl-PL": "Zgłoszenia",
-          "fr-FR": "Tickets de support",
-          "it-IT": "Ticket di assistenza",
-          "es-ES": "Tickets de soporte",
-          "sk-SK": "Tikety podpory",
-          "hi-IN": "सपोर्ट टिकट",
-          "pt-BR": "Chamados de suporte",
-          "id-ID": "Tiket dukungan",
-        },
-      },
       appMenuInbox: {
         icon: "inbox",
         order: 0,
@@ -11275,7 +11193,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-US": "Who signed up, from where, and who stayed and paid.",
           "en-GLOBAL": "Who signed up, from where, and who stayed and paid.",
           "de-DE":
-            "Wer sich angemeldet hat, woher, und wer geblieben ist und zahlt.",
+            "Sieh, wer sich registriert hat, woher die Nutzer kamen, wer aktiv blieb und wer bezahlt hat.",
           "pl-PL": "Kto się zarejestrował, skąd, kto został i kto zapłacił.",
           "fr-FR": "Qui s’est inscrit, d’où, et qui est resté et a payé.",
           "it-IT": "Chi si è iscritto, da dove, e chi è rimasto e ha pagato.",
@@ -11292,12 +11210,13 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     descriptions: {
       "en-US": "Find people, review access and manage user accounts.",
       "de-DE":
-        "Suchen Sie Nutzer und verwalten Sie deren Konten und Zugriffsrechte.",
+        "Suche nach Nutzern, prüfe ihre Zugriffsrechte und verwalte ihre Konten.",
       "pl-PL": "Wyszukuj użytkowników i zarządzaj ich kontami oraz dostępem.",
       "fr-FR":
         "Recherchez des utilisateurs et gérez leurs comptes et leurs accès.",
-      "it-IT": "Cerchi gli utenti e ne gestisca gli account e gli accessi.",
-      "es-ES": "Busque usuarios y gestione sus cuentas y permisos.",
+      "it-IT":
+        "Cerca gli utenti, controlla i loro permessi e gestisci gli account.",
+      "es-ES": "Busca usuarios, revisa sus permisos y gestiona sus cuentas.",
       "sk-SK":
         "Vyhľadajte používateľov a spravujte ich účty a prístupové práva.",
       "hi-IN": "लोग खोजें, एक्सेस देखें और यूज़र अकाउंट मैनेज करें।",
@@ -11360,7 +11279,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         de: {
           title: "Benutzer",
-          description: "Benutzerkonten suchen und ihre Aktivitäten prüfen.",
+          description:
+            "Suche nach einem Benutzerkonto und prüfe seine Aktivitäten.",
         },
         pl: {
           title: "Użytkownicy",
@@ -11403,7 +11323,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         de: {
           title: "App-Konto erstellen",
-          description: "Ein Benutzerkonto für diese App anlegen.",
+          description: "Lege ein Benutzerkonto für diese App an.",
         },
         pl: {
           title: "Utwórz konto w aplikacji",
@@ -11748,8 +11668,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pl-PL": "Przełączaj firmy i edytuj ich dane.",
           "fr-FR":
             "Passez d’une entreprise à l’autre et modifiez leurs données.",
-          "it-IT": "Passi da un’azienda all’altra e ne modifichi i dati.",
-          "es-ES": "Cambie de empresa y edite sus datos.",
+          "it-IT": "Passa da un’azienda all’altra e modificane i dati.",
+          "es-ES": "Cambia de empresa y edita los datos de cada una.",
           "sk-SK": "Prepínajte medzi spoločnosťami a upravujte ich údaje.",
           "hi-IN": "कंपनियों के बीच स्विच करें और उनकी जानकारी बदलें।",
           "pt-BR": "Alterne entre empresas e edite os dados de cada uma.",
@@ -11759,14 +11679,13 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     },
     descriptions: {
       "en-US": "Manage legal entities, company settings and team access.",
-      "de-DE":
-        "Verwalten Sie Rechtsträger, Firmeneinstellungen und Zugriffsrechte.",
+      "de-DE": "Verwalte Rechtsträger, Firmeneinstellungen und Zugriffsrechte.",
       "pl-PL": "Zarządzaj firmami, ich ustawieniami i dostępem zespołu.",
       "fr-FR": "Gérez les sociétés, leurs paramètres et les accès des équipes.",
       "it-IT":
-        "Gestisca le aziende, le impostazioni e gli accessi dei collaboratori.",
+        "Gestisci le aziende, le loro impostazioni e gli accessi del team.",
       "es-ES":
-        "Gestione las empresas, su configuración y los accesos del equipo.",
+        "Gestiona las empresas, su configuración y el acceso del equipo.",
       "sk-SK": "Spravujte firmy, ich nastavenia a prístupy členov tímu.",
       "hi-IN": "कानूनी इकाइयाँ, कंपनी सेटिंग्स और टीम एक्सेस मैनेज करें।",
       "pt-BR":

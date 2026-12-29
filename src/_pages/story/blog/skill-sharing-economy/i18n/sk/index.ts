@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Vytvor zručnosť, zdieľaj odkaz a zarábaj každý mesiac",
     description:
       "Zručnosť na {{appName}} vytvoríš raz a zdieľaš ju kdekoľvek. Tvoj odkaz ti prináša {{directPct}} z každej platby a pri zdieľaní inými dostaneš {{skillBonusPct}}.",
-    category: "Zdieľanie zručností",
     imageAlt: "Tvorba zručností AI a opakovaný príjem z ich zdieľania",
     keywords:
       "zručnosti AI, pasívny príjem, odporúčací program, {{appName}}, vlastná AI, zdieľanie zručností, provízia za zručnosti",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Zdieľanie zručností",
     readTime: "7 min čítania",
     title: "Vytvor zručnosť. Zdieľaj odkaz. Zarábaj každý mesiac.",
     subtitle:

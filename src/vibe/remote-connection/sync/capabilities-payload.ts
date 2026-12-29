@@ -8,9 +8,9 @@ import { z } from "zod";
 
 import { getVibeDir } from "@/env/paths";
 
-import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type { InstallationModuleId } from "../../core/installation-modules/catalog";
 import { readInstallationModulePolicy } from "../../core/installation-modules/store.server";
+import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type { SyncRequestOutput } from "./definition";
 
 type CapabilityRole = "admin" | "customer" | "public";
@@ -21,8 +21,8 @@ const payloadSchema = z.discriminatedUnion("ok", [
 ]);
 const pieceSchema = z.object({ ok: z.literal(true), piece: z.string() });
 
-/** Transaction-local PostgreSQL setting that collects a snapshot's pieces. */
-const SNAPSHOT_SETTING = "vibe.peer_capabilities";
+/** Prefix for the transaction-local setting of each snapshot piece. */
+const SNAPSHOT_PIECE_SETTING_PREFIX = "vibe.peer_capabilities_piece_";
 
 const snapshots = new Map<
   CapabilityRole,
@@ -89,8 +89,9 @@ export async function normalizePeerCapabilities(
 /**
  * Hand a validated snapshot to PostgreSQL piece by piece and return the value
  * for the column. One parameter of 20 MB is copied and sent in one block of
- * the renderer thread; here the thread is free between two pieces. The value
- * is only readable in the same transaction.
+ * the renderer thread; here the thread is free between two pieces. Assemble
+ * them once in the writing query, so each piece's write does not copy all of
+ * the earlier pieces. The value is only readable in the same transaction.
  */
 export async function bindPeerCapabilities(
   tx: DbTransaction,
@@ -98,12 +99,16 @@ export async function bindPeerCapabilities(
 ): Promise<SQL> {
   for (const [index, piece] of pieces.entries()) {
     await tx.execute(
-      index === 0
-        ? sql`select set_config(${SNAPSHOT_SETTING}, ${piece}, true) is null`
-        : sql`select set_config(${SNAPSHOT_SETTING}, current_setting(${SNAPSHOT_SETTING}) || ${piece}, true) is null`,
+      sql`select set_config(${`${SNAPSHOT_PIECE_SETTING_PREFIX}${index}`}, ${piece}, true) is null`,
     );
   }
-  return sql`current_setting(${SNAPSHOT_SETTING})::jsonb`;
+  return sql`(
+    select string_agg(
+      current_setting(${SNAPSHOT_PIECE_SETTING_PREFIX} || piece_index::text),
+      '' order by piece_index
+    )::jsonb
+    from generate_series(0, ${pieces.length - 1}::int) as pieces(piece_index)
+  )`;
 }
 
 export async function getInstalledCapabilityPolicy(): Promise<{

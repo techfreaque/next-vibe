@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2: test online za darmo, API i cena",
     description:
       "Wypróbuj Venice Uncensored 1.2 online bez odmów: dokładne ID do czatu i API, aktualny koszt wiadomości, limity i kiedy lepiej wybrać wersję Role Play.",
-    category: "Przewodnik po modelach",
     imageAlt:
       "Venice Uncensored 1.2 i Venice Role Play Uncensored z identyfikatorami modeli",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "6 min czytania",
     title: "Venice Uncensored 1.2: czat online, ID API i cena",
     subtitle:

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     exemptSupplies: "Operaciones exentas sin derecho a deducción",
     provisionalPercent: "Prorrata aplicada durante el año (%)",
     provisionalPercentHelp:
-      "El porcentaje deducible que aplicó en sus autoliquidaciones este año, normalmente la prorrata definitiva del año pasado.",
+      "El porcentaje deducible que aplicaste en tus autoliquidaciones de este año. Suele ser la prorrata definitiva del año anterior.",
     mixedInputVat: "IVA soportado en gastos de uso mixto",
     kind: "Tipo de bien",
     acquisitionYear: "Año de primera utilización",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Calendario de pagos a cuenta",
     titleShort: "Pagos a cuenta",
     description:
-      "A partir del impuesto del año pasado calcula cada cuánto, cuánto y hasta cuándo paga a cuenta.",
+      "Consulta cuánto debes pagar a cuenta, con qué frecuencia y en qué fechas, según el impuesto del año anterior.",
     success: "Calendario calculado",
     calculate: "Calcular calendario",
     noAdvances: "Sin pagos a cuenta: la cuota queda por debajo del umbral.",
@@ -77,8 +77,8 @@ export const translations: typeof enTranslations = {
     success: "Prorrata calculada",
     calculate: "Calcular prorrata",
     deductMore:
-      "Deduzca {{amount}} más de IVA en la última autoliquidación del año.",
-    payBack: "Ingrese {{amount}} de IVA en la última autoliquidación del año.",
+      "Deduce {{amount}} más de IVA en la última autoliquidación del año.",
+    payBack: "Ingresa {{amount}} de IVA en la última autoliquidación del año.",
     noChange: "No hace falta regularizar a fin de año.",
   },
   capitalGoods: {
@@ -96,14 +96,14 @@ export const translations: typeof enTranslations = {
       "{{year}} queda fuera del periodo de regularización. Nada que regularizar ese año.",
     belowMateriality:
       "La regularización de {{amount}} queda bajo el umbral de importes pequeños y no se contabiliza.",
-    deductMore: "Deduzca {{amount}} más de IVA en {{year}}.",
-    payBack: "Ingrese {{amount}} de IVA en {{year}}.",
+    deductMore: "Deduce {{amount}} más de IVA en {{year}}.",
+    payBack: "Ingresa {{amount}} de IVA en {{year}}.",
     noChange: "Uso sin cambios. Nada que regularizar en {{year}}.",
   },
   draft: {
-    title: "Borrador para su asesor fiscal",
+    title: "Borrador para tu asesor fiscal",
     notice:
-      "Estas cifras siguen reglas en borrador para su país. Pida a su asesor fiscal que las revise antes de presentar o pagar.",
+      "Estas cifras se basan en reglas provisionales para tu país. Pide a tu asesor fiscal que las revise antes de presentar la declaración o pagar.",
   },
   errors: {
     assetNotFound: "El activo fijo no figura en el registro de esta empresa.",
@@ -113,15 +113,15 @@ export const translations: typeof enTranslations = {
       "Indica el año del primer uso o selecciona un activo fijo.",
     validation: {
       title: "Datos no válidos",
-      description: "Revise los campos e inténtelo de nuevo.",
+      description: "Revisa los campos y vuelve a intentarlo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión para usar los cálculos fiscales.",
+      description: "Inicia sesión para usar los cálculos fiscales.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene acceso a los cálculos fiscales de esta empresa.",
+      description: "No tienes acceso a los cálculos fiscales de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -130,11 +130,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflicto",
       description:
-        "Los datos cambiaron mientras tanto. Recargue e inténtelo de nuevo.",
+        "Los datos cambiaron mientras tanto. Vuelve a cargarlos e inténtalo de nuevo.",
     },
     network: {
       title: "Error de red",
-      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se puede conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -146,13 +146,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios antes de salir.",
+      description: "Guarda o descarta los cambios antes de salir.",
     },
     notConfigured:
       "Estos cálculos fiscales aún no están configurados para el país de esta empresa.",
     notConfiguredCurrency:
       "Estos cálculos fiscales solo sirven para empresas que llevan la contabilidad en {{currency}}.",
-    noSupplies: "Indique operaciones sujetas o exentas mayores que cero.",
+    noSupplies:
+      "Indica operaciones sujetas o exentas por un importe superior a cero.",
     baseYearAfterTaxYear:
       "El año de referencia debe ser anterior al ejercicio.",
   },

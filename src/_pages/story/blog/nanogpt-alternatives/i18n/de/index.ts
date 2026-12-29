@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "NanoGPT Alternativen: Pay-per-Use und unzensierte KI (2026)",
     description:
       "NanoGPT hat PRO gedeckelt, den Preis erhöht und Datenlecks bei Anbietern offengelegt. Vergleich: {{appName}}, OpenRouter, Venice, Featherless, Arli AI.",
-    category: "Vergleich",
     imageAlt: "NanoGPT Alternativen für Pay-per-Use und unzensierte Modelle",
     keywords:
       "NanoGPT Alternativen, NanoGPT Alternative, nano-gpt Alternative, Seiten wie NanoGPT, NanoGPT vs OpenRouter, KI ohne Abo, KI nach Verbrauch, unzensierte KI API, abliterierte Modelle API, Featherless Alternative, NanoGPT PRO, NanoGPT alternatives, pay as you go AI, uncensored AI API, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title: "NanoGPT-Alternativen für Pay-per-Use und unzensierte Modelle",
     subtitle:

@@ -45,7 +45,11 @@ import {
   type ReplayEntry,
   type ReplayPrepareResult,
 } from "../replay-buffer";
-import type { PubSubAdapter, PubSubMessageHandler } from "./types";
+import type {
+  PubSubAdapter,
+  PubSubMessageHandler,
+  PubSubUnsubscribe,
+} from "./types";
 
 interface RedisWireMessage {
   /** Replay seq; absent on messages published by an older build. */
@@ -435,7 +439,7 @@ export class RedisPubSubAdapter implements PubSubAdapter {
 
   private publisher: Redis | null = null;
   private subscriber: Redis | null = null;
-  private handlers = new Map<string, PubSubMessageHandler>();
+  private handlers = new Map<string, Set<{ handle: PubSubMessageHandler }>>();
   /** Per channel: resolves once Redis acked the SUBSCRIBE. */
   private subscribed = new Map<string, Promise<void>>();
   private connecting: Promise<void> | null = null;
@@ -513,8 +517,8 @@ export class RedisPubSubAdapter implements PubSubAdapter {
 
       // Route incoming messages to the appropriate handler
       subscriber.on("message", (channel: string, message: string) => {
-        const handler = this.handlers.get(channel);
-        if (!handler) {
+        const listeners = this.handlers.get(channel);
+        if (!listeners) {
           return;
         }
 
@@ -526,7 +530,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
         }
         const deliveryStartedAt = performance.now();
         try {
-          handler(parsed.event, parsed.data, parsed.seq ?? 0);
+          for (const listener of [...listeners]) {
+            listener.handle(parsed.event, parsed.data, parsed.seq ?? 0);
+          }
         } finally {
           recordWsRedisDelivery(performance.now() - deliveryStartedAt);
         }
@@ -572,29 +578,41 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     }
   }
 
-  subscribe(channel: string, handler: PubSubMessageHandler): void {
-    this.handlers.set(channel, handler);
+  subscribe(channel: string, handle: PubSubMessageHandler): PubSubUnsubscribe {
+    const existing = this.handlers.get(channel);
+    const listeners = existing ?? new Set<{ handle: PubSubMessageHandler }>();
+    const listener = { handle };
+    listeners.add(listener);
+    if (!existing) {
+      this.handlers.set(channel, listeners);
+      // Reconnect retries a failed SUBSCRIBE for channels that still have listeners.
+      const done = this.ensureConnected()
+        .then(() =>
+          this.handlers.get(channel) === listeners
+            ? this.subscriber?.subscribe(channel)
+            : undefined,
+        )
+        .then(
+          () => undefined,
+          () => undefined,
+        );
+      this.subscribed.set(channel, done);
+    }
 
-    // Never rejects: a SUBSCRIBE that fails during an outage is re-issued on
-    // the next `ready` (resubscribeAll); a waiting replay just proceeds.
-    const done = this.ensureConnected()
-      .then(() =>
-        this.handlers.get(channel) === handler
-          ? this.subscriber?.subscribe(channel)
-          : undefined,
-      )
-      .then(
-        () => undefined,
-        () => undefined,
-      );
-    this.subscribed.set(channel, done);
+    return (onUnsubscribed): void => {
+      if (listeners.delete(listener) && listeners.size === 0) {
+        this.unsubscribe(channel, onUnsubscribed);
+      } else {
+        onUnsubscribed?.();
+      }
+    };
   }
 
   whenSubscribed(channel: string): Promise<void> {
     return this.subscribed.get(channel) ?? Promise.resolve();
   }
 
-  unsubscribe(channel: string, onUnsubscribed?: () => void): void {
+  private unsubscribe(channel: string, onUnsubscribed?: () => void): void {
     this.handlers.delete(channel);
     this.subscribed.delete(channel);
     if (this.subscriber) {

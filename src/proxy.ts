@@ -23,16 +23,19 @@ import {
   GUEST_RENEWAL_DOCUMENT_HEADER,
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "./vibe/logger/document-lead-timing";
-import { applyFrameIdentity } from "./vibe/platforms/vibe-frame/frame-identity";
+import {
+  applyFrameIdentity,
+  FRAME_LEAD_ID_COOKIE_NAME,
+} from "./vibe/platforms/vibe-frame/frame-identity";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
 import { privateWhenSettingCookies } from "./vibe/platforms/web/middleware/cookie-cache-control";
+import { answerLostCookieProbe } from "./vibe/platforms/web/middleware/cookie-probe";
 import { applySessionHint } from "./vibe/platforms/web/middleware/document-hints";
 import {
   issueGuestDocumentProof,
   permitsGuestDocumentProof,
 } from "./vibe/platforms/web/middleware/guest-document-proof";
-import { answerLostCookieProbe } from "./vibe/platforms/web/middleware/cookie-probe";
 import { answerNativeForm } from "./vibe/platforms/web/middleware/native-form";
 import {
   forwardDegradedPublicDocument,
@@ -41,7 +44,10 @@ import {
   markDegradedPublicDocument,
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
-import { applyResponseIdentityCookies } from "./vibe/platforms/web/middleware/utils";
+import {
+  applyResponseIdentityCookies,
+  isRootEndpointPath,
+} from "./vibe/platforms/web/middleware/utils";
 import { LEAD_CHECKOUT_DELAY_HEADER } from "./vibe/realtime/core/proxy-timing";
 
 const defaultLocale: `${typeof languageDefaults.language}-${typeof languageDefaults.country}` =
@@ -59,6 +65,9 @@ const supportedLocales: CountryLanguage[] = availableCountries.flatMap(
  * Middleware implementation
  */
 export async function proxy(incoming: NextRequest): Promise<NextResponse> {
+  if (isRootEndpointPath(incoming.nextUrl.pathname)) {
+    return NextResponseClass.next();
+  }
   // Identity of an embedded frame, resolved before anything reads a cookie.
   const incomingHeaders = new Headers(incoming.headers);
   const request = applyFrameIdentity(incomingHeaders, incoming.nextUrl.pathname)
@@ -158,7 +167,8 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       // later request can tell us whether the browser returned the cookie.
       const state = degraded
         ? "degraded"
-        : withPathname.cookies.get(LEAD_ID_COOKIE_NAME)
+        : withPathname.cookies.get(LEAD_ID_COOKIE_NAME) ||
+            withPathname.cookies.get(FRAME_LEAD_ID_COOKIE_NAME)
           ? "cookie-set"
           : request.cookies.has(LEAD_ID_COOKIE_NAME)
             ? "cookie-present"
@@ -197,6 +207,8 @@ export const config = {
     // unlisted public file (was: logo.png, og-image.jpg — the OG image and
     // structured-data logo) is unreachable.
     "/",
-    "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
+    // Retired link preview pictures (src/seo/retired-images.ts): redirected.
+    "/images/(careers-hero|home-hero|imprint-hero|not-found|privacy-hero|terms-hero)\\.jpg",
+    "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|robots\\.txt|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
   ],
 };

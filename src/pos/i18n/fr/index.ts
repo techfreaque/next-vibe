@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Retour aux commandes de la session",
-    receiptTitle: "Reçu",
     amountDue: "Montant dû",
     ledgerCurrencyMismatch:
       "La devise de cette commande diffère de celle de la comptabilité. Utilisez une caisse ou une commande dans la devise comptable avant d’encaisser.",
@@ -71,117 +69,13 @@ export const translations: typeof enTranslations = {
     stockUnavailable:
       "Le stock disponible dans l’entrepôt de cette caisse est insuffisant. Vérifiez les quantités avant de terminer la vente.",
   },
-  dashboard: {
-    get: {
-      title: "Caisses et ventes du jour",
-      titleShort: "Vue d'ensemble",
-      description:
-        "Ouvrez ou fermez une caisse, contrôlez un service et consultez les ventes et les remboursements par devise.",
-      widget: {
-        title: "Caisses et ventes du jour",
-        subtitle:
-          "Ouvrez une caisse, encaissez, clôturez le service avec un comptage.",
-        salesHistory: "Ventes et tickets",
-        newTill: "Nouvelle caisse",
-        kpiSalesToday: "Ventes brutes",
-        kpiSalesCount: "Ventes : {{count}}",
-        kpiOpenTills: "Caisses ouvertes",
-        kpiTillsTotal: "{{active}} actives sur {{total}}",
-        kpiRefunds: "Remboursements du jour",
-        kpiRefundsCount: "Remboursements : {{count}}",
-        netUnavailable: "Indisponible",
-        kpiNet: "Ventes après remboursements",
-        kpiNetHint:
-          "Ventes finalisées moins les remboursements enregistrés ce jour-là.",
-        salesDayLabel: "Date de vente",
-        salesDay: "Ventes du {{date}} (UTC)",
-        viewDaySales: "Voir les ventes du jour",
-        tillsTitle: "Caisses",
-        manageTills: "Gérer les caisses",
-        emptyTitle: "Aucune caisse",
-        emptyMessage: "Ajoutez une caisse pour vendre au comptoir.",
-        createTill: "Ajouter une caisse",
-        tillSelling: "En vente",
-        tillReady: "Prête",
-        tillInactive: "Inactive",
-        openRegister: "Ouvrir l'écran de caisse",
-        openTill: "Ouvrir la caisse",
-        closeTill: "Fermer la caisse",
-        loading: "Chargement du tableau de bord...",
-        loadingHint: "Récupération de vos données de caisse.",
-        kpiTerminals: "Terminaux (actifs / total)",
-        kpiOpenSessions: "Sessions ouvertes",
-        kpiTodayOrders: "Commandes du jour",
-        kpiTodaySales: "Chiffre d'affaires du jour",
-        terminalsHeading: "Terminaux",
-        refresh: "Actualiser",
-        openSession: "Ouvrir une session",
-        viewOrders: "Voir les commandes",
-        viewSession: "Contrôler le service",
-        allTerminals: "Tous les terminaux",
-        statusActive: "Actif",
-        statusInactive: "Inactif",
-        statusSessionOpen: "Session ouverte",
-        emptyTerminals: "Aucun terminal configuré.",
-        emptyTerminalsHint:
-          "Contactez votre administrateur pour configurer les terminaux de caisse.",
-      },
-      errors: {
-        validation: {
-          title: "Erreur de validation",
-          description: "Vérifiez les champs obligatoires",
-        },
-        unauthorized: {
-          title: "Non connecté",
-          description: "Connectez-vous pour voir le tableau de bord caisse",
-        },
-        forbidden: {
-          title: "Accès refusé",
-          description: "Aucun accès aux données de caisse",
-        },
-        conflict: { title: "Conflit", description: "Conflit de données" },
-        server: {
-          title: "Erreur serveur",
-          description: "Impossible de charger le tableau de bord",
-        },
-        unknown: {
-          title: "Erreur inconnue",
-          description: "Une erreur inattendue est survenue",
-        },
-        network: {
-          title: "Erreur réseau",
-          description: "Vérifiez votre connexion et réessayez",
-        },
-        notFound: {
-          title: "Introuvable",
-          description: "Aucune donnée de caisse trouvée",
-        },
-        unsavedChanges: {
-          title: "Modifications non enregistrées",
-          description: "Vous avez des modifications non enregistrées",
-        },
-      },
-      success: {
-        title: "Tableau de bord chargé",
-        description: "Vue d'ensemble de la caisse récupérée",
-      },
-      response: {
-        terminalsTotal: "Total des terminaux",
-        terminalsActive: "Terminaux actifs",
-        openSessionsCount: "Sessions ouvertes",
-        todayOrderCount: "Commandes du jour",
-        todaySalesTotal: "Chiffre d'affaires du jour",
-        refundsToday: "Remboursements du jour",
-        currency: "Devise",
-        terminalId: "ID du terminal",
-        terminalName: "Nom du terminal",
-        terminalLocation: "Emplacement",
-        terminalCurrency: "Devise",
-        terminalIsActive: "Actif",
-        terminalHasOpenSession: "Session ouverte",
-        terminalOpenSessionId: "ID de la session ouverte",
-      },
-    },
+  shared: {
+    currency: "Devise",
+    salesDate: "Date de vente",
+    salesOfDay: "Ventes du {{date}} (UTC)",
+    openTill: "Ouvrir la caisse",
+    openRegister: "Ouvrir l'écran de caisse",
+    reviewShift: "Contrôler le service",
   },
 
   // Terminal create
@@ -385,6 +279,32 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Modifier la caisse",
+    description:
+      "Changez le nom, l'emplacement, le compte de caisse ou l'entrepôt, ou désactivez la caisse.",
+    active: "En service",
+    activeHint:
+      "Personne ne peut ouvrir une caisse désactivée. Ses ventes et ses services sont conservés.",
+    save: "Enregistrer la caisse",
+    saved: "Caisse enregistrée",
+    openShift: "Clôturez d'abord le service en cours sur cette caisse.",
+    switchedOff: "Cette caisse est désactivée.",
+    notSaved: "Caisse non enregistrée",
+    adminsOnly:
+      "Seuls les administrateurs de l'entreprise peuvent modifier les caisses.",
+  },
+
+  shiftList: {
+    title: "Services",
+    description:
+      "Chaque service de caisse : qui a vendu, combien, et si le compte était bon.",
+    salesTotal: "Ventes",
+    difference: "Écart de caisse",
+    empty: "Aucun service pour l'instant",
+    emptyHint: "Ouvrez une caisse et son service apparaîtra ici.",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -480,8 +400,8 @@ export const translations: typeof enTranslations = {
         "Impossible de comptabiliser l'écart de caisse. Vérifiez la période comptable ouverte, le compte de caisse du tiroir et un compte de charges et de produits pour les écarts de caisse.",
       mixedCash:
         "Rapprochez les encaissements en devises avant de clôturer cette caisse.",
-      title: "Clôturer la session",
-      titleShort: "Clôturer la session",
+      title: "Fermer la caisse",
+      titleShort: "Fermer la caisse",
       description:
         "Clôturer une session de caisse et enregistrer le fonds de caisse final.",
       widget: {
@@ -510,6 +430,7 @@ export const translations: typeof enTranslations = {
         short: "Manque {{amount}}",
         openSaleBlocks:
           "Une vente est encore ouverte sur cette caisse. Terminez-la ou annulez-la à l'écran de caisse, puis fermez la caisse.",
+        noOpenTills: "Toutes les caisses sont fermées",
         backToPos: "Retour au point de vente",
       },
       sessionId: {
@@ -1416,7 +1337,7 @@ export const translations: typeof enTranslations = {
       accountNodeId: {
         label: "Nœud de compte",
         description:
-          "Nœud de compte de réception (remplace celui du terminal par défaut)",
+          "Compte sur lequel enregistrer le paiement. Il remplace le compte par défaut de la caisse.",
       },
       errors: {
         validation: {

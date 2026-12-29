@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
@@ -17,6 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { referralCodes } from "@/referral/db";
 
@@ -40,10 +41,15 @@ export class CampaignLinksRepository {
    * its first or its last touch.
    */
   static async list(
+    search: string | undefined,
     logger: EndpointLogger,
     t: GrowthT,
   ): Promise<ResponseType<CampaignLinksGetResponseOutput>> {
     try {
+      const match = search
+        ? `%${search.replaceAll(/[\\%_]/gu, "\\$&")}%`
+        : undefined;
+      const linkId = z.uuid().safeParse(search);
       const rows = await db
         .select({
           id: growthCampaignLinks.id,
@@ -66,6 +72,21 @@ export class CampaignLinksRepository {
             eq(growthJourneys.firstLinkId, growthCampaignLinks.id),
             eq(growthJourneys.lastLinkId, growthCampaignLinks.id),
           ),
+        )
+        .where(
+          match
+            ? or(
+                linkId.success
+                  ? eq(growthCampaignLinks.id, linkId.data)
+                  : undefined,
+                ilike(growthCampaignLinks.name, match),
+                ilike(growthCampaignLinks.source, match),
+                ilike(growthCampaignLinks.campaign, match),
+                ilike(growthCampaignLinks.refCode, match),
+                ilike(growthCampaignLinks.content, match),
+                ilike(growthCampaignLinks.medium, match),
+              )
+            : undefined,
         )
         .groupBy(growthCampaignLinks.id)
         .orderBy(desc(growthCampaignLinks.createdAt));

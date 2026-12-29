@@ -44,12 +44,15 @@ describe("LogoutRepository.logout session token", () => {
       userId: user.id,
       token: "native-session-token",
       name: null,
+      kind: "interactive",
+      lastUsedAt: null,
       expiresAt: new Date(Date.now() + 60_000),
       createdAt: new Date(),
     };
-    const findByToken = spyOn(SessionRepository, "findByToken").mockResolvedValue(
-      success(session),
-    );
+    const findByToken = spyOn(
+      SessionRepository,
+      "findByToken",
+    ).mockResolvedValue(success(session));
     const deleteById = spyOn(SessionRepository, "deleteById").mockResolvedValue(
       success(),
     );

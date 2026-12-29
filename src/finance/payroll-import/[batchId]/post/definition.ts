@@ -6,6 +6,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -34,6 +35,7 @@ import {
   PayrollPostActionOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { refreshPayroll } from "../../shared/refresh";
 
 const PayrollPostWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PayrollPostWidget })),
@@ -45,6 +47,9 @@ const EXAMPLE_ENTRY_ID = "88888888-8888-4888-8888-888888888888";
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  options: {
+    mutationOptions: { onSuccess: ({ logger }) => refreshPayroll(logger) },
+  },
   path: ["finance", "payroll-import", "[batchId]", "post"],
   aliases: ["finance-payroll-import-post"],
   title: "post.title" as const,
@@ -78,7 +83,7 @@ const { POST } = createEndpoint({
         description: "post.fields.batchId.description" as const,
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../list/definition")).default.GET,
         labelField: "batchNumber",
       }),

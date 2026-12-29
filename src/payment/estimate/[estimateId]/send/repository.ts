@@ -27,7 +27,7 @@ import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/
 
 import { paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import { buildEstimateViewUrl } from "../../token";
+import { buildEstimateViewUrl } from "../../shared/token";
 import type { EstimateSendResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 

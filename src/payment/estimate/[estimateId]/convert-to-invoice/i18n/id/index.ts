@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Konflik",
         description:
-          "Penawaran harus berstatus SENT atau ACCEPTED agar bisa dijadikan faktur",
+          "Faktur hanya dapat dibuat dari penawaran yang sudah dikirim atau diterima.",
       },
       unsavedChanges: {
         title: "Perubahan belum disimpan",

@@ -1,6 +1,6 @@
 /**
- * Test files the CI run leaves out (see run.ts). Everything else runs, new
- * files included, so a red test shows up minutes after its push.
+ * Test files the release run leaves out (see run.ts). Everything else runs,
+ * new files included, before a commit can be released.
  *
  * Each group names its reason and who takes the files back out. A test that
  * needs a database or server is better named *.integration.test.ts than listed
@@ -27,17 +27,17 @@ export const EXCLUDED_NAMES: readonly { pattern: RegExp; reason: string }[] = [
 
 export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   {
-    reason: "Run by the dedicated native gateway replay job on every push.",
+    reason: "Run by the dedicated native gateway replay job of the release.",
     owner: "Test infrastructure",
     files: [
       "src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts",
     ],
   },
   {
-    reason: "Run against two disposable app instances in the CI replay job.",
+    reason: "Run against two disposable app instances in the app replay job.",
     owner: "Test infrastructure",
     files: [
-      "src/vibe/agent/cortex/cortex-sync.test.ts",
+      "src/vibe/agent/cortex/tests/cortex-sync.test.ts",
       "src/vibe/agent/skills/favorites/sync-browser.test.ts",
     ],
   },
@@ -60,7 +60,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.remote-folder.loop-remote.direct.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.remote-folder.loop-remote.rws.cheap.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.remote-folder.loop-remote.rws.test.ts",
-      "src/vibe/agent/cortex/cortex-e2e-sync.test.ts",
+      "src/vibe/agent/cortex/tests/cortex-e2e-sync.test.ts",
       "src/vibe/platforms/headless-client/tests/headless-client.test.ts",
       "src/vibe/remote-connection/[instanceId]/route.transport.test.ts",
       "src/vibe/remote-connection/connect/connect.test.ts",
@@ -74,7 +74,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     owner: "Test infrastructure",
     files: [
       "src/vibe/tooling/testing/testing-suite/send-browser-test-request.test.ts",
-      "src/vibe/agent/browser/browser-tools.test.ts",
+      "src/vibe/agent/tools/browser/browser-tools.test.ts",
     ],
   },
   {
@@ -87,15 +87,14 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.regular.full.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.vibe-coder.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.video-approval.test.ts",
-      "src/vibe/agent/coding-agent/tests/coding-agent.direct.test.ts",
-      "src/vibe/agent/cortex/cortex-ai.test.ts",
+      "src/vibe/agent/cortex/tests/cortex-ai.test.ts",
     ],
   },
   {
     reason:
       "Media adapter fixtures include OpenRouter routes that need separate review before they run in this job.",
     owner: "Test infrastructure",
-    files: ["src/vibe/agent/video-generation/providers/openrouter.test.ts"],
+    files: ["src/vibe/agent/media/video-generation/providers/openrouter.test.ts"],
   },
   {
     reason:
@@ -114,7 +113,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "Measures wall-clock work on the test runner. Needs a deterministic check of the work performed or a controlled clock for the timing assertions.",
     owner: "Test infrastructure",
     files: [
-      "src/vibe/agent/ai-stream/repository/handlers/attachments-xlsx.test.ts",
       "src/vibe/tasks/watchdog/phase-profiler.test.ts",
       "src/vibe/ui/web/components/markdown-media.test.tsx",
     ],

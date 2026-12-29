@@ -37,12 +37,7 @@ import type { JSONValue } from "ai";
 
 import { closedBodyEnd } from "../../provider-costs/body-end";
 import type { EndpointUsage, ExpectedCostRoute } from "./expected-cost";
-import {
-  differentUpstreamHosts,
-  isJsonRecord,
-  type JsonRecord,
-  parseJsonValue,
-} from "./routing";
+import { isJsonRecord, type JsonRecord, parseJsonValue } from "./routing";
 
 /** OpenRouter generation ids ("gen-<digits>-<alnum>"). Bounded for logs/URLs. */
 const GENERATION_ID = /^gen-[a-z0-9_-]{1,120}$/i;
@@ -436,36 +431,6 @@ export class OpenRouterGenerationAttempts {
       }
     }
     return hasTrackedAttempt ? null : untrackedId;
-  }
-
-  /** A verified ladder can select a different tariff under the same provider name.
-   * For other requests only earlier attempts from this SDK request prove a switch.
-   */
-  hostPriceMayDifferForGeneration(
-    generationId: string | null | undefined,
-  ): boolean {
-    if (!generationId) {
-      return false;
-    }
-    const delivered = this.attempts.findLast(
-      (attempt) =>
-        attempt.chatRequest !== null && attempt.generationId === generationId,
-    );
-    if (delivered?.chatRequest?.expectedCostRoute) {
-      return true;
-    }
-    return (
-      delivered !== undefined &&
-      this.attempts.some(
-        (previous) =>
-          previous.chatRequest === delivered.chatRequest &&
-          previous.attempt < delivered.attempt &&
-          differentUpstreamHosts(
-            previous.upstreamProvider,
-            delivered.upstreamProvider,
-          ),
-      )
-    );
   }
 
   /** Every body read and write started so far has settled (tests, shutdown). */

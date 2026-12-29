@@ -3,6 +3,12 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Esta parte não carregou",
+      notLoadedOffline:
+        "Você está offline. Ela carrega assim que a conexão voltar.",
+      notLoadedOnline:
+        "Tente de novo. Se continuar assim, recarregue a página.",
+      retry: "Tentar de novo",
       title: "Algo deu errado",
       defaultMessage: "Ocorreu um erro inesperado",
       errorDetails: "Detalhes do erro",
@@ -49,9 +55,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Ver primeiro",
     },
     toolUnavailable: {
-      permissionTitle: "Você não tem acesso a esta ferramenta",
+      permissionTitle: "Você não tem acesso a isto",
       permissionMessage:
-        "Seu papel atual não permite abrir a ferramenta. Peça acesso a um responsável por este espaço de trabalho.",
+        "Pertence a outra empresa ou sua função não pode abrir. Peça acesso ao proprietário.",
       instanceTitle: "Esta ferramenta está em outra instância",
       instanceMessage:
         "Ela roda em outra instância conectada. Troque de instância na barra lateral para abrir.",
@@ -134,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Escolher arquivo",
         enterPhoneNumber: "Digite o número de telefone",
         required: "Obrigatório",
         selectDate: "Selecione a data",
@@ -218,6 +225,8 @@ export const translations: typeof enTranslations = {
         "Você não está mais conectado aqui. Recarregue a página e entre de novo.",
       cookiesBlocked:
         "Seu navegador ou uma extensão dele está bloqueando os cookies deste site. Sem eles, nada pode ser enviado. Libere os cookies e recarregue a página.",
+      frameCookiesBlocked:
+        "O chat não conseguiu manter a sessão. Abra o chat diretamente em outra aba ou permita os cookies do site do chat e recarregue esta página.",
       connectionLost: "Sua conexão caiu. Confira e tente de novo.",
       requestFailed: "Falha na solicitação para {{path}}: {{error}}",
       /**

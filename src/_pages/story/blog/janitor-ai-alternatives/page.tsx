@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { roleplaySkillSkill } from "next-vibe/agent/skills/default-skills/roleplay-character/skill";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Theater } from "next-vibe/ui/components/icons/Theater";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -17,8 +18,7 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -44,6 +44,7 @@ import {
 } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { scopedTranslation as compareTranslation } from "../../compare/i18n";
+import { blogPostCategoryTitle } from "../posts-cards";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 
@@ -165,7 +166,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("title"),
     description: t("description"),
     imageAlt: t("title"),
-    category: t("category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     keywords: [t("keywords")],
   });
 }
@@ -284,7 +285,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("category")}
         readTime={t("readTime")}
         post={{ slug: SLUG, locale }}
         title={t("title")}
@@ -370,7 +370,17 @@ export function TanstackPage({
         <ArticleSection
           id="us"
           title={t("us.title", stats)}
-          intro={t("us.models", stats)}
+          intro={
+            <>
+              {t("us.models", stats)}{" "}
+              <Link
+                className={LINK_CLASS}
+                href={`/${locale}/user/settings#chat`}
+              >
+                {t("us.consentSettings")}
+              </Link>
+            </>
+          }
         >
           <ArticleP>{t("us.skills")}</ArticleP>
           <ArticleP>{t("us.example", stats)}</ArticleP>

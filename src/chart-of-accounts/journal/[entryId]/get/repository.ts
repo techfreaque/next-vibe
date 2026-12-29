@@ -17,15 +17,18 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { paymentBills } from "@/payment/db";
+import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../../db";
 import { JournalEntryStatus, JournalSourceType } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { templateAccountLabel } from "../../../templates/labels";
+import { readableEntryText } from "../../shared/entry-text";
 import type { CoaJournalEntryGetResponseOutput } from "./definition";
 
 function supplierPostingKind(
@@ -107,6 +110,27 @@ export class CoaJournalEntryGetRepository {
               .limit(1)
           : [];
 
+      const customerPosting =
+        entry.sourceType === JournalSourceType.AR_INVOICE ||
+        entry.sourceType === JournalSourceType.AR_PAYMENT ||
+        entry.sourceType === JournalSourceType.AR_REFUND;
+      const [customerInvoice] =
+        customerPosting && entry.sourceId
+          ? await db
+              .select({
+                id: paymentInvoices.id,
+                number: paymentInvoices.invoiceNumber,
+              })
+              .from(paymentInvoices)
+              .where(
+                and(
+                  eq(paymentInvoices.id, entry.sourceId),
+                  eq(paymentInvoices.companyId, entry.companyId),
+                ),
+              )
+              .limit(1)
+          : [];
+
       const linkedIds = [entry.reversalOfId, entry.reversedById].filter(
         (id): id is string => Boolean(id) && id !== entry.id,
       );
@@ -152,6 +176,10 @@ export class CoaJournalEntryGetRepository {
         }
       }
 
+      const [company] = await db
+        .select({ country: companies.country })
+        .from(companies)
+        .where(eq(companies.id, entry.companyId));
       const lines = await db
         .select({
           lineId: journalEntryLines.id,
@@ -181,7 +209,7 @@ export class CoaJournalEntryGetRepository {
           periodId: entry.periodId,
           entryNumber: entry.entryNumber,
           date: entry.date,
-          description: entry.description,
+          description: readableEntryText(entry.description, locale),
           memo: entry.memo ?? null,
           status: entry.status,
           sourceType: entry.sourceType,
@@ -198,12 +226,27 @@ export class CoaJournalEntryGetRepository {
                     `${supplierPosting === "approval" ? "AP bill" : "AP payment"}: ${sourceBill.supplierName}`,
                 }
               : undefined,
+          customerInvoice,
           postedAt: entry.postedAt ?? null,
           reversalOfId:
             linkedEntries.find((link) => link.relation === "original")?.id ??
             null,
           linkedEntries,
-          lines,
+          lines: lines.map((line) => ({
+            ...line,
+            accountName:
+              line.accountCode && line.accountName
+                ? templateAccountLabel(
+                    company?.country,
+                    line.accountCode,
+                    line.accountName,
+                    locale,
+                  )
+                : line.accountName,
+            lineDescription:
+              line.lineDescription &&
+              readableEntryText(line.lineDescription, locale),
+          })),
         },
       });
     } catch (error) {

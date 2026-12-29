@@ -17,8 +17,8 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import ResetPasswordForm from "@/user/public/reset-password/request/page-form";
 
-import ResetPasswordForm from "./_components/reset-password-form";
 import { scopedTranslation as pageT } from "./i18n";
 
 interface Props {

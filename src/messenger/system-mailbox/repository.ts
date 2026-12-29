@@ -9,6 +9,8 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, count, eq, gte } from "drizzle-orm";
 import {
   type CountryLanguage,
@@ -107,6 +109,7 @@ import {
 import { lookupSystemMailboxSuppression } from "./suppression/lookup";
 
 const HOUR_MS = 3600000;
+const correspondenceRecipient = z.email().max(320);
 export const MAX_INBOX_LIMIT = 200;
 
 /** Side-effect boundary. Tests replace it; production uses `defaultDeps`. */
@@ -766,7 +769,7 @@ export class SystemMailboxRepository {
         body: input.body,
         messageId: delivery.messageId,
         answeredAt,
-        parentMessageId,
+        ...(parentMessageId && { parentMessageId }),
       },
       call,
       logger,
@@ -782,15 +785,16 @@ export class SystemMailboxRepository {
     t: SystemMailboxT,
   ): Promise<
     ResponseType<
-      SystemMailboxSendResult & { subject: string; parentMessageId: string }
+      SystemMailboxSendResult & { subject: string; parentMessageId?: string }
     >
   > {
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
     }
+    const config = configResult.data;
     const envelope = await SystemMailboxRepository.resolveReplyEnvelope(
-      configResult.data,
+      config,
       input,
       logger,
       t,
@@ -798,14 +802,33 @@ export class SystemMailboxRepository {
     if (!envelope.success) {
       return envelope;
     }
+    const parentMessageId = envelope.data.reply?.messageId;
+    const inboundUid = {
+      uid: input.messageUid,
+      uidValidity: input.uidValidity,
+    };
+    // A mail without a Message-ID still has a durable identity in its inbox.
+    const id =
+      parentMessageId ??
+      `imap:${createHash("sha256")
+        .update(
+          JSON.stringify([
+            config.imap.host.toLowerCase(),
+            config.imap.port,
+            config.imap.username,
+            inboundUid.uidValidity,
+            inboundUid.uid,
+          ]),
+        )
+        .digest("hex")}`;
     const sent = await SystemMailboxRepository.sendCorrespondence(
-      configResult.data,
+      config,
       {
         ...input,
         replyTarget: {
-          id: envelope.data.reply.messageId,
-          messageId: envelope.data.reply.messageId,
-          inboundUid: { uid: input.messageUid, uidValidity: input.uidValidity },
+          id,
+          messageId: parentMessageId,
+          inboundUid,
         },
       },
       envelope.data,
@@ -817,7 +840,7 @@ export class SystemMailboxRepository {
       ? success({
           ...sent.data,
           subject: envelope.data.subject,
-          parentMessageId: envelope.data.reply.messageId,
+          ...(parentMessageId && { parentMessageId }),
         })
       : sent;
   }
@@ -852,6 +875,7 @@ export class SystemMailboxRepository {
       const draft = await composeMessage(config, {
         ...envelope.data,
         ...content,
+        correspondence: true,
       });
       const folder = await appendToDrafts(config.imap, draft.raw);
       return success({ folder, subject: draft.subject });
@@ -876,7 +900,7 @@ export class SystemMailboxRepository {
     ResponseType<{
       to: string;
       subject: string;
-      reply: NonNullable<ComposeInput["reply"]>;
+      reply: ComposeInput["reply"];
     }>
   > {
     const parent = await SystemMailboxRepository.readFromInbox(
@@ -891,9 +915,10 @@ export class SystemMailboxRepository {
     }
 
     const { forwarded, forwardedFrom } = parent.data;
-    const replyAddress = forwardedFrom ?? parent.data.replyAddress;
+    const replyAddress = (forwardedFrom ?? parent.data.replyAddress)?.trim();
+    const recipient = correspondenceRecipient.safeParse(replyAddress);
     const subject = forwarded?.subject ?? parent.data.subject;
-    let messageId = forwarded?.messageId ?? parent.data.messageId;
+    let messageId = (forwarded?.messageId ?? parent.data.messageId).trim();
     let references = forwarded?.references ?? parent.data.references;
     let reply = parent.data.unresolvedForward
       ? undefined
@@ -921,7 +946,7 @@ export class SystemMailboxRepository {
             forwardedFrom,
             forwarded,
           );
-          messageId = original?.messageId ?? "";
+          messageId = original?.messageId.trim() ?? "";
           references = original?.references ?? [];
           originalLookup = original ? "matched" : "no-unique-match";
           reply = buildReplyHeaders(messageId, references);
@@ -939,22 +964,46 @@ export class SystemMailboxRepository {
     }
     const repliesToSelf =
       replyAddress?.toLowerCase() === config.address.toLowerCase();
-    if (!reply || !replyAddress || repliesToSelf) {
+    const originalUnresolved =
+      parent.data.unresolvedForward ||
+      Boolean((forwarded || forwardedFrom) && !reply);
+    const invalidMessageId = Boolean(messageId && !reply);
+    if (
+      originalUnresolved ||
+      invalidMessageId ||
+      !recipient.success ||
+      repliesToSelf
+    ) {
+      const { message, code } = originalUnresolved
+        ? {
+            message: t("errors.replyOriginalUnresolved"),
+            code: "mail-reply-unresolved-forward",
+          }
+        : invalidMessageId
+          ? {
+              message: t("errors.replyInvalidMessageId"),
+              code: "mail-reply-invalid-message-id",
+            }
+          : !recipient.success
+            ? {
+                message: t("errors.cannotReply"),
+                code: "mail-reply-no-address",
+              }
+            : {
+                message: t("errors.replySelfAddress"),
+                code: "mail-reply-self-address",
+              };
       return withRouteFailureSource(
         fail({
-          message: t("errors.cannotReply"),
+          message,
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
         "handler-result",
-        !reply
-          ? "mail-reply-invalid-message-id"
-          : !replyAddress
-            ? "mail-reply-no-address"
-            : "mail-reply-self-address",
+        code,
         {
           forwarded: forwarded !== undefined,
           unresolvedForward: parent.data.unresolvedForward === true,
-          messageIdPresent: messageId.trim().length > 0,
+          messageIdPresent: messageId.length > 0,
           referenceCount: references.length,
           originalLookup,
         },
@@ -962,7 +1011,7 @@ export class SystemMailboxRepository {
     }
 
     return success({
-      to: replyAddress,
+      to: recipient.data,
       subject: /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`,
       reply,
     });
@@ -980,7 +1029,7 @@ export class SystemMailboxRepository {
     if (!validatedOverride.success) {
       return validatedOverride;
     }
-    const parsedTo = z.email().max(320).safeParse(envelope.to.trim());
+    const parsedTo = correspondenceRecipient.safeParse(envelope.to.trim());
     if (!parsedTo.success) {
       return fail({
         message: t("errors.invalidRecipient"),
@@ -1042,7 +1091,7 @@ export class SystemMailboxRepository {
           ...(await renderMailContent(
             input,
             parsedTo.data,
-            envelope.reply ? "reply" : "outreach",
+            envelope.reply || input.replyTarget ? "reply" : "outreach",
             deps.now(),
           )),
         },

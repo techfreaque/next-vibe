@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       label: "Bis",
       description: "Enddatum (eigener Zeitraum, inklusive)",
     },
+    source: {
+      figures: "Nur diese Zahlen",
+      compare: "Mit dem Zeitraum davor vergleichen",
+    },
     granularity: {
       label: "Gruppierung",
       description: "Intervall der Diagramme",

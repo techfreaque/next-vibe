@@ -47,11 +47,11 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import {
   pickerDateFromUtcDay,
   utcDayFromPickerDate,
 } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useId, useMemo } from "react";
 

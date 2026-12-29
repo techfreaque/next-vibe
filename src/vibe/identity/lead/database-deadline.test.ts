@@ -839,8 +839,10 @@ describe("guest lead database deadline (local Postgres)", () => {
   it("bounds a read-only SELECT and releases pool capacity", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     try {
+      // Exercise the query deadline without spending its budget opening a socket.
+      await pool.query("SELECT 1");
       const start = performance.now();
-      const deadline = await withLeadLookupDeadline(
+      const failure = await withLeadLookupDeadline(
         pool,
         start + 150,
         (db) =>
@@ -848,15 +850,13 @@ describe("guest lead database deadline (local Postgres)", () => {
             .select({ value: sql`pg_sleep(2)` })
             .from(sql`(VALUES (1)) AS fixture(id)`),
       ).catch((error: Error) => error);
-      expect(deadline).toMatchObject({
-        message: "Guest lead database deadline exceeded",
-        phase: "lookup",
-      });
-      expect(deadline).toBeInstanceOf(GuestLeadDatabaseDeadlineError);
-      if (deadline instanceof GuestLeadDatabaseDeadlineError) {
-        expect(deadline.evidence?.lookupSocketProgress?.bytesRead).toBe(0);
+      expect(failure).toBeInstanceOf(GuestLeadDatabaseDeadlineError);
+      if (failure instanceof GuestLeadDatabaseDeadlineError) {
+        expect(failure.message).toBe("Guest lead database deadline exceeded");
+        expect(failure.phase).toBe("lookup");
+        expect(failure.evidence?.lookupSocketProgress?.bytesRead).toBe(0);
         expect(
-          deadline.evidence?.lookupSocketProgress?.bytesWritten ?? 0,
+          failure.evidence?.lookupSocketProgress?.bytesWritten ?? 0,
         ).toBeGreaterThan(0);
       }
       expect(performance.now() - start).toBeLessThan(1500);

@@ -182,15 +182,14 @@ export const translations = {
       placeholder: "Search queue...",
     },
     queue: {
-      position: "#",
+      manual: "Manual only",
+      created: "Created {{age}}",
+      late: "{{duration}} overdue",
+      average: "Avg. {{duration}}",
       nextRun: "Next run",
       lastRun: "Last run",
       never: "Never",
       notScheduled: "Not scheduled",
-      in: "in",
-      ago: "ago",
-      justNow: "just now",
-      overdue: "overdue",
       hiddenBadge: "Hidden",
       owner: {
         system: "System",
@@ -204,8 +203,11 @@ export const translations = {
       run: "Run now",
     },
     bulk: {
+      confirmDisable:
+        "These tasks will leave the queue and stop running on schedule. You can re-enable them in All Tasks.",
+      confirmRun: "These tasks will run now. Check History for their results.",
       selected: "{count} selected",
-      selectAll: "Select all",
+      selectAll: "Select this page",
       selectTask: "Select {{name}}",
       clearSelection: "Clear selection",
       enable: "Enable",
@@ -213,13 +215,15 @@ export const translations = {
       runNow: "Run now",
       delete: "Delete",
       confirmDeleteTitle: "Delete tasks?",
-      confirmDelete: "Delete {count} task(s)? This cannot be undone.",
+      confirmDelete:
+        "Deleting these tasks also removes their run history. This cannot be undone.",
       cancel: "Cancel",
       success: "{{succeeded}} succeeded, {{failed}} failed",
     },
     empty: {
       noTasks: "Queue is empty",
-      noTasksDesc: "No enabled tasks with scheduled runs",
+      noTasksDesc:
+        "Enabled tasks appear here, including tasks that run only on demand.",
       noMatches: "No tasks match your filters",
       noMatchesDesc: "Try adjusting your search or filter criteria",
       clearFilters: "Clear Filters",

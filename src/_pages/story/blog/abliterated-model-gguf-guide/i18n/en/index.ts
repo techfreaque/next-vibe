@@ -3,14 +3,12 @@ export const translations = {
     title: "Abliterated GGUF Models (2026): Q4_K_M, VRAM & Size Guide",
     description:
       "Pick the right abliterated GGUF quant (Q4_K_M vs Q8_0) for Ollama and LM Studio: estimate VRAM, check model cards, or run uncensored models without a GPU.",
-    category: "Local Guide",
     imageAlt: "Estimating the size of abliterated GGUF quantizations",
     keywords:
       "best local uncensored llm, best abliterated models, abliterated gguf, gguf quantization explained, Q4_K_M vs Q8_0, gguf file size estimate, gguf vram, abliterated model card, heretic gguf, hf download gguf, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Local Guide",
     readTime: "9 min read",
     title: "Abliterated GGUF models. Choose the quant before you download.",
     subtitle:

@@ -244,8 +244,9 @@ export class RemoteEventBridgeRepository {
     userId: string,
     answersInstanceId?: string,
   ): Promise<ResolvedRelayContext | undefined> {
-    const originInstanceId =
-      await RemoteConnectionRepository.getLocalInstanceId(userId);
+    const localInstance = RemoteConnectionRepository.getLocalInstanceId(userId);
+    // Read beside the connections and awaited after them: it fails there.
+    localInstance.catch(() => undefined);
     let connections: ResolvedRelayContext["connections"] = [];
     try {
       const rows = await db
@@ -286,7 +287,7 @@ export class RemoteEventBridgeRepository {
       return undefined;
     }
     return {
-      originInstanceId,
+      originInstanceId: await localInstance,
       answersInstanceId,
       connections,
       rejectedInstances: new Set<string>(),

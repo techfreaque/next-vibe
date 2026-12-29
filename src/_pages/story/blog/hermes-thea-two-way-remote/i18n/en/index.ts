@@ -3,14 +3,12 @@ export const translations = {
     title: "Hermes and Thea: two-way remote threads ({{appName}})",
     description:
       "Your local AI and your cloud AI now run threads for each other, both ways. No API key where the turn runs? The caller takes the loop back and finishes it.",
-    category: "Hermes & Thea",
     imageAlt: "Hermes and Thea: two connected next-vibe instances",
     keywords:
       "Hermes, Thea, next-vibe, remote threads, self-hosted AI, reverse websocket, API key fallback, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Hermes & Thea",
     readTime: "6 min read",
     title: "Two AIs. One conversation. Both directions.",
     subtitle:

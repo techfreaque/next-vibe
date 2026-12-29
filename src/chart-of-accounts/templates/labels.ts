@@ -1,8 +1,8 @@
 /**
  * Display-time labels for template accounts.
  *
- * Template accounts are stored with the jurisdiction's official name (the
- * Slovak name for the SK template). Viewers in other locales see a translated
+ * Template accounts are stored with one official name: the Slovak one for the
+ * SK template, the English one for the standard chart. Viewers in other locales see a translated
  * label as long as the stored name was not renamed by the company.
  */
 
@@ -13,17 +13,26 @@ import { type CoaTemplatesTranslationKey, scopedTranslation } from "./i18n";
 import { translations as enTranslations } from "./i18n/en";
 import { skNodes } from "./sk";
 
+/** Names of the standard chart as they are stored: its English labels. */
+const standardNames: ReadonlyMap<string, string> = new Map(
+  Object.entries(enTranslations.standard).map(([key, name]) => [
+    `standard.${key}`,
+    name,
+  ]),
+);
+
 /** Language whose label equals the stored official name, per template country. */
 const TEMPLATE_LANGUAGE = { SK: "sk" } as const;
 
 const skOfficialNames = new Map(skNodes.map((node) => [node.code, node.name]));
 
-const skLabelKeys = new Set<string>(
-  Object.keys(enTranslations.sk).map((key) => `sk.${key}`),
-);
+const labelKeys = new Set<string>([
+  ...Object.keys(enTranslations.sk).map((key) => `sk.${key}`),
+  ...standardNames.keys(),
+]);
 
 function isTemplateLabelKey(key: string): key is CoaTemplatesTranslationKey {
-  return skLabelKeys.has(key);
+  return labelKeys.has(key);
 }
 
 /** Official template name for an account code, if the code is a template account. */
@@ -47,6 +56,13 @@ export function templateAccountLabel(
   storedName: string,
   locale: CountryLanguage,
 ): string {
+  const standardKey = `standard.a${code}`;
+  if (
+    standardNames.get(standardKey) === storedName &&
+    isTemplateLabelKey(standardKey)
+  ) {
+    return scopedTranslation.scopedT(locale).t(standardKey);
+  }
   const official = templateOfficialName(country, code);
   if (official === undefined || official !== storedName) {
     return storedName;
@@ -59,4 +75,18 @@ export function templateAccountLabel(
     return storedName;
   }
   return scopedTranslation.scopedT(locale).t(key);
+}
+
+/** Account rows of one company's report, named in the reader's language. */
+export function labelTemplateAccounts<
+  TRow extends { code: string; name: string },
+>(
+  company: { country: string | null },
+  rows: readonly TRow[],
+  locale: CountryLanguage,
+): TRow[] {
+  return rows.map((row) => ({
+    ...row,
+    name: templateAccountLabel(company.country, row.code, row.name, locale),
+  }));
 }

@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     moderation: "मॉडरेशन",
   },
   get: {
+    loading: "रिपोर्ट की गई स्किल लोड हो रही हैं",
+    retry: "फिर कोशिश करें",
+    previous: "पिछला",
+    next: "अगला",
+    emptyPage: "इस पेज पर कोई रिपोर्ट नहीं है।",
+    firstPage: "पहले पेज पर जाएँ",
     title: "रिपोर्ट की गई स्किल",
     titleShort: "रिपोर्ट की गई स्किल",
     description: "रिपोर्ट वाली स्किल की सूची, रिपोर्ट की गिनती के हिसाब से सॉर्ट",
@@ -73,6 +79,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "सार्वजनिक सूची से हटाएँ",
+      clear: "रिपोर्ट हटाएँ",
+    },
     title: "स्किल मॉडरेट करें",
     titleShort: "स्किल मॉडरेट करें",
     description: "रिपोर्ट की गई स्किल छिपाएँ या उसकी रिपोर्ट साफ़ करें",
@@ -83,8 +93,7 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "कार्रवाई",
-        description:
-          "hide = स्थिति UNLISTED करें, clear = रिपोर्ट गिनती 0 पर रीसेट करें",
+        description: "चुनें कि इस स्किल की रिपोर्ट पर क्या कार्रवाई करनी है।",
       },
     },
     response: {

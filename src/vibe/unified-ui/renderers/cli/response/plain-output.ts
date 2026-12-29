@@ -1,4 +1,4 @@
-import { CODING_AGENT_ALIAS } from "../../../../agent/coding-agent/constants";
+import { AI_RUN_ALIAS } from "../../../../agent/ai-stream/run/constants";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { WidgetData } from "../../../../core/utils/json";
 
@@ -7,14 +7,14 @@ export function formatUnrenderedResponse(
   endpoint: CreateApiEndpointAny | null,
 ): string {
   if (
-    endpoint?.aliases?.includes(CODING_AGENT_ALIAS) &&
+    endpoint?.aliases?.includes(AI_RUN_ALIAS) &&
     data &&
     typeof data === "object" &&
-    "output" in data &&
-    typeof data.output === "string" &&
-    data.output
+    "text" in data &&
+    typeof data.text === "string" &&
+    data.text
   ) {
-    return data.output;
+    return data.text;
   }
   return JSON.stringify(data ?? null, null, 2);
 }

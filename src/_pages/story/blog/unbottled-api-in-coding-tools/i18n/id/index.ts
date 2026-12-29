@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Codex CLI dan Claude Code di semua model: API {{appName}}",
     description:
       "Codex CLI, Claude Code, OpenCode, Continue, Aider, dan Cline dengan satu key {{appName}}. Claude, GPT, DeepSeek, GLM, dan model tanpa sensor. Satu base URL.",
-    category: "Panduan Developer",
     imageAlt: "API {{appName}} di dalam tool coding",
     keywords:
       "{{appName}}, Codex CLI, Claude Code, OpenCode, Continue, Aider, Cline, API kompatibel OpenAI, Responses API, Anthropic Messages API, agen coding, model tanpa sensor, penyedia kustom",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Developer",
     readTime: "8 menit baca",
     title: "Satu key. Semua model. Termasuk Codex dan Claude Code.",
     subtitle:

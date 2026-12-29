@@ -65,7 +65,9 @@ import {
   CHUNK_RELOAD_KEY,
   CHUNK_RELOAD_WINDOW_MS,
 } from "./chunk-reload-policy";
+import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
+import { TEARDOWN_LEAD_MS } from "./page-lifecycle";
 import {
   chunkLoadDiagnostics,
   describeUrl,
@@ -721,6 +723,9 @@ function matchesReloadPath(recordPath: string | null): boolean {
   return docPath !== null && recordPath === docPath;
 }
 
+/** The error page caught a failed fetch of the next page's data. */
+export const ROUTE_DATA_SOURCE = "route-error:fetch";
+
 /**
  * When a visitor clicks a link or closes a tab on a healthy page while a lazy
  * webpack chunk is still loading, browsers abort the `<script>` right before
@@ -737,8 +742,14 @@ function matchesReloadPath(recordPath: string | null): boolean {
  * `[chunk] Load failed, page left before the reload`, while keeping HTTP
  * 404/500 errors, timeouts, non-zero waits/transfers, missing `responseStatus`,
  * network-outage failures, and bfcache hides at error level.
+ *
+ * The data of a page change is a fetch and leaves no such transfer behind.
+ * WebKit and Firefox cut it when a navigation starts, and `pagehide` follows
+ * when the next document answers (prod SACf18Zqb-clC__o, rJMW5n07mpUrLk0w,
+ * bGTgsGyWOupUwZho, bNm8H9XTEwROFlBn: 0.2-0.9 s later).
  */
 export function isPagehideAbortedChunkLoad(params: {
+  source: string;
   reloadRequestedAt: number | null;
   persisted: boolean | null;
   failKind: string | null;
@@ -765,6 +776,14 @@ export function isPagehideAbortedChunkLoad(params: {
       params.decodedBodySize === 0 &&
       params.responseWaitMs === 0 &&
       params.responseReadMs === 0);
+  if (params.source === ROUTE_DATA_SOURCE) {
+    return (
+      params.reloadRequestedAt === null &&
+      params.persisted === false &&
+      params.elapsedSinceFailureMs >= 0 &&
+      params.elapsedSinceFailureMs <= TEARDOWN_LEAD_MS
+    );
+  }
   return (
     params.reloadRequestedAt === null &&
     params.persisted === false &&
@@ -984,6 +1003,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     // siblings, the "navigate" document started 1.6 s after the reload
     // request, no timing for the chunk). Ask for it once on this document:
     // a body received proves the reload's document can load it.
+    const buildAfter = currentBuildId();
     const probedLazyChunk =
       !reloaded &&
       navigationType === "navigate" &&
@@ -1026,12 +1046,21 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     // the reload was asked for and downloaded the failed chunk (prod
     // `q-UmDEnyjkzLM87C`, `z4talw_Fcujik1Ao`: 3.5 s / 6.9 s later, chunk
     // body received). Without the asset evidence it stays actionable.
+    // A newer build has its own chunks: that the old one is gone from our
+    // servers proves that this document never needs it (prod
+    // 6Qw_J0qkOOSMuyuq 12-27: a tab 21 h old, chunk timed out after 120 s).
+    const startedOnNewerBuild =
+      previous.buildId !== null &&
+      buildAfter !== null &&
+      previous.buildId !== buildAfter &&
+      retriedAsset.responseStatus === 404;
     const navigatedAfterReload =
       !reloaded &&
       navigationType === "navigate" &&
       previous.reloadRequestedAt !== null &&
       performance.timeOrigin >= previous.reloadRequestedAt &&
-      retriedAsset.resourceFailureKind === "body-received" &&
+      (startedOnNewerBuild ||
+        retriedAsset.resourceFailureKind === "body-received") &&
       (assetMatch === "exact" || assetMatch === "public-asset-path");
     const context = {
       // The stored failure describes the old document. Keep the receipt
@@ -1061,17 +1090,19 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       chunkReloadAt: previous.at,
       reloadRequestedAt: previous.reloadRequestedAt,
       buildIdBefore: previous.buildId,
-      buildIdAfter: currentBuildId(),
+      buildIdAfter: buildAfter,
       recoveredByReload: reloaded ? true : null,
       recoveryEvidence: reloaded
         ? "page-startup"
-        : navigatedAfterReload
-          ? probedLazyChunk
-            ? "navigation-after-reload-probed-chunk"
-            : "navigation-after-reload-loaded-chunk"
-          : hardNavigationFallback
-            ? "hard-navigation-fallback"
-            : "later-navigation",
+        : navigatedAfterReload && startedOnNewerBuild
+          ? "navigation-after-reload-newer-build"
+          : navigatedAfterReload
+            ? probedLazyChunk
+              ? "navigation-after-reload-probed-chunk"
+              : "navigation-after-reload-loaded-chunk"
+            : hardNavigationFallback
+              ? "hard-navigation-fallback"
+              : "later-navigation",
       observedNavigationType: navigationType,
     };
     if (
@@ -1282,6 +1313,7 @@ export function handleChunkLoadFailure(
     ...context,
     browserTransportDetail: {
       ...routeRenderTransportEvidence(now),
+      navigationData: navigationDataEvidence(now),
       comparison: browserTransportComparison("http", now) ?? null,
     },
   };
@@ -1687,9 +1719,12 @@ export function handleChunkLoadFailure(
       if (stored && stored.at === record.at && !stored.reported) {
         const lateTransfer = lateChunkTransfer();
         const lateHttpError = (lateTransfer?.responseStatus ?? 0) >= 400;
-        const transferEvidence = lateTransfer
-          ? { chunkTransferAtPageExit: lateTransfer }
-          : {};
+        const pagehideAfterFailureMs = Date.now() - stored.at;
+        const pagehideEvidence = {
+          pagehidePersisted: persisted,
+          pagehideAfterFailureMs,
+          ...(lateTransfer && { chunkTransferAtPageExit: lateTransfer }),
+        };
         const storedReport = parseStoredReport(stored);
         const responseSource =
           typeof storedReport["responseSource"] === "string"
@@ -1730,6 +1765,7 @@ export function handleChunkLoadFailure(
         if (
           !lateHttpError &&
           isPagehideAbortedChunkLoad({
+            source: stored.source,
             reloadRequestedAt,
             persisted,
             failKind: stored.failKind,
@@ -1744,7 +1780,7 @@ export function handleChunkLoadFailure(
             responseReadMs,
             nearbyAssetEdgeTransfers,
             nearbyAssetHttpErrors,
-            elapsedSinceFailureMs: Date.now() - stored.at,
+            elapsedSinceFailureMs: pagehideAfterFailureMs,
           })
         ) {
           stopWatchingTriggers();
@@ -1752,7 +1788,7 @@ export function handleChunkLoadFailure(
           removeSessionItem(CHUNK_RELOAD_KEY, logger);
           logger.info(OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE, {
             ...storedReport,
-            ...transferEvidence,
+            ...pagehideEvidence,
             recoveredByReload: null,
             recoveryEvidence: "page-left-aborted",
           });
@@ -1771,7 +1807,7 @@ export function handleChunkLoadFailure(
           );
           logger.info(OperationalOutcome.CHUNK_LEFT_UNSEEN, {
             ...storedReport,
-            ...transferEvidence,
+            ...pagehideEvidence,
             recoveredByReload: null,
             recoveryEvidence: "background-tab-unseen",
           });
@@ -1784,8 +1820,7 @@ export function handleChunkLoadFailure(
           {
             recoveredByReload: null,
             recoveryEvidence: "page-left",
-            pagehidePersisted: persisted,
-            ...transferEvidence,
+            ...pagehideEvidence,
           },
         );
       }

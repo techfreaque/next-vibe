@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Altri redditi",
     },
     direction: {
-      withheld: "Operata da noi",
-      suffered: "Subita da noi",
+      withheld: "Abbiamo trattenuto l’imposta",
+      suffered: "Ci hanno trattenuto l’imposta",
     },
     basis: {
       statutory: "Aliquota di legge",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Aperta",
       remitted: "Versata all'Erario",
       credited: "Scomputata nella nostra dichiarazione",
+      cancelled: "Annullata",
     },
     exclusion: {
       domestic: "Vendita nazionale",
@@ -65,7 +66,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Riferimento normativo",
     totalVat: "IVA dovuta",
     direction: "Tipo",
-    payeeName: "Percipiente o sostituto",
+    counterparty: "Beneficiario o pagatore",
+    payeeName: "Chi hai pagato o chi ti ha pagato",
     counterpartyCountry: "Paese di residenza",
     counterpartyCountryHelp:
       "Dove l’altra parte ha la residenza fiscale, per esempio US o CZ.",
@@ -89,8 +91,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Netto pagato",
     dueDate: "Scadenza",
     status: "Stato",
-    settledOn: "Chiusa il",
+    settledOn: "Versata o detratta il",
     settlementRef: "Riferimento del versamento o della dichiarazione",
+    correctsRecordId: "Voce da correggere",
+    correctsRecordIdHelp: "La voce errata che questa sostituisce.",
+    correctionReason: "Che cosa era sbagliato?",
+    correctionReasonHelp:
+      "Resta accanto alla voce, così in caso di controllo si vede il motivo.",
     year: "Anno",
     records: "Registrazioni",
     toRemit: "Ancora da versare all'Erario",
@@ -104,7 +111,9 @@ export const translations: typeof enTranslations = {
     description:
       "IVA sulle vendite a consumatori in altri Paesi UE, per Paese e aliquota, con le rettifiche dei periodi precedenti e un CSV per la dichiarazione.",
     success: "Dati OSS pronti",
-    submit: "Prepara la dichiarazione",
+    currentPeriod: "Periodo attuale",
+    missingCountry:
+      "In {{count}} vendite manca il paese del cliente. Aggiungilo a questi clienti, altrimenti qui può mancare IVA.",
     noSupplies:
       "Nessuna vendita a consumatori in altri Paesi UE in questo periodo.",
     rateMismatch:
@@ -116,9 +125,30 @@ export const translations: typeof enTranslations = {
     description:
       "Le ritenute sui pagamenti all'estero ancora da versare e quelle subite che puoi scomputare.",
     success: "Registro caricato",
-    show: "Mostra registro",
-    empty: "Nessuna ritenuta alla fonte registrata per quest'anno.",
+    empty: "Nessuna ritenuta registrata.",
+    emptyHint:
+      "Imposta trattenuta sui pagamenti all’estero. Registra un pagamento per vedere aliquota, imposta e scadenza.",
     add: "Registra un pagamento",
+  },
+  withholdingGet: {
+    title: "Ritenuta alla fonte",
+    titleShort: "Ritenuta",
+    description:
+      "Un pagamento con l’imposta trattenuta, la scadenza e se è chiuso.",
+    success: "Ritenuta caricata",
+    markPaid: "Segna come versata",
+    markCredited: "Segna come detratta",
+    markOffset: "Segna come compensata",
+    correct: "Correggi",
+    reverse: "Annulla voce",
+    reversedOn: "Annullata il {{date}}",
+    counterEntry: "Storno",
+    counterEntryHelp:
+      "Annulla una voce già regolata. L’Erario ti deve questo importo o lo compensa.",
+    openCounterEntry: "Apri lo storno",
+    originalEntry: "Apri la voce originale",
+    replacedEntry: "Apri la voce sostituita",
+    correctedEntry: "Apri la voce corretta",
   },
   withholdingCreate: {
     title: "Registra una ritenuta",
@@ -127,6 +157,20 @@ export const translations: typeof enTranslations = {
       "Inserisci il pagamento. L'aliquota deriva dalle regole del tuo Paese, da una convenzione contro le doppie imposizioni o da un'esenzione; ritenuta e scadenza le calcoliamo noi.",
     success: "Ritenuta registrata",
     submit: "Registra",
+  },
+  withholdingCorrect: {
+    title: "Correggi la voce",
+    description:
+      "Correggi i dati e salva. La voce originale resta visibile come annullata. Se la ritenuta è già stata versata o scomputata, uno storno compensa l’importo e resta da regolare solo la differenza.",
+    submit: "Salva correzione",
+  },
+  withholdingReverse: {
+    title: "Annulla questa voce",
+    titleShort: "Annulla",
+    description:
+      "Se la ritenuta è ancora da regolare, la voce viene annullata. Se è già stata versata o scomputata, la voce viene conservata e uno storno compensa l’importo. Non viene cancellato nulla.",
+    success: "Voce annullata",
+    submit: "Annulla voce",
   },
   withholdingRemit: {
     title: "Segna come versata o scomputata",
@@ -196,5 +240,7 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Le regole sulle ritenute per {{country}} non sono ancora configurate. Inserisci a mano l'aliquota trattenuta.",
     alreadySettled: "Questa registrazione è già chiusa.",
+    reasonRequired: "Indica che cosa era sbagliato nella vecchia voce.",
+    alreadyReversed: "Questa voce è già annullata oppure è uno storno.",
   },
 };

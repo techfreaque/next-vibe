@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Combien coûte le chat IA sans censure ?",
       a: "D’abord les crédits gratuits, renouvelés chaque mois. Ensuite, les abonnements coûtent {{planList}} par mois, à partir de {{subCredits}} crédits. Les packs de crédits ({{packPrice}} pour {{packCredits}} crédits) rechargent un abonnement actif et n’expirent jamais.",
       cheapest:
-        "Le modèle sans censure le moins cher, {{model}}, revient à environ {{credits}} crédits par message : l’abonnement à {{subPrice}} couvre donc environ {{messages}} messages.",
+        "Une réponse courte sans historique avec {{model}} coûte environ {{credits}} crédits.",
     },
     models: {
       q: "Quels modèles d’IA sans censure puis-je utiliser ?",

@@ -19,7 +19,11 @@ export const { GET } = clientEndpointsHandler({
   [Methods.GET]: {
     handler: ({ logger, locale, urlPathParams, user }) => {
       initIncognitoAccount(user);
-      return ChatFoldersRepositoryClient.getFolders(urlPathParams, logger, locale);
+      return ChatFoldersRepositoryClient.getFolders(
+        urlPathParams,
+        logger,
+        locale,
+      );
     },
   },
 });

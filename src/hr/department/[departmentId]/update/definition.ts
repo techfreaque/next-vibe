@@ -27,7 +27,7 @@ import {
 import {
   departmentEditableFields,
   departmentSummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const DepartmentUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DepartmentUpdateWidget })),

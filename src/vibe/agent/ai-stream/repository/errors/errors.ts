@@ -20,7 +20,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
-import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import {
+  databaseFailureDiagnostics,
+  databaseFailureName,
+} from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -41,7 +44,6 @@ import {
   createMessagesEmitter,
 } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
-import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   type ChatModelId,
@@ -51,10 +53,29 @@ import {
 import {
   activeProviderAccountHold,
   recordRouteStall,
-} from "../../providers/route-stall-breaker";
-import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
+} from "../../providers/routing/route-stall-breaker";
+import { publicFailureReason } from "../../providers/wire/provider-failure-detail";
+import { isProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
+import type { MeasuredUsage } from "../billing/run-meter";
+import {
+  billsUpstreamCost,
+  chargeCutOffStep,
+  type CutOffStepEstimate,
+  estimateCutOffStepCost,
+} from "../billing/token-accumulator";
+import { cutOffPrompt } from "../loop/cut-off-prompt";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
+import type { MessageDbWriter } from "../messages/message-db-writer";
+import {
+  activeFamilyHoldForModel,
+  activeModelHoldForModel,
+  hostContentRefusalMessage,
+  modelDownMessage,
+  modelFamilyPausedMessage,
+} from "../model-choice/route-refusal-failover";
 import {
   AbortReason,
   cutOffFinish,
@@ -63,29 +84,11 @@ import {
   isStreamAbort,
   type StreamAbortError,
   StreamErrorType,
-} from "../core/constants";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { settleInterruptedToolMessages } from "../core/db-writer/tools";
-import type { MessageDbWriter } from "../core/message-db-writer";
-import type { NativeMeteredTokens } from "../core/native-run-meter";
-import {
-  activeFamilyHoldForModel,
-  activeModelHoldForModel,
-  hostContentRefusalMessage,
-  modelDownMessage,
-  modelFamilyPausedMessage,
-} from "../core/route-refusal-failover";
-import type { ToolExecutionContextImpl } from "../core/stream";
-import { clearStreamingState } from "../core/stream";
-import type { TurnTiming } from "../core/turn-timing";
-import type { ProviderFailureDetail } from "../core/turn-timing-schema";
-import { cutOffPrompt } from "../loop/cut-off-prompt";
-import {
-  billsUpstreamCost,
-  chargeCutOffStep,
-  type CutOffStepEstimate,
-  estimateCutOffStepCost,
-} from "../loop/token-accumulator";
+} from "../run-state/constants";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
+import { clearStreamingState } from "../run-state/stream";
+import type { TurnTiming } from "../timing/turn-timing";
+import type { ProviderFailureDetail } from "../timing/turn-timing-schema";
 import { abortInterruptionMessage } from "./abort-message";
 import {
   CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
@@ -99,6 +102,7 @@ import {
   upstreamDisconnectCode,
   upstreamHttpAttempt,
 } from "./error-utils";
+import { failureText } from "./failure-text";
 import {
   explicitUpstreamHttpStatus,
   isProviderTermsRefusalText,
@@ -439,7 +443,8 @@ export class StreamErrorCatchHandler {
     error: Error | JSONValue;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
-    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
+    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel"> &
+      Partial<Pick<ChatModelOption, "id">>;
     threadId: string;
     user: JwtPayloadType;
     logger: EndpointLogger;
@@ -447,7 +452,7 @@ export class StreamErrorCatchHandler {
   }): Promise<void> {
     const { error, ctx, model, threadId, user, logger, t } = params;
 
-    // Note: Abort errors are handled inline in loop.ts.
+    // Note: Abort errors are handled in loop/stream-parts.ts.
     // This handler only receives non-abort errors.
 
     try {
@@ -546,7 +551,6 @@ export function resolveCutOffUpstreamCost(params: {
   stepEstimate: CutOffStepEstimate;
   billsCutOffStep: boolean;
   shownPrice?: ChatModelOption;
-  switchedHost?: boolean;
 }): UsageUpstreamCost | undefined {
   const { modelConfig, costResult, stepEstimate, billsCutOffStep } = params;
   const { carriedUsd, shownPriceCarriedUsd } = chargeCutOffStep(
@@ -554,7 +558,6 @@ export function resolveCutOffUpstreamCost(params: {
     stepEstimate,
     costResult?.kind === "reconciled" ? costResult : null,
     params.shownPrice,
-    params.switchedHost,
   );
   const carried = {
     ...(carriedUsd > 0 && { cutOffCarriedUsd: carriedUsd }),
@@ -657,8 +660,6 @@ export class AbortErrorHandler {
      * request as its own charge row, so no cut-off estimate is billed here.
      */
     cutOffStepFailedOver?: boolean;
-    /** OpenRouter moved this in-flight request between observed hosts. */
-    cutOffStepSwitchedHost?: boolean;
     /**
      * The step in flight had finished its model call and was running tools:
      * it was billed from its real usage with the completed steps.
@@ -666,7 +667,7 @@ export class AbortErrorHandler {
     cutOffStepSettled?: boolean;
     /** The person ended the run before the step wrote any text: not billed. */
     cutWithoutText?: boolean;
-    settledNativeUsage?: NativeMeteredTokens | undefined;
+    measuredUsage?: MeasuredUsage | undefined;
     logger: EndpointLogger;
     threadId: string;
     isIncognito: boolean;
@@ -682,7 +683,7 @@ export class AbortErrorHandler {
       error,
       ctx,
       completedCharge,
-      settledNativeUsage,
+      measuredUsage,
       logger,
       threadId,
       isIncognito,
@@ -775,10 +776,10 @@ export class AbortErrorHandler {
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );
-          const usage = settledNativeUsage
+          const usage = measuredUsage
             ? {
-                promptTokens: settledNativeUsage.inputTokens,
-                cachedInputTokens: settledNativeUsage.cachedInputTokens,
+                promptTokens: measuredUsage.inputTokens,
+                cachedInputTokens: measuredUsage.cachedInputTokens,
               }
             : {
                 promptTokens: cutPrompt.cost.inputTokens,
@@ -786,7 +787,7 @@ export class AbortErrorHandler {
               };
           const { imageOutputTokens } = stepEstimate;
           const completionTokens =
-            settledNativeUsage?.outputTokens ?? stepEstimate.completionTokens;
+            measuredUsage?.outputTokens ?? stepEstimate.completionTokens;
           const totalTokens = usage.promptTokens + completionTokens;
           // A provider stall or first-token timeout is the provider cutting
           // the step: the user pays nothing for it, answer text or not; the
@@ -838,7 +839,7 @@ export class AbortErrorHandler {
                 })
               : null;
 
-          if (!settledNativeUsage) {
+          if (!measuredUsage) {
             logger.debug("[AI Stream] Estimated usage for aborted stream", {
               messageId: partialMessageId,
               promptTokens: usage.promptTokens,
@@ -912,7 +913,6 @@ export class AbortErrorHandler {
                   stepEstimate,
                   result?.kind === "reconciled" ? result : null,
                   ctx.shownPrice,
-                  params.cutOffStepSwitchedHost,
                 ).credits;
           const modelCreditCost = lateLookupFollows
             ? 0
@@ -1030,7 +1030,6 @@ export class AbortErrorHandler {
                 stepEstimate,
                 billsCutOffStep,
                 shownPrice: ctx.shownPrice,
-                switchedHost: params.cutOffStepSwitchedHost,
               });
               await dbWriter.deductAndEmitCredits({
                 onSettled: (debit) => {
@@ -1044,7 +1043,7 @@ export class AbortErrorHandler {
                 assistantMessageId,
                 apiProvider: modelConfig.apiProvider,
                 // The interrupted turn's debit carries its request timing like
-                // a finished turn's (finalize.ts withTurnTiming): prod 12-19
+                // a finished turn's (route-charges.ts withTurnTiming): prod 12-19
                 // 18:05 a 466 s cut turn's -2.65 row had none.
                 upstreamCost:
                   upstreamCost && turnTiming
@@ -1069,7 +1068,7 @@ export class AbortErrorHandler {
                 completionTokens,
                 finishReason: cutOffFinish(streamAbort),
                 cachedInputTokens: usage.cachedInputTokens,
-                cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
+                cacheWriteTokens: measuredUsage?.cacheWriteTokens ?? 0,
                 creditCost: charged + completedCredits,
               };
               await dbWriter.writeTokenMetadataOnly(chargeMessageId, metadata);
@@ -1355,7 +1354,8 @@ export class StreamErrorHandler {
   static async handleStreamError(params: {
     error: Error | JSONValue;
     model: ChatModelId;
-    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
+    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel"> &
+      Partial<Pick<ChatModelOption, "id">>;
     /** The upstream error part that preceded the failure (if any) */
     providerErrorText: string | null;
     /** The provider's own code, type and sanitized message for the refusal */
@@ -1392,6 +1392,8 @@ export class StreamErrorHandler {
     } = params;
 
     const databaseError = error instanceof DrizzleQueryError ? error : null;
+    const databaseFailure =
+      databaseError && databaseFailureDiagnostics(databaseError);
     const errorMessage = databaseError
       ? ""
       : error instanceof Error
@@ -1450,7 +1452,10 @@ export class StreamErrorHandler {
     if (providerKey === "errors.providerCreditsUnavailable") {
       void reportProviderCreditsExhausted(modelConfig.apiProvider, logger);
     }
-    if (providerKey) {
+    if (databaseFailure) {
+      translationKey = "errors.answerNotSaved";
+      errorType = ErrorResponseTypes.DATABASE_ERROR;
+    } else if (providerKey) {
       // The provider said why (overload, content filter, unavailable): tell
       // the user that, not a generic "no response".
       translationKey = providerKey;
@@ -1501,7 +1506,10 @@ export class StreamErrorHandler {
       errorType = ErrorResponseTypes.BAD_REQUEST;
     } else {
       translationKey = "errors.streamError";
-      errorType = ErrorResponseTypes.UNKNOWN_ERROR;
+      // The provider answered and refused: its failure, not an unknown one.
+      errorType = upstreamError
+        ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+        : ErrorResponseTypes.UNKNOWN_ERROR;
     }
 
     // Our own account at this provider refuses every request (spend cap,
@@ -1574,11 +1582,24 @@ export class StreamErrorHandler {
             : translationKey === "errors.contentFiltered"
               ? hostContentRefusalMessage(
                   t,
-                  { id: model, apiProvider: modelConfig.apiProvider },
-                  user,
-                  await getEnvAvailability(),
+                  {
+                    id: modelConfig.id ?? model,
+                    apiProvider: modelConfig.apiProvider,
+                  },
+                  unbilledContentRefusal &&
+                    dbWriter.totalCreditsCharged === 0 &&
+                    !dbWriter.billingFailed,
                 )
-              : t(translationKey),
+              : databaseError
+                ? t("errors.answerNotSaved", {
+                    cause: databaseFailureName(databaseError),
+                  })
+                : failureText(
+                    t,
+                    translationKey,
+                    providerErrorText ?? errorMessage,
+                    modelConfig.apiProvider,
+                  ),
       errorType,
     });
     const preserveAnswer =
@@ -1591,9 +1612,7 @@ export class StreamErrorHandler {
     const errorMessageId = preserveAnswer ? null : crypto.randomUUID();
     const streamErrorMeta = {
       errorType: errorName,
-      ...(databaseError && {
-        databaseFailure: databaseFailureDiagnostics(databaseError),
-      }),
+      ...(databaseFailure && { databaseFailure }),
       model,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
@@ -1699,6 +1718,12 @@ export class StreamErrorHandler {
     // A refusal inside a 200 stream has no refused response to read; its text
     // can quote the prompt, so only its status is kept.
     const refusalStatus = explicitUpstreamHttpStatus(providerErrorText);
+    const failure =
+      params.providerFailure ??
+      (refusalStatus ? { upstreamStatus: refusalStatus } : undefined);
+    const refusal = unbilledContentRefusal
+      ? failure
+      : publicFailureReason(failure);
 
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
     await dbWriter.emitErrorMessage({
@@ -1720,10 +1745,19 @@ export class StreamErrorHandler {
       causeKey: providerAccountHeld
         ? "errors.providerAccountHeld"
         : translationKey,
-      refusal: unbilledContentRefusal
-        ? (params.providerFailure ??
-          (refusalStatus ? { upstreamStatus: refusalStatus } : undefined))
-        : undefined,
+      // The provider wrapper's error row knows no run: the message keeps the
+      // reason and the request id that finds that row.
+      refusal:
+        translationKey === "errors.contentFiltered"
+          ? {
+              ...refusal,
+              providerRoute: {
+                model: modelConfig.id ?? model,
+                apiProvider: modelConfig.apiProvider,
+                providerModel: modelConfig.providerModel,
+              },
+            }
+          : refusal,
     });
   }
 }

@@ -76,9 +76,8 @@ export const translations = {
   },
   search: {
     label: "Search documents",
-    description:
-      "Search quotes by reference, customer, email, title or quote ID, and filter by company or status.",
-    placeholder: "Quote number, customer or title",
+    description: "Quote number, customer, title or amount",
+    placeholder: "Quote number, customer, title or amount",
   },
   status: {
     label: "Status",

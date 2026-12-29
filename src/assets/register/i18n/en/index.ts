@@ -98,7 +98,6 @@ export const translations = {
       description:
         "Assets at or below your low-value limit: expense them at once and keep them on record for counts and custody.",
       success: "Low-value assets loaded",
-      show: "Show",
       empty: "No low-value assets",
       emptyMessage:
         "No asset in this currency costs at or below the limit. Register a new asset or raise the limit.",
@@ -137,7 +136,6 @@ export const translations = {
       description:
         "Who had which asset where, and since when: every move between locations, people and departments.",
       success: "Transfers loaded",
-      show: "Show",
       empty: "No transfers yet",
       emptyMessage: "Transfer an asset to start its custody history.",
       newTransfer: "Transfer an asset",
@@ -158,7 +156,6 @@ export const translations = {
       description:
         "Physical counts of your fixed assets: what was found, what moved, what is missing.",
       success: "Counts loaded",
-      show: "Show",
       empty: "No counts yet",
       emptyMessage:
         "Start a count to check the register against what is on site.",

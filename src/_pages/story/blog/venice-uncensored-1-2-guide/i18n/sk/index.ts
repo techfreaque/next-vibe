@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice Uncensored 1.2: skús zadarmo online, API a cena",
     description:
       "Vyskúšajte Venice Uncensored 1.2 online bez odmietnutí: presné ID pre chat aj API, aktuálna cena za správu, limity a kedy sa viac hodí Role Play.",
-    category: "Sprievodca modelmi",
     imageAlt:
       "Venice Uncensored 1.2 a Venice Role Play Uncensored s ich ID modelov",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "6 min čítania",
     title: "Venice Uncensored 1.2: online chat, API ID a cena",
     subtitle:

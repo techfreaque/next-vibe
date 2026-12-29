@@ -80,8 +80,7 @@ export function CatalogUpdateWidget({
       {
         name: chosen?.name ?? product.name,
         type:
-          chosen?.type ??
-          ProductTypeDB.find((value) => value === product.type),
+          chosen?.type ?? ProductTypeDB.find((value) => value === product.type),
         productDescription:
           chosen?.productDescription ?? product.description ?? undefined,
         sku: chosen?.sku ?? product.sku ?? undefined,
@@ -211,7 +210,9 @@ export function CatalogUpdateWidget({
               fieldName="fields.categoryId"
               field={fields.categoryId}
               listData={
-                product.companyId ? { companyId: product.companyId } : undefined
+                product.companyId
+                  ? { filters: { companyId: product.companyId } }
+                  : undefined
               }
               selectedLabel={commerce?.categoryName}
             />

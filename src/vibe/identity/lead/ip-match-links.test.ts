@@ -1,5 +1,6 @@
-import { PGlite } from "@electric-sql/pglite";
-import { afterAll, expect, it, mock } from "bun:test";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as database from "next-vibe/database";
@@ -8,10 +9,14 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { LeadStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-void mock.module("next-vibe/database", () => ({ ...database, db }));
-void mock.module("../../database", () => ({ ...database, db }));
+let pg: PGlite;
+
+beforeAll(async () => {
+  pg = await createTestDatabase();
+  const db = drizzle(pg);
+  void mock.module("next-vibe/database", () => ({ ...database, db }));
+  void mock.module("../../database", () => ({ ...database, db }));
+});
 
 afterAll(() => pg.close());
 
@@ -20,27 +25,11 @@ it("chains same-IP guest leads linearly, skips bots/accounts/existing links, and
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY,
-      ip_address text NOT NULL,
-      status text NOT NULL,
-      is_bot boolean NOT NULL DEFAULT false,
-      email text,
-      converted_user_id uuid,
-      metadata jsonb NOT NULL DEFAULT '{}',
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE user_lead_links (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid NOT NULL,
-      lead_id uuid NOT NULL REFERENCES leads(id) ON DELETE CASCADE
-    );
-    CREATE TABLE lead_lead_links (
-      lead_id_1 uuid NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
-      lead_id_2 uuid NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
-      link_reason text NOT NULL,
-      UNIQUE (lead_id_1, lead_id_2)
-    );
+    -- The fixtures below only vary the attributes used by these queries.
+    ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+    ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+    ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+    ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
   `);
   await pg.query(
     `INSERT INTO leads (id, ip_address, status, created_at)
@@ -48,14 +37,19 @@ it("chains same-IP guest leads linearly, skips bots/accounts/existing links, and
      FROM generate_series(1, 50) AS g`,
     [LeadStatus.WEBSITE_USER],
   );
+  const accountId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@synthetic-market.acme', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
+    [[accountId]],
+  );
   // Ineligible leads on the same IP: bot, email, converted, user-linked
   await pg.query(
     `INSERT INTO leads (id, ip_address, status, is_bot, email, converted_user_id)
      VALUES
        (gen_random_uuid(), '192.0.2.1', $1, true, NULL, NULL),
        (gen_random_uuid(), '192.0.2.1', $1, false, 'user@example.com', NULL),
-       (gen_random_uuid(), '192.0.2.1', $1, false, NULL, gen_random_uuid())`,
-    [LeadStatus.WEBSITE_USER],
+       (gen_random_uuid(), '192.0.2.1', $1, false, NULL, $2)`,
+    [LeadStatus.WEBSITE_USER, accountId],
   );
   const linkedToUser = await pg.query<{ id: string }>(
     `INSERT INTO leads (id, ip_address, status)
@@ -64,8 +58,8 @@ it("chains same-IP guest leads linearly, skips bots/accounts/existing links, and
     [LeadStatus.WEBSITE_USER],
   );
   await pg.query(
-    "INSERT INTO user_lead_links (user_id, lead_id) VALUES (gen_random_uuid(), $1)",
-    [linkedToUser.rows[0]?.id],
+    "INSERT INTO user_lead_links (user_id, lead_id, link_reason) VALUES ($1, $2, 'signup')",
+    [accountId, linkedToUser.rows[0]?.id],
   );
 
   const existing = await pg.query<{ id: string }>(
@@ -80,7 +74,7 @@ it("chains same-IP guest leads linearly, skips bots/accounts/existing links, and
   expect(first).toBeDefined();
   expect(second).toBeDefined();
   // Live provisioning may have stored either orientation.
-  await pg.query("INSERT INTO lead_lead_links VALUES ($1, $2, 'ip_match')", [
+  await pg.query("INSERT INTO lead_lead_links (lead_id_1, lead_id_2, link_reason) VALUES ($1, $2, 'ip_match')", [
     second,
     first,
   ]);

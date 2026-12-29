@@ -14,19 +14,16 @@ import { z } from "zod";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import type { ChatModelId } from "../../ai-stream/models";
-import {
-  getBestChatModel,
-  pickedChatModelId,
-} from "../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { getClientAvailability } from "../../env-availability-store";
+import { getBestChatModel, pickedChatModelId } from "../../ai-stream/models";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { getClientAvailability } from "../../availability/env-availability-state";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
-} from "../../shared/speech-language";
+} from "../../media/shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
-import { pickSkillVariant } from "../../skills/pick-variant";
+import { pickSkillVariant } from "../../skills/variants/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
 import {
@@ -138,7 +135,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
       dreamerSessionCost: null,
-      dreamerLastRun: null,
       autopilotSessionCost: null,
     };
   }
@@ -259,7 +255,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
       dreamerSessionCost: null,
-      dreamerLastRun: null,
       autopilotSessionCost: null,
     };
   }
@@ -450,7 +445,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: current.dreamerTaskId,
       autopilotTaskId: current.autopilotTaskId,
       dreamerSessionCost: current.dreamerSessionCost,
-      dreamerLastRun: current.dreamerLastRun,
       autopilotSessionCost: current.autopilotSessionCost,
     };
 
@@ -518,6 +512,8 @@ export class ChatSettingsRepositoryClient {
     logger: EndpointLogger;
     locale: CountryLanguage;
     user: JwtPayloadType;
+    /** The app switched the mode itself (a skill link), nobody picked it. */
+    automatic?: boolean;
   }): Promise<void> {
     const { favoriteId, skillId, logger, locale, user } = params;
     // No model from the caller: take the skill variant's own pick instead of
@@ -585,6 +581,11 @@ export class ChatSettingsRepositoryClient {
         return success({ ...oldData.data, favorites: updatedList });
       },
     );
+
+    if (!params.automatic) {
+      const { useModelSelectorState } = await import("../hooks/model-selector-state");
+      useModelSelectorState.getState().notePick();
+    }
 
     // Call the mutation to persist on server (or localStorage). A refused save
     // comes back as a value, it does not throw.

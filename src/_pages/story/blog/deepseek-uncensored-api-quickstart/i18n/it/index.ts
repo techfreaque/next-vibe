@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API DeepSeek senza censura: guida rapida | {{appName}}",
     description:
       "DeepSeek V4.1 Flash senza censura via API compatibile OpenAI: ID esatti dei modelli, esempi curl e Python funzionanti, costi ed errori comuni.",
-    category: "Guida per sviluppatori",
     imageAlt:
       "La prima richiesta all'API DeepSeek senza censura, passo per passo",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida per sviluppatori",
     readTime: "8 min di lettura",
     title: "API DeepSeek senza censura: la prima richiesta in cinque minuti",
     subtitle:

@@ -31,7 +31,10 @@ import {
   projectFigures,
   releaseVoidedEntries,
 } from "../../../shared/billing";
-import { prepareProjectValues, projectSummaryColumns } from "../../write";
+import {
+  prepareProjectValues,
+  projectSummaryColumns,
+} from "../../shared/write";
 import type {
   ProjectUpdateRequestOutput,
   ProjectUpdateResponseOutput,

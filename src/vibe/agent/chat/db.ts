@@ -46,11 +46,13 @@ import {
 
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
+import type { NativeRunOptions } from "../ai-stream/providers/native-agent/options/schema";
 import type {
   ProviderFailureDetail,
   TurnTimingMetadata,
-} from "../ai-stream/repository/core/turn-timing-schema";
+} from "../ai-stream/repository/timing/turn-timing-schema";
 import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
+import { standardFolderKinds } from "./folders/standard-name";
 import { RecordedReportReasonDB } from "./moderation/report-reason";
 import type { RemovedAttachment } from "./threads/[threadId]/messages/attachment-moderation";
 
@@ -86,7 +88,7 @@ import type { z } from "zod";
 
 import type { ChatModelId } from "../ai-stream/models";
 import type { NativeTool } from "../ai-stream/providers/native-agent/tool-name";
-import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
+import type { MessageVariant } from "../ai-stream/repository/model-choice/modality-resolver";
 import type { Modality } from "../models/enum";
 import type { FavoriteConfig } from "../skills/favorites/db";
 import type { UsageMeterMetadata } from "../usage-meter/schema";
@@ -98,7 +100,7 @@ import {
   ThreadStreamingState,
   ThreadStreamingStateDB,
 } from "./enum";
-import type { QueueDelivery } from "./queue-delivery";
+import type { QueueDelivery } from "./threads/[threadId]/messages/queue-delivery";
 
 // Use these expressions in both the GIN indexes and their search queries.
 export function threadSearchVector(table: {
@@ -257,6 +259,11 @@ export type MessageMetadata = {
   };
   creditCost?: number;
   usageChannel?: typeof CreditUsageChannelValue;
+  /**
+   * USER messages only: the order of a run that an assistant, a task or a
+   * program started. Nobody typed it, so it is not the person's word.
+   */
+  isRunOrder?: boolean;
   usageMeter?: UsageMeterMetadata;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;
@@ -326,7 +333,7 @@ export type MessageMetadata = {
     end: string; // ISO timestamp
   };
   originalMessageIds?: string[]; // For audit/debugging
-  /** Messages a mid-stream summary did not cover (chat/live-history.ts). */
+  /** Messages a mid-stream summary did not cover (chat/threads/[threadId]/messages/live-history.ts). */
   keptMessageIds?: string[];
   /** True when one or more compacted messages contained generatedMedia or variants */
   containsMediaReferences?: boolean;
@@ -469,6 +476,10 @@ export const chatFolders = pgTable(
 
     // Folder details
     name: text("name").notNull(),
+    standardKind: text("standard_kind", {
+      enum: standardFolderKinds,
+    }),
+    useStandardName: boolean("use_standard_name").default(false).notNull(),
     icon: text("icon").$type<IconKey | null>(),
     color: text("color"), // hex color for visual distinction
 
@@ -592,6 +603,10 @@ export const chatThreads = pgTable(
       onDelete: "set null",
     }),
 
+    // Existing links to a consolidated run folder resolve to this thread.
+    legacyRunFolderId: uuid("legacy_run_folder_id"),
+    placementUpdatedAt: timestamp("placement_updated_at"),
+
     // Status
     status: text("status", { enum: ThreadStatusDB })
       .notNull()
@@ -600,6 +615,9 @@ export const chatThreads = pgTable(
     // Settings
     defaultModel: text("default_model").$type<ChatModelId | null>(), // ModelId
     defaultSkill: text("default_tone"), // Skill ID (can be default character or custom UUID)
+    // Folder, access and effort of runs on the owner's own subscription. Paths
+    // belong to this computer, so they never leave the instance.
+    nativeOptions: jsonb("native_options").$type<NativeRunOptions>(),
     // Saved slot (chat_favorites row id) this chat uses, beside its skill and
     // model. The owner's only: never synced, exported or shown to readers.
     // Text without a foreign key: a guest's slots live in the browser.
@@ -1090,7 +1108,10 @@ export const insertThreadShareLinkSchema = createInsertSchema(threadShareLinks);
 /**
  * Types
  */
-export type ChatFolder = z.infer<typeof selectChatFolderSchema> & {
+export type ChatFolder = Omit<
+  z.infer<typeof selectChatFolderSchema>,
+  "standardKind" | "useStandardName"
+> & {
   rootFolderId: DefaultFolderId;
   icon: IconKey | null;
   canManage?: boolean;
@@ -1101,7 +1122,10 @@ export type ChatFolder = z.infer<typeof selectChatFolderSchema> & {
 };
 export type NewChatFolder = z.infer<typeof insertChatFolderSchema>;
 
-export type ChatThread = z.infer<typeof selectChatThreadSchema> & {
+export type ChatThread = Omit<
+  z.infer<typeof selectChatThreadSchema>,
+  "legacyRunFolderId" | "placementUpdatedAt"
+> & {
   rootFolderId: DefaultFolderId;
   canEdit?: boolean;
   canPost?: boolean;

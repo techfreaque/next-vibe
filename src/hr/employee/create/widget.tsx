@@ -9,6 +9,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -17,7 +18,7 @@ import { type JSX, useEffect } from "react";
 
 import { EmploymentType } from "../../enum";
 import { HrBackButton } from "../../shared/widget-parts";
-import { EmployeeFormFields } from "../employee-form-fields";
+import { EmployeeFormFields } from "../shared/employee-form-fields";
 import type definition from "./definition";
 
 export function EmployeeCreateWidget({
@@ -44,9 +45,13 @@ export function EmployeeCreateWidget({
       return;
     }
     void import("../[employeeId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { employeeId: id } }),
+      navigation.replace(def.default.GET, {
+        urlPathParams: { employeeId: id },
+      }),
     );
   };
+
+  useOpenSaved(data?.employee.id, openEmployee);
 
   if (data !== undefined) {
     return (

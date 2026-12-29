@@ -15,8 +15,8 @@ import { NO_SKILL_ID } from "../../skills/constants";
 import {
   compactionNoticeChannel,
   COMPACTION_NOTICE_EVENT,
-} from "../compaction-notice";
-import { COMPACT_TRIGGER } from "../repository/core/constants";
+} from "./compaction-notice";
+import { COMPACT_TRIGGER } from "../repository/run-state/constants";
 import { createE2ECreditUser } from "../testing/e2e-credit-user";
 import { scopedTranslation } from "./i18n";
 

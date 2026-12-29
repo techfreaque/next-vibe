@@ -13,8 +13,14 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { getFullPath } from "../../core/core-utils/path";
 import { Methods } from "../../core/definition/enums";
-import { defaultLocale } from "../../core/i18n/core/config";
-import type { ResponseType } from "../../core/route/response.schema";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "../../core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import { RouteExecutionExecutor } from "../../execute-tool/repository/core";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -39,6 +45,7 @@ import {
 } from "../shared/range";
 import { readDatapoints, writeDatapoints } from "../store/datapoints";
 import { writeSignals } from "../store/signals";
+import { type SenseResult, senseResultSchema } from "../views/contracts/schema";
 import { alertContext, freshFiredAlertSignal } from "./alert";
 
 // ─── System Constants ─────────────────────────────────────────────────────────
@@ -62,6 +69,12 @@ const VIBE_SENSE_STREAM_CONTEXT = makeHeadlessContext(
 
 // ─── Execution Context ────────────────────────────────────────────────────────
 
+/** The person a dashboard is shown to. Sources answer with their rights. */
+export interface SenseActor {
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+}
+
 export interface ExecutionContext {
   requestedRange: TimeRange;
   nodeRanges: Map<string, TimeRange>;
@@ -77,6 +90,10 @@ export interface ExecutionContext {
    */
   resolvedSeries: Map<string, DataPoint[]>;
   resolvedSignals: Map<string, SignalEvent[]>;
+  /** Results with a Sense shape, keyed "nodeId:fieldName". */
+  resolvedResults?: Map<string, SenseResult>;
+  /** Without an actor (scheduled graphs) sources run as the system. */
+  actor?: SenseActor;
   unavailableNodes: Set<string>;
   nodeResolutions: Map<string, Resolution>;
   graphResolution?: Resolution;
@@ -225,6 +242,15 @@ export async function executeNode(
     return { error: result.message };
   }
   const response = result.data;
+
+  if (ctx.resolvedResults) {
+    for (const [field, value] of Object.entries(response)) {
+      const parsed = senseResultSchema.safeParse(value);
+      if (parsed.success) {
+        ctx.resolvedResults.set(`${nodeId}:${field}`, parsed.data);
+      }
+    }
+  }
 
   // Extract result series from response (chunked with macrotask yields so
   // large series validation never blocks the shared request event loop).
@@ -455,7 +481,11 @@ function findGatingSignals(
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 type MappedScalar = string | number | boolean | null | Date;
-type MappedValue = MappedScalar | DataPoint[] | Record<string, MappedScalar>;
+type MappedValue =
+  | MappedScalar
+  | DataPoint[]
+  | string[]
+  | Record<string, MappedScalar>;
 
 // ─── Endpoint Dispatch ────────────────────────────────────────────────────────
 
@@ -487,6 +517,46 @@ async function getReplayEndpointKind(
   }
 }
 
+/**
+ * Pure computation on values it is handed: safe to run for any viewer. Script
+ * nodes execute supplied code and stay out.
+ */
+export async function isIndicatorTool(toolName: string): Promise<boolean> {
+  const registered = getFullPath(toolName);
+  const endpoint = registered ? await getEndpoint(registered) : null;
+  return endpoint?.path.at(-2) === "indicators";
+}
+
+/** Every node is offered these; a source that is no time series lacks them. */
+const SERIES_ONLY_INPUTS = ["resolution", "lookback"];
+
+/**
+ * A dashboard reads as its viewer, from sources of any shape. An indicator only
+ * computes on what the viewer already got, so it runs as the system.
+ */
+async function forViewer(
+  toolName: string,
+  input: Record<string, MappedValue>,
+  viewer: SenseActor,
+): Promise<{ input: Record<string, MappedValue>; actor?: SenseActor }> {
+  if (await isIndicatorTool(toolName)) {
+    return { input };
+  }
+  const registered = getFullPath(toolName);
+  const endpoint = registered ? await getEndpoint(registered) : null;
+  const fields =
+    endpoint && "children" in endpoint.fields ? endpoint.fields.children : {};
+  return {
+    actor: viewer,
+    input: Object.fromEntries(
+      Object.entries(input).filter(
+        ([name]) =>
+          !SERIES_ONLY_INPUTS.includes(name) || name in (fields ?? {}),
+      ),
+    ),
+  };
+}
+
 async function callEndpoint(
   endpointId: string,
   input: Record<string, MappedValue>,
@@ -495,15 +565,19 @@ async function callEndpoint(
 ): Promise<ResponseType<Record<string, WidgetData>>> {
   const { logger } = ctx;
   const toolName = endpointId;
-
-  const data: Record<string, WidgetData> = {};
-  for (const [k, v] of Object.entries(input)) {
-    data[k] = coerce(v);
-  }
+  const call: Awaited<ReturnType<typeof forViewer>> = ctx.actor
+    ? await forViewer(toolName, input, ctx.actor)
+    : { input };
+  const { actor } = call;
 
   // Use only the registered name. An unresolved node can carry arbitrary
   // text from saved graph configuration.
   const registeredEndpoint = getFullPath(toolName);
+  const data: Record<string, WidgetData> = {};
+  for (const [k, v] of Object.entries(call.input)) {
+    data[k] = coerce(v);
+  }
+
   const endDispatch = RunningTaskRegistry.beginPhase(
     typeof registeredEndpoint === "string"
       ? `dataflow-dispatch:${registeredEndpoint}`
@@ -514,14 +588,18 @@ async function callEndpoint(
   >({
     toolName,
     data,
-    user: VIBE_SENSE_SYSTEM_USER,
-    locale: defaultLocale,
+    user: actor?.user ?? VIBE_SENSE_SYSTEM_USER,
+    locale: ctx.actor?.locale ?? defaultLocale,
     logger,
     platform: Platform.MCP,
     toolExecutionContext: VIBE_SENSE_STREAM_CONTEXT,
   }).finally(endDispatch);
 
   if (result.success) {
+    return result;
+  }
+  // The viewer may not open this source: an answer, not a fault.
+  if (actor && result.errorType === ErrorResponseTypes.FORBIDDEN) {
     return result;
   }
 
@@ -549,14 +627,19 @@ function coerce(val: MappedValue): WidgetData {
     return val.toISOString();
   }
   if (Array.isArray(val)) {
-    return val.map((dp): WidgetData => ({
-      timestamp:
-        dp.timestamp instanceof Date
-          ? dp.timestamp.toISOString()
-          : String(dp.timestamp),
-      value: dp.value,
-      ...(dp.meta ? { meta: dp.meta } : {}),
-    }));
+    return val.map((item): WidgetData => {
+      if (typeof item === "string") {
+        return item;
+      }
+      return {
+        timestamp:
+          item.timestamp instanceof Date
+            ? item.timestamp.toISOString()
+            : String(item.timestamp),
+        value: item.value,
+        ...(item.meta ? { meta: item.meta } : {}),
+      };
+    });
   }
   if (val !== null && typeof val === "object") {
     const out: Record<string, WidgetData> = {};

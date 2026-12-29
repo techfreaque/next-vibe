@@ -6,8 +6,8 @@ import { and, eq, or } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import { createEndpointLogger } from "next-vibe/logger/server";
 import { users } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { z } from "zod";
 
@@ -17,11 +17,12 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { scopedTranslation as messagesTranslation } from "../../../chat/threads/[threadId]/messages/i18n";
 import * as messageEmbedding from "../../../cortex/embeddings/message-embed";
+import * as cortexIndex from "../../../cortex/embeddings/sync-listed";
 import { UNCENSORED_CONSENT_VERSION } from "../../../models/uncensored-consent/constants";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
-import { StreamErrorType } from "../../repository/core/constants";
+import { StreamErrorType } from "../../repository/run-state/constants";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { cacheDir, isFixtureReplayOnly } from "../../testing/fetch-cache";
 import { seedFixtureThread } from "../../testing/fixture-seed";
@@ -53,9 +54,14 @@ describe("Continue after a saved tool result", () => {
         messageEmbedding,
         "embedAssistantMessageRow",
       ).mockResolvedValue();
+      const syncThreadIndex = spyOn(
+        cortexIndex,
+        "syncThreadRows",
+      ).mockResolvedValue();
       cleanup(async () => {
         embedUser.mockRestore();
         embedAssistant.mockRestore();
+        syncThreadIndex.mockRestore();
       });
 
       const threadId = crypto.randomUUID();
@@ -163,7 +169,9 @@ describe("Continue after a saved tool result", () => {
               operation: z.literal("send"),
               parentMessageId: z.literal(noticeId),
               userMessageId: z.uuid(),
-              content: z.literal(chatT("errorActions.continueAfterToolsPrompt")),
+              content: z.literal(
+                chatT("errorActions.continueAfterToolsPrompt"),
+              ),
             })
             .safeParse(route.request().postDataJSON());
           if (!input.success || requests.length > 0) {
@@ -210,7 +218,10 @@ describe("Continue after a saved tool result", () => {
         name: chatT("errorActions.continue"),
         exact: true,
       });
-      await gotoReady(`/threads/private/${threadId}`, () => action.waitFor());
+      await gotoReady(`/threads/private/${threadId}`, async () => {
+        await page.locator('[data-hydrated] textarea[name="prompt"]').waitFor();
+        await action.waitFor();
+      });
       expect(
         await page
           .getByText(t("info.turnEndedAfterTools"), { exact: true })

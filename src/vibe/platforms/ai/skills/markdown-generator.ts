@@ -20,6 +20,10 @@ import { pathSegmentsToToolName } from "../../../core/core-utils/path";
 import { zodSchemaToJsonSchema } from "../../../core/definition/endpoint-to-metadata";
 import type { EndpointMeta } from "../../../core/definition/endpoints-meta";
 import { FieldUsage } from "../../../core/definition/enums";
+import {
+  type EndpointHttpOptions,
+  endpointHttpPath,
+} from "../../../core/definition/http-address";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { getLanguageFromLocale } from "../../../core/i18n/core/language-utils";
@@ -269,6 +273,7 @@ interface SkillEndpointInfo {
   toolName: string;
   method: string;
   path: string[];
+  http?: EndpointHttpOptions;
   allowedRoles: string[];
   aliases: string[];
   title: string;
@@ -286,6 +291,7 @@ interface SkillEndpointInfo {
 async function renderEndpointFromMeta(
   ep: SkillEndpointInfo,
   index: number,
+  locale: CountryLanguage,
 ): Promise<string> {
   const toolName = ep.toolName;
   const fullToolName = pathSegmentsToToolName(ep.path, ep.method);
@@ -329,6 +335,7 @@ async function renderEndpointFromMeta(
     ep.description,
     "",
     `**Method:** \`${ep.method}\` · **Tool name:** \`${toolName}\``,
+    `**HTTP path:** \`${endpointHttpPath(ep, locale)}\``,
     fullToolName !== toolName ? `**Full path:** \`${fullToolName}\`` : null,
     authNote,
     categoryStr || null,
@@ -883,7 +890,7 @@ export async function generateSkillMarkdown(
     lines.push("");
 
     for (const ep of catEndpoints) {
-      lines.push(await renderEndpointFromMeta(ep, globalIndex++));
+      lines.push(await renderEndpointFromMeta(ep, globalIndex++, locale));
       lines.push("");
     }
   }
@@ -992,19 +999,14 @@ async function getSkillSkillInfo(
 
   // Fall back to DB - only PUBLIC custom skills are accessible without auth
   const { db } = await import("../../../database");
-  const { customSkills } = await import("../../../agent/skills/db");
-  const { SkillOwnershipType } = await import("../../../agent/skills/enum");
+  const { customSkills, publicCustomSkillCondition } =
+    await import("../../../agent/skills/db");
   const { eq, and } = await import("drizzle-orm");
 
   const [row] = await db
     .select()
     .from(customSkills)
-    .where(
-      and(
-        eq(customSkills.id, skillId),
-        eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-      ),
-    )
+    .where(and(eq(customSkills.id, skillId), publicCustomSkillCondition))
     .limit(1);
 
   if (!row) {
@@ -1213,7 +1215,7 @@ export async function generateSkillSkillMarkdown(
     lines.push("");
 
     for (const ep of catEndpoints) {
-      lines.push(await renderEndpointFromMeta(ep, globalIndex++));
+      lines.push(await renderEndpointFromMeta(ep, globalIndex++, locale));
       lines.push("");
     }
   }

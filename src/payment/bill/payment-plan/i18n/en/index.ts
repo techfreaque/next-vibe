@@ -19,56 +19,60 @@ export const translations = {
   },
   plan: {
     title: "Payment plan",
-    titleShort: "Plan",
+    titleShort: "Payment plan",
     description:
       "When each open supplier bill gets paid and how much. Discounts are paid on their last day, everything else on its due date.",
     success: "Payment plan loaded",
-    show: "Show plan",
     release: "Create payment run",
     batches: "Payment runs",
     empty: "Nothing to pay",
     emptyMessage: "No received or approved supplier bills are open.",
-    notApproved: "not approved yet",
-    change: "Change",
-    hold: "Hold",
-    unhold: "Release hold",
+    addIban: "Add bank account",
+    dueBy: "To pay by {{date}}",
   },
   schedule: {
     title: "Change payment",
-    titleShort: "Payment",
+    titleShort: "Change",
     description:
       "Move the pay date, pay only part of the bill, or hold it back. Leave a field empty to keep it.",
     success: "Saved",
     submit: "Save",
+    noIban: "This supplier has no bank account yet",
+    noIbanHint:
+      "The bill stays out of payment runs until you add it. Then it counts for all bills of this supplier.",
   },
   release: {
     title: "Create payment run",
     titleShort: "Payment run",
     description:
-      "Puts every approved bill planned up to the pay date into one payment run. A second person approves it before the bank file can be exported.",
+      "The ticked bills go into one payment run. A second person approves it before the bank file can be exported.",
     success: "Payment run created",
     submit: "Create payment run",
     created:
-      "{{count}} bills, {{amount}}, execution date {{date}}. It now waits for approval.",
+      "Bills: {{count}}, {{amount}}, execution date {{date}}. It now waits for approval.",
     openBatch: "Open payment run",
-    skippedTitle: "{{count}} bills left out",
     reasons: {
       held: "on hold",
       notApproved: "not approved yet",
-      noIban: "no bank account (IBAN) on the bill",
+      noIban: "no bank account",
     },
+    summary: "Bills: {{count}}, {{amount}}",
+    nothing: "No bill can be paid by this day",
+    nothingHint:
+      "A bill must be approved and planned by this day, and its supplier needs a bank account.",
+    leftOut: "Left out: {{count}}",
   },
   fields: {
     companyId: "Company",
     until: "Plan until",
     untilHint:
-      "Shows bills to pay up to this day (YYYY-MM-DD). Empty means four weeks ahead.",
+      "Shows bills to pay up to this day. Empty means four weeks ahead.",
     totals: "Totals",
     days: "Payments per day",
     bills: "Bills",
     billId: "Bill",
     plannedDate: "Pay on",
-    plannedDateHint: "Day the bill should go out (YYYY-MM-DD).",
+    plannedDateHint: "Day the bill should go out.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Amount to pay",
     plannedAmountHint: "For a part payment. Empty pays the open amount.",
@@ -79,9 +83,9 @@ export const translations = {
     reset: "Back to automatic",
     resetHint:
       "Removes your changes; the plan uses the due date or discount date again.",
-    payDate: "Pay everything planned up to",
+    payDate: "Pay on",
     payDateHint:
-      "All approved bills planned on or before this day (YYYY-MM-DD).",
+      "Day the bank sends the money. Lists every bill planned up to this day.",
     currency: "Currency",
     currencyHint:
       "One payment run per currency. Empty means the company currency.",
@@ -89,15 +93,20 @@ export const translations = {
     billCount: "Bills",
     executionDate: "Execution date",
     skipped: "Left out",
-    due: "To pay",
     overdue: "Of that overdue",
     discounts: "Discounts still available",
     amount: "Amount",
     supplier: "Supplier",
     billNumber: "Bill number",
     dueDate: "Due",
+    open: "Still open",
     dateSource: "Why this day",
     status: "Status",
+    blocked: "Cannot be paid yet",
+    blockedHint:
+      "Bills that are on hold, not approved or without a bank account.",
+    billIdsHint:
+      "Only these bills, whatever their pay date. Empty takes everything planned up to the pay date.",
   },
   errors: {
     validation: {

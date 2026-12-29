@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -19,17 +20,19 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { AssetStatus } from "../enum";
 import { fixedAssetLifecycleEvents } from "./db";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 
 let AssetLifecyclePostRepository: (typeof import("./post/repository"))["AssetLifecyclePostRepository"];
 let AssetLifecycleListRepository: (typeof import("./list/repository"))["AssetLifecycleListRepository"];
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  db = drizzle(pg);
+  mock.module("next-vibe/database", () => ({ db }));
   ({ AssetLifecyclePostRepository } = await import("./post/repository"));
   ({ AssetLifecycleListRepository } = await import("./list/repository"));
-});
+}, 60_000);
 
 const logger = createEndpointLogger(false, defaultLocale);
 const accountantId = crypto.randomUUID();
@@ -37,128 +40,11 @@ const viewerId = crypto.randomUUID();
 const outsiderId = crypto.randomUUID();
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE users (
-      id uuid PRIMARY KEY
-    );
-    CREATE TABLE companies (
-      id uuid PRIMARY KEY,
-      name text NOT NULL DEFAULT 'Lifecycle Fixture Co',
-      country text,
-      currency text,
-      is_active boolean NOT NULL DEFAULT true,
-      fiscal_year_start integer DEFAULT 1
-    );
-    CREATE TABLE company_members (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      user_id uuid NOT NULL,
-      role text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true,
-      invited_by_user_id uuid,
-      joined_at timestamp DEFAULT now(),
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL DEFAULT 'FY',
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL
-    );
-    CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      code text NOT NULL,
-      name text NOT NULL,
-      type text NOT NULL,
-      subtype text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true,
-      is_postable boolean NOT NULL DEFAULT true
-    );
-    CREATE TABLE journal_entries (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      period_id uuid NOT NULL REFERENCES accounting_periods(id),
-      date timestamp NOT NULL,
-      entry_number text NOT NULL,
-      description text NOT NULL,
-      status text NOT NULL,
-      source_type text NOT NULL,
-      source_id uuid,
-      reversal_of_id uuid,
-      reversed_by_id uuid,
-      posted_at timestamp,
-      posted_by_user_id uuid,
-      memo text,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE journal_entry_lines (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id),
-      account_id uuid NOT NULL REFERENCES account_nodes(id),
-      type text NOT NULL,
-      amount numeric(14,4) NOT NULL,
-      currency text NOT NULL,
-      functional_amount numeric(14,4),
-      functional_currency text,
-      exchange_rate numeric(16,8),
-      sort_order int NOT NULL DEFAULT 0,
-      description text,
-      created_at timestamp DEFAULT now()
-    );
-  `);
-
-  for (const migration of [
-    "20261206223246_fixed_asset_register",
-    "20261207002500_accounting_year_closings",
-  ]) {
-    const file = new URL(`../../../drizzle/${migration}.sql`, import.meta.url);
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      await pg.exec(statement);
-    }
-  }
-
-  await pg.exec(`
-    CREATE TABLE fixed_asset_lifecycle_events (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      asset_id uuid NOT NULL REFERENCES fixed_assets(id) ON DELETE RESTRICT,
-      event_type text NOT NULL,
-      event_date date NOT NULL,
-      currency text NOT NULL,
-      amount_cents integer NOT NULL,
-      accumulated_depreciation_cents integer NOT NULL DEFAULT 0,
-      proceeds_cents integer NOT NULL DEFAULT 0,
-      net_book_value_cents integer NOT NULL DEFAULT 0,
-      gain_or_loss_cents integer NOT NULL DEFAULT 0,
-      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id) ON DELETE RESTRICT,
-      notes text,
-      idempotency_key text NOT NULL,
-      created_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-      created_at timestamp NOT NULL DEFAULT now(),
-      CONSTRAINT uq_fixed_asset_lifecycle_company_idempotency UNIQUE (company_id, idempotency_key),
-      CONSTRAINT uq_fixed_asset_lifecycle_journal_entry UNIQUE (journal_entry_id),
-      CONSTRAINT ck_fixed_asset_lifecycle_amount_positive CHECK (amount_cents > 0),
-      CONSTRAINT ck_fixed_asset_lifecycle_non_negative CHECK (
-        accumulated_depreciation_cents >= 0 AND proceeds_cents >= 0 AND net_book_value_cents >= 0
-      ),
-      CONSTRAINT ck_fixed_asset_lifecycle_currency CHECK (currency ~ '^[A-Z]{3}$'),
-      CONSTRAINT ck_fixed_asset_lifecycle_idempotency_key CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128)
-    );
-  `);
-
-  await pg.query("INSERT INTO users (id) VALUES ($1), ($2), ($3)", [
-    accountantId,
-    viewerId,
-    outsiderId,
-  ]);
-});
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
+    [[accountantId, viewerId, outsiderId]],
+  );
+}, 60_000);
 
 afterAll(async () => {
   await pg.close();
@@ -178,8 +64,8 @@ async function seedCompanyFixture() {
   const lossAccId = crypto.randomUUID();
 
   await pg.query(
-    "INSERT INTO companies (id, country, currency) VALUES ($1, 'SK', 'EUR')",
-    [companyId],
+    "INSERT INTO companies (id, country, currency, name, type, owner_user_id) VALUES ($1, 'SK', 'EUR', 'Fixture', 'enums.companyType.business', $2)",
+    [companyId, accountantId],
   );
   await pg.query(
     "INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3), ($1, $4, $5)",

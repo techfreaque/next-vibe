@@ -6,13 +6,15 @@ export const translations: typeof enTranslations = {
     title: "वैधानिक दाखिलों का रजिस्टर",
     description: "कंपनी और अवधि के अनुसार दाखिल दस्तावेज़ और उनकी मूल रसीदें देखें।",
     empty: "इस चयन के लिए कोई दाखिला दर्ज नहीं है।",
-    chooseCompany: "दाखिलों का इतिहास देखने के लिए कंपनी चुनें।",
-    loading: "दाखिलों का इतिहास लोड हो रहा है…",
     clearPeriod: "सभी अवधियाँ",
-    previous: "पिछला",
-    page: "पृष्ठ {{page}}",
-    next: "अगला",
     total: "दाखिले",
+  },
+  record: {
+    title: "दाखिला",
+    description:
+      "क्या दाखिल हुआ, किस अवधि के लिए, और क्या विभाग ने प्राप्ति की पुष्टि की।",
+    file: "फ़ाइल",
+    history: "अब तक क्या हुआ",
   },
   draft: {
     title: "नया मसौदा",
@@ -20,9 +22,6 @@ export const translations: typeof enTranslations = {
       "दाखिले का प्रकार, अवधि और प्रक्रिया चुनें। रजिस्टर फ़ाइल की एक निश्चित प्रति सहेजता है।",
     save: "मसौदा सहेजें",
     saved: "मसौदा दर्ज हो गया",
-    statementDates: "दोनों तारीखें YYYY-MM-DD प्रारूप में दर्ज करें।",
-    vatPeriod:
-      "माह के लिए YYYY-MM, तिमाही के लिए YYYY-Q1 से YYYY-Q4 और वार्षिक दाखिले के लिए YYYY लिखें।",
     controlHelp:
       "रिपोर्ट से नियमित KVDPH बनाने के लिए फ़ाइल का फ़ील्ड खाली छोड़ें। पुष्ट दाखिले में सुधार या उसे बदलने के लिए आधिकारिक XML संलग्न करें।",
     attachmentHelp:
@@ -44,8 +43,7 @@ export const translations: typeof enTranslations = {
     simulationHelp:
       "यह सिमुलेशन स्थानीय रूप से चलता है और केवल परीक्षण का संदर्भ नंबर देता है।",
     confirmedHelp: "संचालक ने बताए गए प्राधिकरण से मिली प्राप्ति की पुष्टि दर्ज की है।",
-    receiptHelp:
-      "तारीखें YYYY-MM-DD में लिखें और प्राप्ति की मूल पुष्टि PDF या XML में लगाएँ। अधिकतम 2 MiB।",
+    receiptHelp: "प्राप्ति की मूल पुष्टि PDF या XML में लगाएँ। अधिकतम 2 MiB।",
     attest:
       "मैंने जाँचा है कि प्राधिकरण की प्राप्ति पुष्टि इसी कंपनी, अवधि और दाखिल फ़ाइल से मेल खाती है।",
     saveOriginal: "मूल फ़ाइल सहेजें",
@@ -85,7 +83,7 @@ export const translations: typeof enTranslations = {
     platform: "पहुँच का माध्यम",
     downloaded: "डाउनलोड उपलब्ध कराने का समय",
     resolved: "नतीजा दर्ज करने का समय",
-    successor: "अगले दाखिले की आईडी",
+    successor: "अगला दाखिला",
     simulation: "सिमुलेशन संदर्भ",
     reference: "रसीद का संदर्भ नंबर",
     issuer: "जारी करने वाला प्राधिकरण",
@@ -101,13 +99,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "पोर्टल पर स्वयं दाखिल करें",
-    sandbox: "स्थानीय परीक्षण परिवेश",
+    sandbox: "अभ्यास",
   },
   statuses: {
     draft: "मसौदा",
     downloaded: "डाउनलोड किया गया",
-    simulated: "सिमुलेशन पूरा",
-    confirmed: "संचालक ने पुष्टि की",
+    simulated: "अभ्यास पूरा",
+    confirmed: "प्राप्ति की पुष्टि हुई",
   },
   relations: {
     correction: "इस दाखिले में सुधार",

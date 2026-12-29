@@ -48,6 +48,29 @@ export function getHistoryPosition(): {
   };
 }
 
+/**
+ * Paths this tab showed before the current page, newest first, as far as the
+ * browser tells: the Navigation API's entries, else the referrer.
+ */
+export function getPreviousPaths(): string[] {
+  const { navigation } = window;
+  if (typeof navigation !== "undefined") {
+    const index = navigation.currentEntry?.index ?? 0;
+    const paths = navigation
+      .entries()
+      .slice(0, index)
+      .toReversed()
+      .flatMap((entry) => (entry.url ? [new URL(entry.url).pathname] : []));
+    if (paths.length > 0) {
+      return paths;
+    }
+  }
+  const { referrer } = document;
+  return referrer && new URL(referrer).origin === window.location.origin
+    ? [new URL(referrer).pathname]
+    : [];
+}
+
 export function getDocumentScrollHeight(): number {
   return document.documentElement.scrollHeight;
 }
@@ -117,6 +140,15 @@ export function getPageScope(): {
 /** Whether the page has keyboard focus; null where there is no document. */
 export function getDocumentHasFocus(): boolean | null {
   return document.hasFocus();
+}
+
+/** Whether the keys go into a field right now. */
+export function isTextEntryFocused(): boolean {
+  const active = document.activeElement;
+  return (
+    active instanceof HTMLElement &&
+    (active.isContentEditable || active.matches("input, textarea, select"))
+  );
 }
 
 /**
@@ -298,6 +330,38 @@ export function prefetchAsset(
     link.rel = "prefetch";
     link.as = as;
     link.href = href;
+    link.addEventListener("load", () => finish("load"), { once: true });
+    link.addEventListener("error", () => finish("error"), { once: true });
+    head.append(link);
+  });
+}
+
+/**
+ * Load one stylesheet into the cache without applying it to the screen.
+ * `onLink` gets the element before the load starts, so that its error event
+ * can be told from a failure of the page.
+ */
+export function loadStylesheetUnapplied(
+  href: string,
+  onLink: (link: EventTarget) => void,
+): Promise<"load" | "error" | "unsupported"> {
+  return new Promise((resolve) => {
+    const head = typeof document === "undefined" ? null : document.head;
+    if (!head) {
+      resolve("unsupported");
+      return;
+    }
+    const link = document.createElement("link");
+    onLink(link);
+    const finish = (outcome: "load" | "error"): void => {
+      link.remove();
+      resolve(outcome);
+    };
+    link.rel = "stylesheet";
+    link.media = "print";
+    // The full address: React adopts a stylesheet whose written address is the
+    // one it is about to add, and this one is removed again.
+    link.href = new URL(href, document.baseURI).href;
     link.addEventListener("load", () => finish("load"), { once: true });
     link.addEventListener("error", () => finish("error"), { once: true });
     head.append(link);

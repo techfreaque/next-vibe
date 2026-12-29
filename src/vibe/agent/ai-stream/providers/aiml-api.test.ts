@@ -18,16 +18,16 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ApiProvider } from "../../models/models";
-import { isRouteProviderPaused } from "../../route-availability";
-import { aimlapiGuard } from "../../shared/aimlapi-guard";
+import { isRouteProviderPaused } from "../../availability/route-availability";
+import { aimlapiGuard } from "../../media/shared/aimlapi-guard";
 import { ChatModelId, getChatModelForUser } from "../models";
 import { chatModelDefinitions } from "../models-definitions";
 import {
   billsUpstreamCost,
   readStepUpstreamCost,
-} from "../repository/loop/token-accumulator";
+} from "../repository/billing/token-accumulator";
 import {
   AIML_API_BASE_URL,
   aimlApiErrorMessage,
@@ -35,14 +35,14 @@ import {
   createAimlApi,
   httpErrorShape,
 } from "./aiml-api";
-import { withContentRefusalFailover } from "./content-refusal-failover";
+import { withContentRefusalFailover } from "./routing/content-refusal-failover";
 import {
   activeProviderFamilyHold,
   activeProviderFamilyRouteHolds,
   clearRouteStalls,
   isRouteStalled,
-} from "./route-stall-breaker";
-import { readAimlApiCostUsd } from "./shared/upstream-cost";
+} from "./routing/route-stall-breaker";
+import { readAimlApiCostUsd } from "./wire/upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
 

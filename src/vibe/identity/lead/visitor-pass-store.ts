@@ -7,12 +7,12 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
 
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
-import type { NextRequest } from "next-vibe/ui/lib/request";
 import { identityEnv } from "../env";
 import { leads, visitorPassExchanges, visitorPassStart } from "./db";
 import { ipSubnetKey } from "./ip-key";
@@ -27,23 +27,27 @@ import {
 } from "./visitor-identity";
 import { readVisitorPass, signVisitorPass } from "./visitor-pass";
 
-/** Until the start is set, look again this often. */
+/**
+ * Look again this often. Also after the start: deleting its row is the way
+ * back, and every server follows within this time.
+ */
 const START_RECHECK_MS = 30_000;
 
 let knownStart: { at: Date | null; checkedAt: number } | null = null;
 
 /** When bare ids stopped being enough on this instance, null = not yet. */
 export async function visitorPassStartedAt(now: Date): Promise<Date | null> {
-  if (
-    knownStart &&
-    (knownStart.at || now.getTime() - knownStart.checkedAt < START_RECHECK_MS)
-  ) {
+  if (knownStart && now.getTime() - knownStart.checkedAt < START_RECHECK_MS) {
     return knownStart.at;
   }
   const [row] = await db
     .select({ startedAt: visitorPassStart.startedAt })
     .from(visitorPassStart)
-    .limit(1);
+    .limit(1)
+    // A failed look is no way back: what was known before stands.
+    .catch((error: Error) =>
+      knownStart?.at ? [{ startedAt: knownStart.at }] : Promise.reject(error),
+    );
   knownStart = { at: row?.startedAt ?? null, checkedAt: now.getTime() };
   return knownStart.at;
 }
@@ -150,8 +154,7 @@ export async function resolveVisitor(
     logger.error("Visitor id used by a second browser after its exchange", {
       leadId,
       exchangedAt: facts?.exchange?.at.toISOString() ?? null,
-      sameNetwork:
-        facts?.exchange?.networkHash === evidence.client.networkHash,
+      sameNetwork: facts?.exchange?.networkHash === evidence.client.networkHash,
       sameBrowser: facts?.exchange?.browser === evidence.client.browser,
     });
   }

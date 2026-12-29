@@ -24,7 +24,10 @@ let testPreloadInstalled = false;
 let bunTestRuntime;
 
 function rememberConfiguredBrowserPort() {
-  const port = Number.parseInt(process.env["CHROME_REMOTE_DEBUG_PORT"] ?? "", 10);
+  const port = Number.parseInt(
+    process.env["CHROME_REMOTE_DEBUG_PORT"] ?? "",
+    10,
+  );
   if (port > 0 && port <= 65535) {
     sharedBrowserPorts.add(String(port));
   }
@@ -44,11 +47,21 @@ export function installTestPreload(installRequestGuard) {
       typeof target === "object" && target !== null && "port" in target
         ? target.port
         : target;
-    if (
-      (typeof port === "number" || typeof port === "string") &&
-      sharedBrowserPorts.has(String(Number(port)))
-    ) {
-      abortTest("Connections to the shared Chromium profile are blocked.");
+    const host =
+      typeof target === "object" && target !== null && "host" in target
+        ? target.host
+        : args[1];
+    if (typeof port === "number" || typeof port === "string") {
+      if (sharedBrowserPorts.has(String(Number(port)))) {
+        abortTest("Connections to the shared Chromium profile are blocked.");
+      }
+      if (
+        Number(port) > 0 &&
+        typeof host === "string" &&
+        isExternalNightlyHost(host)
+      ) {
+        abortTest("Nightly e2e external sockets require a fixture.");
+      }
     }
     return Reflect.apply(nativeSocketConnect, this, args);
   };
@@ -230,7 +243,9 @@ export function assertTestTarget(
     );
   }
   if (isSharedBrowserTarget(target)) {
-    abortTest(`${setting} targets the shared Chromium profile. Launch an isolated browser.`);
+    abortTest(
+      `${setting} targets the shared Chromium profile. Launch an isolated browser.`,
+    );
   }
   if (loopbackOnly && !localhost(target.hostname)) {
     abortTest(`${setting} must use a loopback address.`);
@@ -330,6 +345,14 @@ export function chromiumProductionBlockArgs() {
   const rules = [
     ...productionHostPatterns().map((host) => `MAP ${host} ~NOTFOUND`),
     ...[...sharedBrowserPorts].map((port) => `MAP *:${port} ~NOTFOUND`),
+    ...(process.env["VIBE_E2E_BLOCK_EXTERNAL"] === "1"
+      ? [
+          "MAP * ~NOTFOUND",
+          "EXCLUDE localhost",
+          "EXCLUDE 127.*",
+          "EXCLUDE [::1]",
+        ]
+      : []),
   ];
   return [
     "--no-proxy-server",
@@ -344,23 +367,44 @@ export function productionCdpRequestPatterns() {
   ]);
   return [
     ...production,
-    ...[...sharedBrowserPorts].map((port) => ({ urlPattern: `*://*:${port}/*` })),
+    ...[...sharedBrowserPorts].map((port) => ({
+      urlPattern: `*://*:${port}/*`,
+    })),
   ];
 }
 
 /** @param {URL} url */
 function isBlockedBrowserTarget(url) {
-  return isProductionTarget(url) || isSharedBrowserTarget(url);
+  return (
+    isProductionTarget(url) ||
+    isSharedBrowserTarget(url) ||
+    isExternalNightlyTarget(url)
+  );
+}
+
+/** @param {URL} url */
+export function isExternalNightlyTarget(url) {
+  return (
+    /^(?:https?|wss?):$/.test(url.protocol) &&
+    isExternalNightlyHost(url.hostname)
+  );
+}
+
+/** @param {string} host */
+function isExternalNightlyHost(host) {
+  return (
+    process.env["VIBE_E2E_BLOCK_EXTERNAL"] === "1" &&
+    !localhost(host.toLowerCase()) &&
+    host !== "::1"
+  );
 }
 
 /** @param {import("playwright").BrowserContext} context */
 export async function protectTestBrowserContext(context) {
-  await context.route(
-    isBlockedBrowserTarget,
-    (route) => route.abort("blockedbyclient"),
+  await context.route(isBlockedBrowserTarget, (route) =>
+    route.abort("blockedbyclient"),
   );
-  await context.routeWebSocket(
-    isBlockedBrowserTarget,
-    (socket) => socket.close({ code: 1008, reason: "Test production guard" }),
+  await context.routeWebSocket(isBlockedBrowserTarget, (socket) =>
+    socket.close({ code: 1008, reason: "Test production guard" }),
   );
 }

@@ -95,13 +95,13 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Dokumente suchen",
-    description: "Suchen Sie nach Rechnungsnummer, Kundenname oder ID.",
-    placeholder: "Rechnungsnummer oder Kunde",
+    description: "Rechnungsnummer, Kunde oder Betrag",
+    placeholder: "Rechnungsnummer, Kunde oder Betrag",
   },
   status: {
     label: "Status",
     description:
-      "Filtern Sie nach Rechnungsstatus oder zeigen Sie überfällige Rechnungen mit offenem Betrag.",
+      "Filtere nach Rechnungsstatus oder zeige überfällige Rechnungen mit offenem Betrag an.",
     placeholder: "Alle Status",
   },
   partnerId: {
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     newInvoice: "Neue Rechnung",
     loading: "Rechnungen werden geladen...",
     noInvoices: "Noch keine Rechnungen.",
-    noInvoicesHint: "Erstellen Sie Ihre erste Rechnung.",
+    noInvoicesHint: "Erstelle deine erste Rechnung.",
     overdue: "Überfällig",
     due: "Fällig",
     lines: "Positionen",

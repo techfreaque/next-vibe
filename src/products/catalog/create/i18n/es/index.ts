@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
@@ -29,14 +29,13 @@ export const translations: typeof enTranslations = {
     },
     sku: {
       label: "Referencia",
-      description:
-        "Tu propio código para este producto",
+      description: "Tu propio código para este producto",
       placeholder: "WD-001",
     },
     type: {
       label: "Tipo de producto",
       description: "Ya sea un servicio, bien físico o elemento digital",
-      placeholder: "Seleccione el tipo",
+      placeholder: "Elige el tipo de producto",
     },
     unit: {
       label: "Unidad",
@@ -60,7 +59,7 @@ export const translations: typeof enTranslations = {
       placeholder: "0.19",
     },
     companyId: {
-      label: "Company",
+      label: "Empresa",
       description: "Asocia este producto con una empresa",
     },
     categoryId: {
@@ -74,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     isSubscription: {
       label: "Producto de suscripción",
-      description: "Carga a los clientes sobre una base recurrente",
+      description: "Cobra a los clientes de forma periódica",
     },
     billingInterval: {
       label: "Intervalo de facturación",
@@ -86,15 +85,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos del formulario e inténtelo de nuevo",
+        description: "Revisa los campos del formulario y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para crear un producto",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para crear este producto",
+        description: "No tienes permiso para crear este producto",
       },
       conflict: {
         title: "Ya existe.",
@@ -110,7 +109,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -122,8 +121,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Producto Creado",
-      description: "Su producto está ahora en el catálogo.",
+      title: "Producto creado",
+      description: "Tu producto ya está en el catálogo.",
     },
     response: {
       id: "Producto ID",

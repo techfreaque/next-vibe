@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Wan 3.0 गाइड: इनपुट, लागत, सीमाएं | {{appName}}",
     description:
       "{{appName}} पर Wan 3.0: स्टोरीबोर्ड से क्लिप तक, कौन-से इनपुट काम करते हैं, प्रति सेकंड और प्रति क्लिप लागत, और फ़िल्टर प्रोवाइडर पर क्यों निर्भर है।",
-    category: "मॉडल गाइड",
     imageAlt: "{{appName}}: Wan 3.0 वीडियो मॉडल गाइड",
     keywords:
       "Wan 3.0, Wan 3.0 uncensored, Wan 3 uncensored, Wan वीडियो, Alibaba Wan 3.0, Wan 3.0 इमेज से वीडियो, Wan 3.0 कीमत, Wan 3.0 लंबाई, Wan 3.0 पहला और आखिरी फ़्रेम, AI स्टोरीबोर्ड से वीडियो, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "8 मिनट पढ़ें",
     title: "Wan 3.0: स्टोरीबोर्ड से वीडियो तक",
     subtitle:
@@ -35,8 +33,7 @@ export const translations: typeof enTranslations = {
       "Venice.ai: इसकी सार्वजनिक मॉडल सूची अपने Wan 3.0 वेरिएंट्स को uncensored बताती है। {{appName}} पर यही वर्ज़न {{wan30Uncensored}} नाम से मिलता है, स्टैंडर्ड वर्ज़न के साथ।",
     takeaway:
       "तो “Wan 3.0 uncensored” सर्विस की खूबी है, मॉडल के नाम की नहीं। देखें कि आपका जॉब असल में कौन चला रहा है।",
-    uncensoredHere:
-      "{{videoTiers}} {{wanSpecs}}",
+    uncensoredHere: "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Lustify v8 गाइड: बिना सेंसर फोटोरियल इमेज",
   },
   inputs: {

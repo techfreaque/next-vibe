@@ -18,13 +18,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { salesOrderLines } from "../../../../db";
 import { scopedTranslation } from "../../../../i18n";
-import { resolveOrderLineUnitPrice } from "../../../../pricing";
+import { resolveOrderLineUnitPrice } from "../../../../pricelist/shared/pricing";
 import {
   insertOrderLines,
   refreshOrderTotals,
   validSalesReferences,
   withDraftOrder,
-} from "../../../shared";
+} from "../../../shared/orders";
 import type {
   SalesOrderLineAddRequestOutput,
   SalesOrderLineAddResponseOutput,

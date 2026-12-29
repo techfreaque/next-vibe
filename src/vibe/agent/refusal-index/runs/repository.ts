@@ -20,7 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation as aiStreamScopedTranslation } from "../../ai-stream/stream/i18n";
-import { getEnvAvailability } from "../../env-availability";
+import { getEnvAvailability } from "../../availability/env-availability";
 import type { RerunSpec } from "../aggregate";
 import { estimateCredits, planBudgetedRun } from "../budget-plan";
 import {

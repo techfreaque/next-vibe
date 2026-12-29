@@ -21,6 +21,7 @@ export const {
   JOURNAL_ENTRY: "enums.recordType.journalEntry",
   PRODUCT: "enums.recordType.product",
   COMPANY: "enums.recordType.company",
+  PRIVATE_COMPANY: "enums.recordType.privateCompany",
   CONTACT: "enums.recordType.contact",
   BANK_STATEMENT_LINE: "enums.recordType.bankStatementLine",
   EXPENSE_REPORT: "enums.recordType.expenseReport",
@@ -37,8 +38,17 @@ export const AttachmentRecordTypeDB = [
   AttachmentRecordType.JOURNAL_ENTRY,
   AttachmentRecordType.PRODUCT,
   AttachmentRecordType.COMPANY,
+  AttachmentRecordType.PRIVATE_COMPANY,
   AttachmentRecordType.CONTACT,
   AttachmentRecordType.BANK_STATEMENT_LINE,
   AttachmentRecordType.EXPENSE_REPORT,
   AttachmentRecordType.VENDOR_CREDIT,
 ] as const;
+
+/** Both company file types attach directly to the selected company. */
+export function isCompanyFileType(value: string | undefined): boolean {
+  return (
+    value === AttachmentRecordType.COMPANY ||
+    value === AttachmentRecordType.PRIVATE_COMPANY
+  );
+}

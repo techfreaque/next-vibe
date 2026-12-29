@@ -97,9 +97,14 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Total utang ke pemasok ini",
+    supplierStillOwed:
+      "Anda masih berutang {{amount}} ke pemasok ini dari tagihan lain.",
+    supplierOwedTotal: "Total utang Anda ke pemasok ini masih {{amount}}.",
+    showSupplierOpen: "Lihat tagihan terbuka",
     paymentOn: "Pembayaran {{date}}",
     approveNext: "Setelah disetujui, tagihan bisa dibayar.",
-    draftNext: "Bandingkan dengan aslinya, lalu konfirmasi sudah diterima.",
+    draftNext: "Bandingkan dengan aslinya, lalu setujui.",
     stillOpen: "{{amount}} belum dibayar.",
     overdueSince: "{{amount}} lewat jatuh tempo sejak {{date}}.",
     stillOpenDue: "{{amount}} belum dibayar, jatuh tempo {{date}}.",
@@ -131,7 +136,6 @@ export const translations: typeof enTranslations = {
     taxIncludedCost: "PPN termasuk dalam biaya",
     reverseCharge: "PPN terutang dengan mekanisme pungut sendiri",
 
-    markReceived: "Tandai sudah diterima",
     back: "Kembali",
     submit: "Cari tagihan",
     billNumber: "Tagihan",
@@ -149,7 +153,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     subtotal: "Subtotal",
     approveBill: "Setujui tagihan",
-    payBill: "Bayar tagihan",
+    payBill: "Catat pembayaran",
     addLine: "Tambah item",
     accountingEvidence: "Jurnal akuntansi",
     approvalJournal: "Persetujuan tagihan",

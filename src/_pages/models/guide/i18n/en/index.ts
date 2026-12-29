@@ -18,8 +18,8 @@ export const translations = {
       "Start from the task you want to finish, not a wall of model names. Every pick below comes from our live catalog with current credit prices and a direct link to run it.",
   },
   tip: {
-    title: "How to try models without wasting credits",
-    body: "Start with a lower-cost model to test your prompt and framing before running a heavier flagship model. In chat, you can also describe your goal and ask the assistant which model fits best and what it costs before generating.",
+    title: "How to compare models",
+    body: "Hosted chat and self-hosted setups that call a remote provider use the provider's memory. Start with a lower-cost model on a representative task before spending more. If you run models locally, try versions that leave memory for your context, then use the same task to compare answer quality and speed.",
   },
   roles: {
     budget: "Lowest cost to test",

@@ -3,13 +3,17 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     payment: "pago",
-    offsetting: "compensacion",
+    offsetting: "compensación",
     ar: "cuentas-por-cobrar",
     ap: "cuentas-por-pagar",
-    netting: "compensacion-bilateral",
+    netting: "compensación bilateral",
   },
   disclaimer:
-    "Borrador de aviso de compensación bilateral - verifique las condiciones legales y firmas con su asesoría jurídica o contable.",
+    "Es un borrador. Antes de enviarlo, pide a tu asesor legal o fiscal que revise las condiciones y las firmas.",
+  letter: {
+    invoicesFrom: "Facturas de {{name}}",
+    between: "Entre",
+  },
   enums: {
     offsetStatus: {
       DRAFT: "Borrador",
@@ -17,8 +21,8 @@ export const translations: typeof enTranslations = {
       REVERSED: "Deshecha",
     },
     offsetSide: {
-      RECEIVABLE: "Por cobrar (AR)",
-      PAYABLE: "Por pagar (AP)",
+      RECEIVABLE: "Por cobrar",
+      PAYABLE: "Por pagar",
     },
     postAction: {
       POST: "Contabilizar",
@@ -28,15 +32,17 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Revise los datos de la compensación e inténtelo de nuevo.",
+      description: "Revisa los datos de la compensación y vuelve a intentarlo.",
     },
     unauthorized: {
       title: "Sin sesión iniciada",
-      description: "Inicie sesión para gestionar compensaciones AR/AP.",
+      description:
+        "Inicia sesión para gestionar las compensaciones de facturas.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para las compensaciones de esta empresa.",
+      description:
+        "No tienes permiso para gestionar las compensaciones de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -48,7 +54,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Error de red",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -60,12 +66,12 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte sus cambios antes de salir.",
+      description: "Guarda o descarta tus cambios antes de salir.",
     },
     unbalancedAllocations:
-      "Ambas partes deben ser iguales y mayores que cero. Cambie los importes o use la sugerencia.",
+      "Los importes de ambas partes deben coincidir y ser mayores que cero. Ajusta los importes o usa los sugeridos.",
     emptyAllocations:
-      "Indique un importe en al menos una factura de cada parte.",
+      "Indica un importe en al menos una factura de cada parte.",
     duplicateDocument:
       "Cada documento solo puede aparecer una vez por compensación.",
     invalidAllocationAmount:
@@ -79,11 +85,11 @@ export const translations: typeof enTranslations = {
     invalidReversalDate:
       "La fecha de reversión debe ser igual o posterior a la fecha de compensación.",
     documentUnavailable:
-      "Uno o más documentos seleccionados ya no están abiertos.",
+      "Uno o más documentos seleccionados ya no se pueden compensar.",
     controlAccountMissing:
-      "Se requieren cuentas de control AR y AP activas para esta empresa.",
+      "La empresa necesita cuentas activas de clientes y proveedores que admitan asientos.",
     controlAccountInvalid:
-      "La cuenta de control AR o AP seleccionada no es válida.",
+      "La cuenta de clientes o proveedores elegida no es válida para esta empresa.",
     periodClosed:
       "No existe un periodo contable abierto para la fecha solicitada.",
     idempotencyConflict:
@@ -96,21 +102,28 @@ export const translations: typeof enTranslations = {
     settlementReversalFailed:
       "No se pudieron revertir los asientos de compensación.",
     bankMatchedSettlement:
-      "Un asiento de liquidación está conciliado con un extracto bancario y no puede revertirse.",
+      "Uno de los asientos contables está conciliado con una línea del extracto bancario y no se puede anular.",
   },
   list: {
     title: "Compensar facturas de clientes y proveedores",
     titleShort: "Compensación",
     description:
-      "Si un cliente también es su proveedor, compense ambas partes y pague solo la diferencia.",
+      "Si un cliente también es tu proveedor, compensa las facturas pendientes de ambas partes y paga solo la diferencia.",
     success: {
       title: "Compensaciones cargadas",
-      description: "Contrapartes elegibles y compensaciones obtenidas.",
+      description:
+        "Consulta las empresas con facturas que puedes compensar y las compensaciones registradas.",
     },
     fields: {
+      search: {
+        label: "Buscar",
+        description: "Número de compensación, empresa o NIF.",
+        placeholder: "Número, empresa o NIF",
+      },
       companyId: {
         label: "Empresa",
-        description: "Empresa para consultar contrapartes y compensaciones.",
+        description:
+          "Empresa cuyas compensaciones y facturas pendientes quieres consultar.",
       },
       status: {
         label: "Estado",
@@ -127,79 +140,72 @@ export const translations: typeof enTranslations = {
         description: "Número de página de resultados.",
       },
       pageSize: {
-        label: "Tamaño de página",
+        label: "Resultados por página",
         description: "Número de compensaciones por página.",
       },
     },
     response: {
-      totalCount: "Total compensaciones",
-      selectedCompanyId: "ID de empresa",
+      totalCount: "Total de compensaciones",
       selectedCompanyName: "Empresa",
-      eligibleCounterparties: "Contrapartes bilaterales elegibles",
-      offsets: "Compensaciones mutuas",
-      offsetNumber: "Número de compensación",
+      offsetNumber: "Número",
       counterpartyName: "Contraparte",
       counterpartyTaxId: "NIF / IVA",
       currency: "Moneda",
-      offsetDate: "Fecha de compensación",
-      totalOffsetCents: "Total compensado (céntimos)",
-      totalOffsetFormatted: "Total compensado",
+      offsetDate: "Fecha",
+      totalOffsetFormatted: "Importe",
       status: "Estado",
-      writtenNoticeReference: "Referencia de aviso",
       notes: "Notas",
-      journalEntryId: "Asiento principal GL",
-      reversalJournalEntryId: "Asiento de reversión GL",
-      postedAt: "Contabilizado el",
-      reversedAt: "Revertido el",
+      postedAt: "Contabilizada el",
+      reversedAt: "Deshecha el",
       createdAt: "Creado el",
       documentNumber: "Documento",
-      side: "Lado",
-      allocatedCents: "Asignado (céntimos)",
-      allocatedFormatted: "Asignado",
-      openBeforeCents: "Abierto antes (céntimos)",
-      openBeforeFormatted: "Abierto antes",
-      receivableOpenCents: "AR abierto (céntimos)",
-      payableOpenCents: "AP abierto (céntimos)",
+      side: "Corresponde a",
+      allocatedFormatted: "Compensado",
+      openBeforeCents: "Importe pendiente antes de compensar (céntimos)",
+      openBeforeFormatted: "Pendiente antes de compensar",
+      receivableOpenCents: "Importe pendiente de cobro (céntimos)",
+      payableOpenCents: "Importe pendiente de pago (céntimos)",
       maxOffsettableCents: "Máx. compensable (céntimos)",
     },
     widget: {
       createOffset: "Nueva compensación",
-      allStatuses: "Todas",
-      eligibleHeading: "Se deben mutuamente",
+      eligibleHeading: "Facturas pendientes por ambas partes",
       eligibleSubtitle:
-        "Facturas suyas sin cobrar y facturas de ellos sin pagar, en la misma moneda.",
+        "Tienes facturas pendientes de cobro y facturas de proveedor pendientes de pago con la misma empresa y en la misma moneda.",
       noEligibleTitle: "Nada que compensar",
       noEligibleMessage:
-        "Una empresa aparece aquí cuando le debe una factura y usted le debe otra en la misma moneda.",
-      openReceivables: "Le deben",
-      openPayables: "Usted debe",
-      maxOffsettable: "Se puede compensar",
-      documentsSummary: "Emitidas: {{arCount}}, recibidas: {{apCount}}",
+        "Aquí aparecen las empresas que tienen facturas pendientes contigo en ambos sentidos y en la misma moneda.",
+      openReceivables: "Lo que te deben",
+      openPayables: "Lo que debes",
       createFromCounterparty: "Compensar",
-      offsetsHeading: "Sus compensaciones",
       emptyTitle: "Aún no hay compensaciones",
-      emptyMessage: "Elija arriba una empresa para crear la primera.",
+      emptyMessage:
+        "Si una empresa te debe dinero y tú también le debes, aquí puedes compensar ambos importes.",
       postAction: "Contabilizar",
       reverseAction: "Deshacer",
-      viewNotice: "Ver carta",
-      hideNotice: "Ocultar carta",
       downloadNotice: "Descargar carta",
-      allocationsCount: "Facturas: {{count}}",
-      offsetDateLabel: "{{date}}",
       noticeTitle: "Borrador de la carta a la otra empresa",
-      pageInfo: "Página {{page}} de {{total}}",
-      previous: "Anterior",
-      next: "Siguiente",
     },
+  },
+  record: {
+    title: "Compensación",
+    description:
+      "Consulta las facturas que cubre esta compensación y la carta para la otra empresa.",
+    loaded: "Compensación cargada",
+    documents: "Facturas de clientes y de proveedores",
+    copyLetter: "Copiar carta",
+    letterCopied: "Carta copiada",
+    copyFailed: "No se pudo copiar",
   },
   create: {
     title: "Nueva compensación",
     titleShort: "Nueva compensación",
     description:
-      "Elija qué facturas se compensan entre sí. No se contabiliza nada hasta que confirme el borrador.",
+      "Elige qué facturas quieres compensar entre sí. Hasta que confirmes el borrador, no se contabiliza nada.",
     success: {
       title: "Borrador guardado",
-      description: "Borrador equilibrado guardado y listo para contabilizar.",
+      description:
+        "Revisa el borrador y contabiliza la compensación si los importes son correctos.",
     },
     fields: {
       companyId: {
@@ -227,11 +233,11 @@ export const translations: typeof enTranslations = {
         placeholder: "2026-12-07",
       },
       arAccountId: {
-        label: "Cuenta de control AR",
+        label: "Cuenta de clientes",
         description: "ID opcional de la cuenta por cobrar.",
       },
       apAccountId: {
-        label: "Cuenta de control AP",
+        label: "Cuenta de proveedores",
         description: "ID opcional de la cuenta por pagar.",
       },
       writtenNoticeReference: {
@@ -250,13 +256,14 @@ export const translations: typeof enTranslations = {
         placeholder: "offset-2026-12-07-a",
       },
       receivableAllocations: {
-        label: "Asignaciones por cobrar (AR)",
-        description: "Facturas de clientes abiertas e importes en céntimos.",
+        label: "Facturas pendientes de cobro",
+        description:
+          "Facturas de clientes pendientes de cobro e importes a compensar en céntimos.",
       },
       payableAllocations: {
-        label: "Asignaciones por pagar (AP)",
+        label: "Facturas pendientes de pago",
         description:
-          "Facturas de proveedores aprobadas e importes en céntimos.",
+          "Facturas de proveedor aprobadas y pendientes de pago e importes a compensar en céntimos.",
       },
     },
     response: {
@@ -269,23 +276,24 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Volver",
-      selectCandidate: "¿Con quién compensa?",
+      selectCandidate: "¿Con qué empresa quieres compensar facturas?",
       selectCandidateHint:
-        "Elija una contraparte para precargar facturas AR y AP abiertas.",
-      receivablesSection: "Le deben",
-      payablesSection: "Usted debe",
+        "Elige la otra empresa para cargar las facturas que te debe y las que le debes.",
+      receivablesSection: "Lo que te deben",
+      payablesSection: "Lo que debes",
       openLabel: "Pendiente: {{amount}}",
       allocateLabel: "Importe a compensar",
-      arTotalLabel: "De sus facturas emitidas",
-      apTotalLabel: "De sus facturas recibidas",
+      arTotalLabel: "De las facturas que emitiste",
+      apTotalLabel: "De las facturas que recibiste",
       differenceLabel: "Diferencia",
-      balancedBadge: "Ambas partes coinciden",
-      unbalancedBadge: "Ambas partes deben ser iguales",
+      balancedBadge: "Los totales coinciden",
+      unbalancedBadge: "Los totales deben coincidir",
       autoBalance: "Sugerir importes",
       submitDraft: "Guardar borrador",
       postNow: "Contabilizar ahora",
       backToList: "Ver todas las compensaciones",
-      noOpenDocs: "Seleccione una empresa con facturas AR y AP abiertas.",
+      noOpenDocs:
+        "Elige una empresa con facturas pendientes de cobro y de pago.",
       more: "Carta y notas",
     },
   },
@@ -293,11 +301,11 @@ export const translations: typeof enTranslations = {
     title: "Contabilizar o deshacer una compensación",
     titleShort: "Contabilizar o deshacer",
     description:
-      "Al contabilizar, los importes elegidos quedan pagados en ambas partes. Al deshacer, vuelven a quedar pendientes.",
+      "Al contabilizar la compensación, se liquidan los importes elegidos de ambas partes. Si la deshaces, vuelven a quedar pendientes.",
     success: {
       title: "Listo",
       description:
-        "Asientos contables y saldos abiertos actualizados atómicamente.",
+        "Se han actualizado los asientos contables y los saldos pendientes.",
     },
     fields: {
       offsetId: {
@@ -305,7 +313,7 @@ export const translations: typeof enTranslations = {
         description: "ID de la compensación a procesar.",
       },
       action: {
-        label: "¿Qué quiere hacer?",
+        label: "¿Qué quieres hacer?",
         description: "POST para contabilizar o REVERSE para revertir.",
       },
       idempotencyKey: {
@@ -314,8 +322,9 @@ export const translations: typeof enTranslations = {
         placeholder: "post-offset-001",
       },
       reversalDate: {
-        label: "Deshacer con fecha",
-        description: "Vacío: el día de la compensación.",
+        label: "Fecha de anulación",
+        description:
+          "Si dejas el campo vacío, se usa la fecha de la compensación.",
         placeholder: "Día de la compensación",
       },
       reversalReason: {
@@ -330,10 +339,10 @@ export const translations: typeof enTranslations = {
       status: "Estado",
       totalOffsetCents: "Total compensado (céntimos)",
       totalOffsetFormatted: "Total compensado",
-      journalEntryId: "Asiento principal GL",
-      reversalJournalEntryId: "Asiento de reversión GL",
-      settlementJournalEntryIds: "Asientos de liquidación GL",
-      reversalJournalEntryIds: "Asientos de reversión GL",
+      journalEntryId: "Asiento contable principal",
+      reversalJournalEntryId: "Asiento contable de anulación",
+      settlementJournalEntryIds: "Asientos contables de compensación",
+      reversalJournalEntryIds: "Asientos contables de anulación",
       idempotentReplay: "Repetición idempotente",
     },
     widget: {
@@ -341,7 +350,7 @@ export const translations: typeof enTranslations = {
       submitPost: "Contabilizar",
       submitReverse: "Deshacer compensación",
       glNotice:
-        "La contabilización crea asientos equilibrados que reducen AR y AP por igual con saldo cero en la cuenta puente.",
+        "Los asientos contables reducen por igual lo pendiente de cobrar y de pagar. Los saldos se actualizan de inmediato y la cuenta puente queda a cero.",
       viewList: "Todas las compensaciones",
       postedSummary: "{{offsetNumber}} · {{status}} · {{total}}",
     },

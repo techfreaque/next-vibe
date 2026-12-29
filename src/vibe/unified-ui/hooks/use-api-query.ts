@@ -34,6 +34,7 @@ import { noteReadStart } from "./page-read-time";
 import { executeQuery, isQueryRequestValid } from "./query-executor";
 import { buildKey } from "./query-key-builder";
 import { consumeServerRefetch } from "./server-refetch";
+import { wasReadCut, watchForCutRead } from "./stale-reads";
 import { deserializeQueryParams, queryClient, useApiStore } from "./store";
 import type { ApiQueryReturn } from "./types";
 
@@ -74,6 +75,30 @@ const noopUnsubscribe = (): void => undefined;
 const subscribeNever = (): (() => void) => noopUnsubscribe;
 const isNotHydrating = (): boolean => false;
 const isHydrating = (): boolean => true;
+
+/** Which request each page-provided answer belongs to. */
+const initialDataKeys = new WeakMap<WeakKey, string>();
+
+/**
+ * Data a page was rendered with answers one request: the first one it is
+ * offered to. Offered to every key, a filter chosen later started out with the
+ * unfiltered rows as its own fresh answer, and kept them whenever its real
+ * request was skipped, lost or cut (credit history, 2026-12-28).
+ */
+function answersKey(
+  initialData: CreateApiEndpointAny["types"]["ResponseOutput"],
+  key: string,
+): boolean {
+  if (typeof initialData !== "object" || initialData === null) {
+    return initialData !== undefined && initialData !== null;
+  }
+  const owner = initialDataKeys.get(initialData);
+  if (owner === undefined) {
+    initialDataKeys.set(initialData, key);
+    return true;
+  }
+  return owner === key;
+}
 
 /**
  * React Query hook for API queries
@@ -194,6 +219,8 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
   // only. Never write it into the module-level client here — that one is shared
   // by every request and by CLI/MCP renders in the same process.
 
+  const seedsKey = answersKey(initialData, queryKey[0]);
+
   // Use React Query's useQuery hook
   const query = useQuery({
     queryKey,
@@ -201,7 +228,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // goes away (e.g. a deleted chat thread's view unmounts). Without it a
     // read cut while the tab was hidden was sent again on the next visible
     // return, for data nobody showed anymore (prod K4LG7XX232rUITQz).
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       // When staleTime is Infinity the caller explicitly opted out of refetching.
       // A forced refetch (e.g. from useApiQueryForm's queryParam-change effect) can
       // still invoke this queryFn. If the cache already has valid data, return it
@@ -273,6 +300,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       );
 
       noteReadStart(queryKey[0]);
+      const answered = watchForCutRead(client, queryKey, signal);
       const response = await executeQuery<TEndpoint>({
         endpoint,
         logger,
@@ -326,15 +354,19 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
           onError,
         },
       });
+      answered();
 
       return response;
     },
     enabled,
     // A read the network lost before any response is stale at once, so
     // TanStack's reconnect (online-manager.ts) and the next mount read it
-    // again instead of showing the failure for the whole staleTime.
+    // again instead of showing the failure for the whole staleTime. The same
+    // holds for rows a cut read left behind.
     staleTime: (cached) =>
-      isInterruptedRead(cached.state.data) ? 0 : staleTime,
+      isInterruptedRead(cached.state.data) || wasReadCut(cached)
+        ? 0
+        : staleTime,
     gcTime,
     refetchOnWindowFocus,
     refetchInterval,
@@ -345,11 +377,11 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // initialData populates the cache and respects staleTime.
     // initialDataUpdatedAt is required - without it React Query treats the data as
     // infinitely stale and immediately refetches, defeating the purpose of initialData.
-    initialData: initialData
+    initialData: seedsKey
       ? (): ResponseType<TEndpoint["types"]["ResponseOutput"]> =>
           success(initialData)
       : undefined,
-    initialDataUpdatedAt: initialData ? (): number => Date.now() : undefined,
+    initialDataUpdatedAt: seedsKey ? (): number => Date.now() : undefined,
   });
 
   // Hydration must render what the server rendered. The server's per-request

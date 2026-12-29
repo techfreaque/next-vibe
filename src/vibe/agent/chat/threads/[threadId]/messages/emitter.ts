@@ -56,9 +56,10 @@ function messagesChannelBinding(
     requestData: { rootFolderId: routing.rootFolderId },
     kindOverride: shared ? "resource" : "user",
     redactLocalResponse: shared ? stripPrivateMetadataFromWire : undefined,
-    privateLocalResponse: shared && !user.isPublic
-      ? { eventName: "tokens-updated", project: projectPrivateTurnCosts }
-      : undefined,
+    privateLocalResponse:
+      shared && !user.isPublic
+        ? { eventName: "tokens-updated", project: projectPrivateTurnCosts }
+        : undefined,
   };
 }
 

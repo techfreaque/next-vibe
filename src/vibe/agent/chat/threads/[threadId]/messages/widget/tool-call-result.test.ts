@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import browserClickDefinition from "next-vibe/agent/browser/click/definition";
+import browserClickDefinition from "next-vibe/agent/tools/browser/click/definition";
 import cortexDeleteDefinition from "next-vibe/agent/cortex/delete/definition";
 import cortexEditDefinition from "next-vibe/agent/cortex/edit/definition";
 import cortexMkdirDefinition from "next-vibe/agent/cortex/mkdir/definition";

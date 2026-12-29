@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { WidgetContextStoreContext } from "../../../unified-ui/_shared/use-widget-context";
 import {
   type ToolPageFrame,
   useToolPageFrame,
@@ -11,6 +12,8 @@ import { SlotPortal } from "./slot-portal";
 
 export type WidgetHeaderProps = {
   title: string;
+  /** The record this page acts on ("Archive contact" about "Alex Example"). */
+  about?: string;
   titleAccessory?: React.ReactNode;
   size?: "section" | "page";
   subtitle?: string;
@@ -22,6 +25,7 @@ export type WidgetHeaderProps = {
 
 export function WidgetHeader({
   title,
+  about,
   titleAccessory,
   size = "section",
   subtitle,
@@ -34,11 +38,13 @@ export function WidgetHeader({
 }: WidgetHeaderProps): React.JSX.Element {
   const frame = useToolPageFrame();
   const nested = useToolPageNested();
+  const screen = React.useContext(WidgetContextStoreContext);
   if (size === "page" && frame) {
     return (
       <FramedPageHeader
         frame={frame}
         title={title}
+        about={about}
         titleAccessory={titleAccessory}
         subtitle={subtitle}
         actions={actions}
@@ -58,7 +64,7 @@ export function WidgetHeader({
         style={style}
       >
         <h2 className="mr-auto min-w-0 break-words text-base font-semibold leading-6">
-          {title}
+          {about ?? title}
         </h2>
         {titleAccessory}
         {actions && (
@@ -73,6 +79,9 @@ export function WidgetHeader({
     );
   }
   if (size === "page") {
+    // A screen shown as a sample or inside a chat leaves the h1 to its page.
+    const Title =
+      screen?.getState().context.isInteractive === false ? "h2" : "h1";
     return (
       <header
         className={cn(
@@ -87,9 +96,9 @@ export function WidgetHeader({
         <div className="flex flex-wrap items-start gap-3 @lg:items-center">
           <div className="mr-auto min-w-0 basis-full @lg:min-w-48 @lg:flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-2xl font-semibold leading-tight tracking-tight">
-                {title}
-              </h1>
+              <Title className="min-w-0 break-words text-2xl font-semibold leading-tight tracking-tight">
+                {about ?? title}
+              </Title>
               {titleAccessory}
             </div>
             {subtitle && (
@@ -134,12 +143,14 @@ WidgetHeader.displayName = "WidgetHeader";
 function FramedPageHeader({
   frame,
   title,
+  about,
   titleAccessory,
   subtitle,
   actions,
 }: {
   frame: ToolPageFrame;
   title: string;
+  about?: string;
   titleAccessory?: React.ReactNode;
   subtitle?: string;
   actions?: React.ReactNode;
@@ -155,8 +166,13 @@ function FramedPageHeader({
   return (
     <>
       {actions && <SlotPortal target={slots.actions}>{actions}</SlotPortal>}
-      {(titleAccessory || subtitle) && (
+      {(about || titleAccessory || subtitle) && (
         <SlotPortal target={slots.caption}>
+          {about && (
+            <span className="min-w-0 font-medium text-foreground wrap-anywhere">
+              {about}
+            </span>
+          )}
           {titleAccessory}
           {subtitle && <span className="min-w-0">{subtitle}</span>}
         </SlotPortal>

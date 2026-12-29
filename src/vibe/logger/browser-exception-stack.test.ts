@@ -164,6 +164,26 @@ describe("isExtensionOnlyExceptionStack", () => {
     ).toBe(false);
   });
 
+  it("recognizes scripts the browser app put into the page (prod 3Z3S3ncvm0N5YFg5)", () => {
+    const stack =
+      "processSurveyResults@user-script:43:1148:18\n@user-script:43:1073:33";
+    expect(isExtensionOnlyExceptionStack(stack)).toBe(true);
+    const source = (withStack: string): string =>
+      classifyErrorSource({
+        message: "undefined is not an object (evaluating 'self.vAPI.messaging')",
+        stack: withStack,
+        pageOrigin: origin,
+        pageUrl: `${origin}/threads`,
+      }).errorSource;
+    expect(source(stack)).toBe("browser-extension");
+    // One frame of ours, or of the document, and it may be our failure.
+    for (const own of [`${origin}${asset}:1:20`, `${origin}/threads:1:20`]) {
+      const mixed = `${stack}\nrun@${own}`;
+      expect(isExtensionOnlyExceptionStack(mixed)).toBe(false);
+      expect(source(mixed)).not.toBe("browser-extension");
+    }
+  });
+
   it("accepts a userscript manager's eval loader frames below userscript frames", () => {
     // Prod C2Jfoxm_: W.A.R. Links Checker userscript in a userscript manager.
     const script =

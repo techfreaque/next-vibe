@@ -12,6 +12,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
+import { noteFollowUpTurn } from "next-vibe/execute-tool/repository/background-calls";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -39,10 +40,14 @@ import {
   buildToolResultOutput,
   toolOutputForModel,
 } from "../context/tool-output";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { type ToolExecutionContextImpl } from "../core/stream";
-import { releaseThreadRun, type ThreadRunClaim } from "../core/streaming-state";
-import { walkToLeafMessage } from "../core/tree-walk";
+import { walkToLeafMessage } from "../context/tree-walk";
+import { noteRunMessageWrite } from "../messages/db-writer/shared";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { type ToolExecutionContextImpl } from "../run-state/stream";
+import {
+  releaseThreadRun,
+  type ThreadRunClaim,
+} from "../run-state/streaming-state";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { deliverRemoteWakeUp, listenForRemoteWakeUps } from "./wake-up-signal";
 
@@ -184,7 +189,7 @@ export async function injectPendingWakeUpResults(params: {
 
   for (const payload of payloads) {
     // 1. Persist the deferred TOOL message at the live chain tip.
-    const { deferredId } = await insertDeferredWakeUpMessage(
+    const { deferredId, parentId } = await insertDeferredWakeUpMessage(
       threadId,
       payload,
       logger,
@@ -195,6 +200,12 @@ export async function injectPendingWakeUpResults(params: {
     // Advance the live chain: the next assistant message (the model's
     // acknowledgement) must parent under the deferred result — same pattern
     // as queued-message injection.
+    noteRunMessageWrite(ctx.dbWriter, deferredId, {
+      kind: "deferred-tool",
+      parentId,
+      landed: true,
+    });
+    ctx.dbWriter.landedWrites++;
     ctx.currentParentId = deferredId;
     ctx.lastParentId = deferredId;
     ctx.sequenceId = batchSequenceId;
@@ -285,7 +296,11 @@ export async function insertDeferredWakeUpMessage(
   user: JwtPayloadType,
   sharedSequenceId?: string,
   resolvedRelayContext?: ResolvedRelayContext,
-): Promise<{ deferredId: string; deferredSequenceId: string }> {
+): Promise<{
+  deferredId: string;
+  deferredSequenceId: string;
+  parentId: string | null;
+}> {
   const {
     toolMessageId,
     authorId,
@@ -346,7 +361,7 @@ export async function insertDeferredWakeUpMessage(
     .limit(1);
   const rootFolderId = threadRow?.rootFolderId;
   if (!rootFolderId) {
-    return { deferredId, deferredSequenceId };
+    return { deferredId, deferredSequenceId, parentId: chainParentId };
   }
   const wsEmit = createMessagesEmitter(logger, user, {
     threadId,
@@ -384,7 +399,7 @@ export async function insertDeferredWakeUpMessage(
     chainParentId,
   });
 
-  return { deferredId, deferredSequenceId };
+  return { deferredId, deferredSequenceId, parentId: chainParentId };
 }
 
 /**
@@ -410,6 +425,8 @@ export interface FireWakeUpRevivalParams {
   turnStepLimitOverride?: number;
   turnCreditLimitOverride?: number;
   drainRevivalRunId?: string;
+  /** The turn finishes on this node, even if the node drains. */
+  staysThroughDrain?: boolean;
   /** The thread's claim, when its owner already holds it for this revival. */
   turnClaim?: ThreadRunClaim;
 }
@@ -455,7 +472,7 @@ export async function fireWakeUpRevival(
   // Lazy import: revival → index is a known module cycle (index → loop →
   // revival → index); a static import here TDZ-crashes SSR after partial HMR.
   const { AiStreamRepository } = await import("../index");
-  return await AiStreamRepository.createAiStream({
+  const turn = await AiStreamRepository.createAiStream({
     data: syntheticData,
     locale: params.locale,
     logger: params.logger,
@@ -480,8 +497,13 @@ export async function fireWakeUpRevival(
     turnStepLimitOverride: params.turnStepLimitOverride,
     turnCreditLimitOverride: params.turnCreditLimitOverride,
     drainRevivalRunId: params.drainRevivalRunId,
+    staysThroughDrain: params.staysThroughDrain,
     turnClaim: params.turnClaim,
   });
+  if (turn.success) {
+    noteFollowUpTurn(params.threadId, turn.data);
+  }
+  return turn;
 }
 
 /**

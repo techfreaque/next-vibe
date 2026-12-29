@@ -1,3 +1,4 @@
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -62,10 +63,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, subtype text, code text, type text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid,
-      start_date timestamp, end_date timestamp, status text
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,
@@ -104,6 +102,10 @@ beforeAll(async () => {
       VALUES ('${companyId}', '2026-01-01', '2026-12-31', '${PeriodStatus.OPEN}');
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
+  await pg.exec(`
+    ALTER TABLE bank_statement_lines ADD COLUMN IF NOT EXISTS matched_journal_line_id uuid;
+    ALTER TABLE bank_statement_line_splits ADD COLUMN IF NOT EXISTS journal_line_id uuid;
+  `);
 });
 afterAll(() => pg.close());
 
@@ -568,4 +570,160 @@ it("clears a foreign invoice's exact functional amount on the closing receipt (M
   expect(await invoiceStatus(split)).toBe(InvoiceStatus.PAID);
   expect(await functionalReceivable(split)).toBe(0);
   expect(await unbalancedEntries()).toBe(0);
+});
+
+/** Credit note over part of an issued invoice (Dr revenue / Cr receivable). */
+async function insertCreditNote(source: string, amount: number): Promise<void> {
+  const id = crypto.randomUUID();
+  const journalId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_invoices (id, user_id, company_id, amount, currency, status, journal_entry_id, partner_id, metadata)
+     VALUES ($1, $2, $3, $4, 'EUR', $5, $6, $7, $8)`,
+    [
+      id,
+      accountantId,
+      companyId,
+      -amount,
+      InvoiceStatus.OPEN,
+      journalId,
+      partnerId,
+      JSON.stringify({ originalInvoiceId: source }),
+    ],
+  );
+  await pg.query(
+    `INSERT INTO journal_entries (id, company_id, status, source_type, source_id, date)
+     VALUES ($1, $2, $3, $4, $5, '2026-11-21')`,
+    [
+      journalId,
+      companyId,
+      JournalEntryStatus.POSTED,
+      JournalSourceType.AR_INVOICE,
+      id,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency, functional_amount)
+     VALUES ($1, $2, $3, $4, 'EUR', $4), ($1, $5, $6, $4, 'EUR', $4)`,
+    [journalId, revenueId, LineType.DEBIT, amount, receivableId, LineType.CREDIT],
+  );
+}
+
+it("pays credit of a paid invoice back or keeps it for the next one", async () => {
+  const { InvoiceRecordPaymentRepository } = await import("./repository");
+  const { InvoiceRefundRepository } = await import("../refund/repository");
+  const { CustomerCreditUse } = await import("../refund/enum");
+  const { InvoiceApplyAdvanceRepository } =
+    await import("../apply-advance/repository");
+  const { getInvoiceOpenBalanceParts, readCustomerCreditCents } =
+    await import("@/finance/document-balance");
+  const { hasManagedJournalDocument } =
+    await import("@/chart-of-accounts/journal/[entryId]/reverse/managed-document");
+  const { journalEntries } = await import("@/chart-of-accounts/db");
+  const { db } = await import("next-vibe/database");
+  const before = await trialBalance();
+  const paid = await insertOpenInvoice(100);
+  const creditOf = (id: string): Promise<number> =>
+    readCustomerCreditCents(db, { id, companyId, currency: "EUR" });
+  const refund = (
+    data: Partial<Parameters<typeof InvoiceRefundRepository.refund>[2]>,
+    userId = accountantId,
+  ): ReturnType<typeof InvoiceRefundRepository.refund> =>
+    InvoiceRefundRepository.refund(
+      paid,
+      userId,
+      {
+        use: CustomerCreditUse.PAY_BACK,
+        date: new Date("2026-11-22T00:00:00Z"),
+        ...data,
+      },
+      logger,
+      defaultLocale,
+    );
+
+  expect(await creditOf(paid)).toBe(0);
+  expect(await refund({})).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(
+    await InvoiceRecordPaymentRepository.recordPayment(
+      accountantId,
+      { invoiceId: paid },
+      { amount: 100, method: ManualPaymentMethod.BANK_TRANSFER, paidAt },
+      logger,
+    ),
+  ).toMatchObject({ success: true });
+  await insertCreditNote(paid, 30);
+  expect(await creditOf(paid)).toBe(3000);
+
+  expect(await refund({}, outsiderId)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  for (const data of [
+    { amount: 30.01 },
+    { amount: 0.001 },
+    { accountNodeId: revenueId },
+    { date: new Date(Date.now() + 3 * 86_400_000) },
+  ]) {
+    expect(await refund(data)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+  expect(await refund({ amount: 12 })).toMatchObject({
+    success: true,
+    data: { settledAmount: 12, remainingCredit: 18 },
+  });
+  expect(await refund({ use: CustomerCreditUse.NEXT_INVOICE })).toMatchObject({
+    success: true,
+    data: { settledAmount: 18, remainingCredit: 0 },
+  });
+  expect(await creditOf(paid)).toBe(0);
+  expect(await refund({})).toMatchObject({ success: false });
+
+  // Bank kept 88, the customer has 18 to spend, nothing is left receivable.
+  const after = await trialBalance();
+  const moved = (code: string): number =>
+    Math.round((Number(after[code]) - Number(before[code] ?? 0)) * 100) / 100;
+  expect(moved("221")).toBe(88);
+  expect(moved("324")).toBe(-18);
+  expect(moved("311")).toBe(0);
+  expect(await unbalancedEntries()).toBe(0);
+  const parts = getInvoiceOpenBalanceParts(db, companyId, "EUR");
+  const { eq } = await import("drizzle-orm");
+  const [open] = await db
+    .select({ paid: parts.amountPaid, open: parts.openAmount })
+    .from(paymentInvoices)
+    .leftJoin(parts.payments, parts.paymentJoin)
+    .leftJoin(parts.credits, parts.creditJoin)
+    .where(eq(paymentInvoices.id, paid));
+  expect(Number(open?.paid)).toBe(70);
+  expect(Number(open?.open)).toBe(0);
+
+  // The kept credit can be undone until another invoice used it.
+  const kept = async (): Promise<boolean[]> => {
+    const entries = await db
+      .select()
+      .from(journalEntries)
+      .where(eq(journalEntries.sourceType, JournalSourceType.AR_REFUND));
+    const answers: boolean[] = [];
+    for (const entry of entries) {
+      answers.push(
+        await db.transaction((tx) => hasManagedJournalDocument(tx, entry)),
+      );
+    }
+    return answers.toSorted();
+  };
+  expect(await kept()).toEqual([false, false]);
+  const next = await insertOpenInvoice(50);
+  expect(
+    await InvoiceApplyAdvanceRepository.applyAdvance(
+      accountantId,
+      { invoiceId: next },
+      { appliedAt: paidAt },
+      logger,
+    ),
+  ).toMatchObject({ success: true, data: { appliedAmount: 18 } });
+  expect(await kept()).toEqual([false, true]);
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { AccountSubtype, AccountType } from "../enum";
 import { templateAccountLabel } from "./labels";
 import { skNodes } from "./sk";
+import { standardNodes } from "./standard";
 
 /** Subtypes the auto-poster and setup resolve by subtype: one postable account each. */
 const REQUIRED_SUBTYPES = [
@@ -163,6 +164,20 @@ describe("templateAccountLabel", () => {
   it("keeps the official name for Slovak viewers", () => {
     expect(templateAccountLabel("SK", "211", "Pokladnica", "sk-SK")).toBe(
       "Pokladnica",
+    );
+  });
+
+  it("shows every standard account in the reader's language", () => {
+    const untranslated = standardNodes.filter(
+      ({ code, name }) =>
+        templateAccountLabel("DE", code, name, "de-DE") === name,
+    );
+    expect(untranslated).toEqual([]);
+    expect(
+      templateAccountLabel(null, "5600", "Financial Expense", "en-GLOBAL"),
+    ).toBe("Financial Expense");
+    expect(templateAccountLabel("DE", "5600", "Zinsen Hausbank", "fr-FR")).toBe(
+      "Zinsen Hausbank",
     );
   });
 

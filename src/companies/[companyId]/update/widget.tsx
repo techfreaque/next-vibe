@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
@@ -28,6 +29,7 @@ import { UrlFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/url-fie
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
 import {
   CompanyCountrySelect,
   CompanyCurrencySelect,
@@ -50,6 +52,7 @@ export function CompanyUpdateWidget({
   const user = useWidgetUser();
   const saved = Boolean(data?.result?.id);
   const companyId = form?.watch("companyId");
+  const invoice = useCompanyInvoiceAction(data?.result?.id);
 
   const hydratedIdRef = useRef<string | undefined>(undefined);
   const [hydratedCompanyId, setHydratedCompanyId] = useState<
@@ -168,15 +171,27 @@ export function CompanyUpdateWidget({
           title={t("patch.success.title")}
           message={data.result.name}
         >
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleViewCompany}
-            className="gap-1.5"
-          >
-            {t("patch.widget.viewCompany")}
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleViewCompany}
+              className="gap-1.5"
+            >
+              {t("patch.widget.viewCompany")}
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+            {interactive && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={invoice.open}
+              >
+                {invoice.label}
+              </Button>
+            )}
+          </Div>
         </ResultBanner>
       ) : loadFailed ? (
         <ResultBanner

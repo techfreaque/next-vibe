@@ -22,8 +22,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   ElevenLabsTtsModel,
   parseElevenLabsProviderModel,
-} from "../../../text-to-speech/elevenlabs";
-import { ttsModelDefinitions } from "../../../text-to-speech/models";
+} from "../../../media/text-to-speech/elevenlabs";
+import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";

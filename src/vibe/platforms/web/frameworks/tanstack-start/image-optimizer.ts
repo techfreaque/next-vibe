@@ -24,10 +24,11 @@ import {
   IMAGE_QUALITY,
   IMAGE_REMOTE_HOSTS,
 } from "../../../../ui/tanstack/lib/image-loader";
+import { TANSTACK_BUILD_DIR } from "../../../../working-paths";
 
 /** Nitro copies public/ here; the repo copy covers files added after a build. */
 const PUBLIC_ROOTS = [
-  join(process.cwd(), ".dist-tanstack", "public"),
+  join(process.cwd(), TANSTACK_BUILD_DIR, "public"),
   join(process.cwd(), "public"),
 ];
 const MAX_SOURCE_BYTES = 50_000_000;

@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { useEarlyInput } from "../hooks/use-early-input";
 import type { StyleType } from "../utils/style-type";
 import type { InferValueType, InputGenericTarget } from "./input";
 
@@ -102,6 +103,7 @@ export type TextareaProps = {
   name?: string;
   id?: string;
   title?: string;
+  "aria-label"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
   maxLength?: number;
@@ -156,6 +158,7 @@ const TextareaInner = (
     required,
     rows,
     title,
+    "aria-label": label,
     "aria-describedby": describedBy,
     "aria-invalid": invalid,
     value,
@@ -244,15 +247,18 @@ const TextareaInner = (
     adjustHeight();
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>): void => {
+  const handleChange = (
+    e: Event | React.ChangeEvent<HTMLTextAreaElement>,
+    element: HTMLTextAreaElement,
+  ): void => {
     adjustHeight();
     const changeEvent: TextareaChangeEvent = {
       target: {
-        value: e.target.value,
-        name: e.target.name,
-        id: e.target.id,
+        value: element.value,
+        name: element.name,
+        id: element.id,
       },
-      currentTarget: e.currentTarget,
+      currentTarget: element,
       preventDefault: (): void => e.preventDefault(),
       stopPropagation: (): void => e.stopPropagation(),
       bubbles: e.bubbles,
@@ -264,8 +270,9 @@ const TextareaInner = (
       type: e.type,
     };
     onChange?.(changeEvent);
-    onChangeText?.(e.target.value);
+    onChangeText?.(element.value);
   };
+  useEarlyInput(internalRef, handleChange);
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>): void => {
     const pasteEvent: TextareaClipboardEvent = {
@@ -291,7 +298,7 @@ const TextareaInner = (
       style={style}
       ref={attachTextarea}
       data-gramm="false"
-      onChange={handleChange}
+      onChange={(e) => handleChange(e, e.currentTarget)}
       onBlur={onBlur}
       onFocus={onFocus}
       onPaste={handlePaste}
@@ -306,6 +313,7 @@ const TextareaInner = (
       required={required}
       rows={rows}
       title={title}
+      aria-label={label}
       aria-describedby={describedBy}
       aria-invalid={invalid}
       value={value}

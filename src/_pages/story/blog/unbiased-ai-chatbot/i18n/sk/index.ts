@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Nestranný AI chatbot (2026): porovnaj modely bez cenzúry",
+    title: "Ktorý chatbot s AI je najmenej zaujatý?",
     description:
-      "Hľadáš nestranného AI chatbota? Porovnaj na {{appName}}, ako mainstreamové, abliterované modely a UncensoredLM odpovedajú na tú istú otázku bez kázania.",
-    category: "Návod",
+      "Žiadny chatbot nie je neutrálny pri každej téme. Porovnaj odpovede na rovnakú otázku a zisti, ktoré dôkazy chýbajú a kde sa používa dvojaký meter.",
     imageAlt: "Váhy porovnávajú odpovede viacerých četbotov",
     keywords:
       "nestranný četbot, AI bez politickej zaujatosti, politicky neutrálna AI, nestranná AI, zaujatosť ChatGPT, politická zaujatosť četbotov, konzervatívny četbot, AI s odlišnými názormi, politická AI bez cenzúry, porovnanie názorov AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Návod",
     readTime: "7 min čítania",
     title: "Nestranný četbot neexistuje. Spýtaj sa viacerých.",
     subtitle:
       "Prečo má každý model sklon k inému pohľadu, ako tú istú otázku rámcujú rôzne modely ({{count}}) a ako si v štyroch krokoch vypočuť viac strán v jednom čete.",
   },
   intro: {
-    lead: "Každý četbot tvrdí, že je vyvážený. Potom jednej strane odpovie a druhú začne poučovať. Všimneš si to ty aj ostatní. Väčšina ľudí usúdi, že musí nájsť jedinú nestrannú AI.",
+    lead: "Žiadny chatbot nie je najmenej zaujatý vo všetkých témach. Polož viacerým modelom rovnakú otázku a všímaj si, o aké dôkazy sa opierajú, čo vynechávajú a či posudzujú protichodné názory rovnako.",
     p2: "Jediný nestranný model nenájdeš. Môžeš však porovnať rôzne pohľady. V jednom čete na {{appName}} polož rovnakú otázku bežnému modelu, abliterovanému modelu aj modelu s odlišnými politickými názormi. Odpovede posúdiš sám.",
   },
   neutral: {

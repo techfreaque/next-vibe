@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Manuelle",
       AR_INVOICE: "Facture client",
       AR_PAYMENT: "Encaissement client",
+      AR_REFUND: "Remboursement au client",
       AP_BILL: "Facture fournisseur",
       AP_PAYMENT: "Paiement fournisseur",
       SUPPLIER_EVIDENCE: "Justificatif fournisseur",
@@ -122,6 +123,7 @@ export const translations: typeof enTranslations = {
     optional: "Choisir un compte (facultatif)",
     loading: "Chargement",
     search: "Numéro ou nom",
+    financialExpenseHint: "Frais bancaires, tenue de compte, intérêts",
   },
   accountGet: {
     title: "Afficher le compte",
@@ -423,7 +425,7 @@ export const translations: typeof enTranslations = {
     title: "Comptabiliser l'écriture",
     titleShort: "Comptabiliser",
     description:
-      "Fait passer une écriture du statut DRAFT au statut POSTED. Irréversible : utilisez la contre-passation pour corriger.",
+      "Comptabilise cette écriture en brouillon. Pour la corriger après comptabilisation, passe une écriture de contrepassation.",
     entryId: {
       label: "ID de l'écriture",
       description: "L'écriture à comptabiliser",
@@ -435,7 +437,8 @@ export const translations: typeof enTranslations = {
       description: "L'écriture a été comptabilisée",
     },
     errorAlreadyPosted: "L'écriture est déjà comptabilisée",
-    errorNotDraft: "Seules les écritures DRAFT peuvent être comptabilisées",
+    errorNotDraft:
+      "Seules les écritures en brouillon peuvent être comptabilisées",
   },
   journalReverse: {
     errorManaged: "Contrepassez cette écriture depuis sa pièce d’origine.",
@@ -620,6 +623,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "La date de fin doit être égale ou postérieure à la date de début.",
+    partialLedgerTotals: "Totaux des comptes ou de la devise sélectionnés",
     switchReport: "Rapports",
     currency: "Devise",
     mixedCurrency:
@@ -933,6 +939,8 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint:
+        "Vérifie les montants à déclarer dans le brouillon de TVA.",
       filters: "Période et devise",
       window: "Du {{from}} au {{to}}",
       dateRange: "Période",

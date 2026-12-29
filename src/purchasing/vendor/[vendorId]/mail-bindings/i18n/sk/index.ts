@@ -139,6 +139,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    matchingSection: "Priradenie e-mailov",
+    bookingSection: "Účtovanie",
     chooseAccount: "Vyberte účet",
     panelTitle: "Faktúry e-mailom",
     panelHint:

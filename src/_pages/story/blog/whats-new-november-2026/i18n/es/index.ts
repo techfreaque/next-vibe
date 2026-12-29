@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Lo nuevo: seis meses en una página ({{appName}})",
     description:
       "Parar es parar. Voz en iPhone. Tu IA corre en todas tus máquinas. Autoalojamiento sin Docker y un bot de pruebas cerró ocho fallos de seguridad.",
-    category: "Novedades del producto",
     imageAlt: "{{appName}}: novedades de noviembre de 2026",
     keywords:
       "{{appName}}, novedades del producto, Hermes, Thea, PGlite, autoalojamiento, voz a texto, pruebas E2E, seguridad",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Novedades del producto",
     readTime: "6 min de lectura",
     title:
       "Seis meses de novedades: más rápido, más seguro y en cualquier equipo.",

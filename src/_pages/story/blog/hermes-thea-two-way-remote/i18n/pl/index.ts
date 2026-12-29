@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes i Thea: zdalne wątki w obie strony ({{appName}})",
     description:
       "Lokalne AI i AI w chmurze prowadzą teraz wątki za siebie nawzajem, w obie strony. Instancja nie ma klucza API? Wywołujący odbiera pętlę i sam ją kończy.",
-    category: "Hermes i Thea",
     imageAlt: "Hermes i Thea: dwie połączone instancje next-vibe",
     keywords:
       "Hermes, Thea, next-vibe, zdalne wątki, self-hosted AI, reverse websocket, fallback klucza API, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Hermes i Thea",
     readTime: "6 min czytania",
     title: "Dwa AI. Jedna rozmowa. W obie strony.",
     subtitle:

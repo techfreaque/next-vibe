@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "Beri tahu Bing, Yandex, Seznam, Naver, dan Yep tentang setiap URL sitemap yang baru atau berubah. Hanya berjalan di produksi dan melewati URL yang sudah dikirim.",
     tag: "SEO",
-    container: {
-      title: "Proses IndexNow",
-      description: "URL yang dikirim ke mesin pencari",
-    },
     fields: {
       force: {
         label: "Kirim ulang semua URL",
@@ -65,11 +61,33 @@ export const translations: typeof enTranslations = {
     },
     success: { title: "Selesai", description: "Proses IndexNow selesai." },
   },
+  widget: {
+    intro:
+      "Periksa halaman mana dalam peta situs yang masih perlu dikirim ke IndexNow.",
+    url: "URL halaman",
+    urlHelp:
+      "Kosongkan kolom untuk memeriksa seluruh peta situs. Anda juga bisa memasukkan URL lengkap atau jalur seperti /en-GLOBAL/story.",
+    checkUrl: "Periksa halaman ini",
+    checkSitemap: "Periksa URL yang belum dikirim",
+    working: "Memeriksa peta situs…",
+    submissionOptions: "Opsi pengiriman",
+    clearUrl: "Hapus URL halaman untuk mengirim pembaruan peta situs.",
+    submitHelp:
+      "Hanya situs yang sudah tayang yang dapat memberi tahu mesin pencari.",
+    submit: "Kirim URL baru dan yang berubah",
+    cancel: "Batal",
+    indexingNote:
+      "IndexNow menunjukkan bahwa URL telah dikirim. Mesin pencari menentukan apakah halaman akan diindeks.",
+    checkedUrl: "Halaman yang diperiksa",
+    inSitemap: "Ada di peta situs dan menunggu pengiriman",
+    alreadySent: "Versi ini sudah dikirim ke IndexNow",
+    outsideSitemap: "Halaman ini tidak ada di peta situs",
+  },
   enums: {
     status: {
       submitted: "Terkirim",
       unchanged: "Tidak ada yang baru",
-      dryRun: "Simulasi",
+      dryRun: "Peta situs sudah diperiksa",
       notProduction: "Dilewati (di luar produksi)",
     },
   },

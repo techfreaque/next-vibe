@@ -1,6 +1,3 @@
-/**
- * POS Dashboard API Route Handler
- */
 import "server-only";
 
 import { Methods } from "next-vibe/core/definition/enums";
@@ -13,11 +10,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      PosDashboardRepository.getDashboard(
-        user.id,
-        logger,
-        locale,
-        data.companyId,
-      ),
+      PosDashboardRepository.open(data, user, logger, locale),
   },
 });

@@ -13,8 +13,7 @@ import { SubscriptionDashboardRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    email: undefined,
-    handler: ({ user, logger, locale }) =>
-      SubscriptionDashboardRepository.getDashboardForUser(user, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      SubscriptionDashboardRepository.open(data, user, logger, locale),
   },
 });

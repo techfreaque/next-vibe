@@ -6,7 +6,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import { readSavedQuota } from "../../coding-agent/usage/repository";
+import { readSavedQuota } from "../../ai-stream/providers/native-agent/quota/repository";
 import { isSubscriptionPolicySource } from "../pacing";
 import { applySourceOverride } from "../repository";
 import type {

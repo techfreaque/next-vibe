@@ -13,20 +13,20 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { chatModelOptions } from "../../ai-stream/models";
-import { getEnvAvailability } from "../../env-availability";
+import { getEnvAvailability } from "../../availability/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "../../i18n";
-import { imageGenModelOptions } from "../../image-generation/models";
-import { musicGenModelOptions } from "../../music-generation/models";
-import { IntelligenceLevelDB } from "../../skills/enum";
-import { sttModelOptions } from "../../speech-to-text/models";
+import { imageGenModelOptions } from "../../media/image-generation/models";
+import { musicGenModelOptions } from "../../media/music-generation/models";
+import { sttModelOptions } from "../../media/speech-to-text/models";
 import {
   isTtsVoiceServable,
   ttsModelOptions,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   videoGenModelDefinitions,
   videoGenModelOptions,
-} from "../../video-generation/models";
+} from "../../media/video-generation/models";
+import { IntelligenceLevelDB } from "../../skills/enum";
 import { allModelDefinitions } from "../all-models";
 import { ModelUtility } from "../enum";
 import type { AnyModelOption, ModelDefinition } from "../models";

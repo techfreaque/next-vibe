@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     reconciliation: "riconciliazione",
   },
   disclaimer:
-    "Faccia controllare importi e conti dal consulente paghe prima di registrare.",
+    "Chiedi al consulente paghe di verificare gli importi e i conti prima di registrarli.",
   enums: {
     batchStatus: {
       DRAFT: "Non torna",
@@ -39,16 +39,16 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Dati non validi",
-      description: "Controlli i dati dell'importazione paghe e riprovi.",
+      description: "Controlla i dati delle paghe e riprova.",
     },
     unauthorized: {
       title: "Accesso non effettuato",
-      description: "Acceda per gestire le importazioni delle paghe.",
+      description: "Accedi per gestire le importazioni delle paghe.",
     },
     forbidden: {
       title: "Accesso negato",
       description:
-        "Non ha i permessi per le importazioni paghe di questa azienda.",
+        "Non hai i permessi per importare le paghe di questa azienda.",
     },
     notFound: {
       title: "Non trovato",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Errore di rete",
-      description: "Server non raggiungibile. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     server: {
       title: "Errore del server",
@@ -73,10 +73,10 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli le modifiche prima di uscire.",
+      description: "Salva o scarta le modifiche prima di uscire.",
     },
-    invalidDate: "Scelga una data valida.",
-    invalidReversalDate: "Scelga un giorno dalla data di pagamento in poi.",
+    invalidDate: "Scegli una data valida.",
+    invalidReversalDate: "Scegli la data di pagamento o una data successiva.",
     idempotencyConflict:
       "Questa chiave di idempotenza è già stata usata per un altro lotto paghe.",
     duplicatePayload: "Queste paghe esistono già come {{batchNumber}}.",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
       "Ogni conto paghe deve essere un conto attivo e movimentabile di questa azienda.",
     mappingAccountTypeMismatch:
       "Il conto {{account}} ha il tipo sbagliato per questa voce paghe (conti di costo per il costo del personale, conti di debito per i versamenti).",
-    mappingMissing: "Scelga prima i conti paghe.",
+    mappingMissing: "Scegli prima i conti delle paghe.",
     mappingOtherDeductionsMissing:
       "Il lotto contiene altre trattenute: serve un conto di debito per altre trattenute.",
     alreadyPosted: "Queste paghe sono già registrate.",
@@ -96,12 +96,12 @@ export const translations: typeof enTranslations = {
     exchangeRateMissing:
       "Nessun tasso di cambio da {{from}} a {{to}} disponibile per la data di pagamento.",
     postingFailed:
-      "Impossibile creare o registrare la scrittura paghe in quadratura.",
+      "Impossibile creare o contabilizzare la registrazione delle paghe con Dare e Avere in quadratura.",
     reversalFailed: "Impossibile stornare la scrittura paghe.",
     bankMatchedEntry:
       "La scrittura paghe è abbinata a un movimento dell'estratto conto e non può essere stornata.",
     parse: {
-      emptyPayload: "Scelga un file o incolli il contenuto.",
+      emptyPayload: "Scegli un file o incollane il contenuto.",
       invalidHeader:
         "Abbina ciascun campo paghe alla sua colonna. Puoi lasciare vuoto il centro di costo.",
       invalidJson:
@@ -109,10 +109,10 @@ export const translations: typeof enTranslations = {
       invalidRowColumnCount:
         "La riga {{line}} ha un numero di colonne diverso dall’intestazione.",
       invalidEmployeeRef:
-        "Riga {{line}}: inserisca nome o numero della persona.",
+        "Riga {{line}}: inserisci il nome o il numero della persona.",
       invalidAmount:
         "La riga {{line}} ha un importo mancante, negativo o non valido (al massimo 2 decimali).",
-      noLines: "Inserisca almeno una persona.",
+      noLines: "Inserisci almeno una persona.",
       tooManyLines:
         "Un lotto paghe può contenere al massimo 5000 righe dipendente.",
       totalTooLarge: "Un totale del lotto supera l'importo massimo supportato.",
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
     title: "Paghe",
     titleShort: "Paghe",
     description:
-      "Importi le paghe del mese e le registri in un'unica scrittura.",
+      "Importa le paghe del mese e registrale in un'unica scrittura.",
     success: {
       title: "Lotti paghe caricati",
       description: "Lotti paghe e abbinamento dei conti caricati.",
@@ -189,48 +189,41 @@ export const translations: typeof enTranslations = {
     widget: {
       configureAccounts: "Conti paghe",
       importPayroll: "Importa paghe",
-      allStatuses: "Tutti",
-      disclaimerTitle: "Faccia controllare",
+      disclaimerTitle: "Chiedi una verifica",
       profileNotConfiguredTitle: "Nessun conto suggerito per questo Paese",
       profileNotConfiguredMessage:
-        "Scelga lei i conti. Tutto il resto funziona allo stesso modo.",
+        "Scegli i conti a mano. Gli altri passaggi restano gli stessi.",
       profileDraftTitle: "I conti suggeriti non sono ancora verificati",
       profileDraftMessage:
-        "Li faccia confermare dal consulente paghe prima di registrare.",
+        "Chiedi al consulente paghe di confermare i conti prima di registrare.",
       mappingHeading: "Conti paghe",
-      mappingSubtitle: "Usati per ogni registrazione delle paghe.",
-      mappingEmptyTitle: "Scelga una volta i conti paghe",
+      mappingSubtitle:
+        "Questi conti vengono usati per ogni registrazione delle paghe.",
+      mappingEmptyTitle: "Scegli i conti delle paghe una sola volta",
       mappingEmptyMessage: "Poi registrerà ogni mese con un clic.",
       suggestedLabel: "Proposto: {{code}}",
       notMapped: "Non scelto",
-      batchesHeading: "Paghe",
-      emptyTitle: "Ancora nessuna paga",
+      emptyTitle: "Non ci sono ancora prospetti paga",
       emptyMessage:
-        "Carichi il file del programma paghe o inserisca le buste paga.",
-      employeesCount: "Dipendenti: {{count}}",
-      payDateLabel: "Pagamento il {{date}}",
+        "Carica il file del programma paghe o inserisci i dati delle buste paga.",
       balancedYes: "In quadratura",
       balancedNo: "Non in quadratura",
       details: "Dettagli",
-      hideDetails: "Nascondi dettagli",
       postAction: "Controlla e registra",
       reverseAction: "Annulla registrazione",
       discrepancyHeading: "Gli importi non tornano",
       discrepancyMessage:
-        "Differenza di {{amount}}. Corregga il file e lo importi di nuovo.",
+        "Differenza di {{amount}}. Correggi il file e importalo di nuovo.",
       previewHeading: "Verrà registrato così",
       sideDebit: "Dare",
       sideCredit: "Avere",
-      pageInfo: "Pagina {{page}} di {{total}}",
-      previous: "Indietro",
-      next: "Avanti",
       chooseAccounts: "Scegli i conti",
     },
   },
   mapping: {
     title: "Conti paghe",
     titleShort: "Conti paghe",
-    description: "Scelga una volta il conto per ogni parte delle paghe.",
+    description: "Scegli una sola volta il conto per ogni voce delle paghe.",
     success: {
       title: "Conti salvati",
       description: "L'abbinamento dei conti paghe è stato salvato.",
@@ -282,7 +275,7 @@ export const translations: typeof enTranslations = {
     title: "Importare le paghe",
     titleShort: "Importa paghe",
     description:
-      "Carichi il file del programma paghe o inserisca gli importi delle buste paga. Non si registra ancora nulla.",
+      "Carica il file del programma paghe o inserisci gli importi delle buste paga. Per ora non viene registrato nulla.",
     success: {
       title: "Lotto paghe importato",
       description:
@@ -296,7 +289,7 @@ export const translations: typeof enTranslations = {
       sourceFormat: {
         label: "Come lo inserisce?",
         description:
-          "Carichi o incolli un file, oppure inserisca gli importi a mano.",
+          "Carica un file, incollane il contenuto o inserisci gli importi a mano.",
       },
       payrollPeriod: {
         label: "Mese delle paghe",
@@ -319,14 +312,14 @@ export const translations: typeof enTranslations = {
         placeholder: "paghe-2026-01.csv",
       },
       rawPayload: {
-        label: "Oppure incolli qui il contenuto",
+        label: "Oppure incolla qui il contenuto",
         description: "Esattamente come lo produce il programma paghe.",
         placeholder: "Incolla il contenuto del file",
       },
       manualLines: {
         label: "Righe riepilogative manuali (JSON)",
         description:
-          "Elenco di righe dipendente, tutti gli importi in centesimi interi.",
+          "Righe per dipendente, con tutti gli importi in centesimi interi.",
       },
       notes: {
         label: "Note",
@@ -366,10 +359,10 @@ export const translations: typeof enTranslations = {
       liveSummary:
         "Dipendenti: {{employees}} · lordo {{gross}} · netto {{net}} · differenza {{discrepancy}}",
       liveInvalid: "Non ancora completo o illeggibile",
-      liveInvalidMessage: "Controlli la riga {{line}}.",
+      liveInvalidMessage: "Controlla la riga {{line}}.",
       chooseFile: "Scegli file",
       otherFile: "Scegli un altro file",
-      dropHint: "Trascini qui il file CSV o JSON.",
+      dropHint: "Trascina qui il file CSV o JSON.",
     },
   },
   post: {
@@ -402,7 +395,7 @@ export const translations: typeof enTranslations = {
       },
       reversalReason: {
         label: "Perché?",
-        description: "Resta con la registrazione.",
+        description: "Il motivo viene salvato con la registrazione contabile.",
         placeholder: "Elaborazione paghe errata",
       },
     },

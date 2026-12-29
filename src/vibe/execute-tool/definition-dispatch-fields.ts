@@ -120,7 +120,6 @@ export const dispatchRequestExamples = {
       title: "Weekend plans",
       description: "Comparing train routes for a weekend trip.",
     },
-    callbackMode: CallbackMode.END_LOOP,
   },
   remoteBackground: {
     toolName: "bash",

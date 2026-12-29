@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     company: "Firma",
     openItems: "Otwarte pozycje",
     overdueInvoices: "Zaległe faktury",
-    billsToPay: "Rachunki do zapłaty",
+    billsToPay: "Faktury zakupowe do zapłaty",
     toBook: "Do zaksięgowania",
     tax: "Deklaracje",
     close: "Zamknięcie",

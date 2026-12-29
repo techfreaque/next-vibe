@@ -14,6 +14,7 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
+import { stableIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { cn } from "../../../_shared/cn";
 import type { ReactWidgetProps } from "../../../_shared/react-types";
 import type { FieldUsageConfig } from "../../../_shared/types";
@@ -52,6 +53,7 @@ export function PaginationWidget<
   const locale = useWidgetLocale();
   const form = useWidgetForm();
   const { t } = reactScopedTranslation.scopedT(locale);
+  const numbers = new Intl.NumberFormat(stableIntlLocale(locale));
   const {
     showBorder = true,
     padding,
@@ -134,24 +136,39 @@ export function PaginationWidget<
           textSizeClass || "text-sm",
         )}
       >
-        <Span>
+        <Span className="hidden sm:inline">
           {t("widgets.pagination.showing", {
-            start: startItem,
-            end: endItem,
-            total,
+            start: numbers.format(startItem),
+            end: numbers.format(endItem),
+            total: numbers.format(total),
           })}
+        </Span>
+        {/* On a phone the numbers alone keep the bar on one line. */}
+        <Span className="tabular-nums sm:hidden">
+          {`${numbers.format(startItem)}–${numbers.format(endItem)} / ${numbers.format(total)}`}
         </Span>
       </Div>
 
-      <Div className={cn("flex items-center", controlsGapClass || "gap-4")}>
+      <Div
+        className={cn(
+          "flex items-center",
+          controlsGapClass || "gap-2 sm:gap-4",
+        )}
+      >
         <Div className={cn("flex items-center", elementGapClass || "gap-2")}>
           <Span
-            className={cn("text-muted-foreground", textSizeClass || "text-sm")}
+            className={cn(
+              "hidden text-muted-foreground sm:inline",
+              textSizeClass || "text-sm",
+            )}
           >
             {t("widgets.pagination.itemsPerPage")}
           </Span>
           <Select value={`${limit}`} onValueChange={handleLimitChange}>
-            <SelectTrigger className={selectWidthClass}>
+            <SelectTrigger
+              className={selectWidthClass}
+              aria-label={t("widgets.pagination.itemsPerPage")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -174,10 +191,15 @@ export function PaginationWidget<
             <ChevronLeft className={iconSizeClass || "h-4 w-4"} />
           </Button>
 
-          <Span className={cn("font-medium", textSizeClass || "text-sm")}>
+          <Span
+            className={cn(
+              "hidden font-medium sm:inline",
+              textSizeClass || "text-sm",
+            )}
+          >
             {t("widgets.pagination.page", {
-              current: page,
-              total: totalPages,
+              current: numbers.format(page),
+              total: numbers.format(totalPages),
             })}
           </Span>
 

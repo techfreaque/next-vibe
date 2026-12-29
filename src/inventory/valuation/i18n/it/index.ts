@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     expiringSoonLabel: "In scadenza (≤ {{days}}g)",
     expiredLabel: "Lotti scaduti",
     ageingSection: "Ripartizione anzianità scorte ({{currency}})",
-    expiryAlertSection: "Avvisi scadenza",
+    expiryAlertSection: "Avvisi di scadenza",
     expiryAlertEmpty:
       "Nessun lotto è scaduto o in scadenza entro {{days}} giorni.",
     warehouseSection: "Valutazione per magazzino",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     ageDays: "Età (giorni)",
     unitCost: "Costo unitario",
     weightedUnitCost: "Costo unitario medio",
-    expiryStatus: "Stato scadenza",
+    expiryStatus: "Stato della scadenza",
     status: "Stato",
     currencySummaries: "Riepiloghi valuta",
     warehouseSummaries: "Riepiloghi magazzino",

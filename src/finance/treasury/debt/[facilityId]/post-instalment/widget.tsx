@@ -44,6 +44,7 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import debtListDef from "../../list/definition";
+import facilityDef from "../definition";
 import type definition from "./definition";
 
 const USE_FACILITY_DEFAULT = "__default__";
@@ -125,9 +126,26 @@ export function DebtPostInstalmentWidget({
   ).filter((entry) => entry.status === "ACTIVE");
   const facilityId = form.watch("facilityId");
   const facility = facilities.find((entry) => entry.id === facilityId);
-  const openInstalments = (facility?.instalments ?? []).filter(
-    (entry) => entry.status === "SCHEDULED",
-  );
+  const facilityRead = useEndpoint(
+    facilityDef,
+    useMemo(
+      () => ({
+        read: {
+          urlPathParams: { facilityId },
+          queryOptions: { enabled: editing && Boolean(facilityId) },
+        },
+      }),
+      [editing, facilityId],
+    ),
+    logger,
+    user,
+  ).read;
+  const record = facilityRead?.response?.success
+    ? facilityRead.response.data
+    : undefined;
+  const openInstalments = (
+    record?.id === facilityId ? record.instalments : []
+  ).filter((entry) => entry.status === "SCHEDULED");
   const instalmentId = form.watch("instalmentId");
   const instalmentNumber = form.watch("instalmentNumber");
   const instalment = openInstalments.find(
@@ -147,6 +165,15 @@ export function DebtPostInstalmentWidget({
     form.setValue("instalmentNumber", undefined);
     form.setValue("postingDate", next?.dueDate, { shouldDirty: true });
   };
+
+  // The next open instalment is the one people book almost every time.
+  const nextInstalment = openInstalments[0];
+  useEffect(() => {
+    if (editing && nextInstalment && !instalmentId && !instalmentNumber) {
+      form.setValue("instalmentId", nextInstalment.id);
+      form.setValue("postingDate", nextInstalment.dueDate);
+    }
+  }, [editing, form, instalmentId, instalmentNumber, nextInstalment]);
 
   const savedAccount = (accountId: string | null | undefined): string => {
     const account = accounts.find((entry) => entry.id === accountId);
@@ -304,13 +331,7 @@ export function DebtPostInstalmentWidget({
                       shouldDirty: true,
                       shouldValidate: true,
                     });
-                    chooseInstalment(
-                      facilities
-                        .find((entry) => entry.id === value)
-                        ?.instalments.find(
-                          (entry) => entry.status === "SCHEDULED",
-                        ),
-                    );
+                    chooseInstalment(undefined);
                   }}
                 >
                   <SelectTrigger aria-label={t("postInstalment.whichLoan")}>
@@ -421,7 +442,7 @@ export function DebtPostInstalmentWidget({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={USE_FACILITY_DEFAULT}>
-                      {savedAccount(facility?.liabilityAccountId)}
+                      {savedAccount(record?.liabilityAccountId)}
                     </SelectItem>
                     {accounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>
@@ -453,7 +474,7 @@ export function DebtPostInstalmentWidget({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={USE_FACILITY_DEFAULT}>
-                      {savedAccount(facility?.interestExpenseAccountId)}
+                      {savedAccount(record?.interestExpenseAccountId)}
                     </SelectItem>
                     {accounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>
@@ -483,7 +504,7 @@ export function DebtPostInstalmentWidget({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={USE_FACILITY_DEFAULT}>
-                      {savedAccount(facility?.cashAccountId)}
+                      {savedAccount(record?.cashAccountId)}
                     </SelectItem>
                     {accounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>

@@ -15,6 +15,4 @@ export const scopedTranslation = createScopedTranslation({
   id: () => require("./id").translations,
 });
 
-export type GuestHandoverT = ReturnType<
-  typeof scopedTranslation.scopedT
->["t"];
+export type GuestHandoverT = ReturnType<typeof scopedTranslation.scopedT>["t"];

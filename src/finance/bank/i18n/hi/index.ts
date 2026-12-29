@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "स्वीकार करें",
     acceptMany: "{{count}} सुझाव स्वीकार करें",
     confirmSummary:
-      "चुने गए भुगतान दिखाए अनुसार दर्ज होंगे। जो गलत है उसका निशान हटाएं। इसके तुरंत बाद आप इसे वापस ले सकते हैं।",
+      "चुना गया हर लेन-देन दिखाई गई एंट्री से जुड़ता है। जो पहले से दर्ज है वह दोबारा दर्ज नहीं होता। जो गलत है उसका निशान हटाएं। इसके तुरंत बाद आप इसे वापस ले सकते हैं।",
     partial:
       "{{count}} स्वीकार किए गए। {{remaining}} में बदलाव हुआ है और उनकी जाँच बाकी है।",
     target: {
@@ -31,17 +31,17 @@ export const translations: typeof enTranslations = {
     reversalDate: "उलटने की तारीख़ (YYYY-MM-DD)",
     reason: "रिलीज़ की वजह",
     openDraft: "सप्लायर बिल खोलें",
-    settings: "बैंक मिलान सेटिंग्स",
-    settingsHint: "अकाउंट की करेंसी और अनुमत FX जोड़ी, तारीख़ विंडो और सीमाएँ सेट करें।",
-    settingsSaved: "बैंक मिलान सेटिंग्स सेव हुईं",
+    settings: "मिलान के नियम",
+    settingsHint: "तय करें कि बैंक का लेन-देन और इनवॉइस कब एक ही भुगतान माने जाएँ।",
+    settingsSaved: "नियम सेव हुए",
     save: "सेटिंग्स सेव करें",
-    foreignCurrency: "FX के लिए इनवॉइस करेंसी",
-    absTolerance: "अकाउंट करेंसी में अधिकतम FX अंतर",
-    bpsTolerance: "बेसिस पॉइंट में अधिकतम FX अंतर",
-    days: "दिनों में मिलान की तारीख़ विंडो",
-    gainAccount: "FX लाभ अकाउंट",
-    lossAccount: "FX हानि अकाउंट",
-    feeAccount: "दर्ज शुल्क ख़र्च अकाउंट",
+    foreignCurrency: "इनवॉइस की करेंसी",
+    absTolerance: "ज़्यादा से ज़्यादा अंतर (रकम)",
+    bpsTolerance: "ज़्यादा से ज़्यादा अंतर, प्रतिशत के सौवें हिस्से में (100 = 1%)",
+    days: "इनवॉइस और भुगतान के बीच के दिन",
+    gainAccount: "एक्सचेंज का मुनाफ़ा इस खाते में",
+    lossAccount: "एक्सचेंज का नुकसान इस खाते में",
+    feeAccount: "बैंक फ़ीस इस खाते में",
     invalidSettings: "इस कंपनी के लिए करेंसी जोड़ी, सीमाएँ और सक्रिय अकाउंट जाँचें।",
     description: "बैंक मिलान एडजस्टमेंट {{reference}}",
     unavailable:
@@ -57,6 +57,8 @@ export const translations: typeof enTranslations = {
     draftReady: "सप्लायर ड्राफ़्ट तैयार",
     confirmDraft: "अस्थायी सप्लायर बिल बनाएँ",
     sourceMemo: "बैंक स्टेटमेंट का सबूत {{reference}}। मूल सप्लायर इनवॉइस लंबित है।",
+    otherCurrency: "दूसरी करेंसी में भुगतान",
+    otherCurrencyHint: "सिर्फ़ तब ज़रूरी, जब इनवॉइस आपके खाते की करेंसी में न हों।",
   },
   statement: {
     textColumnHint:
@@ -177,7 +179,7 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "मिलान के लिए बैंक लाइन चुनें",
     pickLineHint: "बैंक लेनदेन खोलें और स्टेटमेंट की वह पंक्ति चुनें जिसका मिलान बाकी है।",
     search: "खोजें",
-    searchPlaceholder: "नाम, विवरण या संदर्भ",
+    searchPlaceholder: "नाम, विवरण, रेफ़रेंस या रकम",
     noMatchedLines: "इस स्टेटमेंट में कोई लेन-देन मैच नहीं हुआ",
     noSearchResults: "खोज से मेल खाने वाला कोई लेन-देन नहीं मिला",
     downloadPage: "यह पेज CSV में डाउनलोड करें",
@@ -317,9 +319,9 @@ export const translations: typeof enTranslations = {
       "इनमें से एक लेनदेन इस बीच बदल गया। कुछ भी वापस नहीं लिया गया। उसे खोलें और वहीं मिलान हटाएं।",
     undone: "वापस लिए गए: {{count}}। लेनदेन फिर से खुले हैं।",
     undo: "वापस लें",
-    title: "बैंक लाइनें ऑटो-मैच करें",
+    title: "सुझाए गए मिलान",
     description:
-      "खुली बैंक लाइनों को इनवॉइस, बिल और पोस्ट किए पेमेंट से रकम, रेफ़रेंस, IBAN, तारीख़ विंडो और FX सहनशीलता के आधार पर मिलाएँ।",
+      "बैंक के वे लेन-देन जो साफ़ तौर पर किसी इनवॉइस, बिल या एंट्री के हैं। सूची जाँचें, फिर सब एक साथ स्वीकार करें।",
     success: "ऑटो-मैच पूरा हुआ",
     action: "ऑटो-मैच",
     dryRun: "सिर्फ़ प्रीव्यू",
@@ -339,7 +341,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "मिलान का आधार",
     emptyTitle: "कोई ऑटोमैटिक मिलान नहीं मिला",
     emptyHint:
-      "बिना मिलान की लाइनें मैन्युअल देखें या अपनी मिलान तारीख़ विंडो और FX सेटिंग्स बदलें।",
+      "खुले लेन-देन हाथ से मिलाएँ, या मिलान के नियमों में इनवॉइस और भुगतान के बीच ज़्यादा दिन रखें।",
     targets: {
       journal_line: "जर्नल लाइन",
       invoice: "इनवॉइस",
@@ -368,8 +370,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "खुले इनवॉइस और बिल",
     types: {
       journal_line: "जर्नल लाइन",
-      invoice: "इनवॉइस खोलें",
-      bill: "बिल खोलें",
+      invoice: "ग्राहक की बकाया इनवॉइस",
+      bill: "आपूर्तिकर्ता की बकाया इनवॉइस",
       account: "लेजर अकाउंट",
     },
   },
@@ -398,6 +400,21 @@ export const translations: typeof enTranslations = {
     others: "दूसरे खुले दस्तावेज़ देखें ({{count}})",
     progress: "{{total}} में से {{done}} मिलाए गए",
     list: "सभी लेन-देन",
+    linkedEntry: "जुड़ी हुई एंट्री",
+    linked: "मिलान हुआ: {{line}}, {{target}} के साथ",
+    booked: "दर्ज हुआ: {{line}}, {{target}} में",
+    show: "देखें",
+    open: "खोलें",
+    openEntry: "एंट्री खोलें",
+    linkedTo: "{{entry}} से जुड़ा है",
+    undoHint:
+      "इसके बाद {{line}} फिर से खुला रहेगा। मिलान के समय जो दर्ज हुआ था, वह आज की तारीख से वापस हो जाएगा।",
+    undoReason: "गलती से मिलान हुआ",
+    undone:
+      "{{line}} फिर से खुला है। इसका दोबारा मिलान करें या इसे अलग तरह से दर्ज करें।",
+    linksOnly:
+      "यह एंट्री पहले से मौजूद है। पुष्टि करने पर सिर्फ़ जुड़ेगी, कुछ भी दो बार दर्ज नहीं होगा।",
+    undoOtherDate: "दूसरी तारीख से वापस लें",
     nextLine: "अगला लेन-देन",
     allDone: "इस खाते के सभी लेन-देन मिल गए हैं।",
     suggested: "सबसे अच्छा मेल सबसे ऊपर",

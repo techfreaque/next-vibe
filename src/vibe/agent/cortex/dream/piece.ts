@@ -8,8 +8,8 @@
  * route may charge.
  */
 import type { ChatModelOption } from "../../ai-stream/models";
-import { worstCaseInputCredits } from "../../ai-stream/repository/core/input-cost-gate";
-import { worstCaseOutputCredits } from "../../ai-stream/repository/core/output-cost-cap";
+import { worstCaseInputCredits } from "../../ai-stream/repository/billing/input-cost-gate";
+import { worstCaseOutputCredits } from "../../ai-stream/repository/billing/output-cost-cap";
 
 export interface PieceBudget {
   model: ChatModelOption;
@@ -25,7 +25,7 @@ export interface PieceBudget {
  * Room for the answer and what the model thinks before it. It grows with what
  * there is to read: a night with one new message does not write much.
  */
-export function answerTokens(itemTokens: number): number {
+function answerTokens(itemTokens: number): number {
   return 4_000 + Math.ceil(itemTokens / 5);
 }
 

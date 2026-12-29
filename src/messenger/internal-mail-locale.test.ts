@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 
 import { parseSync, traverse, types } from "@babel/core";
 import { render } from "@react-email/render";
-import { CountryLanguageValues, defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  CountryLanguageValues,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { cliEnv, cliEnvSchema } from "next-vibe/platforms/cli/env";
@@ -64,7 +67,9 @@ describe("internal mail locale", () => {
       expect(customer.data.toEmail).toBe(requestData.email);
       expect(customer.data.mailLocale).toBeUndefined();
       expect(customer.data.subject).toBe(t("email.unsubscribe.subject"));
-      expect(await render(customer.data.jsx)).toContain('lang="en"');
+      const customerHtml = await render(customer.data.jsx);
+      expect(customerHtml).toContain('lang="en"');
+      expect(customerHtml).not.toContain("/tools/");
       expect(internal.data.mailLocale).toBe(getInternalMailLocale());
       expect(internal.data.subject).toBe(
         scopedTranslation
@@ -73,7 +78,7 @@ describe("internal mail locale", () => {
       );
       const internalHtml = await render(internal.data.jsx);
       expect(internalHtml).toContain('lang="de-DE"');
-      expect(internalHtml).toContain("/de-DE/ops/newsletter");
+      expect(internalHtml).toContain("/de-DE/tools/newsletter-unsubscribes");
       expect(internalHtml).toContain("Englisch");
     } finally {
       cliEnv.VIBE_CLI_LOCALE = savedLocale;
@@ -94,14 +99,19 @@ test("templates with an operator recipient use the shared locale selector", () =
     const source = readFileSync(file, "utf8");
     // Parse only candidates. Other templates can still mail customers who
     // happen to have an operator address on their personal account.
-    if (!source.includes("EmailTemplateDefinition") || !internalRecipient.test(source)) {
+    if (
+      !source.includes("EmailTemplateDefinition") ||
+      !internalRecipient.test(source)
+    ) {
       continue;
     }
     const ast = parseSync(source, {
       filename: file,
       configFile: false,
       babelrc: false,
-      parserOpts: { plugins: file.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"] },
+      parserOpts: {
+        plugins: file.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"],
+      },
     });
     if (!ast) {
       continue;
@@ -110,12 +120,17 @@ test("templates with an operator recipient use the shared locale selector", () =
     traverse(ast, {
       CallExpression(path) {
         const { callee, start } = path.node;
-        if (!types.isIdentifier(callee, { name: "getInternalMailLocale" }) || start == null) {
+        if (
+          !types.isIdentifier(callee, { name: "getInternalMailLocale" }) ||
+          start == null
+        ) {
           return;
         }
         const declaration = path.scope.getBinding(callee.name)?.path.parentPath;
-        if (declaration?.isImportDeclaration() &&
-            declaration.node.source.value.endsWith("/internal-mail-locale")) {
+        if (
+          declaration?.isImportDeclaration() &&
+          declaration.node.source.value.endsWith("/internal-mail-locale")
+        ) {
           selectorCalls.push(start);
         }
       },
@@ -129,17 +144,26 @@ test("templates with an operator recipient use the shared locale selector", () =
         const recipient = types.isIdentifier(value)
           ? (path.scope.getBinding(value.name)?.path.node ?? value)
           : value;
-        const expression = source.slice(recipient.start ?? 0, recipient.end ?? 0);
+        const expression = source.slice(
+          recipient.start ?? 0,
+          recipient.end ?? 0,
+        );
         const render = path.getFunctionParent();
         if (!render || !internalRecipient.test(expression)) {
           return;
         }
         // A registered render owns locale selection. A transport helper can
         // take a locale already selected by its caller in the same file.
-        const ownsRendering = /\/(?:email|emails)\.tsx$/.test(file) ||
-          (render.isObjectMethod() && types.isIdentifier(render.node.key, { name: "render" }));
+        const ownsRendering =
+          /\/(?:email|emails)\.tsx$/.test(file) ||
+          (render.isObjectMethod() &&
+            types.isIdentifier(render.node.key, { name: "render" }));
         const usesSelector = ownsRendering
-          ? selectorCalls.some((start) => start >= (render.node.start ?? 0) && start < (render.node.end ?? 0))
+          ? selectorCalls.some(
+              (start) =>
+                start >= (render.node.start ?? 0) &&
+                start < (render.node.end ?? 0),
+            )
           : selectorCalls.length > 0;
         if (!usesSelector) {
           violations.push(`${file}:${path.node.loc?.start.line}`);
@@ -185,6 +209,9 @@ test("host mail accepts exactly the same locales and default as the app", () => 
   ]);
   expect(exitCode).toBe(0);
   expect(stdout.toString().trim()).toBe(
-    JSON.stringify([defaultLocale, Object.values(CountryLanguageValues).toSorted()]),
+    JSON.stringify([
+      defaultLocale,
+      Object.values(CountryLanguageValues).toSorted(),
+    ]),
   );
 });

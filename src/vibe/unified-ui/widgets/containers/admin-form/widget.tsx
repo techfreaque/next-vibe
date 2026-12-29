@@ -19,6 +19,7 @@ import { FormAlertWidget } from "../../interactive/form-alert/widget";
  */
 export function AdminForm({
   title,
+  about,
   description,
   backButton,
   primaryAction,
@@ -32,6 +33,8 @@ export function AdminForm({
   children,
 }: {
   title: string;
+  /** The record the form acts on, by name. */
+  about?: string;
   description?: string;
   backButton?: ReactNode;
   primaryAction?: ReactNode;
@@ -62,10 +65,12 @@ export function AdminForm({
   );
   const footer = (primaryAction || secondaryActions) && (
     <Div
+      data-form-footer=""
       className={cn(
         "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0",
         inTools
-          ? "border-t bg-muted/15 px-4 py-3 @3xl/page:px-6"
+          ? // On a phone the button stays in view while the fields scroll.
+            "sticky bottom-0 z-10 rounded-b-xl border-t bg-card px-4 py-3 @3xl/page:static @3xl/page:bg-muted/15 @3xl/page:px-6"
           : "@md:justify-end",
       )}
     >
@@ -85,6 +90,7 @@ export function AdminForm({
       <WidgetHeader
         size="page"
         title={title}
+        about={about}
         subtitle={description}
         backButton={backButton}
         border={!inTools}

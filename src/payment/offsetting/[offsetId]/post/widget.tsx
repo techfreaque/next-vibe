@@ -15,12 +15,12 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import { mutualOffsetStatusLabelKey } from "../../enum";
 import type definition from "./definition";
@@ -38,7 +38,8 @@ export function MutualOffsetPostWidget({
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
-  const offsetId = form.watch("offsetId");
+  // Opened from a record, the offset and the action are already chosen.
+  const [chooses] = useState(!form.getValues("offsetId"));
   const action = form.watch("action") ?? "POST";
 
   const openList = (): void => {
@@ -68,7 +69,7 @@ export function MutualOffsetPostWidget({
 
   return (
     <AdminForm
-      title={t("post.title")}
+      title={t(chooses ? "post.title" : submitText)}
       description={t("post.description")}
       backButton={backButton}
       primaryAction={
@@ -108,14 +109,19 @@ export function MutualOffsetPostWidget({
         </ResultBanner>
       ) : (
         <Div className="flex flex-col gap-4">
-          {!offsetId && (
+          {chooses && (
             <EntityPickerFieldWidget
               fieldName="offsetId"
               field={{ ...field.children.offsetId, hidden: false }}
             />
           )}
 
-          <SelectFieldWidget fieldName="action" field={field.children.action} />
+          {chooses && (
+            <SelectFieldWidget
+              fieldName="action"
+              field={field.children.action}
+            />
+          )}
 
           {action === "REVERSE" && (
             <>

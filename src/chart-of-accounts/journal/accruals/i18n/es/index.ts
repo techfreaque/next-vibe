@@ -20,19 +20,19 @@ export const translations: typeof enTranslations = {
     empty: "Aún no hay nada repartido por meses.",
     createAction: "Repartir un importe",
     runDueAction: "Contabilizar lo pendiente",
-    allKinds: "Todos los tipos",
-    allStatuses: "Todos los estados",
-    back: "Atrás",
-    pickCompany:
-      "Seleccione una empresa para ver los calendarios de periodificación.",
     activeSchedules: "En curso",
     postedInstallments: "Meses contabilizados",
     pendingInstallments: "Meses pendientes",
     autoPostOn: "Se contabiliza solo",
-    autoPostOff: "Lo contabiliza usted",
+    autoPostOff: "Contabilizas a mano",
     progress: "{{posted}} de {{total}} contabilizados",
     installmentsTitle: "Mes a mes",
-    openJournal: "Abrir diario",
+  },
+  get: {
+    title: "Importe repartido por meses",
+    titleShort: "Importe repartido",
+    description:
+      "Un importe, sus cuentas y lo que está contabilizado mes a mes.",
   },
   create: {
     title: "Repartir un importe por meses",
@@ -42,14 +42,14 @@ export const translations: typeof enTranslations = {
     success: "Guardado",
     createdNotice: "{{scheduleNumber}}, {{count}} meses.",
     submitAction: "Guardar",
-    detailsSection: "¿Qué quiere repartir?",
+    detailsSection: "¿Qué quieres repartir?",
     accountsSection: "Cuentas de cada mes",
     previewSection: "Mes a mes",
     previewEmpty:
-      "Indique importe, número de meses y primer mes para ver cada parte.",
+      "Indica el importe, el número de meses y el mes de inicio para ver la cuota mensual.",
     previewTotal: "{{count}} meses, {{total}} en total",
     autoPostHint:
-      'Desactivado: usted contabiliza los meses con "Contabilizar lo pendiente".',
+      'Con la opción desactivada, contabilizas cada mes desde "Contabilizar lo pendiente".',
     selectAccount: "Seleccionar cuenta",
     viewSchedules: "Volver a la lista",
     runDueAction: "Contabilizar lo pendiente",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
   run: {
     title: "Contabilizar los meses pendientes",
     titleShort: "Contabilizar lo pendiente",
-    description: "Revise primero los asientos y luego contabilícelos.",
+    description: "Revisa los asientos antes de contabilizarlos.",
     success: "Hecho",
     previewRun: "Ver primero",
     applyRun: "Contabilizar ahora",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     empty: "No hay nada pendiente hasta este mes.",
     back: "Atrás",
     previewTitle:
-      "Aún sin contabilizar. Revise la lista y pulse Contabilizar ahora.",
+      "Aún no has contabilizado los asientos. Revisa la lista y pulsa «Contabilizar ahora».",
     summary: "Contabilizados: {{booked}}. Con error: {{failed}}.",
   },
   kind: {
@@ -109,6 +109,9 @@ export const translations: typeof enTranslations = {
     creditAccountId: "Cuenta haber",
     currency: "Moneda",
     totalAmount: "Importe total",
+    postedAmount: "Contabilizado hasta ahora",
+    remainingAmount: "Por contabilizar",
+    createdAt: "Creado",
     startMonth: "Primer mes",
     installmentCount: "Cuántos meses",
     autoPost: "Contabilizar cada mes automáticamente",
@@ -144,12 +147,12 @@ export const translations: typeof enTranslations = {
     unauthorized: {
       title: "Inicio de sesión requerido",
       description:
-        "Inicie sesión para acceder a los calendarios de periodificación.",
+        "Inicia sesión para acceder a los calendarios de periodificación.",
     },
     validation: {
       title: "Datos de calendario no válidos",
       description:
-        "Revise las cuentas, el importe, el mes inicial y el número de cuotas.",
+        "Revisa las cuentas, el importe, el mes de inicio y el número de cuotas.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -181,14 +184,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
     sameAccounts: "Las cuentas de debe y haber deben ser distintas.",
     invalidAccounts:
       "Ambas cuentas deben ser cuentas activas y contabilizables de esta empresa.",
     invalidAmount:
       "El importe total debe ser positivo (máx. 2 decimales) y al menos 0,01 por cuota.",
-    invalidMonth: "Elija mes y año.",
+    invalidMonth: "Elige el mes y el año.",
     periodClosed:
       "Ningún periodo contable abierto cubre la fecha contable de esta cuota.",
     scheduleNotFound: "No se encontró el calendario para esta empresa.",

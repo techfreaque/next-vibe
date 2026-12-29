@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   mail: {
-    amountState: "Pembayaran kartu dengan dana ditahan sebesar {{amount}}: {{state}}.",
+    amountState:
+      "Pembayaran kartu dengan dana ditahan sebesar {{amount}}: {{state}}.",
     state: "Pembayaran kartu dengan dana ditahan: {{state}}.",
     failed: "Keputusan tidak dapat dikonfirmasi",
     age: "Lama otorisasi",
@@ -11,9 +12,11 @@ export const translations: typeof enTranslations = {
     plan: "Paket",
     why: "Alasan",
     needs: "Perlu ditangani",
-    review: "Periksa risiko pembayaran dan pastikan apakah Whop sudah menagih atau masih menahan dana.",
+    review:
+      "Periksa risiko pembayaran dan pastikan apakah Whop sudah menagih atau masih menahan dana.",
     done: "Tidak perlu tindakan lanjutan",
-    voidNext: "Otorisasi dibatalkan. Tidak ada tagihan yang perlu dikembalikan.",
+    voidNext:
+      "Otorisasi dibatalkan. Tidak ada tagihan yang perlu dikembalikan.",
     handled: "Otorisasi sudah ditangani.",
   },
   title: "Otorisasi pembayaran Whop",

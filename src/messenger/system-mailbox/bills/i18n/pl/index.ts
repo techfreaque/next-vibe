@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Szukaj według dostawcy, e-maila, numeru lub kwoty",
+  page: "Strona",
+  noMatches: "Nie znaleziono dokumentów pasujących do wyszukiwania.",
   taxPending:
     "Kwota podatku dostawcy jest nieznana. Potwierdź ją na podstawie dokumentu przed przyjęciem lub zaksięgowaniem faktury.",
   confirmTax: "Potwierdź podatek dostawcy",

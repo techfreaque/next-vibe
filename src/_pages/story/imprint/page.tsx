@@ -38,7 +38,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: "story/imprint",
     title: t("meta.title", { appName }),
     description: t("meta.description", { appName }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/imprint-hero.jpg`,
     category: t("meta.category"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords", { appName })],

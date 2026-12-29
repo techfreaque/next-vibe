@@ -14,10 +14,13 @@ export function linkedFileIds(text: string): string[] {
   ];
 }
 
-/** The id when `value` is a link target and nothing else. */
+/** The id when `value` is a bare target or a single Cortex Markdown link. */
 export function linkedFileId(value: string): string | null {
-  const [id] = linkedFileIds(value);
-  return id && value.trim().toLowerCase() === `cortex:${id}` ? id : null;
+  const trimmed = value.trim();
+  const target = /^!?\[[^\]\n]*\]\((cortex:[^)]+)\)$/i.exec(trimmed)?.[1];
+  const candidate = (target ?? trimmed).toLowerCase();
+  const [id] = linkedFileIds(candidate);
+  return id && candidate === `cortex:${id}` ? id : null;
 }
 
 export function fileLink(id: string, label: string, isShown: boolean): string {

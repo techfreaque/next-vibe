@@ -132,7 +132,7 @@ export function InventoryStockListWidget(): JSX.Element {
     query = search.trim().toLocaleLowerCase(locale);
   const matching = query
     ? rows.filter((row) =>
-        [row.productName, row.warehouseName].some((name) =>
+        [row.productName, row.sku, row.warehouseName].some((name) =>
           name?.toLocaleLowerCase(locale).includes(query),
         ),
       )
@@ -219,6 +219,11 @@ export function InventoryStockListWidget(): JSX.Element {
                   numeric: true,
                 },
                 {
+                  id: "onOrder",
+                  label: t("stockList.get.response.quantityOnOrder"),
+                  numeric: true,
+                },
+                {
                   id: "cost",
                   label: t("stockList.get.response.unitCost"),
                   numeric: true,
@@ -252,6 +257,7 @@ export function InventoryStockListWidget(): JSX.Element {
                     onHand: number.format(row.quantityOnHand),
                     reserved: number.format(row.quantityReserved),
                     available: number.format(row.quantityAvailable),
+                    onOrder: number.format(row.quantityOnOrder),
                     cost: cost(row),
                     value:
                       row.currency && typeof row.stockValue === "number"
@@ -299,6 +305,12 @@ export function InventoryStockListWidget(): JSX.Element {
                         <Span>{t("stockList.get.widget.reserved")}</Span>
                         <Span className="text-right tabular-nums">
                           {number.format(row.quantityReserved)}
+                        </Span>
+                        <Span>
+                          {t("stockList.get.response.quantityOnOrder")}
+                        </Span>
+                        <Span className="text-right tabular-nums">
+                          {number.format(row.quantityOnOrder)}
                         </Span>
                         {typeof row.stockValue === "number" && row.currency && (
                           <>

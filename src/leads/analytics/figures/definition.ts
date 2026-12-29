@@ -1,0 +1,129 @@
+/**
+ * How far leads and signups get, which pages bring buyers and which networks
+ * arrive in bursts. Dashboards pick from these figures.
+ */
+
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  EndpointErrorTypes,
+  LayoutType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
+import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+
+import { FUNNEL_FIGURES_ALIAS } from "./constants";
+import { scopedTranslation } from "./i18n";
+
+const { GET } = createEndpoint({
+  scopedTranslation,
+  method: Methods.GET,
+  path: ["leads", "analytics", "figures"],
+  aliases: [FUNNEL_FIGURES_ALIAS],
+  title: "get.title",
+  titleShort: "get.titleShort",
+  description: "get.description",
+  icon: "users",
+  category: "leads",
+  subCategory: "Analytics",
+  tags: ["tags.leads", "tags.analytics"],
+  allowedRoles: [UserRole.ADMIN],
+  ui: { scope: "platform" },
+
+  fields: objectField(scopedTranslation, {
+    type: WidgetType.CONTAINER,
+    layoutType: LayoutType.STACKED,
+    usage: { request: "data", response: true },
+    children: {
+      ...analyticsSourceFields,
+      leadFunnel: senseFigureField(scopedTranslation, "funnel", {
+        label: "figures.leadFunnel",
+      }),
+      signupFunnel: senseFigureField(scopedTranslation, "funnel", {
+        label: "figures.signupFunnel",
+      }),
+      landingPages: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.landingPages",
+      }),
+      burstLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.burstLeads",
+      }),
+      guestCredits: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.guestCredits",
+      }),
+      guestSpenders: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.guestSpenders",
+      }),
+      burstNetworks: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.burstNetworks",
+      }),
+    },
+  }),
+
+  errorTypes: {
+    [EndpointErrorTypes.UNAUTHORIZED]: {
+      title: "get.errors.unauthorized.title",
+      description: "get.errors.unauthorized.description",
+    },
+    [EndpointErrorTypes.VALIDATION_FAILED]: {
+      title: "get.errors.validation.title",
+      description: "get.errors.validation.description",
+    },
+    [EndpointErrorTypes.SERVER_ERROR]: {
+      title: "get.errors.server.title",
+      description: "get.errors.server.description",
+    },
+    [EndpointErrorTypes.UNKNOWN_ERROR]: {
+      title: "get.errors.unknown.title",
+      description: "get.errors.unknown.description",
+    },
+    [EndpointErrorTypes.NETWORK_ERROR]: {
+      title: "get.errors.network.title",
+      description: "get.errors.network.description",
+    },
+    [EndpointErrorTypes.FORBIDDEN]: {
+      title: "get.errors.forbidden.title",
+      description: "get.errors.forbidden.description",
+    },
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "get.errors.notFound.title",
+      description: "get.errors.notFound.description",
+    },
+    [EndpointErrorTypes.UNSAVED_CHANGES]: {
+      title: "get.errors.unsavedChanges.title",
+      description: "get.errors.unsavedChanges.description",
+    },
+    [EndpointErrorTypes.CONFLICT]: {
+      title: "get.errors.conflict.title",
+      description: "get.errors.conflict.description",
+    },
+  },
+
+  successTypes: {
+    title: "get.success.title",
+    description: "get.success.description",
+  },
+  examples: {
+    requests: { default: { figures: ["leadFunnel"] } },
+    responses: {
+      default: {
+        leadFunnel: {
+          kind: "funnel",
+          steps: [
+            { key: "humans", label: "Leads", value: 1320 },
+            { key: "signups", label: "Signups", value: 96 },
+          ],
+        },
+      },
+    },
+  },
+});
+
+export type LeadFiguresRequestOutput = typeof GET.types.RequestOutput;
+export type LeadFiguresResponseOutput = typeof GET.types.ResponseOutput;
+
+const definitions = { GET } as const;
+export default definitions;

@@ -28,6 +28,7 @@ export function SegmentGroup<TValue extends string>({
   options,
   disabled,
   wrap,
+  large = false,
   onSelect,
 }: {
   label: string;
@@ -35,11 +36,21 @@ export function SegmentGroup<TValue extends string>({
   options: readonly SegmentOption<TValue>[];
   disabled?: boolean;
   wrap?: boolean;
+  /** Bigger text and tap targets for customer pages. */
+  large?: boolean;
   onSelect: (next: TValue | undefined) => void;
 }): JSX.Element {
   return (
     <Div className="flex min-w-0 flex-col gap-1">
-      <Span className="text-xs font-medium text-muted-foreground">{label}</Span>
+      <Span
+        className={
+          large
+            ? "text-[15px] text-muted-foreground"
+            : "text-xs font-medium text-muted-foreground"
+        }
+      >
+        {label}
+      </Span>
       <Div
         className={
           wrap
@@ -52,8 +63,13 @@ export function SegmentGroup<TValue extends string>({
             key={option.value ?? "all"}
             type="button"
             size="sm"
+            aria-pressed={option.value === value}
             variant={option.value === value ? "secondary" : "ghost"}
-            className="h-7 shrink-0 px-2.5 text-xs"
+            className={
+              large
+                ? "h-10 shrink-0 px-3.5 text-[15px]"
+                : "h-7 shrink-0 px-2.5 text-xs"
+            }
             disabled={disabled}
             onClick={() => onSelect(option.value)}
           >
@@ -71,6 +87,7 @@ export function DayRangeInputs({
   from,
   to,
   disabled,
+  large = false,
   onChange,
 }: {
   fromLabel: string;
@@ -78,12 +95,19 @@ export function DayRangeInputs({
   from: string | undefined;
   to: string | undefined;
   disabled?: boolean;
+  large?: boolean;
   onChange: (patch: { from?: string; to?: string }) => void;
 }): JSX.Element {
   return (
     <Div className="flex flex-wrap items-end gap-2">
       <Div className="flex min-w-0 flex-col gap-1">
-        <Span className="text-xs font-medium text-muted-foreground">
+        <Span
+          className={
+            large
+              ? "text-[15px] text-muted-foreground"
+              : "text-xs font-medium text-muted-foreground"
+          }
+        >
           {fromLabel}
         </Span>
         <Input
@@ -91,12 +115,18 @@ export function DayRangeInputs({
           value={from ?? ""}
           aria-label={fromLabel}
           disabled={disabled}
-          className="h-8 w-40 text-xs"
+          className={large ? "h-10 w-40 text-[15px]" : "h-8 w-40 text-xs"}
           onChange={(event) => onChange({ from: event.target.value })}
         />
       </Div>
       <Div className="flex min-w-0 flex-col gap-1">
-        <Span className="text-xs font-medium text-muted-foreground">
+        <Span
+          className={
+            large
+              ? "text-[15px] text-muted-foreground"
+              : "text-xs font-medium text-muted-foreground"
+          }
+        >
           {toLabel}
         </Span>
         <Input
@@ -104,7 +134,7 @@ export function DayRangeInputs({
           value={to ?? ""}
           aria-label={toLabel}
           disabled={disabled}
-          className="h-8 w-40 text-xs"
+          className={large ? "h-10 w-40 text-[15px]" : "h-8 w-40 text-xs"}
           onChange={(event) => onChange({ to: event.target.value })}
         />
       </Div>

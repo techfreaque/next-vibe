@@ -23,12 +23,12 @@ import { chatSettings } from "../../chat/settings/db";
 import { DetailsDisplay } from "../../chat/settings/enum";
 import * as embeddingService from "../../cortex/embeddings/service";
 import { agentEnv } from "../../env";
-import * as availability from "../../env-availability";
+import * as availability from "../../availability/env-availability";
 import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
   IMAGE_GEN_ALIAS,
-} from "../../image-generation/constants";
-import { ImageGenModelId } from "../../image-generation/models";
+} from "../../media/image-generation/constants";
+import { ImageGenModelId } from "../../media/image-generation/models";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { ModelSelectionType } from "../../skills/enum";
 import type { FavoriteConfig } from "../../skills/favorites/db";

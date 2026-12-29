@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash bez cenzúry",
     description:
       "Dva lacné Flash modely bez cenzúry vedľa seba: živá cena za správu aj za milión tokenov, kontext, obrázky, nástroje a ktorý vybrať na čet a ktorý na kód.",
-    category: "Porovnanie",
     imageAlt:
       "GLM 5.3 Flash Uncensored a DeepSeek V4.1 Flash Uncensored v porovnaní",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "7 min čítania",
     title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: ktorý Flash bez cenzúry?",
     subtitle:

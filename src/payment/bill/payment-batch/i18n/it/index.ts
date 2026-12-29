@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     sepa: "sepa",
   },
   disclaimer:
-    "File di pagamento generato per il caricamento manuale presso la tua banca. Verifica IBAN e importi nel portale bancario prima di autorizzare l'esecuzione.",
+    "Carica il file nel tuo home banking. Prima di confermare, controlla lì IBAN e importi.",
   enums: {
     batchStatus: {
       DRAFT: "Bozza",
@@ -19,9 +19,9 @@ export const translations: typeof enTranslations = {
       CANCELLED: "Annullato",
     },
     approvalAction: {
-      approve: "Approva distinta",
-      reject: "Rifiuta distinta",
-      cancel: "Annulla distinta",
+      approve: "Approva",
+      reject: "Rifiuta",
+      cancel: "Annulla lotto",
     },
     exportFormat: {
       sepa_pain001: "SEPA pain.001.001.03 XML",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       title: "Modifiche non salvate",
       description: "Hai modifiche non salvate.",
     },
-    emptyItems: "Scelga almeno una fattura.",
+    emptyItems: "Scegli almeno una fattura.",
     duplicateBillInRequest:
       "La fattura {{billId}} è indicata più volte in questa distinta.",
     billNotFound:
@@ -84,20 +84,20 @@ export const translations: typeof enTranslations = {
     billInActiveBatch:
       "La fattura {{billNumber}} è già nel lotto {{batchNumber}}.",
     missingDebtorIban:
-      "Non sappiamo da quale conto pagare. Inserisca qui il suo IBAN o lo salvi una volta nelle impostazioni di pagamento.",
+      "Manca il conto da cui pagare. Inserisci qui il tuo IBAN o salvalo nelle impostazioni di pagamento.",
     invalidDebtorIban:
-      "Il suo IBAN {{iban}} non è valido. Controlli eventuali errori.",
+      "Il tuo IBAN {{iban}} non è valido. Controlla di averlo scritto bene.",
     invalidDebtorBic: "Il BIC ordinante {{bic}} non è valido.",
     missingCreditorIban:
-      "Inserisca l'IBAN del fornitore per la fattura {{billNumber}}.",
+      "Inserisci l'IBAN del fornitore per la fattura {{billNumber}}.",
     invalidCreditorIban:
-      "L'IBAN {{iban}} del fornitore per la fattura {{billNumber}} non è valido. Controlli eventuali errori.",
+      "L'IBAN {{iban}} del fornitore per la fattura {{billNumber}} non è valido. Controlla di averlo scritto bene.",
     invalidCreditorBic:
       "Il BIC beneficiario {{bic}} per la fattura {{billNumber}} non è valido.",
     selfApprovalForbidden:
-      "Ha creato lei questo lotto: deve approvarlo un'altra persona dell'azienda.",
+      "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
     staleRevision:
-      "Qualcuno ha modificato il lotto nel frattempo (versione {{expected}}, ora {{current}}). Ricarichi la pagina.",
+      "Qualcuno ha modificato la distinta (versione {{expected}}, ora {{current}}). Ricarica la pagina.",
     invalidStatusTransition:
       "L'azione {{action}} non è consentita con lo stato {{status}}.",
     billChangedSincePrep:
@@ -105,9 +105,9 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "La distinta di pagamento deve essere approvata prima dell'esportazione (stato attuale: {{status}}).",
     sepaRequiresEur:
-      "Il file bancario (SEPA) vale solo per l'euro. Per {{currency}} scelga CSV o JSON.",
+      "Il file per la banca (SEPA) è disponibile solo per i pagamenti in euro. Per {{currency}} scegli CSV o JSON.",
     invalidExecutionDate:
-      "Scelga il giorno in cui la banca deve inviare il denaro.",
+      "Scegli il giorno in cui la banca deve fare il bonifico.",
   },
   list: {
     title: "Lotti di pagamento",
@@ -145,35 +145,30 @@ export const translations: typeof enTranslations = {
     response: {
       totalCount: "Totale distinte",
       batches: "Distinte di pagamento",
-      batchNumber: "Numero distinta",
+      batchNumber: "Lotto di pagamento",
       status: "Stato",
       currency: "Valuta",
-      controlSum: "Somma di controllo",
-      itemCount: "Disposizioni",
-      requestedExecutionDate: "Data esecuzione",
-      debtorIban: "IBAN ordinante",
+      controlSum: "Totale",
+      itemCount: "Fatture",
+      requestedExecutionDate: "Si paga il",
+      debtorIban: "Dal conto",
       revision: "Revisione",
       createdAt: "Creata il",
     },
     widget: {
-      allStatuses: "Tutte",
       prepareBatch: "Nuovo lotto di pagamento",
       emptyTitle: "Ancora nessun lotto di pagamento",
       emptyMessage:
-        "Scelga le fatture approvate da pagare e ottenga un file per la banca.",
+        "Scegli le fatture approvate da pagare e scarica il file per la tua banca.",
       itemsCount: "{{count}} fatture",
       executionDate: "Pagamento il {{date}}",
-      pageInfo: "Pagina {{page}} di {{total}}",
-      previous: "Precedente",
-      next: "Successiva",
-      allCompanies: "Tutte le aziende",
     },
   },
   create: {
     title: "Nuovo lotto di pagamento",
     titleShort: "Nuovo lotto di pagamento",
     description:
-      "Scelga le fatture da pagare insieme. Una seconda persona approva il lotto prima del file bancario.",
+      "Scegli le fatture da pagare insieme. Un'altra persona deve approvare il gruppo di pagamenti prima che tu possa scaricare il file per la banca.",
     success: {
       title: "Lotto salvato",
       description:
@@ -196,12 +191,12 @@ export const translations: typeof enTranslations = {
         placeholder: "Dai dati della sua azienda",
       },
       debtorIban: {
-        label: "Il suo IBAN",
+        label: "Il tuo IBAN",
         description: "IBAN del conto ordinante (validato Mod-97)",
         placeholder: "Dai dati della sua azienda",
       },
       debtorBic: {
-        label: "Il suo BIC",
+        label: "Il tuo BIC",
         description: "Codice SWIFT/BIC facoltativo della banca ordinante",
         placeholder: "Dai dati della sua azienda",
       },
@@ -223,7 +218,8 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Salva come bozza",
-        description: "Per ora solo per lei, senza chiedere l'approvazione.",
+        description:
+          "Tieni la distinta per te, senza chiedere ancora l'approvazione.",
       },
       dryRun: {
         label: "Solo controllo, senza salvare",
@@ -244,8 +240,9 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Indietro",
       debtorSection: "Paga da un altro conto",
-      billsSection: "Quali fatture vuole pagare?",
-      selectCompanyFirst: "Scelga un'azienda per vedere le fatture approvate.",
+      billsSection: "Quali fatture vuoi pagare?",
+      selectCompanyFirst:
+        "Scegli un'azienda per vedere le sue fatture approvate.",
       noApprovedBills:
         "Nessuna fattura approvata da pagare. Approvi prima una fattura fornitore.",
       selectBill: "Includi",
@@ -272,18 +269,18 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Dettagli distinta di pagamento",
-    titleShort: "Dettagli distinta",
+    title: "Lotto di pagamento",
+    titleShort: "Lotto di pagamento",
     description:
-      "Verifica istruzioni di pagamento, stato approvazione maker-checker e storico esportazioni.",
+      "Quali fatture vengono pagate insieme, da quale conto e chi ha approvato.",
     success: {
-      title: "Distinta di pagamento caricata",
-      description: "Dettagli della distinta recuperati.",
+      title: "Lotto di pagamento caricato",
+      description: "Lotto di pagamento caricato",
     },
     fields: {
       batchId: {
-        label: "Distinta di pagamento",
-        description: "Identificativo della distinta di pagamento",
+        label: "Lotto di pagamento",
+        description: "Il lotto in questione.",
       },
     },
     response: {
@@ -302,39 +299,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Indietro",
-      submit: "Carica distinta",
-      reviewAndApprove: "Verifica e approva",
-      exportFile: "Esporta file di pagamento",
-      selfApprovalNoticeTitle: "Separazione maker-checker attiva",
+      submit: "Mostra",
+      reviewAndApprove: "Controlla e approva",
+      exportFile: "Scarica il file per la banca",
+      selfApprovalNoticeTitle: "Deve approvare un'altra persona",
       selfApprovalNoticeBody:
-        "Hai preparato questa distinta. Un altro amministratore o titolare aziendale deve verificarla e approvarla prima dell'esportazione.",
-      metricTotal: "Somma di controllo",
-      metricItems: "Disposizioni",
-      metricExecutionDate: "Data esecuzione",
-      metricRevision: "Revisione",
-      detailsSection: "Dettagli distinta e registro di audit",
-      company: "Azienda",
-      debtorName: "Nome ordinante",
-      debtorIban: "IBAN ordinante",
-      debtorBic: "BIC ordinante",
-      preparedBy: "Preparata da (maker)",
-      approvedBy: "Verificata da (checker)",
-      approvedAt: "Verificata il",
-      approvalNote: "Nota di verifica",
-      exportedBy: "Esportata da",
-      exportedAt: "Esportata il",
-      exportSha256: "SHA-256 esportazione",
-      itemsSection: "Istruzioni di pagamento",
+        "Hai creato tu questo lotto. Un altro titolare o amministratore dell'azienda lo controlla, poi ricevi il file per la banca.",
+      metricTotal: "Totale",
+      metricExecutionDate: "Paga il",
+      metricRevision: "Versione",
+      detailsSection: "Pagamento",
+      debtorName: "Intestatario del conto",
+      debtorIban: "Pagato da",
+      debtorBic: "BIC",
+      preparedBy: "Creato da",
+      approvedBy: "Approvato da",
+      approvalNote: "Nota",
+      exportedBy: "File per la banca creato da",
+      exportSha256: "Checksum del file",
+      itemsSection: "Fatture di questo lotto",
       supplier: "Fornitore",
-      billNumber: "Numero fattura",
-      creditorIban: "IBAN beneficiario",
+      billNumber: "Fattura",
+      creditorIban: "Conto del fornitore",
       creditorBic: "BIC beneficiario",
       remittanceInfo: "Causale",
       endToEndId: "ID End-to-End",
       amount: "Importo",
       openAtPrep: "Saldo aperto alla preparazione",
-      notYetApproved: "In attesa di approvazione",
-      notYetExported: "Non ancora esportata",
     },
   },
   approve: {
@@ -342,25 +333,27 @@ export const translations: typeof enTranslations = {
     titleShort: "Approva",
     description: "Deve approvarlo una persona diversa da chi l'ha creato.",
     success: {
-      title: "Distinta di pagamento aggiornata",
-      description: "Decisione di approvazione registrata.",
+      title: "Decisione salvata",
+      description: "Decisione salvata",
     },
     fields: {
       batchId: {
-        label: "Distinta di pagamento",
-        description: "Identificativo della distinta di pagamento",
+        label: "Lotto di pagamento",
+        description: "Il lotto in questione.",
       },
       action: {
         label: "Decisione",
-        description: "Approva, rifiuta o annulla questa distinta di pagamento",
+        description:
+          "Se rifiuti o annulli, le fatture tornano libere per un altro lotto.",
       },
       expectedRevision: {
         label: "Versione",
-        description: "Numero di revisione per controllo di concorrenza",
+        description:
+          "La versione che hai visto. Se nel frattempo il lotto è cambiato, non viene approvato nulla.",
       },
       note: {
-        label: "Nota di verifica",
-        description: "Nota di audit facoltativa per approvazione o rifiuto",
+        label: "Nota",
+        description: "Facoltativa. Resta salvata con il lotto.",
         placeholder: "IBAN fornitori e totali fatture verificati",
       },
     },
@@ -381,29 +374,30 @@ export const translations: typeof enTranslations = {
       makerCheckerNotice:
         "Prima dell'approvazione si ricontrolla che ogni fattura sia ancora aperta e approvata.",
       selfApprovalBlocked:
-        "Ha creato lei questo lotto: deve approvarlo un'altra persona dell'azienda.",
+        "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
       batchSummary: "{{batchNumber}} · {{count}} fatture · {{total}}",
-      viewBatch: "Torna alla distinta",
-      exportNow: "Esporta file di pagamento",
+      viewBatch: "Torna al lotto",
+      exportNow: "Scarica il file per la banca",
     },
   },
   export: {
-    title: "Esporta file di pagamento",
-    titleShort: "Esporta file",
+    title: "Scarica il file per la banca",
+    titleShort: "Scarica il file per la banca",
     description: "Ottenga il file da caricare nell'home banking.",
     success: {
-      title: "File di pagamento generato",
-      description: "File di istruzioni generato e impronta registrata.",
+      title: "Il file è pronto",
+      description:
+        "Carica il file nel tuo home banking. Prima di confermare, controlla lì IBAN e importi.",
     },
     fields: {
       batchId: {
-        label: "Distinta di pagamento",
-        description: "Identificativo della distinta approvata",
+        label: "Lotto di pagamento",
+        description: "Il lotto in questione.",
       },
       format: {
-        label: "Formato esportazione",
+        label: "Tipo di file",
         description:
-          "XML SEPA pain.001.001.03 per distinte in EUR, oppure riepilogo CSV/JSON per qualsiasi valuta",
+          "Per i pagamenti in euro le banche accettano SEPA XML. CSV e JSON vanno bene per ogni valuta.",
       },
     },
     response: {
@@ -414,8 +408,8 @@ export const translations: typeof enTranslations = {
       fileName: "Nome file",
       mimeType: "Tipo MIME",
       currency: "Valuta",
-      itemCount: "Disposizioni",
-      controlSum: "Somma di controllo",
+      itemCount: "Fatture",
+      controlSum: "Totale",
       sha256: "Impronta SHA-256",
       content: "Contenuto file",
       disclaimer: "Avviso caricamento bancario",
@@ -423,19 +417,18 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Indietro",
-      generateButton: "Genera file di pagamento",
+      generateButton: "Crea il file",
       downloadButton: "Scarica {{fileName}}",
       copyButton: "Copia contenuto",
       copiedButton: "Copiato",
       copyFailedButton: "Copia non riuscita",
-      previewButton: "Anteprima file generato",
-      sha256Label: "Impronta SHA-256",
+      previewButton: "Mostra il contenuto del file",
+      sha256Label: "Checksum del file",
       fileNameLabel: "Nome file",
       formatLabel: "Formato",
-      disclaimerTitle: "Richiesto caricamento manuale in banca",
-      nonEurNotice:
-        "Le distinte non in EUR vengono esportate come riepiloghi strutturati CSV o JSON.",
-      viewBatch: "Torna alla distinta",
+      disclaimerTitle: "Non è ancora stato pagato nulla",
+      nonEurNotice: "SEPA XML funziona solo per i lotti in euro.",
+      viewBatch: "Torna al lotto",
     },
   },
 };

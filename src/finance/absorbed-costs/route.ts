@@ -14,6 +14,7 @@ import { AbsorbedCostsRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
+    dbPool: "long-running",
     handler: ({ data, locale, logger }) =>
       AbsorbedCostsRepository.get(data, locale, logger),
   },

@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
         labelDelete: "Deaktivovať",
         anyCountry: "Ktorákoľvek krajina",
         labelCompound: "Zložená",
-        empty: "Zatiaľ nemáte nastavené sadzby dane. Pridajte prvú sadzbu.",
+        empty: "Zatiaľ žiadne sadzby dane",
         emptySetup: "Nastavte sadzby dane, ktoré firma používa na faktúrach.",
         columnRate: "Sadzba dane",
         columnTypeRateActions: "Druh, sadzba a stav",
@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
     update: {
       title: "Upraviť sadzbu dane",
       titleShort: "Upraviť sadzbu",
-      description: "Upravte existujúcu sadzbu dane.",
+      description: "Zmeňte sadzbu dane",
       widget: {
         save: "Uložiť sadzbu dane",
         backToList: "Späť na sadzby dane",
@@ -293,7 +293,8 @@ export const translations: typeof enTranslations = {
     delete: {
       title: "Deaktivovať sadzbu dane",
       titleShort: "Deaktivovať sadzbu",
-      description: "Deaktivujte sadzbu dane.",
+      description:
+        "Prestaňte sadzbu používať. Existujúce doklady si ju ponechajú.",
       widget: {
         backToList: "Späť na sadzby dane",
         warning: "Sadzba dane sa deaktivuje. Túto akciu nemožno vrátiť späť.",
@@ -353,6 +354,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Daňové údaje",
+    description:
+      "DPH na úhradu, daň z predaja a nákupu a daň podľa sadzby ako čísla pre prehľady.",
+    only: "Iba tieto údaje",
+    vatDue: {
+      label: "DPH na úhradu",
+      description: "Z priznania k DPH za obdobie, inak za minulý mesiac",
+    },
+    byRate: "Zaznamenaná daň podľa druhu a sadzby",
+  },
   report: {
     title: "Daň podľa sadzby",
     titleShort: "Daň podľa sadzby",

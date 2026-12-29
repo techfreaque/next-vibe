@@ -156,8 +156,7 @@ export const translations = {
     },
     customerPaymentTermsDays: {
       label: "Customer payment terms (days)",
-      description:
-        "Days until an invoice to this customer is due.",
+      description: "Days until an invoice to this customer is due.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
@@ -389,6 +388,7 @@ export const translations = {
   widget: {
     pickSupplier: "Choose or add a supplier",
     pickChange: "Change",
+    pickNone: "No customer",
     pickNewNamed: "Add “{{name}}” as a new contact",
     pickSearch: "Name, email or VAT ID",
     pickCustomer: "Choose or add a customer",

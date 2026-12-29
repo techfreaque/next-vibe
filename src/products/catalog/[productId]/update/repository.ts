@@ -18,8 +18,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { categoryInScope } from "@/products/category/shared/scope";
 
-import { categoryInScope } from "../../../category-scope";
 import { catalogProducts } from "../../../db";
 import type { CatalogUpdateRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";

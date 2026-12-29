@@ -22,6 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { GROWTH_CAMPAIGN_LINKS_ALIAS } from "../../growth/links/constants";
 import {
   OutreachContactKind,
   OutreachContactKindOptions,
@@ -59,7 +60,7 @@ const { POST } = createEndpoint({
           import("next-vibe/unified-ui/hooks/store"),
           import("../crm/definition"),
         ]);
-        await apiClient.refetchEndpoint(crm.default.GET, data.logger);
+        await apiClient.refetchEndpointVariants(crm.default.GET, data.logger);
       },
     },
   },
@@ -150,11 +151,17 @@ const { POST } = createEndpoint({
       }),
       campaignLinkId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: () =>
+          import("../../growth/links/definition").then(
+            ({ default: links }) => links.GET,
+          ),
+        listAlias: GROWTH_CAMPAIGN_LINKS_ALIAS,
+        labelField: "name",
         label: "contact.post.fields.campaignLinkId.label",
         description: "contact.post.fields.campaignLinkId.description",
         columns: 4,
-        schema: z.uuid().optional(),
+        schema: z.uuid().nullable().optional(),
       }),
       notes: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

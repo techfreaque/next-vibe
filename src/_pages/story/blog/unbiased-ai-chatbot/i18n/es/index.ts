@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chatbot de IA imparcial (2026): compara sin censura",
+    title: "¿Qué chatbot de IA tiene menos sesgos?",
     description:
-      "¿Buscas un chatbot de IA imparcial? Compara en {{appName}} cómo responden a la misma pregunta los modelos mainstream, abliterados y UncensoredLM sin sermones.",
-    category: "Guía",
+      "Ningún chatbot es neutral en todos los temas. Aprende a comparar respuestas a la misma pregunta y detectar omisiones, enfoques parciales y dobles raseros.",
     imageAlt: "Una balanza que pesa las respuestas de varios chatbots de IA",
     keywords:
       "IA sin sesgo político, IA imparcial, chatbot de IA imparcial, IA neutral, IA políticamente neutral, ChatGPT tiene sesgo, sesgo político de los chatbots, chatbot de IA conservador, IA con opiniones contrarias, IA política sin censura, preguntar a la IA ambas partes, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía",
     readTime: "7 min de lectura",
     title: "No existe un chatbot de IA imparcial. Pregunta a varios.",
     subtitle:
       "Por qué todo modelo se inclina hacia algún lado, cómo {{count}} modelos enfocan la misma pregunta de forma distinta y un método en cuatro pasos para oír a todas las partes en un solo chat.",
   },
   intro: {
-    lead: "Todo chatbot dice que es equilibrado. Luego responde la pregunta de un bando y sermonea al otro. Lo notas. Todo el mundo lo nota. La mayoría concluye que necesita la única IA imparcial.",
+    lead: "No hay un chatbot que tenga menos sesgos en todos los temas. Haz la misma pregunta a varios modelos y fíjate en qué pruebas citan, qué dejan fuera y si juzgan las posturas opuestas con el mismo criterio.",
     p2: "No existe. Lo que sí existe: modelos con enfoques distintos, uno al lado del otro. En {{appName}} puedes hacer la misma pregunta a un modelo convencional, a uno abliterado y a un modelo con opiniones políticas contrarias, en un solo chat, y juzgar por ti mismo.",
   },
   neutral: {

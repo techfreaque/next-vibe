@@ -235,6 +235,7 @@ export const translations = {
     providerFilter: {
       any: "Any",
       stripe: "Stripe",
+      whop: "Whop",
       nowpayments: "NowPayments",
     },
     subscriptionSortField: {

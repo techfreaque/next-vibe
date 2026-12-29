@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "LLM tanpa sensor online: tanpa GPU & instal | {{appName}}",
     description:
       "LLM tanpa sensor online, tanpa GPU. VRAM yang benar-benar dibutuhkan model lokal, model abliterated dan tanpa sensor di browser, dan biaya tiap pesan.",
-    category: "Panduan Model",
     imageAlt: "LLM tanpa sensor yang berjalan online, tanpa perlu GPU",
     keywords:
       "LLM tanpa sensor online, jalankan LLM tanpa sensor tanpa GPU, alternatif online untuk LLM lokal, alternatif LLM lokal online, AI tanpa sensor tanpa GPU, model abliterated online, model tanpa sensor di browser, VRAM untuk LLM lokal, alternatif Ollama online, alternatif LM Studio, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "8 menit baca",
     title: "LLM tanpa sensor online. Tanpa GPU. Tanpa instal.",
     subtitle:

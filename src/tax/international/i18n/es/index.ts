@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Otras rentas",
     },
     direction: {
-      withheld: "La retuvimos nosotros",
-      suffered: "Nos la retuvieron",
+      withheld: "Nosotros retuvimos el impuesto",
+      suffered: "Nos retuvieron el impuesto",
     },
     basis: {
       statutory: "Tipo legal",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Pendiente",
       remitted: "Ingresada en Hacienda",
       credited: "Deducida en nuestra declaración",
+      cancelled: "Anulada",
     },
     exclusion: {
       domestic: "Venta nacional",
@@ -65,7 +66,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base legal",
     totalVat: "IVA a ingresar",
     direction: "Tipo",
-    payeeName: "Perceptor o pagador",
+    counterparty: "Perceptor o pagador",
+    payeeName: "A quién pagaste o quién te pagó",
     counterpartyCountry: "País de residencia",
     counterpartyCountryHelp:
       "Dónde tiene la otra parte su residencia fiscal, por ejemplo US o CZ.",
@@ -80,7 +82,7 @@ export const translations: typeof enTranslations = {
     nonCooperative: "Perceptor en una jurisdicción no cooperativa",
     manualRatePercent: "Tipo retenido (%)",
     manualRateHelp:
-      "Para retenciones que le practicaron, o si su país no fija un tipo legal para esta renta.",
+      "Para retenciones que te practicaron, o si tu país no fija un tipo legal para esta renta.",
     certificateRef: "Referencia del certificado o de la resolución",
     sourceDocumentId: "Factura recibida o emitida",
     basis: "Fundamento",
@@ -89,8 +91,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Pagado",
     dueDate: "Vencimiento",
     status: "Estado",
-    settledOn: "Liquidada el",
+    settledOn: "Pagado o deducido el",
     settlementRef: "Referencia del pago o de la declaración",
+    correctsRecordId: "Registro que se corrige",
+    correctsRecordIdHelp: "El registro erróneo al que sustituye este.",
+    correctionReason: "¿Qué estaba mal?",
+    correctionReasonHelp:
+      "Queda junto al registro para que en una revisión se vea el motivo.",
     year: "Año",
     records: "Registros",
     toRemit: "Pendiente de ingresar en Hacienda",
@@ -102,57 +109,94 @@ export const translations: typeof enTranslations = {
     title: "Declaración OSS e IOSS",
     titleShort: "OSS / IOSS",
     description:
-      "El IVA de sus ventas a consumidores de otros países de la UE, por país y tipo, con las rectificaciones de periodos anteriores y un CSV para la ventanilla única.",
+      "El IVA de tus ventas a consumidores de otros países de la UE, por país y tipo, con las rectificaciones de periodos anteriores y un CSV para la ventanilla única.",
     success: "Cifras OSS listas",
-    submit: "Preparar la declaración",
+    currentPeriod: "Período actual",
+    missingCountry:
+      "En {{count}} ventas falta el país del cliente. Añádelo en esos clientes o aquí puede faltar IVA.",
     noSupplies:
       "Sin ventas a consumidores de otros países de la UE en este periodo.",
     rateMismatch:
-      "El tipo no coincide con el general. Compruebe que se aplica un tipo reducido.",
+      "El tipo no coincide con el general. Comprueba que se aplica un tipo reducido.",
   },
   withholdingList: {
     title: "Registro de retenciones",
     titleShort: "Retenciones",
     description:
-      "Las retenciones practicadas en pagos al extranjero que aún debe ingresar y las que le practicaron y puede deducir.",
+      "Las retenciones practicadas en pagos al extranjero que aún debes ingresar y las que te practicaron y puedes deducir.",
     success: "Registro cargado",
-    show: "Ver registro",
-    empty: "No hay retenciones registradas este año.",
+    empty: "Todavía no hay retenciones registradas.",
+    emptyHint:
+      "Impuesto que se retiene en pagos al extranjero. Registra un pago y verás el tipo, el impuesto y el vencimiento.",
     add: "Registrar un pago",
+  },
+  withholdingGet: {
+    title: "Registro de retención",
+    titleShort: "Registro",
+    description:
+      "Un pago con el impuesto retenido, su vencimiento y si ya está liquidado.",
+    success: "Registro cargado",
+    markPaid: "Marcar como ingresada",
+    markCredited: "Marcar como deducido",
+    markOffset: "Marcar como compensado",
+    correct: "Corregir",
+    reverse: "Anular registro",
+    reversedOn: "Anulado el {{date}}",
+    counterEntry: "Contraasiento",
+    counterEntryHelp:
+      "Revierte un registro que ya estaba liquidado. Hacienda te debe este importe o lo compensa.",
+    openCounterEntry: "Abrir el contraasiento",
+    originalEntry: "Abrir el registro original",
+    replacedEntry: "Abrir el registro sustituido",
+    correctedEntry: "Abrir el registro corregido",
   },
   withholdingCreate: {
     title: "Registrar una retención",
     titleShort: "Registrar",
     description:
-      "Indique el pago. El tipo sale de las reglas de su país, de un convenio para evitar la doble imposición o de una exención; la retención y el vencimiento se calculan solos.",
+      "Indica el pago. El tipo sale de las reglas de tu país, de un convenio para evitar la doble imposición o de una exención; la retención y el vencimiento se calculan solos.",
     success: "Retención registrada",
     submit: "Registrar",
+  },
+  withholdingCorrect: {
+    title: "Corregir el registro",
+    description:
+      "Corrige los datos y guarda. El registro anterior sigue visible como anulado. Si ya ingresaste o dedujiste la retención, un asiento de reversión compensa el importe y solo queda pendiente la diferencia.",
+    submit: "Guardar corrección",
+  },
+  withholdingReverse: {
+    title: "Anular este registro",
+    titleShort: "Anular",
+    description:
+      "Si la retención sigue pendiente, se anula el registro. Si ya se ingresó o dedujo, el registro se conserva y un asiento de reversión compensa el importe. No se borra nada.",
+    success: "Registro anulado",
+    submit: "Anular registro",
   },
   withholdingRemit: {
     title: "Marcar como ingresada o deducida",
     titleShort: "Liquidar",
     description:
-      "Indique cuándo llegó la retención a Hacienda, o en qué declaración dedujo la retención que le practicaron.",
+      "Indica cuándo llegó la retención a Hacienda, o en qué declaración dedujiste la retención que te practicaron.",
     success: "Registro liquidado",
     submit: "Guardar",
   },
   draft: {
-    title: "Borrador para su asesor fiscal",
+    title: "Borrador para tu asesor fiscal",
     notice:
-      "Los tipos y las reglas son un borrador. Pida a su asesor fiscal que los revise antes de declarar o pagar.",
+      "Los tipos y las reglas son un borrador. Pide a tu asesor fiscal que los revise antes de declarar o pagar.",
   },
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise los campos e inténtelo de nuevo.",
+      description: "Revisa los campos e inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión para usar los registros fiscales.",
+      description: "Inicia sesión para usar los registros fiscales.",
     },
     forbidden: {
       title: "Sin acceso",
-      description: "Su rol en esta empresa no lo permite.",
+      description: "Tu rol en esta empresa no lo permite.",
     },
     notFound: {
       title: "No encontrado",
@@ -161,16 +205,16 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflicto",
       description:
-        "Los datos han cambiado entretanto. Recargue e inténtelo de nuevo.",
+        "Los datos han cambiado entretanto. Recarga e inténtalo de nuevo.",
     },
     network: {
       title: "Error de red",
-      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se puede conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
       description:
-        "Algo ha fallado por nuestra parte. Inténtelo de nuevo en un momento.",
+        "Algo ha fallado por nuestra parte. Inténtalo de nuevo en un momento.",
     },
     unknown: {
       title: "Error inesperado",
@@ -178,23 +222,25 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios antes de salir.",
+      description: "Guarda o descarta los cambios antes de salir.",
     },
-    noCountry: "Indique primero el país de la empresa.",
+    noCountry: "Indica primero el país de la empresa.",
     periodFormat:
-      "Use un trimestre como 2026-Q3, o un mes como 2026-10 en el régimen de importación.",
+      "Usa un trimestre como 2026-Q3, o un mes como 2026-10 en el régimen de importación.",
     schemeNotApplicable:
       "Este régimen no se aplica a una empresa establecida en {{country}}.",
-    tooMany: "Demasiados documentos en este periodo. Elija uno más corto.",
+    tooMany: "Demasiados documentos en este periodo. Elige uno más corto.",
     noRate:
-      "{{country}} no fija un tipo legal para esta renta. Introduzca el tipo retenido.",
+      "{{country}} no fija un tipo legal para esta renta. Introduce el tipo retenido.",
     treatyAboveStatutory:
       "El tipo del convenio no puede superar el tipo legal.",
     certificateRequired:
       "Un tipo de convenio o una exención exige la referencia del certificado de residencia fiscal o de la resolución.",
-    manualRateRequired: "Introduzca el tipo que le retuvo el pagador.",
+    manualRateRequired: "Introduce el tipo que te retuvo el pagador.",
     notConfigured:
-      "Las reglas de retención para {{country}} aún no están configuradas. Introduzca el tipo retenido a mano.",
+      "Las reglas de retención para {{country}} aún no están configuradas. Introduce a mano el tipo retenido.",
     alreadySettled: "Este registro ya está liquidado.",
+    reasonRequired: "Indica qué estaba mal en el registro anterior.",
+    alreadyReversed: "Este registro ya está anulado o es un contraasiento.",
   },
 };

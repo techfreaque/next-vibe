@@ -175,6 +175,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     nothingNew: "Nessuna novità, nessun addebito",
+    standby: "Eseguita dal server di riserva",
     runDetails: "Dettagli dell’esecuzione",
     runId: "ID esecuzione",
     emptyFiltered:

@@ -5,21 +5,19 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड LLM API: OpenAI और Anthropic | {{appName}}",
     description:
       "OpenAI और Anthropic एंडपॉइंट वाला अनसेंसर्ड AI API: लाइव abliterated मॉडल ID, UncensoredLM, साफ़ टोकन कीमतें और कॉपी-पेस्ट SDK कोड। किसी भी प्लान के साथ चालू।",
-    category: "डेवलपर गाइड",
     imageAlt: "OpenAI और Anthropic संगत एंडपॉइंट वाली अनसेंसर्ड AI API",
     keywords:
       "अनसेंसर्ड AI API, अनसेंसर्ड LLM API, abliterated model API, abliterated LLM API, बिना कंटेंट फ़िल्टर LLM API, अनसेंसर्ड OpenAI compatible API, NSFW LLM API, Gemini API safety settings off, Vertex AI uncensored, Together AI uncensored, uncensored Azure OpenAI alternative, uncensored Bedrock alternative, होस्टेड abliterated मॉडल, Venice API alternative, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "12 मिनट का पढ़ना",
     title: "अनसेंसर्ड AI API: OpenAI और Anthropic संगत",
     subtitle:
       "एक OpenAI और Anthropic संगत key के पीछे {{count}} अनसेंसर्ड मॉडल। मॉडल id, प्लान, कॉन्टेक्स्ट और कीमतें सीधे हमारी कॉन्फ़िग से।",
   },
   intro: {
-    lead: "{{appName}} एक अनसेंसर्ड AI API चलाता है: OpenAI और Anthropic compatible /v1 एंडपॉइंट पर {{count}} अनसेंसर्ड चैट मॉडल, और उसी key पर इमेज, वीडियो और ऑडियो मॉडल। किसी भी खरीदारी से API keys अनलॉक होती हैं, प्लान {{subPrice}} प्रति माह से। फ़्री क्रेडिट ऐप में चलते हैं, API पर कभी नहीं। अनसेंसर्ड के दो रूप: abliterated मॉडल जिनसे इनकार काटकर निकाल दिए गए हैं, और UncensoredLM, जिसे मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है।",
+    lead: "अपना OpenAI या Anthropic SDK रखें, नीचे दिया बेस URL डालें और API पर उपलब्ध बिना सेंसर वाले मॉडल की ID चुनें। इसके लिए API कुंजी और ऐसे क्रेडिट चाहिए जो API पर इस्तेमाल हो सकें। अनसेंसर्ड के दो रूप: abliterated मॉडल जिनसे इनकार काटकर निकाल दिए गए हैं, और {{ownModel}}, जिसे मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है।",
     p2: "बेस URL बदलिए, OpenAI या Anthropic SDK रखिए, और कोई अनसेंसर्ड मॉडल id चुनिए। नीचे: लाइव प्लान और API एक्सेस टियर, API पर चलने वाला हर अनसेंसर्ड मॉडल, चलता हुआ curl और Python कोड, दूसरे होस्ट से कीमतों की तुलना, बड़े क्लाउड क्या इजाज़त देते हैं, और असली सीमाएँ।",
     access:
       "सबसे पहले: API के लिए खरीदारी ज़रूरी है। {{subPrice}} प्रति माह से कोई भी प्लान इसे अनलॉक करता है। फ़्री और बोनस क्रेडिट नहीं।",

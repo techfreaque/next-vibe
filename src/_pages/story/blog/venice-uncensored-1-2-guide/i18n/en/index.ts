@@ -3,7 +3,6 @@ export const translations = {
     title: "Venice Uncensored 1.2: Try Online Free, API ID & Price",
     description:
       "Try Venice Uncensored 1.2 online without refusals: exact chat and API model IDs, live price per turn, limits and when Venice Role Play fits better.",
-    category: "Model Guide",
     imageAlt:
       "Venice Uncensored 1.2 and Venice Role Play Uncensored, model IDs side by side",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "6 min read",
     title: "Venice Uncensored 1.2: chat online, API ID and price",
     subtitle:

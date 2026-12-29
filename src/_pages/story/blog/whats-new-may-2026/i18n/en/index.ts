@@ -3,7 +3,6 @@ export const translations = {
     title: "Cortex. Dreamer. Autopilot. Your AI remembers now.",
     description:
       "Persistent memory, nightly reflection, background execution. Plus image-to-image, video and music generation. Report what's broken, get {{credits}} credits.",
-    category: "Product Update",
     imageAlt: "unbottled.ai: May 2026 product update",
     keywords:
       "unbottled ai, Cortex AI memory, Dreamer AI reflection, Autopilot AI, image generation, video generation, music generation, free speech AI",
@@ -11,7 +10,6 @@ export const translations = {
 
   hero: {
     backToBlog: "Back to Blog",
-    category: "Product Update",
     readTime: "6 min read",
     title: "Cortex. Dreamer. Autopilot. Your AI remembers now.",
     subtitle:

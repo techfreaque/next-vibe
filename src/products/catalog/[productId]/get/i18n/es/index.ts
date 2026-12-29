@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   tags: {
     products: "Productos",
     catalog: "Catálogo",
-    get: "¡Vamos!",
+    get: "Consultar",
   },
   get: {
     title: "Ver producto",
@@ -17,15 +17,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Compruebe el producto ID e inténtelo de nuevo",
+        description: "Revisa el ID del producto y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para ver detalles del producto",
+        title: "Inicia sesión",
+        description: "Inicia sesión para ver los detalles del producto",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver este producto",
+        description: "No tienes permiso para ver este producto",
       },
       conflict: {
         title: "Conflicto",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "Producto ID",
-      companyId: "Company",
+      companyId: "Empresa",
       name: "Nombre del producto",
       description: "Descripción",
       sku: "Referencia",
@@ -100,14 +100,14 @@ export const translations: typeof enTranslations = {
       back: "Atrás",
       loading: "Cargando producto...",
       typeService: "Servicio",
-      typePhysical: "Física",
+      typePhysical: "Producto físico",
       typeDigital: "Digital",
       recurring: "Recurriendo",
       billingMonthly: "Mensual",
       billingYearly: "Anual",
       addToInvoice: "Añadir a factura",
       details: "Detalles",
-      select: "Seleccione el producto",
+      select: "Elige un producto",
     },
   },
 };

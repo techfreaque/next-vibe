@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { extractLanguageModelRequestId } from "../../../shared/provider-job-id";
+import { extractLanguageModelRequestId } from "../../../media/shared/provider-job-id";
 import type { StreamLoopParams } from "./state";
 
 type LoopProvider = StreamLoopParams["provider"];

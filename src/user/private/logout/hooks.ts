@@ -29,6 +29,10 @@ import {
   savePendingLogoutRevoke,
 } from "./pending-revoke";
 import { logoutFailureAction } from "./session-gone";
+import {
+  handLogoutToNextPage,
+  takeUnfinishedLogout,
+} from "./unfinished-logout";
 
 const signingOut = new Set<string>();
 
@@ -161,13 +165,24 @@ export function useLogout(
     signingOut.add(identity);
     // A repeat of a logout that reached us answers "not signed in", which
     // counts as done, so every network loss is resent (after reconnect).
-    void logout
-      .mutateAsync({ retryPreRequestTransport: { idempotent: true } })
+    const sent = logout
+      .mutateAsync({
+        retryPreRequestTransport: {
+          idempotent: true,
+          nextPageFinishes: !platform.isReactNative,
+        },
+      })
       .finally(() => signingOut.delete(identity));
-  }, [logout, user]);
+    if (!platform.isReactNative) {
+      void handLogoutToNextPage(identity, sent, logger);
+    }
+  }, [logger, logout, user]);
   useEffect(() => {
     sendRef.current = send;
-  }, [send]);
+    if (!platform.isReactNative && takeUnfinishedLogout(user, logger)) {
+      send();
+    }
+  }, [logger, send, user]);
 
   return send;
 }

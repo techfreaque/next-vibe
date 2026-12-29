@@ -5,6 +5,12 @@ export const translations: typeof enTranslations = {
     moderation: "Moderacja",
   },
   get: {
+    loading: "Wczytywanie zgłoszonych umiejętności",
+    retry: "Spróbuj ponownie",
+    previous: "Wstecz",
+    next: "Dalej",
+    emptyPage: "Na tej stronie nie ma zgłoszeń.",
+    firstPage: "Przejdź do pierwszej strony",
     title: "Zgłoszone umiejętności",
     titleShort: "Zgłoszone umiejętności",
     description:
@@ -83,6 +89,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Usuń z publicznego katalogu",
+      clear: "Wyczyść zgłoszenia",
+    },
     title: "Moderuj umiejętność",
     titleShort: "Moderuj skill",
     description: "Ukryj zgłoszoną umiejętność lub wyczyść jej zgłoszenia",
@@ -93,8 +103,7 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "Akcja",
-        description:
-          "hide = ustaw status na UNLISTED, clear = zresetuj liczbę zgłoszeń do 0",
+        description: "Wybierz, co zrobić ze zgłoszeniami tej umiejętności.",
       },
     },
     response: {

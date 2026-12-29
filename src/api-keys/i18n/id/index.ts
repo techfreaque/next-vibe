@@ -9,7 +9,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "Gagal memuat kunci API",
     retry: "Coba lagi",
     revokeNamed: "Cabut {{name}}",
-    revokeConfirm: "Aplikasi yang memakai kunci ini langsung kehilangan akses.",
+    revokeConfirm:
+      "Aplikasi yang memakai kunci ini akan langsung kehilangan akses. Tindakan ini tidak dapat dibatalkan.",
+    close: "Tutup",
     cancel: "Batal",
     upgradeTitle:
       "Akses API tersedia di semua paket, mulai dari {{subPrice}} per bulan",
@@ -18,10 +20,11 @@ export const translations: typeof enTranslations = {
     upgradeCta: "Aktifkan akses API",
     createInactiveHint: "Pilih paket untuk membuat kunci.",
     docsLink: "Baca dokumentasi API",
+    codingGuideLink: "Panduan alat pemrograman",
     back: "Kembali",
     loading: "Memuat kunci API…",
     intro:
-      "Panggil {{modelCount}} model dari kode atau agen coding Anda. Mendukung format OpenAI dan Anthropic, dengan tarif kredit yang sama seperti di chat.",
+      "Panggil {{modelCount}} model chat dari kode atau agen coding Anda. Mendukung format OpenAI dan Anthropic, dengan tarif kredit yang sama seperti di chat.",
     baseUrlTitle: "URL dasar",
     baseUrlHint: "SDK OpenAI, Codex, OpenCode, Continue, Aider, Cline.",
     anthropicBaseUrlTitle: "URL dasar Anthropic",
@@ -38,6 +41,8 @@ export const translations: typeof enTranslations = {
     empty: "Belum ada kunci API",
     emptyHint: "Buat kunci untuk mulai memanggil API.",
     nameLabel: "Nama kunci",
+    nameHint:
+      "Gunakan nama aplikasi atau perangkat yang akan memakai kunci ini.",
     namePlaceholder: "Contoh: Claude Code laptop",
     create: "Buat kunci",
     creating: "Membuat…",
@@ -91,6 +96,7 @@ export const translations: typeof enTranslations = {
       config: "Pengaturan permanen",
       run: "Lalu jalankan",
       fields: "Pengaturan",
+      credentials: "File kunci API",
       check: "Periksa kunci",
       request: "Permintaan pertama",
     },
@@ -108,13 +114,13 @@ export const translations: typeof enTranslations = {
         hint: "Simpan sebagai opencode.json di proyek, atau sebagai ~/.config/opencode/opencode.json agar berlaku untuk semua proyek. Tambahkan ID model ke pemetaan models.",
       },
       continue: {
-        hint: "Perintah ini menjalankan Continue CLI. Ekstensi IDE membaca ~/.continue/config.yaml. Tambahkan entri model yang sama ke file tersebut.",
+        hint: "Simpan model di konfigurasi lokal Continue dan kuncinya di file .env. Pilih model di ekstensi VS Code. Perintah di bawah ini untuk CLI.",
       },
       aider: {
         hint: "Cukup satu perintah. Aider memerlukan awalan openai/ pada ID model. Cantumkan file yang akan diedit setelah perintah seperti biasa.",
       },
       cline: {
-        hint: "Di Cline CLI, jalankan dua perintah. Simpan penyedia sekali, lalu jalankan cline.",
+        hint: "Buka pengaturan Cline di VS Code, pilih OpenAI Compatible, lalu tempel nilai di bawah ini. Perintah tersebut untuk Cline CLI.",
       },
       openaiCompatible: {
         hint: "Pakai alat atau SDK apa pun yang memiliki kolom URL dasar. Alat bergaya OpenAI memakai URL /v1, sedangkan alat bergaya Anthropic memakai URL tanpa /v1. Kunci dan modelnya sama.",

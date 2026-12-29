@@ -47,7 +47,7 @@ export const translations = {
       description:
         "What the team wants to buy, who approves it and what became of it.",
       success: "Purchase requests loaded",
-      show: "Show requests",
+      toOrder: "Approved, to order",
       new: "New request",
       empty: "No purchase requests",
       emptyMessage: "Requests appear here once someone asks to buy something.",
@@ -104,7 +104,6 @@ export const translations = {
       description:
         "Ask several suppliers for prices, compare the answers and order from the best one.",
       success: "Quote requests loaded",
-      show: "Show quote requests",
       new: "New quote request",
       empty: "No quote requests",
       emptyMessage: "Create one, or start from an approved purchase request.",

@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       force: {
         label: "Uruchom mimo świeżego skanu",
         description:
-          "Pomija blokadę 5 dni. Bez tej opcji skan młodszy niż 5 dni wraca bez zmian.",
+          "Uruchamia nowy skan, nawet jeśli jest już dzisiejszy raport. Bez tej opcji dostajesz dzisiejszy raport.",
       },
       sendEmail: {
         label: "Wyślij raport mailem",
@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Model",
+    providerModel: "Dostawca i identyfikator modelu",
+    details: "Szczegóły",
+    kind: "Typ",
+    publishedAt: "Data publikacji",
+    expiresAt: "Data wyłączenia",
     back: "Wróć",
     runNow: "Skanuj teraz",
     running: "Skanuję...",
@@ -57,7 +63,7 @@ export const translations: typeof enTranslations = {
         "Pierwszy skan ruszy zgodnie z harmonogramem. Uruchom go teraz i zobacz, co zmieniło się u dostawców.",
     },
     skipped:
-      'Skan z ostatnich 5 dni już istnieje, więc niczego nie pobrano ponownie. Zaznacz "Uruchom mimo świeżego skanu", żeby wymusić nowy.',
+      'Jest już dzisiejszy raport, więc niczego nie pobrano ponownie. Zaznacz "Uruchom mimo świeżego skanu", żeby zrobić nowy.',
     scannedAt: "Zeskanowano",
     newSince: "Nowe od",
     emailedTo: "Wysłano do",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "modeli",
     perMillion: "za 1M",
     context: "kontekst",
-    nothing: "Nic tu nie ma.",
   },
 
   reportEmail: {
@@ -97,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Nowe modele u dostawców od {{date}}. Przegląd nie wprowadził żadnych zmian automatycznie.",
     underPriced: "{{count}} z zaniżoną ceną",
     belowLive: "Cena w katalogu niższa od aktualnej",
+    rises: "Podwyżki do czasu następnego wydania",
+    riseRates: "wejście / wyjście / cache, USD za 1 mln tokenów",
+    riseCost: "przy obecnym użyciu kosztuje nas około {{cost}} dziennie",
+    riseCostUnknown: "koszt dzienny nieznany",
     observed: "Cena w katalogu niższa od zmierzonych kosztów",
     observedRow:
       "Zapytania kosztują {{ratio}} razy więcej niż podano w katalogu ({{samples}} zapytań, w katalogu {{listed}}, w pomiarze {{observed}})",
@@ -109,7 +118,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Skan katalogu modeli",
     description:
-      "Co 5 dni: porównuje listy modeli i ceny dostawców z naszym katalogiem, zapisuje i wysyła raport.",
+      "Codziennie: porównuje listy modeli i ceny dostawców z naszym katalogiem, zapisuje raport i wysyła go, gdy pojawi się coś nowego.",
   },
 
   errors: {

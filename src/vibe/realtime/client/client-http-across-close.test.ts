@@ -8,6 +8,7 @@ import {
   resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -22,7 +23,7 @@ class FakeSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    FakeSocket.sockets.push(this);
+    collectPageSocket(FakeSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -61,8 +62,10 @@ it("holds the outage deadline for an HTTP request in flight across the close and
   });
   const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
   const infos: LoggerMetadata[] = [];
-  const errors: Array<{ message: string; context: LoggerMetadata | undefined }> =
-    [];
+  const errors: Array<{
+    message: string;
+    context: LoggerMetadata | undefined;
+  }> = [];
   const logger: EndpointLogger = {
     isDebugEnabled: false,
     debug: () => undefined,
@@ -115,6 +118,7 @@ it("holds the outage deadline for an HTTP request in flight across the close and
     subscribeToChannel<{ payload: { reply?: string } }>(
       "thread",
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,
@@ -178,7 +182,11 @@ it("holds the outage deadline for an HTTP request in flight across the close and
 
     // Recover, then an outage whose request never settles: the hold ends
     // at its cap and the row says the request was still open.
-    for (let i = 0; i < 120 && FakeSocket.sockets.at(-1)?.readyState !== 0; i++) {
+    for (
+      let i = 0;
+      i < 120 && FakeSocket.sockets.at(-1)?.readyState !== 0;
+      i++
+    ) {
       jest.advanceTimersByTime(1_000);
     }
     back = FakeSocket.sockets.at(-1);

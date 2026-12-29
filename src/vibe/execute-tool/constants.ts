@@ -33,7 +33,7 @@ export const CallbackMode = {
   DETACH: "detach",
   /** Like detach but always revives AI with result. Stream continues; resume-stream intercepts live loop or revives dead one. Args suppressed from AI context on revival. */
   WAKE_UP: "wakeUp",
-  /** Execute inline, result returned to AI, loop stops after this batch. Remote: result backfilled, no AI continuation. */
+  /** Execute inline, loop stops after this batch: the model gets no step to read the result or write. Remote: result backfilled, no AI continuation. */
   END_LOOP: "endLoop",
   /** Human sign-off required before this tool runs. Other parallel tools execute. Loop stops after batch. AI can opt in; tool settings can force it. */
   APPROVE: "approve",
@@ -50,6 +50,27 @@ export const CallbackModeDB = [
   CallbackMode.END_LOOP,
   CallbackMode.APPROVE,
 ] as const;
+
+const CALLBACK_MODE_TEXT: Record<CallbackModeValue, string> = {
+  [CallbackMode.WAIT]: "'wait' - wait synchronously for the result.",
+  [CallbackMode.DETACH]:
+    "'detach' - fire-and-forget, returns {taskId}, use await-task later.",
+  [CallbackMode.WAKE_UP]:
+    "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task.",
+  [CallbackMode.END_LOOP]:
+    "'endLoop' - ends your turn with this call: you never see the result and cannot write anything after it.",
+  [CallbackMode.APPROVE]:
+    "'approve' - requires user confirmation before executing.",
+};
+
+/** The one text about callbackMode, for the modes a caller may use. */
+export function describeCallbackModes(
+  modes: readonly CallbackModeValue[],
+): string {
+  const hasAsyncModes =
+    modes.includes(CallbackMode.DETACH) || modes.includes(CallbackMode.WAKE_UP);
+  return `OMIT for normal tool calls - result is returned synchronously, loop continues. ${hasAsyncModes ? "Only set when you need async:" : "Optional control modes (async modes are unavailable in this conversation):"} ${modes.map((mode) => CALLBACK_MODE_TEXT[mode]).join(" ")}`;
+}
 
 /**
  * Dispatch hint texts — the AI-facing steering strings returned with async

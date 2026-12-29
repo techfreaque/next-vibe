@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import * as database from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import {
@@ -64,14 +65,17 @@ const threadQuery = {
         ),
     }),
 };
-void mock.module("../../../../../env", () => ({ ...actualAgentEnv, agentEnv: fixtureEnv }));
+void mock.module("../../../../../env", () => ({
+  ...actualAgentEnv,
+  agentEnv: fixtureEnv,
+}));
 void mock.module("next-vibe/database", () => ({
   ...database,
-  retryPgliteOperation: async <T>(operation: () => PromiseLike<T>): Promise<T> =>
-    operation(),
   db: {
     select: (): typeof threadQuery => threadQuery,
-    insert: () => ({ values: () => ({ onConflictDoUpdate: () => Promise.resolve() }) }),
+    insert: () => ({
+      values: () => ({ onConflictDoUpdate: () => Promise.resolve() }),
+    }),
   },
 }));
 void mock.module("next-vibe/identity/auth/repository", () => ({
@@ -123,7 +127,8 @@ beforeAll(async () => {
     leadId,
   });
   const files = { video: stored, pcm, image };
-  const { wrapNextApiRoute } = await import("next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper");
+  const { wrapNextApiRoute } =
+    await import("next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper");
   const handlers = wrapNextApiRoute(() => import("./route"));
   requestFile = (
     method,
@@ -137,14 +142,19 @@ beforeAll(async () => {
     if (owner) {
       requestHeaders.set("X-Fixture-Lead", leadId);
     }
-    return Promise.resolve(handlers[method]?.({
-      request: new Request(`http://localhost${file.url}${query}`, { method, headers: requestHeaders }),
-      params: {
-        locale: defaultLocale,
-        threadId: kind === "image" ? imageThreadId : threadId,
-        filename: file.metadata.filename,
-      },
-    }));
+    return Promise.resolve(
+      handlers[method]?.({
+        request: new Request(`http://localhost${file.url}${query}`, {
+          method,
+          headers: requestHeaders,
+        }),
+        params: {
+          locale: defaultLocale,
+          threadId: kind === "image" ? imageThreadId : threadId,
+          filename: file.metadata.filename,
+        },
+      }),
+    );
   };
 });
 
@@ -152,7 +162,10 @@ afterAll(async () => {
   if (fixtureEnv.CHAT_STORAGE_PATH) {
     const destination = ".tmp/todelete/thread-file-range";
     await fs.mkdir(destination, { recursive: true });
-    await fs.rename(fixtureEnv.CHAT_STORAGE_PATH, path.join(destination, path.basename(fixtureEnv.CHAT_STORAGE_PATH)));
+    await fs.rename(
+      fixtureEnv.CHAT_STORAGE_PATH,
+      path.join(destination, path.basename(fixtureEnv.CHAT_STORAGE_PATH)),
+    );
   }
 });
 
@@ -169,8 +182,13 @@ test("buffers a stored file for in-process consumers without a single large copy
     },
   });
   let yielded = false;
-  setImmediate(() => { yielded = true; });
-  const result = await bufferStoredFile({ body, length: content.byteLength }, logger);
+  setImmediate(() => {
+    yielded = true;
+  });
+  const result = await bufferStoredFile(
+    { body, length: content.byteLength },
+    logger,
+  );
   expect(yielded).toBe(true);
   expect(result?.equals(Buffer.from(content.buffer))).toBe(true);
 });
@@ -195,13 +213,17 @@ test.each([
 ])("serves $range as partial content", async ({ range, start, end }) => {
   const response = await requestFile("GET", { Range: range });
   expect(response?.status).toBe(206);
-  expect(response?.headers.get("Content-Range")).toBe(`bytes ${start}-${end}/${bytes.length}`);
+  expect(response?.headers.get("Content-Range")).toBe(
+    `bytes ${start}-${end}/${bytes.length}`,
+  );
   expect(response?.headers.get("Content-Length")).toBe(String(end - start + 1));
   expect(response?.headers.get("Content-Type")).toBe("video/mp4");
   expect(response?.headers.get("Accept-Ranges")).toBe("bytes");
   expect(response?.headers.get("Cache-Control")).toBe(cacheControl);
   expect(response?.headers.get("X-Content-Type-Options")).toBe("nosniff");
-  expect(await response?.bytes()).toEqual(new Uint8Array(bytes.subarray(start, end + 1)));
+  expect(await response?.bytes()).toEqual(
+    new Uint8Array(bytes.subarray(start, end + 1)),
+  );
 });
 
 test.each(["bytes=9-", "bytes=-0", "bytes=999999999999999999999-"])(
@@ -209,7 +231,9 @@ test.each(["bytes=9-", "bytes=-0", "bytes=999999999999999999999-"])(
   async (range) => {
     const response = await requestFile("GET", { Range: range });
     expect(response?.status).toBe(416);
-    expect(response?.headers.get("Content-Range")).toBe(`bytes */${bytes.length}`);
+    expect(response?.headers.get("Content-Range")).toBe(
+      `bytes */${bytes.length}`,
+    );
     expect(response?.headers.get("Content-Length")).toBe("0");
     expect(response?.body).toBeNull();
   },
@@ -231,7 +255,13 @@ test("publishes the expected decoded bytes for a whole stored image", async () =
   );
   expect(await full?.bytes()).toEqual(new Uint8Array(bytes));
 
-  const partial = await requestFile("GET", { Range: "bytes=0-1" }, true, "", "image");
+  const partial = await requestFile(
+    "GET",
+    { Range: "bytes=0-1" },
+    true,
+    "",
+    "image",
+  );
   expect(partial?.status).toBe(206);
   expect(partial?.headers.get("Server-Timing") ?? "").not.toContain(
     IMAGE_BODY_LENGTH_TIMING_METRIC,
@@ -239,14 +269,17 @@ test("publishes the expected decoded bytes for a whole stored image", async () =
   await partial?.bytes();
 });
 
-test.each(fullResponseHeaders)("serves the full file for %j", async (headers) => {
-  const response = await requestFile("GET", headers);
-  expect(response?.status).toBe(200);
-  expect(response?.headers.get("Content-Range")).toBeNull();
-  expect(response?.headers.get("Content-Length")).toBe(String(bytes.length));
-  expect(response?.headers.get("Cache-Control")).toBe(cacheControl);
-  expect(await response?.bytes()).toEqual(new Uint8Array(bytes));
-});
+test.each(fullResponseHeaders)(
+  "serves the full file for %j",
+  async (headers) => {
+    const response = await requestFile("GET", headers);
+    expect(response?.status).toBe(200);
+    expect(response?.headers.get("Content-Range")).toBeNull();
+    expect(response?.headers.get("Content-Length")).toBe(String(bytes.length));
+    expect(response?.headers.get("Cache-Control")).toBe(cacheControl);
+    expect(await response?.bytes()).toEqual(new Uint8Array(bytes));
+  },
+);
 
 test("every full and partial answer carries ETag and Last-Modified", async () => {
   const full = await requestFile("GET");
@@ -296,12 +329,23 @@ test("If-Range keeps the range for the current validators and answers the whole 
   const full = await requestFile("GET");
   const etag = full?.headers.get("ETag") ?? "";
   const modified = full?.headers.get("Last-Modified") ?? "";
-  const byEtag = await requestFile("GET", { Range: "bytes=2-3", "If-Range": etag });
+  const byEtag = await requestFile("GET", {
+    Range: "bytes=2-3",
+    "If-Range": etag,
+  });
   expect(byEtag?.status).toBe(206);
-  expect(byEtag?.headers.get("Content-Range")).toBe(`bytes 2-3/${bytes.length}`);
-  const byDate = await requestFile("GET", { Range: "bytes=2-3", "If-Range": modified });
+  expect(byEtag?.headers.get("Content-Range")).toBe(
+    `bytes 2-3/${bytes.length}`,
+  );
+  const byDate = await requestFile("GET", {
+    Range: "bytes=2-3",
+    "If-Range": modified,
+  });
   expect(byDate?.status).toBe(206);
-  const old = await requestFile("GET", { Range: "bytes=2-3", "If-Range": '"old"' });
+  const old = await requestFile("GET", {
+    Range: "bytes=2-3",
+    "If-Range": '"old"',
+  });
   expect(old?.status).toBe(200);
   expect(old?.headers.get("Content-Range")).toBeNull();
   expect(await old?.bytes()).toEqual(new Uint8Array(bytes));
@@ -327,7 +371,12 @@ test("a stranger gets 404, never a 304, even with the owner's validators", async
 });
 
 test("?download= names the file as an attachment with the stored extension", async () => {
-  const named = await requestFile("GET", {}, true, "?download=unbottled-kling-2026-11-26.tmp");
+  const named = await requestFile(
+    "GET",
+    {},
+    true,
+    "?download=unbottled-kling-2026-11-26.tmp",
+  );
   expect(named?.status).toBe(200);
   expect(named?.headers.get("Content-Disposition")).toBe(
     "attachment; filename=\"unbottled-kling-2026-11-26.mp4\"; filename*=UTF-8''unbottled-kling-2026-11-26.mp4",
@@ -369,7 +418,8 @@ test("an owner mismatch records browser context without the referring URL", asyn
       `http://localhost${storedFileUrl}?download=example`,
       {
         headers: {
-          referer: "https://example.test/en-US/threads/private/redacted-thread?source=private-query",
+          referer:
+            "https://example.test/en-US/threads/private/redacted-thread?source=private-query",
           cookie: "theme=fixture",
           "sec-fetch-dest": "document",
           "sec-fetch-mode": "navigate",
@@ -404,7 +454,9 @@ test("an owner mismatch records browser context without the referring URL", asyn
           attachmentTargetTag: targetTag,
         },
       });
-      expect(JSON.stringify(response)).not.toContain("attachment-owner-mismatch");
+      expect(JSON.stringify(response)).not.toContain(
+        "attachment-owner-mismatch",
+      );
     }
     expect(error).toHaveBeenCalledWith(
       "Chat file owner mismatch without a server thread",
@@ -465,9 +517,9 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
       defaultLocale,
       request,
     );
-    expect("isStreamingResponse" in allowed && allowed.isStreamingResponse).toBe(
-      true,
-    );
+    expect(
+      "isStreamingResponse" in allowed && allowed.isStreamingResponse,
+    ).toBe(true);
     if ("isStreamingResponse" in allowed && allowed.isStreamingResponse) {
       expect(allowed.response.status).toBe(200);
       expect(await allowed.response.bytes()).toEqual(new Uint8Array(bytes));
@@ -500,7 +552,9 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
       }),
     );
     for (const headers of [
-      new Headers({ referer: `http://localhost/en-US/threads/incognito/${otherAccountId}` }),
+      new Headers({
+        referer: `http://localhost/en-US/threads/incognito/${otherAccountId}`,
+      }),
       new Headers(),
     ]) {
       error.mockClear();
@@ -522,7 +576,9 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
         "Chat file owner mismatch without a server thread",
         expect.objectContaining({
           refusalDetail: expect.objectContaining({
-            refererThreadMatchesAttachment: headers.has("referer") ? false : null,
+            refererThreadMatchesAttachment: headers.has("referer")
+              ? false
+              : null,
             fileLeadAccountState: "converted-to-other",
           }),
         }),
@@ -549,96 +605,99 @@ test.each([
     errorCode: "EISDIR",
     operation: "local-read-attachment-metadata",
   },
-])("logs $errorCode for a failed metadata lookup while keeping the fallback", async ({
-  fileId,
-  errorCode,
-  operation,
-}) => {
-  const metadataPath = path.join(
-    fixtureEnv.CHAT_STORAGE_PATH,
-    threadId,
-    ".metadata",
-    `${fileId}.json`,
-  );
-  const { ChatFileRepository } = await import("./repository");
-  const logger = createEndpointLogger(false, defaultLocale);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const user: JWTPublicPayloadType = {
-    isPublic: true,
-    leadId,
-    roles: [UserPermissionRole.PUBLIC],
-  };
-  try {
-    const missing = await ChatFileRepository.getFile(
-      { threadId, filename: "missing-metadata.png" },
-      user,
-      logger,
-      defaultLocale,
-      "resolve-media-reference",
+])(
+  "logs $errorCode for a failed metadata lookup while keeping the fallback",
+  async ({ fileId, errorCode, operation }) => {
+    const metadataPath = path.join(
+      fixtureEnv.CHAT_STORAGE_PATH,
+      threadId,
+      ".metadata",
+      `${fileId}.json`,
     );
-    expect(missing.failure).toBe("attachment-no-thread-or-metadata");
-    expect(error).not.toHaveBeenCalled();
-    expect(info.mock.calls.map(([message]) => message)).toEqual([
-      OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
-    ]);
-    expect(info.mock.calls[0]?.[1]).toMatchObject({
-      // The fixture namespace holds the stored attachment of this lead.
-      namespaceListing: {
-        fileCount: expect.any(Number),
-        callerOwnsAFile: expect.any(Boolean),
-        nearestFileIdDistance: null,
-        otherExtensions: expect.arrayContaining([".mp4", ".pcm"]),
-      },
-      namespaceIsCallerLead: false,
-      refusalDetail: {
-        transport: "in-process",
-        inProcessCaller: "resolve-media-reference",
-        threadIdIsUuid: true,
-        namespaceReferenceLookup: "completed",
-        attachmentTargetTag: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/),
-        fileExtension: ".png",
-      },
-    });
-    if (fileId === "corrupt-metadata") {
-      await fs.writeFile(metadataPath, "private fixture metadata");
-    } else {
-      await fs.mkdir(metadataPath);
+    const { ChatFileRepository } = await import("./repository");
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const user: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    try {
+      const missing = await ChatFileRepository.getFile(
+        { threadId, filename: "missing-metadata.png" },
+        user,
+        logger,
+        defaultLocale,
+        "resolve-media-reference",
+      );
+      expect(missing.failure).toBe("attachment-no-thread-or-metadata");
+      expect(error).not.toHaveBeenCalled();
+      expect(info.mock.calls.map(([message]) => message)).toEqual([
+        OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
+      ]);
+      expect(info.mock.calls[0]?.[1]).toMatchObject({
+        // The fixture namespace holds the stored attachment of this lead.
+        namespaceListing: {
+          fileCount: expect.any(Number),
+          callerOwnsAFile: expect.any(Boolean),
+          nearestFileIdDistance: null,
+          otherExtensions: expect.arrayContaining([".mp4", ".pcm"]),
+        },
+        namespaceIsCallerLead: false,
+        refusalDetail: {
+          transport: "in-process",
+          inProcessCaller: "resolve-media-reference",
+          threadIdIsUuid: true,
+          namespaceReferenceLookup: "completed",
+          attachmentTargetTag: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/),
+          fileExtension: ".png",
+        },
+      });
+      if (fileId === "corrupt-metadata") {
+        await fs.writeFile(metadataPath, "private fixture metadata");
+      } else {
+        await fs.mkdir(metadataPath);
+      }
+      info.mockClear();
+      const incompleteListing = await ChatFileRepository.getFile(
+        { threadId, filename: "missing-metadata.png" },
+        user,
+        logger,
+        defaultLocale,
+        "resolve-media-reference",
+      );
+      expect(incompleteListing.failure).toBe(
+        "attachment-no-thread-or-metadata",
+      );
+      expect(info).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(
+        "Chat file not found: no thread row and no file metadata",
+        expect.objectContaining({ namespaceListing: "failed" }),
+      );
+      error.mockClear();
+      const failed = await ChatFileRepository.getFile(
+        { threadId, filename: `${fileId}.png` },
+        user,
+        logger,
+        defaultLocale,
+      );
+      // Only the in-process caller is shown the namespace's stored paths.
+      expect(failed).toEqual({ ...missing, ownFilePaths: undefined });
+      expect(error.mock.calls[0]).toEqual([
+        "Chat storage read failed",
+        { operation, errorCode },
+      ]);
+      // The row is written after the answer.
+      await drainBackgroundWork(5_000);
+      expect(error.mock.calls).toHaveLength(2);
+    } finally {
+      await fs.rm(metadataPath, { recursive: true, force: true });
+      info.mockRestore();
+      error.mockRestore();
     }
-    info.mockClear();
-    const incompleteListing = await ChatFileRepository.getFile(
-      { threadId, filename: "missing-metadata.png" },
-      user,
-      logger,
-      defaultLocale,
-      "resolve-media-reference",
-    );
-    expect(incompleteListing.failure).toBe("attachment-no-thread-or-metadata");
-    expect(info).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith(
-      "Chat file not found: no thread row and no file metadata",
-      expect.objectContaining({ namespaceListing: "failed" }),
-    );
-    error.mockClear();
-    const failed = await ChatFileRepository.getFile(
-      { threadId, filename: `${fileId}.png` },
-      user,
-      logger,
-      defaultLocale,
-    );
-    // Only the in-process caller is shown the namespace's stored paths.
-    expect(failed).toEqual({ ...missing, ownFilePaths: undefined });
-    expect(error.mock.calls[0]).toEqual([
-      "Chat storage read failed",
-      { operation, errorCode },
-    ]);
-    expect(error.mock.calls).toHaveLength(2);
-  } finally {
-    await fs.rm(metadataPath, { recursive: true, force: true });
-    info.mockRestore();
-    error.mockRestore();
-  }
-});
+  },
+);
 
 test("a missing file measures how far its id is from the closest stored id (prod qb895GIF)", async () => {
   const { ChatFileRepository } = await import("./repository");
@@ -674,7 +733,10 @@ test("a missing file measures how far its id is from the closest stored id (prod
         nearestFileIdDistance: expect.any(Number),
         otherExtensions: expect.arrayContaining([".mp4"]),
       },
-      refusalDetail: { fileExtension: ".png", inProcessCaller: "generate_image" },
+      refusalDetail: {
+        fileExtension: ".png",
+        inProcessCaller: "generate_image",
+      },
     });
     expect(JSON.stringify(info.mock.calls)).not.toContain(stem);
   } finally {
@@ -711,9 +773,8 @@ test("an AI tool naming an id never stored in its own thread counts the outcome 
     expect(info.mock.calls.map(([message]) => message)).toEqual([
       OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
     ]);
-    const { buildStorageFilePath } = await import(
-      "../../../../storage/storage-url"
-    );
+    const { buildStorageFilePath } =
+      await import("../../../../storage/storage-url");
     expect(missing.ownFilePaths).toContain(
       buildStorageFilePath(threadId, storedFilename),
     );
@@ -772,6 +833,8 @@ test("a missing file records request context without storing credentials or the 
         /fixture-(?:credential|cookie|referrer)|private-path/,
       );
     }
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(error).toHaveBeenCalledWith(
       "Chat file not found: no thread row and no file metadata",
       expect.objectContaining({
@@ -822,9 +885,9 @@ test("same-origin user-activated document navigation to a missing attachment ret
       defaultLocale,
       request,
     );
-    expect("isStreamingResponse" in response && response.isStreamingResponse).toBe(
-      true,
-    );
+    expect(
+      "isStreamingResponse" in response && response.isStreamingResponse,
+    ).toBe(true);
     if ("isStreamingResponse" in response && response.isStreamingResponse) {
       expect(response.response.status).toBe(404);
       expect(response.response.headers.get("content-type")).toContain(
@@ -870,9 +933,9 @@ test("incognito thread-<uuid> attachment skips the chat_threads uuid lookup and 
       defaultLocale,
       new NextRequest(`http://localhost${storedIncognito.url}`),
     );
-    expect("isStreamingResponse" in response && response.isStreamingResponse).toBe(
-      true,
-    );
+    expect(
+      "isStreamingResponse" in response && response.isStreamingResponse,
+    ).toBe(true);
     if ("isStreamingResponse" in response && response.isStreamingResponse) {
       expect(response.response.status).toBe(200);
       expect(await response.response.bytes()).toEqual(new Uint8Array(bytes));
@@ -914,6 +977,8 @@ test("recognizes NEXT_PUBLIC_APP_URL referer as same-origin app page behind a lo
       request,
     );
     expect(response).toMatchObject({ success: false });
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(error).toHaveBeenCalledWith(
       "Chat file not found: no thread row and no file metadata",
       expect.objectContaining({
@@ -929,10 +994,7 @@ test("recognizes NEXT_PUBLIC_APP_URL referer as same-origin app page behind a lo
   }
 });
 
-test.each<HeadersInit>([
-  {},
-  { Range: "bytes=0-1", "If-Range": '"old"' },
-])(
+test.each<HeadersInit>([{}, { Range: "bytes=0-1", "If-Range": '"old"' }])(
   "a PCM preview sends WAV and preserves raw access and downloads for %j",
   async (headers) => {
     const preview = await requestFile(
@@ -991,7 +1053,9 @@ test.each([
     expect(response?.headers.get("Content-Range")).toBe(
       `bytes ${start}-${end}/${waveBytes.length}`,
     );
-    expect(response?.headers.get("Content-Length")).toBe(String(end - start + 1));
+    expect(response?.headers.get("Content-Length")).toBe(
+      String(end - start + 1),
+    );
     expect(await response?.arrayBuffer()).toEqual(
       Uint8Array.from(waveBytes.subarray(start, end + 1)).buffer,
     );
@@ -1025,10 +1089,11 @@ test("PCM preview HEAD and unsatisfiable ranges describe the WAV size only to th
 
 test("a signed generated-media URL serves ranges and keeps its cache policy", async () => {
   const { signedMediaUrl } = await import("@/v1/shared/media");
-  const { wrapNextApiRoute } = await import(
-    "next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper"
+  const { wrapNextApiRoute } =
+    await import("next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper");
+  const handlers = wrapNextApiRoute(
+    () => import("@/v1/media/[threadId]/[filename]/route"),
   );
-  const handlers = wrapNextApiRoute(() => import("@/v1/media/[threadId]/[filename]/route"));
   const originRequest = new Request("http://localhost");
   const url = signedMediaUrl(storedFileUrl, originRequest);
   const params = { locale: defaultLocale, threadId, filename: storedFilename };
@@ -1037,11 +1102,16 @@ test("a signed generated-media URL serves ranges and keeps its cache policy", as
     params,
   });
   expect(partial?.status).toBe(206);
-  expect(partial?.headers.get("Content-Range")).toBe(`bytes 7-8/${bytes.length}`);
+  expect(partial?.headers.get("Content-Range")).toBe(
+    `bytes 7-8/${bytes.length}`,
+  );
   expect(partial?.headers.get("Cache-Control")).toBe("private, max-age=86400");
   expect(await partial?.bytes()).toEqual(new Uint8Array([7, 8]));
 
-  const head = await handlers.HEAD?.({ request: new Request(url, { method: "HEAD" }), params });
+  const head = await handlers.HEAD?.({
+    request: new Request(url, { method: "HEAD" }),
+    params,
+  });
   expect(head?.status).toBe(200);
   expect(head?.headers.get("Content-Length")).toBe(String(bytes.length));
   expect(head?.body).toBeNull();
@@ -1056,18 +1126,29 @@ test("a signed generated-media URL serves ranges and keeps its cache policy", as
   expect(denied?.headers.get("Content-Range")).toBeNull();
 });
 
-function signedQuery(nowSeconds?: number, fileUrl: string = storedFileUrl): string {
+function signedQuery(
+  nowSeconds?: number,
+  fileUrl: string = storedFileUrl,
+): string {
   // oxlint-disable-next-line typescript/no-require-imports -- loaded after the env mocks
-  const { signChatFileUrl } = require("../../../../storage/signed-file-url") as typeof import("../../../../storage/signed-file-url");
+  const { signChatFileUrl } =
+    require("../../../../storage/signed-file-url") as typeof import("../../../../storage/signed-file-url");
   const signed = signChatFileUrl(fileUrl, nowSeconds);
   return signed ? signed.url.slice(signed.url.indexOf("?")) : "";
 }
 
 test("a signed link serves Range reads without any identity", async () => {
   const query = signedQuery();
-  const partial = await requestFile("GET", { Range: "bytes=2-4" }, false, query);
+  const partial = await requestFile(
+    "GET",
+    { Range: "bytes=2-4" },
+    false,
+    query,
+  );
   expect(partial?.status).toBe(206);
-  expect(partial?.headers.get("Content-Range")).toBe(`bytes 2-4/${bytes.length}`);
+  expect(partial?.headers.get("Content-Range")).toBe(
+    `bytes 2-4/${bytes.length}`,
+  );
   expect(await partial?.bytes()).toEqual(new Uint8Array(bytes.subarray(2, 5)));
   const head = await requestFile("HEAD", {}, false, query);
   expect(head?.status).toBe(200);
@@ -1075,7 +1156,12 @@ test("a signed link serves Range reads without any identity", async () => {
 });
 
 test("a signed link keeps the download name and PCM preview parameters", async () => {
-  const response = await requestFile("GET", {}, false, `${signedQuery()}&download=holiday.mp4`);
+  const response = await requestFile(
+    "GET",
+    {},
+    false,
+    `${signedQuery()}&download=holiday.mp4`,
+  );
   expect(response?.status).toBe(200);
   expect(response?.headers.get("Content-Disposition")).toContain("holiday.mp4");
 });
@@ -1083,17 +1169,29 @@ test("a signed link keeps the download name and PCM preview parameters", async (
 test.each([
   {
     name: "expired",
-    query: (): string => signedQuery(Math.floor(Date.now() / 1000) - 7 * 60 * 60),
+    query: (): string =>
+      signedQuery(Math.floor(Date.now() / 1000) - 7 * 60 * 60),
     denial: "attachment-signed-link-expired",
   },
   {
     name: "altered",
-    query: (): string => signedQuery().replace(/fileSig=([0-9a-f])/, (_m, c: string) => `fileSig=${c === "0" ? "1" : "0"}`),
+    query: (): string =>
+      signedQuery().replace(
+        /fileSig=([0-9a-f])/,
+        (_m, c: string) => `fileSig=${c === "0" ? "1" : "0"}`,
+      ),
     denial: "attachment-signed-link-signature",
   },
   {
     name: "issued for another file",
-    query: (): string => signedQuery(undefined, storedFileUrl.replace(storedFilename, `00000000-0000-4000-8000-000000000000.mp4`)),
+    query: (): string =>
+      signedQuery(
+        undefined,
+        storedFileUrl.replace(
+          storedFilename,
+          `00000000-0000-4000-8000-000000000000.mp4`,
+        ),
+      ),
     denial: "attachment-signed-link-signature",
   },
   {
@@ -1101,34 +1199,52 @@ test.each([
     query: (): string => "?fileExpires=soon&fileSig=abc",
     denial: "attachment-signed-link-malformed",
   },
-])("a signed link that is $name answers 403 with the reason and no signature", async ({ query, denial }) => {
-  const logger = createEndpointLogger(false, defaultLocale);
-  const { ChatFileRepository } = await import("./repository");
-  const { scopedTranslation } = await import("./i18n");
-  const request = new NextRequest(`http://localhost${storedFileUrl}${query()}`, { headers: { Range: "bytes=0-1" } });
-  setHttpSecurityContext(logger, request.headers, undefined, request);
-  const result = await ChatFileRepository.getFileResponse(
-    { threadId, filename: storedFilename },
-    undefined,
-    logger,
-    scopedTranslation.scopedT(defaultLocale).t,
-    defaultLocale,
-    request,
-  );
-  expect(result).toMatchObject({ success: false });
-  if ("success" in result && !result.success) {
-    expect(result.errorType.errorCode).toBe(403);
-    const source = httpFailureSource(result);
-    expect(source?.denialCode).toBe(denial);
-    expect(JSON.stringify(source?.evidence ?? {})).not.toMatch(/[0-9a-f]{64}/);
-  }
-  const response = await requestFile("GET", { Range: "bytes=0-1" }, false, query());
-  expect(response?.status).toBe(403);
-});
+])(
+  "a signed link that is $name answers 403 with the reason and no signature",
+  async ({ query, denial }) => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const { ChatFileRepository } = await import("./repository");
+    const { scopedTranslation } = await import("./i18n");
+    const request = new NextRequest(
+      `http://localhost${storedFileUrl}${query()}`,
+      { headers: { Range: "bytes=0-1" } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const result = await ChatFileRepository.getFileResponse(
+      { threadId, filename: storedFilename },
+      undefined,
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect(result).toMatchObject({ success: false });
+    if ("success" in result && !result.success) {
+      expect(result.errorType.errorCode).toBe(403);
+      const source = httpFailureSource(result);
+      expect(source?.denialCode).toBe(denial);
+      expect(JSON.stringify(source?.evidence ?? {})).not.toMatch(
+        /[0-9a-f]{64}/,
+      );
+    }
+    const response = await requestFile(
+      "GET",
+      { Range: "bytes=0-1" },
+      false,
+      query(),
+    );
+    expect(response?.status).toBe(403);
+  },
+);
 
 test("an expired signed link falls back to the caller's own cookie identity, while tampered links stay 403", async () => {
   const expiredQuery = signedQuery(Math.floor(Date.now() / 1000) - 7 * 60 * 60);
-  const owned = await requestFile("GET", { Range: "bytes=2-4" }, true, expiredQuery);
+  const owned = await requestFile(
+    "GET",
+    { Range: "bytes=2-4" },
+    true,
+    expiredQuery,
+  );
   expect(owned?.status).toBe(206);
   expect(await owned?.bytes()).toEqual(new Uint8Array(bytes.subarray(2, 5)));
 
@@ -1136,13 +1252,19 @@ test("an expired signed link falls back to the caller's own cookie identity, whi
     /fileSig=([0-9a-f])/,
     (_m, c: string) => `fileSig=${c === "0" ? "1" : "0"}`,
   );
-  const tampered = await requestFile("GET", { Range: "bytes=0-1" }, true, tamperedQuery);
+  const tampered = await requestFile(
+    "GET",
+    { Range: "bytes=0-1" },
+    true,
+    tamperedQuery,
+  );
   expect(tampered?.status).toBe(403);
 });
 
 test("signed links are issued only for files the caller may read", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
-  const { SignedChatFileUrlsRepository } = await import("../../signed-urls/repository");
+  const { SignedChatFileUrlsRepository } =
+    await import("../../signed-urls/repository");
   const owner = await SignedChatFileUrlsRepository.sign(
     { paths: [storedFileUrl, storedFileUrl, "https://example.com/a.png"] },
     { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
@@ -1150,14 +1272,25 @@ test("signed links are issued only for files the caller may read", async () => {
     defaultLocale,
     undefined,
   );
-  expect(owner.success && owner.data.urls.map((entry) => entry.path)).toEqual([storedFileUrl]);
-  const link = owner.success ? owner.data.urls[0]?.url ?? "" : "";
-  const viaLink = await requestFile("GET", { Range: "bytes=0-0" }, false, link.slice(link.indexOf("?")));
+  expect(owner.success && owner.data.urls.map((entry) => entry.path)).toEqual([
+    storedFileUrl,
+  ]);
+  const link = owner.success ? (owner.data.urls[0]?.url ?? "") : "";
+  const viaLink = await requestFile(
+    "GET",
+    { Range: "bytes=0-0" },
+    false,
+    link.slice(link.indexOf("?")),
+  );
   expect(viaLink?.status).toBe(206);
 
   const stranger = await SignedChatFileUrlsRepository.sign(
     { paths: [storedFileUrl] },
-    { isPublic: true, leadId: "c6d0f1f4-3c55-4f43-9f51-3f7a4cbc0d55", roles: [UserPermissionRole.PUBLIC] },
+    {
+      isPublic: true,
+      leadId: "c6d0f1f4-3c55-4f43-9f51-3f7a4cbc0d55",
+      roles: [UserPermissionRole.PUBLIC],
+    },
     logger,
     defaultLocale,
     undefined,
@@ -1194,7 +1327,7 @@ test("records whether a guest caller's lead links to an account-owned file owner
     linkedLeadResult = [{ userId: ownerAccountId }];
     const request = new NextRequest(`http://localhost${uploaded.url}`, {
       headers: {
-        referer: "http://localhost/en-GLOBAL/create",
+        referer: "http://localhost/en-GLOBAL/media-studio",
         "sec-fetch-dest": "image",
         "sec-fetch-site": "same-origin",
       },
@@ -1219,7 +1352,7 @@ test("records whether a guest caller's lead links to an account-owned file owner
         hasFileLeadId: false,
         hasFileUploadedBy: true,
         refusalDetail: expect.objectContaining({
-          refererPage: "create",
+          refererPage: "media-studio",
           destination: "image",
           guestCallerAccountRelation: "linked-to-owner",
         }),
@@ -1264,6 +1397,8 @@ test("counts a same-origin image load from an expired incognito thread with an e
       request,
     );
     expect(denied).toMatchObject({ success: false });
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED,
       expect.objectContaining({
@@ -1331,13 +1466,12 @@ test("counts an in-process tool lookup for an unknown file in a healthy caller-o
 
 test("never lets a user's code file run on our origin, whatever type it came with", async () => {
   const { getStorageAdapter } = await import("../../../../storage/index");
-  const { withDeclaredFileType } = await import(
-    "../../../../incognito/file-type-from-name"
-  );
-  const { isAllowedFileType } = await import("../../../../incognito/file-utils");
-  const { wrapNextApiRoute } = await import(
-    "next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper"
-  );
+  const { withDeclaredFileType } =
+    await import("../../../../incognito/file-type-from-name");
+  const { isAllowedFileType } =
+    await import("../../../../incognito/file-utils");
+  const { wrapNextApiRoute } =
+    await import("next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper");
   const handlers = wrapNextApiRoute(() => import("./route"));
   const script = "<script>alert(document.cookie)</script>";
   const serve = async (
@@ -1375,7 +1509,8 @@ test("never lets a user's code file run on our origin, whatever type it came wit
   }
   // The type is the one Bun's upload parser guessed, corrected by our rule.
   for (const entry of (await new Response(form).formData()).getAll("file")) {
-    const file = entry instanceof File ? withDeclaredFileType(entry) : undefined;
+    const file =
+      entry instanceof File ? withDeclaredFileType(entry) : undefined;
     expect(file && isAllowedFileType(file.type)).toBe(true);
     const served = await serve(file?.name ?? "", file?.type ?? "");
     expect(served.sniff).toBe("nosniff");
@@ -1386,7 +1521,11 @@ test("never lets a user's code file run on our origin, whatever type it came wit
     }
   }
   // A page or script type that reaches storage some other way runs nothing.
-  for (const type of ["text/html", "application/xhtml+xml", "text/javascript"]) {
+  for (const type of [
+    "text/html",
+    "application/xhtml+xml",
+    "text/javascript",
+  ]) {
     expect(await serve("page.html", type)).toMatchObject({
       sniff: "nosniff",
       policy: "sandbox",

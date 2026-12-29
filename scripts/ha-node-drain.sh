@@ -192,11 +192,15 @@ target_is_steal_shed() {
   steal_shed_state "$1" --ready 2>/dev/null
 }
 
+# This step was told to stop waiting (scripts/ha-rollout-lock.sh stop).
+rollout_stopped() { [ -n "${HA_ROLLOUT_STEP:-}" ] && [ ! -e "$HA_ROLLOUT_STEP" ]; }
+
 # Keep the current traffic arrangement while the controller owns the hold.
 # A failed observation is a handoff error. Only a confirmed shed waits.
 wait_for_shed_release() {
   local target="$1" state start=$SECONDS waiting=0
   while :; do
+    ! rollout_stopped || die "the rollout was stopped; keeping current traffic"
     state=0
     steal_shed_state "$target" || state=$?
     case "$state" in
@@ -325,6 +329,12 @@ cmd_status() {
   log "edge: ai-drain (soft) flag for $NODE: $([ -f "$AI_DRAIN_MARKER" ] && echo ON || echo off)"
   log "edge: CPU steal shed for $NODE: $([ -f "$STEAL_SHED_MARKER" ] && echo ON || echo off)"
   log "edge: zone apex A: $(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"
+  local since
+  if since="$(app_drain_since)"; then
+    log "app: drain for $NODE: $([ -n "$since" ] && echo "ON since $since (no scheduled tasks start, AI turns are handed over)" || echo off)"
+  else
+    log "app: drain for $NODE: UNKNOWN (cannot read $APP)"
+  fi
   for f in request ws-close status-next.json status-server.json; do
     printf '  %-20s %s\n' "$f" "$(app_exec "cat $APP_DRAIN_DIR/$f 2>/dev/null" 2>/dev/null || echo '-')"
   done
@@ -427,6 +437,7 @@ cmd_edge_off() {
       local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
     fi
     bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
+    clear_app_drain
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     if [ -f "$STEAL_SHED_MARKER" ]; then
       log "caddy: $NODE deploy drain lifted; held peer-first by CPU steal shedding (returns automatically on release)"
@@ -584,11 +595,15 @@ app_intentionally_stopped() {
   log "app: $APP is stopped and $PEER is serving; no work to drain"
 }
 
+request_app_drain() {
+  app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request"
+}
+
 cmd_app_wait() {
   docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to drain"; return 0; }
   if app_intentionally_stopped; then return 0; fi
   [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
-  app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request" ||
+  request_app_drain ||
     die "cannot write the drain request into $APP"
   log "app: drain requested in $APP (waits while work progresses; stall limit ${DRAIN_STALL}s, ceiling ${DRAIN_MAX_WAIT}s, stable ${DRAIN_STABLE}s)"
 
@@ -600,6 +615,10 @@ cmd_app_wait() {
   start="$(date +%s)"
   last_status="$start"
   while :; do
+    if rollout_stopped; then
+      clear_app_drain
+      die "the rollout was stopped; leaving the app running"
+    fi
     now="$(date +%s)"
     elapsed=$((now - start))
     verdict=""
@@ -757,7 +776,7 @@ cmd_soft_drain() {
   peer_edge_serves_own_retry || die "soft drain refused: $PEER is not serving its own traffic; $NODE keeps everything"
   mkdir -p "$CADDY_DRAIN_DIR"
   date -u +%FT%TZ > "$AI_DRAIN_MARKER"
-  app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request" ||
+  request_app_drain ||
     soft_abort "cannot write the drain request into $APP"
   log "soft drain: new AI runs for $NODE start on $PEER; $NODE keeps serving everything else (stall limit ${DRAIN_STALL}s, ceiling ${DRAIN_MAX_WAIT}s)"
 
@@ -766,6 +785,7 @@ cmd_soft_drain() {
   last_status="$start"
   last_peer_check="$start"
   while :; do
+    ! rollout_stopped || soft_abort "soft drain ended: the rollout was stopped"
     now="$(date +%s)"
     elapsed=$((now - start))
     line="$(app_soft_busy "$elapsed" || true)"
@@ -805,11 +825,28 @@ cmd_soft_drain() {
   done
 }
 
+# When the drain of this node's app was requested; empty when it is not.
+app_drain_since() {
+  # No pipe: under pipefail an early reader exit counts as an unreadable drain.
+  app_exec "test ! -e $APP_DRAIN_DIR/request || cat $APP_DRAIN_DIR/request" 2>/dev/null
+}
+
+# Clear app drain before resuming admission, including any WebSocket close request.
+clear_app_drain() {
+  local since
+  since="$(app_drain_since)" || die "cannot read the drain request of $APP; $NODE stays as it is"
+  app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close && test ! -e $APP_DRAIN_DIR/request && test ! -e $APP_DRAIN_DIR/ws-close" >/dev/null 2>&1 ||
+    die "cannot clear the drain request of $APP; $NODE stays as it is"
+  if [ -n "$since" ]; then
+    log "app: lifted the drain left since $since; scheduled tasks and AI turns run on $NODE again"
+  fi
+}
+
 cmd_app_undrain() {
   if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
     require_unshed "$NODE"
   fi
-  app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close" 2>/dev/null || true
+  clear_app_drain
   log "app: drain request removed"
 }
 
@@ -860,7 +897,7 @@ cmd_replacement_drain() {
     return 0
   fi
   if [ "$was_drained" = 0 ] && { [ -f "$CADDY_DRAIN_DIR/$NODE" ] || [ -f "$AI_DRAIN_MARKER" ]; }; then
-    (cmd_edge_off "$NODE") && cmd_app_undrain || true
+    (cmd_edge_off "$NODE") || true
   fi
   die "replacement drain failed before $NODE was recreated"
 }
@@ -961,7 +998,7 @@ cmd_caddy_replace() {
   [ ! -f "$CADDY_DRAIN_DIR/$NODE" ] || was_drained=1
   if ! { cmd_replacement_drain && cmd_caddy_conns_wait; }; then
     if [ "$was_drained" = 0 ] && { [ -f "$CADDY_DRAIN_DIR/$NODE" ] || [ -f "$AI_DRAIN_MARKER" ]; }; then
-      (cmd_edge_off "$NODE") && cmd_app_undrain || true
+      (cmd_edge_off "$NODE") || true
     fi
     die "caddy replacement stopped before $NODE's edge was recreated; $NODE serves again"
   fi
@@ -969,7 +1006,6 @@ cmd_caddy_replace() {
   # edge-off warms the app, runs the canary through the new edge and only then
   # lifts the drains.
   cmd_edge_off "$NODE" --wait || die "edge canary failed after the recreate; $NODE stays drained"
-  cmd_app_undrain
   log "caddy replaced on $NODE and back in rotation"
 }
 
@@ -994,6 +1030,7 @@ case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;
 require-serving-peer) require_serving_peer ;;
+wait-ready) settle_ready || die "$NODE app did not become steadily ready" ;;
 edge-drained) test -f "$CADDY_DRAIN_DIR/$NODE" ;;
 replacement-drain) cmd_replacement_drain ;;
 caddy-replace) cmd_caddy_replace ;;
@@ -1015,5 +1052,5 @@ app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|caddy-replace|caddy-recreate|caddy-conns-wait|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|require-serving-peer|wait-ready|edge-drained|replacement-drain|caddy-replace|caddy-recreate|caddy-conns-wait|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

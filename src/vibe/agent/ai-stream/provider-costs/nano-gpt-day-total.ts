@@ -135,22 +135,18 @@ export type DayTotalVerdict =
   | { kind: "unknown-model"; providerModel: string };
 
 /**
- * Our catalog's name for a NanoGPT route. Catalog names come from NanoGPT's
- * own model list, so they match the rollup label. A model NanoGPT delisted
- * leaves /models, but its past days still bill under that label (prod
- * 2026-12-18 9XY6QkACgjyOao39: lyber/ling-3.2-flash-abliterated, delisted
- * 12-17, rollup 12-14 "Ling 3.2 Flash Uncensored (Lyber)" with 24 requests).
+ * A delisted route can still appear in the usage rollup under its former
+ * provider label. The catalog retains that label if its display name differs.
  */
 export function nanoGptCatalogLabel(providerModel: string): string | undefined {
   for (const definition of Object.values(chatModelDefinitions)) {
-    if (
-      definition.providers.some(
-        (provider) =>
-          provider.apiProvider === ApiProvider.NANO_GPT &&
-          provider.providerModel === providerModel,
-      )
-    ) {
-      return definition.name;
+    const route = definition.providers.find(
+      (provider) =>
+        provider.apiProvider === ApiProvider.NANO_GPT &&
+        provider.providerModel === providerModel,
+    );
+    if (route) {
+      return route.usageRollupLabel ?? definition.name;
     }
   }
   return undefined;
@@ -158,7 +154,7 @@ export function nanoGptCatalogLabel(providerModel: string): string | undefined {
 
 /**
  * The rollup label for a model id: NanoGPT's own list first; for a model it
- * no longer lists, our catalog name, but only when that label is in the
+ * no longer lists, the retained catalog label, but only when it is in the
  * day's rollup and no listed model claims it.
  */
 function rollupLabel(

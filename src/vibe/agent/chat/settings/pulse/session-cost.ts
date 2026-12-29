@@ -1,6 +1,6 @@
 import "server-only";
 
-import { desc, eq, gt, max, sql, sum } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, max, sql, sum } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { cronTaskExecutions } from "next-vibe/tasks/cron/db";
 import { taskSpendLedger } from "next-vibe/tasks/watchdog/db";
@@ -66,8 +66,8 @@ export async function pulseSessionCost(
 
 /**
  * What the last nights of the memory run took from this person, night by
- * night. Nights with nothing new are free and left out. Whoever has none of
- * these yet sees what their nights cost before they were worked off in pieces.
+ * night. Nights with nothing new are free and left out, and so are those from
+ * before documents had requests of their own: they were priced differently.
  */
 export async function dreamNightCost(
   taskId: string | null,
@@ -79,12 +79,15 @@ export async function dreamNightCost(
   const nights = await db
     .select({ credits: spent })
     .from(cortexDreamPieces)
-    .where(eq(cortexDreamPieces.taskId, taskId))
+    .where(
+      and(
+        eq(cortexDreamPieces.taskId, taskId),
+        isNotNull(cortexDreamPieces.documents),
+      ),
+    )
     .groupBy(cortexDreamPieces.runId)
     .having(gt(spent, 0))
     .orderBy(desc(max(cortexDreamPieces.createdAt)))
     .limit(RECENT_SESSIONS);
-  return (
-    summary(nights.map(({ credits }) => credits)) ?? pulseSessionCost(taskId)
-  );
+  return summary(nights.map(({ credits }) => credits));
 }

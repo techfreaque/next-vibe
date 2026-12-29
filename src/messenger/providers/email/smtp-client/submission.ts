@@ -13,8 +13,19 @@ export type SmtpSubmission =
   | { kind: "unknown"; phase: "smtp"; command?: string };
 
 function finalReplyCode(response: string): string | undefined {
-  const finalLine = response.trimEnd().split(/\r?\n/u).at(-1) ?? "";
-  return /^(\d{3})(?: |$)/u.exec(finalLine)?.[1];
+  return /^(\d{3})(?: |$)/u.exec(finalReplyLine(response))?.[1];
+}
+
+function finalReplyLine(response: string): string {
+  return response.trimEnd().split(/\r?\n/u).at(-1) ?? "";
+}
+
+export function relayQueueIdFromAcceptance(
+  response: string,
+): string | undefined {
+  return /^250 (?:2\.0\.0 )?ok: queued as ([a-z0-9]{5,32})$/iu.exec(
+    finalReplyLine(response),
+  )?.[1];
 }
 
 export function classifySmtpSubmissionError(error: Error): SmtpSubmission {
@@ -31,8 +42,18 @@ export function classifySmtpSubmissionError(error: Error): SmtpSubmission {
       ? error.response
       : undefined;
 
-  // A local timeout/disconnect has no SMTP reply. Even a DATA command on the
-  // error does not tell us whether the final reply was lost.
+  // Nodemailer's greeting timer runs before the first SMTP command is sent.
+  if (
+    command === "CONN" &&
+    "code" in error &&
+    error.code === "ETIMEDOUT" &&
+    "timeoutType" in error &&
+    error.timeoutType === "GREETING_TIMEOUT"
+  ) {
+    return { kind: "definite", phase: "pre-submit", retryable: true, command };
+  }
+
+  // A disconnected submission can have lost the server's final reply.
   if (
     status !== undefined &&
     /^[45]\d{2}$/u.test(String(status)) &&

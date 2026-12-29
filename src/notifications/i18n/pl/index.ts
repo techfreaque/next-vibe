@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       emptyHint: "Skończone zadania i zarobki pojawią się tutaj.",
       markAllRead: "Oznacz wszystko",
       unread: "Nieprzeczytane",
+      search: "Szukaj powiadomień",
+      status: "Stan odczytu",
       response: {
         notifications: {
           id: "ID",
@@ -81,10 +83,13 @@ export const translations: typeof enTranslations = {
         },
         unreadCount: "Nieprzeczytane",
       },
-      paginationInfo: {
-        label: "Paginacja",
-      },
     },
+  },
+
+  record: {
+    title: "Powiadomienie",
+    description: "Przeczytaj wiadomość i otwórz wynik.",
+    openResult: "Otwórz wynik",
   },
 
   unreadCount: {
@@ -151,10 +156,6 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Nie znaleziono",
       description: "Nie znaleziono powiadomienia",
-    },
-    server: {
-      title: "Błąd serwera",
-      description: "Wystąpił wewnętrzny błąd serwera",
     },
     serverError: {
       title: "Błąd serwera",

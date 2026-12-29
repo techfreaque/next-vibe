@@ -1,4 +1,4 @@
-// AUTO-GENERATED from src/vibe/agent/web-search/yep/route.ts. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/vibe/agent/tools/web-search/yep/route.ts. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 
 import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
@@ -6,7 +6,7 @@ import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
 export const Route = createFileRoute("/api/$locale/vibe/agent/web-search/yep")({
   server: {
     handlers: wrapNextApiRoute(
-      () => import("@/vibe/agent/web-search/yep/route"),
+      () => import("@/vibe/agent/tools/web-search/yep/route"),
     ),
   },
 });

@@ -25,15 +25,20 @@ export const translations: typeof enTranslations = {
     title: "Eksportuj historię kredytów (CSV)",
     titleShort: "Eksportuj CSV",
     description:
-      "Pobierz historię kredytów jako plik CSV: każde obciążenie, zakup, przyznanie i zwrot z datą (UTC), typem, modelem lub funkcją, kwotą i saldem po operacji. Otworzysz go w Excelu, Arkuszach Google i każdym programie księgowym. Opcjonalnie zakres dni i filtr typu. Do 10 000 wierszy w pliku.",
+      "Pobierz historię kredytów jako plik CSV: każde obciążenie, zakup, przyznanie i zwrot z datą, typem, modelem lub funkcją, kwotą i saldem po operacji. Otworzysz go w Excelu, Arkuszach Google i każdym programie księgowym. Opcjonalnie zakres dni i filtr typu. Do 10 000 wierszy w pliku.",
     from: {
-      label: "Od (dzień UTC)",
+      label: "Od",
       description:
         "Pierwszy dzień eksportu, RRRR-MM-DD. Puste oznacza wszystko.",
     },
     to: {
-      label: "Do (dzień UTC)",
+      label: "Do",
       description: "Ostatni dzień eksportu, RRRR-MM-DD. Puste oznacza dziś.",
+    },
+    timeZone: {
+      label: "Strefa czasowa",
+      description:
+        "Strefa czasowa IANA dla dni i godzin w pliku, np. Europe/Warsaw. Bez podania: UTC.",
     },
     typeFilter: {
       label: "Typ",
@@ -52,7 +57,7 @@ export const translations: typeof enTranslations = {
       truncated: { content: "Ucięte na limicie wierszy" },
     },
     csv: {
-      date: "Data (UTC)",
+      date: "Data ({{zone}})",
       type: "Typ",
       detail: "Model lub funkcja",
       amount: "Kwota (kredyty)",

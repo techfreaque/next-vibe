@@ -1,4 +1,9 @@
 "use client";
+import {
+  chatColors,
+  chatShadows,
+  chatTransitions,
+} from "next-vibe/agent/chat/design-tokens";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -17,12 +22,6 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetItem } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import { memo, useCallback, useState } from "react";
-
-import {
-  chatColors,
-  chatShadows,
-  chatTransitions,
-} from "@/_pages/chat/lib/design-tokens";
 
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";

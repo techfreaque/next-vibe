@@ -7,7 +7,7 @@ import { APICallError, type JSONValue } from "ai";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
-import { extractHeaderRequestId } from "../../../shared/provider-job-id";
+import { extractHeaderRequestId } from "../../../media/shared/provider-job-id";
 
 /**
  * Serialize ErrorResponseType to JSON string for storage/transmission

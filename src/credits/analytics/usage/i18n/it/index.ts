@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     extra: {
+      creditsPurchased: "Crediti acquistati",
+      creditsUnused: "Crediti pagati inutilizzati",
       nothingRecorded: "Nulla registrato",
       paidShareHint2:
         "Pacchetti acquistati e abbonamenti, sul consumo con finanziamento noto; {{missing}} senza origine",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI tanpa sensor: apa yang gratis dan apa yang disimpan?",
+    title: "Apakah {{appName}} Gratis? FAQ Chat AI Tanpa Sensor",
     description:
-      "Cari tahu kegunaan kredit gratis, tempat chat samaran tersimpan, kapan Anda perlu kunci API, dan cara memilih model tanpa sensor.",
+      "Coba chat AI tanpa sensor dengan kredit gratis bulanan, tanpa akun atau kartu. Cari tahu di mana riwayat incognito tersimpan dan apa syarat akses API.",
     category: "FAQ",
     imageAlt: "Pertanyaan seputar AI tanpa sensor, terjawab",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Pertanyaan yang sering diajukan soal chat AI tanpa sensor, dijawab di kalimat pertama. Setiap angka di halaman ini dibaca langsung dari katalog model dan daftar harga kami.",
   },
-  lead: "{{appName}} adalah platform chat AI tanpa sensor dengan {{modelCount}} model chat aktif dari {{labCount}} lab, {{uncensored}} di antaranya di tier tanpa sensor. Tamu dapat {{guestCredits}} kredit gratis per bulan tanpa akun. Paket berbayar mulai {{subPrice}} per bulan.",
+  lead: "Ya. Anda bisa mencoba chat tanpa sensor di {{appName}} tanpa akun atau kartu. Tamu mendapat {{guestCredits}} kredit setiap bulan. Konfirmasi sekali bahwa Anda sudah dewasa, pilih model tanpa sensor, lalu mulai mengobrol.",
   disclosure:
     "Pengungkapan: ini situs kami sendiri. Kalau platform lain lebih cocok untuk suatu tugas, kami katakan. Fakta platform berasal dari perbandingan kami yang menyertakan sumber.",
   toc: "Di halaman ini",

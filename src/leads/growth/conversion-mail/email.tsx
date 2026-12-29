@@ -51,8 +51,8 @@ import {
   type ConversionMailProps,
   conversionMailPropsSchema,
 } from "./conversion.email";
-import { renderConversionLayout } from "./layout";
 import { scopedTranslation } from "./i18n";
+import { renderConversionLayout } from "./layout";
 import { conversionMailRecipients } from "./recipients";
 
 /** Test sends from the template registry name the user to describe. */

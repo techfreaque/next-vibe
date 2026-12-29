@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -14,12 +13,12 @@ import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { scopedTranslation as referralScopedTranslation } from "@/_pages/user/(account)/referral/i18n";
+import { configScopedTranslation } from "@/env/i18n";
 import {
   buildCommissionRows,
   getReferralParams,
-} from "@/_pages/user/(account)/referral/i18n/utils";
-import { configScopedTranslation } from "@/env/i18n";
+} from "@/referral/dashboard/commission";
+import { scopedTranslation as referralScopedTranslation } from "@/referral/dashboard/i18n";
 
 import {
   Callout,
@@ -54,7 +53,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName, ...referral }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

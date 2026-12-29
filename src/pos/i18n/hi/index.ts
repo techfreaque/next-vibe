@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "सेशन ऑर्डर पर वापस",
-    receiptTitle: "रसीद",
     amountDue: "बकाया रकम",
     ledgerCurrencyMismatch:
       "यह ऑर्डर कंपनी के लेजर से अलग करेंसी में है। पेमेंट लेने से पहले लेजर की करेंसी वाला टर्मिनल या ऑर्डर इस्तेमाल करें।",
@@ -69,112 +67,13 @@ export const translations: typeof enTranslations = {
     stockUnavailable:
       "इस टर्मिनल के वेयरहाउस में स्टॉक उपलब्ध नहीं है। बिक्री पूरी करने से पहले उपलब्ध मात्रा जाँचें।",
   },
-  dashboard: {
-    get: {
-      title: "काउंटर और दिन की बिक्री",
-      titleShort: "ओवरव्यू",
-      description:
-        "काउंटर खोलें या बंद करें, शिफ़्ट का हिसाब देखें और हर मुद्रा में बिक्री व रिफ़ंड जाँचें।",
-      widget: {
-        title: "काउंटर और दिन की बिक्री",
-        subtitle: "टिल खोलें, बिक्री दर्ज करें, कैश गिनती के साथ शिफ़्ट बंद करें।",
-        salesHistory: "बिक्री और रसीदें",
-        newTill: "नया टिल",
-        kpiSalesToday: "रिफ़ंड से पहले की बिक्री",
-        kpiSalesCount: "बिक्री: {{count}}",
-        kpiOpenTills: "खुले टिल",
-        kpiTillsTotal: "{{total}} में से {{active}} सक्रिय",
-        kpiRefunds: "आज के रिफ़ंड",
-        kpiRefundsCount: "रिफ़ंड: {{count}}",
-        netUnavailable: "उपलब्ध नहीं",
-        kpiNet: "रिफ़ंड के बाद की बिक्री",
-        kpiNetHint: "पूरी हुई बिक्री में से उस दिन दर्ज रिफ़ंड घटाकर।",
-        salesDayLabel: "बिक्री की तारीख",
-        salesDay: "{{date}} की बिक्री (UTC)",
-        viewDaySales: "दिन की बिक्री देखें",
-        tillsTitle: "टिल",
-        manageTills: "टिल मैनेज करें",
-        emptyTitle: "अभी कोई टिल नहीं",
-        emptyMessage: "काउंटर पर बेचना शुरू करने के लिए टिल जोड़ें।",
-        createTill: "टिल जोड़ें",
-        tillSelling: "बिक्री हो रही है",
-        tillReady: "तैयार",
-        tillInactive: "निष्क्रिय",
-        openRegister: "रजिस्टर खोलें",
-        openTill: "टिल खोलें",
-        closeTill: "टिल बंद करें",
-        loading: "डैशबोर्ड लोड हो रहा है...",
-        loadingHint: "आपका POS डेटा लाया जा रहा है।",
-        kpiTerminals: "टर्मिनल (सक्रिय / कुल)",
-        kpiOpenSessions: "खुले सेशन",
-        kpiTodayOrders: "आज के ऑर्डर",
-        kpiTodaySales: "आज की आय",
-        terminalsHeading: "टर्मिनल",
-        refresh: "रिफ़्रेश",
-        openSession: "सेशन खोलें",
-        viewOrders: "ऑर्डर देखें",
-        viewSession: "शिफ़्ट जाँचें",
-        allTerminals: "सभी टर्मिनल",
-        statusActive: "सक्रिय",
-        statusInactive: "निष्क्रिय",
-        statusSessionOpen: "सेशन खुला",
-        emptyTerminals: "कोई टर्मिनल कॉन्फ़िगर नहीं।",
-        emptyTerminalsHint:
-          "POS टर्मिनल सेट अप करने के लिए अपने एडमिनिस्ट्रेटर से संपर्क करें।",
-      },
-      errors: {
-        validation: {
-          title: "वैलिडेशन एरर",
-          description: "ज़रूरी फ़ील्ड जाँचें",
-        },
-        unauthorized: {
-          title: "साइन इन नहीं है",
-          description: "POS डैशबोर्ड देखने के लिए साइन इन करें",
-        },
-        forbidden: {
-          title: "एक्सेस नहीं मिला",
-          description: "POS डेटा का एक्सेस नहीं",
-        },
-        conflict: { title: "टकराव", description: "डेटा टकराव" },
-        server: {
-          title: "सर्वर एरर",
-          description: "डैशबोर्ड लोड नहीं हो सका",
-        },
-        unknown: {
-          title: "अनजान एरर",
-          description: "अप्रत्याशित एरर आई",
-        },
-        network: {
-          title: "नेटवर्क एरर",
-          description: "अपना कनेक्शन जाँचें और फिर कोशिश करें",
-        },
-        notFound: { title: "नहीं मिला", description: "कोई POS डेटा नहीं मिला" },
-        unsavedChanges: {
-          title: "बिना सेव किए बदलाव",
-          description: "आपके बदलाव सेव नहीं हुए हैं",
-        },
-      },
-      success: {
-        title: "डैशबोर्ड लोड हुआ",
-        description: "POS ओवरव्यू मिल गया",
-      },
-      response: {
-        terminalsTotal: "कुल टर्मिनल",
-        terminalsActive: "सक्रिय टर्मिनल",
-        openSessionsCount: "खुले सेशन",
-        todayOrderCount: "आज के ऑर्डर",
-        todaySalesTotal: "आज की आय",
-        refundsToday: "आज के रिफ़ंड",
-        currency: "करेंसी",
-        terminalId: "टर्मिनल ID",
-        terminalName: "टर्मिनल का नाम",
-        terminalLocation: "जगह",
-        terminalCurrency: "करेंसी",
-        terminalIsActive: "सक्रिय",
-        terminalHasOpenSession: "सेशन खुला",
-        terminalOpenSessionId: "खुले सेशन की ID",
-      },
-    },
+  shared: {
+    currency: "करेंसी",
+    salesDate: "बिक्री की तारीख",
+    salesOfDay: "{{date}} की बिक्री (UTC)",
+    openTill: "टिल खोलें",
+    openRegister: "रजिस्टर खोलें",
+    reviewShift: "शिफ़्ट जाँचें",
   },
 
   // Terminal create
@@ -371,6 +270,29 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "टिल बदलें",
+    description: "नाम, जगह, नकद अकाउंट या वेयरहाउस बदलें, या टिल बंद कर दें।",
+    active: "इस्तेमाल में",
+    activeHint:
+      "इसे हटा दें तो कोई इस टिल को नहीं खोल पाएगा। इसकी बिक्री और शिफ़्ट बनी रहेंगी।",
+    save: "टिल सेव करें",
+    saved: "टिल सेव हो गया",
+    openShift: "पहले इस टिल की खुली शिफ़्ट बंद करें।",
+    switchedOff: "यह टिल इस्तेमाल में नहीं है।",
+    notSaved: "टिल सेव नहीं हुआ",
+    adminsOnly: "सिर्फ़ कंपनी के एडमिन टिल बदल सकते हैं।",
+  },
+
+  shiftList: {
+    title: "शिफ़्ट",
+    description: "टिल की हर शिफ़्ट: किसने बेचा, कितना बेचा और नकद सही था या नहीं।",
+    salesTotal: "बिक्री",
+    difference: "नकद का अंतर",
+    empty: "अभी कोई शिफ़्ट नहीं",
+    emptyHint: "टिल खोलें, उसकी शिफ़्ट यहाँ दिखेगी।",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -493,6 +415,7 @@ export const translations: typeof enTranslations = {
         short: "{{amount}} कम",
         openSaleBlocks:
           "इस टिल पर एक बिक्री अब भी खुली है। रजिस्टर में उसे पूरा करें या रद्द करें, फिर टिल बंद करें।",
+        noOpenTills: "सभी कैश काउंटर बंद हैं",
         backToPos: "POS पर वापस",
       },
       sessionId: { label: "सेशन ID", description: "बंद किया जाने वाला सेशन" },
@@ -1219,7 +1142,7 @@ export const translations: typeof enTranslations = {
         emptyMessage: "कैटलॉग में आपके जोड़े प्रोडक्ट अपनी कीमत के साथ यहाँ दिखते हैं।",
         noMatchTitle: '"{{query}}" के लिए कुछ नहीं मिला',
         noMatchMessage: "स्पेलिंग जाँचें या SKU से खोजें।",
-        vat: "VAT {{rate}}",
+        vat: "वैट {{rate}}",
         noVat: "कोई VAT नहीं",
         perUnit: "प्रति {{unit}}",
       },

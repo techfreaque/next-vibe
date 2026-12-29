@@ -79,21 +79,16 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       noMembership: "Bez členstva",
-      back: "Späť",
-      loading: "Načítavam spoločnosti...",
       title: "Firmy",
       create: "Nová firma",
       previous: "Predchádzajúca",
       next: "Nasledujúca",
-      total: "spoločnosti",
-      totalSingular: "spoločnosť",
       inactive: "Neaktívne",
       searchPlaceholder: "Filtrovať firmy podľa názvu, krajiny alebo meny...",
       selectedWorkspace: "Aktívna",
       empty: {
         title: "Zatiaľ žiadne spoločnosti",
         hint: "Vytvorte spoločnosť, ktorá začne spravovať vaše účtovníctvo, fakturáciu a tím.",
-        cta: "Vytvorte si svoju prvú spoločnosť",
       },
     },
     response: {
@@ -105,8 +100,6 @@ export const translations: typeof enTranslations = {
       isActive: "Aktívne",
       country: "Krajina",
       currency: "Mena",
-      email: "E-mail",
-      createdAt: "Vytvorené",
     },
   },
 };

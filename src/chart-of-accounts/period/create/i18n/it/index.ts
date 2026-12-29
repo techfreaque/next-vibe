@@ -2,17 +2,18 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Periodo di contabilità aperto",
+    title: "Apri periodo contabile",
     titleShort: "Nuovo periodo",
-    description: "Creare un nuovo periodo contabile per una società",
+    description:
+      "Apri un periodo per iniziare a contabilizzare in quelle date.",
     companyId: {
       label: "Società",
-      description: "Società di aprire il periodo per",
+      description: "Azienda per cui vuoi aprire il periodo",
       placeholder: "Scegli una società",
     },
     name: {
       label: "Nome del periodo",
-      description: "ad esempio. Gennaio 2026",
+      description: "Ad esempio, gennaio 2026",
       placeholder: "Gennaio 2026",
     },
     startDate: {
@@ -33,7 +34,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Controllare le date di inizio/fine",
+        description: "Controlla le date di inizio e fine",
       },
       forbidden: {
         title: "Accesso negato",
@@ -48,8 +49,9 @@ export const translations: typeof enTranslations = {
         description: "Si è verificato un errore imprevisto",
       },
       conflict: {
-        title: "Overlap",
-        description: "La data range si sovrappone con il periodo esistente",
+        title: "Date sovrapposte",
+        description:
+          "Scegli date che non si sovrappongano a un periodo esistente.",
       },
       network: {
         title: "Errore di rete",
@@ -62,16 +64,16 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Periodo Creato",
-      description: "Periodo di contabilità aperto",
+      title: "Periodo aperto",
+      description: "Il periodo contabile è aperto.",
     },
     widget: {
       viewButton: "Periodo di visita",
       back: "Indietro",
     },
   },
-  title: "Creare un periodo",
+  title: "Apri un periodo",
   description: "Aprire un nuovo periodo contabile",
-  category: "Grafico dei conti",
+  category: "Piano dei conti",
   tag: "Periodo",
 };

@@ -18,9 +18,9 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ChatModelId } from "../../models";
-import { deductAndEmitCredits } from "../core/db-writer/credits";
-import type { DeductAndEmitCreditsParams } from "../core/db-writer/credits";
-import { ToolExecutionContextImpl } from "../core/stream";
+import { deductAndEmitCredits } from "../messages/db-writer/credits";
+import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
+import { ToolExecutionContextImpl } from "../run-state/stream";
 import {
   BACKGROUND_SUMMARY_ACTIVE_GAP_MS,
   BackgroundSummaryStore,

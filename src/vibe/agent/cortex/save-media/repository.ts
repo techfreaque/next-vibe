@@ -9,12 +9,13 @@ import "server-only";
  * writes a Cortex file under /documents (or /memories) that points to it.
  * Thread deletes and their purges only touch the thread's namespace, and the
  * orphan sweep keeps every namespace a live Cortex file references
- * (storage/thread-orphan-sweep/references.ts). Deleting the Cortex file
- * frees the copy for that sweep.
+ * (storage/thread-orphan-sweep/references.ts). The trash keeps the copy
+ * until the saved file is erased for good.
  *
  * Incognito and guest media stay out of account storage: a lead-owned file
  * and any call from an incognito chat are refused.
  */
+import { and, eq, sql } from "drizzle-orm";
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -27,6 +28,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -34,9 +36,12 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
-import { collectMediaFailure } from "../../shared/media-generation";
-import { loadOwnMediaFile } from "../../shared/own-media-file";
+import { collectMediaFailure } from "../../media/shared/media-generation";
+import { loadOwnMediaFile } from "../../media/shared/own-media-file";
+import { linkedFileId } from "../_shared/file-link";
 import { linkedFilePath, linkToFile } from "../_shared/file-links";
+import { cortexNodes } from "../db";
+import { CortexNodeType } from "../enum";
 import { resolveGenMedia } from "../mounts/gens";
 import { resolveUploadAttachment } from "../mounts/uploads";
 import {
@@ -154,6 +159,49 @@ async function resolveSource(
 }
 
 export class CortexSaveMediaRepository {
+  /** Resolve references to live workspace entries without opening the media. */
+  static async resolveSavedReference(
+    userId: string,
+    value: string,
+  ): Promise<{ path: string | null; ambiguous?: true } | null> {
+    const id = linkedFileId(value);
+    const ref = parseStorageFileRef(value);
+    if (!id && !ref) {
+      return null;
+    }
+    const mediaUrl = sql<
+      string | null
+    >`${cortexNodes.frontmatter}->>'mediaUrl'`;
+    const suffix = ref ? `/${ref.threadId}/${ref.filename}` : "";
+    const rows = await db
+      .select({ path: cortexNodes.path, url: mediaUrl })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, userId),
+          eq(cortexNodes.isDeleted, false),
+          id
+            ? eq(cortexNodes.id, id)
+            : and(
+                eq(cortexNodes.nodeType, CortexNodeType.FILE),
+                sql`right(split_part(split_part(${mediaUrl}, '?', 1), '#', 1), ${suffix.length}) = ${suffix}`,
+              ),
+        ),
+      );
+    const matches = ref
+      ? rows.filter(({ url }) => {
+          const candidate = url ? parseStorageFileRef(url) : null;
+          return (
+            candidate?.threadId === ref.threadId &&
+            candidate.filename === ref.filename
+          );
+        })
+      : rows;
+    return matches.length > 1
+      ? { path: null, ambiguous: true }
+      : { path: matches[0]?.path ?? null };
+  }
+
   static async saveMedia({
     user,
     locale,
@@ -164,7 +212,10 @@ export class CortexSaveMediaRepository {
     t,
     toolExecutionContext,
     platform,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     source: string;
@@ -301,6 +352,7 @@ export class CortexSaveMediaRepository {
 
     const { t: writeT } = writeScopedTranslation.scopedT(locale);
     const written = await CortexWriteRepository.writeFile({
+      changeId,
       userId: user.id,
       user,
       locale,

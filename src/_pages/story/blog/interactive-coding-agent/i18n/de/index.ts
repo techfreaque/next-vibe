@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Deine KI übergibt den Job an Claude Code: {{appName}}",
     description:
       "Mit coding-agent übergibt deine KI Code-Änderungen an Claude Code oder OpenCode: headless oder live im Terminal mit Rückmeldung. Auch instanzübergreifend.",
-    category: "Coding-Agent",
     imageAlt: "Interaktiver Coding-Agent: Claude Code in einem Terminalfenster",
     keywords:
       "Coding-Agent, Claude Code, OpenCode, KI-Terminal, MCP complete-task, selbst gehostete KI, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Coding-Agent",
     readTime: "5 Min. Lesezeit",
     title: "Deine KI öffnet ein Terminal und übergibt an Claude Code.",
     subtitle:
@@ -28,7 +26,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Standard",
       title: "Batch",
-      body: "Läuft im Hintergrund. Sammelt alles ein, was der Agent ausgibt, und liefert es ins Gespräch. Bricht nach 30 Minuten ab.",
+      body: "Läuft im Hintergrund. Sammelt alles ein, was der Agent ausgibt, und liefert es ins Gespräch. Ohne Zeitlimit. Gib dem Lauf einen Namen, dann kannst du ihm schreiben, ihn stoppen oder später fortsetzen.",
     },
     interactive: {
       label: "Zuschauen und steuern",
@@ -69,7 +67,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Eine vom lokalen Rechner gestartete Session darf zu jedem Task berichten, der ihrer eigenen Instanz gehört.",
     item5:
-      "Kein Live-Kanal für die Rückmeldung? Dann fällt der interaktive Modus auf Batch zurück, und der Aufrufer bekommt trotzdem eine Antwort.",
+      "Kein Task für die Rückmeldung? Dann erfährt der Aufrufer, dass das Fenster offen ist, und das Ergebnis bleibt im Terminal.",
   },
   tryIt: {
     title: "Selbst ausprobieren",

@@ -9,7 +9,7 @@ import * as geo from "@/leads/geo/lookup";
 import * as crawlerVisitsModule from "@/leads/growth/crawler-visits";
 import { proxy } from "@/proxy";
 
-import { studioHistoryPage } from "../../../agent/media-studio/history";
+import { studioHistoryPage } from "../../../agent/media/media-studio/history";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { createEndpointLogger } from "../../../logger/server";
@@ -334,7 +334,7 @@ describe("lead-id middleware verified crawler bypass", () => {
       "/en-GLOBAL/models/claude-opus-5-5",
       "/en-GLOBAL/skills",
       "/en-GLOBAL/skill/uncensored",
-      "/en-GLOBAL/create/image",
+      "/en-GLOBAL/media-studio/image",
       "/en-GLOBAL/subscription/overview",
       "/en-GLOBAL/threads/public",
       "/en-GLOBAL/threads/incognito/new",
@@ -387,8 +387,12 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["Mozilla/5.0 (compatible; GPTBot/1.2)", "story", BotFamily.OPENAI],
       ["Bytespider/1.0", "skills", BotFamily.OTHER_AI],
       ["PerplexityBot/1.0", "models", BotFamily.PERPLEXITY],
-      ["ElevenLabsCrawler/1.0", "create/image", BotFamily.OTHER_AI],
-      ["Mozilla/5.0 (compatible; OAI-SearchBot/1.3)", "story", BotFamily.OPENAI],
+      ["ElevenLabsCrawler/1.0", "media-studio/image", BotFamily.OTHER_AI],
+      [
+        "Mozilla/5.0 (compatible; OAI-SearchBot/1.3)",
+        "story",
+        BotFamily.OPENAI,
+      ],
       ["ChatGPT-User/1.0", "skill/uncensored", BotFamily.OPENAI],
       ["ExaSearchBot/1.0", "models", BotFamily.OTHER_BOT],
       ["Mozilla/5.0 (compatible; DotBot/1.2)", "docs/api", BotFamily.OTHER_BOT],
@@ -399,9 +403,12 @@ describe("lead-id middleware verified crawler bypass", () => {
       ],
     ] as const;
     for (const [userAgent, path, family] of cases) {
-      const request = new NextRequest(`https://example.test/en-GLOBAL/${path}`, {
-        headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
-      });
+      const request = new NextRequest(
+        `https://example.test/en-GLOBAL/${path}`,
+        {
+          headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
+        },
+      );
       const response = await proxy(request);
       expect(response.status).toBe(200);
       expect(response.headers.has("set-cookie")).toBe(false);
@@ -486,26 +493,77 @@ describe("lead-id middleware verified crawler bypass", () => {
     // Prod 2026-12-07: these crawlers provisioned 555 guest leads in one
     // hour on exactly these pages and starved the database pool.
     const crawlers = [
-      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; OAI-SearchBot/1.3; +https://openai.com/searchbot)", BotFamily.OPENAI],
-      ["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36", BotFamily.AUTOMATION],
-      ["Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)", BotFamily.OTHER_AI],
-      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)", BotFamily.ANTHROPIC],
-      ["Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-crawler)", BotFamily.OTHER_BOT],
-      ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", BotFamily.GOOGLE],
-      ["Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)", BotFamily.BING],
-      ["Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)", BotFamily.OTHER_BOT],
-      ["Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)", BotFamily.OTHER_BOT],
-      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)", BotFamily.PERPLEXITY],
-      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)", BotFamily.OPENAI],
+      [
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; OAI-SearchBot/1.3; +https://openai.com/searchbot)",
+        BotFamily.OPENAI,
+      ],
+      [
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+        BotFamily.AUTOMATION,
+      ],
+      [
+        "Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)",
+        BotFamily.OTHER_AI,
+      ],
+      [
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
+        BotFamily.ANTHROPIC,
+      ],
+      [
+        "Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-crawler)",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+        BotFamily.GOOGLE,
+      ],
+      [
+        "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+        BotFamily.BING,
+      ],
+      [
+        "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+        BotFamily.PERPLEXITY,
+      ],
+      [
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)",
+        BotFamily.OPENAI,
+      ],
       // Prod 2026-12-11: still provisioned guest leads (no bot/crawler/spider
       // product suffix).
-      ["Mozilla/5.0 (compatible; ibou-search/2.0; +https://ibou.com/crawlers.html)", BotFamily.OTHER_BOT],
-      ["Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07)", BotFamily.OTHER_BOT],
-      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; HubSpot Crawler; +https://www.hubspot.com) Chrome/131.0.0.0 Safari/537.36", BotFamily.OTHER_BOT],
-      ["Snap URL Preview Service; bot; snapchat; https://developers.snap.com/robots", BotFamily.OTHER_BOT],
-      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Andi-User/1.0; +https://andiai.com/bot) Chrome/150 Safari/537.36", BotFamily.OTHER_BOT],
+      [
+        "Mozilla/5.0 (compatible; ibou-search/2.0; +https://ibou.com/crawlers.html)",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07)",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; HubSpot Crawler; +https://www.hubspot.com) Chrome/131.0.0.0 Safari/537.36",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Snap URL Preview Service; bot; snapchat; https://developers.snap.com/robots",
+        BotFamily.OTHER_BOT,
+      ],
+      [
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Andi-User/1.0; +https://andiai.com/bot) Chrome/150 Safari/537.36",
+        BotFamily.OTHER_BOT,
+      ],
       // Prod 2026-12-18: 727 and 572 guest leads in 7 days.
-      ["Mozilla/5.0 (compatible; Barkrowler/0.9; +https://babbar.tech/crawler)", BotFamily.OTHER_BOT],
+      [
+        "Mozilla/5.0 (compatible; Barkrowler/0.9; +https://babbar.tech/crawler)",
+        BotFamily.OTHER_BOT,
+      ],
       ["Tendbble-Enrichment/1.0", BotFamily.OTHER_BOT],
       ["Tendbble-Enrichment/1.0 (spec-crawler)", BotFamily.OTHER_BOT],
     ] as const;
@@ -522,7 +580,10 @@ describe("lead-id middleware verified crawler bypass", () => {
       for (const path of paths) {
         const response = await createLeadId(
           new NextRequest(`https://example.test${path}`, {
-            headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
+            headers: {
+              "user-agent": userAgent,
+              "x-forwarded-for": "192.0.2.1",
+            },
           }),
           defaultLocale,
         );
@@ -547,9 +608,15 @@ describe("lead-id middleware verified crawler bypass", () => {
     for (const userAgent of browsers) {
       expect(matchDeclaredCrawler(userAgent)).toBeNull();
       const response = await createLeadId(
-        new NextRequest("https://example.test/en-GLOBAL/threads/incognito/new", {
-          headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
-        }),
+        new NextRequest(
+          "https://example.test/en-GLOBAL/threads/incognito/new",
+          {
+            headers: {
+              "user-agent": userAgent,
+              "x-forwarded-for": "192.0.2.1",
+            },
+          },
+        ),
         defaultLocale,
       );
       expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(true);
@@ -566,7 +633,11 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["/en-GLOBAL/story", "POST", {}],
       ["/en-GLOBAL/story", "GET", { "next-action": "1" }],
       ["/en-GLOBAL/story", "GET", { authorization: "Bearer fixture" }],
-      ["/en-GLOBAL/story", "GET", { cookie: `${AUTH_TOKEN_COOKIE_NAME}=fixture` }],
+      [
+        "/en-GLOBAL/story",
+        "GET",
+        { cookie: `${AUTH_TOKEN_COOKIE_NAME}=fixture` },
+      ],
       ["/en-GLOBAL/story", "GET", { cookie: `${LEAD_ID_COOKIE_NAME}=fixture` }],
       ["/en-GLOBAL/story?id=fixture", "GET", {}],
       ["/api/en-US/user/public/login", "GET", {}],

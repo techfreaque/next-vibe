@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Resumen",
     description:
       "Tráfico, leads, registros, clientes de pago, ingresos, coste de IA y alertas de un periodo, frente al periodo anterior. Cada cifra abre el informe que hay detrás.",
-    response: {
-      window: "Periodo",
-      generatedAt: "Datos de",
-      acquisition: "Captación",
-      referral: "Referidos",
-      money: "Finanzas",
-      ops: "Operaciones",
-    },
+    response: { window: "Periodo" },
     widget: {
       today: "Hoy (UTC)",
       topCustomers: "Clientes con más pagos",
@@ -80,6 +73,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} visitas bot y {{unknown}} desconocidas excluidas",
         creditSpendHintNoPrevCost:
           "Coste del proveedor {{cost}} (sin registro en el periodo anterior). {{guests}} de invitados.",
+        creditSpendHintNoCost:
+          "No hay costes de proveedores registrados en este periodo. Los invitados usaron {{guests}}.",
         creditSpendHintNoCompare:
           "Coste del proveedor {{cost}}. {{guests}} de invitados.",
         payersHint: "Pagadores distintos en el periodo",
@@ -88,22 +83,14 @@ export const translations: typeof enTranslations = {
         payers: "Clientes que pagaron",
         revenue: "Cobros brutos",
         revenueHint: "Pagos recibidos antes de reembolsos, en USD aproximados",
-        revenueNetHint:
-          "Dinero cobrado, aprox. USD. {{net}} tras coste de proveedores de IA.",
         creditSpend: "Uso de IA (créditos consumidos)",
-        guestSpendHint: "{{amount}} por invitados",
         creditSpendHint:
           "Coste de proveedores {{cost}} (frente a {{previous}}). {{guests}} por invitados.",
         margin: "Margen del uso de IA",
-        marginPartial: "Margen IA (parcial)",
         marginHint:
           "Coste de proveedores {{cost}}. Facturado menos coste, donde se conoce el coste.",
-        marginBaseHint:
-          "{{rate}} de {{base}} de uso facturado con datos de coste. Coste de proveedores {{cost}}.",
         marginRateHint:
           "{{margin}} sobre {{base}} con datos de coste ({{coverage}} del uso).",
-        errors: "Errores sin resolver",
-        errorsHint: "{{count}} ocurrencias en el periodo",
         botShare: "Cuota de bots en leads",
         botShareHint:
           "{{count}} leads de bots, fuente principal en Requiere atención",
@@ -114,12 +101,9 @@ export const translations: typeof enTranslations = {
       moneyChart: "Evolución de los cobros brutos",
       moneyChartHint: "Pagos recibidos por periodo antes de reembolsos.",
       series: {
-        visits: "Visitas",
         leads: "Leads nuevos",
         signups: "Registros",
         revenueUsd: "Ingresos",
-        spendUsd: "Uso de IA facturado",
-        upstreamCostUsd: "Coste de proveedores",
       },
       sources: "De dónde vienen los leads (primer contacto)",
       sourcesDimension: "Canal",
@@ -127,7 +111,6 @@ export const translations: typeof enTranslations = {
         "Actividad del periodo según el canal de primer contacto de cada persona",
       referralsHint:
         "Clics, registros y pagos atribuidos al código en este periodo",
-      leadShare: "Cuota de leads",
       revenueShare: "Cuota de ingresos",
       footerSources:
         "Ingresos en estas filas: {{rows}} de {{total}} cobrados en el periodo",
@@ -141,11 +124,9 @@ export const translations: typeof enTranslations = {
         payers: "De pago",
         clicks: "Clics",
         revenueUsd: "Ingresos",
-        conversion: "De lead a registro",
         clickToSignup: "De clic a registro",
       },
       alerts: {
-        severity: { high: "Alta", medium: "Media", low: "Baja" },
         title: "Requiere atención",
         none: "Nada requiere atención en este periodo.",
         abuse:
@@ -169,11 +150,7 @@ export const translations: typeof enTranslations = {
         funnel: "Embudo",
         referrals: "Resumen de referidos",
         revenue: "Informe de ingresos",
-        usage: "Informe de uso de IA",
-        errors: "Registro de errores",
       },
-      unavailable: "No se pudo cargar esta sección.",
-      asOf: "Datos de las {{time}}. En caché un minuto.",
       loading: "Cargando resumen",
     },
     errors: {

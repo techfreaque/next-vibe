@@ -32,28 +32,28 @@ export const translations: typeof enTranslations = {
     title: "Centros de coste y departamentos",
     titleShort: "Centros de coste",
     description:
-      "Vea lo que ingresa y cuesta cada departamento, tienda o proyecto. Las reglas clasifican los asientos nuevos.",
+      "Consulta los ingresos y costes de cada departamento, tienda o proyecto. Las reglas clasifican los asientos nuevos.",
     saveTitle: "Centro de coste",
     saveTitleShort: "Guardar",
     saveDescription:
-      "Un centro de coste reúne los ingresos y gastos de una parte de su negocio.",
+      "Un centro de coste reúne los ingresos y gastos de una parte de tu negocio.",
     success: "Dimensiones cargadas",
     saveSuccess: "Guardado",
     ruleDescription:
-      "Los asientos que coinciden van a este centro de coste. Indique una cuenta, una palabra o ambas.",
+      "Los asientos que coinciden van a este centro de coste. Indica una cuenta, una palabra clave o ambas.",
   },
   allocate: {
     title: "Asignar asientos a centros de coste",
     titleShort: "Asignar a centros de coste",
     description:
-      "Elija un asiento y repártalo, o deje que sus reglas asignen todo un periodo.",
+      "Elige un asiento y repártelo, o aplica tus reglas a todo un período.",
     success: "Asignado",
   },
   report: {
     title: "Beneficio por centro de coste",
     titleShort: "Beneficio por centro de coste",
     description:
-      "Lo que cada centro de coste ingresó, gastó y dejó, comprobado con su cuenta de resultados.",
+      "Lo que cada centro de coste ingresó, gastó y dejó, comparado con la cuenta de resultados.",
     success: "PyG por dimensión calculada",
   },
   fields: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     from: "Fecha inicial",
     to: "Fecha final",
     currency: "Divisa",
-    canWrite: "Puede editar",
+    canWrite: "Puedes editar",
     dimensions: "Centros de coste",
     rules: "Reglas",
     allocatedCount: "Líneas imputadas",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     unallocated: "Sin asignar",
   },
   placeholders: {
-    companyId: "Seleccione una empresa",
+    companyId: "Elige una empresa",
     code: "p. ej. CC-100",
     name: "p. ej. Ingeniería",
     description: "Descripción opcional",
@@ -103,9 +103,9 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     back: "Volver",
-    selectCompany: "Elija una empresa para ver sus centros de coste.",
+    selectCompany: "Elige una empresa para consultar sus centros de coste.",
     noDimensions: "Aún no hay centros de coste",
-    noRules: "Aún no hay reglas. Sin ellas, usted asigna cada asiento.",
+    noRules: "Aún no hay reglas. Por ahora, asignas cada asiento a mano.",
     noMovements:
       "No se encontraron movimientos contabilizados en este período.",
     active: "En uso",
@@ -117,24 +117,22 @@ export const translations: typeof enTranslations = {
     openProfitLoss: "Pérdidas y ganancias",
     newDimension: "Nuevo centro de coste",
     newRule: "Nueva regla",
-    createDimensionBtn: "Crear dimensión",
     deactivateBtn: "Dejar de usar",
-    createRuleBtn: "Añadir regla",
     deleteRuleBtn: "Eliminar",
     runAutoAssignBtn: "Asignar según mis reglas",
     saveAllocationBtn: "Asignar",
     splitHint:
-      "Indique un porcentaje o un importe en cada fila. Juntos deben cubrir toda la línea.",
+      "Indica un porcentaje o un importe en cada fila. La suma debe cubrir toda la línea del asiento.",
     addSplitRow: "Repartir con otro centro de coste",
     removeRow: "Quitar",
     dimensionsSection: "Centros de coste",
     rulesSection: "Reglas que asignan asientos",
     colCode: "Código corto",
     colName: "Nombre",
+    colEntry: "Entrada",
     colType: "Tipo",
     colStatus: "Estado",
     colAllocations: "Asientos",
-    colActions: "Acciones",
     colAccount: "Cuenta",
     colKeyword: "Contiene la palabra",
     colPriority: "Orden",
@@ -146,10 +144,10 @@ export const translations: typeof enTranslations = {
     anyKeyword: "Cualquier descripción",
     unallocatedBucket: "Sin asignar",
     companyTotal: "Toda la empresa",
-    reconciled: "Coincide con su cuenta de resultados",
-    discrepancy: "Difiere de su cuenta de resultados",
+    reconciled: "Coincide con la cuenta de resultados",
+    discrepancy: "Difiere de la cuenta de resultados",
     periodRange: "{{from}} – {{to}}",
-    drillHint: "Haga clic en una cuenta para consultar su libro mayor.",
+    drillHint: "Abre el detalle del libro mayor desde la cuenta.",
     downloadCsv: "Exportar CSV",
     copyCsv: "Copiar CSV",
     copiedCsv: "Copiado",
@@ -159,7 +157,7 @@ export const translations: typeof enTranslations = {
     ruleCount: "Reglas",
     readOnlyHint: "Solo quien tiene el rol de contable puede cambiarlo.",
     noDimensionsHint:
-      "Añada uno por cada parte del negocio que quiera ver por separado, por ejemplo Tienda, Taller u Online.",
+      "Añade un centro por cada parte del negocio que quieras seguir por separado, como Tienda, Taller o Ventas en línea.",
     editBtn: "Cambiar",
     reactivateBtn: "Volver a usar",
   },
@@ -169,7 +167,7 @@ export const translations: typeof enTranslations = {
     dimensionInactive: "No se puede imputar a una dimensión inactiva.",
     ruleNotFound: "Regla automática no encontrada para esta empresa.",
     ruleMatcherRequired:
-      "Indique una cuenta contable o una palabra clave no vacía para la regla.",
+      "Indica una cuenta contable o escribe una palabra clave para la regla.",
     invalidAccount:
       "La cuenta debe ser una cuenta activa imputable de esta empresa.",
     lineNotFound: "Línea de asiento no encontrada.",
@@ -182,7 +180,7 @@ export const translations: typeof enTranslations = {
     invalidPercentage:
       "Los porcentajes deben estar entre 0 y 100 con como máximo 4 decimales.",
     mixedInputMode:
-      "Indique importes en todas las filas, porcentajes en todas o ambos.",
+      "Indica importes en todas las filas, porcentajes en todas o ambos datos.",
     amountMismatch:
       "La suma de los importes imputados debe igualar exactamente el importe de la línea.",
     percentageMismatch: "Los porcentajes deben sumar exactamente 100 %.",
@@ -203,7 +201,7 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Solicitud de dimensión no válida",
-      description: "Revise los datos enviados e inténtelo de nuevo.",
+      description: "Revisa los datos e inténtalo de nuevo.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -226,7 +224,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Error de red",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
@@ -234,7 +232,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en las dimensiones.",
+      description: "Tienes cambios sin guardar en las dimensiones.",
     },
   },
 };

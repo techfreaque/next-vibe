@@ -18,7 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { posOrders } from "../../../db";
 import { PosOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { withOpenOrder } from "../../open-order";
+import { withOpenOrder } from "../../shared/open-order";
 import type { PosOrderVoidPostRequestOutput } from "./definition";
 
 export class PosOrderVoidRepository {

@@ -24,6 +24,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { ChatModelId } from "../../ai-stream/models";
 import settingsEndpoint from "../../chat/settings/definition";
 import { ChatSettingsRepository } from "../../chat/settings/repository";
 import { isUuid } from "../../chat/slugify";
@@ -388,14 +389,32 @@ describe("Favorites CRUD Integration", () => {
     }
   });
 
+  // The retired image bridge ID still exists as a chat model.
+  const retiredImagePick = {
+    selectionType: ModelSelectionType.MANUAL,
+    manualModelId: ChatModelId.GLM_5_4_UNCENSORED_PROMO,
+  } satisfies typeof chatFavorites.$inferInsert.imageVisionModelSelection;
+
   // ── F7: Update favorite ────────────────────────────────────────────────
-  fit("F7: update favorite changes model selection", async () => {
+  fit("F7: saves other changes while keeping a retired image model", async () => {
+    await db
+      .update(chatFavorites)
+      .set({ imageVisionModelSelection: retiredImagePick })
+      .where(and(eq(chatFavorites.userId, adminUser.id), eq(chatFavorites.slug, createdFavSlug1)));
+    const existing = await sendTestRequest({
+      endpoint: favoriteSingleEndpoint.GET,
+      toolExecutionContext: undefined,
+      urlPathParams: { id: createdFavSlug1 },
+      user: adminUser,
+    });
+    expect(existing.success && existing.data.imageVisionModelSelection).toEqual(retiredImagePick);
     const response = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: favoriteSingleEndpoint.PATCH,
       urlPathParams: { id: createdFavSlug1 },
       data: {
         customVariantName: "Test Fav Route 1 Updated",
+        imageVisionModelSelection: retiredImagePick,
         modelSelection: {
           selectionType: ModelSelectionType.FILTERS,
           intelligenceRange: {
@@ -408,6 +427,13 @@ describe("Favorites CRUD Integration", () => {
     });
 
     expect(response.success, `Update failed: ${response.message}`).toBe(true);
+    const [saved] = await db.select({
+      imageVisionModelSelection: chatFavorites.imageVisionModelSelection,
+    }).from(chatFavorites).where(and(
+      eq(chatFavorites.userId, adminUser.id),
+      eq(chatFavorites.customVariantName, "Test Fav Route 1 Updated"),
+    ));
+    expect(saved?.imageVisionModelSelection).toEqual(retiredImagePick);
   });
 
   // ── F8: GET after update - verify changes ──────────────────────────────

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "OpenAI- und Anthropic-kompatible API | {{appName}}",
     description:
       "Vergleiche {{appName}} mit OpenRouter: eine OpenAI- und Anthropic-kompatible API für {{modelCount}} Chat- und {{mediaModelCount}} Medienmodelle, inkl. unzensiert.",
-    category: "Entwickler-Guide",
     imageAlt: "{{appName}}: ein API-Endpoint für jedes Modell",
     keywords:
       "{{appName}}, OpenRouter-Alternative, OpenRouter Alternative, eine API für GPT Claude Gemini, OpenAI-kompatible API, OpenAI compatible API, Anthropic-kompatible API, Anthropic Messages API, Responses API, Claude Code mit anderen Modellen, Codex CLI eigener Provider, LLM-API-Gateway, unzensierte Modelle API",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Entwickler-Guide",
     readTime: "11 Min. Lesezeit",
     title: "Ein API-Key. {{modelCount}} Modelle. Drei Wire-Formate.",
     subtitle:
@@ -151,16 +149,16 @@ export const translations: typeof enTranslations = {
     title: "Was es kostet",
     intro: "Credits, abgerechnet pro Token. Keine Lizenzgebühr pro Nutzer.",
     price:
-      "Die meisten Modelle rechnen zum gelisteten Token-Preis plus unserem Aufschlag ab. Gecachte Input-Tokens laufen zum Cache-Preis des Modells. Modelle über OpenRouter rechnen die echten Kosten ab, die OpenRouter für den Aufruf berechnet hat, plus denselben Aufschlag.",
+      "Der Preis auf der Seite eines Modells ist das Höchste, was du pro Token zahlst. Unser Aufschlag ist darin enthalten. Gecachte Input-Tokens laufen zum Cache-Preis des Modells. Berechnet uns der Anbieter für einen Aufruf weniger, zahlst auch du weniger.",
     reported:
       "Jede Antwort meldet usage.credits_charged. Was ein Aufruf gekostet hat, musst du nie raten.",
     preflight:
       "Bevor ein Aufruf startet, wird dein Guthaben gegen eine Worst-Case-Schätzung geprüft. Reicht es nicht, kommt HTTP 402 insufficient_credits: Nichts läuft, nichts wird berechnet.",
     abort:
       "Beim Streaming gilt: Verbindung schließen stoppt die Generierung. Du zahlst nur, was gelaufen ist. Dasselbe gilt, wenn der Provider mitten im Stream ausfällt.",
-    chat: "Chat und API rechnen identisch ab. OpenRouter verteilt ein Modell auf mehrere Hoster, und manche sind teurer als der günstigste, den wir listen. Bei diesen Modellen ist der gelistete Preis deshalb eine Schätzung, usage.credits_charged der echte Betrag. Meldet OpenRouter für einen Aufruf keine Kosten, gilt der gelistete Preis.",
+    chat: "Chat und API rechnen identisch ab. OpenRouter verteilt ein Modell auf mehrere Hoster, und manche sind teurer als der, den wir listen. Diese Differenz zahlen wir, nicht du. usage.credits_charged zeigt, was dich der Aufruf gekostet hat.",
     media:
-      "Medien rechnen genauso ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video und Musik erst, wenn die Datei fertig ist.",
+      "Medien rechnen pro Auftrag ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video und Musik erst, wenn die Datei fertig ist.",
     paid: "Dasselbe Credit-Guthaben wie in der Chat-App. Die API selbst braucht ein bezahltes Konto: einen beliebigen Tarif. Gratis-Credits schalten sie nicht frei.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
     pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
@@ -239,7 +237,7 @@ export const translations: typeof enTranslations = {
     },
     pricing: {
       q: "Zahle ich den gelisteten Preis?",
-      a: "Bei den meisten Modellen ja: gelisteter Token-Preis plus unser Aufschlag. Modelle über OpenRouter rechnen die echten Kosten ab, die OpenRouter für den Aufruf berechnet hat, plus denselben Aufschlag, in der Chat-App wie über die API. Ihr gelisteter Preis ist eine Schätzung. Den exakten Betrag meldet jede Antwort in usage.credits_charged.",
+      a: "Ja, und der gelistete Preis ist die Obergrenze. Berechnet uns ein Anbieter für einen Aufruf mehr, zahlen wir die Differenz. Berechnet er weniger, zahlst du weniger. Für die Chat-App und die API gilt dieselbe Regel. Den exakten Betrag meldet jede Antwort in usage.credits_charged.",
     },
     models: {
       q: "Welche Modelle kann ich aufrufen?",

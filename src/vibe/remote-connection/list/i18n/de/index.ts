@@ -68,7 +68,8 @@ export const translations: typeof enTranslations = {
       trustTools: "Rechte und Tools",
       title: "Verbindungen",
       subtitle: "Probleme zuerst, dann nach letztem Kontakt.",
-      empty: "Keine Verbindung mit diesem Zustand.",
+      empty: "Keine Verbindung passt zu diesen Filtern.",
+      clearFilters: "Filter zurücksetzen",
       emptyAll: "Mit diesem Server ist keine Instanz verknüpft.",
       count: "{{shown}} von {{total}}",
     },
@@ -136,10 +137,10 @@ export const translations: typeof enTranslations = {
       no: "Nein",
       none: "Nichts",
       unknown: "Unbekannt",
-      openOwner: "Besitzer öffnen",
-      openDetail: "Deine Verbindungseinstellungen",
-      showDetails: "Details",
-      hideDetails: "Ausblenden",
+      openOwner: "Konto anzeigen",
+      openDetail: "Verbindungseinstellungen",
+      showDetails: "Diagnose anzeigen",
+      hideDetails: "Diagnose ausblenden",
     },
     scope: {
       memories: "Erinnerungen",
@@ -167,7 +168,7 @@ export const translations: typeof enTranslations = {
       count: "Ereignisse",
       recent: "Neueste Ereignisse",
       empty: "Keine Audit-Ereignisse in diesem Zeitraum.",
-      openRecent: "Protokoll öffnen",
+      openRecent: "Verbindungsprotokoll",
     },
     action: {
       registered: "Registriert",
@@ -193,6 +194,10 @@ export const translations: typeof enTranslations = {
     description:
       "Deine verknüpften Instanzen. Admins sehen zusätzlich den Zustand jeder Verbindung auf diesem Server.",
     fields: {
+      fleetSearch: {
+        label: "Verbindungen suchen",
+        description: "Nach Instanz-ID oder Konto suchen",
+      },
       activeOnly: {
         label: "Nur aktive",
         description: "Nur aktive Verbindungen zurückgeben",

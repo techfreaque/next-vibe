@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Ogólny plik firmy",
+      privateCompany: "Prywatny plik firmowy",
       invoice: "Faktura",
       estimate: "Oferta",
       bill: "Faktura zakupowa",
@@ -114,7 +115,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Szukaj",
-      description: "Nazwa pliku lub notatka.",
+      description:
+        "Znajdź plik według nazwy, notatki albo nazwy lub numeru powiązanego rekordu.",
       placeholder: "Szukaj plików",
     },
     includeDeleted: {
@@ -160,6 +162,9 @@ export const translations: typeof enTranslations = {
       description: "Plik jest zapisany przy rekordzie.",
     },
     widget: {
+      destination: "Dołącz do",
+      privateFileHint:
+        "Tylko właściciele i administratorzy firmy mogą otworzyć ten plik.",
       chooseTypeHint:
         "Prześlij ogólny plik firmy lub wybierz pozycję, której dotyczy.",
       pick: "Wybierz plik",
@@ -228,7 +233,8 @@ export const translations: typeof enTranslations = {
       back: "Wstecz",
       openPdf: "Otwórz PDF",
       details: "Informacje o pliku",
-      previewExcerpt: "Podgląd pokazuje początek. Pobierz plik, aby przeczytać resztę.",
+      previewExcerpt:
+        "Podgląd pokazuje początek. Pobierz plik, aby przeczytać resztę.",
       previewAlt: "Podgląd pliku {{filename}}",
     },
   },

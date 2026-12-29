@@ -75,6 +75,24 @@ import {
 export class CashBookRepository {
   private static readonly pageSize = 30;
 
+  /** Every till of a company with what is in it now. */
+  static async desks(
+    reader: Pick<typeof db, "select">,
+    companyId: string,
+  ): Promise<{ desk: typeof cashBookDesks.$inferSelect; balance: string }[]> {
+    return reader
+      .select({
+        desk: cashBookDesks,
+        balance: sql<string>`coalesce((
+          select v.balance_after from cash_book_vouchers v
+          where v.desk_id = cash_book_desks.id order by v.position desc limit 1
+        ), cash_book_desks.opening_amount)::text`,
+      })
+      .from(cashBookDesks)
+      .where(eq(cashBookDesks.companyId, companyId))
+      .orderBy(asc(cashBookDesks.code), asc(cashBookDesks.currency));
+  }
+
   static async read(
     data: CashBookRead,
     userId: string,
@@ -91,17 +109,7 @@ export class CashBookRepository {
               errorType: ErrorResponseTypes.FORBIDDEN,
             });
           }
-          const desks = await tx
-            .select({
-              desk: cashBookDesks,
-              latest: sql<string | null>`(
-            select v.balance_after::text from cash_book_vouchers v
-            where v.desk_id = cash_book_desks.id order by v.position desc limit 1
-          )`,
-            })
-            .from(cashBookDesks)
-            .where(eq(cashBookDesks.companyId, data.companyId))
-            .orderBy(asc(cashBookDesks.code), asc(cashBookDesks.currency));
+          const desks = await this.desks(tx, data.companyId);
           const active = data.deskId
             ? desks.find(({ desk }) => desk.id === data.deskId)
             : desks[0];
@@ -154,8 +162,8 @@ export class CashBookRepository {
           return success({
             scopeCompanyId: data.companyId,
             selectedDeskId,
-            desks: desks.map(({ desk, latest }) =>
-              this.presentDesk(desk, latest ?? desk.openingAmount),
+            desks: desks.map(({ desk, balance }) =>
+              this.presentDesk(desk, balance),
             ),
             accounts,
             vouchers: active

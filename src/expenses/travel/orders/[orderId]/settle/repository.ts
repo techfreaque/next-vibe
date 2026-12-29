@@ -34,13 +34,12 @@ import {
 import { travelOrders } from "../../../db";
 import { TravelOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { loadOrderAccess } from "../../../order-access";
+import { travelFail, type TravelReader } from "../../../shared/company";
 import {
   calculateOrder,
+  loadOrderAccess,
   toOrderView,
-  travelFail,
-  type TravelReader,
-} from "../../../shared";
+} from "../../shared/order";
 import type {
   TravelOrderSettleRequest,
   TravelOrderSettleResponse,

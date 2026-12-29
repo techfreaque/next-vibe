@@ -39,6 +39,7 @@ import {
   type EnclosingCall,
   runningTaskId,
 } from "../../../../core/execution-context";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { getDefaultToolIdsForUser } from "../../../chat/constants";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -49,11 +50,13 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
-import { getEnvAvailability } from "../../../env-availability";
+import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { ApiProvider } from "../../../models/models";
-import { resolveAgentContext } from "../../../skills/resolve-context";
-import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
-import { stripThinkTags } from "../../../text-to-speech/content-processing";
+import { resolveAgentContext } from "../../../skills/resolve/resolve-context";
+import {
+  rememberThreadSlot,
+  resolveTurnSlot,
+} from "../../../skills/resolve/turn-slot";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
 import { getChatModelForUser } from "../../models";
@@ -71,10 +74,6 @@ import {
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import { withUserWords } from "../compacting/user-words";
-import { controlAbort } from "../core/constants";
-import { stoppedBeforeListening } from "../core/early-stop";
-import { registerOwnedRun } from "../core/run-heartbeat";
-import { StreamControl } from "../core/stream-control";
 import { emitSetupError } from "../errors/errors";
 import { createUserMessageWithAttachments } from "../intake/messages";
 import {
@@ -82,6 +81,13 @@ import {
   conversationTip,
   type TurnLease,
 } from "../intake/turn-admission";
+import { controlAbort } from "../run-state/constants";
+import {
+  bindOwnedRunController,
+  registerOwnedRun,
+} from "../run-state/run-heartbeat";
+import { StreamControl } from "../run-state/stream-control";
+import { stoppedBeforeListening } from "../setup/early-stop";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { settleInferenceRelay } from "./billing";
 import {
@@ -138,6 +144,14 @@ async function buildRelayToolSchemas(
 
 export interface RelayBranchParams {
   inboundRemoteLoad?: boolean;
+  /**
+   * The thread as this request's access check just read it, null when there is
+   * none yet. Left out when the thread can have been created since.
+   */
+  thread?: {
+    loopInstanceId: string | null;
+    originInstanceId: string | null;
+  } | null;
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -252,14 +266,19 @@ export async function runRelayBranch(
   let threadExists = false;
   let threadIsForeignCopy = false;
   if (data.threadId) {
-    const [threadRow] = await db
-      .select({
-        loopInstanceId: chatThreads.loopInstanceId,
-        originInstanceId: chatThreads.originInstanceId,
-      })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, data.threadId))
-      .limit(1);
+    const threadRow =
+      params.thread === undefined
+        ? (
+            await db
+              .select({
+                loopInstanceId: chatThreads.loopInstanceId,
+                originInstanceId: chatThreads.originInstanceId,
+              })
+              .from(chatThreads)
+              .where(eq(chatThreads.id, data.threadId))
+              .limit(1)
+          ).at(0)
+        : params.thread;
     threadExists = Boolean(threadRow);
     threadIsForeignCopy = Boolean(threadRow?.originInstanceId);
     if (!effectiveLoopInstanceId) {
@@ -348,7 +367,7 @@ export async function runRelayBranch(
   const ownerOutbound = isOwnerMetered(user, executionLoad);
   if (relayModelInfo) {
     const { CreditValidatorHandler } =
-      await import("../core/credit-validator-handler");
+      await import("../billing/credit-validator-handler");
     const relayCreditCheck = await CreditValidatorHandler.validateCredits({
       executionLoad,
       user,
@@ -727,6 +746,7 @@ export async function runRelayBranch(
   // to there is settled below like any other answer.
   const stopPeer = new AbortController();
   const runId = params.lease.claim?.runId ?? crypto.randomUUID();
+  bindOwnedRunController(runId, stopPeer);
   const control = StreamControl.subscribe(localThreadId, runId, user, logger);
   void control.signal.then(({ source }) => {
     stopPeer.abort(controlAbort(source));
@@ -822,12 +842,14 @@ export async function runRelayBranch(
   ) {
     await params.takeThread({ runId });
     if (params.lease.claim) {
+      bindOwnedRunController(runId, stopPeer);
       StreamControl.replace(params.lease.claim, user, logger);
     }
   }
   if (accepted) {
     if (params.lease.claim) {
-      const { emitStreamingState } = await import("../core/streaming-state");
+      const { emitStreamingState } =
+        await import("../run-state/streaming-state");
       await emitStreamingState({
         threadId: localThreadId,
         state: ThreadStreamingState.STREAMING,
@@ -844,7 +866,7 @@ export async function runRelayBranch(
   const relayResult = await answer;
   // The peer's own events do not touch a thread a run here holds.
   const settleThread = async (): Promise<void> => {
-    const { clearStreamingState } = await import("../core/stream");
+    const { clearStreamingState } = await import("../run-state/stream");
     const settled = await clearStreamingState(
       localThreadId,
       logger,

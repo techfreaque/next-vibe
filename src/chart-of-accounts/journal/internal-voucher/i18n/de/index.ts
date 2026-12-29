@@ -9,26 +9,19 @@ export const translations: typeof enTranslations = {
     title: "Interne Belege",
     titleShort: "Interne Belege",
     description:
-      "Durchsuchen Sie nummerierte interne Buchungsbelege und die zugehörigen gebuchten Journaleinträge.",
+      "Finde interne Buchungsbelege und öffne die zugehörigen Journaleinträge.",
     success: "Interne Belege geladen",
     empty: "Für dieses Unternehmen wurden noch keine internen Belege gebucht.",
     createAction: "Neuer interner Beleg",
     openJournal: "Journaleintrag öffnen",
-    allTypes: "Alle Belegarten",
-    allStatuses: "Alle Status",
-    previous: "Zurück",
-    next: "Weiter",
     back: "Zurück",
-    pickCompany:
-      "Wählen Sie ein Unternehmen aus, um interne Belege anzuzeigen.",
-    totalLabel: "Belege gesamt",
     postedLabel: "Gebuchte Belege",
   },
   create: {
     title: "Internen Beleg buchen",
     titleShort: "Neuer Beleg",
     description:
-      "Erstellen und buchen Sie direkt einen ausgeglichenen nummerierten internen Beleg aus einer Vorlage oder manuell.",
+      "Erstelle einen internen Beleg von Hand oder aus einer Vorlage und buche ihn gleich.",
     success: "Interner Beleg gebucht",
     replayNotice:
       "Idempotente Wiederholung: bestehender Beleg {{voucherNumber}} zurückgegeben.",
@@ -50,8 +43,7 @@ export const translations: typeof enTranslations = {
     unbalanced: "Unausgeglichen ({{diff}})",
     openJournal: "Journaleintrag anzeigen",
     backToList: "Alle internen Belege",
-    readOnlyNotice:
-      "Sie haben nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
+    readOnlyNotice: "Du kannst das Hauptbuch dieses Unternehmens ansehen.",
     debitSide: "Soll",
     creditSide: "Haben",
     selectAccount: "Konto auswählen",
@@ -102,7 +94,7 @@ export const translations: typeof enTranslations = {
   },
   placeholders: {
     evidenceReference: "z. B. BEL-2026-014 / Vermerk Nr. 12",
-    description: "Beschreiben Sie die Umbuchung oder den internen Beleg",
+    description: "Beschreib die Umbuchung oder den internen Beleg",
     memo: "Optionale interne Prüfnotiz",
     idempotencyKey: "Optionaler eindeutiger Schlüssel gegen Doppelbuchungen",
     lineDescription: "Zeilennotiz",
@@ -110,16 +102,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um auf interne Belege zuzugreifen.",
+      description: "Melde dich an, um interne Belege zu öffnen.",
     },
     validation: {
       title: "Ungültige Belegdaten",
-      description: "Prüfen Sie Felder, Konten und ausgeglichene Beträge.",
+      description:
+        "Prüfe die Eingaben, die Konten und ob Soll und Haben übereinstimmen.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für diese Aktion in diesem Unternehmen.",
+        "Du hast für diese Aktion keine Berechtigung in diesem Unternehmen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -146,16 +139,16 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen in diesem Formular.",
+      description: "Du hast ungespeicherte Änderungen in diesem Formular.",
     },
     periodClosed:
       "Keine offene Buchungsperiode deckt das ausgewählte Buchungsdatum ab.",
-    invalidDate: "Geben Sie ein gültiges Kalenderdatum (JJJJ-MM-TT) ein.",
-    invalidEvidence: "Geben Sie eine Belegreferenz mit 1 bis 200 Zeichen an.",
+    invalidDate: "Gib ein gültiges Datum ein (JJJJ-MM-TT).",
+    invalidEvidence: "Gib eine Belegreferenz mit 1 bis 200 Zeichen ein.",
     missingDescription:
-      "Geben Sie eine Beschreibung an oder wählen Sie eine Vorlage mit Standardbeschreibung.",
+      "Schreib eine Beschreibung oder wähle eine Vorlage, die eine Beschreibung enthält.",
     missingLines:
-      "Geben Sie mindestens zwei ausgeglichene Zeilen an oder wählen Sie eine Vorlage.",
+      "Erfasse mindestens zwei Zeilen, bei denen Soll und Haben übereinstimmen, oder wähle eine Vorlage.",
     unbalancedLines:
       "Die Summen von Soll und Haben müssen exakt gleich und positiv sein.",
     invalidAccount:

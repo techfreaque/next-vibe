@@ -13,6 +13,7 @@ import { type JSX, useState } from "react";
 import helpEndpoints from "../../help-tool/definition";
 import {
   useWidgetEndpointMutations,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetTranslation,
   useWidgetUser,
@@ -20,6 +21,7 @@ import {
 } from "../../unified-ui/_shared/use-widget-context";
 import { apiClient } from "../../unified-ui/hooks/store";
 import { useApiMutation } from "../../unified-ui/hooks/use-api-mutation";
+import { useEndpoint } from "../../unified-ui/hooks/use-endpoint";
 import { Icon } from "../../unified-ui/widgets/form-fields/icon-field/icon-component";
 import {
   type InstallationModuleId,
@@ -27,19 +29,31 @@ import {
   installationModules,
   moduleRequirements,
   planModuleChange,
+  setupModuleIds,
 } from "./catalog";
 import endpoints from "./definition";
-import type { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "./i18n";
 
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 type Settings = typeof endpoints.GET.types.ResponseOutput;
+type Change = Pick<
+  typeof endpoints.PATCH.types.RequestOutput,
+  "moduleId" | "enable"
+>;
+type Preview = Change &
+  ReturnType<typeof planModuleChange> & { revision: Settings["revision"] };
+type SetupNavigation = { onNext: () => void; onBack: () => void };
 
-export function ModuleRows({
+const moduleRead = { GET: endpoints.GET };
+
+function ModuleRows({
+  available = installationModuleIds,
   enabled,
   busy,
   t,
   onChange,
 }: {
+  available?: readonly InstallationModuleId[];
   enabled: readonly InstallationModuleId[];
   busy: boolean;
   t: ModuleT;
@@ -51,10 +65,10 @@ export function ModuleRows({
         {t("background")}
       </P>
       <Div className="flex flex-col divide-y rounded-lg border">
-        {installationModuleIds.map((id) => {
+        {available.map((id) => {
           const name = t(`modules.${id}.name`);
           const requirements = moduleRequirements(id);
-          const dependents = installationModuleIds.filter((candidate) =>
+          const dependents = available.filter((candidate) =>
             moduleRequirements(candidate).includes(id),
           );
           const entry = installationModules[id];
@@ -106,56 +120,110 @@ export function ModuleRows({
   );
 }
 
-export function ModuleSettings(): JSX.Element {
-  const t = useWidgetTranslation<typeof endpoints.GET>();
-  const response = useWidgetValue<typeof endpoints.GET>();
+function ModuleEditor({
+  response,
+  refetch,
+  readError,
+  reading,
+  setup,
+}: {
+  response: Settings | undefined;
+  refetch?: () => Promise<void>;
+  readError?: string;
+  reading?: boolean;
+  setup?: SetupNavigation;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   const user = useWidgetUser();
   const logger = useWidgetLogger();
-  const endpointMutations = useWidgetEndpointMutations();
-  const mutation = useApiMutation(endpoints.PATCH, logger, user);
+  const patch = useApiMutation(endpoints.PATCH, logger, user);
+  const post = useApiMutation(endpoints.POST, logger, user);
   const [updated, setUpdated] = useState<Settings>();
-  const [pending, setPending] = useState<{
-    id: InstallationModuleId;
-    enable: boolean;
-    affected: InstallationModuleId[];
+  const [draft, setDraft] = useState<{
+    revision: Settings["revision"];
+    enabled: InstallationModuleId[];
   }>();
+  const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState<string>();
   const settings = updated ?? response;
+  const pending =
+    settings && !settings.locked && preview?.revision === settings.revision
+      ? preview
+      : undefined;
+  const saving = patch.isPending || post.isPending;
+  const busy = saving || reading || Boolean(readError);
 
-  if (!settings) {
-    return <LoadingBlock message={t("loading")} />;
-  }
-
-  const apply = async (
-    id: InstallationModuleId,
-    enable: boolean,
+  const save = async (
+    choice: Change | { selection: InstallationModuleId[] },
   ): Promise<void> => {
-    setError(undefined);
-    const result = await mutation.mutateAsync({
-      requestData: {
-        moduleId: id,
-        enable,
-        apply: true,
-        expectedRevision: settings.revision,
-      },
-    });
-    if (!result.success) {
-      setUpdated(undefined);
-      setPending(undefined);
-      setError(result.message);
-      await endpointMutations?.read?.refetch?.();
+    if (!settings || busy) {
       return;
     }
-    setUpdated(result.data);
-    setPending(undefined);
-    await apiClient.refetchEndpointVariants(helpEndpoints.GET, logger);
+    if (settings.locked) {
+      setup?.onNext();
+      return;
+    }
+    setError(undefined);
+    const expectedRevision = settings.revision;
+    const result = await ("selection" in choice
+      ? post.mutateAsync({ requestData: { ...choice, expectedRevision } })
+      : patch.mutateAsync({
+          requestData: { ...choice, apply: true, expectedRevision },
+        }));
+    setPreview(undefined);
+    if (!result.success) {
+      setUpdated(undefined);
+      setError(result.message);
+      await refetch?.();
+      return;
+    }
+    if (setup) {
+      setup.onNext();
+    } else {
+      setUpdated(result.data);
+      await apiClient.refetchEndpointVariants(helpEndpoints.GET, logger);
+    }
+  };
+
+  let enabled = settings?.enabled;
+  if (settings && setup && !settings.locked) {
+    if (draft?.revision === settings.revision) {
+      enabled = draft.enabled;
+    } else if (settings.revision === "initial") {
+      enabled = setupModuleIds;
+    }
+  }
+
+  const confirm = ({
+    moduleId,
+    enable,
+    enabled: selection,
+    revision,
+  }: Preview): void => {
+    if (setup) {
+      setDraft({ enabled: selection, revision });
+      setPreview(undefined);
+    } else {
+      void save({ moduleId, enable });
+    }
   };
 
   return (
-    <WidgetShell>
+    <WidgetShell scroll={!setup}>
       <WidgetHeader title={t("title")} />
-      <P>{t(settings.locked ? "locked" : "description")}</P>
-      {error && <P role="alert">{error}</P>}
+      <P>{t(settings?.locked ? "locked" : "description")}</P>
+      {(readError || error) && <P role="alert">{readError ?? error}</P>}
+      {readError && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={reading}
+          onClick={() => void refetch?.()}
+        >
+          {t("retry")}
+        </Button>
+      )}
       {pending && (
         <Div
           className="flex flex-col gap-3 rounded-lg border p-4"
@@ -170,35 +238,107 @@ export function ModuleSettings(): JSX.Element {
           </P>
           <Div className="flex flex-wrap gap-2">
             <Button
-              disabled={mutation.isPending}
-              onClick={() => void apply(pending.id, pending.enable)}
+              type="button"
+              disabled={busy}
+              onClick={() => confirm(pending)}
             >
               {t("apply")}
             </Button>
             <Button
+              type="button"
               variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => setPending(undefined)}
+              disabled={saving}
+              onClick={() => setPreview(undefined)}
             >
               {t("cancel")}
             </Button>
           </Div>
         </Div>
       )}
-      <ModuleRows
-        enabled={settings.enabled}
-        busy={settings.locked || mutation.isPending || pending !== undefined}
-        t={t}
-        onChange={(id, enable) => {
-          const { affected } = planModuleChange(settings.enabled, id, enable);
-          if (affected.length > 0) {
-            setPending({ id, enable, affected });
-          } else {
-            void apply(id, enable);
-          }
-        }}
-      />
+      {settings && enabled ? (
+        <ModuleRows
+          available={settings.available}
+          enabled={enabled}
+          busy={settings.locked || busy || pending !== undefined}
+          t={t}
+          onChange={(moduleId, enable) => {
+            const change = { moduleId, enable };
+            const plan = {
+              ...change,
+              ...planModuleChange(enabled, moduleId, enable),
+              revision: settings.revision,
+            };
+            if (plan.affected.length > 0) {
+              setPreview(plan);
+            } else {
+              confirm(plan);
+            }
+          }}
+        />
+      ) : (
+        !readError && <LoadingBlock message={t("loading")} />
+      )}
+      {setup && (
+        <Div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={saving}
+            onClick={setup.onBack}
+          >
+            {t("back")}
+          </Button>
+          <Div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              disabled={!settings || busy || pending !== undefined}
+              onClick={() => void save({ selection: setupModuleIds })}
+            >
+              {t("skip")}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              disabled={!enabled || busy || pending !== undefined}
+              onClick={() => enabled && void save({ selection: enabled })}
+            >
+              {t("continue")}
+            </Button>
+          </Div>
+        </Div>
+      )}
     </WidgetShell>
+  );
+}
+
+export function ModuleSettings(): JSX.Element {
+  const response = useWidgetValue<typeof endpoints.GET>();
+  const endpointMutations = useWidgetEndpointMutations();
+
+  return (
+    <ModuleEditor
+      response={response}
+      refetch={endpointMutations?.read?.refetch}
+    />
+  );
+}
+
+export function SetupModuleSettings(setup: SetupNavigation): JSX.Element {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { read } = useEndpoint(moduleRead, undefined, logger, user);
+  const response = read.response;
+
+  return (
+    <ModuleEditor
+      response={response?.success ? response.data : undefined}
+      readError={response?.success === false ? response.message : undefined}
+      reading={read.isFetching}
+      refetch={read.refetch}
+      setup={setup}
+    />
   );
 }
 
@@ -210,6 +350,7 @@ export function ModuleChange(): JSX.Element {
       <WidgetHeader title={t("change")} />
       {result ? (
         <ModuleRows
+          available={result.available}
           enabled={result.enabled}
           busy
           t={t}

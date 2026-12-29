@@ -25,14 +25,19 @@ export const translations: typeof enTranslations = {
     title: "Credit-Verlauf exportieren (CSV)",
     titleShort: "CSV exportieren",
     description:
-      "Lade deinen Credit-Verlauf als CSV-Datei herunter: jede Abbuchung, jeder Kauf, jede Gutschrift und Erstattung mit Datum (UTC), Typ, Modell oder Funktion, Betrag und Kontostand danach. Öffnet sich in Excel, Google Sheets und jeder Buchhaltungssoftware. Optional mit Zeitraum und Typfilter. Bis zu 10.000 Zeilen pro Datei.",
+      "Lade deinen Credit-Verlauf als CSV-Datei herunter: jede Abbuchung, jeder Kauf, jede Gutschrift und Erstattung mit Datum, Typ, Modell oder Funktion, Betrag und Kontostand danach. Öffnet sich in Excel, Google Sheets und jeder Buchhaltungssoftware. Optional mit Zeitraum und Typfilter. Bis zu 10.000 Zeilen pro Datei.",
     from: {
-      label: "Von (UTC-Tag)",
+      label: "Von",
       description: "Erster Tag im Export, JJJJ-MM-TT. Leer lassen für alles.",
     },
     to: {
-      label: "Bis (UTC-Tag)",
+      label: "Bis",
       description: "Letzter Tag im Export, JJJJ-MM-TT. Leer lassen für heute.",
+    },
+    timeZone: {
+      label: "Zeitzone",
+      description:
+        "IANA-Zeitzone für die Tage und die Uhrzeiten in der Datei, z. B. Europe/Vienna. Ohne Angabe UTC.",
     },
     typeFilter: {
       label: "Typ",
@@ -51,7 +56,7 @@ export const translations: typeof enTranslations = {
       truncated: { content: "Am Zeilenlimit abgeschnitten" },
     },
     csv: {
-      date: "Datum (UTC)",
+      date: "Datum ({{zone}})",
       type: "Typ",
       detail: "Modell oder Funktion",
       amount: "Betrag (Credits)",

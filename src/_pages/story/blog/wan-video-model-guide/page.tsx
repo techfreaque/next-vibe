@@ -11,13 +11,22 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/media/video-generation/constants";
 import {
   videoGenModelDefinitions,
   VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
-import { getVideoPromptLimit } from "next-vibe/agent/video-generation/prompt-limits";
+} from "next-vibe/agent/media/video-generation/models";
+import { getVideoPromptLimit } from "next-vibe/agent/media/video-generation/prompt-limits";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  createVideoLabel,
+  liveVideoIds,
+  videoCopyParams,
+} from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -39,16 +48,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
-import {
-  createVideoLabel,
-  liveVideoIds,
-  videoCopyParams,
-} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   formatCreditUnitPrice,
@@ -56,6 +55,8 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -76,7 +77,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 import {
   loadVideoFacts,
@@ -112,7 +113,7 @@ const SOURCES: readonly {
   },
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/video-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/video-generation/models.ts",
   },
 ];
 
@@ -244,7 +245,7 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -364,7 +365,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}
@@ -401,7 +401,11 @@ export function TanstackPage({
           <ArticleP>{t("policy.uncensoredHere", stats)}</ArticleP>
           {uncensoredWan !== undefined && (
             <CardLink
-              href={createHref(locale, "video", VideoGenModelId.WAN_3_0_UNCENSORED)}
+              href={createHref(
+                locale,
+                "video",
+                VideoGenModelId.WAN_3_0_UNCENSORED,
+              )}
               label={createVideoLabel(uncensoredWan.name, locale)}
             />
           )}

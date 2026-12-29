@@ -72,7 +72,8 @@ export const translations: typeof enTranslations = {
       title: "Conexões",
       subtitle:
         "Conexões com problemas primeiro. Depois, por contato mais recente.",
-      empty: "Nenhuma conexão com esse status.",
+      empty: "Nenhuma conexão corresponde aos filtros.",
+      clearFilters: "Limpar filtros",
       emptyAll: "Nenhuma instância vinculada a este servidor.",
       count: "{{shown}} de {{total}}",
     },
@@ -141,10 +142,10 @@ export const translations: typeof enTranslations = {
       no: "Não",
       none: "Nenhum",
       unknown: "Desconhecido",
-      openOwner: "Ver titular",
-      openDetail: "Configurações da sua conexão",
-      showDetails: "Detalhes",
-      hideDetails: "Ocultar",
+      openOwner: "Ver conta do proprietário",
+      openDetail: "Configurações da conexão",
+      showDetails: "Ver diagnóstico",
+      hideDetails: "Ocultar diagnóstico",
     },
     scope: {
       memories: "Memórias",
@@ -171,7 +172,7 @@ export const translations: typeof enTranslations = {
       count: "Eventos",
       recent: "Últimos eventos",
       empty: "Nenhum evento de auditoria neste período.",
-      openRecent: "Ver auditoria",
+      openRecent: "Ver atividade da conexão",
     },
     action: {
       registered: "Registrada",
@@ -197,6 +198,10 @@ export const translations: typeof enTranslations = {
     description:
       "Veja suas instâncias vinculadas. Administradores também veem o estado de todas as conexões deste servidor.",
     fields: {
+      fleetSearch: {
+        label: "Pesquisar conexões",
+        description: "Pesquise pelo ID da instância ou pelo proprietário",
+      },
       activeOnly: {
         label: "Só as ativas",
         description: "Retorne apenas conexões ativas",

@@ -486,9 +486,9 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
     expect(item.uncertaintyReasons).toContain("buyer_vat_mismatch");
     expect(item.uncertaintyReasons).toContain("line_sum_mismatch");
     expect(item.uncertaintyReasons).toContain("tax_total_mismatch");
-    expect(item.fieldConfidences["totalAmount"]?.score ?? 1).toBeLessThanOrEqual(
-      0.4,
-    );
+    expect(
+      item.fieldConfidences["totalAmount"]?.score ?? 1,
+    ).toBeLessThanOrEqual(0.4);
     expect(item.fieldConfidences["lines"]?.score ?? 1).toBeLessThanOrEqual(0.4);
     expect(Number(item.overallConfidence)).toBeLessThanOrEqual(0.45);
   });
@@ -758,6 +758,40 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
     expect(journals).toHaveLength(0);
   });
 
+  it("never turns a supplier's credit note into a bill to pay", async () => {
+    const intake = await IntakeRepo.intake(
+      accountantId,
+      {
+        companyId,
+        sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,
+        documentType: ReviewDocumentType.CREDIT_NOTE,
+        supplierName: "Refunding Supplier",
+        documentNumber: "CN-1",
+        issueDate: "2026-12-01",
+        currency: "EUR",
+        totalAmount: 119,
+        forceDuplicate: false,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(intake.success).toBe(true);
+    if (!intake.success) {
+      return;
+    }
+    const approved = await ResolveRepo.resolve(
+      accountantId,
+      { reviewId: intake.data.item.id },
+      { companyId, action: ReviewResolveAction.APPROVE_TO_DRAFT },
+      logger,
+      defaultLocale,
+    );
+    expect(approved.success).toBe(false);
+    if (!approved.success) {
+      expect(approved.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+  });
+
   it("rejects documents with a mandatory note and creates 0 bills and 0 GL entries", async () => {
     const intakeRes = await IntakeRepo.intake(
       accountantId,
@@ -824,6 +858,42 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
       .from(paymentBills)
       .where(eq(paymentBills.billNumber, "SPAM-404"));
     expect(spamBills).toHaveLength(0);
+  });
+
+  it("searches supplier documents by localized amount before paging", async () => {
+    const intake = await IntakeRepo.intake(
+      accountantId,
+      {
+        companyId,
+        sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,
+        supplierName: "Paging fixture",
+        documentNumber: "PAGING-50",
+        totalAmount: 783.41,
+        currency: "EUR",
+        forceDuplicate: false,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(intake.success).toBe(true);
+    const result = await ListRepo.list(
+      viewerId,
+      { companyId, limit: 1, page: 2, search: "783,41" },
+      logger,
+      "de-DE",
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.pagination).toEqual({
+        currentPage: 1,
+        pageCount: 1,
+        pageSizeApplied: 1,
+        totalCount: 1,
+      });
+      expect(result.data.items.map((item) => item.documentNumber)).toEqual([
+        "PAGING-50",
+      ]);
+    }
   });
 
   it("enforces VIEWER read-only permissions and foreign company 403 isolation", async () => {

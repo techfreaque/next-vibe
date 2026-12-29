@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exportiert den Commit, führt die Vorab-Prüfung aus (vibe gen und vollständiges vibe check), schreibt bei Erfolg die .checked-Markierung und bricht vor Docker-Build und Push ab.",
       },
+      browserTests: {
+        title: "Browsertests",
+        description:
+          "Zusammen mit checkOnly: führt statt der Release-Prüfungen die Browsertests aus, die kein Release ausführt. Braucht ein Build oder eine Prüfung den Export, endet der Lauf nach der aktuellen Datei. Der nächste Lauf macht dort weiter. Der Bericht liegt in .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Erfolg",
       },
@@ -244,7 +249,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Übernahme abgelehnt, das Rollout auf {{target}} lebt noch oder meldete sich gerade erst: {{holder}}. Es muss 120 s still sein.",
         rolloutLockStep:
-          "Auf {{target}} läuft noch ein Schritt des vorherigen Rollouts: {{holder}}. Warte, bis er endet.",
+          "Auf {{target}} läuft noch ein Schritt des vorherigen Rollouts: {{holder}}. Warte, bis er endet, oder beende ihn mit --takeover.",
+        rolloutStopped:
+          "Der Rollout wird gestoppt. Ein Schritt, der nur wartet, gibt den Server wieder frei. Weiter mit `vibe ops-deploy --mode=resume`, zurück mit `--mode=rollback`.",
         rolloutLockUnreachable:
           "Rollout-Sperre auf {{target}} nicht erhalten: Der Knoten ist nicht erreichbar oder flock fehlt.",
         drainStepFailed:
@@ -308,6 +315,11 @@ export const translations: typeof enTranslations = {
           "Deploy blockiert: vibe check fehlgeschlagen für Commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Deploy blockiert: vibe check wurde für Commit {{sha}} nicht vollständig ausgeführt: {{error}}",
+        gateTestsStart:
+          "🧪 Release-Tests für {{sha}} laufen, Protokolle in {{dir}} ...",
+        gateTestsPassed: "✅ Release-Tests bestanden für Commit {{sha}}",
+        gateTestsFailed:
+          "Deploy blockiert: Release-Tests für Commit {{sha}} fehlgeschlagen (Protokolle in {{dir}}): {{error}}",
         gateMigrationJournal:
           "Deploy blockiert: Die Migrationen in Commit {{sha}} passen nicht zum Journal: {{error}}. drizzle/<tag>.sql immer zusammen mit drizzle/meta/_journal.json committen.",
         gateSetupFailed:

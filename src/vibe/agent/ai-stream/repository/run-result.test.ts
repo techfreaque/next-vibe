@@ -13,14 +13,15 @@ import {
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../coding-agent/providers/antigravity/constants";
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/native-agent/antigravity/constants";
 import { scopedTranslation } from "../stream/i18n";
-import { AbortReason } from "./core/constants";
-import type { shapeRunResult } from "./run-result";
+import { AbortReason } from "./run-state/constants";
+import type { shapeRunResult, withFollowUpTurns } from "./run-result";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 const pg = new PGlite();
 let shapeResult: typeof shapeRunResult;
+let followUp: typeof withFollowUpTurns;
 
 const { t } = scopedTranslation.scopedT("en-US");
 const logger = createEndpointLogger(false, "en-US");
@@ -38,7 +39,8 @@ beforeAll(async () => {
     ...originalDatabase,
     db: drizzle(pg),
   }));
-  ({ shapeRunResult: shapeResult } = await import("./run-result"));
+  ({ shapeRunResult: shapeResult, withFollowUpTurns: followUp } =
+    await import("./run-result"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, thread_id text, role text, content text, metadata jsonb, created_at timestamp);
     CREATE TABLE chat_threads (id text, title text, created_at timestamp);
@@ -46,6 +48,13 @@ beforeAll(async () => {
       ('last', 'assistant', 'final answer', '{"creditCost": 2, "promptTokens": 9}'),
       ('fallback', 'user', 'the original prompt', '{}');
     INSERT INTO chat_threads VALUES ('thread', 'fixture', '2026-11-25');
+    INSERT INTO chat_messages (id, thread_id, role, content, metadata, created_at) VALUES
+      ('started', 'woken', 'assistant', 'I started it.', '{}', '2026-11-25 10:00'),
+      ('result', 'woken', 'tool', null, '{}', '2026-11-25 10:01'),
+      ('answer', 'woken', 'assistant', '<think>ok</think>It is saved.', '{}', '2026-11-25 10:02'),
+      ('close', 'woken', 'assistant', '<think>Nothing left.</think>', '{}', '2026-11-25 10:03'),
+      ('quiet', 'silent', 'assistant', 'Done.', '{}', '2026-11-25 10:00'),
+      ('quiet-close', 'silent', 'assistant', '<think>Done already.</think>', '{}', '2026-11-25 10:01');
   `);
 });
 afterAll(async () => {
@@ -67,8 +76,8 @@ function result(
 }
 
 it("uses the explicit skill for a missing legacy favorite and preserves an owned favorite", async () => {
-  const { AiStreamRepository } = await import("./index");
-  const modality = await import("./core/modality-resolver");
+  const { HeadlessRun } = await import("../run/headless-run");
+  const modality = await import("./model-choice/modality-resolver");
   const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
     fail({
       message: t("headless.errors.favoriteNotFound"),
@@ -76,8 +85,8 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
     }),
   );
   const userId = crypto.randomUUID();
-  const invoke = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
-    AiStreamRepository.runAndWait({
+  const invoke = (): ReturnType<typeof HeadlessRun.runAndWait> =>
+    HeadlessRun.runAndWait({
       data: {
         prompt: "fixture",
         skill: "thea-dreamer",
@@ -122,7 +131,8 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
 });
 
 it("propagates empty provider failures in new, append and incognito runs even with a committed continuation ID", async () => {
-  const providerErrorText = "malformed tool call data that could not be repaired";
+  const providerErrorText =
+    "malformed tool call data that could not be repaired";
   for (const mode of ["none", "new", "append"] as const) {
     for (const lastAiMessageId of ["fallback", "last"]) {
       const outcome = await result(
@@ -413,6 +423,61 @@ it("retains a zero-cost tool-only completion without returning the user's prompt
   });
 });
 
+it("returns the answer of the follow-up turn, not the empty step that closed it", async () => {
+  const answered = { ...turn, totalCreditsDeducted: 4, totalCreditsCharged: 3 };
+  const woken = await followUp(
+    {
+      ...turn,
+      threadId: "woken",
+      lastAiMessageId: "started",
+      lastAiMessageContent: "I started it.",
+    },
+    [answered, answered],
+    "woken",
+  );
+  expect(await result(woken, "append")).toMatchObject({
+    success: true,
+    // 27 for the first turn and 3 for each follow-up.
+    data: { text: "It is saved.", lastAiMessageId: "close", creditCost: 33 },
+  });
+
+  // The first turn had answered, the follow-up had nothing to add.
+  const silent = await followUp(
+    {
+      ...turn,
+      threadId: "silent",
+      lastAiMessageId: "quiet",
+      lastAiMessageContent: "Done.",
+    },
+    [answered],
+    "silent",
+  );
+  expect(await result(silent, "append")).toMatchObject({
+    success: true,
+    data: { text: "Done.", lastAiMessageId: "quiet-close" },
+  });
+
+  // The follow-up failed before it wrote anything.
+  const broken = await followUp(
+    {
+      ...turn,
+      threadId: "silent",
+      lastAiMessageId: "quiet-close",
+      lastAiMessageContent: "I started it.",
+    },
+    [{ ...answered, providerErrorText: "busy" }],
+    "silent",
+  );
+  expect(await result(broken, "append")).toMatchObject({ success: false });
+
+  const unanswered = {
+    ...turn,
+    threadId: "silent",
+    lastAiMessageId: "quiet-close",
+  };
+  expect(await followUp(unanswered, [], "silent")).toBe(unanswered);
+});
+
 it("keeps the continuation ID without returning an older assistant answer", async () => {
   expect(
     await result({ ...turn, assistantMessageWritten: false }, "append"),
@@ -432,7 +497,7 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
   const { ChatMessageRole } = await import("../../chat/enum");
   const { ChatModelId } = await import("../models");
   const { AiStreamRepository } = await import("./index");
-  const modality = await import("./core/modality-resolver");
+  const modality = await import("./model-choice/modality-resolver");
   const setupModule = await import("./setup/setup");
   const { ThreadsRepository } = await import("../../chat/threads/repository");
 
@@ -450,7 +515,7 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
   const access = spyOn(
     ThreadsRepository,
     "verifyPostAccessIfThreadExists",
-  ).mockResolvedValue(success());
+  ).mockResolvedValue(success({ threadExists: false }));
   const setupSpy = spyOn(setupModule, "setupAiStream");
 
   const baseData = {

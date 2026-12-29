@@ -8,11 +8,11 @@ import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { Span } from "next-vibe/ui/components/span";
+import { StaticCodeFile } from "next-vibe/ui/components/static-code";
+import { StaticCodeCopy } from "next-vibe/ui/components/static-code-copy";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { StaticCodeFile } from "@/_pages/_components/static-code";
-import { StaticCodeCopy } from "@/_pages/_components/static-code-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

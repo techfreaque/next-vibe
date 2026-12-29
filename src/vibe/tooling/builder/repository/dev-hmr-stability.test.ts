@@ -5,6 +5,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -13,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 
 import {
+  batchWatcherChanges,
   buildNitroReloadPayload,
   createCoalescedSsrEvictor,
   type NitroReloadPayload,
@@ -708,5 +710,71 @@ describe("dev-hmr-stability", () => {
     });
     expect(result.stderr.toString()).toBe("");
     expect(result.exitCode).toBe(0);
+  });
+});
+
+describe("batchWatcherChanges", () => {
+  const setup = (): {
+    change: (file: string) => void;
+    single: string[];
+    batches: string[][];
+    errors: string[];
+  } => {
+    const watcher = new EventEmitter();
+    const single: string[] = [];
+    const batches: string[][] = [];
+    const errors: string[] = [];
+    watcher.on("change", (file) => single.push(file));
+    batchWatcherChanges({
+      watcher,
+      isSource: (file) => file.startsWith("/app/src/"),
+      onBatch: (files) => {
+        batches.push(files);
+        return batches.length === 1
+          ? Promise.resolve()
+          : Promise.reject(new Error("generator failed"));
+      },
+      onError: (error) => errors.push(error.message),
+    });
+    return {
+      change: (file) => {
+        watcher.emit("change", file);
+      },
+      single,
+      batches,
+      errors,
+    };
+  };
+  const sources = (count: number): string[] =>
+    Array.from({ length: count }, (_, index) => `/app/src/r${index}.ts`);
+
+  it("leaves edits of a few files to Vite", async () => {
+    const { change, single, batches } = setup();
+    for (const file of sources(50)) {
+      change(file);
+    }
+    await Bun.sleep(120);
+    expect(single).toEqual(sources(50));
+    expect(batches).toEqual([]);
+  });
+
+  it("hands hundreds of files over once and keeps the config for Vite", async () => {
+    const { change, single, batches, errors } = setup();
+    for (const file of [...sources(424), "/app/.env", ...sources(424)]) {
+      change(file);
+    }
+    await Bun.sleep(120);
+    expect(batches).toEqual([sources(424)]);
+    expect(single).toEqual(["/app/.env"]);
+
+    // A failed batch is reported and does not stop the next change.
+    for (const file of sources(60)) {
+      change(file);
+    }
+    await Bun.sleep(120);
+    expect(errors).toEqual(["generator failed"]);
+    change("/app/src/one.ts");
+    await Bun.sleep(120);
+    expect(single).toEqual(["/app/.env", "/app/src/one.ts"]);
   });
 });

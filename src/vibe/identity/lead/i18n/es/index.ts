@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "No pudimos guardar tu solicitud. Recarga la página y vuelve a intentarlo.",
     cannotLinkLeadToItself: "El enlace no puede conducirse a sí mismo",
     linkFailed: "Failed to link leads",
   },

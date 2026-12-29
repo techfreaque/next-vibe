@@ -189,6 +189,20 @@ describe("documents workflow", () => {
       expect(labels[AttachmentRecordType.SALES_ORDER]).toMatch(/\S/);
       expect(labels[AttachmentRecordType.INVOICE]).toBe("INV-DOC-0001");
 
+      const foundByInvoiceNumber = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listDefinition.GET,
+        data: { companyId, search: "INV-DOC-0001", page: 1, pageSize: 1 },
+        user: admin,
+      });
+      expect(
+        foundByInvoiceNumber.success && foundByInvoiceNumber.data.total,
+      ).toBe(1);
+      expect(
+        foundByInvoiceNumber.success &&
+          foundByInvoiceNumber.data.attachments[0]?.id,
+      ).toBe(ids[2]);
+
       // The record panel query on the order returns exactly its own file.
       const panel = await sendTestRequest({
         toolExecutionContext: undefined,

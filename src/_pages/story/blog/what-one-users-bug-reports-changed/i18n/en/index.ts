@@ -3,14 +3,12 @@ export const translations = {
     title: "What one user's bug reports changed in our AI chat",
     description:
       "One user opened more than 50 support tickets in ten days. What we fixed, what took several attempts, what is still open and what a good report earns.",
-    category: "Behind the scenes",
     imageAlt: "How one user's bug reports changed {{appName}}",
     keywords:
       "bug reports, user feedback, AI chat bugs, support tickets, changelog, AI agent, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Behind the scenes",
     readTime: "5 min read",
     title:
       "One user sent us more than 50 tickets. The product is better for it.",

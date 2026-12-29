@@ -189,9 +189,7 @@ export function CatalogProductGetWidget({
           <Button
             type="button"
             variant="ghost"
-            onClick={() =>
-              product.isActive ? deactivate() : openEditor(true)
-            }
+            onClick={() => (product.isActive ? deactivate() : openEditor(true))}
           >
             {t(
               product.isActive
@@ -335,90 +333,89 @@ export function CatalogProductGetWidget({
               />
             </RecordFieldGroups>
           </RecordSheet>
-      {interactive && product.companyId ? (
-        <Div className="min-w-0 rounded-xl border bg-card">
-        <RecordVendorPricesPanel
-          companyId={product.companyId}
-          productId={product.id}
-        />
-        </Div>
-      ) : null}
-      {commerce?.canConfigure && (
-        <SectionGroup title={t("get.widget.offers")}>
-          {commerce.offers.length > 0 ? (
-            commerce.offers.map((offer) => (
-              <Div key={offer.id} className="rounded-md border p-3">
-                <DetailGrid columns={3}>
-                  <DetailField
-                    label={accountingT(
-                      offer.provider === PaymentProvider.STRIPE
-                        ? "providerStripe"
-                        : "providerNow",
-                    )}
-                    value={offer.offerId}
-                  />
-                  <DetailField
-                    label={t("get.response.currency")}
-                    value={offer.currency}
-                  />
-                  <DetailField
-                    label={t(
-                      offer.recognition === "immediate"
-                        ? "get.widget.revenueAccount"
-                        : "get.widget.liabilityAccount",
-                    )}
-                    value={
-                      offer.accountName
-                        ? [offer.accountCode, offer.accountName]
-                            .filter(Boolean)
-                            .join(" ")
-                        : undefined
-                    }
-                  />
-                </DetailGrid>
-              </Div>
-            ))
-          ) : (
-            <P className="text-sm text-muted-foreground">
-              {t("get.widget.noOffers")}
-            </P>
+          {interactive && product.companyId ? (
+            <Div className="min-w-0 rounded-xl border bg-card">
+              <RecordVendorPricesPanel
+                companyId={product.companyId}
+                productId={product.id}
+              />
+            </Div>
+          ) : null}
+          {commerce?.canConfigure && (
+            <SectionGroup title={t("get.widget.offers")}>
+              {commerce.offers.length > 0 ? (
+                commerce.offers.map((offer) => (
+                  <Div key={offer.id} className="rounded-md border p-3">
+                    <DetailGrid columns={3}>
+                      <DetailField
+                        label={accountingT(
+                          offer.provider === PaymentProvider.STRIPE
+                            ? "providerStripe"
+                            : "providerNow",
+                        )}
+                        value={offer.offerId}
+                      />
+                      <DetailField
+                        label={t("get.response.currency")}
+                        value={offer.currency}
+                      />
+                      <DetailField
+                        label={t(
+                          offer.recognition === "immediate"
+                            ? "get.widget.revenueAccount"
+                            : "get.widget.liabilityAccount",
+                        )}
+                        value={
+                          offer.accountName
+                            ? [offer.accountCode, offer.accountName]
+                                .filter(Boolean)
+                                .join(" ")
+                            : undefined
+                        }
+                      />
+                    </DetailGrid>
+                  </Div>
+                ))
+              ) : (
+                <P className="text-sm text-muted-foreground">
+                  {t("get.widget.noOffers")}
+                </P>
+              )}
+              {interactive &&
+                (canMap ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="self-start"
+                    onClick={configure}
+                  >
+                    {t("get.widget.configureOffer")}
+                  </Button>
+                ) : (
+                  <P className="text-sm text-muted-foreground">
+                    {t("get.widget.offerNeedsSku")}
+                  </P>
+                ))}
+            </SectionGroup>
           )}
-          {interactive &&
-            (canMap ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="self-start"
-                onClick={configure}
-              >
-                {t("get.widget.configureOffer")}
-              </Button>
-            ) : (
-              <P className="text-sm text-muted-foreground">
-                {t("get.widget.offerNeedsSku")}
-              </P>
-            ))}
-        </SectionGroup>
-      )}
-
         </Div>
         <Div className="flex min-w-0 flex-col gap-4">
-      {interactive && product.companyId ? (
-        <Div className="min-w-0 rounded-xl border bg-card">
-        <RecordAttachmentsPanel
-          companyId={product.companyId}
-          recordType={AttachmentRecordType.PRODUCT}
-          recordId={product.id}
-        />
-        </Div>
-      ) : null}
-      {interactive && product.companyId ? (
-        <RecordCustomFieldsPanel
-          companyId={product.companyId}
-          entity={CustomFieldEntity.PRODUCT}
-          recordId={product.id}
-        />
-      ) : null}
+          {interactive && product.companyId ? (
+            <Div className="min-w-0 rounded-xl border bg-card">
+              <RecordAttachmentsPanel
+                companyId={product.companyId}
+                recordType={AttachmentRecordType.PRODUCT}
+                recordId={product.id}
+              />
+            </Div>
+          ) : null}
+          {interactive && product.companyId ? (
+            <RecordCustomFieldsPanel
+              companyId={product.companyId}
+              entity={CustomFieldEntity.PRODUCT}
+              recordId={product.id}
+            />
+          ) : null}
         </Div>
       </Div>
     </WidgetShell>

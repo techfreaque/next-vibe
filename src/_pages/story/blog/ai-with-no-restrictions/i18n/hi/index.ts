@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "बिना पाबंदी वाला AI (2026): फ्री अनसेंसर्ड चैट ऑनलाइन",
     description:
       "बिना पाबंदी वाला AI मौजूद है: अनसेंसर्ड और एब्लिटरेटेड मॉडल वहां जवाब देते हैं जहां ChatGPT मना करता है। क्या बदलता है और बिना अकाउंट फ्री कैसे शुरू करें।",
-    category: "अनसेंसर्ड AI",
     imageAlt: "ऐसी AI चैट जिसमें किसी टॉपिक पर पाबंदी नहीं",
     keywords:
       "बिना पाबंदी वाला AI, बिना रोक-टोक AI, बिना लिमिट AI, अनसेंसर्ड AI, AI with no restrictions, AI with no limits, unrestricted AI, no restrictions AI app, बिना पाबंदी ChatGPT विकल्प, सबसे कम पाबंदी वाला AI, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "अनसेंसर्ड AI",
     readTime: "7 मिनट में पढ़ें",
     title: "बिना पाबंदी वाला AI: कौन-से मॉडल सच में जवाब देते हैं",
     subtitle:

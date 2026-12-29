@@ -1,0 +1,236 @@
+[Chat]
+abliterated-large-flash-v2 abliterated-model amazon-ergo-1.0 amazon-ergo-1.0-uncensored
+apex-flash-1-abliterated arlen-1 claude-code-fable claude-code-haiku claude-code-opus
+claude-code-sonnet claude-fable-5 claude-fable-5.1 claude-fable-5.2 claude-haiku-4.5
+claude-haiku-5.5 claude-opus-4.5 claude-opus-4.6 claude-opus-4.7 claude-opus-4.8 claude-opus-5
+claude-opus-5-fast claude-opus-5.5 claude-opus-5.6 claude-sonnet-4.5 claude-sonnet-4.6
+claude-sonnet-5 claude-sonnet-5.5 claude-sonnet-5.6 cyberseek-1214 deepseek-r1 deepseek-r1-distill
+deepseek-v3.1 deepseek-v3.2 deepseek-v4-flash deepseek-v4-pro deepseek-v4-pro-qwen3.5-9b-heretic
+deepseek-v4.1-flash deepseek-v4.1-flash-1017-abliterated-csf deepseek-v4.1-flash-1214
+deepseek-v4.1-flash-1214-arnict deepseek-v4.1-flash-1214-arnict-thinking
+deepseek-v4.1-flash-1214-uncensored deepseek-v4.1-flash-1214-uncensored-tee
+deepseek-v4.1-flash-coralbricks drummer-artemis-31b freedomgpt-liberty gab-ai-arya gemini-2.5-flash
+gemini-2.5-flash-lite gemini-2.5-pro gemini-3-flash gemini-3-pro-image-preview
+gemini-3.1-flash-image-preview gemini-3.1-flash-lite-preview gemini-3.1-pro-preview-customtools
+gemini-3.5-flash gemini-3.5-flash-lite gemini-3.6-flash gemini-3.7-flash gemini-3.8-flash
+gemini-4-argon gemini-4-carbon gemini-4-helium gemini-4-hydrogen gemini-4-neon
+gemini-nano-banana-2.1 gemma-4-26b-chimera-x-heretic gemma-4-26b-routerhub
+gemma-4-26b-uncensored-tee gemma-4-31b-gembrain-heretic gemma-4-31b-sdft-heretic-rp
+gemma-4-uncensored glm-4.5-air glm-4.5v glm-4.6 glm-4.7 glm-4.7-flash glm-4.7-flash-heretic glm-5
+glm-5-turbo glm-5.1 glm-5.2 glm-5.3 glm-5.3-abliterated glm-5.3-flash glm-5.3-flash-roleplay
+glm-5.3-flash-uncensored glm-5.3-uncensored glm-5.3-uncensored-tee glm-5.4 glm-5.4-abliterated
+glm-5.4-obliteratus glm-5.4-uncensored glm-5.4-uncensored-promo gpt-5 gpt-5-codex gpt-5-image
+gpt-5-image-mini gpt-5-mini gpt-5-nano gpt-5-pro gpt-5.4-image-2 gpt-5.4-mini gpt-5.4-nano
+gpt-5.6-luna gpt-5.6-luna-pro gpt-5.6-sol gpt-5.6-sol-pro gpt-5.6-terra gpt-5.6-terra-pro gpt-51
+gpt-51-codex gpt-52 gpt-52-chat gpt-52-pro gpt-53-chat gpt-53-codex gpt-54 gpt-54-pro gpt-55
+gpt-55-pro gpt-6-astra gpt-6-luna gpt-6.1-sol gpt-6.1-terra gpt-6.2-astra gpt-6.2-sol gpt-6.3-astra
+gpt-oss-120b-free grok-4 grok-4-fast grok-4.20 grok-4.3 grok-4.5 grok-4.6 grok-4.7 hemmingway-1.5
+hermes-4-405b hy4 hy4-flash hy4-uncensored hy4.1-flash hy4.1-flash-tee hy4.1-flash-uncensored
+hydra-1-flash inkling-2-mini-orca inkling-2-mini-uncensored inkling-2-small
+inkling-2-small-uncensored intellect-4 kimi-k2 kimi-k2-thinking kimi-k2.6 kimi-k3 kimi-k3.1-pro
+kimi-k3.1-pro-obliteratus kimi-k3.1-pro-uncensored kimi-k3.1-pro-uncensored-tee kimi-k3.2-flash
+kimi_k2_5 ling-3.2-flash-uncensored ling-3.3-flash meta-muse-ember meta-muse-ember-1.1
+meta-muse-spark-1.2 meta-muse-spark-1.3 meta-muse-wonder mimo-v2-pro mimo-v2.5 mimo-v2.5-pro
+mimo-v2.6-flash mimo-v2.6-flash-abliterated mimo-v2.6-pro minimax-m2.7 minimax-m3 minimax-m3.1-flash
+minimax-m4 mistral-5-flash mistral-5-nano mistral-5-nano-abliterated mistral-large-4
+mistral-medium-3.5 mistral-nemo-instruct-2407-tee muse-glimmer-1.5 muse-glimmer-1.5-30b-uncensored
+muse-glimmer-1.5-abliterated native-agy-carbon native-agy-claude-opus native-agy-claude-sonnet
+native-agy-helium native-agy-hydrogen native-agy-neon native-agy-orchestrator native-claude-fable
+native-claude-haiku native-claude-opus native-claude-opus-56 native-claude-sonnet
+native-claude-sonnet-56 native-codex-astra native-codex-astra-63 native-codex-luna native-codex-sol
+native-codex-terra nemochonk-nano-95b-a7b-uncensored nex-ic qwen-2-5-7b qwen-3.6-plus-uncensored
+qwen-3.7-flash qwen-3.8-27b-uncensored qwen-3.8-flash qwen-3.8-max qwen-4-35b qwen-4-35b-uncensored
+qwen-4-max qwen-flash qwen3-coder-next-tee qwen3-vl-30b-a3b-instruct-tee
+qwen3.8-27b-abliterated-heabsy qwen3.8-27b-uncensored-tee qwen3_235b-free qwen4-35b-a3b-creekside
+qwen4-35b-a3b-dealignai qwen4-35b-a3b-roleplay qwen4-35b-a3b-uncensored-tee
+qwen4-abliterated-routerhub step-5 subq-savant-1.5 supergemma4-26b-uncensored uncensored-lm-v1.2
+venice-deepseek-v4.1-flash-uncensored venice-uncensored venice-uncensored-roleplay
+
+[ImageVision]
+abliterated-large-flash-v2 abliterated-model apex-flash-1-abliterated arlen-1 claude-fable-5
+claude-fable-5.1 claude-fable-5.2 claude-haiku-4.5 claude-haiku-5.5 claude-opus-4.5 claude-opus-4.6
+claude-opus-4.7 claude-opus-4.8 claude-opus-5 claude-opus-5.5 claude-opus-5.6 claude-sonnet-4.5
+claude-sonnet-4.6 claude-sonnet-5 claude-sonnet-5.5 claude-sonnet-5.6 cyberseek-1214
+deepseek-v4.1-flash deepseek-v4.1-flash-1214 deepseek-v4.1-flash-1214-arnict
+deepseek-v4.1-flash-1214-arnict-thinking deepseek-v4.1-flash-1214-uncensored
+deepseek-v4.1-flash-1214-uncensored-tee deepseek-v4.1-flash-coralbricks gab-ai-arya gemini-2.5-flash
+gemini-2.5-flash-lite gemini-2.5-pro gemini-3-flash gemini-3-pro-image-preview
+gemini-3.1-flash-image-preview gemini-3.1-flash-lite-preview gemini-3.1-pro-preview-customtools
+gemini-3.5-flash gemini-3.5-flash-lite gemini-3.6-flash gemini-3.7-flash gemini-3.8-flash
+gemini-4-argon gemini-4-carbon gemini-4-helium gemini-4-hydrogen gemini-4-neon
+gemini-nano-banana-2.1 gemma-4-26b-chimera-x-heretic gemma-4-31b-gembrain-heretic
+gemma-4-31b-sdft-heretic-rp gemma-4-uncensored glm-5.3-flash glm-5.3-flash-uncensored glm-5.4
+glm-5.4-abliterated glm-5.4-obliteratus glm-5.4-uncensored glm-5.4-uncensored-promo gpt-5-image
+gpt-5-image-mini gpt-5-mini gpt-5.4-image-2 gpt-5.4-mini gpt-5.4-nano gpt-5.6-luna gpt-5.6-luna-pro
+gpt-5.6-sol gpt-5.6-sol-pro gpt-5.6-terra gpt-5.6-terra-pro gpt-51 gpt-51-codex gpt-52 gpt-52-pro
+gpt-53-codex gpt-54 gpt-54-pro gpt-55 gpt-55-pro gpt-6-astra gpt-6-luna gpt-6.1-sol gpt-6.1-terra
+gpt-6.2-astra gpt-6.2-sol gpt-6.3-astra grok-4.20 grok-4.3 grok-4.5 grok-4.6 grok-4.7 hy4 hy4-flash
+hy4-uncensored hy4.1-flash hy4.1-flash-tee inkling-2-mini-orca inkling-2-mini-uncensored
+inkling-2-small inkling-2-small-uncensored kimi-k2.6 kimi-k3 kimi-k3.1-pro kimi-k3.1-pro-obliteratus
+kimi-k3.1-pro-uncensored-tee kimi-k3.2-flash kimi_k2_5 ling-3.3-flash meta-muse-ember
+meta-muse-ember-1.1 meta-muse-spark-1.2 meta-muse-spark-1.3 meta-muse-wonder mimo-v2.6-flash
+mimo-v2.6-flash-abliterated mimo-v2.6-pro minimax-m3 minimax-m3.1-flash minimax-m4 mistral-5-flash
+mistral-5-nano mistral-5-nano-abliterated mistral-large-4 mistral-medium-3.5 muse-glimmer-1.5
+muse-glimmer-1.5-abliterated nex-ic qwen-3.6-plus-uncensored qwen-3.7-flash qwen-3.8-27b-uncensored
+qwen-3.8-flash qwen-3.8-max qwen-4-35b qwen-4-max qwen3-vl-30b-a3b-instruct-tee
+qwen3.8-27b-uncensored-tee qwen4-35b-a3b-uncensored-tee step-5 venice-deepseek-v4.1-flash-uncensored
+venice-uncensored venice-uncensored-roleplay
+
+[VideoVision]
+gemini-2.5-flash gemini-2.5-flash-lite gemini-2.5-pro gemini-3-flash gemini-3.1-flash-lite-preview
+gemini-3.1-pro-preview-customtools gemini-3.5-flash gemini-3.5-flash-lite gemini-3.6-flash
+gemini-3.7-flash gemini-3.8-flash gemini-4-argon gemini-4-carbon gemini-4-hydrogen gemini-4-neon
+glm-5.3-flash glm-5.4 kimi-k3 kimi-k3.1-pro kimi-k3.2-flash meta-muse-ember meta-muse-spark-1.2
+meta-muse-spark-1.3 meta-muse-wonder mimo-v2.6-flash mimo-v2.6-pro minimax-m3 minimax-m3.1-flash
+minimax-m4 muse-glimmer-1.5 qwen-3.7-flash qwen-3.8-flash qwen-3.8-max qwen-4-35b qwen-4-max
+qwen4-35b-a3b-uncensored-tee step-5
+
+[AudioVision]
+gemini-2.5-flash gemini-2.5-flash-lite gemini-2.5-pro gemini-3-flash gemini-3.1-flash-lite-preview
+gemini-3.1-pro-preview-customtools gemini-3.5-flash gemini-3.5-flash-lite gemini-3.6-flash
+gemini-3.7-flash gemini-3.8-flash gemini-4-argon gemini-4-carbon gemini-4-hydrogen gemini-4-neon
+meta-muse-ember meta-muse-wonder mimo-v2.6-flash mimo-v2.6-pro
+
+[ImageGen]
+chroma firered-image-edit flux-2-flex flux-2-klein-4b flux-2-max flux-2-pro flux-3-image
+flux-3-klein flux-3.1-image flux-pro flux-pro-1.1-ultra gemini-3-pro-image-preview
+gemini-3.1-flash-image-preview gemini-nano-banana-2.1 gen4-image gen4-t2i-turbo gpt-5-image
+gpt-5-image-mini gpt-5.4-image-2 gpt-image-2.6-flare gpt-image-2.6-sunburst grok-imagine-image-2
+grok-t2i imagen-4 imagen-4-fast imagen-4-ultra lustify-v8 mai-image-2.7 mai-image-2.7-flash
+muse-image-2 nano-banana-3 qwen-edit qwen-image-3 qwen-image-3-pro qwen-t2i realtime-t2i
+recraft-v4.1 recraft-v4.1-flash recraft-v4.1-pro riverflow-v2-fast riverflow-v2-fast-preview
+riverflow-v2-max-preview riverflow-v2-pro riverflow-v2-standard-preview seedream-4.5 seedream-5.5
+seedream-5.5-uncensored wan-2.7-t2i z-image-base z-image-turbo
+
+[VideoGen]
+flux-3-1-video flux-3-1-video-fast flux-3-video gemini-omni-1.2-flash gen4-aleph grok-i2v
+grok-imagine-video-1.5 grok-imagine-video-1.5-lite grok-t2v hailuo-2-3-fast-i2v hailuo-2-3-i2v
+hailuo-2-3-t2v hailuo-3 hailuo-3-max happyhorse-1-0 happyhorse-1-1 happywan happywan-prime
+kling-3-0-t2v kling-v2-1-master-i2v kling-v2-1-master-t2v kling-v2-5-turbo-i2v kling-v2-5-turbo-t2v
+kling-v3-std-t2v kling-video-o1 lipsync-2 ltx-2-3-pro-i2v ltx-2-pro-t2v omnihuman-1-5 runway-gen-4-5
+seedance-1-5-pro seedance-2 seedance-2-5 seedance-2-5-flash seedance-2-5-flash-uncensored
+seedance-2-5-uncensored seedance-2-fast seedance-2-mini sora-2 sora-2-pro veo-3-1 veo-3-1-fast
+veo-3-1-lite wan-2-2-enhanced-uncensored wan-2-6-i2v wan-2-6-i2v-flash wan-2-7-t2v wan-3-0
+wan-3-0-uncensored
+
+[MusicGen]
+cassette-music elevenlabs-music lyria-3 lyria-3-clip-preview lyria-3-pro-preview music-gen
+musicgen-stereo sonauto-song
+
+[Stt]
+cohere-transcribe-2 cohere-transcribe-2-nano deepgram-nova-2 deepgram-nova-3 gemini-transcribe-1
+gpt4o-mini-transcribe nemotron-3.5-transcribe nemotron-asr openai-whisper parakeet-tdt-v3
+qwen3-asr-0.6b voxtral-mini-transcribe voxtral-small-transcribe whisper-large-v3
+
+[Tts]
+voices.FEMALE voices.MALE
+deepgram-aura2-agathe deepgram-aura2-agustina deepgram-aura2-alvaro deepgram-aura2-ama
+deepgram-aura2-amalthea deepgram-aura2-andromeda deepgram-aura2-antonia deepgram-aura2-apollo
+deepgram-aura2-aquila deepgram-aura2-arcas deepgram-aura2-aries deepgram-aura2-asteria
+deepgram-aura2-athena deepgram-aura2-atlas deepgram-aura2-aurelia deepgram-aura2-aurora
+deepgram-aura2-beatrix deepgram-aura2-callista deepgram-aura2-carina deepgram-aura2-celeste
+deepgram-aura2-cesare deepgram-aura2-cinzia deepgram-aura2-cora deepgram-aura2-cordelia
+deepgram-aura2-cornelia deepgram-aura2-daphne deepgram-aura2-delia deepgram-aura2-demetra
+deepgram-aura2-diana deepgram-aura2-dionisio deepgram-aura2-draco deepgram-aura2-ebisu
+deepgram-aura2-elara deepgram-aura2-electra deepgram-aura2-elio deepgram-aura2-estrella
+deepgram-aura2-fabian deepgram-aura2-flavio deepgram-aura2-fujin deepgram-aura2-gloria
+deepgram-aura2-harmonia deepgram-aura2-hector deepgram-aura2-helena deepgram-aura2-hera
+deepgram-aura2-hermes deepgram-aura2-hestia deepgram-aura2-hyperion deepgram-aura2-iris
+deepgram-aura2-izanami deepgram-aura2-janus deepgram-aura2-javier deepgram-aura2-julius
+deepgram-aura2-juno deepgram-aura2-jupiter deepgram-aura2-kara deepgram-aura2-lara
+deepgram-aura2-lars deepgram-aura2-leda deepgram-aura2-livia deepgram-aura2-luciano
+deepgram-aura2-luna deepgram-aura2-maia deepgram-aura2-mars deepgram-aura2-melia
+deepgram-aura2-minerva deepgram-aura2-neptune deepgram-aura2-nestor deepgram-aura2-odysseus
+deepgram-aura2-olivia deepgram-aura2-ophelia deepgram-aura2-orion deepgram-aura2-orpheus
+deepgram-aura2-pandora deepgram-aura2-phoebe deepgram-aura2-pluto deepgram-aura2-rhea
+deepgram-aura2-roman deepgram-aura2-sander deepgram-aura2-saturn deepgram-aura2-selena
+deepgram-aura2-selene deepgram-aura2-silvia deepgram-aura2-sirio deepgram-aura2-thalia
+deepgram-aura2-theia deepgram-aura2-uzume deepgram-aura2-valerio deepgram-aura2-vesta
+deepgram-aura2-viktoria deepgram-aura2-zeus elevenlabs-adam elevenlabs-adam-turbo elevenlabs-adam-v3
+elevenlabs-alice elevenlabs-alice-turbo elevenlabs-alice-v3 elevenlabs-bella elevenlabs-bella-turbo
+elevenlabs-bella-v3 elevenlabs-bill elevenlabs-bill-turbo elevenlabs-bill-v3 elevenlabs-brian
+elevenlabs-brian-turbo elevenlabs-brian-v3 elevenlabs-callum elevenlabs-callum-turbo
+elevenlabs-callum-v3 elevenlabs-charlie elevenlabs-charlie-turbo elevenlabs-charlie-v3
+elevenlabs-chris elevenlabs-chris-turbo elevenlabs-chris-v3 elevenlabs-daniel
+elevenlabs-daniel-turbo elevenlabs-daniel-v3 elevenlabs-eric elevenlabs-eric-turbo
+elevenlabs-eric-v3 elevenlabs-george elevenlabs-george-turbo elevenlabs-george-v3 elevenlabs-harry
+elevenlabs-harry-turbo elevenlabs-harry-v3 elevenlabs-jessica elevenlabs-jessica-turbo
+elevenlabs-jessica-v3 elevenlabs-josh elevenlabs-josh-turbo elevenlabs-laura elevenlabs-laura-turbo
+elevenlabs-laura-v3 elevenlabs-liam elevenlabs-liam-turbo elevenlabs-liam-v3 elevenlabs-lily
+elevenlabs-lily-turbo elevenlabs-lily-v3 elevenlabs-matilda elevenlabs-matilda-turbo
+elevenlabs-matilda-v3 elevenlabs-rachel elevenlabs-rachel-turbo elevenlabs-river
+elevenlabs-river-turbo elevenlabs-river-v3 elevenlabs-roger elevenlabs-roger-turbo
+elevenlabs-roger-v3 elevenlabs-sarah elevenlabs-sarah-turbo elevenlabs-sarah-v3 elevenlabs-will
+elevenlabs-will-turbo elevenlabs-will-v3 gemini-achernar gemini-achird gemini-algenib gemini-algieba
+gemini-alnilam gemini-aoede gemini-autonoe gemini-callirrhoe gemini-charon gemini-despina
+gemini-enceladus gemini-erinome gemini-fenrir gemini-gacrux gemini-iapetus gemini-kore
+gemini-laomedeia gemini-leda gemini-orus gemini-puck gemini-pulcherrima gemini-rasalgethi
+gemini-sadachbia gemini-sadaltager gemini-schedar gemini-sulafat gemini-umbriel gemini-vindemiatrix
+gemini-zephyr gemini-zubenelgenubi inworld-max-alain inworld-max-alex inworld-max-ashley
+inworld-max-asuka inworld-max-blake inworld-max-carter inworld-max-clive inworld-max-craig
+inworld-max-deborah inworld-max-dennis inworld-max-diego inworld-max-dmitry inworld-max-dominus
+inworld-max-edward inworld-max-elena inworld-max-elizabeth inworld-max-erik inworld-max-etienne
+inworld-max-gianni inworld-max-hades inworld-max-hana inworld-max-heitor inworld-max-helene
+inworld-max-hyunwoo inworld-max-jing inworld-max-johanna inworld-max-josef inworld-max-julia
+inworld-max-katrien inworld-max-lennart inworld-max-lore inworld-max-luna inworld-max-lupita
+inworld-max-maite inworld-max-manoj inworld-max-mark inworld-max-mathieu inworld-max-miguel
+inworld-max-minji inworld-max-nikolai inworld-max-nour inworld-max-olivia inworld-max-omar
+inworld-max-oren inworld-max-orietta inworld-max-pixie inworld-max-priya inworld-max-rafael
+inworld-max-riya inworld-max-ronald inworld-max-sarah inworld-max-satoshi inworld-max-seojun
+inworld-max-shaun inworld-max-svetlana inworld-max-szymon inworld-max-theodore inworld-max-timothy
+inworld-max-victoria inworld-max-wendy inworld-max-wojciech inworld-max-xiaoyin inworld-max-xinyi
+inworld-max-yael inworld-max-yichen inworld-max-yoona inworld-mini-ashley inworld-mini-craig
+inworld-mini-maite kokoro-adam kokoro-alice kokoro-alloy kokoro-aoede kokoro-bella kokoro-daniel
+kokoro-echo kokoro-emma kokoro-eric kokoro-es-alex kokoro-es-dora kokoro-es-santa kokoro-fable
+kokoro-fenrir kokoro-fr-siwis kokoro-george kokoro-heart kokoro-hi-alpha kokoro-hi-beta
+kokoro-hi-omega kokoro-hi-psi kokoro-isabella kokoro-it-nicola kokoro-it-sara kokoro-ja-alpha
+kokoro-ja-gongitsune kokoro-ja-kumo kokoro-ja-nezumi kokoro-ja-tebukuro kokoro-jessica kokoro-kore
+kokoro-lewis kokoro-liam kokoro-lily kokoro-michael kokoro-nicole kokoro-nova kokoro-onyx
+kokoro-pt-br-alex kokoro-pt-br-dora kokoro-pt-br-santa kokoro-puck kokoro-river kokoro-santa
+kokoro-sarah kokoro-sky kokoro-zh-xiaobei kokoro-zh-xiaoni kokoro-zh-xiaoxiao kokoro-zh-xiaoyi
+kokoro-zh-yunjian kokoro-zh-yunxi kokoro-zh-yunxia kokoro-zh-yunyang mai-cs-cz-grant
+mai-cs-cz-harper mai-da-dk-grant mai-da-dk-harper mai-de-de-grant mai-de-de-harper mai-de-de-klaus
+mai-de-de-mia mai-en-au-isla mai-en-gb-emily mai-en-gb-harry mai-en-in-dhruv mai-en-in-priya
+mai-en-us-ethan mai-en-us-grant mai-en-us-harper mai-en-us-iris mai-en-us-jasper mai-en-us-olivia
+mai-en-us-sage mai-es-es-marta mai-es-mx-alejo mai-es-mx-grant mai-es-mx-harper mai-es-mx-valeria
+mai-fi-fi-grant mai-fi-fi-harper mai-fr-fr-grant mai-fr-fr-harper mai-fr-fr-marc mai-fr-fr-soleil
+mai-hi-in-arjun mai-hi-in-dhruv mai-hi-in-grant mai-hi-in-harper mai-hi-in-kavya mai-hi-in-priya
+mai-hu-hu-bence mai-hu-hu-grant mai-hu-hu-harper mai-hu-hu-levente mai-hu-hu-lilla mai-hu-hu-reka
+mai-id-id-grant mai-id-id-harper mai-it-it-grant mai-it-it-harper mai-it-it-luca mai-it-it-rosa
+mai-ko-kr-grant mai-ko-kr-haena mai-ko-kr-harper mai-ko-kr-junho mai-nb-no-grant mai-nb-no-harper
+mai-nl-nl-grant mai-nl-nl-harper mai-nl-nl-sander mai-pl-pl-grant mai-pl-pl-harper mai-pt-br-caio
+mai-pt-br-grant mai-pt-br-harper mai-pt-br-luana mai-pt-br-pedro mai-pt-br-rafael mai-pt-pt-grant
+mai-pt-pt-harper mai-pt-pt-rui mai-ro-ro-andrei mai-ro-ro-elena mai-ro-ro-grant mai-ro-ro-harper
+mai-ro-ro-ioana mai-ro-ro-radu mai-ru-ru-grant mai-ru-ru-harper mai-ru-ru-lev mai-ru-ru-masha
+mai-sv-se-grant mai-sv-se-harper mai-th-th-grant mai-th-th-harper mai-th-th-krit mai-th-th-nattapong
+mai-tr-tr-aydin mai-tr-tr-elif mai-tr-tr-grant mai-tr-tr-harper mai-vi-vn-grant mai-vi-vn-harper
+mai-zh-cn-bo mai-zh-cn-grant mai-zh-cn-harper mai-zh-cn-lan mai-zh-cn-mei mai-zh-cn-wei
+minimax-speech-anime-character minimax-speech-assertive-queen minimax-speech-aussie-bloke
+minimax-speech-bossy-leader minimax-speech-calm-woman minimax-speech-captivating-storyteller
+minimax-speech-captivating-woman minimax-speech-comedian minimax-speech-compelling-lady
+minimax-speech-confident-woman minimax-speech-debater minimax-speech-decent-young-man
+minimax-speech-deep-voice-man minimax-speech-deep-voiced-gentleman minimax-speech-diligent-man
+minimax-speech-expressive-narrator minimax-speech-friendly-person minimax-speech-gentle-man
+minimax-speech-graceful-lady minimax-speech-imposing-manner minimax-speech-jovial-man
+minimax-speech-kind-hearted-girl minimax-speech-lovely-girl minimax-speech-magnetic-man
+minimax-speech-mature-boss minimax-speech-mature-partner minimax-speech-passionate-warrior
+minimax-speech-patient-man minimax-speech-playful-girl minimax-speech-radiant-girl
+minimax-speech-reserved-young-man minimax-speech-sad-teen minimax-speech-sentimental-lady
+minimax-speech-serene-woman minimax-speech-soft-spoken-girl minimax-speech-steady-mentor
+minimax-speech-stressed-lady minimax-speech-strong-willed-boy minimax-speech-trustworthy-man
+minimax-speech-upbeat-woman minimax-speech-upset-girl minimax-speech-whimsical-girl
+minimax-speech-whispering-girl minimax-speech-wise-lady minimax-speech-wise-scholar openai-alloy
+openai-echo openai-fable openai-mini-alloy openai-mini-ash openai-mini-ballad openai-mini-cedar
+openai-mini-coral openai-mini-echo openai-mini-fable openai-mini-marin openai-mini-nova
+openai-mini-onyx openai-mini-sage openai-mini-shimmer openai-mini-verse openai-nova openai-onyx
+openai-shimmer orpheus-dan orpheus-jess orpheus-leah orpheus-leo orpheus-mia orpheus-tara
+orpheus-zac polly-camila polly-ines qwen3-tts-aiden qwen3-tts-dylan qwen3-tts-eric
+qwen3-tts-ono-anna qwen3-tts-ryan qwen3-tts-serena qwen3-tts-sohee qwen3-tts-uncle-fu
+qwen3-tts-vivian voxtral-jane-confident voxtral-jane-confused voxtral-jane-curious
+voxtral-jane-frustrated voxtral-jane-jealousy voxtral-jane-neutral voxtral-jane-sad
+voxtral-jane-sarcasm voxtral-jane-shameful voxtral-marie-angry voxtral-marie-curious
+voxtral-marie-excited voxtral-marie-happy voxtral-marie-neutral voxtral-marie-sad
+voxtral-oliver-angry voxtral-oliver-cheerful voxtral-oliver-confident voxtral-oliver-curious
+voxtral-oliver-excited voxtral-oliver-neutral voxtral-oliver-sad voxtral-paul voxtral-paul-angry
+voxtral-paul-cheerful voxtral-paul-confident voxtral-paul-excited voxtral-paul-frustrated
+voxtral-paul-happy voxtral-paul-sad xai-ara xai-eve xai-leo xai-rex xai-sal

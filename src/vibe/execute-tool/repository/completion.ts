@@ -27,14 +27,14 @@ import {
   logToolCallFailure,
   parseToolFailureOutput,
   toolCallTarget,
-} from "../../agent/ai-stream/repository/core/tool-failure-log";
+} from "../../agent/ai-stream/repository/tools/tool-failure-log";
+import { getEnvAvailability } from "../../agent/availability/env-availability";
 import type { MessageMetadata, ToolCall } from "../../agent/chat/db";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
 import { isCompletedMediaToolResult } from "../../agent/chat/threads/media/items";
 import { publishMediaChangeByThread } from "../../agent/chat/threads/media/list-invalidation";
-import { getEnvAvailability } from "../../agent/env-availability";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import {
@@ -69,10 +69,8 @@ import {
   type RevivalRequestOutput,
 } from "../revival/definition";
 import { scopedTranslation as revivalScopedTranslation } from "../revival/i18n";
+import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
-
-/** Id prefix of the disabled resume-stream task a parked call revives through. */
-export const PARKED_RESUME_TASK_PREFIX = "resume-stream-parked-";
 
 export class TaskCompletion {
   /**
@@ -495,7 +493,7 @@ export class TaskCompletion {
     ) {
       try {
         const { clearStreamingState } =
-          await import("../../agent/ai-stream/repository/core/stream");
+          await import("../../agent/ai-stream/repository/run-state/stream");
 
         // Skip if the parent stream is still active: a fast-completing detach
         // goroutine must not set the thread idle while the AI is still in its
@@ -820,7 +818,7 @@ export class TaskCompletion {
 
     // Backfill wakeUpToolMessageId into the parked resume-stream task's taskInput jsonb.
     if (pendingTaskId) {
-      const parkedId = `resume-stream-parked-${pendingTaskId}`;
+      const parkedId = `${PARKED_RESUME_TASK_PREFIX}${pendingTaskId}`;
       try {
         await db
           .update(cronTasks)
@@ -862,7 +860,7 @@ export class TaskCompletion {
    * wakeUp context and schedule resume-stream.
    *
    * Stream-state wiring (waitingForRemoteResult, pendingTimeoutMs, WS events,
-   * cancel handler) remains in ai-stream/repository/core/escalation-handler.ts.
+   * cancel handler) remains in ai-stream/repository/setup/escalation-handler.ts.
    */
   static async createEscalationTask(
     opts: {
@@ -1202,9 +1200,9 @@ export class TaskCompletion {
   ): Promise<ChatModelId | null> {
     const userId = !user.isPublic ? user.id : undefined;
     const { resolveSkillFavoriteContext } =
-      await import("../../agent/skills/resolver");
+      await import("../../agent/skills/resolve/resolver");
     const { resolveChatModelId } =
-      await import("../../agent/ai-stream/repository/core/modality-resolver");
+      await import("../../agent/ai-stream/repository/model-choice/modality-resolver");
 
     const { favorite: fav, skill } = await resolveSkillFavoriteContext({
       favoriteId: toolExecutionContext.favoriteId,

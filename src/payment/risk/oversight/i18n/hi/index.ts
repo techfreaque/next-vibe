@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "प्राधिकरण से फ़ैसले तक का समय",
   holdMedian: "मध्यिका",
   holdSlowest: "सबसे लंबा समय",
+  search: "खाते का नाम, ईमेल, विवाद नंबर या रकम",
+  searchAction: "खोजें",
   listing: "सूची",
   page: "पेज",
   limit: "हर पेज पर नतीजे",
@@ -36,6 +38,7 @@ export const translations: typeof enTranslations = {
     disputes: "विवाद और चार्जबैक",
     idAppeals: "API की पहचान जाँच पर अपील",
     refundAppeals: "एहतियाती रिफ़ंड पर अपील",
+    cryptoRefunds: "हाथ से लौटाने वाले क्रिप्टो भुगतान",
   },
   error: {
     validation: "चुनी हुई सूची और पेज की सेटिंग देखें।",

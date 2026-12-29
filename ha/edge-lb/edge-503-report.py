@@ -66,6 +66,11 @@ DRAINED_READINESS = "v1-drained"
 NOT_USER_PHASES = {"readiness", "drained-peer-admission"}
 NOT_USER_SURFACES = {"ha-admission-health"}
 RECEIPTED_METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT"}
+EDGE_TIMING_FIELDS = {
+    "elapsed_ms": "edgeElapsedMs",
+    "upstream_header_wait_ms": "edgeUpstreamHeaderWaitMs",
+    "upstream_duration_ms": "edgeUpstreamDurationMs",
+}
 REPORT_OCCURRENCE_FIELDS = (
     "reportedBy", "occurrences", "firstSeen", "lastSeen",
     "edgeWindowStartedAt", "edgeWindowEndedAt", "edgePhase",
@@ -92,6 +97,7 @@ RECEIPT_OCCURRENCE_FIELDS = (
     "dockerReason", "dockerApi", "dockerExecRef", "dockerExecTerminalState", "dockerExecExitCode", "dockerExecEventLookup",
     "postgresApplication", "postgresSqlstate", "postgresDiagnostic",
     "postgresColumnContext", "lastStealPct",
+    *EDGE_TIMING_FIELDS.values(),
 )
 # 503s the app's own proxy chose and already counts as an operational outcome:
 # the anonymous-render cap answers a burst with its auto-retrying page
@@ -219,6 +225,19 @@ def is_moved_write(event: dict) -> bool:
         and event.get("edge_dispatch_readiness") != DRAINED_READINESS
         and event.get("edge_request_outcome") != "pre-dispatch"
     )
+
+
+def edge_timing_fields(event: dict) -> dict[str, int]:
+    """Keep the edge round trip and its final upstream phase separately."""
+    fields = {}
+    duration = event.get("duration")
+    if type(duration) in (int, float) and 0 <= duration <= 2**43:
+        fields["elapsed_ms"] = int(duration * 1000)
+    for key in ("upstream_header_wait_ms", "upstream_duration_ms"):
+        value = event.get(key)
+        if type(value) in (int, float) and 0 <= value <= 2**53 - 1:
+            fields[key] = int(value)
+    return fields
 
 
 def request_dispatch_fields(event: dict) -> dict[str, str]:
@@ -379,7 +398,7 @@ def collect(
     first: dict[tuple[str, ...], float] = {}
     last: dict[tuple[str, ...], float] = {}
     samples: dict[tuple[str, ...], list[str]] = {}
-    latest_receipts: dict[tuple[str, ...], dict[str, str]] = {}
+    latest_receipts: dict[tuple[str, ...], dict[str, str | int]] = {}
     lead_failures: dict[tuple[str, ...], set[str]] = {}
     handoff_routes: dict[tuple[str, ...], set[str]] = {}
     newest: float | None = None
@@ -417,7 +436,10 @@ def collect(
         request_id = edge_failure_request_id(event)
         if ts >= last.get(key, ts):
             last[key] = ts
-            latest_receipt = request_dispatch_fields(event)
+            latest_receipt: dict[str, str | int] = {
+                **request_dispatch_fields(event),
+                **{EDGE_TIMING_FIELDS[key]: value for key, value in edge_timing_fields(event).items()},
+            }
             detail = readiness_detail(event)
             if detail:
                 latest_receipt["upstreamReadinessDetail"] = detail
@@ -438,7 +460,7 @@ def collect(
             "edgeWindowEndedAt": iso(last[key]),
             "edgeRequestIds": ",".join(samples.get(key, [])),
         })
-        receipt: dict[str, str | list[str]] = {**latest_receipts[key]}
+        receipt: dict[str, str | int | list[str]] = {**latest_receipts[key]}
         if key in lead_failures:
             receipt["leadFailurePhases"] = sorted(lead_failures[key])
         if key in handoff_routes:

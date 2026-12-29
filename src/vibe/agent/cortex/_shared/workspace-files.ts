@@ -46,7 +46,7 @@ import {
   decodeUtf8,
   isTextExtension,
   mimeTypeForPath,
-} from "../../run-code/file-types";
+} from "../../tools/run-code/file-types";
 import type { CortexNode } from "../db";
 import { CortexNodeType } from "../enum";
 import {
@@ -87,11 +87,14 @@ export function workspaceBinaryPointer(
   return mediaUrl && !/\.md$/i.test(node.path) ? { mediaUrl } : null;
 }
 
-interface WorkspaceMediaReader {
+interface MediaReader {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
-  node: Pick<CortexNode, "path" | "frontmatter" | "nodeType" | "content">;
   logger: EndpointLogger;
+}
+
+interface WorkspaceMediaReader extends MediaReader {
+  node: Pick<CortexNode, "path" | "frontmatter" | "nodeType" | "content">;
 }
 
 /**
@@ -100,7 +103,7 @@ interface WorkspaceMediaReader {
  */
 async function resolveWorkspaceMedia(
   url: string,
-  { user, locale, logger }: WorkspaceMediaReader,
+  { user, locale, logger }: MediaReader,
 ): Promise<{ threadId: string; filename: string; mimeType: string } | null> {
   const ref = parseStorageFileRef(url);
   const fileId = ref?.filename.split(".")[0];
@@ -145,7 +148,8 @@ async function resolveWorkspaceMedia(
 interface WorkspaceMediaPreview {
   url: string;
   mimeType: string;
-  kind: "image" | "audio" | "video" | "pdf";
+  /** "file": nothing to show here, only to open. */
+  kind: "image" | "audio" | "video" | "pdf" | "file";
   size: number;
 }
 
@@ -168,23 +172,26 @@ const PREVIEW_KIND_BY_MIME = new Map<string, WorkspaceMediaPreview["kind"]>([
 ]);
 
 /** Metadata for inline preview of a saved note or a stored workspace file. */
-export async function readWorkspaceMediaPreview(
-  params: WorkspaceMediaReader,
+export async function readWorkspaceMediaPreview({
+  node,
+  ...reader
+}: WorkspaceMediaReader): Promise<WorkspaceMediaPreview | undefined> {
+  const url = workspaceMediaUrl(node);
+  return url ? readStoredMediaPreview(url, reader) : undefined;
+}
+
+/** The same for a file a chat holds. */
+export async function readStoredMediaPreview(
+  url: string,
+  params: MediaReader,
 ): Promise<WorkspaceMediaPreview | undefined> {
-  const url = workspaceMediaUrl(params.node);
-  if (!url) {
-    return undefined;
-  }
   try {
     const file = await resolveWorkspaceMedia(url, params);
     if (!file) {
       return undefined;
     }
     const { mimeType, threadId, filename } = file;
-    const kind = PREVIEW_KIND_BY_MIME.get(mimeType);
-    if (!kind) {
-      return undefined;
-    }
+    const kind = PREVIEW_KIND_BY_MIME.get(mimeType) ?? "file";
     const size = await getStorageAdapter().getFileSize(threadId, filename);
     return size !== null && size > 0
       ? { url: buildStorageFilePath(threadId, filename), mimeType, kind, size }
@@ -340,6 +347,8 @@ export async function saveWorkspaceFile(params: {
   mimeType?: string;
   /** Where the file came from (pointer note), e.g. "run_code" or a URL. */
   savedFrom: string;
+  /** One id for files saved together: one change to undo. */
+  changeId?: string;
   toolExecutionContext: ToolExecutionContext;
   platform: Platform;
   logger: EndpointLogger;
@@ -361,6 +370,7 @@ export async function saveWorkspaceFile(params: {
       : null;
   if (text !== null) {
     const written = await CortexWriteRepository.writeFile({
+      changeId: params.changeId,
       userId: user.id,
       user,
       locale,
@@ -402,7 +412,9 @@ export async function saveWorkspaceFile(params: {
   const namespace = crypto.randomUUID();
   let stored: { url: string; fileId: string };
   try {
-    const uploaded = await getStorageAdapter().uploadFile(Buffer.from(bytes), {
+    // Both adapters read the bytes during this awaited call, so borrow the view.
+    const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const uploaded = await getStorageAdapter().uploadFile(body, {
       filename: basename(path),
       mimeType,
       threadId: namespace,
@@ -432,6 +444,7 @@ export async function saveWorkspaceFile(params: {
   }
 
   const written = await CortexWriteRepository.writeFile({
+    changeId: params.changeId,
     userId: user.id,
     user,
     locale,

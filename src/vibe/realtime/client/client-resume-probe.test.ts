@@ -3,6 +3,7 @@ import { afterAll, expect, it, jest, spyOn } from "bun:test";
 import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import type { EndpointLogger } from "../../logger/types";
 import { parseWsClientMessage } from "../core/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * Android Chrome freezes a hidden tab and can drop its socket without ever
@@ -25,7 +26,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    TestSocket.sockets.push(this);
+    collectPageSocket(TestSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -58,7 +59,10 @@ const logger: EndpointLogger = {
   error: () => undefined,
 };
 
-function subscribes(socket: TestSocket, channel: string): Array<{
+function subscribes(
+  socket: TestSocket,
+  channel: string,
+): Array<{
   since?: number;
   resumeProbe?: true;
   browserSubscribeSource?: "listener" | "prewarm" | "identity-grace";
@@ -72,7 +76,10 @@ function subscribes(socket: TestSocket, channel: string): Array<{
 /** The hub answers the line check. */
 const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
-    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 60_000 })),
+    () =>
+      Promise.resolve(
+        Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 60_000 }),
+      ),
     { preconnect: () => undefined },
   ),
 );
@@ -132,6 +139,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
@@ -139,6 +147,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     const unsubscribeSecondary = subscribeToChannel(
       secondary,
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,
@@ -161,6 +170,7 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     const stopPrewarmed = subscribeToChannel(
       prewarmed,
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,
@@ -262,12 +272,14 @@ it("defers identity-grace resubscribe while hidden so background tabs wait for v
       privateChannel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
     const unsubShared = subscribeToChannel(
       sharedChannel,
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,
@@ -278,6 +290,12 @@ it("defers identity-grace resubscribe while hidden so background tabs wait for v
       return;
     }
     initialSocket.open();
+    initialSocket.receive({
+      type: "subscribed",
+      channel: sharedChannel,
+      cursor: 8,
+      complete: true,
+    });
 
     // Background tab receives an identity change from another tab:
     // tab-refresh-scheduler defers router.refresh() until visibilitychange.
@@ -311,6 +329,21 @@ it("defers identity-grace resubscribe while hidden so background tabs wait for v
         browserSubscribeSource: "identity-grace",
       }),
     ]);
+    // The shared channel missed its ack after the identity change. It is
+    // retried from its cursor with the same authorization context.
+    jest.advanceTimersByTime(5_000);
+    expect(subscribes(newSocket, sharedChannel)).toHaveLength(2);
+    expect(subscribes(newSocket, sharedChannel).at(-1)).toMatchObject({
+      since: 8,
+      browserSubscribeSource: "identity-grace",
+    });
+    newSocket.receive({
+      type: "subscribed",
+      channel: sharedChannel,
+      cursor: 9,
+      complete: true,
+    });
+    expect(subscribes(newSocket, privateChannel)).toEqual([]);
     unsubShared();
   } finally {
     fakeDocument.visibilityState = "visible";

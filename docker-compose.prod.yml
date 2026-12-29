@@ -220,6 +220,8 @@ services:
       - error-log-spool:/app/.tmp/error-log-spool
       # Keep the generated self-host identity across image upgrades.
       - instance-identities:/root/.vibe/instances
+      # Keys the app made for itself because .env does not set them.
+      - generated-secrets:/app/chat-data/.secrets
       # Host per-container CPU ring (ha/edge-lb/steal-shed.py, HA_HOST_CPU_FILE),
       # read into event loop lag rows. Absent on hosts without the HA scripts.
       - /run/ha-host-cpu:/run/ha-host-cpu:ro
@@ -255,5 +257,6 @@ networks:
 volumes:
   error-log-spool:
   instance-identities:
+  generated-secrets:
   redis-data:
   minio-data:

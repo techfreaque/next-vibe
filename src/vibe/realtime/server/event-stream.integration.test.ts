@@ -13,12 +13,12 @@
  * event in order, a lost answer is resent, and the drain's 1012 arrives.
  */
 
-import { createServer } from "node:net";
+import { connect, createServer } from "node:net";
 
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import { LEAD_ID_COOKIE_NAME, VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
 
 import messagesDefinitions from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";
@@ -33,6 +33,8 @@ import { buildUserWsChannel } from "../core/channel";
 import {
   EVENT_STREAM_PATH,
   LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_REQUEST_PARAM,
+  type RequestArrival,
   LINE_CHECK_STREAM_ID,
   createEventStreamParser,
   lineCheckAnswerSchema,
@@ -43,7 +45,10 @@ import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { parseWsFrame } from "../core/types";
 import type { WebSocketServerHandle } from "./server";
-import { readRequestReceipt, readThreadFinishDelivery } from "./request-receipts";
+import {
+  readRequestReceipt,
+  readThreadFinishDelivery,
+} from "./request-receipts";
 
 const location = { host: "127.0.0.1:0" };
 vi.mock("next-vibe/ui/lib/location", () => ({
@@ -265,6 +270,59 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     await db.delete(leads).where(eq(leads.id, LEAD_ID));
   });
 
+  it("sees a message whose upload is still on its way, and tells only its sender", async () => {
+    const id = crypto.randomUUID();
+    const sender = `${COOKIE}; ${VISITOR_PASS_COOKIE_NAME}=sender.1.signed`;
+    const ask = async (
+      requestId: string,
+      cookie: string,
+    ): Promise<RequestArrival | undefined> => {
+      const query = new URLSearchParams({
+        lp: "1",
+        streamId: LINE_CHECK_STREAM_ID,
+        [LINE_CHECK_REQUEST_PARAM]: requestId,
+      });
+      const response = await originalFetch(
+        `http://${location.host}${EVENT_STREAM_PATH}?${query.toString()}`,
+        { headers: { cookie } },
+      );
+      return lineCheckAnswerSchema.parse(await response.json()).requestArrived;
+    };
+    expect(await ask(id, sender)).toBe("no");
+    const [host, port] = location.host.split(":");
+    const upload = connect(Number(port), host);
+    upload.on("error", () => undefined);
+    const body = JSON.stringify({
+      operation: "send",
+      content: "x".repeat(5_000),
+    });
+    // The headers and a first piece of the body; the rest never comes.
+    upload.write(
+      [
+        "POST /api/en-US/vibe/agent/ai-stream/stream HTTP/1.1",
+        `Host: ${location.host}`,
+        `Cookie: ${sender}`,
+        `x-request-id: ${id}`,
+        "Content-Type: application/json",
+        `Content-Length: ${body.length}`,
+        "",
+        body.slice(0, 20),
+      ].join("\r\n"),
+    );
+    try {
+      await delay(300);
+      expect(await ask(id, sender)).toBe("begun");
+      const stranger = `${COOKIE}; ${VISITOR_PASS_COOKIE_NAME}=stranger.1.signed`;
+      expect(await ask(id, stranger)).toBe("no");
+      expect(await ask(crypto.randomUUID(), stranger)).toBe("no");
+      upload.write(body.slice(20));
+      await delay(300);
+      expect(await ask(id, sender)).toBe("whole");
+    } finally {
+      upload.destroy();
+    }
+  });
+
   it("SSE-1: subscribes by POST, delivers, refuses foreign and cross-site, closes 1012 on drain", async () => {
     const channel = `user/${LEAD_ID}/ws-event-stream-raw`;
     const stream = await openRawStream(port);
@@ -307,6 +365,18 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         "sec-fetch-site": "cross-site",
       }),
     ).toBe(403);
+    // A stream we refused still counts as a request that reached us.
+    const refusedId = crypto.randomUUID();
+    const refused = await originalFetch(
+      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=${refusedId}`,
+    );
+    expect(refused.status).toBe(401);
+    expect(
+      await readRequestReceipt(refusedId, undefined, "websocket"),
+    ).toMatchObject({
+      outcome: "websocket-upgrade-refused",
+      responseStatus: 401,
+    });
     // An unknown stream (other node, ended) answers 404: the page reconnects.
     const requestId = crypto.randomUUID();
     const unknown = await withLeadCookie(
@@ -344,18 +414,72 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
       );
       expect(response.status).toBe(200);
-      return lineCheckAnswerSchema.parse(await response.json()).heardMsAgo ?? null;
+      return (
+        lineCheckAnswerSchema.parse(await response.json()).heardMsAgo ?? null
+      );
     };
     const stream = await openRawStream(port);
     await delay(400);
     // Nothing arrived since it opened.
-    expect(await heardMsAgo("raw-stream-test-0001")).toBeGreaterThanOrEqual(390);
+    expect(await heardMsAgo("raw-stream-test-0001")).toBeGreaterThanOrEqual(
+      390,
+    );
     await stream.post([subscribeFrame(`user/${LEAD_ID}/ws-line-check`)]);
     expect(await heardMsAgo("raw-stream-test-0001")).toBeLessThan(390);
     // Not on this node, malformed, or not asked: the hub does not guess.
     expect(await heardMsAgo("raw-stream-test-0002")).toBeNull();
     expect(await heardMsAgo("*")).toBeNull();
     expect(await heardMsAgo()).toBeNull();
+
+    // The same question over a socket: answered, never a client. The hub
+    // leaves the close to the page: its own could overtake the answer.
+    const askOverSocket = (): Promise<string | null> =>
+      new Promise((resolve) => {
+        const query = new URLSearchParams({
+          lp: "1",
+          streamId: LINE_CHECK_STREAM_ID,
+          [LINE_CHECK_CONNECTION_PARAM]: "raw-stream-test-0001",
+        });
+        const socket = new originalWebSocket(
+          `ws://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
+        );
+        socket.addEventListener("message", (event) => {
+          setTimeout(() => {
+            resolve(
+              socket.readyState === WebSocket.OPEN ? String(event.data) : null,
+            );
+            socket.close();
+          }, 100);
+        });
+        socket.addEventListener("close", () => resolve(null));
+      });
+    const answered = await askOverSocket();
+    expect(
+      lineCheckAnswerSchema.parse(JSON.parse(answered ?? "null")).heardMsAgo,
+    ).toBeGreaterThanOrEqual(0);
+    expect(server?.clientCount().clients).toBe(1);
+    const foreign = await new Promise<string>((resolve) => {
+      const socket = connect(port, "127.0.0.1", () => {
+        socket.write(
+          [
+            `GET ${EVENT_STREAM_PATH}?lp=1&streamId=${LINE_CHECK_STREAM_ID} HTTP/1.1`,
+            `Host: 127.0.0.1:${port}`,
+            "Upgrade: websocket",
+            "Connection: Upgrade",
+            "Sec-WebSocket-Version: 13",
+            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+            "Origin: https://elsewhere.example",
+            "",
+            "",
+          ].join("\r\n"),
+        );
+      });
+      socket.once("data", (data) => {
+        resolve(data.toString().split("\r\n")[0] ?? "");
+        socket.destroy();
+      });
+    });
+    expect(foreign).toContain("403");
     stream.abort();
     await stream.ended;
     await waitFor(() => (server?.clientCount().clients ?? 1) === 0, 2_000);
@@ -376,6 +500,7 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       (data) => {
         received.push(tokenOf(data));
       },
+      () => undefined,
       defaultLocale,
       logger,
     );
@@ -562,13 +687,14 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         ) ?? "",
       );
       expect(finish && "seq" in finish && finish.seq > 0).toBe(true);
-      expect(await readThreadFinishDelivery(threadId, rootFolderId))
-        .toMatchObject({
-          sequence: finish && "seq" in finish ? finish.seq : null,
-          accepted: 1,
-          queued: 0,
-          dropped: 0,
-        });
+      expect(
+        await readThreadFinishDelivery(threadId, rootFolderId),
+      ).toMatchObject({
+        sequence: finish && "seq" in finish ? finish.seq : null,
+        accepted: 1,
+        queued: 0,
+        dropped: 0,
+      });
     } finally {
       stream.abort();
       await stream.ended;

@@ -6,21 +6,37 @@
 
 "use client";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
-import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { UserX } from "next-vibe/ui/components/icons/UserX";
 import { Link } from "next-vibe/ui/components/link";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetContext,
+  useWidgetEndpointMutations,
   useWidgetLogger,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -34,7 +50,6 @@ import {
   ThreadModerationAction,
   type ThreadModerationActionValue,
   ThreadModerationStatus,
-  type ThreadModerationStatusValue,
   ThreadReportReason,
 } from "../enum";
 import definition from "./definition";
@@ -53,6 +68,19 @@ const REASON_KEYS = {
   [PublicBanReason.OTHER]: "get.reasons.other",
 } as const;
 
+/** What takes a chat away asks first. Dismiss only restores. */
+const CONFIRM_LABELS = {
+  [ThreadModerationAction.REMOVE]: "patch.actions.remove",
+  [ThreadModerationAction.BAN_AUTHOR]: "patch.actions.banAuthor",
+} as const;
+
+const CONFIRM_DETAILS = {
+  [ThreadModerationAction.REMOVE]: "get.confirm.remove",
+  [ThreadModerationAction.BAN_AUTHOR]: "get.confirm.banAuthor",
+} as const;
+
+const PUBLIC_FOLDER: string = DefaultFolderId.PUBLIC;
+
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
 }
@@ -66,16 +94,27 @@ export function ChatModerationContainer({
   const { locale } = useWidgetContext();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
-  const [statuses, setStatuses] = useState<
-    Record<string, typeof ThreadModerationStatusValue>
-  >({});
-  const [pending, setPending] = useState<string | null>(null);
+  const response = useWidgetResponse();
+  const mutations = useWidgetEndpointMutations();
+  const formatCount = new Intl.NumberFormat(stableIntlLocale(locale));
+  const [confirmation, setConfirmation] = useState<{
+    id: string;
+    title: string;
+    action: keyof typeof CONFIRM_LABELS;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{
+    message: string;
+    success: boolean;
+  } | null>(null);
 
   const act = (
     id: string,
     action: typeof ThreadModerationActionValue,
   ): void => {
-    setPending(id);
+    setConfirmation(null);
+    setBusy(true);
+    setNotice(null);
     void (async (): Promise<void> => {
       try {
         const res = await apiClient.mutate(
@@ -87,10 +126,16 @@ export function ChatModerationContainer({
           locale,
         );
         if (res?.success) {
-          setStatuses((prev) => ({ ...prev, [id]: res.data.patchStatus }));
+          setNotice({ message: t("patch.success.description"), success: true });
+          await mutations?.read?.refetch();
+        } else {
+          setNotice({
+            message: res?.message ?? t("patch.errors.server.title"),
+            success: false,
+          });
         }
       } finally {
-        setPending(null);
+        setBusy(false);
       }
     })();
   };
@@ -112,40 +157,63 @@ export function ChatModerationContainer({
         }
       />
 
-      {threads.length === 0 ? (
+      {notice && (
+        <P
+          role={notice.success ? "status" : "alert"}
+          className={notice.success ? "text-sm" : "text-sm text-destructive"}
+        >
+          {notice.message}
+        </P>
+      )}
+      {response?.success === false ? (
+        <EmptyBlock
+          title={t("get.errors.server.title")}
+          message={response.message}
+          action={{
+            label: t("get.retry"),
+            onClick: () => void mutations?.read?.refetch(),
+          }}
+        />
+      ) : !data ? (
+        <LoadingBlock message={t("get.loading")} />
+      ) : threads.length === 0 ? (
+        <EmptyBlock title={t("get.empty")} data-testid="chat-moderation" />
+      ) : (
         <Div
-          className="rounded-lg border border-border bg-muted/30 p-8 text-center"
+          className="divide-y rounded-lg border bg-card"
           data-testid="chat-moderation"
         >
-          <CheckCircle2 className="h-8 w-8 text-success mx-auto mb-2" />
-          <Span className="text-sm text-muted-foreground">
-            {t("get.empty")}
-          </Span>
-        </Div>
-      ) : (
-        <Div className="flex flex-col gap-2" data-testid="chat-moderation">
           {threads.map((thread) => {
-            const status = statuses[thread.id] ?? thread.moderationStatus;
-            const settled = statuses[thread.id] !== undefined;
-            const busy = pending === thread.id;
+            const { moderationStatus: status } = thread;
+            const publicThread = thread.rootFolderId === PUBLIC_FOLDER;
+            const path = `/${locale}/threads/${thread.rootFolderId}/${thread.id}`;
+            const title =
+              thread.title &&
+              !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(
+                thread.title,
+              )
+                ? thread.title
+                : t("get.untitled");
+            const confirm = (action: keyof typeof CONFIRM_LABELS): void => {
+              setConfirmation({ id: thread.id, title, action });
+            };
             return (
               <Div
                 key={thread.id}
                 data-testid={`moderation-row-${thread.id}`}
-                className={`flex flex-col gap-2 rounded-lg border px-4 py-3 ${
-                  settled
-                    ? "opacity-60 border-border"
-                    : "border-warning/30 bg-warning/5"
-                }`}
+                className="flex flex-col gap-3 p-4 @lg:flex-row @lg:items-start @lg:justify-between"
               >
-                <Div className="flex flex-col gap-0.5 min-w-0">
-                  <Span className="text-sm font-medium truncate">
-                    {thread.title}
-                  </Span>
+                <Div className="flex min-w-0 flex-col gap-2">
+                  <Link
+                    href={path}
+                    className="break-words text-base font-semibold text-primary underline"
+                  >
+                    {title}
+                  </Link>
                   <Div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <Span className="flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3 text-warning" />
-                      {thread.reportCount}
+                      {`${t("get.response.threads.reportCount.content")} · ${formatCount.format(thread.reportCount)}`}
                     </Span>
                     <Span className="capitalize">
                       {status === ThreadModerationStatus.UNDER_REVIEW
@@ -154,8 +222,10 @@ export function ChatModerationContainer({
                           ? t("get.status.removed")
                           : t("get.status.visible")}
                     </Span>
-                    <Span>{thread.rootFolderId}</Span>
-                    {thread.authorName && <Span>u/{thread.authorName}</Span>}
+                    <Span>
+                      {publicThread ? t("get.publicFeed") : t("get.sharedChat")}
+                    </Span>
+                    {thread.authorName && <Span>{thread.authorName}</Span>}
                     {thread.authorBanned && (
                       <Span className="text-destructive">
                         {t("get.status.authorBanned")}
@@ -167,23 +237,23 @@ export function ChatModerationContainer({
                       {thread.reasons.map((r) => t(REASON_KEYS[r])).join(" · ")}
                     </Span>
                   )}
-                  {thread.reportedMessageIds?.map((messageId) => (
+                  {thread.reportedMessageIds?.map((messageId, index) => (
                     <Link
                       key={messageId}
-                      href={`/${locale}/threads/${thread.rootFolderId}/${thread.id}?message=${messageId}`}
+                      href={`${path}?message=${messageId}`}
                       className="text-sm text-primary underline"
                     >
-                      {t("get.reportedMessage")}
+                      {`${t("get.reportedMessage")} · ${formatCount.format(index + 1)}`}
                     </Link>
                   ))}
                   {thread.latestNote && (
-                    <Span className="text-xs italic text-muted-foreground line-clamp-2">
+                    <Span className="break-words text-sm text-muted-foreground">
                       {t("get.note", { note: thread.latestNote })}
                     </Span>
                   )}
                 </Div>
 
-                <Div className="flex flex-wrap gap-2">
+                <Div className="flex shrink-0 flex-wrap gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -205,9 +275,7 @@ export function ChatModerationContainer({
                     disabled={busy}
                     data-testid="moderation-remove"
                     className="gap-1.5 text-xs"
-                    onClick={() =>
-                      act(thread.id, ThreadModerationAction.REMOVE)
-                    }
+                    onClick={() => confirm(ThreadModerationAction.REMOVE)}
                   >
                     <EyeOff className="h-3.5 w-3.5" />
                     <Span>{t("get.action.remove")}</Span>
@@ -220,9 +288,7 @@ export function ChatModerationContainer({
                       disabled={busy}
                       data-testid="moderation-ban"
                       className="gap-1.5 text-xs"
-                      onClick={() =>
-                        act(thread.id, ThreadModerationAction.BAN_AUTHOR)
-                      }
+                      onClick={() => confirm(ThreadModerationAction.BAN_AUTHOR)}
                     >
                       <UserX className="h-3.5 w-3.5" />
                       <Span>{t("get.action.banAuthor")}</Span>
@@ -233,6 +299,38 @@ export function ChatModerationContainer({
             );
           })}
         </Div>
+      )}
+      {confirmation && (
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setConfirmation(null);
+            }
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t(CONFIRM_LABELS[confirmation.action])}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(CONFIRM_DETAILS[confirmation.action], {
+                  title: confirmation.title,
+                })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("get.cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                data-testid="moderation-confirm"
+                onClick={() => act(confirmation.id, confirmation.action)}
+              >
+                {t(CONFIRM_LABELS[confirmation.action])}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </WidgetShell>
   );

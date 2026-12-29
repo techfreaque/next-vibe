@@ -16,7 +16,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { crmOpportunities } from "../../../db";
 import { OpportunityStatus } from "../../../enum";
-import { runOpportunityAction } from "../../action";
+import { runOpportunityAction } from "../../shared/action";
 import type {
   CrmOpportunityLostRequestOutput,
   CrmOpportunityLostResponseOutput,

@@ -643,7 +643,7 @@ export class SignupRepository {
             ...evidence,
           });
         }
-        return withRouteFailureSource(
+        const response = withRouteFailureSource(
           fail({
             message: t("confirmation.expired"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -651,6 +651,10 @@ export class SignupRepository {
           "handler-result",
           "signup-confirmation-no-pending-id",
         );
+        if (scriptedOutcome !== null) {
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
       const [row] = await db
         .select()
@@ -755,32 +759,43 @@ export class SignupRepository {
           !pendingEventLookupFailed &&
           (pendingLookup === "different-lead" ||
             pendingLookup === "missing-pending-row");
+        const caller = httpCallerForLogger(logger);
+        const scriptedOutcome =
+          !alreadyConfirmed &&
+          !pendingEventLookupFailed &&
+          pendingLookup !== "diagnostic-unavailable"
+            ? foreignScriptRejectionOutcome(caller)
+            : null;
         if (!isHandledStatusPoll) {
-          const caller = httpCallerForLogger(logger);
-          logger.warn(
-            "Signup confirmation has no pending signup for this lead",
-            {
-              resend: Boolean(data.resend),
-              changeEmail: Boolean(data.newEmail),
-              statusCheck: Boolean(data.includeConfirmedStatus),
-              callerPlatform: platform,
-              signupForm,
-              lastPendingEvent,
-              lastPendingEventAgeMs,
-              pendingEventLookupFailed,
-              pendingLookup,
-              // Per-occurrence caller signals for the row's evidence ring
-              // (prod fkSdQUFOT_W-E52R 2026-12-23: resend on another lead's
-              // pendingId arrived right after 2NL3GX-c80HlvIxf with an empty
-              // recent_evidence ring).
-              ...(caller !== undefined && {
-                occurrenceEvidence: refusalOccurrenceEvidence(caller),
-              }),
-              refusalDetail: {
-                request: request ? describeRequestForLog(request) : null,
-              },
+          const evidence = {
+            resend: Boolean(data.resend),
+            changeEmail: Boolean(data.newEmail),
+            statusCheck: Boolean(data.includeConfirmedStatus),
+            callerPlatform: platform,
+            signupForm,
+            lastPendingEvent,
+            lastPendingEventAgeMs,
+            pendingEventLookupFailed,
+            pendingLookup,
+            ...(caller !== undefined && {
+              occurrenceEvidence: refusalOccurrenceEvidence(caller),
+            }),
+            refusalDetail: {
+              request: request ? describeRequestForLog(request) : null,
             },
-          );
+          };
+          if (scriptedOutcome === null) {
+            logger.warn(
+              "Signup confirmation has no pending signup for this lead",
+              evidence,
+            );
+          } else {
+            logger.info(scriptedOutcome, {
+              endpoint: "user/public/signup",
+              reason: "signup-confirmation-no-pending-row",
+              ...evidence,
+            });
+          }
         }
         if (alreadyConfirmed) {
           return withRouteFailureSource(
@@ -804,14 +819,14 @@ export class SignupRepository {
           // A same-origin confirmation page status poll hit a stale or
           // other-lead pending id (e.g. reopened link in a fresh/incognito
           // browser). Ownership stays enforced, the generic 404 is unchanged,
-          // and the UI stops polling and offers "Start again". Resend,
-          // email-change, external callers and DB lookup errors remain HTTP
-          // warnings.
+          // and the UI stops polling and offers "Start again".
           logger.info(OperationalOutcome.SIGNUP_PENDING_UNAVAILABLE, {
             pendingLookup,
             lastPendingEvent,
             lastPendingEventAgeMs,
           });
+        }
+        if (isHandledStatusPoll || scriptedOutcome !== null) {
           markHttpRefusalReported(response);
         }
         return response;

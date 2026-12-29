@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  standardFolders: {
+    dreams: "Rêves",
+    autopilot: "Pilote automatique",
+    mama: "Maman",
+    subagents: "Sous-agents",
+  },
   category: "Chat",
   tags: {
     folders: "Dossiers",
@@ -114,6 +120,8 @@ export const translations: typeof enTranslations = {
       delete: "Supprimer",
       noChatsFound: "Aucun fil trouvé",
       noResults: "Aucun fil correspondant",
+      searchThreads: "Rechercher des conversations",
+      closeSearch: "Fermer la recherche",
       searchPlaceholder: "Rechercher...",
       privateChats: "Fils privés",
       sharedChats: "Fils partagés",

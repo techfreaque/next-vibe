@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude bez cenzury? Czemu odmawia, co działa | {{appName}}",
     description:
       "Claude bez cenzury nie istnieje. Dlaczego Claude odmawia, czemu jailbreaki i fałszywe strony zawodzą i co działa: Claude plus modele bez cenzury w jednym wątku.",
-    category: "Przewodnik po modelach",
     imageAlt: "Claude obok modeli bez cenzury w jednym czacie",
     keywords:
       "Claude bez filtrów, Claude bez cenzury, nieocenzurowany Claude, jailbreak Claude, Claude bez ograniczeń, Claude odmawia, alternatywa dla Claude do fikcji, alternatywa dla Claude bez filtrów, alternatywa dla Claude NSFW, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "7 min czytania",
     title: "Claude bez cenzury? Dlaczego to niemożliwe i co działa.",
     subtitle:

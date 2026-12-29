@@ -47,6 +47,29 @@ export const catalogPriceChangeSchema = z.object({
 });
 export type CatalogPriceChange = z.infer<typeof catalogPriceChangeSchema>;
 
+const tokenRatesSchema = z.object({
+  input: z.number(),
+  output: z.number(),
+  cached: z.number().nullable(),
+});
+
+/**
+ * A model whose provider now asks more than we list. Until a release takes the
+ * new price, people pay the listed one and the difference is ours.
+ */
+export const catalogPriceRiseSchema = z.object({
+  modelId: z.string(),
+  apiProvider: z.string(),
+  providerModel: z.string(),
+  /** USD per 1M tokens */
+  oldRates: tokenRatesSchema,
+  newRates: tokenRatesSchema,
+  suspect: z.boolean(),
+  /** What the difference costs us a day at the present use, null = not known */
+  ownCostUsdPerDay: z.number().nullable(),
+});
+export type CatalogPriceRise = z.infer<typeof catalogPriceRiseSchema>;
+
 /**
  * A model whose listed token price is below what its turns really cost
  * (median of single-step turns, rounding removed).
@@ -99,6 +122,8 @@ export const catalogReportSchema = z.object({
   newSince: z.string(),
   newModels: z.array(catalogNewModelSchema),
   priceChanges: z.array(catalogPriceChangeSchema),
+  /** Absent on reports stored before 2026-12-30 */
+  priceRises: z.array(catalogPriceRiseSchema).optional(),
   missingUpstream: z.array(catalogMissingModelSchema),
   deprecations: z.array(catalogDeprecationSchema),
   /** Absent on reports stored before 2026-11-25 */

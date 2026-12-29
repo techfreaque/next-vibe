@@ -25,6 +25,7 @@ import { AccountSubtype, AccountType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   accountingDay,
+  isAccountingRangeReversed,
   nextAccountingDay,
 } from "../../shared/journal-validation";
 import {
@@ -33,6 +34,7 @@ import {
   ledgerProfitLossConditions,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { labelTemplateAccounts } from "../../templates/labels";
 import type { ProfitLossRequestOutput } from "./definition";
 
 interface AccountLine {
@@ -100,6 +102,13 @@ export class ProfitLossRepository {
         ? new Date(data.from)
         : new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
       const toDate = data.to ? new Date(data.to) : today;
+
+      if (isAccountingRangeReversed(fromDate, toDate)) {
+        return fail({
+          message: t("reports.invalidDateRange"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
 
       const entryConditions = ledgerProfitLossConditions(
         company.id,
@@ -169,7 +178,7 @@ export class ProfitLossRepository {
       let expenseUnits = BigInt(0);
       let cogsUnits = BigInt(0);
       let operatingUnits = BigInt(0);
-      for (const row of rows) {
+      for (const row of labelTemplateAccounts(company, rows, locale)) {
         const debit = BigInt(row.debitUnits);
         const isRevenue = row.type === AccountType.REVENUE;
         const units = isRevenue ? -debit : debit;

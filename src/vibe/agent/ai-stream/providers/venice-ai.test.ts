@@ -6,13 +6,13 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { inlineRecursiveRefs } from "next-vibe/platforms/ai/tool-json-schema";
 
 import { ApiProvider } from "../../models/models";
-import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
-import { clearProviderModelHold, isRouteStalled } from "./route-stall-breaker";
-import { RESPONSE_SHAPE_METADATA_KEY } from "./shared/streaming-tool-call-processor";
+import { readStepUpstreamCost } from "../repository/billing/token-accumulator";
+import { clearProviderModelHold, isRouteStalled } from "./routing/route-stall-breaker";
+import { RESPONSE_SHAPE_METADATA_KEY } from "./wire/streaming-tool-call-processor";
 import {
   openAiRequestBodySchema,
   TOOL_FORMAT_REMINDER,
-} from "./shared/tool-calling-prompt-engineering";
+} from "./wire/tool-calling-prompt-engineering";
 import { createVeniceAI } from "./venice-ai";
 
 const logger = createEndpointLogger(false, defaultLocale);

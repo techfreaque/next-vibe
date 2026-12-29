@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "बैकग्राउंड",
       remote: "रिमोट",
     },
+    folderTitles: {
+      private: "प्राइवेट थ्रेड",
+      incognito: "इनकॉग्निटो थ्रेड",
+      shared: "शेयर्ड थ्रेड",
+      public: "पब्लिक 1A थ्रेड",
+      background: "बैकग्राउंड",
+      remote: "रिमोट",
+    },
     foldersShort: {
       private: "प्राइवेट",
       shared: "शेयर्ड",
@@ -231,6 +239,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 क्रेडिट",
     creditsExact: "{{cost}} क्रेडिट",
     modelOnly: "सिर्फ़ मॉडल",
+    chooseModel: "मॉडल चुनें",
     editModelSettings: "मॉडल सेटिंग्स बदलें",
     editSettings: "सेटिंग्स बदलें",
     switchSkill: "स्किल बदलें",
@@ -279,7 +288,6 @@ export const translations: typeof enTranslations = {
   common: {
     newChat: "नई चैट",
     publicThreadCategoryRequired: "सार्वजनिक चैट के लिए किसी श्रेणी का फ़ोल्डर चुनें।",
-    privateChats: "प्राइवेट चैट",
     search: "सर्च",
     delete: "हटाएँ",
     cancel: "रद्द करें",
@@ -470,7 +478,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "ऑडियो जनरेट नहीं हो सका",
     },
   },
+  timestamp: {
+    justNow: "अभी-अभी",
+    minutesAgo: "{{count}} मिनट पहले",
+    hoursAgo: "{{count}} घंटे पहले",
+    daysAgo: "{{count}} दिन पहले",
+  },
   post: {
+    number: "No.{{number}}",
     title: "चैट",
     description: "चैट इंटरफ़ेस",
   },

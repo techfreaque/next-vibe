@@ -19,28 +19,35 @@ import { z } from "zod";
 import * as endpoints from "@/generated/endpoints/endpoint";
 
 import { ChatModelId } from "../../agent/ai-stream/models";
-import { argumentKeyPaths } from "../../agent/ai-stream/providers/shared/tool-call-delta-buffer";
-import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import { argumentKeyPaths } from "../../agent/ai-stream/providers/wire/tool-call-delta-buffer";
+import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/tools/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
-import * as providerAvailability from "../../agent/env-availability";
-import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
+import * as providerAvailability from "../../agent/availability/env-availability";
+import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
   IMAGE_GEN_ALIAS,
-} from "../../agent/image-generation/constants";
-import * as imageModels from "../../agent/image-generation/models";
-import { ImageGenModelId } from "../../agent/image-generation/models";
-import { getImagePromptLimit } from "../../agent/image-generation/prompt-limits";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
-import { RUN_CODE_ALIAS } from "../../agent/run-code/constants";
+} from "../../agent/media/image-generation/constants";
+import * as imageModels from "../../agent/media/image-generation/models";
+import { ImageGenModelId } from "../../agent/media/image-generation/models";
+import {
+  formatShortImagePromptLimits,
+  getImagePromptLimit,
+} from "../../agent/media/image-generation/prompt-limits";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/media/music-generation/constants";
+import { RUN_CODE_ALIAS } from "../../agent/tools/run-code/constants";
 import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/video-generation/constants";
-import { VideoGenModelId } from "../../agent/video-generation/models";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
-import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
-import { CallbackModeDB } from "../../execute-tool/constants";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/media/video-generation/constants";
+import { VideoGenModelId } from "../../agent/media/video-generation/models";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
+import { WEB_SEARCH_ALIAS } from "../../agent/tools/web-search/constants";
+import {
+  CallbackModeDB,
+  describeCallbackModes,
+} from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
 import { Platform } from "../platforms";
+import { scopedTranslation as aiTranslation } from "./i18n";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   matchEnumKeyValues,
@@ -53,9 +60,9 @@ import {
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
-  formatShortImagePromptLimits,
   imageOnlyVideoModelIds,
   loadTools,
+  modelTargetFieldEvidence,
   modelTargetIssues,
   textOnlyImageModelIds,
 } from "./tools-loader";
@@ -148,6 +155,26 @@ describe("model tool arguments", () => {
     );
     expect(
       await modelTargetIssues("tool-help", { category: "Generation" }, user),
+    ).toEqual([]);
+  });
+
+  it("explains how to move a tool-help model search to the model catalog", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const issues = await modelTargetIssues(
+      "tool-help",
+      { query: "deepseek", modelType: "text" },
+      user,
+    );
+    expect(issues).toContainEqual(
+      expect.stringContaining("call models with query and modelType"),
+    );
+    expect(
+      await modelTargetIssues("tool-help", { query: "image" }, user),
     ).toEqual([]);
   });
 
@@ -532,8 +559,12 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
-    const readEndpoint = spyOn(endpoints, "getEndpoint").mockRejectedValueOnce(
-      error,
+    const getEndpoint = endpoints.getEndpoint;
+    const readEndpoint = spyOn(endpoints, "getEndpoint").mockImplementation(
+      (name) =>
+        name === THREAD_RENAME_ALIAS
+          ? Promise.reject(error)
+          : getEndpoint(name),
     );
     const logError = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
@@ -938,9 +969,31 @@ describe("model tool arguments", () => {
     expect(
       unknownToolFields(schema, { input: { title: "Plans" } }, "input"),
     ).toEqual([
-      "Unknown key 'input' in input. Expected { title: string, description?: string }. Put the target fields directly inside the first input object",
+      "Unknown key 'input' in input. Expected { title: string, description?: string }. Include the required fields title. Put the target fields directly inside the first input object",
     ]);
     expect(unknownToolFields(schema, { title: "Plans" }, "input")).toEqual([]);
+  });
+
+  it("names the missing required field and corrects misplaced media arguments", () => {
+    const image = toolInputToJsonSchema(z.object({ prompt: z.string() }));
+    expect(unknownToolFields(image, { input: { modelType: "image" } }, "arguments")[0]).toContain(
+      "Include the required fields prompt. Send this tool's fields at the top level and remove the extra input object",
+    );
+    const crop = toolInputToJsonSchema(z.object({
+      inputMediaUrl: z.string(),
+      cropWidth: z.number().optional(),
+    }));
+    expect(unknownToolFields(crop, {
+      arguments: { inputMediaUrl: "reference.png", cropWidth: 100, fit: "cover" },
+    }, "input")[0]).toContain(
+      "Include the required fields inputMediaUrl. Put this tool's fields directly inside the outer input object and remove the extra arguments object",
+    );
+    const concat = toolInputToJsonSchema(z.object({
+      imageUrls: z.array(z.string()).min(2),
+    }));
+    expect(unknownToolFields(concat, { imageUrls: ["one.png"] }, "input")).toEqual([
+      "input.imageUrls: Send at least 2 items. This call included 1.",
+    ]);
   });
 
   it("asks the model to choose one preview when a nested rename disagrees", () => {
@@ -1136,6 +1189,14 @@ describe("model tool arguments", () => {
     ).toEqual([]);
   });
 
+  it("describes the callback modes with the shared text in the field help too", () => {
+    expect<string>(
+      aiTranslation.scopedT("en-US").t(
+        "executeTool.post.fields.callbackMode.description",
+      ),
+    ).toBe(describeCallbackModes(CallbackModeDB));
+  });
+
   it("advertises the dispatch envelope and available callback modes", async () => {
     const guest: JWTPublicPayloadType = {
       isPublic: true,
@@ -1202,6 +1263,7 @@ describe("model tool arguments", () => {
       privateTools,
       nativeVideoTools,
       imageOnlyVideoTools,
+      taskTools,
     ] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
@@ -1238,6 +1300,16 @@ describe("model tool arguments", () => {
           },
         },
       }),
+      loadTools({
+        ...options,
+        user: account,
+        nativeToolAliases: ["cortex-edit"],
+        toolExecutionContext: {
+          ...toolExecutionContext,
+          rootFolderId: DefaultFolderId.BACKGROUND,
+          cronTaskId: "fixture-task",
+        },
+      }),
     ]).finally(() => {
       mediaProviders.mockRestore();
       readInferenceState.mockRestore();
@@ -1258,15 +1330,40 @@ describe("model tool arguments", () => {
       "Use async modes for long tasks whose result can arrive later.",
     );
     expect(privateTools.systemPrompt).toContain(
+      "Choose from detach, wakeUp, approve.",
+    );
+    // endLoop is offered only where a turn may end without an answer. A call
+    // that sends it anyway (older chats, other instances) stays valid.
+    expect(taskTools.systemPrompt).toContain(
       "Choose from detach, wakeUp, endLoop, approve.",
     );
+    const offersEndLoop = async (
+      tools: typeof privateTools,
+      name: string,
+    ): Promise<boolean> =>
+      JSON.stringify(
+        await asSchema(tools.tools?.[name]?.inputSchema).jsonSchema,
+      ).includes("endLoop");
+    expect(await offersEndLoop(privateTools, "execute-tool")).toBe(false);
+    expect(await offersEndLoop(nativeVideoTools, "cortex-edit")).toBe(false);
+    expect(await offersEndLoop(taskTools, "execute-tool")).toBe(true);
+    expect(await offersEndLoop(taskTools, "cortex-edit")).toBe(true);
+    expect(
+      await asSchema(
+        privateTools.tools?.["execute-tool"]?.inputSchema,
+      ).validate?.({
+        toolName: "fetch-url",
+        input: { url: "https://example.com/" },
+        callbackMode: "endLoop",
+      }),
+    ).toMatchObject({ success: true });
     // The envelope and what each mode does reach the model once, on the tool.
     const privateDispatch = privateTools.tools?.["execute-tool"];
     expect(privateDispatch?.description).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(privateTools.systemPrompt).not.toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(
       JSON.stringify(await asSchema(privateDispatch?.inputSchema).jsonSchema),
-    ).toContain("result is automatically injected into the thread");
+    ).toContain("result auto-injected when ready");
     // No safe-integer noise, no fields only our own pages set, and a general
     // note shared by two tools (download links) stands once.
     expect(privateTools.systemPrompt).not.toContain("9007199254740991");
@@ -1532,7 +1629,7 @@ describe("model tool arguments", () => {
         }
         const imageInput = {
           prompt: "Offline reference image fixture",
-          model: "flux-2-klein",
+          model: ImageGenModelId.FLUX_2_PRO,
           inputMediaUrl: "https://example.test/seed.png",
         };
         const imageWithScale = await schema.validate?.({
@@ -1570,6 +1667,9 @@ describe("model tool arguments", () => {
     );
     expect(accountTools.systemPrompt).toContain(
       "Send tool arguments as one complete JSON object with quoted field names.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Use a separate call for each tool, with only the fields listed for that tool.",
     );
     expect(accountTools.systemPrompt).toContain(
       "Use the exact skill ID returned by skills",
@@ -1949,7 +2049,7 @@ describe("model tool arguments", () => {
     const offeredModes = /Choose from ([^.]+)\./.exec(
       accountTools.systemPrompt,
     )?.[1];
-    expect(offeredModes).toContain("endLoop");
+    expect(offeredModes).not.toContain("endLoop");
     expect(offeredModes).not.toContain("detach");
     expect(offeredModes).not.toContain("wakeUp");
   });
@@ -2163,6 +2263,7 @@ describe("model tool arguments", () => {
       loadTools({ ...options, nativeToolAliases: ["ai-run"] }),
     ]).finally(() => readInferenceState.mockRestore());
     const nativeSchema = asSchema(native.tools?.["ai-run"]?.inputSchema);
+    expect((await nativeSchema.jsonSchema).required).toContain("prompt");
     expect((await nativeSchema.jsonSchema).anyOf).toEqual([
       { type: "object", required: ["skill"] },
       { type: "object", required: ["favoriteId"] },
@@ -2418,6 +2519,24 @@ describe("model tool arguments", () => {
         expect(value.data?.toolName).toContain(target);
       }
     }
+    const splitRename = {
+      input: "<description>Trains</description>",
+      title: "Plans",
+      description: "Trains",
+    };
+    const split = await schema.validate?.(splitRename);
+    expect(dispatch.safeParse(split?.success && split.value).data).toMatchObject({
+      toolName: THREAD_RENAME_ALIAS,
+      input: { title: "Plans", description: "Trains" },
+    });
+    for (const rejected of [
+      { ...splitRename, description: "Buses" },
+      { ...splitRename, unrelated: "extra" },
+      { ...splitRename, input: "unstructured text" },
+      { ...splitRename, instanceId: "peer" },
+    ]) {
+      expect(await schema.validate?.(rejected)).toMatchObject({ success: false });
+    }
     // The target named under input.name, as native calls spell it.
     for (const envelope of [
       { toolName: "execute-tool", input: { name: THREAD_RENAME_ALIAS, title: "Plans", description: "Trains" } },
@@ -2585,7 +2704,7 @@ describe("model tool arguments", () => {
       "input",
     );
     expect(issues).toEqual([
-      "Unknown keys 'name', 'extra' in input. Expected { title: string, description?: string }",
+      "Unknown keys 'name', 'extra' in input. Expected { title: string, description?: string }. Include the required fields title",
     ]);
   });
 
@@ -2804,8 +2923,17 @@ describe("model tool arguments", () => {
     expect(discoveryTools.systemPrompt).toContain(
       `The selected image model (${ImageGenModelId.CHROMA}) accepts text only.`,
     );
+    const namedTools = await loadTools({
+      requestedTools: ["execute-tool"],
+      mayCallNamedTool: (name) => name === IMAGE_GEN_ALIAS,
+      locale,
+      logger: createEndpointLogger(false, locale),
+      systemPrompt: `Use \`${IMAGE_GEN_ALIAS}\` for new pictures.`,
+      toolExecutionContext,
+      user,
+    });
     const promptLimit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
-    for (const { systemPrompt } of [tools, discoveryTools]) {
+    for (const { systemPrompt } of [tools, discoveryTools, namedTools]) {
       expect(systemPrompt).toContain(
         `The selected image model (${ImageGenModelId.CHROMA}) takes prompts up to ${promptLimit} characters.`,
       );
@@ -2861,6 +2989,60 @@ describe("model tool arguments", () => {
         user,
       ),
     ).toEqual([expect.stringContaining(ImageGenModelId.CHROMA)]);
+    const unknownModel = "fixture-image-model";
+    const invalidEdit = { ...input, model: unknownModel };
+    const correction = "copy the exact id field of the chosen model";
+    expect(await modelTargetIssues(IMAGE_GEN_ALIAS, invalidEdit, user))
+      .toEqual([expect.stringContaining(correction)]);
+    for (const [schema, args] of [
+      [nativeSchema, invalidEdit],
+      [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: invalidEdit }],
+    ] as const) {
+      const result = await schema.validate?.(args);
+      expect(result).toMatchObject({ success: false });
+      if (result && !result.success) {
+        expect(result.error.message).toContain(correction);
+        expect(result.error.message).not.toContain(unknownModel);
+      }
+    }
+    for (const [model, classification] of [
+      [unknownModel, "unknown-id"],
+      ["qwen-edit-uncensored", "provider-id"],
+      ["Qwen Edit Uncensored", "display-name"],
+      [ImageGenModelId.FLUX_PRO, "text-only-id:flux-pro"],
+    ]) {
+      expect(await modelTargetFieldEvidence(IMAGE_GEN_ALIAS, { ...input, model }, user))
+        .toMatchObject({ imageModelArgument: classification });
+    }
+    expect(await wrappedSchema.validate?.({
+      toolName: IMAGE_GEN_ALIAS,
+      input: { ...input, model: ImageGenModelId.QWEN_EDIT },
+    })).toMatchObject({ success: true });
+    const unsupportedEditRatio = {
+      ...input,
+      model: ImageGenModelId.QWEN_EDIT,
+      aspectRatio: "1:2",
+    };
+    for (const [schema, args] of [
+      [nativeSchema, unsupportedEditRatio],
+      [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: unsupportedEditRatio }],
+    ] as const) {
+      const result = await schema.validate?.(args);
+      expect(result).toMatchObject({ success: false });
+      if (result && !result.success) {
+        expect(result.error.message).toContain("keeps the reference's shape");
+      }
+    }
+    const textOnlyEdit = await wrappedSchema.validate?.({
+      toolName: IMAGE_GEN_ALIAS,
+      input: { ...input, model: ImageGenModelId.FLUX_PRO },
+    });
+    expect(textOnlyEdit).toMatchObject({ success: false });
+    if (textOnlyEdit && !textOnlyEdit.success) {
+      expect(textOnlyEdit.error.message).toContain(
+        "flux-pro does not accept a reference image",
+      );
+    }
     expect(
       await wrappedSchema.validate?.({
         toolName: IMAGE_GEN_ALIAS,
@@ -2889,6 +3071,49 @@ describe("model tool arguments", () => {
         prompt: "x".repeat(limit),
       }),
     ).toMatchObject({ success: true });
+  });
+
+  it("lifts a single arguments envelope containing only the selected tool's fields", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const tools = await loadTools({
+      requestedTools: ["crop_image"],
+      nativeToolAliases: ["crop_image"],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    });
+    const input = {
+      inputMediaUrl: "https://example.test/garden.png",
+      cropWidth: 800,
+      cropHeight: 600,
+      targetWidth: 400,
+      targetHeight: 300,
+      fit: "crop",
+    };
+    const native = tools.tools?.["crop_image"];
+    const dispatch = tools.tools?.["execute-tool"];
+    if (!native || !dispatch) {
+      expect.unreachable("Both crop tool forms must be available");
+      return;
+    }
+    expect(await asSchema(native.inputSchema).validate?.({ arguments: input }))
+      .toMatchObject({ success: true, value: input });
+    const wrapper = asSchema(dispatch.inputSchema);
+    expect(await wrapper.validate?.({
+      toolName: "crop_image",
+      input: { arguments: input },
+    })).toMatchObject({ success: true, value: { toolName: "crop_image", input } });
+    expect(await wrapper.validate?.({
+      toolName: "crop_image",
+      input: { arguments: { ...input, callbackMode: "endLoop" } },
+    })).toMatchObject({ success: false });
   });
 
   it("checks the filter-selected image model for references and prompt length", async () => {
@@ -3334,6 +3559,15 @@ describe("model tool arguments", () => {
         `frameReferences with role: "${role}"`,
       );
     }
+    expect(
+      validator.safeParse({
+        prompt: "Offline video fixture",
+        frameReferences: [{ url: "https://example.test/first.png" }],
+        inputMediaUrl: "https://example.test/guide.png",
+      }).error?.message,
+    ).toContain(
+      "Remove inputMediaUrl. Keep each intended asset and its role in frameReferences.",
+    );
   });
 
   it("points a separate source video argument to one reference entry", () => {
@@ -3378,6 +3612,13 @@ describe("model tool arguments", () => {
     const invalid = validator.safeParse({ ...input, maxLength: 2000 });
     expect(invalid.error?.issues[0]?.message).toContain(
       "Omit maxLength. Image generation takes prompt and optional model, aspectRatio, and inputMediaUrl",
+    );
+    const invalidAnnotation = validator.safeParse({
+      ...input,
+      aspectRatio_note: "Keep the composition centered",
+    });
+    expect(invalidAnnotation.error?.issues[0]?.message).toContain(
+      "Put any additional instruction in a supported text field and omit aspectRatio_note",
     );
     const invalidOutputRatio = validator.safeParse({
       ...input,

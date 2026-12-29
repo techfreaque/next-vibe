@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -80,28 +80,16 @@ export function loadEnvironment(): EnvironmentResult {
 
   const isPackage = detectIsPackage();
   const located = findProjectEnvironment(process.cwd());
-  let envPath: string | null = located.envPath;
-  const projectRoot: string | null = located.projectRoot;
-
-  // Auto-copy .env.example → .env on fresh clone
-  if (!envPath && projectRoot) {
-    const examplePath = join(projectRoot, ".env.example");
-    const targetPath = join(projectRoot, ".env");
-    if (existsSync(examplePath) && !existsSync(targetPath)) {
-      try {
-        copyFileSync(examplePath, targetPath);
-        envPath = targetPath;
-      } catch {
-        /* proceed */
-      }
-    }
-  }
+  const { envPath, projectRoot } = located;
+  const examplePath = projectRoot ? join(projectRoot, ".env.example") : null;
+  const configPath =
+    envPath ?? (examplePath && existsSync(examplePath) ? examplePath : null);
 
   // Snapshot caller env before dotenv overwrites (MCP .mcp.json "env" block wins).
   const callerEnv = { ...process.env };
 
-  if (envPath) {
-    config({ path: envPath, quiet: true, override: true });
+  if (configPath) {
+    config({ path: configPath, quiet: true, override: true });
   }
 
   // Re-apply caller env — explicit process env wins over .env file.

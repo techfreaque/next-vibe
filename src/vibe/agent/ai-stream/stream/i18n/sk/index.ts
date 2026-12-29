@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/sk";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Over si totožnosť u poskytovateľa",
     capTitle: "Limit kreditov u poskytovateľa",
@@ -27,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "Kontrola aktivity AI",
-      description:
-        "Agent AI na pozadí kontroluje stav systému, spracúva úlohy a podľa potreby kontaktuje používateľa.",
-    },
     post: {
       title: "Spustiť agenta AI",
       titleShort: "Spustiť agenta",
@@ -44,13 +43,60 @@ export const translations: typeof enTranslations = {
           "Nastaviť predbežné volania a zadanie pre spustenie AI bez používateľského rozhrania",
       },
       fields: {
+        provider: {
+          label: "Vlastné predplatné",
+          description:
+            "Beží cez predplatné, do ktorého si na tomto počítači prihlásený, namiesto kreditov. Názov modelu potom znamená model tohto predplatného.",
+        },
+        cwd: {
+          missing: "Priečinok {{cwd}} neexistuje.",
+          label: "Priečinok projektu",
+          description:
+            "Priečinok, v ktorom pracuje agent cez tvoje vlastné predplatné. Prázdne: vlastný pracovný priečinok. Pomenovaný agent si ho ponechá.",
+        },
+        sandbox: {
+          label: "Čo smie robiť",
+          description:
+            "Čo smie agent cez tvoje vlastné predplatné na tomto počítači. Pomenovaný agent si nastavenie ponechá.",
+          options: {
+            readOnly: "Iba čítať",
+            workspaceWrite: "Meniť súbory v priečinku",
+            fullAccess: "Všetko na tomto počítači",
+          },
+        },
+        effort: {
+          label: "Úsilie pri premýšľaní",
+          description:
+            "Ako dlho model premýšľa, kým začne konať. Viac trvá dlhšie a minie viac z tvojho predplatného alebo viac kreditov.",
+          options: {
+            low: "Nízke",
+            medium: "Stredné",
+            high: "Vysoké",
+            xhigh: "Veľmi vysoké",
+            max: "Maximálne",
+            ultra: "Ultra",
+          },
+        },
+        promptFile: {
+          label: "Úloha zo súboru",
+          description:
+            "Súbor na tomto počítači s úlohou, napríklad dlhé zadanie.",
+          invalid: "Napíš úlohu alebo uveď súbor, nie oboje.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} je otvorený v termináli. Ak má volanie úlohu, výsledok príde sám.",
+          label: "Otvoriť v termináli",
+          description:
+            "Otvorí agenta v okne terminálu na tomto počítači. Tam sa s ním rozprávaš priamo.",
+        },
         sessionName: "Názov relácie",
         freshSession: "Začať novú reláciu",
         taskTitle: "Názov úlohy",
         favoriteId: {
           label: "ID obľúbenej položky",
           description:
-            "Identifikátor uloženej obľúbenej konfigurácie (napr. 'thea-cheap'). Týmto poľom načítate zručnosť, model aj konfiguráciu nástrojov naraz. Identifikátor samotnej zručnosti patrí do poľa skill. Pri viacerých nastavených poliach platí poradie: model > favoriteId > skill.",
+            "Slug uloženej obľúbenej konfigurácie (napr. 'thea-cheap'). Naraz načíta zručnosť, model aj nástroje a má prednosť pred poľom skill. Slug samotnej zručnosti patrí do poľa skill.",
           placeholder: "thea-cheap",
         },
         model: {
@@ -68,7 +114,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "Zadanie",
           description:
-            "Hlavný pokyn alebo otázka pre AI. Formulujte ju konkrétne. Ak zadáte preCalls, AI použije výsledky týchto volaní ako kontext.",
+            "Hlavný pokyn alebo otázka pre AI. Formulujte ju konkrétne. Ak zadáte preCalls, AI použije výsledky týchto volaní ako kontext. Odkazy na potrebné súbory vložte do tohto textu.",
           placeholder: "Zadaj pokyn…",
         },
         instructions: {
@@ -138,7 +184,6 @@ export const translations: typeof enTranslations = {
           label: "Priečinok pre ukladanie",
           description:
             "Kam sa uloží vlákno. Hodnoty: cron (Na pozadí, predvolené) zbiera všetky automatické spustenia (Dreamer, Autopilot, naplánované úlohy). private je váš priečinok, shared tímový, public verejný a incognito nič neuloží.",
-          placeholder: "cron",
           options: {
             background: "Na pozadí",
             private: "Súkromné",
@@ -160,6 +205,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Skončilo predčasne",
         text: "Text odpovede AI bez značiek uvažovania. Ak model nič nevytvoril, hodnota je null.",
         promptTokens: "Spotrebované vstupné tokeny (vstupné náklady)",
         memoryRun: "Beh pamäte",
@@ -217,8 +263,6 @@ export const translations: typeof enTranslations = {
           description: "Nastal konflikt údajov",
         },
       },
-      requireFavOrSkill:
-        "Zadajte favoriteId, skill alebo model (model iba v CLI). Na spustenie je potrebné určiť model aj zručnosť.",
       skillNotFound:
         "Skill '{{skill}}' neexistuje. Použiť môžeš napríklad: {{skills}}. Všetky vypíše nástroj {{skillsTool}}. Uložená obľúbená položka patrí do favoriteId, nie do skill.",
       success: {
@@ -231,21 +275,14 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: Používateľský objekt",
-      extracted: "AI Stream Route: Extrahované hodnoty",
-    },
     errors: {
       invalidJson: "Neplatný JSON v tele požiadavky",
       invalidRequestData: "Neplatné údaje požiadavky ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} beží iba na tomto počítači, v bežnom chate. V režime inkognito ani cez vzdialené pripojenie ho nespustíš.",
-      noNativeQuota:
-        "Žiadny nainštalovaný agent nemá podľa aktuálnych údajov voľnú kapacitu. Obnov údaje o čerpaní alebo vyber model.",
-      nativeAgentQuotaExhausted:
-        "Limit tvojho predplatného pre {{model}} je vyčerpaný do {{resetsAt}}. Vyber iný model alebo počkaj na obnovenie.",
       modelAdminOnly:
         "Model {{model}} nie je dostupný pre tvoj účet. Vyber iný model.",
+      unknownLinkedModel: "Vyber si iný model, pretože „{{model}}“ nepoznáme.",
       modelUnavailableHere:
         "Model {{model}} teraz nie je dostupný. Vyber iný model a pokračuj.",
       threadPostForbidden:
@@ -253,19 +290,15 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Typ súboru nie je povolený: {{fileType}}",
       storedAttachmentUnavailable:
         "Priložený súbor už nie je dostupný. Prilož ho znova a odošli.",
-      uncensoredApiKeyMissing: "Chýba kľúč API pre Uncensored.ai",
-      openrouterApiKeyMissing: "Chýba kľúč API pre OpenRouter",
       fileNotSaved:
         "Súbor sa nepodarilo uložiť, preto sa nič neodoslalo. Tvoj text zostal v poli na správu.",
       messageNotSaved:
         "Správu sa nepodarilo uložiť, preto sa nič neodoslalo. Tvoj text zostal v poli na správu. Skús to znova.",
       streamCreationFailed: "Nepodarilo sa pripojiť k službe AI. Skús znova.",
-      unknownError: "Vyskytla sa chyba",
       creditValidationFailed: "Nepodarilo sa overiť zostatok kreditov",
       noIdentifier: "Chýba ID používateľa alebo kontaktu",
       insufficientCredits:
         "Nemáš dosť kreditov. Cena je {{cost}} a tvoj zostatok je {{balance}}. Doplň si kredity alebo vyber lacnejší model.",
-      noResponseBody: "V prenose chýbalo telo odpovede",
       authenticationRequired:
         "Ak chceš ukladať čety do priečinkov, prihlás sa. Na anonymné čety použi režim inkognito.",
     },
@@ -303,13 +336,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Koreňový priečinok",
       description: "Kontext koreňového priečinka pre správu",
-      options: {
-        private: "Súkromné",
-        shared: "Zdieľané",
-        public: "Verejné",
-        incognito: "Inkognito (bez uloženia)",
-        background: "Na pozadí",
-      },
     },
     subFolderId: {
       label: "Podpriečinok",
@@ -328,6 +354,11 @@ export const translations: typeof enTranslations = {
       label: "ID nadradenej správy",
       description: "ID nadradenej správy pre vetvenie vlákna",
     },
+    replacesMessageIds: {
+      label: "Nahradené správy",
+      description:
+        "Správy, ktoré neprešli a ktoré táto správa nahrádza. Ak dorazia neskôr, zostanú bez odpovede",
+    },
     leafMessageId: {
       label: "ID poslednej správy vo vetve",
       description:
@@ -345,38 +376,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "História správ",
       description: "Nepovinná história správ pre režim inkognito",
-      item: {
-        title: "Správa",
-        description: "Správa v histórii četu",
-        role: {
-          label: "Rola",
-        },
-        content: {
-          label: "Obsah",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Názov nástroja",
-            },
-            args: {
-              label: "Argumenty nástroja",
-            },
-            result: {
-              label: "Výsledok nástroja",
-            },
-            error: {
-              label: "Chyba nástroja",
-            },
-            executionTime: {
-              label: "Čas vykonania (ms)",
-            },
-            creditsUsed: {
-              label: "Použité kredity",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Obsah správy",
@@ -386,13 +385,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rola",
       description: "Rola odosielateľa správy",
-      options: {
-        user: "Používateľ",
-        assistant: "Asistent",
-        system: "Systém",
-        tool: "Nástroj",
-        error: "Chyba",
-      },
     },
     model: {
       label: "Model",
@@ -407,14 +399,6 @@ export const translations: typeof enTranslations = {
       label: "Systémové zadanie",
       description: "Nepovinné systémové pokyny",
       placeholder: "Zadaj systémové zadanie…",
-      now: "Teraz",
-      minutesAgo: "Pred {{minutes}} min",
-      hoursAgo: "Pred {{hours}} h",
-      daysAgo: "Pred {{days}} d",
-    },
-    enableSearch: {
-      label: "Povoliť vyhľadávanie na webe",
-      description: "Povoliť AI vyhľadávať aktuálne informácie na webe",
     },
     timezone: {
       label: "Časové pásmo",
@@ -439,30 +423,12 @@ export const translations: typeof enTranslations = {
       description:
         "Úplná aktívna obľúbená konfigurácia vrátane výberu modelov, nástrojov a kontextu. Hodnota null znamená, že nie je vybratá žiadna obľúbená konfigurácia. Použijú sa nastavenia zručnosti alebo systému.",
     },
-    enabledToolIds: {
-      label: "Povolené ID nástrojov",
-      description: "Zoznam ID nástrojov AI pre tento rozhovor",
-    },
     toolConfirmation: {
       label: "Potvrdenie nástroja",
       description: "Rozhodnutie používateľa o spustení nástroja",
-      success: "Rozhodnutie o spustení nástroja sa spracovalo",
-      messageId: {
-        label: "ID správy",
-        description: "ID správy, ktorá obsahuje volanie nástroja",
-      },
-      confirmed: {
-        label: "Potvrdené",
-        description: "Či používateľ potvrdil spustenie nástroja",
-      },
-      updatedArgs: {
-        label: "Aktualizované argumenty",
-        description: "Nepovinné upravené argumenty volania nástroja",
-      },
       errors: {
         messageNotFound: "Správa o volaní nástroja sa nenašla",
         toolCallMissing: "Chýbajú metadáta ToolCall",
-        toolNotFound: "Nástroj sa nenašiel.",
       },
     },
     resumeToken: {
@@ -476,13 +442,6 @@ export const translations: typeof enTranslations = {
       enabled: {
         label: "Povoliť hlasový režim",
         description: "Povoliť hlasovú interakciu pomocou prevodu textu na reč",
-      },
-      voice: {
-        label: "Hlas",
-        description:
-          "Vyber hlas pre prevod textu na reč. Mužský hlas má hodnotu voices.MALE, ženský voices.FEMALE (predvolené).",
-        male: "Mužský hlas",
-        female: "Ženský hlas",
       },
     },
     audioInput: {
@@ -536,6 +495,11 @@ export const translations: typeof enTranslations = {
         title: "Chyba siete",
         description: "Nastala chyba siete počas streamovania",
       },
+      connectionGone: {
+        title: "Spojenie sa stratilo",
+        description:
+          "Tvoja správa nedorazila: spojenie so serverom sa prerušilo. Skontroluj internet a pošli ju znova.",
+      },
       serviceUnavailable: {
         title: "Vzdialená inštancia je nedostupná",
         description:
@@ -567,19 +531,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Používateľ",
       assistant: "Asistent",
-      system: "Systém",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "Chýba kľúč API pre OpenAI",
-          invalid: "Kľúč API pre OpenAI je neplatný",
-        },
-        configuration: "Chyba konfigurácie streamovania AI",
-        processing: "Chyba pri spracovaní odpovede AI",
-      },
     },
   },
   debugView: {
@@ -588,9 +539,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Chyba prenosu odpovede",
-  },
-  errorThread: {
-    title: "Chyba",
   },
   error: {
     title: "Chyba prenosu odpovede",
@@ -608,15 +556,17 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Odpoveď dosiahla maximálnu dĺžku. Tlačidlom „Pokračovať“ nadviažete tam, kde sa skončila.",
     turnStepLimit:
-      "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
+      "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Pokračuj odtiaľto.",
+    runStepLimit:
+      "AI sa pozastavila. Limit krokov pre toto spustenie: {{steps}}. Pokračuj odtiaľto alebo ju spusti znova s vyšším limitom.",
     raiseTurnStepLimit: "Zvýš limit krokov v nastaveniach četu",
     turnCreditLimit:
-      "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
+      "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Pokračuj odtiaľto.",
     raiseTurnCreditLimit: "Zmeň limit kreditov v nastaveniach četu",
     truncatedToolCall:
-      "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Napíš „pokračuj“ a napíše to po menších častiach.",
+      "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Pokračuj a napíše to po menších častiach.",
     unavailableNextStep:
-      "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Napíš „pokračuj“ a naviaže tam, kde skončila.",
+      "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Pokračuj odtiaľto.",
   },
   errors: {
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",
@@ -628,6 +578,9 @@ export const translations: typeof enTranslations = {
     userRefusedTool:
       "Zamietnuté. Nič sa nespustilo ani nezmenilo. Neskúšať znova, pokiaľ to nie je výslovne žiadané.",
     streamError: "Odpoveď AI sa nedokončila. Skús znova.",
+    agentStopped: "Agent skončil skôr, než prácu dokončil: {{cause}}",
+    answerNotSaved:
+      "Odpoveď sa pre chybu databázy nepodarilo uložiť celú ({{cause}}). Skús znova.",
     pendingToolCall:
       "Nástroj ešte beží na pozadí. Pred pokračovaním počkaj, kým sa dokončí.",
     streamProcessingError: "Odpoveď AI sa nepodarilo spracovať. Skús znova.",
@@ -648,9 +601,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Odpoveď zablokoval filter obsahu poskytovateľa. Skús iný model.",
     contentFilteredByHost:
-      "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Tieto modely bežia u iných poskytovateľov a požiadavku zvládnu: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Skús to znova, preformuluj požiadavku alebo vyber iný model.",
+      "{{host}}, poskytovateľ modelu {{model}}, odmietol túto požiadavku podľa svojich pravidiel pre obsah.",
+    contentFilteredByHostFree:
+      "{{host}}, poskytovateľ modelu {{model}}, odmietol túto požiadavku podľa svojich pravidiel pre obsah. Za tento ťah vám neboli odpočítané žiadne kredity.",
     contextTooLong:
       "Správa s históriou presahuje kontextové okno modelu. Skráť správu, otvor nový čet alebo vyber model s väčším kontextovým oknom.",
     providerRequestTextFirewall:
@@ -687,6 +640,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
     balanceStoppedBeforeAnswer:
       "Kredity sa minuli skôr, než prišla odpoveď. Potrebuje {{cost}} kreditov a ty máš {{balance}}. Dobi si kredity alebo vyber lacnejší model a pošli správu znova.",
+    balanceAnsweredEarly:
+      "Kredit sa ti takmer minul, preto AI prestala spúšťať nástroje a odpovedala z toho, čo už našla. Dobi si kredity a potom napíš „pokračuj“, aby pokračovala odtiaľ.",
     connectionFailed:
       "Nepodarilo sa pripojiť k službe AI. Skontroluj pripojenie a skús znova.",
     upstreamConnectionClosed:
@@ -722,8 +677,16 @@ export const translations: typeof enTranslations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "Táto inštalácia nemá model s názvom {{model}}. Dostupné cez tvoje predplatné: {{models}}.",
+      noEffort: "{{model}} nemá nastavenie úsilia. Vynechaj effort.",
+      effortUnsupported:
+        "{{model}} nepodporuje úsilie {{effort}}. Podporuje: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} nemôže pracovať v priečinku na tomto počítači. Vynechaj cwd a sandbox, alebo nastav provider a použi vlastné predplatné.",
       missingModelOrSkill:
-        "Chýba model alebo zručnosť. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
+        "Chýba model, zručnosť alebo provider. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
       favoriteNotFound:
         "Obľúbená položka je nedostupná. Použite obľúbenú položku z tohto účtu alebo odstráňte favoriteId a zadajte zručnosť či model.",
       ambiguousModel:
@@ -829,8 +792,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "Nie je vybraný model",
-      description:
-        "Najprv si vyber model. Ak sa žiadny nezobrazuje, skontroluj kľúče API poskytovateľa.",
+      description: "Vyber si model v poli na správu a skús to znova.",
     },
     keyboardShortcuts: {
       enter: "Enter",

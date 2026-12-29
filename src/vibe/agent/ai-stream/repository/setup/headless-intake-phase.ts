@@ -19,7 +19,7 @@ import { chatMessages, type MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
-import { findLatestThreadMessage } from "../core/tree-walk";
+import { findLatestThreadMessage } from "../context/tree-walk";
 import {
   insertDeferredWakeUpMessage,
   type WakeUpPayload,
@@ -40,10 +40,7 @@ export interface HeadlessPreCall {
  * Presence of this object (even empty) triggers the intake phase.
  */
 export interface HeadlessIntake {
-  /** Server-created placement, shared by pre-call and ordinary intake. */
-  childFolder?:
-    | { id: string; name: string; threadTitle?: string | undefined }
-    | undefined;
+  threadTitle?: string | undefined;
   /**
    * Pre-fetched tool call results to inject as tool messages before the AI
    * runs. Written to the thread DB so they render exactly like regular tool
@@ -125,7 +122,7 @@ export async function runHeadlessIntakePhase(params: {
       subFolderId: data.subFolderId ?? null,
       userId,
       leadId: user.leadId,
-      childFolder: intake.childFolder,
+      threadTitle: intake.threadTitle,
       openingText: data.content,
       parentThreadId: params.parentThreadId ?? null,
       isIncognito: false,
@@ -159,7 +156,7 @@ export async function runHeadlessIntakePhase(params: {
       isAI: false,
       model: null,
       skill: null,
-      metadata: {},
+      metadata: { isRunOrder: true },
     });
 
     // All pre-call messages share a sequenceId so they render as one grouped bubble

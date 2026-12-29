@@ -244,4 +244,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "Les taux d'ouverture et de clic comptent les e-mails envoyés sur la période, ouverts ou cliqués à n'importe quel moment. Dus = en attente et planifiés dans le passé : seul le dispatcher email-campaigns les envoie. Langue = locale rendue, sinon langue et pays du lead.",
   },
+  figures: {
+    title: "E-mails de campagne",
+    description:
+      "E-mails de campagne envoyés, ouverts et bloqués, par rapport à la période précédente.",
+    sent: "E-mails de campagne envoyés",
+    openRate: "E-mails de campagne ouverts",
+    clickRate: "E-mails de campagne cliqués",
+    unsubscribed: "Désabonnements des e-mails de campagne",
+    bounced: "E-mails de campagne rejetés",
+    failed: "E-mails de campagne en échec",
+    due: "E-mails de campagne en retard",
+    overTime: "E-mails de campagne dans le temps",
+    byJourney: "E-mails de campagne par parcours",
+  },
 };

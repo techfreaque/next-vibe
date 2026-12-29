@@ -295,8 +295,8 @@ export const translations: typeof enTranslations = {
     },
     hours: {
       label: "Hodiny",
-      description: "Odpracovaný čas, napr. 1.5 za 90 minút. Najviac 24 za deň.",
-      placeholder: "1.5",
+      description: "Odpracovaný čas, napr. 1,5 za 90 minút. Najviac 24 za deň.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Vykonaná práca",
@@ -599,6 +599,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Zadajte čas poslednej aktualizácie úlohy, aby sa odmietli zmeny založené na staršej verzii.",
     title: "Upraviť úlohu",
     titleShort: "Upraviť úlohu",
     description: "Zmeniť názov, riešiteľa, termín alebo plánované hodiny.",

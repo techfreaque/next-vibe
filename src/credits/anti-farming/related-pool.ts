@@ -62,6 +62,7 @@ import {
   carryPersonalGroup,
   findPersonalGroup,
   hasCleanSettledPayment,
+  hasPersonalGroup,
   isPersonalAnchor,
   isSharedNetworkAnchor,
   leaveWaveWhenUsed,
@@ -797,34 +798,8 @@ export async function resolveRelatedFreePool(
   }
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const period = monthPeriod(now);
-  let known = await findLink(db, period, member);
-  if (known && isSignupWavePool(known)) {
-    if (!account || !(await leaveWaveWhenUsed(db, id))) {
-      return { anchor: known, member, period };
-    }
-    known = undefined;
-  }
-  // The month's first read: the group from before the refill comes along.
-  const personal =
-    account && short && !known
-      ? await db.transaction(
-          async (tx) => await carryPersonalGroup(tx, member, now),
-        )
-      : undefined;
-  const canRecheckAccount =
-    account && short && (!known || known.startsWith("user:"));
-  if (
-    known &&
-    (known.startsWith("inbox:") ||
-      /^mx-fwd:[^:]+$/.test(known) ||
-      (!account &&
-        !canRecheckAccount &&
-        (!asnEnabled || isHostingFreePool(known))))
-  ) {
-    return { anchor: known, member, period };
-  }
-  const [identity] = account
-    ? await db
+  const identityQuery = account
+    ? db
         .select({
           id: users.id,
           createdAt: users.createdAt,
@@ -850,7 +825,7 @@ export async function resolveRelatedFreePool(
           userLeadLinks.createdAt,
         )
         .limit(1)
-    : await db
+    : db
         .select({
           id: leads.id,
           createdAt: leads.createdAt,
@@ -862,6 +837,37 @@ export async function resolveRelatedFreePool(
         .from(leads)
         .where(and(eq(leads.id, id), eq(leads.isBot, false)))
         .limit(1);
+  const [storedAnchor, [identity], grouped] = await Promise.all([
+    findLink(db, period, member),
+    identityQuery,
+    account && short ? hasPersonalGroup(db, member, now) : false,
+  ]);
+  let known = storedAnchor;
+  if (known && isSignupWavePool(known)) {
+    if (!account || !(await leaveWaveWhenUsed(db, id))) {
+      return { anchor: known, member, period };
+    }
+    known = undefined;
+  }
+  // The month's first read: the group from before the refill comes along.
+  const personal =
+    grouped && !known
+      ? await db.transaction(
+          async (tx) => await carryPersonalGroup(tx, member, now),
+        )
+      : undefined;
+  const canRecheckAccount =
+    account && short && (!known || known.startsWith("user:"));
+  if (
+    known &&
+    (known.startsWith("inbox:") ||
+      /^mx-fwd:[^:]+$/.test(known) ||
+      (!account &&
+        !canRecheckAccount &&
+        (!asnEnabled || isHostingFreePool(known))))
+  ) {
+    return { anchor: known, member, period };
+  }
   if (!identity) {
     return null;
   }
@@ -1417,7 +1423,10 @@ export async function readRelatedMonthlyFreeCap(
     (networkCap < signedInCap || signedInCap === allowance) &&
     isSharedNetworkAnchor(pool.anchor) &&
     pool.member.startsWith("user:") &&
-    (await hasCleanSettledPayment(tx ?? db, pool.member.slice("user:".length))) &&
+    (await hasCleanSettledPayment(
+      tx ?? db,
+      pool.member.slice("user:".length),
+    )) &&
     (networkCap >= signedInCap || (await reservePayerAllowance(pool, tx)))
   ) {
     return {

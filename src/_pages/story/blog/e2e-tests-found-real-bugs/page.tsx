@@ -31,6 +31,7 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -50,7 +51,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/e2e-tests-found-real-bugs",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("e2e-tests-found-real-bugs", locale),
     description: t("meta.description"),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -138,7 +139,6 @@ export function TanstackPage({ locale }: E2ETestsPageData): JSX.Element {
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "e2e-tests-found-real-bugs", locale }}
         title={t("hero.title")}

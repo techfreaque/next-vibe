@@ -12,6 +12,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
@@ -21,7 +22,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useRef } from "react";
 
 import { PartnerKind } from "../../enum";
-import { PartnerFormFields } from "../partner-form-fields";
+import { PartnerFormFields } from "../shared/form-fields";
 import type definition from "./definition";
 
 export function PartnerCreateWidget({
@@ -66,7 +67,7 @@ export function PartnerCreateWidget({
       return;
     }
     void import("../[partnerId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { partnerId: id } }),
+      navigation.replace(def.default.GET, { urlPathParams: { partnerId: id } }),
     );
   };
   const openList = (): void => {
@@ -90,6 +91,8 @@ export function PartnerCreateWidget({
         {t("widget.back")}
       </Button>
     ) : undefined;
+
+  useOpenSaved(created?.id, openPartner);
 
   if (data !== undefined) {
     return (

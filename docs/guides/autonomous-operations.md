@@ -13,7 +13,7 @@ This guide is generic. Everything specific to your instance (server names and IP
 | **Owner**                            | Decides money, legal text, major visual redesigns. Answers numbered questions. Makes payments.                   | Has to babysit routine work.                                                                                                                     |
 | **Orchestrator** (main agent thread) | Writes briefs, routes work to sub-agents, decides, commits, deploys, keeps the ops log and memory files current. | Investigates, implements or integrates itself. Even a "quick check" goes to a sub-agent, so the orchestrator's context stays free for decisions. |
 | **Sub-agents**                       | Investigate, implement, test, review, integrate, write copy. Each owns an explicit set of files.                 | Stash, checkout, reset, use worktrees, run the full test suite, stop shared dev servers.                                                         |
-| **Integrator** (a sub-agent)         | Sorts finished agent output from WIP, verifies it in a clean copy, returns a ready patch + commit message.       | Commits or deploys.                                                                                                                              |
+| **Integrator** (a sub-agent)         | Sorts finished agent output from WIP, checks it, returns a ready patch + commit message.                         | Commits or deploys.                                                                                                                              |
 
 ### Brief checklist
 
@@ -24,7 +24,7 @@ Every brief a sub-agent gets states:
 3. Which files it owns (avoid overlaps between parallel agents).
 4. The repo rules: work in the main tree, no `git stash`/`checkout`/`reset`, no worktrees, never `rm` (move to `.tmp/todelete/`).
 5. Run only the tests related to the change; the orchestrator runs the full suite before a deploy.
-6. Type check only the touched files (`vibe check <file...>`), ONCE at the end, not between edits. `vibe check` refuses a repo-wide run from a coding agent (it detects `VIBE_CODING_AGENT`, which `vibe coding-agent` sets for every agent, plus the `CLAUDECODE` / `CODEX_*` markers); the deploy gate is the single full check (`vibe check --full`).
+6. Type check only the touched files (`vibe check <file...>`), ONCE at the end, not between edits. `vibe check` refuses a repo-wide run from a coding agent (it detects `VIBE_CODING_AGENT`, which every run on an own subscription sets, plus the `CLAUDECODE` / `CODEX_*` markers); the deploy gate is the single full check (`vibe check --full`).
 7. Deliverable: a patch + `.message` file (see section 5) and a short report.
 8. For copy in other languages: write natively from the meaning, read it aloud, list the 3 most idiomatic rewrites.
 9. Clean up own waiters, background shells and test servers before reporting.
@@ -35,24 +35,24 @@ Hard tasks (deep root-causing, framework changes, design, public copy) may escal
 
 ## 2. Launching agents
 
-Launch every sub-agent through the vibe coding-agent tools so they are tracked, named and resumable:
+Launch every sub-agent through `ai-run` so it is tracked, named and resumable (`src/vibe/agent/ai-stream/run/README.md`):
 
 ```bash
 # Codex / Antigravity: named, resumable turns
-vibe coding-agent --name=<name> --provider=codex --promptFile=<brief> --model=<id> --effort=medium --sandbox=workspace-write --taskTitle='<title>'
-vibe coding-agent --name=<name> --provider=antigravity --promptFile=<brief> --taskTitle='<title>'
+vibe ai-run --name=<name> --provider=codex --promptFile=<brief> --model=<id> --effort=medium --sandbox=workspace-write --taskTitle='<title>'
+vibe ai-run --name=<name> --provider=antigravity --promptFile=<brief> --taskTitle='<title>'
 
 # Claude Code: one-shot
-vibe coding-agent --provider=claude-code --promptFile=<brief> --model=opus --taskTitle='<title>'
+vibe ai-run --provider=claude-code --promptFile=<brief> --model=claude-opus-5-6 --taskTitle='<title>'
 
 # Status, transcript, last saved reply
-vibe coding-agent-list
-vibe coding-agent-list --name=<name> --lines=30
-vibe coding-agent-list --name=<name> --lines=0
+vibe agent-list
+vibe agent-list --name=<name> --lines=30
+vibe agent-list --name=<name> --lines=0
 
-# Steer or stop a running Codex/Antigravity turn
-vibe coding-agent-say --name=<name> --messageFile=<file>
-vibe coding-agent-interrupt --name=<name>
+# Message or stop a running agent
+vibe agent-say --name=<name> --messageFile=<file>
+vibe agent-stop --name=<name>
 ```
 
 - Run them with the harness's background execution and keep the job handle; collect the result when the job finishes. Check the finish time before treating a saved reply as the result of the current turn.
@@ -67,7 +67,7 @@ vibe coding-agent-interrupt --name=<name>
 
 Agent subscriptions are paid per window (weekly, often with a 5-hour cap). Unused quota at a reset is wasted; quota burned in one night leaves the rest of the week idle.
 
-- **Read before routing:** `vibe coding-agent-usage --refresh --output=json` shows used % and reset time per subscription and a `recommend` field.
+- **Read before routing:** `vibe agent-usage --refresh --output=json` shows used % and reset time per subscription and a `recommend` field.
 - **Routing rule:** send each new agent to the subscription with the most quota **left** in its current window (`recommend`).
 - **Daily minimum:** by the end of each day, every subscription has used at least its even-pace share: `target % at day end = 100 * (1 - hours_until_reset / window_hours)`. If one is behind in the evening, launch extra work on it.
 - **Burn before reset:** from about 36 h before any reset, launch extra well-scoped work (queue items, error passes, SEO, tests, translations, reviews) so the window ends near 0% left. Reset estimates can be early: re-read usage on every pacer run. Leave a small reserve (~1%) on the subscription the orchestrator itself runs on, so the session survives.
@@ -107,10 +107,10 @@ Rules for timers:
 Parallel agents share one working tree full of uncommitted WIP. Whole-file staging drags other agents' hunks into a commit and breaks HEAD.
 
 1. Each agent writes `<dir>/<name>.patch` (built against HEAD, containing its full final content) and `<dir>/<name>.message` (commit message), and appends a line to `PATCHES.txt`.
-2. The integrator applies the patches to a **clean copy** of HEAD outside the repo (on disk, never a RAM tmpfs; not under `.tmp/`, where lint is skipped), regenerates codegen there without `.env`, runs `vibe check` on the patched files and `vibe gen` to 0, and returns the ordered list.
-3. The orchestrator commits with `git apply --cached <name>.patch` (never `git add` of a path list).
-4. Then sync the working tree: `git diff HEAD -- <files>` must be empty for the committed files (back up a diverging older draft first), and restore **new** files into the tree (they otherwise exist only in the index, and tools that run from the tree crash).
-5. Grep for conflict markers before every commit. Push after every commit if the project does that.
+2. The integrator reviews each patch in the shared checkout and runs the scoped check on its files, which also formats them. The pre-commit hook of `vibe setup` refuses keys and local files.
+3. Commit the reviewed paths with `git commit -m "<message>" -- <paths>`, then the generated output with `vibe gen --commit`.
+4. Verify that the shared tree contains the committed change alongside any open edits and that no conflict markers remain.
+5. For browser proof, use shared Atlas with an isolated Chromium profile. Record the paths that differ from the intended commit if they affect the result.
 6. After a release round the tree holds only unapproved WIP. Dev-only design variants stay uncommitted until the owner picks one (switched by a visible dev-only toggle, not a URL flag).
 
 ---

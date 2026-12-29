@@ -17,7 +17,7 @@ declare global {
 const toolRefusalEvidence = (globalThis.__vibeToolRefusalEvidence ??=
   new WeakMap<WeakKey, ToolRefusalEvidence>());
 
-/** Keep the execution stage private, including for ambiguous AI 404 results. */
+/** Keep the execution stage private for HTTP errors and ambiguous AI failures. */
 export function recordToolRefusal<T>(
   result: ResponseType<T>,
   context: {
@@ -35,10 +35,11 @@ export function recordToolRefusal<T>(
     context.platform === Platform.NEXT_API &&
     errorCode >= 400 &&
     errorCode < 600;
-  const aiNotFound =
+  const aiFailure =
     context.platform === Platform.AI &&
-    errorKey === ErrorResponseTypes.NOT_FOUND.errorKey;
-  if (!httpRefusal && !aiNotFound) {
+    (errorKey === ErrorResponseTypes.NOT_FOUND.errorKey ||
+      (errorCode >= 500 && errorCode < 600));
+  if (!httpRefusal && !aiFailure) {
     return;
   }
 

@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Escolha uma conta",
       special: "Pagou outro valor ou em outra moeda?",
-      reviewPayment: "Pagar a conta",
+      reviewPayment: "Registrar pagamento",
       bookingSummary:
         "Será registrado um pagamento de {{amount}} para {{bill}}.",
       fxSection: "Outra moeda",
@@ -139,6 +139,12 @@ export const translations: typeof enTranslations = {
     label: "Conta de baixa da diferença",
     description:
       "Conta que recebe a diferença, por exemplo tarifas bancárias ou um desconto financeiro concedido. Deixe vazio para manter o restante em aberto.",
+  },
+  reference: {
+    label: "Descrição da transferência",
+    description:
+      "O texto da transferência. Ele fica no lançamento para você achar o pagamento depois.",
+    placeholder: "Opcional",
   },
   writeOffReason: {
     label: "Motivo da baixa",

@@ -37,6 +37,7 @@ export const translations = {
   collection: {
     dateFrom: "Bill date from",
     dateTo: "Bill date through",
+    unpaid: "Unpaid",
     needsReview: "Needs review",
     dueWeek: "Due in the next 7 days",
   },
@@ -99,9 +100,8 @@ export const translations = {
   },
   search: {
     label: "Search documents",
-    description:
-      "Search accounts payable by bill number, supplier name or bill ID, and filter by company or status.",
-    placeholder: "Bill number or supplier",
+    description: "Bill number, supplier or amount",
+    placeholder: "Bill number, supplier or amount",
   },
   status: {
     label: "Status",

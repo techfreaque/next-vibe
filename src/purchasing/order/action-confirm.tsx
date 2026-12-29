@@ -23,7 +23,9 @@ import {
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { type JSX, type ReactNode, useMemo } from "react";
+import { z } from "zod";
 
+import type { PurchaseOrderStatusValue } from "../enum";
 import { scopedTranslation } from "../i18n";
 import getDefinition from "./[poId]/get/definition";
 import { purchaseOrderStatus } from "./status";
@@ -39,6 +41,7 @@ export function PurchaseOrderActionConfirm({
   consequence,
   tone = "info",
   allowedStatuses,
+  picker,
   blockedMessage,
   primaryAction,
   done,
@@ -51,7 +54,8 @@ export function PurchaseOrderActionConfirm({
   consequence: string;
   tone?: ResultBannerVariant;
   /** Statuses in which the action can run; others show `blockedMessage`. */
-  allowedStatuses: readonly string[];
+  allowedStatuses: readonly (typeof PurchaseOrderStatusValue)[];
+  picker: ReactNode;
   blockedMessage: string;
   primaryAction: ReactNode;
   done: boolean;
@@ -64,26 +68,33 @@ export function PurchaseOrderActionConfirm({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(locale);
+  const valid = z.uuid().safeParse(poId).success;
   const options = useMemo(
     () => ({
       read: {
         urlPathParams: { poId },
-        queryOptions: { enabled: poId !== "" },
+        queryOptions: { enabled: valid },
       },
     }),
-    [poId],
+    [poId, valid],
   );
   const read = useEndpoint(getDefinition, options, logger, user).read;
-  const order = read?.data?.result;
+  const candidate = read?.data?.result;
+  const order = candidate?.id === poId ? candidate : undefined;
+  const readError = read?.error;
 
   const backToOrder = (): void => {
     if (navigation.canGoBack) {
       navigation.pop();
       return;
     }
-    if (poId) {
+    if (valid) {
       navigation.push(getDefinition.GET, { urlPathParams: { poId } });
+      return;
     }
+    void import("./list/definition").then(({ default: list }) =>
+      navigation.push(list.GET),
+    );
   };
 
   const backButton = (
@@ -95,12 +106,12 @@ export function PurchaseOrderActionConfirm({
       className="-ml-1 gap-1.5 self-start"
     >
       <ChevronLeft className="h-4 w-4" />
-      {t("orderAction.backToOrder")}
+      {t(valid ? "orderAction.backToOrder" : "orderList.get.title")}
     </Button>
   );
 
   const status = order ? purchaseOrderStatus(order.status, t) : null;
-  const allowed = order ? allowedStatuses.includes(order.status) : true;
+  const allowed = order !== undefined && allowedStatuses.includes(order.status);
   const subtitle = order
     ? [order.poNumber, order.vendorName].filter(Boolean).join(" · ")
     : undefined;
@@ -111,25 +122,26 @@ export function PurchaseOrderActionConfirm({
       description={subtitle}
       backButton={backButton}
       secondaryActions={
-        done || !allowed ? (
+        done ? (
           doneActions
-        ) : (
+        ) : allowed ? (
           <Button type="button" variant="outline" onClick={backToOrder}>
             {t("orderAction.keepOrder")}
           </Button>
-        )
+        ) : undefined
       }
       primaryAction={
-        done || !allowed ? (
+        done || (order && !allowed) ? (
           <Button type="button" onClick={backToOrder}>
             {t("orderAction.openOrder")}
           </Button>
-        ) : (
+        ) : allowed ? (
           primaryAction
-        )
+        ) : undefined
       }
     >
-      {!order && read?.isLoading ? <LoadingBlock /> : null}
+      {!done && picker}
+      {!done && valid && !order && !readError && <LoadingBlock />}
       {order && status ? (
         <Div className="grid gap-4 rounded-xl border bg-card p-4 @md:grid-cols-[minmax(0,1fr)_auto]">
           <Div className="flex min-w-0 flex-col gap-1">
@@ -170,15 +182,25 @@ export function PurchaseOrderActionConfirm({
           title={doneTitle}
           message={doneMessage}
         />
-      ) : !allowed ? (
+      ) : readError ? (
+        <ResultBanner variant="danger" title={readError.message}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void read?.refetch()}
+          >
+            {t("orderReceive.post.widget.retry")}
+          </Button>
+        </ResultBanner>
+      ) : order && !allowed ? (
         <ResultBanner
           variant="warning"
           title={t("orderAction.notAvailable")}
           message={blockedMessage}
         />
-      ) : (
+      ) : allowed ? (
         <ResultBanner variant={tone} title={title} message={consequence} />
-      )}
+      ) : null}
     </AdminForm>
   );
 }

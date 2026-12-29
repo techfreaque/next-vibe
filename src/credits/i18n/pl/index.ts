@@ -242,6 +242,7 @@ export const translations: typeof enTranslations = {
     monthlyAccount: "Miesięczne darmowe kredyty (darmowe konto)",
     monthlyAccountNewsletter:
       "Miesięczne darmowe kredyty (konto z newsletterem)",
+    freeBeforeSignup: "Darmowe kredyty sprzed rejestracji",
     freeGuest: "Darmowe kredyty (bez konta)",
     accountUpgrade: "Bonus za darmowe konto",
     newsletterBonus: "Bonus za newsletter",
@@ -501,6 +502,12 @@ export const translations: typeof enTranslations = {
   history: {
     get: {
       packId: "Pakiet kredytów",
+      grouped: "Serie w jednym wierszu",
+      groupedDescription:
+        "Takie same pobrania w odstępie do pięciu minut zajmują jeden wiersz. Tylko we własnej historii.",
+      groupOf: "Wpisy z jednego wiersza",
+      groupOfDescription:
+        "ID dowolnego wpisu z wiersza. Zwraca wszystkie jego wpisy osobno.",
       showFilters: "Pokaż filtry",
       hideFilters: "Ukryj filtry",
       guestGrantsHidden: "Darmowe przydziały gości ukryte",
@@ -517,6 +524,9 @@ export const translations: typeof enTranslations = {
       grantedByUnknown: "nieznane konto",
       currentBalance: "Obecne saldo",
       currentBalanceHint: "{{paid}} z pakietów · {{free}} darmowych",
+      timeZone: "Strefa czasowa",
+      timeZoneDescription:
+        "Strefa czasowa IANA dla dni od i do, np. Europe/Warsaw. Bez podania: UTC.",
       showingRange: "Pozycje od {{from}} do {{to}} z {{total}}",
       from: "Od",
       to: "Do",

@@ -3,7 +3,6 @@ export const translations = {
     title: "Chub AI vs Character.AI: Who Lets Your Characters Go?",
     description:
       "Chub uses open Tavern card fields and allows NSFW. Character.AI bans porn and has no card export. Compare formats, publishing, privacy and how to move.",
-    category: "Comparison",
     imageAlt:
       "Chub AI vs Character.AI: character portability, publishing and privacy",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "8 min read",
     title: "Chub AI vs Character.AI: where your characters can leave",
     subtitle:

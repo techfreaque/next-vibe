@@ -31,10 +31,15 @@ import {
   JournalSourceTypeOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { accountingDateSchema } from "../../shared/calendar-date";
 import entryDetail from "../[entryId]/get/definition";
 
 const CoaJournalListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CoaJournalListWidget })),
+);
+
+const journalDateSchema = accountingDateSchema.transform((date) =>
+  date.toISOString().slice(0, 10),
 );
 
 const JournalCollectionControls = lazyWidget(() =>
@@ -98,6 +103,15 @@ const fields = customWidgetObject({
       options: JournalSourceTypeOptions,
       schema: z.enum(JournalSourceTypeDB).optional(),
     }),
+    sourceTypes: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.MULTISELECT,
+      label: "journalList.sourceType.label" as const,
+      options: JournalSourceTypeOptions,
+      includeInCacheKey: true,
+      schema: z.array(z.enum(JournalSourceTypeDB)).optional(),
+      hidden: true,
+    }),
     dateFrom: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.DATE,
@@ -105,7 +119,7 @@ const fields = customWidgetObject({
       description: "journalList.dateFrom.description" as const,
       placeholder: "journalList.dateFrom.placeholder" as const,
       columns: 6,
-      schema: z.string().optional(),
+      schema: journalDateSchema.optional(),
     }),
     dateTo: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -114,7 +128,7 @@ const fields = customWidgetObject({
       description: "journalList.dateTo.description" as const,
       placeholder: "journalList.dateTo.placeholder" as const,
       columns: 6,
-      schema: z.string().optional(),
+      schema: journalDateSchema.optional(),
     }),
     page: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -221,6 +235,21 @@ const fields = customWidgetObject({
       label: "journalList.response.totalCount" as const,
       schema: z.number(),
     }),
+    /** All entries that match, not only this page. Older servers send none. */
+    countsBySource: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "journalList.response.totalCount" as const,
+      hidden: true,
+      schema: z
+        .array(
+          z.object({
+            sourceType: z.enum(JournalSourceTypeDB),
+            status: z.enum(JournalEntryStatusDB),
+            count: z.number(),
+          }),
+        )
+        .optional(),
+    }),
   },
 });
 
@@ -255,6 +284,9 @@ const { GET } = createEndpoint({
       rows: "entries",
       identity: "id",
       title: "entryNumber",
+      presentation: {
+        priority: ["amount", "status", "date", "description"],
+      },
       columns: [
         "entryNumber",
         "date",
@@ -267,6 +299,7 @@ const { GET } = createEndpoint({
         "search",
         "status",
         "sourceType",
+        "sourceTypes",
         "periodId",
         "dateFrom",
         "dateTo",

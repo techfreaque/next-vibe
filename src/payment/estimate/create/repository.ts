@@ -20,11 +20,12 @@ import { UserRole, type UserRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
-import { resolveDocumentCustomer } from "@/contacts/document-partner";
+import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
 import {
   canNameUserAsCustomer,
   getDocumentAccess,
 } from "@/finance/document-company-scope";
+import { resolveOrderLineUnitPrice } from "@/sales/pricelist/shared/pricing";
 import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,
@@ -36,7 +37,7 @@ import {
   estimateLine,
   estimateProductScope,
   nextEstimateNumber,
-} from "../draft";
+} from "../shared/draft";
 import type {
   EstimateCreateRequestOutput,
   EstimateCreateResponseOutput,
@@ -113,11 +114,39 @@ export class EstimateCreateRepository {
         const settlement = supportsLineCentSettlement(currency)
           ? LINE_SETTLEMENT_V1
           : undefined;
+        const inputs = data.lines ?? [];
+        // Product scope first: no price lookup on another company's product.
+        if (
+          !(await estimateProductScope(
+            tx,
+            data.companyId,
+            userId,
+            inputs.flatMap(({ productId }) => (productId ? [productId] : [])),
+          ))
+        ) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const lines = [];
         let grossUnits = 0,
           taxUnits = 0;
-        for (const [index, input] of (data.lines ?? []).entries()) {
-          const line = estimateLine(input, index, settlement);
+        for (const [index, input] of inputs.entries()) {
+          const unitPrice = await resolveOrderLineUnitPrice(tx, {
+            companyId: data.companyId,
+            userId,
+            partnerId: partner?.id,
+            pricelistId: partner?.pricelistId,
+            productId: input.productId,
+            quantity: input.quantity,
+            currency,
+            unitPrice: input.unitPrice,
+          });
+          const line =
+            unitPrice === undefined
+              ? null
+              : estimateLine({ ...input, unitPrice }, index, settlement);
           if (!line) {
             return fail({
               message: t("post.errors.validation.title"),
@@ -128,15 +157,7 @@ export class EstimateCreateRepository {
           taxUnits += Math.round(line.taxAmount * 10_000);
           lines.push(line);
         }
-        if (
-          grossUnits >= 1_000_000_000_000 ||
-          !(await estimateProductScope(
-            tx,
-            data.companyId,
-            userId,
-            lines.flatMap((line) => (line.productId ? [line.productId] : [])),
-          ))
-        ) {
+        if (grossUnits >= 1_000_000_000_000) {
           return fail({
             message: t("post.errors.validation.title"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,

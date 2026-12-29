@@ -20,16 +20,15 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { buildThinThreadContent } from "../../ai-stream/repository/core/db-writer/shared";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { cortexNodes } from "../db";
 import { chatGenerations } from "../mounts/gens";
 import { resolveVirtualRead } from "../mounts/resolver";
 import { chatSearches } from "../mounts/searches";
-import { threadFileName } from "../mounts/threads";
+import { buildThinThreadContent, originChat } from "../mounts/threads";
 import { uploadKey } from "../mounts/uploads";
 import { indexThreadUploadText } from "../search/upload-text/repository";
-import { indexLiveRoot, type LiveRoot } from "../workspace-index";
+import { indexLiveRoot, type LiveRoot } from "../store/workspace-index";
 
 interface SyncContext {
   /** Fixture chain and payer of the embedding call. */
@@ -190,6 +189,54 @@ export async function forgetUploads(
 }
 
 /**
+ * The row of a chat and whose it is. An incognito chat leaves no searchable
+ * trace. `changed`: its title or description is new, write it again.
+ */
+async function writeThreadRow(
+  threadId: string,
+  changed: boolean,
+  { toolExecutionContext, logger }: SyncContext,
+): Promise<string | null> {
+  const [thread] = await db
+    .select({
+      id: chatThreads.id,
+      userId: chatThreads.userId,
+      title: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
+      tags: chatThreads.tags,
+      description: chatThreads.description,
+    })
+    .from(chatThreads)
+    .where(eq(chatThreads.id, threadId))
+    .limit(1);
+  if (!thread?.userId || thread.rootFolderId === DefaultFolderId.INCOGNITO) {
+    return null;
+  }
+  const { path } = originChat(thread);
+  if (changed || (await rowPaths(thread.userId, [path])).size === 0) {
+    const { syncVirtualNodeToEmbedding } = await import("./sync-virtual");
+    await syncVirtualNodeToEmbedding(
+      thread.userId,
+      path,
+      buildThinThreadContent(thread),
+      toolExecutionContext,
+      logger,
+    );
+  }
+  return thread.userId;
+}
+
+/** The row of a chat after its title or description changed. */
+export async function syncRenamedThread(
+  threadId: string,
+  context: SyncContext,
+): Promise<void> {
+  await logged(context.logger, "/threads", async () => {
+    await writeThreadRow(threadId, true, context);
+  });
+}
+
+/**
  * What a finished turn leaves to be found: the chat, its uploads, and what its
  * tools searched and made. Called once the turn is saved, whichever way the
  * results arrived; whatever an earlier turn missed is added with it.
@@ -199,34 +246,9 @@ export async function syncThreadRows(
   context: SyncContext,
 ): Promise<void> {
   await logged(context.logger, "all", async () => {
-    const [thread] = await db
-      .select({
-        id: chatThreads.id,
-        userId: chatThreads.userId,
-        title: chatThreads.title,
-        rootFolderId: chatThreads.rootFolderId,
-        tags: chatThreads.tags,
-        description: chatThreads.description,
-      })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, threadId))
-      .limit(1);
-    // An incognito chat leaves no searchable trace.
-    if (!thread?.userId || thread.rootFolderId === DefaultFolderId.INCOGNITO) {
+    const userId = await writeThreadRow(threadId, false, context);
+    if (userId === null) {
       return;
-    }
-    const { userId } = thread;
-
-    const path = `/threads/${thread.rootFolderId}/${threadFileName(thread)}`;
-    if ((await rowPaths(userId, [path])).size === 0) {
-      const { syncVirtualNodeToEmbedding } = await import("./sync-virtual");
-      await syncVirtualNodeToEmbedding(
-        userId,
-        path,
-        buildThinThreadContent(thread),
-        context.toolExecutionContext,
-        context.logger,
-      );
     }
 
     await syncListedSource(

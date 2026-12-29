@@ -32,7 +32,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 
 import { scopedTranslation as filingTranslation } from "@/tax/filings/i18n";
-import { parseVatPeriod } from "@/tax/vat-return/period";
+import { exactVatPeriod } from "@/tax/vat-return/period";
 
 import { JournalEntryStatus, PeriodStatus } from "../../../enum";
 import { scopedTranslation as accountingTranslation } from "../../../i18n";
@@ -209,21 +209,12 @@ export function CoaPeriodCloseWidget({
     }
     const from = period.startDate.toISOString().slice(0, 10);
     const through = period.endDate.toISOString().slice(0, 10);
-    const year = from.slice(0, 4);
-    const quarter = Math.floor(period.startDate.getUTCMonth() / 3) + 1;
-    const filingPeriod = [from.slice(0, 7), `${year}-Q${quarter}`, year].find(
-      (candidate) => {
-        const dates = parseVatPeriod(candidate);
-        return (
-          dates?.start.toISOString().slice(0, 10) === from &&
-          new Date(dates.end.getTime() - 1).toISOString().slice(0, 10) ===
-            through
-        );
-      },
-    );
     const { default: def } = await import("@/tax/filings/definition");
     navigation.push(def.GET, {
-      data: { companyId: period.companyId, period: filingPeriod },
+      data: {
+        companyId: period.companyId,
+        period: exactVatPeriod(from, through),
+      },
     });
   };
   const reviewRows = checks

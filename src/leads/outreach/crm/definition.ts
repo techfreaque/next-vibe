@@ -66,6 +66,7 @@ const contactRowSchema = z.object({
   notes: z.string().nullable(),
   refCode: z.string().nullable(),
   channel: z.string().nullable(),
+  campaignLinkId: z.uuid().nullable(),
 });
 
 const dealRowSchema = z.object({
@@ -281,6 +282,7 @@ const { GET } = createEndpoint({
             notes: null,
             refCode: "moemoe",
             channel: "youtube",
+            campaignLinkId: null,
           },
         ],
         deals: [

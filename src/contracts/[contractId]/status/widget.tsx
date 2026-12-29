@@ -1,8 +1,10 @@
 "use client";
 
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -26,6 +28,7 @@ export function ContractStatusWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.POST>();
   const action = form?.watch("action");
   const c = field.children;
@@ -35,7 +38,7 @@ export function ContractStatusWidget({
       description={t("status.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "status.submit" }}
+          field={{ text: action ?? "status.submit" }}
         />
       }
       result={
@@ -45,14 +48,14 @@ export function ContractStatusWidget({
             title={`${data.contractNumber}: ${t(data.status)}`}
             message={
               data.endDate
-                ? `${t("fields.endDate")}: ${data.endDate} · ${t("fields.version")} ${data.version}`
+                ? `${t("fields.endDate")}: ${formatDocDate(data.endDate, locale)} · ${t("fields.version")} ${data.version}`
                 : undefined
             }
           />
         ) : undefined
       }
     >
-      <AdminFormSection title={t("status.titleShort")}>
+      <AdminFormSection title={action ? t(action) : t("status.titleShort")}>
         <SelectFieldWidget fieldName="action" field={c.action} />
         {action === ContractAction.RENEW ? (
           <TextFieldWidget fieldName="newEndDate" field={c.newEndDate} />

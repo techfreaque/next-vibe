@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Lustify v8 गाइड: सेटिंग्स, कीमत, सीमाएं | {{appName}}",
     description:
       "Lustify v8 क्या है, {{appName}} पर कौन-सी सेटिंग्स काम करती हैं, पोर्ट्रेट वर्कफ़्लो, हर इमेज की कीमत और कब Chroma या Qwen Edit Uncensored बेहतर है।",
-    category: "मॉडल गाइड",
     imageAlt: "{{appName}}: Lustify v8 इमेज मॉडल गाइड",
     keywords:
       "Lustify v8, Lustify, Lustify SDXL, Lustify v8 Venice, Lustify APEX, बिना सेंसर इमेज मॉडल, uncensored SDXL, Lustify vs Chroma, Lustify prompt, Lustify settings, फोटोरियल AI पोर्ट्रेट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
     title: "Lustify v8: यह क्या है और इसे सही तरीके से कैसे इस्तेमाल करें",
     subtitle:

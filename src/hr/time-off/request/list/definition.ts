@@ -49,6 +49,7 @@ import {
   hrCompanyFilterField,
   hrListResponseFields,
   hrPagingFields,
+  hrSearchField,
 } from "../../../shared/list-fields";
 import requestApprove from "../[requestId]/approve/definition";
 import requestCancel from "../[requestId]/cancel/definition";
@@ -71,6 +72,14 @@ const fields = customWidgetObject({
   usage: { request: "data", response: true },
   children: {
     companyId: hrCompanyFilterField,
+    search: hrSearchField,
+    requestId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      label: "fields.requestId.label",
+      hidden: true,
+      schema: z.uuid().optional(),
+    }),
     scope: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.SELECT,
@@ -253,6 +262,9 @@ const { GET } = createEndpoint({
       rows: "requests",
       identity: "id",
       title: "employeeName",
+      presentation: {
+        priority: ["status", "amount", "startDate", "typeName", "endDate"],
+      },
       columns: [
         "employeeName",
         "typeName",
@@ -261,7 +273,7 @@ const { GET } = createEndpoint({
         "amount",
         "status",
       ],
-      filters: ["scope", "status", "employeeId", "typeId"],
+      filters: ["search", "scope", "status", "employeeId", "typeId"],
       paging: HR_PAGING,
       company: HR_COMPANY_BINDING,
       group: { field: "status", filter: "status" },

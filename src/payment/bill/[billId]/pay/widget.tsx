@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -55,8 +56,8 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -72,6 +73,7 @@ import { BillStatus } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
 
 import billDefinition from "../get/definition";
+import { scopedTranslation as billCopy } from "../get/i18n";
 import type definition from "./definition";
 
 export function BillPayWidget({
@@ -89,6 +91,7 @@ export function BillPayWidget({
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const { t: frameworkT } = frameworkCopy.scopedT(locale);
+  const { t: billT } = billCopy.scopedT(locale);
   const user = useWidgetUser();
   const [
     billId,
@@ -113,7 +116,7 @@ export function BillPayWidget({
     {
       read: {
         urlPathParams: { billId: billId ?? "" },
-        queryOptions: { enabled: interactive && Boolean(billId) && !complete },
+        queryOptions: { enabled: interactive && Boolean(billId) },
       },
     },
     logger,
@@ -133,6 +136,24 @@ export function BillPayWidget({
       {t("post.widget.back")}
     </Button>
   );
+
+  const showSupplierOpen = ({
+    companyId: company,
+    supplierName,
+  }: {
+    companyId: string;
+    supplierName: string | null;
+  }): void => {
+    void import("../../list/definition").then(({ default: list }) =>
+      navigation.push(list.GET, {
+        data: {
+          companyId: company,
+          unpaid: true,
+          search: supplierName ?? undefined,
+        },
+      }),
+    );
+  };
 
   const readError = response?.success === false ? response : undefined;
   const canPay =
@@ -336,7 +357,28 @@ export function BillPayWidget({
                 })
               : t("post.success.description")
           }
-        />
+        >
+          {bill?.status === data.status && Boolean(bill.supplierOpen) && (
+            <Div className="flex flex-col items-start gap-3">
+              <P>
+                {billT("widget.supplierOwedTotal", {
+                  amount: formatMoney(
+                    bill.supplierOpen ?? 0,
+                    bill.currency,
+                    locale,
+                  ),
+                })}
+              </P>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => showSupplierOpen(bill)}
+              >
+                {billT("widget.showSupplierOpen")}
+              </Button>
+            </Div>
+          )}
+        </ResultBanner>
       ) : canPay ? (
         <>
           <AdminFormSection title={t("post.widget.details")} columns={2}>
@@ -386,6 +428,10 @@ export function BillPayWidget({
               utcCalendarDay
               localizedDate
               field={{ ...field.children.paidAt, description: undefined }}
+            />
+            <TextFieldWidget
+              fieldName="reference"
+              field={withValue(field.children.reference, undefined, null)}
             />
           </AdminFormSection>
           <Collapsible

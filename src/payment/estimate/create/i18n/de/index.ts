@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     title: "Neues Angebot",
     titleShort: "Neues Angebot",
     description:
-      "Was Sie anbieten und zu welchem Preis. Bis zum Senden bleibt es ein Entwurf.",
+      "Halte fest, was du zu welchem Preis anbietest. Bis zum Versand bleibt das Angebot ein Entwurf.",
     form: {
       title: "Neues Angebot",
       description: "Angebotsdetails eingeben",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     widget: {
       send: "An den Kunden senden",
       more: "Notizen und Bedingungen",
-      linePlaceholder: "Was bieten Sie an?",
+      linePlaceholder: "Was bietest du an?",
       otherRate: "Anderer Steuersatz",
       item: "Beschreibung",
       quantity: "Menge",
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
       vatRate: "USt. %",
       add: "Position hinzufügen",
       remove: "Position entfernen",
-      empty: "Fügen Sie die angebotenen Waren oder Leistungen hinzu.",
+      empty: "Füge die angebotenen Waren oder Leistungen hinzu.",
       summary: "Zusammenfassung",
 
       back: "Zurück",
@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
   partnerId: {
     label: "Kunde",
     description:
-      "Wählen Sie den Kunden aus Ihren Kontakten. Name und E-Mail werden übernommen.",
+      "Wähle den Kunden aus deinen Kontakten. Name und E-Mail-Adresse werden übernommen.",
   },
   customerId: {
     label: "Kunden-ID",

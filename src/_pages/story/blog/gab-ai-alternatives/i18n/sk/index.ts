@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k Gab AI (2026): AI Chat Bez Cenzúry a Arya",
     description:
       "Porovnaj Gab AI a Arya s {{appName}}, Venice, Grok, Perplexity a lokálnou AI: politická neutralita, 18+ pravidlá, súkromie, API a kredity zadarmo.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k Gab AI",
     keywords:
       "alternatívy k Gab AI, stránky ako Gab AI, Gab AI Arya, Gab AI a Venice, konzervatívny četbot, AI bez cenzúry na politiku, čet bez cenzúry, politická zaujatosť AI, sloboda prejavu v AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "9 min čítania",
     title: "Alternatívy k Gab AI na výskum, čet a médiá",
     subtitle:

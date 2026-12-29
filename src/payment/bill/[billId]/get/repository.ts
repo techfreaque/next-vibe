@@ -58,13 +58,14 @@ import {
   billLinesMatchHeader,
   hasBillSourceEvidence,
 } from "../../create/amounts";
-import { readBillDuplicates } from "../../duplicates";
-import { findExistingBankBookings } from "../../existing-booking";
+import { readBillDuplicates } from "../../shared/duplicates";
+import { findExistingBankBookings } from "../../shared/existing-booking";
 import {
   pickExistingBooking,
   readExistingBookingLink,
-} from "../../existing-booking-match";
-import { getBillReverseChargeSupplier } from "../../reverse-charge";
+} from "../../shared/existing-booking-match";
+import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
+import { UNPAID_BILL } from "../../shared/unpaid";
 import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
 import { ExistingBookingState } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -433,12 +434,37 @@ export class BillGetRepository {
       const vendor = z.object({ vendorId: z.uuid() }).safeParse(bill.metadata);
       const tierVendorId =
         bill.vendorId ?? (vendor.success ? vendor.data.vendorId : undefined);
+      const supplierBalance = bill.supplierName
+        ? (
+            await db
+              .select({
+                open: sql<string>`coalesce(sum(greatest(0, ${paymentBills.total} - coalesce(${billPayments.paid}, 0))), 0)`,
+              })
+              .from(paymentBills)
+              .leftJoin(
+                billPayments,
+                sql`${billPayments.billId} = ${paymentBills.id}`,
+              )
+              .where(
+                and(
+                  eq(paymentBills.companyId, bill.companyId),
+                  eq(paymentBills.currency, bill.currency),
+                  inArray(paymentBills.status, UNPAID_BILL),
+                  // Bills from mail or bank often carry only the name.
+                  eq(paymentBills.supplierName, bill.supplierName),
+                ),
+              )
+          )[0]
+        : undefined;
       const tierDifferences = tierVendorId
         ? await BillGetRepository.reviewTierPrices(bill, lines, tierVendorId)
         : undefined;
+      // A draft can be approved in one step, so it needs the same checks.
+      const awaitsApproval =
+        bill.status === BillStatus.DRAFT || bill.status === BillStatus.RECEIVED;
       const possibleBankDuplicate =
         canManage &&
-        bill.status === BillStatus.RECEIVED &&
+        awaitsApproval &&
         (bankSupplierDocument === "missing" ||
           (!bankOrigin && Boolean(bill.billNumber?.trim()))) &&
         (await hasSupplierBillCandidate(
@@ -459,7 +485,7 @@ export class BillGetRepository {
       const canRecordReverseCharge =
         canManage &&
         bankSupplierDocument !== "missing" &&
-        bill.status === BillStatus.RECEIVED &&
+        awaitsApproval &&
         (await getCompanyTaxRegime(db, bill.companyId, bill.billDate)).code ===
           CompanyTaxRegime.DE_SMALL_BUSINESS;
       const pendingTax = mailboxTaxPending(bill.metadata);
@@ -541,6 +567,7 @@ export class BillGetRepository {
         openAmount: settles
           ? Math.max(0, totalUnits - paidUnits) / 10_000
           : null,
+        supplierOpen: supplierBalance && Number(supplierBalance.open),
         amountCredited: creditedUnits / 10_000,
         creditNotes: creditRows,
         createdAt: bill.createdAt,

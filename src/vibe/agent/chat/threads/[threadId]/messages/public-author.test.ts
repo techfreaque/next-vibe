@@ -17,8 +17,8 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import meEndpoints, { type MeGetResponseOutput } from "@/user/private/me/definition";
 
 import { ChatModelId } from "../../../../ai-stream/models";
-import { ToolExecutionContextImpl } from "../../../../ai-stream/repository/core/stream";
-import { InitialEventsHandler } from "../../../../ai-stream/repository/handlers/initial-events-handler";
+import { ToolExecutionContextImpl } from "../../../../ai-stream/repository/run-state/stream";
+import { InitialEventsHandler } from "../../../../ai-stream/repository/setup/initial-events-handler";
 import { createAndSendUserMessage } from "../../../../ai-stream/stream/hooks/shared";
 import { ChatMessageRole } from "../../../enum";
 import definitions from "./definition";

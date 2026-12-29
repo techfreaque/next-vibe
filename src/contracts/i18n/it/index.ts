@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   enums: {
     kind: {
-      customer: "Contratto cliente",
-      vendor: "Contratto fornitore",
+      customer: "Contratto con un cliente",
+      vendor: "Contratto con un fornitore",
     },
     status: {
       draft: "Bozza",
@@ -18,13 +18,13 @@ export const translations: typeof enTranslations = {
       terminate: "Disdici",
     },
     milestoneStatus: {
-      open: "Aperta",
-      done: "Completata",
-      invoiced: "Fatturata",
-      cancelled: "Annullata",
+      open: "Aperto",
+      done: "Raggiunto",
+      invoiced: "Fatturato",
+      cancelled: "Annullato",
     },
     milestoneAction: {
-      complete: "Segna come completata",
+      complete: "Segna come raggiunto",
       invoice: "Crea fattura",
       cancel: "Annulla",
       reopen: "Riapri",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       openEnded: "A tempo indeterminato",
       running: "In corso",
       actNow: "Decidi ora",
-      noticePassed: "Termine di disdetta superato",
+      noticePassed: "Termine per la disdetta scaduto",
       ended: "Concluso",
     },
     deviation: {
@@ -70,9 +70,8 @@ export const translations: typeof enTranslations = {
     companyId: "Azienda",
     kind: "Tipo",
     status: "Stato",
-    needsAction: "Solo contratti su cui decidere",
-    needsActionHint:
-      "Termine di disdetta entro il periodo di promemoria o già superato.",
+    needsAction: "Solo contratti da esaminare",
+    needsActionHint: "Il termine per la disdetta è vicino o è già scaduto.",
     contracts: "Contratti",
     contractNumber: "Numero",
     title: "Titolo",
@@ -91,15 +90,15 @@ export const translations: typeof enTranslations = {
     noticeDaysHint:
       "Quanti giorni prima della scadenza va inviata al più tardi la disdetta.",
     noticeDeadline: "Termine per la disdetta",
-    reminderDays: "Avvisami (giorni prima del termine)",
+    reminderDays: "Avvisami (giorni prima del termine per la disdetta)",
     reminderDaysHint:
-      "Titolari e amministratori ricevono una notifica questo numero di giorni prima del termine per la disdetta.",
+      "I titolari e gli amministratori riceveranno l'avviso con questo anticipo.",
     autoRenew: "Rinnovo tacito",
     autoRenewHint:
       "Senza disdetta il contratto si rinnova per un altro periodo.",
     renewalMonths: "Durata del rinnovo (mesi)",
     currency: "Valuta",
-    currencyHint: "Vuoto = valuta dell'azienda.",
+    currencyHint: "Lascia vuoto per usare la valuta dell'azienda.",
     totalValue: "Valore del contratto",
     totalValueHint:
       "Importo totale concordato per l'intera durata, se previsto.",
@@ -114,11 +113,11 @@ export const translations: typeof enTranslations = {
     unit: "Unità",
     unitPrice: "Prezzo unitario",
     product: "Prodotto",
-    milestones: "Milestone",
-    milestoneTitle: "Milestone",
+    milestones: "Traguardi",
+    milestoneTitle: "Traguardo",
     dueDate: "Scadenza",
     amount: "Importo",
-    amountHint: "Importo netto fatturato al raggiungimento della milestone.",
+    amountHint: "Importo netto da fatturare al raggiungimento del traguardo.",
     documents: "Fatture attive e passive",
     revisions: "Cronologia",
     expiry: "Scadenza",
@@ -126,11 +125,12 @@ export const translations: typeof enTranslations = {
     owner: "Responsabile",
     action: "Azione",
     newEndDate: "Nuova data di scadenza",
-    newEndDateHint: "Vuoto = scadenza attuale più la durata del rinnovo.",
+    newEndDateHint:
+      "Lascia vuoto per aggiungere il periodo di rinnovo alla scadenza attuale.",
     effectiveDate: "Termina il",
-    effectiveDateHint: "Vuoto = oggi.",
+    effectiveDateHint: "Lascia vuoto per chiudere il contratto oggi.",
     note: "Nota",
-    noteHint: "Il motivo. Obbligatorio in caso di disdetta.",
+    noteHint: "Indica il motivo se vuoi disdire il contratto.",
     taxRate: "Aliquota IVA (%)",
     taxRateHint: "Vuoto = aliquota ordinaria del tuo paese.",
     invoice: "Fattura",
@@ -144,37 +144,37 @@ export const translations: typeof enTranslations = {
     description:
       "Tutti i contratti con clienti e fornitori, con scadenza, termine di disdetta e valore.",
     success: "Contratti caricati",
-    show: "Mostra",
     new: "Nuovo contratto",
     open: "Apri",
     empty: "Ancora nessun contratto",
     emptyMessage:
       "Aggiungi il primo contratto e ti avvisiamo prima del termine di disdetta.",
     active: "Contratti in vigore",
-    actNow: "Da decidere",
+    actNow: "Da esaminare",
     openEnded: "A tempo indeterminato",
-    daysLeft: "{{days}} giorni",
+    customers: "Con clienti",
+    suppliers: "Con fornitori",
   },
   create: {
     title: "Nuovo contratto",
     titleShort: "Nuovo contratto",
     description:
-      "Indica con chi è, quanto dura e cosa è stato concordato. Resta una bozza finché un titolare o un amministratore non lo firma.",
+      "Indica la controparte, la durata del contratto e le condizioni concordate. Il contratto resta in bozza finché non lo firma un titolare o un amministratore.",
     success: "Bozza di contratto creata",
     submit: "Salva bozza",
     next: "Aprilo per firmarlo e attivarlo.",
-    who: "Con chi e per cosa",
+    who: "Parti e oggetto del contratto",
     term: "Durata e disdetta",
     money: "Valore e condizioni",
     addPrice: "Aggiungi prezzo",
-    addMilestone: "Aggiungi milestone",
+    addMilestone: "Aggiungi traguardo",
     remove: "Rimuovi",
   },
   detail: {
     title: "Contratto",
     titleShort: "Contratto",
     description:
-      "Condizioni, prezzi concordati, milestone, fatture collegate e quanto ha reso il contratto.",
+      "Consulta condizioni, prezzi concordati, traguardi, fatture collegate e redditività del contratto.",
     success: "Contratto caricato",
     signed: "Firmato",
     renewsEvery: "Ogni {{months}} mesi",
@@ -182,26 +182,24 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Se non invii la disdetta entro quella data, si rinnova per un altro periodo.",
     endWarning: "Decidi prima della scadenza se rinnovarlo.",
-    noPrices: "Nessun prezzo concordato",
     noPricesHint:
-      "Aggiungi i prezzi da Modifica condizioni per far controllare le fatture.",
-    noMilestones: "Nessuna milestone",
+      "Inserisci i prezzi concordati in «Modifica condizioni» per verificare che corrispondano a quelli in fattura.",
     noMilestonesHint:
-      "Aggiungi consegne o rate di pagamento per tenerle sotto controllo.",
-    noDocuments: "Nessuna fattura collegata",
+      "Aggiungi le consegne e le rate di pagamento che vuoi seguire.",
     noDocumentsHint:
       "Collega le fatture attive e passive del contratto per vederne l'utile.",
-    overdue: "in ritardo",
+    overdue: "scaduto",
     linkBill: "Collega fattura fornitore",
     total: "Totale",
-    event: "Cosa è successo",
-    by: "Da",
+    customer: "Cliente",
+    supplier: "Fornitore",
+    result: "Risultato",
   },
   status: {
     title: "Firma, rinnova o disdici",
     titleShort: "Stato del contratto",
     description:
-      "La firma attiva il contratto. Il rinnovo sposta in avanti la scadenza. La disdetta lo chiude con un motivo.",
+      "Firma il contratto per attivarlo, rinnova per prorogarne la scadenza o indica il motivo della disdetta.",
     success: "Contratto aggiornato",
     submit: "Applica",
   },
@@ -209,7 +207,7 @@ export const translations: typeof enTranslations = {
     title: "Modifica condizioni",
     titleShort: "Modifica condizioni",
     description:
-      "Modifica date, preavviso, valore o prezzi. Per un contratto firmato nasce una nuova versione e la precedente resta in cronologia.",
+      "Modifica date, preavviso, valore o prezzi. Se il contratto è già firmato, si crea una nuova versione e la precedente resta nella cronologia.",
     success: "Condizioni salvate",
     submit: "Salva condizioni",
     pricesHint:
@@ -217,36 +215,37 @@ export const translations: typeof enTranslations = {
     noteHint: "Cosa è cambiato e perché, es. adeguamento ISTAT.",
   },
   milestoneAdd: {
-    title: "Aggiungi milestone",
-    titleShort: "Aggiungi milestone",
+    title: "Aggiungi traguardo",
+    titleShort: "Aggiungi traguardo",
     description:
       "Una consegna o una rata di pagamento, con importo facoltativo.",
-    success: "Milestone aggiunta",
-    submit: "Aggiungi milestone",
+    success: "Traguardo aggiunto",
+    submit: "Aggiungi traguardo",
   },
   milestone: {
-    title: "Aggiorna milestone",
-    titleShort: "Milestone",
+    title: "Aggiorna traguardo",
+    titleShort: "Traguardo",
     description:
-      "Segnala come completata, fatturala, annullala o riaprila. La fatturazione crea una bozza di fattura per il cliente.",
+      "Segna il traguardo come raggiunto, fatturalo, annullalo o riaprilo. Quando lo fatturi, si crea una bozza per il cliente.",
     actionHint:
-      "Crea fattura funziona sui contratti cliente con un importo. Sui contratti fornitore collega invece la fattura del fornitore.",
-    success: "Milestone aggiornata",
+      "Se hai indicato un importo e il contratto è con un cliente, puoi creare una fattura. Se è con un fornitore, collega la sua fattura.",
+    success: "Traguardo aggiornato",
     submit: "Applica",
     invoiceNumber: "Bozza di fattura",
-    invoiceNext: "Controllala in Fatturazione e inviala.",
+    invoiceNext: "Controlla la bozza in Fatturazione e inviala.",
   },
   documents: {
     title: "Collega una fattura",
     titleShort: "Collega fattura",
     description:
-      "I documenti collegati entrano nei ricavi e nei costi del contratto e vengono confrontati con i suoi prezzi.",
+      "I documenti collegati concorrono al calcolo di ricavi e costi e alla verifica dei prezzi concordati.",
     success: "Collegamenti aggiornati",
     submit: "Salva",
     invoiceHint: "Una fattura emessa al cliente di questo contratto.",
     billHint:
-      "Una fattura fornitore. Su un contratto cliente conta come costo diretto.",
-    milestoneHint: "Facoltativo: la milestone che questo documento fattura.",
+      "Su un contratto con un cliente, la fattura fornitore è un costo diretto.",
+    milestoneHint:
+      "Se la fattura si riferisce a un traguardo, selezionalo qui.",
     unlink: "Rimuovi collegamento",
     linkedCount: "Documenti collegati",
   },
@@ -280,7 +279,7 @@ export const translations: typeof enTranslations = {
     empty: "Nessuna differenza di prezzo",
     emptyMessage: "Ogni riga controllata corrisponde al prezzo concordato.",
     auditHint:
-      "Anche il controllo in Contabilità le elenca, così ognuna può essere verificata e chiusa con una nota.",
+      "Puoi controllare questi scostamenti anche in Contabilità e chiuderli uno alla volta con una nota.",
     document: "Documento",
     date: "Data",
     deviation: "Differenza",
@@ -294,7 +293,7 @@ export const translations: typeof enTranslations = {
     title: "Scadenze dei contratti",
     titleShort: "Scadenze",
     description:
-      "Avvisa i responsabili prima dei termini di disdetta, rinnova i contratti con rinnovo tacito e chiude quelli scaduti. Gira ogni mattina.",
+      "Ogni mattina il sistema invia ai responsabili i promemoria per le disdette, proroga i contratti a rinnovo tacito e chiude quelli scaduti.",
     taskDescription:
       "Ogni giorno: promemoria prima dei termini di disdetta, rinnovo o scadenza dei contratti.",
     success: "Controllo scadenze completato",
@@ -312,7 +311,7 @@ export const translations: typeof enTranslations = {
     steps: "Risultato",
     nothing: "Nessuna scadenza",
     nothingHint:
-      "Nessun contratto ha raggiunto una data di promemoria, rinnovo o scadenza.",
+      "Nessun contratto richiede promemoria, rinnovo o chiusura alla data selezionata.",
     outcome: {
       remind: "Promemoria inviato",
       renew: "Rinnovato",
@@ -371,21 +370,20 @@ export const translations: typeof enTranslations = {
       "Si possono rinnovare solo contratti in vigore o scaduti.",
     openEndedRenew: "Un contratto a tempo indeterminato non va rinnovato.",
     newEndTooEarly:
-      "La nuova scadenza deve essere successiva a quella attuale e non nel passato.",
+      "Scegli una nuova scadenza successiva a quella attuale e che non sia già trascorsa.",
     alreadyEnded: "Questo contratto è già concluso.",
     reasonRequired: "Scrivi perché il contratto termina.",
     vendorMilestoneBill:
-      "Le milestone del fornitore le fattura il fornitore. Collega invece la sua fattura.",
-    invoiceNeedsActive: "Firma il contratto prima di fatturare le milestone.",
-    milestoneNeedsAmount:
-      "Inserisci un importo per la milestone prima di fatturarla.",
+      "Collega la fattura fornitore relativa a questo traguardo.",
+    invoiceNeedsActive: "Firma il contratto prima di fatturare i traguardi.",
+    milestoneNeedsAmount: "Indica l'importo del traguardo prima di fatturarlo.",
     currencyNotInvoiceable: "Non si possono emettere fatture in questa valuta.",
-    milestoneNotOpen: "Questa milestone è già fatturata o annullata.",
+    milestoneNotOpen: "Questo traguardo è già fatturato o annullato.",
     milestoneInvoiced:
-      "Questa milestone è fatturata. Prima rimuovi il collegamento alla fattura.",
+      "Questo traguardo è già fatturato. Scollega prima la fattura.",
     pickOneDocument: "Scegli una fattura attiva oppure una fattura fornitore.",
     invoiceOnVendorContract:
-      "Le fatture attive vanno sui contratti cliente. Qui collega una fattura fornitore.",
+      "Per questo contratto, collega una fattura fornitore. Le fatture attive si collegano ai contratti con i clienti.",
     documentNotFound: "Questo documento non appartiene all'azienda.",
     otherPartner: "Questo documento riguarda un altro cliente o fornitore.",
     linkedElsewhere: "Questo documento è già collegato a un altro contratto.",

@@ -1,10 +1,20 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { join, relative } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { ServerFramework } from "next-vibe/platforms/web/enum";
+import type { BrowserContext, Page } from "playwright";
 
+import {
+  findFilesRecursively,
+  toPosixPath,
+} from "../../core/generators/shared/utils";
 import { smokeResultSchema } from "../ops/deploy/schema";
 
 const run = promisify(execFile);
@@ -71,4 +81,451 @@ export async function verifyBrowserRoll(
     }
   }
   return recovered ? "rolledBack" : "rollbackFailed";
+}
+
+const STARTUP_BUDGET_MS = 180_000;
+const PAGE_BUDGET_MS = 30_000;
+const MISSING_PAGE = "/en-US/__release_smoke_missing__";
+
+async function loopbackPort(): Promise<number> {
+  const listener = createServer();
+  return new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", () => {
+      const address = listener.address();
+      listener.close((error) => {
+        if (error || !address || typeof address === "string") {
+          reject(error ?? new Error("Could not reserve a candidate port"));
+        } else {
+          resolve(address.port);
+        }
+      });
+    });
+  });
+}
+
+async function waitForCandidate(
+  context: BrowserContext,
+  name: string,
+): Promise<boolean> {
+  const deadline = Date.now() + STARTUP_BUDGET_MS;
+  while (Date.now() < deadline) {
+    // The proxy serves robots only once its renderer is ready.
+    const response = await context.request
+      .get("/robots.txt", { timeout: 4_000, maxRedirects: 0 })
+      .catch(() => null);
+    if (response?.ok()) {
+      return true;
+    }
+    const { stdout } = await run("docker", [
+      "inspect",
+      "-f",
+      "{{.State.Status}}",
+      name,
+    ]);
+    if (stdout.trim() !== "running") {
+      return false;
+    }
+    await setTimeout(2_000);
+  }
+  return false;
+}
+
+function sitemapLocations(xml: string): URL[] {
+  return [...xml.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)].map(
+    (match) => new URL(match[1].replaceAll("&amp;", "&")),
+  );
+}
+
+async function candidatePages(
+  source: string,
+  context: BrowserContext,
+): Promise<[path: string, expectMissing: boolean][]> {
+  const sitemap = await context.request.get("/sitemap.xml", {
+    maxRedirects: 0,
+  });
+  const locations = sitemap.ok() ? sitemapLocations(await sitemap.text()) : [];
+  const children = await Promise.all(
+    locations
+      .filter(
+        (url) =>
+          url.pathname === "/sitemap.xml" &&
+          ["en-GLOBAL", "en-US"].includes(url.searchParams.get("locale") ?? ""),
+      )
+      .map(async ({ pathname, search }) => {
+        const response = await context.request.get(pathname + search, {
+          maxRedirects: 0,
+        });
+        return response.ok() ? sitemapLocations(await response.text()) : [];
+      }),
+  );
+  const indexed = [...locations, ...children.flat()]
+    .map(({ pathname }) => pathname.replace(/^\/en-GLOBAL\//, "/en-US/"))
+    .filter((path) => path.startsWith("/en-US/"));
+  // Concrete fixtures for route families that are intentionally outside the sitemap.
+  const examples = [
+    "/en-US/threads/public",
+    "/en-US/threads/incognito/new",
+    "/en-US/media-studio/image",
+  ];
+  const paths = new Map([
+    ["/fr-FR/story", false],
+    ["/fr-FR/subscription/buy", false],
+  ]);
+  const dynamic: string[][] = [];
+  const pages = join(source, "src/_pages");
+  for (const file of findFilesRecursively(pages, (name) =>
+    /^page\.tsx?$/.test(name),
+  )) {
+    const segments = toPosixPath(relative(pages, file)).split("/").slice(0, -1);
+    if (segments.includes("(account)")) {
+      continue;
+    }
+    const parts = segments.filter((part) => !part.startsWith("("));
+    if (
+      ["ops", "tools", "frame", "track", "setup", "design-test"].includes(
+        parts[0] ?? "",
+      )
+    ) {
+      continue;
+    }
+    if (parts.some((part) => part.startsWith("["))) {
+      dynamic.push(parts);
+    } else {
+      paths.set(["", "en-US", ...parts].join("/"), false);
+    }
+  }
+  for (const parts of dynamic) {
+    if (parts[0] === "[...notFound]") {
+      paths.set(MISSING_PAGE, true);
+      continue;
+    }
+    const route = new RegExp(
+      `^/en-US/${parts.map((part) => (part.startsWith("[...") ? ".+" : part.startsWith("[") ? "[^/]+" : part)).join("/")}$`,
+    );
+    const example = [...examples, ...indexed].find(
+      (path) => route.test(path) && !paths.has(path),
+    );
+    if (example) {
+      paths.set(example, false);
+    } else {
+      // A disposable database has no real invoice IDs or one-time tokens.
+      // Visit their public lookup paths with a missing record.
+      const missing = parts.map((part) =>
+        part.startsWith("[") ? "00000000-0000-4000-8000-000000000000" : part,
+      );
+      paths.set(["", "en-US", ...missing].join("/"), true);
+    }
+  }
+  return [...paths].toSorted(([a], [b]) => a.localeCompare(b));
+}
+
+/** The edges serve static files only for a release that was live. */
+export function namesOtherRelease(url: URL, revision: string): boolean {
+  const release = url.searchParams.get("dpl");
+  return release !== null && release !== revision;
+}
+
+async function checkCandidatePage(
+  page: Page,
+  path: string,
+  origin: string,
+  signedIn: boolean,
+  expectMissing: boolean,
+): Promise<string[]> {
+  const errors: string[] = [];
+  const pageError = (error: Error): void => {
+    errors.push(error.message);
+  };
+  const failedResponse = (
+    response: Awaited<ReturnType<Page["goto"]>>,
+  ): void => {
+    if (
+      response &&
+      response.url().startsWith(`${origin}/`) &&
+      (response.status() >= 500 ||
+        (response.status() === 404 &&
+          response.url().startsWith(`${origin}/_next/static/`)))
+    ) {
+      const { pathname, search } = new URL(response.url());
+      errors.push(`HTTP ${response.status()} ${pathname}${search}`);
+    }
+  };
+  page.on("pageerror", pageError);
+  page.on("response", failedResponse);
+  try {
+    const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+    const guestRemote = !signedIn && path.endsWith("/subscription/remote");
+    if ((guestRemote || expectMissing) && response?.status() === 404) {
+      return errors;
+    }
+    if (!response?.ok() || !page.url().startsWith(`${origin}/`)) {
+      errors.push(
+        `Navigation returned ${response?.status() ?? "no document"} at ${page.url()}`,
+      );
+      return errors;
+    }
+    const isBuy = path.endsWith("/subscription/buy");
+    await page.waitForFunction(
+      (selector) =>
+        // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
+        [...document.querySelectorAll(selector)].some((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
+        ),
+      isBuy ? '[data-testid="plan-tier-subscription"]' : "body *",
+    );
+    if (path.includes("/subscription")) {
+      const finalPath = new URL(page.url()).pathname;
+      const requestedPage = path.split("/").slice(2).join("/");
+      const finalPage = finalPath.split("/").slice(2).join("/");
+      const expected =
+        requestedPage === "subscription"
+          ? finalPage === "subscription/overview"
+          : finalPage === requestedPage;
+      if (!expected) {
+        errors.push(`Unexpected subscription destination ${finalPath}`);
+      }
+    }
+    if (isBuy) {
+      const firstPlan = page.getByTestId("plan-tier-subscription").first();
+      await firstPlan.click();
+      await firstPlan
+        .and(page.locator('[aria-pressed="true"]'))
+        .or(firstPlan.getByRole("radio", { checked: true }))
+        .waitFor();
+    }
+  } catch (error) {
+    errors.push(String(error));
+  } finally {
+    page.off("pageerror", pageError);
+    page.off("response", failedResponse);
+  }
+  return errors;
+}
+
+interface CandidateSessionReport {
+  session: string;
+  results: {
+    path: string;
+    index?: number;
+    expectMissing?: boolean;
+    errors: string[];
+    finalUrl?: string;
+  }[];
+}
+
+/** Start the exact release image with isolated storage before any node is touched. */
+export async function smokeCandidate(
+  image: string,
+  revision: string,
+  source: string,
+  directory: string,
+  logger: EndpointLogger,
+  framework?: ServerFramework,
+): Promise<boolean> {
+  const name = `vibe-release-smoke-${randomUUID()}`;
+  const email = "release-smoke@example.invalid";
+  const password = randomUUID();
+  let started = false;
+  try {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const port = await loopbackPort();
+    const origin = `http://127.0.0.1:${port}`;
+    const env = {
+      DATABASE_URL: "file:/tmp/release-smoke-db",
+      NEXT_PUBLIC_APP_URL: origin,
+      NEXT_PUBLIC_PROJECT_URL: origin,
+      NEXT_PUBLIC_VIBE_MODE: "cloud",
+      JWT_SECRET_KEY: randomUUID(),
+      NANO_GPT_API_KEY: "release-smoke-fixture",
+      VIBE_ADMIN_USER_EMAIL: email,
+      VIBE_ADMIN_USER_PASSWORD: password,
+    };
+    await run("docker", [
+      "create",
+      "--name",
+      name,
+      "--pull",
+      "never",
+      "--add-host",
+      "nano-gpt.com:127.0.0.1",
+      "--publish",
+      `127.0.0.1:${port}:${port}`,
+      ...Object.entries(env).flatMap(([key, value]) => [
+        "--env",
+        `${key}=${value}`,
+      ]),
+      image,
+      "bun",
+      "src/vibe/platforms/cli/vibe-runtime.ts",
+      "start",
+      `--port=${port}`,
+      "--taskRunner=false",
+      ...(framework ? [`--framework=${framework}`] : []),
+    ]);
+    started = true;
+    await run("docker", ["start", name]);
+    const { chromium } = await import("playwright");
+    const browser = await chromium.launch({
+      executablePath: existsSync(chromium.executablePath())
+        ? undefined
+        : "/usr/bin/chromium",
+      args: [
+        "--no-proxy-server",
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+      ],
+    });
+    try {
+      const openContext = async (): Promise<BrowserContext> => {
+        const context = await browser.newContext({
+          baseURL: origin,
+          serviceWorkers: "block",
+        });
+        await context.route("**/*", (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin) {
+            return route.abort();
+          }
+          return namesOtherRelease(url, revision)
+            ? route.fulfill({ status: 404 })
+            : route.continue();
+        });
+        return context;
+      };
+      const guest = await openContext();
+      if (!(await waitForCandidate(guest, name))) {
+        logger.error("Candidate application did not become ready", {
+          directory,
+        });
+        return false;
+      }
+      const paths = await candidatePages(source, guest);
+      if (!paths.some(([url]) => url === "/en-US/subscription/buy")) {
+        logger.error(
+          "Candidate page discovery did not include subscription buy",
+          { directory },
+        );
+        return false;
+      }
+      const runPages = async (
+        session: string,
+        context: BrowserContext,
+        signedIn: boolean,
+      ): Promise<CandidateSessionReport> => {
+        const page = await context.newPage();
+        page.setDefaultTimeout(PAGE_BUDGET_MS);
+        const results = [];
+        for (const [index, [path, expectMissing]] of paths.entries()) {
+          const errors = await checkCandidatePage(
+            page,
+            path,
+            origin,
+            signedIn,
+            expectMissing,
+          );
+          if (errors.length > 0 || path.endsWith("/subscription/buy")) {
+            await page
+              .screenshot({ path: join(directory, `${session}-${index}.png`) })
+              .catch(() => null);
+          }
+          results.push({
+            path,
+            index,
+            expectMissing,
+            errors,
+            finalUrl: page.url(),
+          });
+        }
+        return { session, results };
+      };
+      const reports = await Promise.allSettled([
+        runPages("guest", guest, false),
+        (async (): Promise<CandidateSessionReport> => {
+          const member = await openContext();
+          // Issue the same stored session the browser test harness uses, inside
+          // this image and its disposable database.
+          const { stdout } = await run("docker", [
+            "exec",
+            name,
+            "bun",
+            "--no-env-file",
+            "-e",
+            `
+              import { createTestSessionToken, E2E_AUTH_COOKIE_NAME } from "./src/vibe/tooling/testing/e2e/auth";
+              import { resolveTestAdminUser } from "./src/vibe/tooling/testing/testing-suite/resolve-test-user";
+              const token = await createTestSessionToken(await resolveTestAdminUser());
+              if (!token.success) process.exit(1);
+              console.log("RELEASE_SMOKE_SESSION " + E2E_AUTH_COOKIE_NAME + " " + token.data);
+              process.exit(0);
+            `,
+          ]);
+          const cookie = /^RELEASE_SMOKE_SESSION ([\w-]+) ([\w.-]+)$/m.exec(
+            stdout,
+          );
+          if (!cookie) {
+            return {
+              session: "signed-in",
+              results: [
+                {
+                  path: "/en-US/user/login",
+                  errors: [
+                    "Could not issue a session in the disposable database",
+                  ],
+                },
+              ],
+            };
+          }
+          await member.addCookies([
+            { name: cookie[1], value: cookie[2], url: origin, httpOnly: true },
+          ]);
+          return runPages("signed-in", member, true);
+        })(),
+      ]);
+      await writeFile(
+        join(directory, "pages.json"),
+        JSON.stringify(
+          reports.map((result, index) =>
+            result.status === "fulfilled"
+              ? result.value
+              : {
+                  session: index === 0 ? "guest" : "signed-in",
+                  error: String(result.reason),
+                },
+          ),
+          null,
+          2,
+        ),
+      );
+      return reports.every(
+        (result) =>
+          result.status === "fulfilled" &&
+          result.value.results.every(({ errors }) => errors.length === 0),
+      );
+    } finally {
+      await browser.close();
+    }
+  } catch (error) {
+    logger.error("Candidate browser verification failed", {
+      directory,
+      error:
+        error instanceof Error
+          ? error.message.split("\n")[0]?.split(password).join("[redacted]")
+          : String(error),
+    });
+    return false;
+  } finally {
+    if (started) {
+      try {
+        const { stdout, stderr } = await run("docker", [
+          "logs",
+          "--tail",
+          "300",
+          name,
+        ]);
+        await writeFile(join(directory, "container.log"), stdout + stderr);
+      } finally {
+        await run("docker", ["rm", "--force", "--volumes", name]);
+      }
+    }
+  }
 }

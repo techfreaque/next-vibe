@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Visão geral",
     description:
       "Veja tráfego, leads, cadastros, pagantes, receita, custo de IA e alertas de um período em comparação com o anterior. Cada número abre seu relatório de origem.",
-    response: {
-      window: "Período",
-      generatedAt: "Dados atualizados até",
-      acquisition: "Aquisição",
-      referral: "Indicações",
-      money: "Financeiro",
-      ops: "Operações",
-    },
+    response: { window: "Período" },
     widget: {
       today: "Hoje (UTC)",
       topCustomers: "Principais clientes",
@@ -80,6 +73,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} visitas de bots e {{unknown}} sem classificação excluídas",
         creditSpendHintNoPrevCost:
           "Custo do provedor de {{cost}} (sem registro no período anterior). Visitantes usaram {{guests}}.",
+        creditSpendHintNoCost:
+          "Nenhum custo de provedor registrado no período. Visitantes usaram {{guests}}.",
         creditSpendHintNoCompare:
           "Custo do provedor de {{cost}}. Visitantes usaram {{guests}}.",
         payersHint: "Pagantes únicos no período",
@@ -89,22 +84,14 @@ export const translations: typeof enTranslations = {
         revenue: "Recebimentos brutos",
         revenueHint:
           "Pagamentos recebidos antes dos reembolsos, em USD aproximados",
-        revenueNetHint:
-          "Valor recebido, em USD aproximados. Restam {{net}} após descontar o custo do provedor de IA.",
         creditSpend: "Uso de IA (créditos consumidos)",
-        guestSpendHint: "{{amount}} usados por visitantes",
         creditSpendHint:
           "Custo do provedor de {{cost}} (ante {{previous}}). Visitantes usaram {{guests}}.",
         margin: "Margem do uso de IA",
-        marginPartial: "Margem de IA (parcial)",
         marginHint:
           "Custo do provedor de {{cost}}. A margem é o valor cobrado menos o custo nas operações com custo conhecido.",
-        marginBaseHint:
-          "Há dados de custo para {{rate}} do consumo faturado de {{base}}. Custo do provedor de {{cost}}.",
         marginRateHint:
           "Margem de {{margin}} sobre {{base}} com custo registrado ({{coverage}} do consumo).",
-        errors: "Erros pendentes",
-        errorsHint: "{{count}} ocorrências no período",
         botShare: "Proporção de leads de bots",
         botShareHint:
           "{{count}} leads de bots. Veja a principal origem em Pontos de atenção.",
@@ -115,12 +102,9 @@ export const translations: typeof enTranslations = {
       moneyChart: "Recebimentos brutos ao longo do tempo",
       moneyChartHint: "Pagamentos recebidos por período, antes dos reembolsos.",
       series: {
-        visits: "Visitas",
         leads: "Novos leads",
         signups: "Cadastros",
         revenueUsd: "Receita",
-        spendUsd: "Uso de IA faturado",
-        upstreamCostUsd: "Custo do provedor",
       },
       sources: "Origem dos leads (primeiro contato)",
       sourcesDimension: "Canal",
@@ -128,7 +112,6 @@ export const translations: typeof enTranslations = {
         "Atividade no período, pelo canal do primeiro contato de cada pessoa",
       referralsHint:
         "Cliques, cadastros e pagamentos atribuídos ao código no período",
-      leadShare: "Participação nos leads",
       revenueShare: "Participação na receita",
       footerSources:
         "Receita nestas linhas: {{rows}} dos {{total}} recebidos no período",
@@ -142,11 +125,9 @@ export const translations: typeof enTranslations = {
         payers: "Pagantes",
         clicks: "Cliques",
         revenueUsd: "Receita",
-        conversion: "Conversão de lead em cadastro",
         clickToSignup: "Conversão de clique em cadastro",
       },
       alerts: {
-        severity: { high: "Alta", medium: "Média", low: "Baixa" },
         title: "Pontos de atenção",
         none: "Nenhum ponto de atenção no período.",
         abuse:
@@ -170,11 +151,7 @@ export const translations: typeof enTranslations = {
         funnel: "Funil",
         referrals: "Visão geral das indicações",
         revenue: "Relatório de receita",
-        usage: "Relatório de uso de IA",
-        errors: "Registros de erro",
       },
-      unavailable: "Não foi possível carregar esta seção.",
-      asOf: "Dados atualizados até {{time}} e mantidos em cache por um minuto.",
       loading: "Carregando visão geral",
     },
     errors: {

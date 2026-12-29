@@ -106,15 +106,20 @@ describe("E2E: links between Cortex files", () => {
       await gotoReady(`/cortex?path=${encodeURIComponent(PLAN)}`, async () => {
         await page.getByText(t("get.response.links.content")).waitFor();
       });
-      await page.getByTitle("/documents/money/budget.md").first().click();
-      const text = page.locator("textarea");
-      await until("the moved file is open", async () =>
-        (await text.first().inputValue()).includes("100 euros"),
-      );
+      await page
+        .getByRole("button", { name: "Budget", exact: true })
+        .first()
+        .click();
+      await page.getByRole("heading", { name: "Budget" }).waitFor();
+      await page.getByText("100 euros").first().waitFor();
       // Before it goes, the page says which note still needs it.
-      await page.getByRole("button", { name: "Delete", exact: true }).click();
+      await page
+        .getByRole("button", { name: "More for Budget" })
+        .last()
+        .click();
+      await page.getByRole("menuitem", { name: "Delete" }).click();
       const dialog = page.getByRole("alertdialog");
-      await dialog.getByText("plan.md").waitFor();
+      await dialog.getByText("Plan").first().waitFor();
       await dialog.getByRole("button", { name: "Cancel" }).click();
 
       // From an answer in a chat.
@@ -163,11 +168,10 @@ describe("E2E: links between Cortex files", () => {
         page.waitForEvent("popup"),
         page.getByRole("link", { name: "Costs" }).click(),
       ]);
-      const file = opened.locator("textarea").first();
-      await file.waitFor();
-      expect(await file.inputValue()).toContain("100 euros");
-      expect(opened.url()).toContain(
-        encodeURIComponent("/documents/money/budget.md"),
+      await opened.getByText("100 euros").first().waitFor();
+      // The link names the old place, the page is at the new one.
+      expect(new URL(opened.url()).searchParams.get("path")).toBe(
+        "/documents/money/budget.md",
       );
     },
   );

@@ -1,35 +1,35 @@
 import "server-only";
 
+import { and, eq, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
+import { z } from "zod";
 
-import type { MediaModelSource } from "../../agent/media-studio/defaults/apply";
-import { type ToolCall, chatMessages } from "../../agent/chat/db";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
+import { chatMessages, type ToolCall } from "../../agent/chat/db";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "../../agent/image-generation/models";
-import { getModelPrice } from "../../agent/models/models";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
+} from "../../agent/media/image-generation/models";
+import type { MediaModelSource } from "../../agent/media/media-studio/defaults/apply";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
 import {
   getMusicGenModelById,
   MusicGenModelId,
-} from "../../agent/music-generation/models";
-import { ModelSelectionType } from "../../agent/skills/enum";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+} from "../../agent/media/music-generation/models";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
 import {
   getVideoGenModelById,
   VideoGenModelId,
-} from "../../agent/video-generation/models";
+} from "../../agent/media/video-generation/models";
+import { getModelPrice } from "../../agent/models/models";
+import { ModelSelectionType } from "../../agent/skills/enum";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
-import { and, eq, or, sql } from "drizzle-orm";
-import { z } from "zod";
 import { EXECUTE_TOOL_ALIAS } from "../constants";
 import { needsApproval } from "../needs-approval";
 
@@ -86,7 +86,7 @@ function mediaModel(
   return (
     model && {
       name: model.name,
-      credits: Math.round(getModelPrice(model) * 10) / 10,
+      credits: getModelPrice(model),
     }
   );
 }
@@ -109,9 +109,9 @@ async function pickedModel(
   }
   const [{ resolveSkillFavoriteContext }, { ModalityResolver }, studio] =
     await Promise.all([
-      import("../../agent/skills/resolver"),
-      import("../../agent/ai-stream/repository/core/modality-resolver"),
-      import("../../agent/media-studio/defaults/repository").then(
+      import("../../agent/skills/resolve/resolver"),
+      import("../../agent/ai-stream/repository/model-choice/modality-resolver"),
+      import("../../agent/media/media-studio/defaults/repository").then(
         ({ StudioDefaultsRepository }) =>
           StudioDefaultsRepository.load(user.id, logger),
       ),
@@ -219,7 +219,10 @@ export async function pickedMediaModelRefusal(params: {
     return null;
   }
   const other = mediaModel(kind, requested);
-  if (!other || (await wasApproved(toolName, requested, toolExecutionContext))) {
+  if (
+    !other ||
+    (await wasApproved(toolName, requested, toolExecutionContext))
+  ) {
     return null;
   }
   return needsApproval(

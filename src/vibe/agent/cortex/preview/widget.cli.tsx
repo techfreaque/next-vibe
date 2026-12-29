@@ -44,6 +44,16 @@ export function CortexPreviewWidget({
           })}
         </Text>
       ) : null}
+      {value.deleteEligibility ? (
+        <Text>{t(`post.eligibility.${value.deleteEligibility.status}`)}</Text>
+      ) : null}
+      {value.deleteEligibility?.protection ? (
+        <Text>
+          {t(`post.protection.${value.deleteEligibility.protection.mode}`, {
+            path: value.deleteEligibility.protection.path,
+          })}
+        </Text>
+      ) : null}
       {value.isNew ? <Text>{t("post.widget.newFile")}</Text> : null}
       <RevisionChangeLines
         lines={

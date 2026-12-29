@@ -7,10 +7,8 @@ import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
-  useWidgetEndpointMutations,
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -21,12 +19,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
 import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
-import {
-  type CollectionRow,
-  CollectionWorkspace,
-} from "next-vibe/unified-ui/templates/collection/workspace";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -52,15 +45,6 @@ function AssetCreateButton({ companyId }: { companyId: string }): JSX.Element {
 
 type AssetListRow = AssetListResponse["assets"][number];
 
-const collectionColumns = [
-  "name",
-  "inventoryNumber",
-  "status",
-  "acquisitionCost",
-  "acquiredOn",
-  "location",
-] as const;
-
 export function AssetListWidget({
   field: { children },
 }: {
@@ -69,7 +53,6 @@ export function AssetListWidget({
   const t = useWidgetTranslation<typeof definitions.GET>();
   const value = useWidgetValue<typeof definitions.GET>();
   const response = useWidgetResponse();
-  const isFetching = useWidgetEndpointMutations()?.read?.isFetching;
   const form = useWidgetForm<typeof definitions.GET>();
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
@@ -77,7 +60,6 @@ export function AssetListWidget({
   const onSubmit = useWidgetOnSubmit();
   const locale = useWidgetLocale();
   const onPick = usePickerCallback<AssetListRow>();
-  const collectionPage = useCollectionPage();
   const companyId = form.watch("companyId");
   const search = form.watch("search");
   const status = form.watch("status");
@@ -131,71 +113,6 @@ export function AssetListWidget({
     showControls && !onPick && data?.canManage && companyId ? (
       <AssetCreateButton companyId={companyId} />
     ) : undefined;
-
-  if (collectionPage && showControls && !onPick) {
-    const rowFields = children.assets.child.children;
-    const columns = collectionColumns.map((key) => ({
-      id: key,
-      label: t(rowFields[key].label),
-      numeric: key === "acquisitionCost",
-    }));
-    return (
-      <CollectionWorkspace
-        viewId="assets-list"
-        companyId={companyId}
-        scopeKey={scope}
-        locale={locale}
-        question={t("list.title")}
-        summary={t(companyId ? "fields.total" : "feedback.pickCompany")}
-        scope={[]}
-        buttons={createAction}
-        toolbarLeading={
-          response?.success === false ? (
-            <Div className="flex flex-col gap-3">
-              {controls}
-              <EmptyBlock title={response.message} />
-            </Div>
-          ) : (
-            controls
-          )
-        }
-        views={[]}
-        searchField={false}
-        columns={columns}
-        identityColumn="name"
-        capabilities={{ sort: false, columns: false, export: false }}
-        rows={(data?.assets ?? []).map((asset): CollectionRow => {
-          const amount = formatCollectionAmount(
-            { amount: asset.acquisitionCost, currency: asset.currency },
-            locale,
-          );
-          const cells = {
-            name: asset.name,
-            inventoryNumber: asset.inventoryNumber,
-            status: t(asset.status),
-            acquisitionCost: amount,
-            acquiredOn: formatDocDate(asset.acquiredOn, locale),
-            location: asset.location,
-          };
-          return {
-            record: { id: asset.id, recordOf: "fixed-asset" },
-            title: asset.name,
-            detail: asset.inventoryNumber,
-            facts: columns
-              .filter(({ id }) => id !== "name" && id !== "inventoryNumber")
-              .map(({ id, label }) => ({ label, value: cells[id] })),
-            table: { key: asset.id, cells },
-            open: () => openAsset(asset),
-          };
-        })}
-        result={{ total: data?.total ?? 0 }}
-        query={{ page }}
-        pageSize={pageSize}
-        loading={isFetching}
-        onQueryChange={(query) => goToPage(query.page ?? 1)}
-      />
-    );
-  }
 
   return (
     <WidgetShell layout="page">

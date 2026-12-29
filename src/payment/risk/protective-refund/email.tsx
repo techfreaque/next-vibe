@@ -47,6 +47,7 @@ export function ProtectiveRefundEmail({
   appealUrl,
   refunds,
   endedPlan,
+  cardOnly,
 }: {
   locale: CountryLanguage;
   tracking: TrackingContext;
@@ -55,6 +56,8 @@ export function ProtectiveRefundEmail({
   appealUrl: string;
   refunds: readonly RefundMailAmount[];
   endedPlan: boolean;
+  /** False when crypto went back as well: the card fraud text would be wrong. */
+  cardOnly: boolean;
 }): ReactElement {
   const { t } = scopedTranslation.scopedT(locale);
   const amount = new Intl.ListFormat(toIntlLocale(locale), {
@@ -62,6 +65,26 @@ export function ProtectiveRefundEmail({
   }).format(
     refunds.map((refund) => formatProtectiveRefundAmount(refund, locale)),
   );
+  if (!cardOnly) {
+    return (
+      <EmailTemplate
+        locale={locale}
+        title={t("email.paymentSubject")}
+        previewText={t("email.paymentSubject")}
+        recipientEmail={recipientEmail}
+        tracking={tracking}
+      >
+        <Text>
+          {t(
+            endedPlan
+              ? "email.paymentRefundedAndEnded"
+              : "email.paymentRefunded",
+            { amount },
+          )}
+        </Text>
+      </EmailTemplate>
+    );
+  }
   return (
     <EmailTemplate
       locale={locale}
@@ -125,6 +148,7 @@ export const protectiveRefundEmailTemplate: EmailTemplateDefinition<
         },
       ],
       endedPlan: true,
+      cardOnly: true,
       locale,
       recipientEmail,
       tracking,

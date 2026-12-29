@@ -7,6 +7,7 @@ import "server-only";
 
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -43,6 +44,7 @@ export class CustomFieldListRepository {
         return success({
           selectedCompanyId: null,
           canManage: false,
+          canCreate: false,
           total: 0,
           fields: [],
         });
@@ -97,19 +99,26 @@ export class CustomFieldListRepository {
           asc(customFieldDefinitions.position),
           asc(customFieldDefinitions.createdAt),
         );
+      const canManage = await hasCustomFieldRole(
+        userId,
+        data.companyId,
+        CUSTOM_FIELD_MANAGE_ROLE,
+        logger,
+        locale,
+      );
+      const choices = new Intl.ListFormat(toIntlLocale(locale), {
+        type: "unit",
+      });
       return success({
         selectedCompanyId: data.companyId,
-        canManage: await hasCustomFieldRole(
-          userId,
-          data.companyId,
-          CUSTOM_FIELD_MANAGE_ROLE,
-          logger,
-          locale,
-        ),
+        canManage,
+        canCreate: canManage,
         total: rows.length,
         fields: rows.map(({ options, usage: used, ...row }) => ({
           ...row,
           optionsText: options.join("\n"),
+          optionsLabel: choices.format(options),
+          canManage,
           usage: used,
         })),
       });

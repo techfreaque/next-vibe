@@ -1259,6 +1259,7 @@ export const translations = {
         3: "What should I focus on today based on last night?",
       },
       variants: {
+        night: "Every Night",
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
@@ -1965,6 +1966,19 @@ export const translations = {
           strength: "Uncensored, top-tier smarts, 1M context",
           weakness: "Text only, cannot read photos of lab results",
         },
+      },
+    },
+    firstSteps: {
+      name: "First Steps",
+      tagline: "Get comfortable with AI chat",
+      description:
+        "Ask everyday questions about AI chat, images, costs, and privacy. Get an answer and a simple next step.",
+      suggestedPrompts: {
+        0: "What does this cost?",
+        1: "Which model should I use for pictures?",
+        2: "Will it remember me?",
+        3: "How do I get an API key?",
+        4: "How do I delete my data?",
       },
     },
     supportAgent: {
@@ -2843,7 +2857,7 @@ export const translations = {
           description:
             "Long fics with tight continuity. Holds a whole series bible in its 1M context.",
           strength: "Top-tier writing, remembers every detail",
-          weakness: "Text only",
+          weakness: "Draws pictures, but cannot see yours",
         },
         kimi: {
           description:
@@ -2881,7 +2895,7 @@ export const translations = {
           description:
             "Tuned for roleplay. Long campaigns, sharp NPCs and fair dice at a low price.",
           strength: "Roleplay-tuned, long memory, cheap",
-          weakness: "Text only",
+          weakness: "Draws pictures, but cannot see yours",
         },
         venice: {
           description:
@@ -3015,7 +3029,7 @@ export const translations = {
     },
     search: {
       placeholder: "Search skills...",
-      noResults: "No skills match your search",
+      noResults: "No skills found",
       results: "Search results",
     },
     card: {

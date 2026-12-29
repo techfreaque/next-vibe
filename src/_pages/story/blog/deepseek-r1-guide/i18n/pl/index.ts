@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek R1 (2026): dane, czat i następcy V4",
     description:
       "Specyfikacja DeepSeek R1 i jego następcy: dlaczego V4 Pro i V4.1 Flash wygrywają kontekstem i szybkością oraz jak przetestować DeepSeek bez cenzury online.",
-    category: "Przewodnik po modelach",
     imageAlt: "DeepSeek R1 obok aktualnych modeli DeepSeek V4",
     keywords:
       "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 bez cenzury, DeepSeek R1 uncensored, DeepSeek R1 alternatywa, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek bez ograniczeń, abliterowany DeepSeek, DeepSeek abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "6 min czytania",
     title: "DeepSeek R1 w 2026: nadal warto, czy czas na zmianę?",
     subtitle:

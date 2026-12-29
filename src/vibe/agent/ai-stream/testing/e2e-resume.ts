@@ -213,7 +213,9 @@ export async function backgroundMidAnswerAndReturn(
   const streamResponse = page.waitForResponse((response) =>
     STREAM_API.test(new URL(response.url()).pathname),
   );
-  await page.getByTitle(t("actions.sendMessage"), { exact: true }).click();
+  await page
+    .getByRole("button", { name: t("actions.sendMessage"), exact: true })
+    .click();
   // The user switches apps right after sending: the answer streams on the
   // server while the page is hidden, frozen and cut off. Either way the
   // socket the page holds delivers nothing more and never reports a close.
@@ -257,7 +259,7 @@ export async function backgroundMidAnswerAndReturn(
     .first()
     .waitFor({ state: "visible", timeout: RESUME_BUDGET_MS });
   await page
-    .getByTitle(t("actions.stopGeneration"), { exact: true })
+    .getByRole("button", { name: t("actions.stopGeneration"), exact: true })
     .waitFor({ state: "detached", timeout: RESUME_BUDGET_MS });
   const shownAfterMs = Date.now() - returnedAt;
 
@@ -267,7 +269,9 @@ export async function backgroundMidAnswerAndReturn(
   await page.waitForTimeout(2_000);
   expect(await answerBubbles(page)).toBe(1);
   expect(
-    await page.getByTitle(t("actions.stopGeneration"), { exact: true }).count(),
+    await page
+      .getByRole("button", { name: t("actions.stopGeneration"), exact: true })
+      .count(),
   ).toBe(0);
   logger.info("[e2e] answer shown after return", {
     loss,
@@ -333,7 +337,9 @@ export async function leaveChatAfterSend(
     { timeout: 60_000 },
   );
   await composer.fill(PROMPT);
-  await page.getByTitle(t("actions.sendMessage"), { exact: true }).click();
+  await page
+    .getByRole("button", { name: t("actions.sendMessage"), exact: true })
+    .click();
   const admitted = await response;
   expect(admitted.ok()).toBe(true);
   const { threadId } = z
@@ -343,7 +349,10 @@ export async function leaveChatAfterSend(
   const url = page.url();
   expect(await answerBubbles(page)).toBe(0);
   if (departure === "incognito-replay-gap") {
-    const stop = page.getByTitle(t("actions.stopGeneration"), { exact: true });
+    const stop = page.getByRole("button", {
+      name: t("actions.stopGeneration"),
+      exact: true,
+    });
     await stop.waitFor({ state: "visible" });
     loseEvents = true;
     await replayGap.promise;
@@ -401,7 +410,8 @@ export async function leaveChatAfterSend(
   await returned.getByText(PROMPT, { exact: true }).first().waitFor();
   await returned.getByText("pong", { exact: true }).first().waitFor();
   expect(await answerBubbles(returned)).toBe(1);
-  const returnedStop = returned.getByTitle(t("actions.stopGeneration"), {
+  const returnedStop = returned.getByRole("button", {
+    name: t("actions.stopGeneration"),
     exact: true,
   });
   await returnedStop.waitFor({ state: "detached" });

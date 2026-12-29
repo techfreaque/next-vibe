@@ -5,8 +5,9 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
-import { Logo } from "../../../_components/logo";
-import { ThemeToggle } from "../../../_components/theme-toggle";
+import { Logo } from "@/vibe/ui/branding/logo";
+import { ThemeToggle } from "@/vibe/ui/theme-toggle";
+
 import { SITE_CONTAINER } from "../../constants";
 import type { SiteUserProfile } from "../site-session";
 import { MobileMenuClient } from "./mobile-menu-client";

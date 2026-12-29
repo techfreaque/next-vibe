@@ -1,4 +1,4 @@
-import { bankUnits, formatUnits } from "../../bank/reconciliation-plan";
+import { bankUnits, formatUnits } from "../../bank/matching/plan";
 
 export interface BalanceSnapshot {
   day: string;

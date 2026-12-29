@@ -61,10 +61,8 @@ export async function runEndpointByName(params: {
     // A provider request that ended because the person stopped the turn comes
     // back as its own failure text. It is the stop, not a failure.
     const { isStoppedToolResult } =
-      await import("../../agent/ai-stream/repository/core/tool-failure-log");
-    if (
-      isStoppedToolResult(result, params.toolExecutionContext.abortSignal)
-    ) {
+      await import("../../agent/ai-stream/repository/tools/tool-failure-log");
+    if (isStoppedToolResult(result, params.toolExecutionContext.abortSignal)) {
       const { toolCancelledResult } = await import("../tool-cancel");
       return toolCancelledResult(params.locale);
     }

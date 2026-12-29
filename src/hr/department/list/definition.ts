@@ -164,6 +164,9 @@ const { GET } = createEndpoint({
       rows: "departments",
       identity: "id",
       title: "path",
+      presentation: {
+        priority: ["managerName", "code", "employeeCount"],
+      },
       columns: ["path", "code", "managerName", "employeeCount"],
       filters: ["search", "status"],
       paging: HR_PAGING,

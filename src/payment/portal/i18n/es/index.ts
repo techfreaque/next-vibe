@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       server: {
         detail: "No pudimos abrir el portal de facturación: {{error}}",
         portalNotConfigured:
-          "El Portal de Cliente Stripe no está establecido todavía. Configure it at https://dashboard.stripe.com/test/settings/billing/portal",
+          "El portal de clientes de Stripe aún no está configurado. Configúralo en https://dashboard.stripe.com/test/settings/billing/portal",
         title: "Error del servidor",
         description: "Ocurrió un error interno del servidor",
       },
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
         description: "No tienes acceso",
       },
       notFound: {
-        noStripeCustomer: "No existe registro de cliente Stripe para su cuenta",
+        noStripeCustomer: "Tu cuenta no tiene un registro de cliente en Stripe",
         title: "No encontrado",
         description: "No se encontró el recurso",
       },

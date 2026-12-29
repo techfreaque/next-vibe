@@ -21,7 +21,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { PREVIOUS_LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
-import { incognitoVideoFilePrefix } from "../../../../video-generation/incognito-video-file";
+import { incognitoVideoFilePrefix } from "../../../../media/video-generation/incognito-video-file";
 import { type FileMetadata, getStorageAdapter } from "../../../storage";
 import { openIncognitoChats } from "../../../storage/chat-pass";
 import { signChatFileUrl } from "../../../storage/signed-file-url";
@@ -65,6 +65,7 @@ export class SignedChatFileUrlsRepository {
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
     const refusedPaths: string[] = [];
+    const neverStoredPaths: string[] = [];
     const missingReasons: Record<string, number> = {};
     const denialCodes: Record<string, number> = {};
     const recordMissing = (reason: string, denialCode: string): void => {
@@ -130,6 +131,9 @@ export class SignedChatFileUrlsRepository {
         ) {
           refusedPaths.push(path);
         }
+        if (lookup.denialCode === "attachment-thread-has-no-matching-file") {
+          neverStoredPaths.push(path);
+        }
         recordMissing(
           SignedChatFileUrlsRepository.classifyUnsignedReason(
             lookup.denialCode,
@@ -159,6 +163,7 @@ export class SignedChatFileUrlsRepository {
     const refusal = {
       ...(hasMissingReasons ? { missingReasons } : {}),
       ...(refusedPaths.length > 0 ? { refusedPaths } : {}),
+      ...(neverStoredPaths.length > 0 ? { neverStoredPaths } : {}),
     };
     const recovery = data.incognitoVideoResults;
     if (!recovery) {

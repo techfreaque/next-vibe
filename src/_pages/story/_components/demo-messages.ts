@@ -11,6 +11,7 @@
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import type { ChatMessage, ToolCall } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
@@ -20,6 +21,16 @@ import {
 import type executeToolDefinitions from "next-vibe/execute-tool/definition";
 
 import type { pathToAliasMap } from "@/generated/endpoints/alias-map";
+
+/** What the server fills in for a sub-agent run that sets none of it. */
+export const aiRunDemoDefaults = {
+  favoriteId: undefined,
+  skill: undefined,
+  appendThreadId: undefined,
+  rootFolderId: DefaultFolderId.BACKGROUND,
+  subFolderId: undefined,
+  excludeMemories: false,
+} as const;
 
 /** Any name the tool-call renderer can resolve to a registered endpoint. */
 export type RegisteredToolName = keyof typeof pathToAliasMap;

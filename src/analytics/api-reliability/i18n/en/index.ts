@@ -1,5 +1,14 @@
 export const translations = {
   providerOpsMail: {
+    outage: "{{model}} is failing through {{provider}}",
+    outageEvidence:
+      "{{count}} failed requests recorded in {{hours}} hours with no confirmed completion on this route.",
+    outageConcurrency: "Upstream HTTP 429. Concurrent request limit reached.",
+    outageContext:
+      "HTTP 400. The request exceeded the provider’s context window.",
+    outageWorker: "HTTP 546. The provider reached its worker limit.",
+    outageStream: "The upstream response ended with a stream error.",
+    outageHttp: "The provider returned HTTP {{status}}.",
     action: "What to do",
     dailySpend: "Daily spend",
     dailyCap: "Daily cap",
@@ -167,5 +176,19 @@ export const translations = {
       title: "Conflict",
       description: "The data changed in the meantime.",
     },
+  },
+  figures: {
+    title: "API reliability",
+    description:
+      "How many API requests came in, how many succeeded and how long they took.",
+    requests: "API requests",
+    successRate: "API requests that succeeded",
+    slowRequests: "95% of API requests finish within",
+    firstToken: "95% of API answers start within",
+    overTime: "API requests over time",
+    byModel: "API requests by model",
+    succeeded: "Succeeded",
+    failed: "Failed",
+    callerError: "Caller's mistake",
   },
 };

@@ -570,6 +570,8 @@ export const translations: typeof enTranslations = {
       securityHint: "Zabezpeč svoj účet.",
       data: "Údaje a súkromie",
       dataHint: "O svojich údajoch rozhoduješ ty.",
+      cloudSync: "Synchronizácia s cloudom",
+      cloudSyncHint: "Synchronizuj čety s vlastnou inštaláciou",
       creatorHint: "Získaj viac odberateľov a zvýš svoje príjmy.",
       basics: "Základy",
       basicsHint: "Tvoje meno, prihlasovací e-mail a odber noviniek.",
@@ -604,7 +606,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Zobraz prihlásené zariadenia a podľa potreby ich odhlás",
       apiKeys: "Kľúče API",
       apiKeysHint:
-        "Používaj modely ({{modelCount}} na výber) vo vlastnom kóde, v Codexe alebo v Claude Code",
+        "{{modelCount}} četových modelov pre tvoj kód, Codex alebo Claude Code",
       exportData: "Exportovať moje údaje",
       exportDataHint:
         "Stiahni si kópiu všetkých údajov, ktoré o tebe uchovávame",

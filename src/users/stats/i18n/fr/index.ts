@@ -177,4 +177,19 @@ export const translations: typeof enTranslations = {
     title: "Stats prêtes",
     description: "Statistiques utilisateurs calculées",
   },
+  figures: {
+    title: "Comptes de vraies personnes",
+    verifiedRate: "Personnes ayant confirmé leur e-mail",
+    activatedRate: "Nouveaux utilisateurs ayant dépensé des crédits",
+    paidConversion: "Nouveaux utilisateurs ayant payé",
+    activeAccounts: "Comptes ayant dépensé des crédits",
+    freeBurn: "Crédits dépensés par ceux qui n'ont jamais payé",
+    bannedSignups: "Nouveaux comptes bannis depuis",
+    signupOutcomes: "Nouveaux utilisateurs selon leur statut actuel",
+    activity: "Comptes dépensant des crédits dans le temps",
+    byLocale: "Nouveaux utilisateurs par langue",
+    freeBurners: "Plus gros usages de crédits sans payer",
+    ofSignups:
+      "{{count}} sur {{total}} nouveaux utilisateurs, hors administrateurs et comptes de test",
+  },
 };

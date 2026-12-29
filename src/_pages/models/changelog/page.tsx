@@ -6,7 +6,15 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import {
+  buildChangelogPageView,
+  type ChangelogPageView,
+  MODEL_CHANGELOG_FEED_PATH,
+  MODEL_CHANGELOG_PATH,
+} from "next-vibe/agent/models/public-catalog/model-changelog";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -16,8 +24,8 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
-import { buildBreadcrumbList } from "../../_components/structured-data";
 import { buildBreadcrumbTrail } from "../../story/_shared/breadcrumbs";
 import {
   Cta,
@@ -25,15 +33,7 @@ import {
   PageSection,
   StatGrid,
 } from "../../story/_shared/marketing";
-import {
-  buildChangelogPageView,
-  type ChangelogPageView,
-  MODEL_CHANGELOG_FEED_PATH,
-  MODEL_CHANGELOG_PATH,
-} from "../_shared/model-changelog";
 import { ModelChangelogList } from "../_shared/model-changelog-ui";
-import { formatNumber } from "../_shared/model-format";
-import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;

@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
   },
   invoiceId: {
-    label: "Fatturazione ID",
+    label: "ID fattura",
     description: "ID della fattura da inviare",
     placeholder: "Inserire la fattura ID",
   },

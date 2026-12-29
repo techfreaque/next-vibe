@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chub AI alebo Character.AI: kto pustí tvoje postavy ďalej?",
     description:
       "Chub používa otvorené polia kariet Tavern a povoľuje NSFW. Character.AI zakazuje porno a karty neexportuje. Formáty, zverejnenie, súkromie a presun postáv.",
-    category: "Porovnanie",
     imageAlt:
       "Chub AI alebo Character.AI: prenos postáv, zverejnenie a súkromie",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "8 min čítania",
     title: "Chub AI alebo Character.AI: odkiaľ môžu tvoje postavy odísť",
     subtitle:

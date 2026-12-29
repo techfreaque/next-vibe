@@ -267,6 +267,8 @@ export const translations: typeof enTranslations = {
       description: "Les totaux de la note sont mis à jour.",
     },
     widget: {
+      chooseExpense:
+        "Ouvrez la note de frais et choisissez la dépense à supprimer.",
       consequence: "La ligne est supprimée et les totaux sont recalculés.",
       submit: "Supprimer la ligne",
     },
@@ -408,8 +410,7 @@ export const translations: typeof enTranslations = {
     colTax: "TVA",
     colAmount: "Montant",
     refusedTitle: "Refusée",
-    receiptsMissing:
-      "Joignez au moins un justificatif avant de soumettre.",
+    receiptsMissing: "Joignez au moins un justificatif avant de soumettre.",
     blocked: "Cette étape n'est pas possible pour cette note pour le moment.",
   },
   errors: {

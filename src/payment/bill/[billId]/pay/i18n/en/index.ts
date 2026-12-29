@@ -1,8 +1,8 @@
 export const translations = {
   tags: { payment: "payment", bill: "bill", ap: "accounts-payable" },
   post: {
-    title: "Pay bill",
-    titleShort: "Pay bill",
+    title: "Record payment",
+    titleShort: "Record payment",
     description:
       "Pay an approved bill in full or in part. Write off a small difference or keep an excess as supplier advance.",
     billId: { label: "Bill", description: "The bill to mark as paid" },
@@ -84,7 +84,7 @@ export const translations = {
     widget: {
       pickAccount: "Choose an account",
       special: "Paid a different amount or in another currency?",
-      reviewPayment: "Pay bill",
+      reviewPayment: "Record payment",
       bookingSummary: "This records a payment of {{amount}} against {{bill}}.",
       fxSection: "Other currency",
       fxHint: "Only when you paid in another currency than the bill.",
@@ -130,6 +130,12 @@ export const translations = {
     label: "Write-off account",
     description:
       "Account that takes the difference, for example bank charges or a cash discount you granted. Leave empty to keep the rest open.",
+  },
+  reference: {
+    label: "Bank reference",
+    description:
+      "The text on the transfer. It is saved in the entry so that you find the payment again.",
+    placeholder: "Optional",
   },
   writeOffReason: {
     label: "Write-off reason",

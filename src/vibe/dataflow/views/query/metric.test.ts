@@ -16,7 +16,6 @@ import {
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 
 import type { SenseMetricDescriptor } from "../contracts/schema";
-import { senseSeriesFromLegacyPoints } from "./legacy-series";
 import { readSenseMetric } from "./metric";
 import {
   senseBucketInterval,
@@ -44,20 +43,6 @@ test("clips a shortened week drill to the original half-open window", () => {
   expect(senseBucketInterval(win, "2026-11-23")).toEqual(query.range);
   expect(senseBucketInterval(win, "2026-11-16")).toBeNull();
   expect(senseDelta(9, 0)).toEqual({ absolute: 9, relative: null });
-});
-
-test("legacy points respect the upper bound and leave gaps empty", () => {
-  const query = senseQueryFromAnalyticsWindow(win);
-  const result = senseSeriesFromLegacyPoints(
-    [
-      { timestamp: new Date("2026-11-26T00:00:00Z"), value: 4 },
-      { timestamp: new Date("2026-11-28T00:00:00Z"), value: 1 },
-      { timestamp: new Date("2026-11-25T00:00:00Z"), value: 0 },
-      { timestamp: new Date("2026-11-26T00:00:00Z"), value: 5 },
-    ],
-    query.range,
-  );
-  expect(result.points.map(({ value }) => value)).toEqual([0, 5]);
 });
 
 test("metric reads reauthorize scope and reject unknown filter operators before dispatch", async () => {

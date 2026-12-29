@@ -4,19 +4,7 @@
 
 import "server-only";
 
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  ilike,
-  inArray,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -35,6 +23,8 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { journalEntries, journalEntryLines } from "../../db";
 import { LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { journalSelection } from "../../shared/journal-selection";
+import { readableEntryText } from "../shared/entry-text";
 import type {
   CoaJournalListRequestOutput,
   CoaJournalListResponseOutput,
@@ -83,50 +73,27 @@ export class CoaJournalListRepository {
             entries: [],
             selectedCompanyId: null,
             totalCount: 0,
+            countsBySource: [],
           });
         }
       }
 
-      const conditions =
+      const where = and(
         companyIds.length === 1
-          ? [eq(journalEntries.companyId, companyIds[0])]
-          : [inArray(journalEntries.companyId, companyIds)];
+          ? eq(journalEntries.companyId, companyIds[0])
+          : inArray(journalEntries.companyId, companyIds),
+        journalSelection(data),
+      );
 
-      if (data.periodId) {
-        conditions.push(eq(journalEntries.periodId, data.periodId));
-      }
-      if (data.status) {
-        conditions.push(eq(journalEntries.status, data.status));
-      }
-      if (data.sourceType) {
-        conditions.push(eq(journalEntries.sourceType, data.sourceType));
-      }
-      if (data.dateFrom) {
-        conditions.push(gte(journalEntries.date, new Date(data.dateFrom)));
-      }
-      if (data.dateTo) {
-        conditions.push(lte(journalEntries.date, new Date(data.dateTo)));
-      }
-      const searchTerm = data.search?.trim();
-      if (searchTerm) {
-        const pattern = `%${searchTerm.replace(/[\\%_]/g, "\\$&")}%`;
-        const searchCondition = or(
-          ilike(journalEntries.entryNumber, pattern),
-          ilike(journalEntries.description, pattern),
-          ilike(journalEntries.memo, pattern),
-          sql`${journalEntries.sourceId}::text ilike ${pattern}`,
-        );
-        if (searchCondition) {
-          conditions.push(searchCondition);
-        }
-      }
-
-      const where = and(...conditions);
-
-      const [{ value: totalCount }] = await db
-        .select({ value: count() })
+      const countsBySource = await db
+        .select({
+          sourceType: journalEntries.sourceType,
+          status: journalEntries.status,
+          count: count(),
+        })
         .from(journalEntries)
-        .where(where);
+        .where(where)
+        .groupBy(journalEntries.sourceType, journalEntries.status);
 
       const page = data.page ?? 1;
       const pageSize = data.pageSize ?? 20;
@@ -201,7 +168,7 @@ export class CoaJournalListRepository {
             id: r.id,
             entryNumber: r.entryNumber,
             date: r.date,
-            description: r.description,
+            description: readableEntryText(r.description, locale),
             status: r.status,
             sourceType: r.sourceType,
             postedAt: r.postedAt ?? null,
@@ -212,7 +179,8 @@ export class CoaJournalListRepository {
             debitTotals,
           };
         }),
-        totalCount: totalCount ?? 0,
+        totalCount: countsBySource.reduce((sum, group) => sum + group.count, 0),
+        countsBySource,
       });
     } catch (error) {
       logger.error("Error listing journal entries", parseError(error));

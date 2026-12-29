@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Steuertermine",
   titleShort: "Steuertermine",
   description:
-    "Sehen Sie, was fällig ist, bis wann es einzureichen ist und wo Sie die Meldung vorbereiten können.",
+    "Sieh, was fällig ist, bis wann du es einreichen musst und wo du die Meldung vorbereiten kannst.",
   companyId: {
     label: "Unternehmen",
     description: "Unternehmen für den gesetzlichen Steuerterminkalender",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     ruleNote: "Gesetzliche Grundlage",
   },
   disclaimer:
-    "Planungskalender auf Basis gesetzlicher Standardregeln. Bestätigen Sie individuelle Fristverlängerungen, Quartalswahlrechte und Feiertage mit Ihrem Steuerberater.",
+    "Der Kalender richtet sich nach den gesetzlichen Standardregeln. Klär individuelle Fristverlängerungen, Wahlrechte für Quartalsmeldungen und Feiertage mit deiner Steuerberatung.",
   kinds: {
     VAT_RETURN: "Umsatzsteuervoranmeldung",
     VAT_CONTROL_STATEMENT: "Kontrollmeldung zur Umsatzsteuer",
@@ -77,8 +77,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     back: "Zurück",
-    selectCompany:
-      "Wählen Sie ein Unternehmen aus, um dessen Steuerkalender anzuzeigen.",
+    selectCompany: "Wähle ein Unternehmen, um dessen Steuerkalender zu sehen.",
     selectCompanyHint:
       "Fristen passen sich automatisch an Länderprofil und aktives Steuerregime an.",
     windowRange: "{{from}} – {{to}}",
@@ -109,18 +108,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Nicht angemeldet",
-      description:
-        "Melden Sie sich an, um den Steuerterminkalender einzusehen.",
+      description: "Melde dich an, um den Steuerkalender zu sehen.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für den Steuerkalender dieses Unternehmens.",
+        "Du hast keinen Zugriff auf den Steuerkalender dieses Unternehmens.",
     },
     validation: {
       title: "Ungültige Parameter",
       description:
-        "Geben Sie ein gültiges Unternehmen, Datum und einen Zeitraum von 30 bis 400 Tagen an.",
+        "Wähle ein gültiges Unternehmen und ein gültiges Datum. Gib einen Zeitraum von 30 bis 400 Tagen an.",
     },
     notFound: {
       title: "Unternehmen nicht gefunden",

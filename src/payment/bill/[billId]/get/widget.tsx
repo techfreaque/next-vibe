@@ -46,8 +46,8 @@ import { BillStatus } from "@/payment/enum";
 import { VendorCreditStatusDB } from "@/payment/vendor-credit/enum";
 import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i18n";
 
-import { BillDuplicateEvidence } from "../../duplicate-evidence";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
+import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
 import { scopedTranslation as payTranslation } from "../pay/i18n";
 import type definition from "./definition";
@@ -279,6 +279,17 @@ export function BillGetWidget({
       }),
     );
   };
+  const handleShowSupplierOpen = (): void => {
+    void import("../../list/definition").then(({ default: list }) =>
+      navigate(list.GET, {
+        data: {
+          companyId: data.companyId,
+          unpaid: true,
+          search: data.supplierName ?? undefined,
+        },
+      }),
+    );
+  };
   const handleOpenCreditNote = (creditNoteId: string): void => {
     void import("@/payment/vendor-credit/[creditNoteId]/get/definition").then(
       (def) => navigate(def.default.GET, { urlPathParams: { creditNoteId } }),
@@ -318,8 +329,11 @@ export function BillGetWidget({
     : t("widget.billNumber");
 
   const open = data.openAmount ?? data.total;
+  const supplierOpen = data.supplierOpen ?? 0;
   const unpaid =
     data.status !== BillStatus.PAID && data.status !== BillStatus.VOIDED;
+  // Other bills of this supplier are open too: that belongs at the top.
+  const owesMore = data.status === BillStatus.APPROVED && supplierOpen > open;
   const payDetail = data.dueDate
     ? t(isOverdue ? "widget.overdueSince" : "widget.stillOpenDue", {
         amount: money(open),
@@ -398,16 +412,6 @@ export function BillGetWidget({
           },
         ]
       : []),
-    ...(canManage &&
-    (data.status === BillStatus.APPROVED || data.status === BillStatus.PAID)
-      ? [
-          {
-            key: "credit",
-            label: creditT("bill.createCreditNote"),
-            onClick: handleCreateCreditNote,
-          },
-        ]
-      : []),
     ...(canManage && platformAdmin && data.bankSupplierDocument === "missing"
       ? [
           {
@@ -483,11 +487,7 @@ export function BillGetWidget({
                   data.status === BillStatus.RECEIVED)
               ? {
                   key: "review",
-                  label: t(
-                    data.status === BillStatus.DRAFT
-                      ? "widget.markReceived"
-                      : "widget.approveBill",
-                  ),
+                  label: t("widget.approveBill"),
                   detail: t(
                     data.status === BillStatus.DRAFT
                       ? "widget.draftNext"
@@ -495,7 +495,18 @@ export function BillGetWidget({
                   ),
                   onClick: handleApproveBill,
                 }
-              : undefined
+              : isInteractive &&
+                  data.status === BillStatus.PAID &&
+                  supplierOpen > 0
+                ? {
+                    key: "supplier-open",
+                    label: t("widget.showSupplierOpen"),
+                    detail: t("widget.supplierStillOwed", {
+                      amount: money(supplierOpen),
+                    }),
+                    onClick: handleShowSupplierOpen,
+                  }
+                : undefined
         }
         actions={
           isInteractive &&
@@ -529,6 +540,15 @@ export function BillGetWidget({
                 },
               ]
             : []),
+          ...(owesMore
+            ? [
+                {
+                  key: "supplierOpen",
+                  label: t("widget.supplierOpen"),
+                  value: money(supplierOpen),
+                },
+              ]
+            : []),
           {
             key: "status",
             label: t("get.response.status"),
@@ -545,7 +565,26 @@ export function BillGetWidget({
                   onClick: handleAddLine,
                 },
               ]
-            : undefined
+            : canManage &&
+                (data.status === BillStatus.APPROVED ||
+                  data.status === BillStatus.PAID)
+              ? [
+                  {
+                    key: "credit",
+                    label: creditT("bill.createCreditNote"),
+                    onClick: handleCreateCreditNote,
+                  },
+                  ...(owesMore
+                    ? [
+                        {
+                          key: "supplier-open",
+                          label: t("widget.showSupplierOpen"),
+                          onClick: handleShowSupplierOpen,
+                        },
+                      ]
+                    : []),
+                ]
+              : undefined
         }
         facts={[
           {
@@ -559,6 +598,15 @@ export function BillGetWidget({
                   key: "paid",
                   label: t("widget.paidAt"),
                   value: formatDate(data.paidAt, locale, "PP"),
+                },
+              ]
+            : []),
+          ...(data.supplierOpen !== undefined && !owesMore
+            ? [
+                {
+                  key: "supplierOpen",
+                  label: t("widget.supplierOpen"),
+                  value: money(data.supplierOpen),
                 },
               ]
             : []),

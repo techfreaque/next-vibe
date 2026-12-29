@@ -7,10 +7,6 @@ export const translations: typeof enTranslations = {
     description:
       "Avisa a Bing, Yandex, Seznam, Naver y Yep de cada URL nueva o cambiada del sitemap. Solo en producción, omite las URL ya enviadas.",
     tag: "SEO",
-    container: {
-      title: "Ejecución de IndexNow",
-      description: "Lo que se envió a los buscadores",
-    },
     fields: {
       force: {
         label: "Reenviar todo",
@@ -68,11 +64,33 @@ export const translations: typeof enTranslations = {
       description: "Ejecución de IndexNow terminada.",
     },
   },
+  widget: {
+    intro:
+      "Consulta qué páginas del mapa del sitio quedan por enviar a IndexNow.",
+    url: "URL de la página",
+    urlHelp:
+      "Deja el campo vacío para revisar todo el mapa del sitio o introduce una URL completa o una ruta como /en-GLOBAL/story.",
+    checkUrl: "Revisar esta página",
+    checkSitemap: "Revisar las URL pendientes",
+    working: "Revisando el mapa del sitio…",
+    submissionOptions: "Opciones de envío",
+    clearUrl:
+      "Borra la URL de la página para enviar las actualizaciones del mapa del sitio.",
+    submitHelp: "Solo el sitio en producción puede avisar a los buscadores.",
+    submit: "Enviar las URL nuevas y modificadas",
+    cancel: "Cancelar",
+    indexingNote:
+      "IndexNow indica que se ha enviado una URL. Cada buscador decide si la indexa.",
+    checkedUrl: "Página revisada",
+    inSitemap: "En el mapa del sitio, pendiente de envío",
+    alreadySent: "Esta versión se envió a IndexNow",
+    outsideSitemap: "Esta página no figura en el mapa del sitio",
+  },
   enums: {
     status: {
       submitted: "Enviado",
       unchanged: "Nada nuevo",
-      dryRun: "Simulación",
+      dryRun: "Mapa del sitio revisado",
       notProduction: "Omitido (no es producción)",
     },
   },

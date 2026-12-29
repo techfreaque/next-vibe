@@ -34,6 +34,16 @@ export class OutreachContactRepository {
     t: OutreachT,
   ): Promise<ResponseType<OutreachContactUpsertResponseOutput>> {
     try {
+      const linkId = await OutreachContactStore.resolveLinkId(
+        data.campaignLinkId,
+      );
+      if (data.campaignLinkId && linkId === null) {
+        return fail({
+          message: t("errors.campaignLinkNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+
       const email = data.email.trim().toLowerCase();
       const angle = normalizeAngle(data.angle);
       const logsTouch = Boolean(data.subject || data.touchNote);
@@ -59,10 +69,6 @@ export class OutreachContactRepository {
       const previousStatus = created ? null : contact.status;
 
       if (!created) {
-        const linkId =
-          data.campaignLinkId === undefined
-            ? undefined
-            : await OutreachContactStore.resolveLinkId(data.campaignLinkId);
         await db
           .update(outreachContacts)
           .set({
@@ -92,9 +98,7 @@ export class OutreachContactRepository {
             notes: data.notes || null,
             refCode: data.refCode || null,
             channel: OutreachContactStore.channelKey(data.channel),
-            campaignLinkId: await OutreachContactStore.resolveLinkId(
-              data.campaignLinkId,
-            ),
+            campaignLinkId: linkId,
           })
           .where(eq(outreachContacts.id, contact.id));
       }

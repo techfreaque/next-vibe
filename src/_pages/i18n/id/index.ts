@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}}: Chat AI tanpa sensor",
       category: "Platform chat AI",
       description:
-        "Chat AI yang benar-benar tanpa sensor dengan {{modelCount}} model. Tidak ada sensor, tidak ada ceramah, hanya jawaban jujur. Mulai gratis di browser.",
+        "Chat dengan {{modelCount}} model, termasuk pilihan tanpa sensor. Tidak ada sensor, tidak ada ceramah, hanya jawaban jujur. Mulai gratis di browser.",
       imageAlt: "{{appName}}: platform chat AI tanpa sensor",
       keywords:
         "AI tanpa sensor, chat AI, GPT-4, Claude, Gemini, model AI, chat AI bahasa Indonesia, AI jujur, percakapan AI",
@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}}: Chat AI tanpa sensor",
       category: "Platform chat AI",
       description:
-        "Chat AI yang benar-benar tanpa sensor dengan {{modelCount}} model. Tidak ada sensor, tidak ada ceramah, hanya jawaban jujur. Mulai gratis di browser.",
+        "Chat dengan {{modelCount}} model, termasuk pilihan tanpa sensor. Tidak ada sensor, tidak ada ceramah, hanya jawaban jujur. Mulai gratis di browser.",
     },
     openGraph: {
       imageAlt: "{{appName}}: platform chat AI tanpa sensor",

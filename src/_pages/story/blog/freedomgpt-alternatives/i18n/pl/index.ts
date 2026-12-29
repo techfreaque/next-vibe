@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla FreedomGPT (2026): czat AI bez cenzury",
     description:
       "Porównaj alternatywy dla FreedomGPT do czatu bez cenzury, API i AI offline: {{appName}}, Venice i Ollama pod kątem cen, prywatności i darmowego startu.",
-    category: "Porównanie",
     imageAlt: "Alternatywy dla FreedomGPT porównane obok siebie",
     keywords:
       "alternatywa dla FreedomGPT, alternatywy FreedomGPT, strony jak FreedomGPT, aplikacje jak FreedomGPT, FreedomGPT vs Venice, FreedomGPT Liberty, FreedomGPT na komputer alternatywa, AI bez cenzury, czat AI bez cenzury, nieocenzurowana AI, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "9 min czytania",
     title:
       "Alternatywy dla FreedomGPT (2026): czat bez cenzury, API i AI offline",

@@ -24,15 +24,12 @@ export const translations: typeof enTranslations = {
   recordDetails: "Angaben zum Eintrag",
   paymentsQuestion: "Welche Zahlungen sind erfasst?",
   usersQuestion: "Welche Konten passen zur Suche?",
-  billsQuestion: "Welche Lieferantenrechnungen liegen vor?",
   paymentsCount: "{{count}} Zahlungsvorgänge",
   usersCountOne: "1 Konto",
   usersCount: "{{count}} Konten",
-  billsCount: "{{count}} Lieferantenrechnungen",
   allDates: "Gesamter Zeitraum",
   platformScope: "Plattformweit",
   companyScope: "Unternehmen: {{name}}",
-  authorizedCompanies: "Unternehmen, auf die du Zugriff hast",
   charges: "Netto vereinnahmt",
   billed: "Rechnungssumme",
   paidUsd: "Zahlungen in USD",
@@ -104,7 +101,7 @@ export const translations: typeof enTranslations = {
   bulkEditField: "Feld",
   bulkEditFieldPlaceholder: "Feld wählen",
   bulkEditHint:
-    "Der neue Wert ersetzt den bisherigen in jedem ausgewählten Datensatz, den Sie ändern dürfen.",
+    "Der neue Wert ersetzt den bisherigen in jedem ausgewählten Datensatz, den du ändern darfst.",
   bulkEditApply: "Auf {{count}} anwenden",
   bulkEditDone: "{{field}}: geändert",
   bulkEditMissing: "Keine Rückmeldung zu diesem Datensatz",
@@ -114,6 +111,6 @@ export const translations: typeof enTranslations = {
   bulkEditKeep: "Unverändert lassen",
   bulkEditNoneTitle: "Noch nichts ausgewählt",
   bulkEditNoneBody:
-    "Haken Sie die Einträge in der Liste an und wählen Sie dann unter „{{menu}}“ den Punkt „{{action}}“.",
+    "Hake die Einträge in der Liste an und wähle dann unter „{{menu}}“ den Punkt „{{action}}“.",
   bulkEditOpenList: "Liste öffnen",
 };

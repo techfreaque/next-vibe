@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Conciliar suscripciones",
     titleShort: "Conciliar planes",
     description:
-      "Vuelve a leer del proveedor las suscripciones de Stripe y Whop que siguen activas tras su fecha de fin y aplica la respuesta por la vía del webhook.",
+      "Vuelve a leer del proveedor las suscripciones de Stripe y Whop que siguen activas tras su fecha de fin y aplica la respuesta por la vía del webhook. También detiene los planes que ya terminamos y que el proveedor sigue renovando.",
     tag: "Pagos",
     container: {
       title: "Conciliar suscripciones",
@@ -60,6 +60,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Conciliar suscripciones",
     description:
-      "Diario: los planes de Stripe y Whop aún activos tras su fecha de fin se vuelven a leer del proveedor",
+      "Cada hora: vuelve a leer los planes de Stripe y Whop aún activos tras su fecha de fin y detiene los que terminamos y se siguen renovando",
   },
 };

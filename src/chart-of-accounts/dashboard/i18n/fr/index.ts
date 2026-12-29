@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Comptabilité",
+  },
+  title: "Tableau de bord comptable",
+  get: {
     title: "Tableau de bord comptable",
     titleShort: "Tableau de bord",
     description:
@@ -9,19 +13,51 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Entreprise",
       description: "Entreprise dont vous voulez charger le tableau de bord",
-      placeholder: "Sélectionner une entreprise",
     },
-    response: {
-      currentPeriod: "Période en cours",
-      accountCount: "Comptes",
-      draftEntryCount: "Écritures en brouillon",
-      postedThisMonthCount: "Comptabilisées ce mois-ci",
-      hasSetup: "Configuration",
-      currency: "Devise",
+    period: "Période",
+    selectCompany: {
+      title: "Sélectionnez une entreprise pour ouvrir sa comptabilité.",
+      message:
+        "Sélectionnez une entreprise ci-dessus pour consulter les soldes, la période ouverte et les raccourcis.",
+      action: "Gérer les entreprises",
     },
-    success: {
-      title: "Tableau de bord chargé",
-      description: "Vue d'ensemble comptable récupérée",
+    setup: {
+      title: "Configurez votre comptabilité",
+      message:
+        "Préparez les comptes et les paramètres fiscaux de votre entreprise avant d’enregistrer vos opérations.",
+      askAdmin:
+        "Demandez à un administrateur de l’entreprise de configurer la comptabilité.",
+      action: "Commencer",
+    },
+    actions: {
+      newEntry: "Nouvelle écriture",
+      createPeriod: "Créer une période",
+    },
+    groups: {
+      daily: "Quotidien et contrôle",
+      reports: "Rapports financiers",
+      setup: "Configuration et exports",
+    },
+    links: {
+      bills: "Factures fournisseurs",
+      invoices: "Factures",
+      bank: "Rapprochement bancaire",
+      journalEntries: "Écritures comptables",
+      postingReview: "Contrôle des écritures",
+      periods: "Périodes",
+      supplierEvidence: "Justificatifs fournisseurs",
+      profitLoss: "Compte de résultat",
+      trialBalance: "Balance générale",
+      balanceSheet: "Bilan",
+      receivablesAging: "Balance âgée clients",
+      payablesAging: "Balance âgée fournisseurs",
+      vatReturn: "Brouillon de TVA",
+      taxReport: "Déclaration fiscale",
+      statutoryStatements: "États financiers (brouillon)",
+      journalExport: "Export du journal",
+      chartOfAccounts: "Plan comptable",
+      exchangeRates: "Taux de change",
+      companies: "Entreprises",
     },
     errors: {
       unauthorized: {
@@ -44,7 +80,10 @@ export const translations: typeof enTranslations = {
         title: "Erreur inconnue",
         description: "Une erreur inattendue s'est produite",
       },
-      conflict: { title: "Conflit", description: "Conflit de données" },
+      conflict: {
+        title: "Conflit",
+        description: "Conflit de données",
+      },
       network: {
         title: "Erreur réseau",
         description: "Impossible de joindre le serveur",
@@ -58,72 +97,9 @@ export const translations: typeof enTranslations = {
         description: "Vous avez des modifications non enregistrées",
       },
     },
-    widget: {
-      noPeriodHint:
-        "Ouvrez une période comptable avant de comptabiliser des écritures.",
-      zeroMetricsHint:
-        "Ces chiffres évoluent lorsque vous émettez des factures, approuvez les factures fournisseurs et comptabilisez des opérations.",
-      financialOverview: "Vue financière",
-      openReceivables: "Créances clients",
-      approvedPayables: "Factures fournisseurs approuvées à payer",
-      cashBalance: "Caisse et banques",
-      monthToDateProfit: "Résultat du mois",
-      needsAttention: "À traiter",
-      currentPeriod: "Période en cours",
-      noPeriod: "Aucune période ouverte",
-      createPeriod: "Créer une période",
-      totalAccounts: "Comptes",
-      viewAccounts: "Voir",
-      draftEntries: "Écritures en brouillon",
-      viewDrafts: "Voir",
-      postedThisMonth: "Comptabilisées ce mois-ci",
-      configured: "Configuré",
-      notSetUp: "Configurez votre comptabilité",
-      runSetup: "Commencer",
-      setupHint:
-        "Préparez les comptes et les paramètres fiscaux de votre entreprise avant d’enregistrer vos opérations.",
-      setupAskAdmin:
-        "Demandez à un administrateur de l’entreprise de configurer la comptabilité.",
-      setupStatus: "Configuration",
-      loading: "Chargement du tableau de bord…",
-      noData: "Aucune donnée comptable disponible.",
-      navTitle: "Comptabilité",
-      chartOfAccounts: "Plan comptable",
-      journalEntries: "Écritures comptables",
-      periods: "Périodes",
-      balanceSheet: "Bilan",
-      profitLoss: "Compte de résultat",
-      trialBalance: "Balance générale",
-      taxReport: "Déclaration fiscale",
-      companies: "Entreprises",
-      invoices: "Factures",
-      bills: "Factures fournisseurs",
-      newInvoice: "Nouvelle facture",
-      newEntry: "Nouvelle écriture",
-      statutoryStatements: "États financiers (brouillon)",
-      vatReturn: "Brouillon de TVA",
-      bank: "Rapprochement bancaire",
-      exchangeRates: "Taux de change",
-      journalExport: "Export du journal",
-      postingReview: "Contrôle des écritures",
-      receivablesAging: "Balance âgée clients",
-      payablesAging: "Balance âgée fournisseurs",
-      supplierEvidence: "Justificatifs fournisseurs",
-      dailyTasks: "Quotidien et contrôle",
-      reportsGroup: "Rapports financiers",
-      setupGroup: "Configuration et exports",
-      reviewPeriods: "Vérifier et clôturer",
-      cashAsOf: "Soldes comptabilisés du grand livre à ce jour",
-      cashLastPosted:
-        "Dernière écriture banque/caisse comptabilisée le {{timestamp}}",
-      cashCalculatedAt:
-        "Calculé le {{timestamp}} (aucune écriture banque/caisse comptabilisée)",
-      openCompanies: "Gérer les entreprises",
-      selectCompanyHint:
-        "Sélectionnez une entreprise ci-dessus pour consulter les soldes, la période ouverte et les raccourcis.",
-      selectCompany: "Sélectionnez une entreprise pour ouvrir sa comptabilité.",
+    success: {
+      title: "Tableau de bord chargé",
+      description: "Vue d'ensemble comptable récupérée",
     },
   },
-  category: "Comptabilité",
-  tag: "Tableau de bord",
 };

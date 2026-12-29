@@ -6,6 +6,8 @@
  * and VIEWER / Foreign-Company 403 Isolation).
  */
 
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { asc, eq } from "drizzle-orm";
@@ -36,6 +38,7 @@ mock.module("next-vibe/database", () => ({ db: testDb }));
 
 let DebtCreateRepository: (typeof import("./create/repository"))["DebtCreateRepository"];
 let DebtListRepository: (typeof import("./list/repository"))["DebtListRepository"];
+let DebtFacilityRepository: (typeof import("./[facilityId]/repository"))["DebtFacilityRepository"];
 let DebtPostInstalmentRepository: (typeof import("./[facilityId]/post-instalment/repository"))["DebtPostInstalmentRepository"];
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -129,18 +132,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true,
       is_postable boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE IF NOT EXISTS accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL,
-      closed_at timestamp,
-      closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,
@@ -289,6 +281,7 @@ beforeAll(async () => {
 
   ({ DebtCreateRepository } = await import("./create/repository"));
   ({ DebtListRepository } = await import("./list/repository"));
+  ({ DebtFacilityRepository } = await import("./[facilityId]/repository"));
   ({ DebtPostInstalmentRepository } =
     await import("./[facilityId]/post-instalment/repository"));
 });
@@ -816,6 +809,35 @@ describe("Treasury debt endpoints & idempotent GL posting", () => {
     expect(
       parseDecimalStringToCents(usdBucket?.totalScheduledOutflow ?? "0"),
     ).toBe(50_000);
+
+    const listedLoan = listed.data.facilities.find(
+      ({ currency }) => currency === "USD",
+    );
+    const record = await DebtFacilityRepository.get(
+      listedLoan?.id ?? "",
+      viewerA,
+      logger,
+      defaultLocale,
+    );
+    expect(record).toMatchObject({
+      success: true,
+      data: {
+        canWrite: false,
+        currency: "USD",
+        remainingPrincipal: "500.00",
+        postedCount: listedLoan?.postedCount,
+      },
+    });
+    if (record.success) {
+      expect(record.data.instalments.find(({ status }) => status === "SCHEDULED")?.dueDate).toBe(listedLoan?.nextDueDate ?? undefined);
+    }
+    const foreignRecord = await DebtFacilityRepository.get(
+      listedLoan?.id ?? "",
+      accountantB,
+      logger,
+      defaultLocale,
+    );
+    expect(foreignRecord.success).toBe(false);
   });
 
   it("enforces VIEWER 403 on mutations and foreign company 403/404 isolation", async () => {

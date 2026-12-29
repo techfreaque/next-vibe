@@ -5,9 +5,11 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { Summary } from "next-vibe/ui/components/summary";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -160,28 +162,43 @@ export function SystemMailMessageContainer({
         }
       />
       {interactive && !data && (
-        <Div className="flex flex-wrap items-end gap-3">
-          <Div className="flex-1">
-            <NumberFieldWidget
-              fieldName="messageUid"
-              field={children.messageUid}
-            />
-          </Div>
-          <Div className="flex-1">
-            <NumberFieldWidget
-              fieldName="uidValidity"
-              field={children.uidValidity}
-            />
-          </Div>
-          <SubmitButtonWidget<typeof definition.GET>
-            field={{
-              text: "message.widget.submit",
-              loadingText: "message.widget.submitting",
-              icon: "mail-open",
-              variant: "primary",
-              size: "sm",
+        <Div className="flex flex-col items-start gap-3">
+          <Button
+            type="button"
+            onClick={() => {
+              void import("../inbox/definition").then(({ default: inbox }) =>
+                navigation.push(inbox.GET, {}),
+              );
             }}
-          />
+          >
+            {t("inbox.titleShort")}
+          </Button>
+          <Details>
+            <Summary>{t("message.fields.uid.label")}</Summary>
+            <Div className="flex flex-wrap items-end gap-3">
+              <Div className="flex-1">
+                <NumberFieldWidget
+                  fieldName="messageUid"
+                  field={children.messageUid}
+                />
+              </Div>
+              <Div className="flex-1">
+                <NumberFieldWidget
+                  fieldName="uidValidity"
+                  field={children.uidValidity}
+                />
+              </Div>
+              <SubmitButtonWidget<typeof definition.GET>
+                field={{
+                  text: "message.widget.submit",
+                  loadingText: "message.widget.submitting",
+                  icon: "mail-open",
+                  variant: "primary",
+                  size: "sm",
+                }}
+              />
+            </Div>
+          </Details>
         </Div>
       )}
       <FormAlertWidget field={{}} />

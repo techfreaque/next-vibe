@@ -29,8 +29,8 @@ import { type JSX, useEffect, useRef } from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
-import { BankAccountPicker } from "../account-picker";
-import { BankPageHeader } from "../page-header";
+import { BankAccountPicker } from "../shared/account-picker";
+import { BankPageHeader } from "../shared/page-header";
 import type definition from "./definition";
 
 function TargetPill({

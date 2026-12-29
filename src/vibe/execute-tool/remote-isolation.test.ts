@@ -23,7 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import vibeDepsDefinitions from "../tooling/vibe-deps/definition";
 import { VIBE_DEPS_ALIAS } from "../tooling/vibe-deps/constants";
 import { DEFAULT_SKILLS } from "../agent/skills/config";
-import { isSkillVisibleToUser } from "../agent/skills/resolver";
+import { isSkillVisibleToUser } from "../agent/skills/resolve/resolver";
 import { defaultLocale } from "../core/i18n/core/config";
 import { permissionsRegistry } from "../core/permissions/registry";
 import { db } from "../database";

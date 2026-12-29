@@ -160,10 +160,7 @@ export const translations: typeof enTranslations = {
       title: "Estatísticas de indicação",
       titleShort: "Programa de indicação",
       description: "Consulte as estatísticas do seu programa de indicações",
-      form: {
-        title: "Suas estatísticas de indicação",
-        description: "Veja os resultados das suas indicações",
-      },
+      period: "Período",
     },
     success: {
       title: "Estatísticas consultadas",
@@ -172,20 +169,19 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Abra a visão geral para ver a atividade de todo o programa.",
-      loading: "Carregando estatísticas de indicação",
-      loadError: "Não foi possível carregar as estatísticas de indicação",
-      retry: "Tente de novo",
       emptyTitle: "Ainda não há atividade de indicação",
       openCodes: "Abrir códigos de indicação",
       revenueCoverage:
         "Há valores originais registrados para {{measured}} de {{total}} compras.",
-      revenueUnavailable: "Indisponível",
-      walletUnits: "{{amount}} créditos",
-      adminNotice:
-        "Estes números mostram suas indicações. Abra a visão geral para ver os totais do programa.",
       openOverview: "Abrir visão geral das indicações",
       emptyMessage:
         "Compartilhe um código de indicação para começar a acompanhar cadastros e comissões.",
+    },
+    figures: {
+      title: "Números de indicação",
+      description:
+        "Seus cadastros, compras, comissões e saldo, em números para os painéis.",
+      only: "Só estes números",
     },
     fields: {
       totalSignups: "Total de cadastros",

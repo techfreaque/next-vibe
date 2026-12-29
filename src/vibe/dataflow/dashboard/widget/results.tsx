@@ -1,0 +1,594 @@
+"use client";
+
+import {
+  FunnelChart,
+  KpiTile,
+  TimeSeriesChart,
+} from "next-vibe/ui/components/analytics";
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { ListItem } from "next-vibe/ui/components/list-item";
+import { ProgressBlock } from "next-vibe/ui/components/progress-block";
+import { RecordTable } from "next-vibe/ui/components/record-table";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  StatusPill,
+  type StatusPillVariant,
+} from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
+import { type JSX, type ReactNode, useState } from "react";
+
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import type { AnalyticsTone } from "../../../unified-ui/analytics/chart";
+import type { AnalyticsBucket } from "../../../unified-ui/analytics/enum";
+import { formatBucketLabel } from "../../../unified-ui/analytics/format";
+import {
+  bucketKey,
+  listBuckets,
+  nextBucket,
+  toDayKey,
+} from "../../../unified-ui/analytics/window";
+import type { SenseLink, SenseUnit } from "../../views/contracts/schema";
+import { scopedTranslation } from "../i18n";
+import type { SenseDisplay, SensePeriod, ShownBlock } from "../schema";
+import {
+  formatCovered,
+  formatUnit,
+  hasMixedCurrencies,
+  unitFormat,
+  unitValue,
+} from "./format";
+import {
+  type DisplayProps,
+  Note,
+  opener,
+  type Result,
+  ROW,
+  Section,
+} from "./frame";
+import { Ranking, Rows } from "./rows";
+
+/** One block as people see it: its result through the chosen display. */
+export function BlockResult({
+  block,
+  period,
+  locale,
+  onOpen,
+}: {
+  block: ShownBlock;
+  /** Selected on the dashboard; wins over the period of the block. */
+  period: SensePeriod | null;
+  locale: CountryLanguage;
+  onOpen?: (link: SenseLink) => void;
+}): JSX.Element | null {
+  const { t } = scopedTranslation.scopedT(locale);
+  const { result, display } = block;
+  const heading =
+    result?.range && !block.title
+      ? `${block.heading} · ${formatCovered(result.range, period ?? block.period ?? "this-month", locale)}`
+      : block.heading;
+  if (!result) {
+    return (
+      <Section heading={heading}>
+        <Note>{block.problem ?? t("view.failed")}</Note>
+      </Section>
+    );
+  }
+  const shared = { heading, locale, onOpen, alert: block.alert === true };
+  switch (result.kind) {
+    case "scalar":
+      return display === "alert" ? (
+        <ScalarNotice result={result} {...shared} />
+      ) : (
+        <ScalarTile result={result} {...shared} />
+      );
+    case "goal":
+      return <Goal result={result} display={display} {...shared} />;
+    case "series":
+      return display === "table" ? (
+        <SeriesTable result={result} {...shared} />
+      ) : (
+        <SeriesChart result={result} display={display} {...shared} />
+      );
+    case "groups":
+    case "records":
+      if (display !== "ranking" && display !== "share") {
+        return <Rows result={result} display={display} {...shared} />;
+      }
+      return hasMixedCurrencies(result.columns, result.rows) ? (
+        <Rows result={result} display="table" {...shared} />
+      ) : (
+        <Ranking result={result} display={display} {...shared} />
+      );
+    case "funnel":
+      return <Funnel result={result} display={display} {...shared} />;
+    case "cohort":
+      return <Cohort result={result} display={display} {...shared} />;
+    case "status":
+      return <StatusList result={result} display={display} {...shared} />;
+  }
+}
+
+// ─── One number ──────────────────────────────────────────────────────────────
+
+function ScalarTile({
+  result,
+  heading,
+  alert,
+  locale,
+  onOpen,
+}: DisplayProps<"scalar">): JSX.Element {
+  const further = [
+    ...(result.more ?? []).map(({ value, unit }) =>
+      formatUnit(value, unit, locale),
+    ),
+    ...(result.note ? [result.note] : []),
+  ].join(" · ");
+  return (
+    <KpiTile
+      className="h-full w-full"
+      wrapLabel
+      label={heading}
+      value={unitValue(result.current.value, result.unit)}
+      previous={
+        result.baseline
+          ? unitValue(result.baseline.value, result.unit)
+          : undefined
+      }
+      {...unitFormat(result.unit)}
+      locale={locale}
+      invertDelta={result.better === "lower"}
+      deltaTone={result.better ? "auto" : "neutral"}
+      tone={alert ? "warning" : "default"}
+      hint={further || undefined}
+      sparkline={result.trend}
+      drillHint={result.link?.tool}
+      onClick={opener(result.link, onOpen)}
+    />
+  );
+}
+
+/** Speaks up only once its limit is passed. */
+function ScalarNotice({
+  result,
+  heading,
+  alert,
+  locale,
+  onOpen,
+}: DisplayProps<"scalar">): JSX.Element | null {
+  if (!alert) {
+    return null;
+  }
+  const open = opener(result.link, onOpen);
+  return (
+    <Div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+      <P className="min-w-0 font-semibold">
+        {`${heading}: ${formatUnit(result.current.value, result.unit, locale)}`}
+      </P>
+      {open && result.link?.label && (
+        <Button type="button" onClick={open}>
+          {result.link.label}
+        </Button>
+      )}
+    </Div>
+  );
+}
+
+function Goal({
+  result,
+  display,
+  heading,
+  alert,
+  locale,
+  onOpen,
+}: DisplayProps<"goal"> & { display: SenseDisplay }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const target = t("view.target", {
+    target: formatUnit(result.target, result.unit, locale),
+  });
+  const reached = result.current >= result.target;
+  if (display === "tile") {
+    const tone: AnalyticsTone = alert
+      ? "warning"
+      : reached
+        ? "positive"
+        : "default";
+    return (
+      <KpiTile
+        className="h-full"
+        label={heading}
+        value={unitValue(result.current, result.unit)}
+        {...unitFormat(result.unit)}
+        locale={locale}
+        tone={tone}
+        hint={target}
+        onClick={opener(result.link, onOpen)}
+      />
+    );
+  }
+  return (
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
+      <Div className="p-4">
+        <ProgressBlock
+          value={result.current}
+          max={result.target}
+          label={`${formatUnit(result.current, result.unit, locale)} ${target}`}
+          variant={alert ? "warning" : reached ? "success" : "default"}
+        />
+      </Div>
+    </Section>
+  );
+}
+
+// ─── Values over time ────────────────────────────────────────────────────────
+
+const VARIANTS = {
+  bar: "bar",
+  line: "line",
+  area: "area",
+  stacked: "stacked-bar",
+} as const;
+
+function unitKey(unit: SenseUnit): string {
+  return unit.kind === "money" ? unit.currency : unit.kind;
+}
+
+function bucketOf(result: Result<"series">): AnalyticsBucket {
+  return result.granularity === "hour" ? "day" : result.granularity;
+}
+
+/** Amounts in different currencies never share an axis: one chart each. */
+function SeriesChart({
+  result,
+  display,
+  heading,
+  locale,
+  onOpen,
+}: DisplayProps<"series"> & { display: SenseDisplay }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const bucket = bucketOf(result);
+  // Months still to come are no zeros.
+  const [today] = useState(() => Date.now());
+  // A count beside money belongs into the table.
+  const money = result.lines.filter(({ unit }) => unit.kind === "money");
+  const lines = money.length > 0 ? money : result.lines;
+  const units = [...new Set(lines.map(({ unit }) => unitKey(unit)))];
+  const times = result.lines.flatMap(({ points }) =>
+    points.map(({ at }) => Date.parse(at)),
+  );
+  const from = result.range
+    ? Date.parse(result.range.from)
+    : Math.min(...times);
+  const to = result.range
+    ? Math.min(Date.parse(result.range.to), today)
+    : Math.max(...times) + 1;
+  const buckets =
+    times.length > 0 ? listBuckets(new Date(from), new Date(to), bucket) : [];
+  const { link, pointLink } = result;
+  const chart = (unit: string | undefined): JSX.Element => {
+    const shown = lines.filter((line) => unitKey(line.unit) === unit);
+    return (
+      <TimeSeriesChart
+        key={unit ?? "empty"}
+        className="h-full"
+        title={units.length > 1 && unit ? `${heading} · ${unit}` : heading}
+        subtitle={result.note}
+        actions={
+          link?.label && onOpen ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onOpen(link)}
+            >
+              {link.label}
+            </Button>
+          ) : undefined
+        }
+        onBucketClick={
+          pointLink && onOpen
+            ? (key): void => {
+                const next = nextBucket(new Date(key), bucket);
+                onOpen({
+                  tool: pointLink.tool,
+                  data: {
+                    ...pointLink.data,
+                    [pointLink.from]: key,
+                    [pointLink.to]: toDayKey(new Date(next.getTime() - 1)),
+                  },
+                });
+              }
+            : undefined
+        }
+        buckets={buckets}
+        bucket={bucket}
+        variant={
+          display === "line" || display === "area" || display === "stacked"
+            ? VARIANTS[display]
+            : VARIANTS.bar
+        }
+        series={shown.map((line) => {
+          const values = new Map(
+            line.points.map(({ at, value }) => [
+              bucketKey(new Date(at), bucket),
+              unitValue(value, line.unit) ?? 0,
+            ]),
+          );
+          return {
+            key: line.key,
+            label: line.label,
+            values: buckets.map((key) => values.get(key) ?? 0),
+          };
+        })}
+        {...unitFormat(shown[0]?.unit)}
+        locale={locale}
+        emptyLabel={t("view.empty")}
+      />
+    );
+  };
+  return units.length > 1 ? (
+    <Div className="grid h-full min-w-0 gap-3">{units.map(chart)}</Div>
+  ) : (
+    chart(units[0])
+  );
+}
+
+function SeriesTable({
+  result,
+  heading,
+  locale,
+  onOpen,
+}: DisplayProps<"series">): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const bucket = bucketOf(result);
+  const keys = [
+    ...new Set(
+      result.lines.flatMap(({ points }) =>
+        points.map(({ at }) => bucketKey(new Date(at), bucket)),
+      ),
+    ),
+  ]
+    .toSorted()
+    .toReversed();
+  const rows = keys.map((key) => ({
+    id: key,
+    label: formatBucketLabel(key, bucket, locale, "long"),
+    values: result.lines.map((line) => {
+      const point = line.points.find(
+        ({ at }) => bucketKey(new Date(at), bucket) === key,
+      );
+      return formatUnit(point?.value, line.unit, locale);
+    }),
+  }));
+  return (
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
+      {rows.length === 0 ? (
+        <Note>{t("view.empty")}</Note>
+      ) : (
+        <RecordTable
+          plain
+          label={heading}
+          columns={[
+            { id: "bucket", label: t("view.period") },
+            ...result.lines.map(({ key, label }) => ({
+              id: key,
+              label,
+              numeric: true,
+            })),
+          ]}
+          rows={rows.map(({ id, label, values }) => ({
+            id,
+            cells: {
+              bucket: label,
+              ...Object.fromEntries(
+                result.lines.map(({ key }, index) => [key, values[index]]),
+              ),
+            },
+          }))}
+          compact={
+            <Div className="divide-y">
+              {rows.map(({ id, label, values }) => (
+                <ListItem
+                  key={id}
+                  className={ROW}
+                  title={label}
+                  trailing={
+                    <Span className="text-sm tabular-nums">
+                      {values.join(" · ")}
+                    </Span>
+                  }
+                />
+              ))}
+            </Div>
+          }
+        />
+      )}
+    </Section>
+  );
+}
+
+// ─── Funnel, cohort, status ──────────────────────────────────────────────────
+
+function Funnel({
+  result,
+  display,
+  heading,
+  locale,
+  onOpen,
+}: DisplayProps<"funnel"> & { display: SenseDisplay }): JSX.Element {
+  if (display === "funnel") {
+    return (
+      <FunnelChart
+        className="h-full"
+        title={heading}
+        subtitle={result.note}
+        locale={locale}
+        steps={result.steps.map(({ link, ...step }) => ({
+          ...step,
+          onClick: opener(link, onOpen),
+        }))}
+      />
+    );
+  }
+  return (
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
+      <Div className="divide-y">
+        {result.steps.map((step) => (
+          <ListItem
+            key={step.key}
+            className={ROW}
+            title={step.label}
+            trailing={
+              <Span className="text-sm tabular-nums">
+                {formatUnit(step.value, undefined, locale)}
+              </Span>
+            }
+            onClick={opener(step.link, onOpen)}
+          />
+        ))}
+      </Div>
+    </Section>
+  );
+}
+
+/** Five steps of one colour. The number stays readable on each. */
+const HEAT = [
+  "bg-primary/5",
+  "bg-primary/10",
+  "bg-primary/20",
+  "bg-primary/30",
+  "bg-primary/40",
+] as const;
+
+function Cohort({
+  result,
+  display,
+  heading,
+  locale,
+  onOpen,
+}: DisplayProps<"cohort"> & { display: SenseDisplay }): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const highest = Math.max(
+    0,
+    ...result.rows.flatMap(({ values }) => values.map((value) => value ?? 0)),
+  );
+  const cell = (value: number | null | undefined): ReactNode => {
+    const text = formatUnit(value, result.unit, locale);
+    if (display !== "heatmap" || value === null || value === undefined) {
+      return text;
+    }
+    const step = highest > 0 ? Math.floor((value / highest) * 4) : 0;
+    return (
+      <Span className={`block rounded px-2 py-1 ${HEAT[step] ?? HEAT[0]}`}>
+        {text}
+      </Span>
+    );
+  };
+  return (
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
+      {result.rows.length === 0 ? (
+        <Note>{t("view.empty")}</Note>
+      ) : (
+        <RecordTable
+          plain
+          label={heading}
+          compact={null}
+          columns={[
+            { id: "label", label: t("view.period") },
+            { id: "size", label: t("view.size"), numeric: true },
+            ...result.columns.map((label, index) => ({
+              id: `c${index}`,
+              label,
+              numeric: true,
+            })),
+          ]}
+          rows={result.rows.map((row) => ({
+            id: row.key,
+            cells: {
+              label: row.label,
+              size: formatUnit(row.size, undefined, locale),
+              ...Object.fromEntries(
+                row.values.map((value, index) => [`c${index}`, cell(value)]),
+              ),
+            },
+          }))}
+        />
+      )}
+    </Section>
+  );
+}
+
+const STATE_VARIANT = {
+  ok: "success",
+  warning: "warning",
+  critical: "danger",
+  unknown: "muted",
+} as const satisfies Record<string, StatusPillVariant>;
+
+function StatusList({
+  result,
+  display,
+  heading,
+  locale,
+  onOpen,
+}: DisplayProps<"status"> & { display: SenseDisplay }): JSX.Element | null {
+  const { t } = scopedTranslation.scopedT(locale);
+  // As a notice only what needs somebody is worth the space.
+  const items = result.items.filter(
+    ({ state }) => display !== "alert" || state !== "ok",
+  );
+  if (display === "alert" && items.length === 0) {
+    return null;
+  }
+  return (
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
+      {items.length === 0 ? (
+        <Note>{t("view.empty")}</Note>
+      ) : (
+        <Div className="divide-y">
+          {items.map((item) => (
+            <ListItem
+              key={item.key}
+              className={ROW}
+              title={item.label}
+              wrapTitle
+              subtitle={item.detail}
+              trailing={
+                <StatusPill
+                  status={t(`view.states.${item.state}`)}
+                  variant={STATE_VARIANT[item.state]}
+                />
+              }
+              onClick={opener(item.link, onOpen)}
+            />
+          ))}
+        </Div>
+      )}
+    </Section>
+  );
+}

@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       "Riepilogo annuale EÜR con la dichiarazione dei redditi.",
     AT_UVA: "Scadenza: il 15 del secondo mese successivo tramite FinanzOnline.",
     AT_EA_SMALL_BUSINESS: "Riepilogo annuale per piccole imprese.",
-    GENERIC_VAT: "Verifichi la scadenza presso l'autorità fiscale locale.",
+    GENERIC_VAT: "Verifica la scadenza con l’autorità fiscale locale.",
   },
   smallBusiness: {
     title: "Nessuna dichiarazione IVA richiesta (regime piccole imprese)",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
         "L’esenzione del § 19 riguarda le vendite. Dichiara l’IVA dovuta ai sensi del § 13b nei periodi interessati. Il riepilogo EÜR è qui sotto.",
       AT_UVA: "Nessuna UVA periodica richiesta.",
       AT_EA_SMALL_BUSINESS:
-        "Questa azienda applica l'esenzione § 6 c. 1 Z 27 UStG. Qui sotto trova il riepilogo entrate e uscite.",
+        "Questa azienda applica l’esenzione del § 6 c. 1 Z 27 UStG. Qui sotto trovi il riepilogo delle entrate e delle uscite.",
       GENERIC_VAT: "Nessuna dichiarazione IVA richiesta per questo regime.",
     },
   },
@@ -81,9 +81,9 @@ export const translations: typeof enTranslations = {
   headline: {
     title: "In sintesi",
     outputVat: "IVA a debito",
-    outputVatHint: "Addebitata ai clienti, incluso il reverse charge",
+    outputVatHint: "IVA sulle vendite e IVA a debito da inversione contabile",
     inputVat: "IVA a credito",
-    inputVatHint: "Detraibile dalle fatture dei fornitori",
+    inputVatHint: "Detraibile dalle fatture fornitori",
     netDue: "IVA da versare",
     refund: "IVA a rimborso",
   },
@@ -91,12 +91,13 @@ export const translations: typeof enTranslations = {
     openDocument: "Apri documento",
     hide: "Nascondi",
     show: "Mostra",
-    uncheckedHint: "Sono stati registrati senza i dati fiscali, ad esempio con un’importazione. Gli importi sono nella dichiarazione. Confronta l’IVA con il documento originale.",
+    uncheckedHint:
+      "Sono stati registrati senza i dati fiscali, ad esempio con un’importazione. Gli importi sono nella dichiarazione. Confronta l’IVA con il documento originale.",
     unchecked: "Non verificabili in automatico: {{count}}",
     differences: "Non tornano: {{count}}",
     allGood: "Tutti i documenti coincidono con la contabilità.",
     title: "Controllo prima dell’invio",
-    summary: "Da guardare: {{affected}} documenti su {{checked}}.",
+    summary: "Controlla {{affected}} documenti su {{checked}}.",
     empty:
       "Non risultano fatture di vendita o acquisto contabilizzate nel periodo.",
     scope: "L’IVA di ogni fattura viene confrontata con quella registrata.",
@@ -118,7 +119,8 @@ export const translations: typeof enTranslations = {
     },
     reason: {
       sourceAmount: "L’IVA di questa riga non è quantità × prezzo × aliquota.",
-      postedAmount: "In contabilità c’è un’IVA diversa da quella del documento.",
+      postedAmount:
+        "In contabilità c’è un’IVA diversa da quella del documento.",
       unresolvedRate: "Questa aliquota è giusta per il paese e la data?",
       missingHistory: "Con questo documento non sono salvati dati fiscali.",
       missingLines: "Questo documento non ha righe da controllare.",
@@ -153,7 +155,7 @@ export const translations: typeof enTranslations = {
   lines: {
     title: "Righi della dichiarazione",
     line: "Rigo",
-    meaning: "Significato",
+    meaning: "Voce",
     rate: "Aliquota",
     form: {
       deKz81: "Vendite imponibili al 19%",
@@ -163,13 +165,13 @@ export const translations: typeof enTranslations = {
       deKz45: "Vendite non imponibili in Germania (servizi a imprese UE)",
       deKz48: "Vendite esenti senza diritto alla detrazione",
       deKz46: "Servizi da fornitori UE (l'IVA la paghi tu)",
-      deKz84: "Altri acquisti in cui paghi tu l'IVA (reverse charge)",
+      deKz84: "Altri acquisti con inversione contabile",
       deKz66: "IVA detraibile sulle fatture dei fornitori",
-      deKz67: "IVA detraibile sugli acquisti in reverse charge",
+      deKz67: "IVA detraibile sugli acquisti con inversione contabile",
       deKz83: "IVA da versare o a rimborso",
       deKz846: "Servizi da fornitori UE (l'IVA la paghi tu)",
-      deKz877: "Altri acquisti in cui paghi tu l'IVA (reverse charge)",
-      deZeile74: "Totale IVA in reverse charge prima degli acconti",
+      deKz877: "Altri acquisti con inversione contabile",
+      deZeile74: "Totale IVA da inversione contabile prima degli acconti",
       eurRevenue: "Totale ricavi dell'attività",
       eurExpenses: "Totale costi dell'attività",
       eurResult: "Utile o perdita",
@@ -179,12 +181,12 @@ export const translations: typeof enTranslations = {
       atKz022: "Vendite all'aliquota ordinaria del 20%",
       atKz029: "Vendite all'aliquota ridotta del 10%",
       atKz006: "Vendite all'aliquota ridotta del 13%",
-      atKz057: "IVA dovuta sugli acquisti in reverse charge",
+      atKz057: "IVA dovuta sugli acquisti con inversione contabile",
       atKz060: "Totale IVA detraibile",
       atKz095: "IVA da versare o a rimborso",
       outRate: "Vendite imponibili al {{rate}}%",
       outZero: "Vendite ad aliquota zero, esportazioni e vendite esenti",
-      reverseCharge: "Acquisti in cui paghi tu l'IVA (reverse charge)",
+      reverseCharge: "Acquisti con inversione contabile",
       outTotal: "Totale IVA sulle vendite",
       inputVat: "IVA detraibile",
       netPayable: "IVA da versare",
@@ -198,12 +200,12 @@ export const translations: typeof enTranslations = {
     r02a: "IVA al 5 %",
     r03: "Imponibile al 23 %",
     r04: "IVA al 23 %",
-    r09: "Reverse charge, imponibile al 19 % (l'imposta la versa Lei)",
-    r10: "Reverse charge, IVA al 19 %",
-    r09a: "Reverse charge, imponibile al 5 %",
-    r10a: "Reverse charge, IVA al 5 %",
-    r09b: "Reverse charge, imponibile al 23 %",
-    r10b: "Reverse charge, IVA al 23 %",
+    r09: "Inversione contabile, imponibile al 19 % (l’imposta la versi tu)",
+    r10: "IVA da inversione contabile al 19 %",
+    r09a: "Imponibile con inversione contabile al 5 %",
+    r10a: "IVA da inversione contabile al 5 %",
+    r09b: "Imponibile con inversione contabile al 23 %",
+    r10b: "IVA da inversione contabile al 23 %",
     r13: "Operazioni esenti",
     r14: "di cui cessioni intracomunitarie di beni (§ 43)",
     r15: "di cui esportazioni (§§ 46, 47)",
@@ -225,7 +227,7 @@ export const translations: typeof enTranslations = {
     count: "Righe",
     A1: "A.1 Fatture emesse a soggetti IVA",
     A2: "A.2 Fatture emesse con inversione contabile nazionale",
-    B1: "B.1 Fatture ricevute, l'imposta la versa Lei",
+    B1: "B.1 Fatture ricevute, l’imposta la versi tu",
     B2: "B.2 Fatture nazionali ricevute con detrazione",
     B31: "B.3.1 Fatture semplificate ricevute (totale)",
     C1: "C.1 Note di credito emesse",
@@ -245,16 +247,17 @@ export const translations: typeof enTranslations = {
     noRate: "senza aliquota",
     rowAmounts: "{{net}} netti, {{tax}} di IVA",
     unclassifiedReverseCharge:
-      "Verifica l’imponibile in EUR e il paese del fornitore per {{count}} registrazioni di reverse charge prima dell’invio.",
+      "Verifica l’imponibile in EUR e il Paese del fornitore per {{count}} registrazioni con inversione contabile prima dell’invio.",
     noVatId:
-      "L'azienda non ha una partita IVA valida configurata. La inserisca prima dell'invio.",
+      "L’azienda non ha una partita IVA valida registrata. Inseriscila prima dell’invio.",
     noTaxId:
-      "L'azienda non ha un codice fiscale configurato. Lo inserisca prima dell'esportazione.",
+      "L’azienda non ha un codice fiscale registrato. Inseriscilo prima di esportare.",
     customerVatIds:
       "{{count}} fatture a clienti senza partita IVA sono riportate in D.2.",
-    unmappedRates: "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
+    unmappedRates:
+      "{{count}} importi hanno un’aliquota senza rigo in questa dichiarazione. Mancano nelle cifre qui sotto.",
     b32Required:
-      "L'IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Le indichi per fornitore in B.3.2 prima dell'invio.",
+      "L’IVA detratta dalle fatture semplificate ha raggiunto 3.000 EUR. Indicala per fornitore in B.3.2 prima dell’invio.",
   },
   actions: {
     downloadValidatedXml: "Scarica XML convalidato",
@@ -271,7 +274,7 @@ export const translations: typeof enTranslations = {
     hideXml: "Nascondi XML",
     copy: "Copia",
     copied: "Copiato",
-    copyError: "Copia non riuscita. Selezioni il testo e lo copi manualmente.",
+    copyError: "Copia non riuscita. Seleziona il testo e copialo a mano.",
     openLedgerVat: "Apri IVA contabilizzata",
     openJournal: "Apri libro giornale",
   },
@@ -283,15 +286,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Richiesta non valida",
-      description: "Scelga un'azienda e un mese o trimestre valido.",
+      description: "Scegli un’azienda e un mese o un trimestre valido.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per preparare le dichiarazioni IVA.",
+      description: "Accedi per preparare le dichiarazioni IVA.",
     },
     forbidden: {
       title: "Nessun accesso",
-      description: "Non fa parte di questa azienda.",
+      description: "Non fai parte di questa azienda.",
     },
     notFound: {
       title: "Azienda non trovata",
@@ -299,24 +302,24 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono cambiati durante la preparazione. Riprovi.",
+      description: "I dati sono cambiati durante la preparazione. Riprova.",
     },
     server: {
       title: "Dichiarazione non preparata",
       description:
-        "Non è stato possibile preparare la dichiarazione IVA. Riprovi.",
+        "Non è stato possibile preparare la dichiarazione IVA. Riprova.",
     },
     network: {
       title: "Errore di rete",
-      description: "Controlli la connessione e riprovi.",
+      description: "Controlla la connessione e riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Salva o annulla prima le modifiche.",
     },
   },
   success: {

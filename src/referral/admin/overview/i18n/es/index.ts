@@ -185,4 +185,19 @@ export const translations: typeof enTranslations = {
     title: "Cargado",
     description: "Resumen de referidos cargado",
   },
+  figures: {
+    title: "Programa de referidos",
+    description:
+      "Lo que aportan y cuestan los códigos de referido, comparado con el periodo anterior.",
+    clicks: "Clics en enlaces de referido",
+    leads: "Prospectos de enlaces de referido",
+    signups: "Registros por referidos",
+    payers: "Clientes de pago por referidos",
+    revenue: "Ingresos por referidos",
+    commission: "Comisión de referidos generada",
+    payoutsPaid: "Comisiones pagadas",
+    openPayouts: "Pagos pendientes a socios",
+    conversionsOverTime: "Registros y clientes de pago por referidos",
+    moneyOverTime: "Ingresos y comisión por referidos",
+  },
 };

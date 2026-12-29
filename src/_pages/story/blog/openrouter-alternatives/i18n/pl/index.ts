@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla OpenRouter (2026): API Bez Cenzury",
     description:
       "OpenRouter ma 0 modeli abliterowanych. Porównaj alternatywy bez cenzury dla OpenRouter ({{appName}}, NanoGPT, Venice) pod kątem listy modeli, API i opłat.",
-    category: "Przewodnik dla deweloperów",
     imageAlt: "Modele bez cenzury w OpenRouter i alternatywne API abliterowane",
     keywords:
       "OpenRouter modele bez cenzury, alternatywa dla OpenRouter bez cenzury, alternatywa dla OpenRouter, alternatywy dla OpenRouter, API modeli abliterowanych, API LLM bez cenzury, strony takie jak OpenRouter, brama API LLM, API zgodne z OpenAI, API zgodne z Anthropic, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, uncensored OpenRouter alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik dla deweloperów",
     readTime: "11 min czytania",
     title: "Alternatywy dla OpenRouter: modele bez cenzury i API abliterowane",
     subtitle:

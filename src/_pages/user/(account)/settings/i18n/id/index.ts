@@ -7,10 +7,4 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
     referral: "Program referral",
   },
-  unauthenticated: {
-    title: "Masuk untuk melihat pengaturan Anda",
-    subtitle: "Profil, paket, dan keamanan ada di balik login Anda.",
-    logIn: "Masuk",
-    signUp: "Buat akun",
-  },
 };

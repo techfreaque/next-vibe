@@ -74,11 +74,16 @@ export const translations: typeof enTranslations = {
       pinFits: { text: "Muat di prompt" },
       nodeType: { text: "Jenis" },
       updatedAt: { content: "Diperbarui" },
+      lastChange: { content: "Terakhir diubah oleh" },
       link: { content: "Tautan untuk catatan" },
       links: { content: "File yang ditautkan" },
       usedIn: { content: "Dipakai di" },
       downloadUrl: { content: "Tautan unduhan" },
       note: { content: "Catatan" },
+    },
+    archive: {
+      missingFile: "TIDAK-DISERTAKAN.txt",
+      missing: "File berikut tidak bisa dibaca dan tidak ada di zip ini:",
     },
     errors: {
       endBeforeStart:

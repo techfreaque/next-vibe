@@ -18,13 +18,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { createGzip } from "node:zlib";
 
 import type {
@@ -42,31 +41,37 @@ import type { JournaledMigration } from "../../database/migrate/match";
 import { getRawEnv } from "../../env/env-source";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
+import { pauseChecks } from "../check/repository/turn";
 import {
   beginReleaseJournal,
   markReleaseRolled,
-  readReleaseJournal,
   recordReleaseStep,
   releaseJournalPath,
   retireRollback,
 } from "../ops/deploy/journal";
-import { smokeEdge, verifyBrowserRoll } from "./browser-smoke";
+import { smokeCandidate, smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
 import { IMAGE_BUILD_BUILDER } from "./constants";
-import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
 import type {
   ImagePushRequestOutput,
   ImagePushResponseOutput,
 } from "./definition";
-import { gateDirtyMarkerPath, runDeployGate } from "./deploy-gate";
+import {
+  checkedMarkerPath,
+  gateDirtyMarkerPath,
+  runDeployGate,
+} from "./deploy-gate";
+import { edgeManifestSyncFile, writeEdgeManifest } from "./edge-manifest";
 import { imagePushEnv } from "./env";
+import { takeExportLane } from "./export-lane";
 import {
   type HaDeployConfig,
   haScriptCommand,
   loadHaDeployConfig,
 } from "./ha-config";
+import { HOST_TOOLS_INSTALL, readHostTools } from "./host-tools";
 import type { ImagePushT } from "./i18n";
 import {
   type HaNode,
@@ -77,15 +82,25 @@ import {
   runPairRoll,
 } from "./pair-roll";
 import {
+  inspectPair,
+  parseSshTarget,
+  readRunningNode,
+  rolloutLocks,
+  runRemote,
+  sessionSpawner,
+  sshKeyArgs,
+  sshKeyPath,
+} from "./remote";
+import {
   ImagePushRemoteRetention,
   type RetentionBox,
 } from "./remote-retention";
 import {
-  parseNodeInspection,
   ROLLBACK_FAILURES,
+  ROLLBACK_SCRIPT,
   type RollbackFailure,
 } from "./rollback";
-import { type RemoteSpawn, RolloutLock } from "./rollout-lock";
+import { RolloutLock } from "./rollout-lock";
 import {
   planSecondaryRejoin,
   type PrimaryRejoinState,
@@ -112,7 +127,6 @@ import {
 const DRAIN_SCRIPT = "scripts/ha-node-drain.sh";
 const STAGE_ASSETS_SCRIPT = "scripts/ha-stage-next-assets.py";
 const EDGE_CANARY_SCRIPT = "scripts/ha-edge-canary.sh";
-const ROLLBACK_SCRIPT = "scripts/ha-rollback-app.sh";
 /** Decision helper app-wait pipes the app's drain status through. */
 const DRAIN_POLICY_SCRIPT = "scripts/ha-drain-policy.py";
 const HA_RELEASE_SCRIPTS = [
@@ -123,10 +137,10 @@ const HA_RELEASE_SCRIPTS = [
   ROLLBACK_SCRIPT,
 ].map((path) => ({ from: path, to: path }));
 /** The scripts plus the generated list of the release's edge files. */
-const HA_RELEASE_FILES = [
-  ...HA_RELEASE_SCRIPTS,
-  { from: EDGE_MANIFEST, to: EDGE_MANIFEST },
-];
+function haReleaseFiles(dir: string): { from: string; to: string }[] {
+  const manifest = edgeManifestSyncFile(dir);
+  return manifest ? [...HA_RELEASE_SCRIPTS, manifest] : HA_RELEASE_SCRIPTS;
+}
 
 const serverLabel = (node: HaNode): string =>
   node === "s1" ? "Server 1" : "Server 2";
@@ -169,8 +183,8 @@ interface DrainPlan {
 }
 
 export class ImagePushRepository {
-  /** Node locks this process holds, by SSH target. */
-  private static readonly rolloutLocks = new Map<string, RolloutLock>();
+  /** The person stopped the rollout: no further node is drained. */
+  private static rolloutStopped = false;
 
   /**
    * Takes the node lock on every target before the first node step, in a fixed
@@ -185,11 +199,23 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<() => Promise<void>>> {
     const taken: string[] = [];
+    // A dead client leaves its running node step behind. A first signal ends
+    // that step and lets the rollout put the node back, a second one ends this
+    // process at once.
+    const stop = (): void => {
+      ImagePushRepository.rolloutStopped = true;
+      logger.warn(t("post.repository.messages.rolloutStopped"));
+      for (const target of taken) {
+        void rolloutLocks.get(target)?.stop();
+      }
+    };
     const release = async (): Promise<void> => {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
       await Promise.all(
         taken.splice(0).map(async (target) => {
-          const lock = ImagePushRepository.rolloutLocks.get(target);
-          ImagePushRepository.rolloutLocks.delete(target);
+          const lock = rolloutLocks.get(target);
+          rolloutLocks.delete(target);
           await lock?.release();
         }),
       );
@@ -202,13 +228,13 @@ export class ImagePushRepository {
       const lock = new RolloutLock(
         script,
         tag,
-        ImagePushRepository.sessionSpawner(target, password),
+        sessionSpawner(target, password),
       );
-      const result = ImagePushRepository.rolloutLocks.has(target)
+      const result = rolloutLocks.has(target)
         ? { ok: false as const, reason: "held" as const, holder: tag }
         : await lock.acquire(takeover);
       if (result.ok) {
-        ImagePushRepository.rolloutLocks.set(target, lock);
+        rolloutLocks.set(target, lock);
         taken.push(target);
         continue;
       }
@@ -241,6 +267,9 @@ export class ImagePushRepository {
       });
       return fail({ message, errorType: ErrorResponseTypes.CONFLICT });
     }
+    ImagePushRepository.rolloutStopped = false;
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
     return success(release);
   }
 
@@ -258,33 +287,6 @@ export class ImagePushRepository {
         optional: false,
       },
     ];
-  }
-
-  /** SSH session that notices a dead link within two minutes. */
-  private static sessionSpawner(
-    sshTarget: string,
-    password: string | undefined,
-  ): RemoteSpawn {
-    const { username, host, port } =
-      ImagePushRepository.parseSshTarget(sshTarget);
-    return (command) => {
-      const args = [
-        "-oServerAliveInterval=30",
-        "-oServerAliveCountMax=4",
-        "-oStrictHostKeyChecking=no",
-        ...ImagePushRepository.sshKeyArgs(),
-        `-oPort=${String(port)}`,
-        `${username}@${host}`,
-        command,
-      ];
-      const stdio: ["pipe", "pipe", "inherit"] = ["pipe", "pipe", "inherit"];
-      return password
-        ? spawn("sshpass", ["-e", "ssh", ...args], {
-            stdio,
-            env: { ...process.env, SSHPASS: password },
-          })
-        : spawn("ssh", args, { stdio });
-    };
   }
 
   /** True when the local docker store holds `ref` built from `sha`. */
@@ -306,8 +308,19 @@ export class ImagePushRepository {
     return result.status === 0 && result.stdout.trim() === sha;
   }
 
+  /** Gives every ref the local image of `sha`, when one of them holds it. */
+  private static reuseBuiltImage(refs: string[], sha: string): boolean {
+    const built = refs.find((ref) =>
+      ImagePushRepository.builtImageMatches(ref, sha),
+    );
+    return (
+      built !== undefined &&
+      refs.every((ref) => spawnSync("docker", ["tag", built, ref]).status === 0)
+    );
+  }
+
   private static async snapshotApp(box: DrainBox): Promise<string> {
-    const result = await ImagePushRepository.runRemote(
+    const result = await runRemote(
       box.target,
       haScriptCommand(
         box.node,
@@ -395,79 +408,70 @@ export class ImagePushRepository {
     });
   }
 
-  static async readRunningNode(
-    node: "s1" | "s2",
-    settings: string,
-  ): Promise<{ revision: string; startedAt: string } | null> {
-    const target =
-      node === "s1" ? imagePushEnv.SSH_SERVER : imagePushEnv.SSH_SERVER2;
-    if (!target) {
-      return null;
+  /** Browser check, release record and host tools once the new image serves. */
+  private static async finishHaRelease(
+    sha: string,
+    shortSha: string,
+    prior: { box: DrainBox; image: string }[],
+    edges: HaNode[],
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    const verified = await ImagePushRepository.verifyHaBrowsers(
+      sha,
+      prior,
+      edges,
+      logger,
+      t,
+    );
+    if (verified.success) {
+      ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
+      await ImagePushRepository.installHostTools(
+        prior.map(({ box }) => box),
+        sha,
+        logger,
+      );
     }
-    const password =
-      node === "s1"
-        ? imagePushEnv.SSH_SERVER_PWD
-        : imagePushEnv.SSH_SERVER2_PWD;
-    const result = await ImagePushRepository.runRemote(
-      target,
-      haScriptCommand(
-        node,
-        settings,
-        `docker inspect --format '{{.State.Running}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.State.StartedAt}}' "$HA_APP_CONTAINER"`,
-      ),
-      undefined,
-      password,
-      true,
-    );
-    const match = /^true ([a-f0-9]{40}|[a-f0-9]{64}) (\S+)$/u.exec(
-      result.stdout.trim(),
-    );
-    const revision = match?.[1];
-    const started = Date.parse(match?.[2] ?? "");
-    return result.exitCode === 0 &&
-      !result.error &&
-      revision &&
-      Number.isFinite(started)
-      ? { revision, startedAt: new Date(started).toISOString() }
-      : null;
+    return verified;
   }
 
   /**
-   * Reads both nodes with HEAD's `ha-rollback-app.sh --inspect`, piped over
-   * SSH: nothing is copied to or changed on a box.
+   * Brings the collectors of `revision` onto its nodes. The app serves without
+   * them, so a failure only warns; the installer keeps the previous files and
+   * the node's own file check keeps reporting the difference.
    */
-  static async inspectPair(
-    config: HaDeployConfig,
-    scriptsDir: string,
-  ): Promise<PairInspection> {
-    const inspect = async (
-      node: HaNode,
-      target: string | undefined,
-      password: string | undefined,
-    ): Promise<PairInspection[HaNode]> => {
-      if (!target) {
-        return null;
+  private static async installHostTools(
+    boxes: DrainBox[],
+    revision: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const tools = readHostTools(
+      ImagePushRepository.buildPaths().repoRoot,
+      revision,
+    );
+    for (const box of boxes) {
+      const result = tools
+        ? await runRemote(
+            box.target,
+            haScriptCommand(box.node, box.settings, HOST_TOOLS_INSTALL),
+            Readable.from([tools]),
+            box.password,
+          )
+        : { exitCode: -1, error: "The release has no host tools" };
+      if (result.exitCode === 0 && !result.error) {
+        logger.info("Host tools match the release", {
+          node: box.node,
+          revision,
+        });
+      } else {
+        logger.warn("Could not install the release's host tools", {
+          node: box.node,
+          revision,
+          exitCode: result.exitCode,
+          error: result.error,
+        });
       }
-      const result = await ImagePushRepository.runRemote(
-        target,
-        haScriptCommand(
-          node,
-          config[node],
-          `script=$(cat); bash -c "$script" ${ROLLBACK_SCRIPT} --inspect < /dev/null`,
-        ),
-        createReadStream(join(scriptsDir, ROLLBACK_SCRIPT)),
-        password,
-        true,
-      );
-      return result.exitCode === 0 && !result.error
-        ? parseNodeInspection(result.stdout)
-        : null;
-    };
-    const [s1, s2] = await Promise.all([
-      inspect("s1", imagePushEnv.SSH_SERVER, imagePushEnv.SSH_SERVER_PWD),
-      inspect("s2", imagePushEnv.SSH_SERVER2, imagePushEnv.SSH_SERVER2_PWD),
-    ]);
-    return { s1, s2 };
+    }
   }
 
   /** The committed HA scripts of `revision` in a fresh directory. */
@@ -506,7 +510,7 @@ export class ImagePushRepository {
         "-o",
         "pipefail",
         "-c",
-        'rev=$1 dir=$2; shift 2; git archive --format=tar "$rev" -- "$@" | tar -x -C "$dir"',
+        'rev=$1 dir=$2; shift 2; command -p git archive --format=tar "$rev" -- "$@" | tar -x -C "$dir"',
         "release-export",
         revision,
         dir,
@@ -561,17 +565,24 @@ export class ImagePushRepository {
       return step.success;
     };
     // The scripts are the checkout's, the edge list is the restored release's.
-    writeEdgeManifest(
-      ImagePushRepository.buildPaths().repoRoot,
-      revision,
-      scriptsDir,
-    );
+    if (
+      !writeEdgeManifest(
+        ImagePushRepository.buildPaths().repoRoot,
+        revision,
+        scriptsDir,
+      )
+    ) {
+      logger.error("Could not generate the rollback edge manifest", {
+        revision,
+      });
+      return "rollbackFailed";
+    }
     for (const box of [plan.s1, plan.s2]) {
       const synced = await ImagePushRepository.syncHaFiles(
         box.target,
         box.projectDir,
         scriptsDir,
-        HA_RELEASE_FILES,
+        haReleaseFiles(scriptsDir),
         box.password,
         t,
       );
@@ -593,7 +604,7 @@ export class ImagePushRepository {
         logger,
         t,
       ),
-      read: () => ImagePushRepository.inspectPair(config, scriptsDir),
+      read: () => inspectPair(config, scriptsDir),
       restore: async (node, step) =>
         passed(
           await ImagePushRepository.drainStep(
@@ -604,7 +615,15 @@ export class ImagePushRepository {
           ),
         ),
     });
-    return failure && ROLLBACK_FAILURES[failure];
+    if (failure) {
+      return ROLLBACK_FAILURES[failure];
+    }
+    await ImagePushRepository.installHostTools(
+      [plan.s1, plan.s2],
+      revision,
+      logger,
+    );
+    return null;
   }
 
   /** How a pair roll moves traffic, the same for a release and a rollback. */
@@ -728,7 +747,49 @@ export class ImagePushRepository {
     if (!commitResult.success) {
       return commitResult;
     }
-    const { sha, shortSha } = commitResult.data;
+    const { buildRoot, repoRoot } = ImagePushRepository.buildPaths();
+    const lane = await takeExportLane(buildRoot, data.browserTests, logger);
+    if ("error" in lane) {
+      return fail({
+        message: t("post.repository.messages.exportFailed", {
+          sha: commitResult.data.shortSha,
+          error: lane.error,
+        }),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    // The browser tests run for hours and leave room for other checks.
+    const resumeChecks = data.browserTests
+      ? (): void => undefined
+      : pauseChecks(repoRoot);
+    try {
+      return await ImagePushRepository.runWithExportLane(
+        data,
+        commitResult.data,
+        transferTarget,
+        startTime,
+        ha,
+        resumeChecks,
+        logger,
+        t,
+      );
+    } finally {
+      resumeChecks();
+      lane.release();
+    }
+  }
+
+  private static async runWithExportLane(
+    data: ImagePushRequestOutput,
+    commit: { sha: string; shortSha: string },
+    transferTarget: string | undefined,
+    startTime: number,
+    ha: HaDeployConfig | undefined,
+    imageBuilt: () => void,
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<ImagePushResponseOutput>> {
+    const { sha, shortSha } = commit;
     // Every real rollout leaves a release record, so `ops-deploy --mode=resume`
     // can continue it after a stop without rebuilding.
     const journalPath =
@@ -764,6 +825,7 @@ export class ImagePushRepository {
       ha,
       journalPath,
       lockTargets,
+      imageBuilt,
     };
     let result: ResponseType<ImagePushResponseOutput>;
     try {
@@ -809,6 +871,8 @@ export class ImagePushRepository {
       startTime: number;
       journalPath: string | undefined;
       lockTargets: RolloutTarget[];
+      /** The rest needs little of this machine. */
+      imageBuilt: () => void;
       /** Set once the node locks are held. */
       unlock?: () => Promise<void>;
     },
@@ -827,7 +891,7 @@ export class ImagePushRepository {
     const image = data.image ?? imagePushEnv.DOCKER_IMAGE_NAME;
 
     // Build a COMMIT, never the working tree: resolve the ref, export that
-    // commit's tree with `git archive` into .tmp/image-build/<sha>/ and use it
+    // commit's tree with `git archive` into .tmp/image-build/context/ and use it
     // as the docker build context. The working tree is only read, never
     // touched (no stash/checkout/reset), and nothing uncommitted or ignored
     // (.env, data.db, .vibe.session, local WIP) can reach the image.
@@ -856,6 +920,7 @@ export class ImagePushRepository {
         buildRoot,
         repoRoot,
         skipCheck: data.skipCheck,
+        browserTests: data.browserTests,
       },
       logger,
       t,
@@ -887,7 +952,15 @@ export class ImagePushRepository {
         for (const { from } of HA_RELEASE_SCRIPTS) {
           accessSync(join(contextDir, from), constants.R_OK);
         }
-        writeEdgeManifest(repoRoot, sha, contextDir);
+        if (!writeEdgeManifest(repoRoot, sha, contextDir)) {
+          return fail({
+            message: t("post.repository.messages.drainPreflightFailed", {
+              target: "HA",
+              error: "Could not generate the deploy commit's edge manifest",
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
       } catch {
         return fail({
           message: t("post.repository.messages.drainPreflightFailed", {
@@ -922,7 +995,7 @@ export class ImagePushRepository {
         });
       }
       for (const target of targets) {
-        const preflight = await ImagePushRepository.runRemote(
+        const preflight = await runRemote(
           target.host,
           "test ! -f /etc/ha-failover/ha.env",
           undefined,
@@ -1001,22 +1074,22 @@ export class ImagePushRepository {
         framework: data.framework,
         refs,
         retentionScope:
-          data.push && !data.sshTarget && (transferTarget || !data.primary)
+          !data.sshTarget && (imagePushEnv.SSH_SERVER || !data.primary)
             ? imagePushEnv.SSH_SERVER2_IMAGE_TAG
             : undefined,
-        pushToRegistry: data.push && !transferTarget,
+        pushToRegistry: data.push && data.primary && !transferTarget,
         revision: sha,
         created: new Date(),
       }),
     ];
 
-    // A resumed release reuses the image its earlier run already built.
+    // The image that was built and tested for this commit is the one that ships.
     const reuseBuilt =
       journalPath !== undefined &&
-      (readReleaseJournal(journalPath)?.steps ?? []).includes("built") &&
-      ImagePushRepository.builtImageMatches(refs[0] ?? "", sha);
+      (!data.primary || transferTarget !== undefined) &&
+      ImagePushRepository.reuseBuiltImage(refs, sha);
     if (reuseBuilt) {
-      logger.info("Reusing the image built by the earlier run", {
+      logger.info("Shipping the image already built for this commit", {
         ref: refs[0],
       });
     }
@@ -1084,8 +1157,45 @@ export class ImagePushRepository {
       });
     }
 
+    build.imageBuilt();
     if (journalPath) {
       recordReleaseStep(journalPath, "built");
+    }
+
+    if (
+      data.push &&
+      (ha || (transferTarget && imagePushEnv.SSH_DEPLOY_SCRIPT))
+    ) {
+      const [revisionTag] = productionImageTags(data.framework, shortSha);
+      const candidate = `${image}:${revisionTag}`;
+      const report = join(
+        repoRoot,
+        ".tmp",
+        "ops-deploy",
+        sha,
+        new Date().toISOString(),
+        "candidate",
+      );
+      if (
+        !(await smokeCandidate(
+          candidate,
+          sha,
+          contextDir,
+          report,
+          logger,
+          data.framework,
+        ))
+      ) {
+        return fail({
+          message: t("post.repository.messages.drainStepFailed", {
+            step: "candidate browser smoke",
+            target: candidate,
+            error: report,
+          }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      logger.info("Candidate browser verification passed", { report });
     }
 
     // Building runs beside another rollout. From here on the nodes change.
@@ -1352,17 +1462,17 @@ export class ImagePushRepository {
           deployed("s2");
         }
         if (prior.length > 0) {
-          const verified = await ImagePushRepository.verifyHaBrowsers(
+          const finished = await ImagePushRepository.finishHaRelease(
             sha,
+            shortSha,
             prior,
             prior.map(({ box }) => box.node),
             logger,
             t,
           );
-          if (!verified.success) {
-            return verified;
+          if (!finished.success) {
+            return finished;
           }
-          ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
         }
         await retainS1();
         // Server 2 deployed + health-checked (deploy-ha-node.sh exit 0).
@@ -1395,17 +1505,17 @@ export class ImagePushRepository {
       }
 
       if (prior.length > 0) {
-        const verified = await ImagePushRepository.verifyHaBrowsers(
+        const finished = await ImagePushRepository.finishHaRelease(
           sha,
+          shortSha,
           prior,
           ["s1"],
           logger,
           t,
         );
-        if (!verified.success) {
-          return verified;
+        if (!finished.success) {
+          return finished;
         }
-        ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
       }
       await retainS1();
       return success({
@@ -1480,7 +1590,7 @@ export class ImagePushRepository {
     // then also needs the `sshpass` binary) plus `gzip`; otherwise fall back
     // to the in-process pipe.
     if (
-      (password || ImagePushRepository.sshKeyPath()) &&
+      (password || sshKeyPath()) &&
       ImagePushRepository.shellPipelineAvailable(password)
     ) {
       return ImagePushRepository.transferViaShellPipeline(
@@ -1508,7 +1618,7 @@ export class ImagePushRepository {
     // is faster than sequential save-then-copy.
     const gzipped = save.stdout.pipe(createGzip({ level: 1 }));
 
-    const remoteResult = await ImagePushRepository.runRemote(
+    const remoteResult = await runRemote(
       sshTarget,
       remoteCmd,
       gzipped,
@@ -1574,31 +1684,6 @@ export class ImagePushRepository {
   }
 
   /**
-   * SSH_SERVER_KEY with a leading `~` expanded, when that file exists.
-   * Undefined = the ssh client's default identities/agent.
-   */
-  private static sshKeyPath(): string | undefined {
-    const raw = imagePushEnv.SSH_SERVER_KEY;
-    if (!raw) {
-      return undefined;
-    }
-    const path =
-      raw === "~" || raw.startsWith("~/") ? join(homedir(), raw.slice(1)) : raw;
-    return existsSync(path) ? path : undefined;
-  }
-
-  /**
-   * ssh options that offer SSH_SERVER_KEY first. Publickey runs before
-   * password in ssh's default order, so wrapping the same call in
-   * `sshpass -e` keeps the password as the fallback when the key is refused.
-   */
-  private static sshKeyArgs(): string[] {
-    const key = ImagePushRepository.sshKeyPath();
-    return key ? [`-oIdentityFile=${key}`, "-oIdentitiesOnly=yes"] : [];
-  }
-
-  /** Single-quotes a value for safe embedding in a POSIX `sh -c` string. */
-  /**
    * Runs the transfer as one OS-level shell pipeline with layer reuse and the
    * fastest mutually supported compression (`zstd` -> `pigz` -> `gzip`):
    *   docker save <sha> [| python3 <filter> <reused...>] | <compress> | ssh ... "<decompress> | docker load"
@@ -1616,8 +1701,7 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
     const transferStarted = Date.now();
-    const { username, host, port } =
-      ImagePushRepository.parseSshTarget(sshTarget);
+    const { username, host, port } = parseSshTarget(sshTarget);
     const q = shellQuote;
 
     const sshOpts = [
@@ -1626,7 +1710,7 @@ export class ImagePushRepository {
       "-oServerAliveCountMax=10000",
       "-oTCPKeepAlive=yes",
       `-oPort=${q(String(port))}`,
-      ...ImagePushRepository.sshKeyArgs().map(q),
+      ...sshKeyArgs().map(q),
     ].join(" ");
 
     const localTools = ImagePushRepository.localTransferTools();
@@ -1645,7 +1729,7 @@ export class ImagePushRepository {
       inspectResult.status === 0
         ? parseSourceImageInspect(inspectResult.stdout ?? "")
         : undefined;
-    const remoteProbe = await ImagePushRepository.runRemote(
+    const remoteProbe = await runRemote(
       sshTarget,
       buildRemoteTransferProbeCmd(),
       undefined,
@@ -1685,7 +1769,7 @@ export class ImagePushRepository {
         compressCmd: compression.compressCmd,
       });
       const loadCmd = buildLoadCmd(compression.decompressCmd);
-      const lock = ImagePushRepository.rolloutLocks.get(sshTarget);
+      const lock = rolloutLocks.get(sshTarget);
       const remoteCmd = lock ? await lock.guard(loadCmd) : loadCmd;
       const pipeline =
         `set -o pipefail; ${producer} | ` +
@@ -1775,14 +1859,14 @@ export class ImagePushRepository {
   ): Promise<ResponseType<void>> {
     const relayStarted = Date.now();
     const [senderProbe, receiverProbe] = await Promise.all([
-      ImagePushRepository.runRemote(
+      runRemote(
         primaryTarget,
         buildSenderInspectCmd(shaRef),
         undefined,
         imagePushEnv.SSH_SERVER_PWD,
         true,
       ),
-      ImagePushRepository.runRemote(
+      runRemote(
         secondaryTarget,
         buildRemoteTransferProbeCmd(),
         undefined,
@@ -1828,7 +1912,7 @@ export class ImagePushRepository {
       compression: relayPlan.compression.codec,
     });
 
-    let sender = await ImagePushRepository.runRemote(
+    let sender = await runRemote(
       primaryTarget,
       relayPlan.cmd,
       undefined,
@@ -1853,7 +1937,7 @@ export class ImagePushRepository {
         omittableBlobHexes: [],
         senderTools: senderInfo.tools,
       });
-      sender = await ImagePushRepository.runRemote(
+      sender = await runRemote(
         primaryTarget,
         fullRelay.cmd,
         undefined,
@@ -1971,22 +2055,26 @@ export class ImagePushRepository {
     }
     if (build.ha) {
       // S1 can be CPU-shed but still reachable at its pinned address.
-      const primary = await ImagePushRepository.readRunningNode(
-        "s1",
-        build.ha.s1,
-      );
-      const verified = await ImagePushRepository.verifyHaBrowsers(
+      const primary = await readRunningNode("s1", build.ha.s1);
+      const finished = await ImagePushRepository.finishHaRelease(
         build.sha,
+        build.shortSha,
         [{ box, image: previous }],
         primary ? ["s1", "s2"] : ["s2"],
         logger,
         t,
       );
-      if (!verified.success) {
-        return verified;
+      if (!finished.success) {
+        return finished;
       }
+    } else {
+      ImagePushRepository.recordDeployedSha(
+        build.sha,
+        build.shortSha,
+        logger,
+        t,
+      );
     }
-    ImagePushRepository.recordDeployedSha(build.sha, build.shortSha, logger, t);
     if (imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT && build.remoteCleanup) {
       await ImagePushRemoteRetention.afterDeploy(
         s2Box,
@@ -2163,8 +2251,7 @@ export class ImagePushRepository {
       if (!ImagePushRepository.exportHaScripts("HEAD", scripts)) {
         return refused(ROLLBACK_SCRIPT);
       }
-      const read = (): Promise<PairInspection> =>
-        ImagePushRepository.inspectPair(config, scripts);
+      const read = (): Promise<PairInspection> => inspectPair(config, scripts);
       const [pair, s1, s2] = await Promise.all([
         read(),
         ImagePushRepository.loadedImage(plan.s1, ref),
@@ -2266,7 +2353,7 @@ export class ImagePushRepository {
     box: DrainBox,
     ref: string,
   ): Promise<string> {
-    const result = await ImagePushRepository.runRemote(
+    const result = await runRemote(
       box.target,
       haScriptCommand(
         box.node,
@@ -2300,7 +2387,7 @@ export class ImagePushRepository {
     if (!secondaryScript || !existsSync(join(contextDir, DRAIN_SCRIPT))) {
       return success(undefined);
     }
-    const drainFiles = HA_RELEASE_FILES;
+    const drainFiles = haReleaseFiles(contextDir);
     const s2: DrainBox = {
       node: "s2",
       settings: ha?.s2,
@@ -2408,7 +2495,7 @@ export class ImagePushRepository {
     if (!healthy.success) {
       return { kind: "unhealthy" };
     }
-    const revision = await ImagePushRepository.runRemote(
+    const revision = await runRemote(
       s1.target,
       haScriptCommand(
         "s1",
@@ -2486,7 +2573,7 @@ export class ImagePushRepository {
         box.target,
         box.projectDir,
         contextDir,
-        HA_RELEASE_FILES,
+        haReleaseFiles(contextDir),
         box.password,
         t,
       );
@@ -2546,7 +2633,7 @@ export class ImagePushRepository {
         maxWait: plan.maxWait,
       }),
     );
-    const soft = await ImagePushRepository.drainStep(own, "soft-drain", t);
+    const soft = await ImagePushRepository.softDrain(own, t);
     if (!soft.success) {
       // soft-drain lifted its own marker and drain request on the way out.
       return soft;
@@ -2573,6 +2660,19 @@ export class ImagePushRepository {
       }
     }
     return success(undefined);
+  }
+
+  /** Every move of traffic away from a node starts here. */
+  private static async softDrain(
+    box: DrainBox,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    return ImagePushRepository.rolloutStopped
+      ? fail({
+          message: t("post.repository.messages.rolloutStopped"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        })
+      : await ImagePushRepository.drainStep(box, "soft-drain", t);
   }
 
   /** Env for a deploy script that runs `ha-node-drain.sh app-wait`. */
@@ -2632,7 +2732,10 @@ export class ImagePushRepository {
       // Both nodes serve (mixed builds) with nothing handed over: stop loudly.
       return toSide;
     }
-    const soft = await ImagePushRepository.drainStep(toBox, "soft-drain", t);
+    const soft = await ImagePushRepository.softDrain(toBox, t);
+    if (!soft.success && ImagePushRepository.rolloutStopped) {
+      return soft; // Both nodes serve; `ops-deploy --mode=resume` goes on here.
+    }
     // Then the full drain of `to`: the peer's box first, its own last.
     for (const box of [fromBox, toBox]) {
       const on = await ImagePushRepository.drainStep(box, `edge-on ${to}`, t);
@@ -2741,7 +2844,7 @@ export class ImagePushRepository {
     t: ImagePushT,
     envPrefix = "",
   ): Promise<ResponseType<void>> {
-    const result = await ImagePushRepository.runRemote(
+    const result = await runRemote(
       box.target,
       haScriptCommand(
         box.node,
@@ -2799,9 +2902,8 @@ export class ImagePushRepository {
       hasPassword: boolean,
       cmd: string,
     ): string => {
-      const { username, host, port } =
-        ImagePushRepository.parseSshTarget(target);
-      const keyOpts = ImagePushRepository.sshKeyArgs()
+      const { username, host, port } = parseSshTarget(target);
+      const keyOpts = sshKeyArgs()
         .map((arg) => `${q(arg)} `)
         .join("");
       const opts = `-oStrictHostKeyChecking=no ${keyOpts}-oPort=${q(String(port))} ${q(`${username}@${host}`)} ${q(cmd)}`;
@@ -2890,7 +2992,7 @@ export class ImagePushRepository {
       }
       const dest = `${projectDir}/${file.to}`;
       const destDir = dest.split("/").slice(0, -1).join("/") || "/";
-      const result = await ImagePushRepository.runRemote(
+      const result = await runRemote(
         target,
         `mkdir -p ${q(destDir)} && cat > ${q(`${dest}.incoming`)} && mv ${q(`${dest}.incoming`)} ${q(dest)}`,
         createReadStream(localPath),
@@ -2927,13 +3029,7 @@ export class ImagePushRepository {
       node,
       target,
       run: async (cmd) =>
-        await ImagePushRepository.runRemote(
-          target,
-          cmd,
-          undefined,
-          password,
-          true,
-        ),
+        await runRemote(target, cmd, undefined, password, true),
     };
   }
 
@@ -2946,147 +3042,6 @@ export class ImagePushRepository {
       secondaryTag: imagePushEnv.SSH_SERVER2_IMAGE_TAG,
       cleanup,
     };
-  }
-
-  /** Parses `user@host` or `user@host:port` into its parts (defaults: root, port 22) */
-  private static parseSshTarget(sshTarget: string): {
-    username: string;
-    host: string;
-    port: number;
-  } {
-    const [userHost = "", portStr] = sshTarget.split(":");
-    const atIndex = userHost.indexOf("@");
-    const username = atIndex >= 0 ? userHost.slice(0, atIndex) : "root";
-    const host = atIndex >= 0 ? userHost.slice(atIndex + 1) : userHost;
-    return { username, host, port: portStr ? parseInt(portStr, 10) : 22 };
-  }
-
-  /**
-   * Runs a command on the SSH target, streaming its output to this terminal
-   * and optionally piping `stdin` into it. Offers SSH_SERVER_KEY first, then
-   * the password (system `ssh` under `sshpass -e`; ssh2 only when the
-   * `sshpass` binary is missing). No password = key/agent auth only.
-   * `captureStdout` collects stdout into the result instead of printing it.
-   */
-  private static async runRemote(
-    sshTarget: string,
-    command: string,
-    stdin?: Readable,
-    password: string | undefined = imagePushEnv.SSH_SERVER_PWD,
-    captureStdout = false,
-  ): Promise<{ exitCode: number; error?: string; stdout: string }> {
-    const { username, host, port } =
-      ImagePushRepository.parseSshTarget(sshTarget);
-    const lock = ImagePushRepository.rolloutLocks.get(sshTarget);
-    const remoteCmd = lock ? await lock.guard(command) : command;
-
-    // Prefer the system `ssh` client for every call. ssh2's app-level keepalive
-    // is reset only by INBOUND packets, so a multi-GB `docker save | ssh docker
-    // load` upload (almost entirely outbound) trips keepaliveCountMax mid-stream
-    // and the remote `gunzip` sees a truncated archive ("unexpected EOF"). The OS
-    // ssh client streams large uploads reliably. `sshpass -e` feeds SSH_SERVER_PWD
-    // through the SSHPASS env (never argv) when a password is set; the ssh2 library
-    // below is only a fallback for when the `sshpass` binary is unavailable.
-    const sshpassAvailable =
-      !password ||
-      spawnSync("sshpass", ["-V"], { stdio: "ignore" }).status === 0;
-
-    if (sshpassAvailable) {
-      const sshArgs = [
-        "-oServerAliveInterval=30",
-        "-oServerAliveCountMax=10000",
-        "-oTCPKeepAlive=yes",
-        "-oStrictHostKeyChecking=no",
-        ...ImagePushRepository.sshKeyArgs(),
-        `-oPort=${String(port)}`,
-        `${username}@${host}`,
-        remoteCmd,
-      ];
-      return new Promise((resolve) => {
-        const stdio: ["pipe" | "inherit", "pipe" | "inherit", "inherit"] = [
-          stdin ? "pipe" : "inherit",
-          captureStdout ? "pipe" : "inherit",
-          "inherit",
-        ];
-        const child = password
-          ? spawn("sshpass", ["-e", "ssh", ...sshArgs], {
-              stdio,
-              cwd: process.cwd(),
-              env: { ...process.env, SSHPASS: password },
-            })
-          : spawn("ssh", sshArgs, { stdio, cwd: process.cwd() });
-        if (stdin && child.stdin) {
-          stdin.pipe(child.stdin);
-        }
-        let stdout = "";
-        child.stdout?.on("data", (chunk: Buffer) => {
-          stdout += chunk.toString("utf-8");
-        });
-        child.on("error", (err) =>
-          resolve({ exitCode: -1, error: err.message, stdout }),
-        );
-        child.on("close", (code) => resolve({ exitCode: code ?? -1, stdout }));
-      });
-    }
-
-    // Dynamic import keeps ssh2 out of Turbopack's static NFT trace.
-    const { Client } = await import(/* turbopackIgnore: true */ "ssh2");
-    return new Promise((resolve) => {
-      const client = new Client();
-      let settled = false;
-      let stdout = "";
-      const settle = (result: { exitCode: number; error?: string }): void => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        client.end();
-        resolve({ ...result, stdout });
-      };
-
-      client.on("error", (err) => settle({ exitCode: -1, error: err.message }));
-      client.on("ready", () => {
-        client.exec(remoteCmd, (err, channel) => {
-          if (err) {
-            settle({ exitCode: -1, error: err.message });
-            return;
-          }
-          if (captureStdout) {
-            channel.on("data", (chunk: Buffer) => {
-              stdout += chunk.toString("utf-8");
-            });
-          } else {
-            channel.pipe(process.stdout, { end: false });
-          }
-          channel.stderr.pipe(process.stderr, { end: false });
-          channel.on("exit", (code: number | null) => {
-            settle({ exitCode: code ?? -1 });
-          });
-          channel.on("close", () => settle({ exitCode: -1 }));
-          if (stdin) {
-            stdin.pipe(channel);
-          } else {
-            channel.end();
-          }
-        });
-      });
-      const keyPath = ImagePushRepository.sshKeyPath();
-      client.connect({
-        host,
-        port,
-        username,
-        password,
-        privateKey: keyPath ? readFileSync(keyPath) : undefined,
-        keepaliveInterval: 30_000,
-        // ssh2's keepalive counter is reset only by inbound SSH packets, not by
-        // outbound upload bytes. A multi-GB `docker save | ssh docker load` push
-        // sends for many minutes while receiving nothing, so a low countMax trips
-        // mid-transfer and force-closes the connection -> remote `gunzip` sees a
-        // truncated stream ("unexpected EOF"). 240 * 30s = 2h ceiling: generous
-        // enough for any image transfer, still bounded for a genuinely dead link.
-        keepaliveCountMax: 240,
-      });
-    });
   }
 
   /**
@@ -3119,7 +3074,7 @@ export class ImagePushRepository {
       sshTarget,
       ImagePushRepository.projectDirOf(script),
       contextDir,
-      HA_RELEASE_FILES,
+      haReleaseFiles(contextDir),
       password,
       t,
     );
@@ -3179,12 +3134,7 @@ export class ImagePushRepository {
       `cd ${shellQuote(projectDir)} && ${envPrefix} bash ${shellQuote(script)} < /dev/null`,
     );
 
-    const result = await ImagePushRepository.runRemote(
-      sshTarget,
-      remoteCmd,
-      undefined,
-      password,
-    );
+    const result = await runRemote(sshTarget, remoteCmd, undefined, password);
 
     if (result.error !== undefined || result.exitCode !== 0) {
       logger.error("Deploy script failed", {
@@ -3240,7 +3190,7 @@ export class ImagePushRepository {
     }
     const guard = node === "s2" ? "bash -s -- --external" : "bash -s";
     const projectDir = ImagePushRepository.projectDirOf(script);
-    const result = await ImagePushRepository.runRemote(
+    const result = await runRemote(
       sshTarget,
       haScriptCommand(
         node,
@@ -3321,7 +3271,7 @@ export class ImagePushRepository {
       `cat > ${incoming} && ` +
       `{ bash -n ${incoming} || { rm -f ${incoming}; exit 3; }; } && ` +
       `mv ${incoming} ${script}`;
-    const result = await ImagePushRepository.runRemote(
+    const result = await runRemote(
       sshTarget,
       remoteCmd,
       createReadStream(localPath),
@@ -3474,13 +3424,7 @@ export class ImagePushRepository {
     return { repoRoot, buildRoot: join(repoRoot, ".tmp", "image-build") };
   }
 
-  /**
-   * Exports the commit's tree into `.tmp/image-build/<sha>/` via
-   * `git archive <sha> | tar -x`. A finished export is marked by a sibling
-   * `<sha>.done` file (outside the build context) and reused as-is; a partial
-   * one (dir without marker) is moved to `.tmp/todelete/` and re-exported.
-   * Returns the absolute context directory.
-   */
+  /** Refresh the fixed release context when its revision changes or a gate is interrupted. */
   private static exportCommit(
     sha: string,
     shortSha: string,
@@ -3488,16 +3432,9 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): ResponseType<string> {
     const { buildRoot, repoRoot } = ImagePushRepository.buildPaths();
-    const dir = join(buildRoot, sha);
-    const doneMarker = join(buildRoot, `${sha}.done`);
+    const dir = join(buildRoot, "context");
+    const revisionPath = join(buildRoot, "context.revision");
     const dirtyMarker = gateDirtyMarkerPath(buildRoot, sha);
-
-    if (existsSync(dir) && existsSync(doneMarker) && !existsSync(dirtyMarker)) {
-      logger.info(
-        t("post.repository.messages.exportReused", { sha: shortSha, dir }),
-      );
-      return success(dir);
-    }
 
     const exportFail = (error: string): ResponseType<string> => {
       logger.error("Commit export failed", { sha, dir, error });
@@ -3511,38 +3448,22 @@ export class ImagePushRepository {
     };
 
     try {
-      const parkStamp = String(Date.now());
-      if (existsSync(dir)) {
-        // Leftover from an interrupted export or gate run - never rm, park it instead.
-        const parked = join(
-          repoRoot,
-          ".tmp",
-          "todelete",
-          `image-build-${sha}-${parkStamp}`,
+      if (
+        existsSync(dir) &&
+        existsSync(revisionPath) &&
+        readFileSync(revisionPath, "utf8").trim() === sha &&
+        !existsSync(dirtyMarker)
+      ) {
+        logger.info(
+          t("post.repository.messages.exportReused", { sha: shortSha, dir }),
         );
-        mkdirSync(join(parked, ".."), { recursive: true });
-        renameSync(dir, parked);
+        return success(dir);
       }
-      if (existsSync(doneMarker)) {
-        const parkedDone = join(
-          repoRoot,
-          ".tmp",
-          "todelete",
-          `image-build-${sha}-${parkStamp}.done`,
-        );
-        mkdirSync(join(parkedDone, ".."), { recursive: true });
-        renameSync(doneMarker, parkedDone);
-      }
-      if (existsSync(dirtyMarker)) {
-        const parkedDirty = join(
-          repoRoot,
-          ".tmp",
-          "todelete",
-          `image-build-${sha}-${parkStamp}.gate-dirty`,
-        );
-        mkdirSync(join(parkedDirty, ".."), { recursive: true });
-        renameSync(dirtyMarker, parkedDirty);
-      }
+
+      rmSync(revisionPath, { force: true });
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(checkedMarkerPath(buildRoot, sha), { force: true });
+      rmSync(dirtyMarker, { force: true });
       mkdirSync(dir, { recursive: true });
     } catch (error) {
       return exportFail(parseError(error).message);
@@ -3562,7 +3483,7 @@ export class ImagePushRepository {
         "-o",
         "pipefail",
         "-c",
-        'git archive --format=tar "$1" | tar -x -C "$2"',
+        'command -p git archive --format=tar "$1" | tar -x -C "$2"',
         "image-push-export",
         sha,
         dir,
@@ -3582,7 +3503,7 @@ export class ImagePushRepository {
     }
 
     try {
-      writeFileSync(doneMarker, `${new Date().toISOString()}\n`);
+      writeFileSync(revisionPath, `${sha}\n`);
     } catch (error) {
       return exportFail(parseError(error).message);
     }

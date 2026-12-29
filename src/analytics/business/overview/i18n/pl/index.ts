@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Przegląd",
     description:
       "Ruch, leady, rejestracje, płacący, przychód, koszt AI i alerty w danym okresie, w porównaniu z poprzednim. Każda liczba otwiera raport, który za nią stoi.",
-    response: {
-      window: "Okres",
-      generatedAt: "Dane z",
-      acquisition: "Pozyskanie",
-      referral: "Polecenia",
-      money: "Finanse",
-      ops: "Operacje",
-    },
+    response: { window: "Okres" },
     widget: {
       today: "Dzisiaj (UTC)",
       topCustomers: "Najwięcej płacący klienci",
@@ -80,6 +73,8 @@ export const translations: typeof enTranslations = {
           "Pominięto {{bots}} wizyt botów i {{unknown}} nieznanych",
         creditSpendHintNoPrevCost:
           "Koszt dostawców {{cost}} (brak danych w poprzednim okresie). {{guests}} przez gości.",
+        creditSpendHintNoCost:
+          "W tym okresie nie zapisano kosztów dostawców. Goście wykorzystali {{guests}}.",
         creditSpendHintNoCompare:
           "Koszt dostawców {{cost}}. {{guests}} przez gości.",
         payersHint: "Unikalni płacący w okresie",
@@ -88,22 +83,14 @@ export const translations: typeof enTranslations = {
         payers: "Klienci z płatnością",
         revenue: "Wpływy przed zwrotami",
         revenueHint: "Otrzymane płatności przed zwrotami, w przybliżeniu w USD",
-        revenueNetHint:
-          "Wpłacone pieniądze, ok. USD. {{net}} po kosztach dostawców AI.",
         creditSpend: "Użycie AI (zużyte kredyty)",
-        guestSpendHint: "{{amount}} przez gości",
         creditSpendHint:
           "Koszt dostawców {{cost}} (wobec {{previous}}). {{guests}} przez gości.",
         margin: "Marża na użyciu AI",
-        marginPartial: "Marża AI (częściowa)",
         marginHint:
           "Koszt dostawców {{cost}}. Naliczone minus koszt, gdzie koszt jest znany.",
-        marginBaseHint:
-          "{{rate}} z {{base}} naliczonego użycia z danymi o koszcie. Koszt dostawców {{cost}}.",
         marginRateHint:
           "{{margin}} z {{base}} z danymi o koszcie ({{coverage}} użycia).",
-        errors: "Nierozwiązane błędy",
-        errorsHint: "{{count}} wystąpień w okresie",
         botShare: "Udział botów w leadach",
         botShareHint:
           "{{count}} leadów botów, główne źródło w sekcji Wymaga uwagi",
@@ -115,12 +102,9 @@ export const translations: typeof enTranslations = {
       moneyChartHint:
         "Otrzymane płatności przed zwrotami w kolejnych okresach.",
       series: {
-        visits: "Wizyty",
         leads: "Nowe leady",
         signups: "Rejestracje",
         revenueUsd: "Przychód",
-        spendUsd: "Naliczone użycie AI",
-        upstreamCostUsd: "Koszt dostawców",
       },
       sources: "Skąd przychodzą leady (pierwszy kontakt)",
       sourcesDimension: "Kanał",
@@ -128,7 +112,6 @@ export const translations: typeof enTranslations = {
         "Aktywność w tym okresie wg kanału pierwszego kontaktu każdej osoby",
       referralsHint:
         "Kliknięcia, rejestracje i płatności przypisane do kodu w tym okresie",
-      leadShare: "Udział leadów",
       revenueShare: "Udział przychodu",
       footerSources:
         "Przychód w tych wierszach: {{rows}} z {{total}} w okresie",
@@ -142,11 +125,9 @@ export const translations: typeof enTranslations = {
         payers: "Płacący",
         clicks: "Kliknięcia",
         revenueUsd: "Przychód",
-        conversion: "Lead do rejestracji",
         clickToSignup: "Kliknięcie do rejestracji",
       },
       alerts: {
-        severity: { high: "Wysoki", medium: "Średni", low: "Niski" },
         title: "Wymaga uwagi",
         none: "W tym okresie nic nie wymaga uwagi.",
         abuse:
@@ -169,11 +150,7 @@ export const translations: typeof enTranslations = {
         funnel: "Lejek",
         referrals: "Przegląd poleceń",
         revenue: "Raport przychodu",
-        usage: "Raport użycia AI",
-        errors: "Dziennik błędów",
       },
-      unavailable: "Nie udało się wczytać tej sekcji.",
-      asOf: "Dane z {{time}}. Pamięć podręczna na minutę.",
       loading: "Wczytywanie przeglądu",
     },
     errors: {

@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Contracts: lifecycle, milestones, document links, price checks against
  * invoices and bills, profitability and the daily expiry run, on isolated
@@ -15,7 +16,7 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { NotificationType } from "@/notifications/enum";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -28,7 +29,7 @@ import {
   MilestoneStatus,
   PriceDeviation,
 } from "./enum";
-import { addMonths, comparePrices, expiryFacts, expiryStep } from "./logic";
+import { addMonths, comparePrices, expiryFacts, expiryStep } from "./shared/logic";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -122,15 +123,7 @@ beforeAll(async () => {
       ('${otherCustomer}', '${company}', 'Other Ltd', true, true, false),
       ('${supplier}', '${company}', 'Supply Co', true, false, true);
   `);
-  const file = new URL(
-    "../../drizzle/20261211171628_contracts.sql",
-    import.meta.url,
-  );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    await pg.exec(statement);
-  }
+  await applyTestMigrations(pg, "20261211171628_contracts");
 });
 afterAll(() => pg.close());
 
@@ -476,7 +469,7 @@ describe("contracts on the database", () => {
   });
 
   test("price differences become audit findings, one per line", async () => {
-    const { contractPriceFindings } = await import("./audit");
+    const { contractPriceFindings } = await import("./shared/audit");
     const findings = await contractPriceFindings({
       companyId: company,
       periodFrom: day(-365),

@@ -55,7 +55,7 @@ const dayRowSchema = z.object({
   providerLabel: z.string(),
   absorbedUsd: z.number(),
   attempts: z.number().int().min(0),
-  /** Absorbed share of every settled attempt's cost, percent; null at 0. */
+  /** Unpaid attempt cost as a percentage of ledger-covered and unpaid attempt cost. */
   sharePct: z.number().nullable(),
   unsettledAttempts: z.number().int().min(0),
 });

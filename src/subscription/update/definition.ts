@@ -14,6 +14,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  requestField,
   requestResponseField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -27,6 +28,7 @@ import {
   SubscriptionStatus,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { plannedChangeSchema } from "../planned-change-schema";
 
 const SubscriptionUpdateContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SubscriptionUpdateContainer })),
@@ -60,6 +62,9 @@ const { PUT } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (data) => {
+        if (data.requestData.changeAction === "quote") {
+          return;
+        }
         const { refreshAfterTierChange } = await import("./refresh");
         await refreshAfterTierChange(data.logger);
       },
@@ -86,6 +91,27 @@ const { PUT } = createEndpoint({
         description: "form.fields.billingInterval.description" as const,
         options: BillingIntervalOptions,
         schema: z.enum(BillingInterval),
+      }),
+      changeAction: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "tiers.timing.heading",
+        hidden: true,
+        schema: z
+          .enum(["quote", "schedule", "cancel", "nowInstead", "keep"])
+          .optional(),
+      }),
+      quoteKey: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "tiers.timing.heading",
+        hidden: true,
+        schema: z.string().max(250).optional(),
+      }),
+      plannedChange: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "tiers.timing.heading",
+        schema: plannedChangeSchema.optional(),
       }),
 
       // RESPONSE ONLY FIELDS

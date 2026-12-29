@@ -41,8 +41,8 @@ import {
 } from "../../db";
 import { PosOrderStatus, PosPaymentMethod, PosSessionStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { isPosMinorUnitAmount } from "../../order/settlement-amounts";
-import { getPosSessionCash } from "../cash-totals";
+import { isPosMinorUnitAmount } from "../../order/shared/settlement-amounts";
+import { getPosSessionCash } from "../shared/cash-totals";
 import type { PosSessionClosePostRequestOutput } from "./definition";
 
 /**

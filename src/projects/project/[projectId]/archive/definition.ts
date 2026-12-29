@@ -26,7 +26,8 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
-import { projectSummaryResponse } from "../../fields";
+import { projectViewMutationOptions } from "../../../shared/refresh";
+import { projectSummaryResponse } from "../../shared/fields";
 
 const ProjectArchiveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectArchiveWidget })),
@@ -48,6 +49,7 @@ const { POST } = createEndpoint({
   tags: ["tags.projects" as const, "tags.project" as const],
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project", scope: "company" },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: ProjectArchiveWidgetLazy,

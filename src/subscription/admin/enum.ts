@@ -60,11 +60,13 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   ANY: "enums.providerFilter.any",
   STRIPE: "enums.providerFilter.stripe",
+  WHOP: "enums.providerFilter.whop",
   NOWPAYMENTS: "enums.providerFilter.nowpayments",
 });
 export const ProviderAdminFilterDB = [
   ProviderAdminFilter.ANY,
   ProviderAdminFilter.STRIPE,
+  ProviderAdminFilter.WHOP,
   ProviderAdminFilter.NOWPAYMENTS,
 ] as const;
 

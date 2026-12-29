@@ -39,13 +39,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Tindakan",
     modeDescription:
-      "Verifikasi rilis aktif, periksa atau rilis commit, lanjutkan rilis atau rollback yang terputus, atau kembali ke image sebelumnya yang tersimpan. Rollback mengosongkan dan memulihkan node satu per satu, lalu memverifikasi keduanya.",
+      "Verifikasi rilis aktif, periksa atau rilis commit, lanjutkan rilis atau rollback yang terputus, atau kembali ke image sebelumnya yang tersimpan. Rollback mengosongkan dan memulihkan node satu per satu, lalu memverifikasi keduanya. browserTests menjalankan tes browser yang tidak dijalankan rilis mana pun.",
     commitDescription:
       "Commit yang diperiksa, dirilis, atau diverifikasi. Untuk rollback, biarkan HEAD agar memakai image tersimpan, atau sebutkan rilis tujuan.",
     checked: "Commit lolos pemeriksaan rilis",
     verified: "Kedua node dan edge terverifikasi",
     complete: "Rilis selesai",
     blocked: "Rilis perlu ditinjau",
+    includes: "Harus memuat",
+    includesDescription:
+      "Commit yang harus ada dalam rilis ini, dipisahkan koma. Peluncuran berhenti jika ada yang hilang atau sudah dibatalkan.",
+    excludes: "Tidak boleh memuat",
+    excludesDescription:
+      "Commit yang ditahan, dipisahkan koma. Peluncuran berhenti jika ada yang ikut dan belum dibatalkan.",
+    newMigrations: "Migrasi baru",
+    newMigrationsDescription:
+      "Jumlah migrasi yang ditambahkan rilis ini ke database aktif. Jika jumlahnya berbeda, peluncuran berhenti dan menyebutkannya.",
+    held: "Rilis sedang ditahan.",
+    commitMissing:
+      "Commit ini belum memuat perubahan yang wajib ada dalam rilis:",
+    heldCommitPresent: "Commit ini memuat perubahan yang ditahan:",
+    migrationsMissing:
+      "Database aktif memiliki migrasi yang tidak ada di commit ini, diterapkan pada:",
+    migrationsUnexpected:
+      "Jumlah migrasi baru berbeda dari yang diharapkan. Periksa, lalu sebutkan jumlahnya dengan --newMigrations:",
     nodeMismatch: "Node yang berjalan tidak sesuai dengan commit target.",
     browserFailed: "Pemeriksaan browser gagal pada setidaknya satu edge.",
     edgeReportFailed: "Laporan kegagalan edge tidak dapat dibaca.",

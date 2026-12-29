@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Rechercher par fournisseur, e-mail, numéro ou montant",
+  page: "Page",
+  noMatches: "Aucun justificatif ne correspond à la recherche.",
   taxPending:
     "La taxe du fournisseur reste à confirmer. Vérifiez le montant sur le justificatif avant de réceptionner ou comptabiliser la facture.",
   confirmTax: "Confirmer la taxe du fournisseur",

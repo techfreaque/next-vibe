@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "Odwołania od zwrotów ze względów bezpieczeństwa",
   customer: {
     title: "Odwołania od decyzji o płatności",
+    refundedTitle: "Zwróciliśmy Ci {{amount}}",
+    voidedTitle: "Anulowaliśmy płatność na {{amount}}",
+    paidOn: "Płatność kartą z dnia {{date}}",
     description:
       "Zobacz płatności kartą, które zwróciliśmy lub anulowaliśmy ze względów bezpieczeństwa, i sprawdź, na jakim etapie są Twoje odwołania.",
     appeal: "Odwołaj się i potwierdź tożsamość",

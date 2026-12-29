@@ -21,19 +21,21 @@ import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 
-import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
-import { markToolFailureLogged } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { endLoopNeedsAnswerStep } from "../../agent/ai-stream/repository/loop/helpers";
+import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/run-state/stream";
 import {
   nestedTargetName,
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
-} from "../../agent/ai-stream/repository/loop/execute-tool-args";
+} from "../../agent/ai-stream/repository/tools/execute-tool-args";
+import { markToolFailureLogged } from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import {
   AI_RUN_ALIAS,
   hasAiRunModelSource,
   mayUseNamedAiRunSession,
 } from "../../agent/ai-stream/run/constants";
+import { getEnvAvailability } from "../../agent/availability/env-availability";
 import {
   FOLDER_ALLOWS_REMOTE_TOOLS,
   FOLDER_BLOCKED_CALLBACK_MODES,
@@ -58,58 +60,40 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
-import { getEnvAvailability } from "../../agent/env-availability";
-import {
-  FETCH_URL_ALIAS,
-  FETCH_URL_SHORT_ALIAS,
-} from "../../agent/fetch-url-content/constants";
-import { rememberCallMessages } from "../../agent/fetch-url-content/address-origin";
-import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
-import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/media/describe-video/constants";
+import { IMAGE_CROP_ALIAS } from "../../agent/media/image-crop/constants";
 import {
   IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
   IMAGE_TOOL_ARGUMENT_GUIDANCE,
-} from "../../agent/image-generation/constants";
-import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
+} from "../../agent/media/image-generation/constants";
+import { scopedTranslation as imageGenTranslation } from "../../agent/media/image-generation/i18n";
 import {
   filterImageGenModels,
   getBestImageGenModel,
   getImageGenModelById,
   getImageGenRoutes,
+  IMAGE_ASPECT_RATIO_CHOICES,
+  imageGenModelDefinitions,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
-} from "../../agent/image-generation/models";
+} from "../../agent/media/image-generation/models";
 import {
+  formatShortImagePromptLimits,
   getImagePromptLimit,
-  IMAGE_PROMPT_LIMITS,
-} from "../../agent/image-generation/prompt-limits";
-import { imageReferenceRefusal } from "../../agent/image-generation/reference-refusal";
+} from "../../agent/media/image-generation/prompt-limits";
+import { imageReferenceRefusal } from "../../agent/media/image-generation/reference-refusal";
 import {
   STUDIO_DEFAULTS_ALIAS,
   STUDIO_DEFAULTS_SAVE_ALIAS,
-} from "../../agent/media-studio/defaults/constants";
-import { getUnavailableModelIds } from "../../agent/models/all-models";
-import { isModelOptionImageBased } from "../../agent/models/models";
-import { formatPromptChars } from "../../agent/models/prompt-limits";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
-import {
-  RUN_CODE_ALIAS,
-  RUN_CODE_KEBAB_ALIAS,
-} from "../../agent/run-code/constants";
-import {
-  SKILL_CREATE_ALIAS,
-  SKILL_UPDATE_ALIAS,
-  SKILLS_LIST_ALIAS,
-} from "../../agent/skills/constants";
-import { ModelSelectionType } from "../../agent/skills/enum";
-import { TEXT_TO_SPEECH_ALIAS } from "../../agent/text-to-speech/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
-import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
-import { scopedTranslation as videoGenTranslation } from "../../agent/video-generation/i18n";
+} from "../../agent/media/media-studio/defaults/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../agent/media/text-to-speech/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/media/video-audio-mux/constants";
+import { VIDEO_FRAME_ALIAS } from "../../agent/media/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
+import { scopedTranslation as videoGenTranslation } from "../../agent/media/video-generation/i18n";
 import {
   getBestVideoGenModel,
   getVideoGenModelById,
@@ -120,10 +104,29 @@ import {
   VideoGenModelId,
   type VideoGenModelOption,
   videoGenModelRequiresImage,
-} from "../../agent/video-generation/models";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
-import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
-import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
+} from "../../agent/media/video-generation/models";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
+import { viewImageToolReferenceSchema } from "../../agent/media/view-image/reference";
+import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { formatPromptChars } from "../../agent/models/limits/prompt-limits";
+import { isModelOptionImageBased } from "../../agent/models/models";
+import {
+  SKILL_CREATE_ALIAS,
+  SKILL_UPDATE_ALIAS,
+  SKILLS_LIST_ALIAS,
+} from "../../agent/skills/constants";
+import { ModelSelectionType } from "../../agent/skills/enum";
+import { rememberCallMessages } from "../../agent/tools/fetch-url-content/address-origin";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../../agent/tools/fetch-url-content/constants";
+import { publicFetchUrlSchema } from "../../agent/tools/fetch-url-content/public-url";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "../../agent/tools/run-code/constants";
+import { WEB_SEARCH_ALIAS } from "../../agent/tools/web-search/constants";
 import {
   endpointToToolName,
   getPreferredName,
@@ -147,6 +150,7 @@ import {
   CallbackMode,
   CallbackModeDB,
   type CallbackModeValue,
+  describeCallbackModes,
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 import { TOOL_HELP_ALIAS } from "../../help-tool/constants";
@@ -391,9 +395,10 @@ function resolveOfferedTarget(
   user: JwtPayloadType,
 ): { args: Record<string, WidgetData>; candidates: readonly string[] } {
   const normalized = normalizeExecuteToolArgs(args);
-  const { toolName, input } = normalized;
+  const { toolName, input, instanceId, callbackMode, ...outerFields } =
+    normalized;
   if (
-    normalized["instanceId"] !== undefined ||
+    instanceId !== undefined ||
     (typeof toolName === "string" &&
       toolName.trim() !== "" &&
       toolName !== EXECUTE_TOOL_ALIAS) ||
@@ -402,20 +407,34 @@ function resolveOfferedTarget(
     Array.isArray(input) ||
     input instanceof Date ||
     Object.hasOwn(input, "toolName") ||
-    Object.keys(normalized).some(
-      (key) => key !== "toolName" && key !== "input" && key !== "callbackMode",
+    Object.entries(outerFields).some(
+      ([key, value]) =>
+        Object.hasOwn(input, key) && !Object.is(input[key], value),
     )
   ) {
     return { args, candidates: [] };
   }
-  const named = targetInNameField(offered, input, user);
+  const named =
+    Object.keys(outerFields).length === 0
+      ? targetInNameField(offered, input, user)
+      : undefined;
   if (named) {
     return { args: { ...normalized, ...named }, candidates: [named.toolName] };
   }
-  const candidates = toolsTakingFields(offered, input, user);
+  // The model can split a target's arguments across the dispatcher and input.
+  // Preserve every field and lift them only when exactly one offered schema accepts them.
+  const targetInput = { ...input, ...outerFields };
+  const candidates = toolsTakingFields(offered, targetInput, user);
   const [only] = candidates;
   return candidates.length === 1 && only !== undefined
-    ? { args: { ...normalized, toolName: only }, candidates }
+    ? {
+        args: {
+          toolName: only,
+          input: targetInput,
+          ...(callbackMode !== undefined && { callbackMode }),
+        },
+        candidates,
+      }
     : { args, candidates };
 }
 
@@ -569,51 +588,28 @@ export function createToolFromEndpoint(
     FOLDER_BLOCKED_CALLBACK_MODES[context.toolExecutionContext.rootFolderId] ??
       [],
   );
-  // execute-tool's callbackMode is a native definition field - its generated
-  // enum still lists every mode. Narrow it to what this folder allows and say
-  // so in the description, otherwise the model picks e.g. wakeUp in incognito
-  // and only learns at execution time that the mode is blocked.
-  const nativeCallbackMode = schemaObj.properties?.callbackMode;
-  if (
-    toolName === EXECUTE_TOOL_ALIAS &&
-    blockedModes.size > 0 &&
-    nativeCallbackMode &&
-    Array.isArray(nativeCallbackMode.enum)
-  ) {
-    nativeCallbackMode.enum = nativeCallbackMode.enum.filter(
-      (m) => typeof m !== "string" || !blockedModes.has(m),
-    );
-    nativeCallbackMode.description =
-      `${nativeCallbackMode.description ?? ""} Not available in this conversation: ${[...blockedModes].join(", ")}.`.trim();
-  }
-  if (toolName !== "await-task" && toolName !== EXECUTE_TOOL_ALIAS) {
-    // Filter out callback modes blocked for this folder type.
-    const allowedModes = allCallbackModes.filter((m) => !blockedModes.has(m));
-
-    if (!schemaObj.properties) {
-      schemaObj.properties = {};
-    }
-    if (allowedModes.length > 0) {
-      const nativeModeDescriptions: Record<CallbackModeValue, string> = {
-        [CallbackMode.WAIT]: "'wait' - wait synchronously for the result.",
-        [CallbackMode.DETACH]:
-          "'detach' - fire-and-forget, returns {taskId}, use await-task later.",
-        [CallbackMode.WAKE_UP]:
-          "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task.",
-        [CallbackMode.END_LOOP]:
-          "'endLoop' - stops entire AI turn after this batch, use ONLY as final action.",
-        [CallbackMode.APPROVE]:
-          "'approve' - requires user confirmation before executing.",
-      };
-      const hasAsyncNativeModes = allowedModes.some(
-        (mode) => mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP,
-      );
-      schemaObj.properties.callbackMode = {
-        type: "string",
-        enum: allowedModes,
-        description: `OMIT for normal tool calls - result is returned synchronously, loop continues. ${hasAsyncNativeModes ? "Only set when you need async:" : "Optional control modes (async modes are unavailable in this conversation):"} ${allowedModes.map((mode) => nativeModeDescriptions[mode]).join(" ")}`,
-      };
-    }
+  // Only modes this turn can use are offered. A turn that must end on an answer
+  // gets no endLoop: ending on a tool call leaves the reader with nothing. The
+  // loop asks the same function, and a call that still sends it is accepted.
+  const offersMode = (mode: CallbackModeValue): boolean =>
+    !blockedModes.has(mode) &&
+    (mode !== CallbackMode.END_LOOP ||
+      !endLoopNeedsAnswerStep(context.toolExecutionContext));
+  // Guests have no callbackMode on execute-tool, and await-task pauses by itself.
+  const takesCallbackMode =
+    toolName === EXECUTE_TOOL_ALIAS
+      ? schemaObj.properties?.callbackMode !== undefined
+      : toolName !== AWAIT_TASK_ALIAS;
+  if (takesCallbackMode) {
+    const offeredModes = (
+      toolName === EXECUTE_TOOL_ALIAS ? CallbackModeDB : allCallbackModes
+    ).filter(offersMode);
+    schemaObj.properties ??= {};
+    schemaObj.properties.callbackMode = {
+      type: "string",
+      enum: offeredModes,
+      description: describeCallbackModes(offeredModes),
+    };
   }
 
   // Wrap JSON Schema in AI SDK's jsonSchema() function
@@ -1000,10 +996,13 @@ export function createToolFromEndpoint(
     toolName === AI_RUN_ALIAS
       ? {
           ...jsonSchemaObject,
-          anyOf: [
-            { type: "object", required: ["skill"] },
-            { type: "object", required: ["favoriteId"] },
+          required: [
+            ...new Set([...(jsonSchemaObject.required ?? []), "prompt"]),
           ],
+          anyOf: ["skill", "favoriteId", "provider"]
+            // Only an admin sees the own subscriptions.
+            .filter((name) => name in (jsonSchemaObject.properties ?? {}))
+            .map((name) => ({ type: "object" as const, required: [name] })),
         }
       : jsonSchemaObject;
   const inputSchema = jsonSchema<Record<string, WidgetData>>(advertisedSchema, {
@@ -1461,6 +1460,7 @@ type PendingToolEntry =
     ? Entry
     : never;
 
+/** Modes a native tool takes; it runs synchronously without one. */
 const allCallbackModes: readonly CallbackModeValue[] = [
   CallbackMode.DETACH,
   CallbackMode.WAKE_UP,
@@ -1479,6 +1479,7 @@ const aiRunModelSourceSchema = z
   .object({
     skill: z.string().optional(),
     favoriteId: z.string().optional(),
+    provider: z.string().optional(),
   })
   .refine(hasAiRunModelSource);
 const aiRunSessionFields = z.object({
@@ -1601,7 +1602,10 @@ export async function modelTargetFieldEvidence(
   toolName: string,
   input: WidgetData,
   user: JwtPayloadType,
-): Promise<ReturnType<typeof toolFieldEvidence> | undefined> {
+): Promise<
+  | (ReturnType<typeof toolFieldEvidence> & { imageModelArgument?: string })
+  | undefined
+> {
   const endpoint = await getAccessibleModelTarget(toolName, user);
   if (!endpoint) {
     return undefined;
@@ -1610,7 +1614,19 @@ export async function modelTargetFieldEvidence(
     endpoint,
     filterUserPermissionRoles(user.roles),
   );
-  return toolFieldEvidence(toolInputToJsonSchema(schema), input);
+  return {
+    ...toolFieldEvidence(toolInputToJsonSchema(schema), input),
+    imageModelArgument:
+      endpoint.aliases?.includes(IMAGE_GEN_ALIAS) &&
+      input &&
+      typeof input === "object" &&
+      !Array.isArray(input) &&
+      !(input instanceof Date)
+        ? describeImageModelArgument(
+            Object.hasOwn(input, "model") ? input["model"] : undefined,
+          )
+        : undefined,
+  };
 }
 
 /**
@@ -1663,7 +1679,7 @@ async function completeTargetInput(
       : undefined;
   const fields =
     direct && directFields ? Object.keys(schema().properties ?? {}) : null;
-  const normalized =
+  const normalizedDirect =
     fields && directFields
       ? renameToolFieldAliases(
           name,
@@ -1671,6 +1687,30 @@ async function completeTargetInput(
           unwrapSelfToolEnvelope(name, fields, directFields),
         )
       : input;
+  // Some providers put the selected tool's whole input under an extra
+  // arguments key. Lift it only when the target schema accounts for every
+  // field, so this cannot move a target name or execution control.
+  const envelope =
+    normalizedDirect &&
+    typeof normalizedDirect === "object" &&
+    !Array.isArray(normalizedDirect) &&
+    !(normalizedDirect instanceof Date) &&
+    Object.keys(normalizedDirect).length === 1 &&
+    Object.hasOwn(normalizedDirect, "arguments")
+      ? normalizedDirect["arguments"]
+      : undefined;
+  const declaredFields = envelope ? schema().properties : undefined;
+  const normalized =
+    envelope &&
+    typeof envelope === "object" &&
+    !Array.isArray(envelope) &&
+    !(envelope instanceof Date) &&
+    declaredFields &&
+    !Object.hasOwn(declaredFields, "arguments") &&
+    Object.keys(envelope).length > 0 &&
+    Object.keys(envelope).every((key) => Object.hasOwn(declaredFields, key))
+      ? envelope
+      : normalizedDirect;
   const names = chatMediaNames(context.toolExecutionContext);
   const childInput =
     name === AI_RUN_ALIAS &&
@@ -1789,6 +1829,38 @@ function explicitImageModelId(
   return z.enum(ImageGenModelId).safeParse(requestedModel ?? manualModel).data;
 }
 
+/** Classify rejected model values without retaining model-authored text. */
+function describeImageModelArgument(value: WidgetData): string {
+  if (value === undefined) {
+    return "omitted";
+  }
+  if (typeof value !== "string") {
+    return "non-string";
+  }
+  const id = explicitImageModelId(value);
+  if (id) {
+    return `${textOnlyImageModel(id) ? "text-only-id" : "catalog-id"}:${id}`;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (explicitImageModelId(normalized)) {
+    return "catalog-id-case-or-space";
+  }
+  const definitions = Object.values(imageGenModelDefinitions);
+  if (definitions.some((model) => model.name.toLowerCase() === normalized)) {
+    return "display-name";
+  }
+  if (
+    definitions.some((model) =>
+      model.providers.some(
+        (route) => route.providerModel.toLowerCase() === normalized,
+      ),
+    )
+  ) {
+    return "provider-id";
+  }
+  return "unknown-id";
+}
+
 /**
  * Image models that refuse a reference, named up front: on prod 2026-12-20 to
  * 12-26 five chat models picked chroma, z-image-base or lustify-v8 for an edit
@@ -1846,7 +1918,9 @@ async function imageModelIssues(
     ServerDefaultContext,
     "locale" | "toolExecutionContext" | "user"
   >,
-): Promise<Array<{ field: "model" | "prompt"; message: string }>> {
+): Promise<
+  Array<{ field: "model" | "prompt" | "aspectRatio"; message: string }>
+> {
   if (
     !input ||
     typeof input !== "object" ||
@@ -1859,6 +1933,16 @@ async function imageModelIssues(
     input["model"],
     context?.toolExecutionContext,
   );
+  const locale = context?.locale ?? defaultLocale;
+  const { t } = imageGenTranslation.scopedT(locale);
+  if (typeof input["model"] === "string" && !explicit) {
+    return [
+      {
+        field: "model",
+        message: t("post.errors.unknownModelId"),
+      },
+    ];
+  }
   const selection =
     context?.toolExecutionContext.resolvedMediaSelections
       ?.imageGenModelSelection;
@@ -1878,9 +1962,23 @@ async function imageModelIssues(
   const reference =
     typeof input["inputMediaUrl"] === "string" &&
     Boolean(input["inputMediaUrl"]);
-  const locale = context?.locale ?? defaultLocale;
-  const { t } = imageGenTranslation.scopedT(locale);
-  const issues: Array<{ field: "model" | "prompt"; message: string }> = [];
+  const issues: Array<{
+    field: "model" | "prompt" | "aspectRatio";
+    message: string;
+  }> = [];
+  const ratio = input["aspectRatio"];
+  if (
+    reference &&
+    isModelOptionImageBased(model) &&
+    model.editKeepsReferenceAspectRatio === true &&
+    typeof ratio === "string" &&
+    !IMAGE_ASPECT_RATIO_CHOICES.some((choice) => choice === ratio)
+  ) {
+    issues.push({
+      field: "aspectRatio",
+      message: t("post.aspectRatio.description"),
+    });
+  }
   if (reference && textOnlyImageModel(model.id)) {
     issues.push({
       field: "model",
@@ -2470,45 +2568,6 @@ function buildSchemaSummary(
   }
 }
 
-const SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD = 2048;
-
-export function formatShortImagePromptLimits(
-  unavailableModelIds: ReadonlySet<string>,
-): string | null {
-  const buckets = new Map<number, string[]>();
-  for (const modelId of Object.values(ImageGenModelId)) {
-    if (
-      unavailableModelIds.has(modelId) ||
-      getImageGenRoutes(modelId).length === 0
-    ) {
-      continue;
-    }
-    const entry = IMAGE_PROMPT_LIMITS[modelId];
-    if (entry.maxChars > SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD) {
-      continue;
-    }
-    const label =
-      entry.maxEditChars !== undefined && entry.maxEditChars !== entry.maxChars
-        ? `${modelId} (${entry.maxEditChars} when editing)`
-        : modelId;
-    const list = buckets.get(entry.maxChars);
-    if (list) {
-      list.push(label);
-    } else {
-      buckets.set(entry.maxChars, [label]);
-    }
-  }
-  if (buckets.size === 0) {
-    return null;
-  }
-  const parts = [...buckets.entries()]
-    .toSorted(([a], [b]) => a - b)
-    .map(
-      ([limit, models]) => `${limit} chars: ${models.toSorted().join(", ")}`,
-    );
-  return `Short prompt caps (${parts.join("; ")}).`;
-}
-
 /**
  * Notes that several descriptions carry word for word and that hold for every
  * tool. Anything about one tool (what it does, which field to send) is not
@@ -2562,6 +2621,7 @@ function buildToolCatalog(
     credits: number;
   }>,
   namedToolLines: readonly string[],
+  namedToolAliases: ReadonlySet<string>,
   callbackModes: readonly CallbackModeValue[],
   selectedVideoModel: VideoGenModelOption | undefined,
   selectedImageModelId: ImageGenModelId | undefined,
@@ -2573,10 +2633,13 @@ function buildToolCatalog(
       ? callbackModes
       : callbackModes.filter((mode) => mode !== CallbackMode.WAIT);
   const supportsCallbacks = catalogCallbackModes.length > 0;
-  const canDiscoverImageTool = localEntries.some(
-    ({ preferredName }) =>
-      preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
-  );
+  const canDiscoverImageTool =
+    namedToolAliases.has(IMAGE_GEN_ALIAS) ||
+    namedToolAliases.has(TOOL_HELP_ALIAS) ||
+    localEntries.some(
+      ({ preferredName }) =>
+        preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
+    );
   const textOnlyImageModelId = textOnlyImageModel(selectedImageModelId);
   const shortImagePromptLimits = canDiscoverImageTool
     ? formatShortImagePromptLimits(unavailableModelIds)
@@ -2594,6 +2657,7 @@ function buildToolCatalog(
       : []),
     `${hasNativeTools ? "Call the remaining tools" : "Call tools in the catalog"} with execute-tool. Set toolName to the catalog entry and put values for its declared fields inside input.`,
     "Send tool arguments as one complete JSON object with quoted field names.",
+    "Use a separate call for each tool, with only the fields listed for that tool.",
     ...(localEntries.some(
       ({ preferredName }) =>
         chatMediaFields(preferredName).length > 0 ||
@@ -2630,13 +2694,16 @@ function buildToolCatalog(
         ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT} ${AI_RUN_FRESH_SESSION_HINT}`
         : "";
     // Optional on their own, but one of the two is needed: glm-5.3 read the
-    // question marks and sent neither (prod 8RB0OdA0).
+    // question marks and sent neither (prod 8RB0OdA0). The prompt is optional
+    // only for the CLI, which can read it from a file.
     const fields =
       e.preferredName === AI_RUN_ALIAS
-        ? e.schemaSummary.replace(
-            "favoriteId?: string, skill?: string",
-            "skill: string (or favoriteId: string in its place)",
-          )
+        ? e.schemaSummary
+            .replace(
+              "favoriteId?: string, skill?: string",
+              "skill: string (or favoriteId: string in its place)",
+            )
+            .replace("prompt?: string", "prompt: string")
         : e.schemaSummary;
     lines.push(
       `${e.preferredName}${native}${confirm} — ${withoutRepeatedNotes(e.description, statedNotes)}${sourceHint} | input: ${fields}${credits}`,
@@ -3168,6 +3235,7 @@ export async function loadTools(params: {
     // ── Tools the prompt names — their fields only ────────────────────────────
     stage = "named-tool-fields";
     const namedToolLines: string[] = [];
+    const namedToolAliases = new Set<string>();
     const namedEndpoints: CreateApiEndpointAny[] = [];
     if (params.mayCallNamedTool) {
       let sliceStartedAt = performance.now();
@@ -3199,6 +3267,7 @@ export async function loadTools(params: {
         if (!listed.has(preferredName)) {
           continue;
         }
+        namedToolAliases.add(preferredName);
         if (params.nativeNamedTools?.includes(preferredName)) {
           // Its own schema says everything: no line in the catalog.
           const requiresConfirmation =
@@ -3390,6 +3459,7 @@ export async function loadTools(params: {
       localCatalogEntries,
       remoteCatalogEntries,
       namedToolLines,
+      namedToolAliases,
       toolCallbackModes(executeToolSchema),
       selectedVideoModel,
       selectedImageModel ??

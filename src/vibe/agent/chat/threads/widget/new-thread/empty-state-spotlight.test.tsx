@@ -9,8 +9,8 @@ import { LoggerContext } from "next-vibe/ui/hooks/logger-provider";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ChatModelId } from "../../../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../../../env-availability";
-import { AgentAvailabilityProvider } from "../../../../env-availability-store";
+import type { AgentEnvAvailability } from "../../../../availability/env-availability";
+import { AgentAvailabilityProvider } from "../../../../availability/env-availability-store";
 import type { ChatSettingsGetResponseOutput } from "../../../settings/definition";
 import type { SpotlightEmptyState as Spotlight } from "./empty-state-spotlight";
 
@@ -153,7 +153,9 @@ describe("new-chat spotlight", () => {
     expect(markup).toContain("Current mode:");
     expect(markup).toContain('aria-label="All modes"');
     expect(markup).toContain('aria-current="true"');
-    expect(markup).toMatch(/~[\d.]+ credits · short reply/);
+    expect(markup.match(/short reply/g)).toHaveLength(1);
+    expect(markup).toMatch(/<span[^>]*>·\u00a0<span[^>]*><span>~\d+ credits? per answer/);
+    expect(markup).not.toMatch(/>[<\d.,]*\d<\/span>/);
     expect(markup).toContain("aria-describedby=");
     expect(markup).not.toContain("Politics? Switch to");
   });

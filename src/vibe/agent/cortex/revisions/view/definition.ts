@@ -22,7 +22,8 @@ import {
 import { z } from "zod";
 
 import { cortexDiffSchema } from "../../_shared/content-diff";
-import { CORTEX_REVISION_ALIAS, resolveCortexIcon } from "../../constants";
+import { resolveCortexIcon } from "../../_shared/roots";
+import { CORTEX_REVISION_ALIAS } from "../../constants";
 import {
   CortexRevisionOperation,
   CortexRevisionOperationDB,
@@ -115,6 +116,17 @@ const { GET } = createEndpoint({
         enumOptions: CortexRevisionOperationOptions,
         schema: z.enum(CortexRevisionOperationDB).nullable(),
       }),
+      // Where the file was after this change, and before it if it moved.
+      path: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.path.content" as const,
+        schema: z.string(),
+      }),
+      previousPath: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.previousPath.content" as const,
+        schema: z.string().nullable(),
+      }),
       fileExists: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         text: "response.fileExists.text" as const,
@@ -206,6 +218,8 @@ const { GET } = createEndpoint({
         createdAt: "2026-04-17T14:58:00Z",
         source: CortexRevisionSource.AI,
         operation: CortexRevisionOperation.EDIT,
+        path: "/memories/identity/name.md",
+        previousPath: null,
         fileExists: true,
         isCurrent: false,
         size: 41,

@@ -13,6 +13,8 @@
  *    to no user) against the credits charged that day. Media models are
  *    always checked; any other model once it has absorbed attempts.
  *  - paid model usage: matched cost and paid debit for each model and route.
+ *  - list price: what a host billed above the price shown for the model. The
+ *    person pays the shown price, so a stale list price is our loss.
  * Rows charged at provider cost on purpose (provider-billed media refusals,
  * Max 2026-12-13: "charge the user at cost") carry no markup by design. Both
  * checks leave them out of cost and credits and list them on their own line,
@@ -27,13 +29,15 @@
 import {
   PAID_NET_CASH_PER_CREDIT_USD,
   TARGET_NET_MARGIN,
-} from "@/vibe/agent/models/provider-margin";
+} from "@/vibe/agent/models/pricing/provider-margin";
 
 import { reconcileSpend, type SpendEvidence } from "../spend-evidence";
 
 /** Minimum window volume for an operating margin check. */
 export const MARGIN_GUARD_MIN_PROVIDER_COST_USD = 2;
 export const MARGIN_GUARD_MIN_MODEL_CREDITS = 100;
+/** Below a cent a day the difference is rounding, not a wrong list price. */
+export const LIST_PRICE_GAP_MIN_USD = 0.01;
 /** Wallet hours with spend evidence required out of the 24 in the window. */
 export const MARGIN_GUARD_MIN_WALLET_HOURS = 20;
 
@@ -105,7 +109,12 @@ export interface ModelWindowTotals {
   ownerUsageRecords?: number;
   credits: number;
   /** Paid debit and its share of recorded supplier cost, excluding refusals at cost. */
-  paidUsage?: { credits: number; ledgerCostUsd: number; jobs: number };
+  paidUsage?: {
+    credits: number;
+    ledgerCostUsd: number;
+    jobs: number;
+    shownPriceCarriedUsd?: number;
+  };
   /** Cash per recorded cost USD (the provider's funding fee). */
   costCashFactor: number;
   /** Rows charged at provider cost by design, kept out of the fields above. */
@@ -122,6 +131,8 @@ export interface MarginFinding {
   ledgerCashUsd: number;
   /** Part of cashUsd from absorbed attempts. */
   absorbedCashUsd: number;
+  /** Portion of ledgerCashUsd carried above the shown price. */
+  shownPriceCarriedCashUsd?: number;
   /** Excess tracked receipts within the measured wallet debit. */
   unsettledCashUsd?: number;
   revenueUsd: number;
@@ -194,6 +205,8 @@ export function evaluateMargins(input: {
       checked.push({
         scope: "model",
         paidUsage: true,
+        shownPriceCarriedCashUsd:
+          (paid.shownPriceCarriedUsd ?? 0) * model.costCashFactor,
         key,
         cashUsd,
         ledgerCashUsd: cashUsd,
@@ -235,10 +248,22 @@ export function evaluateMargins(input: {
 /** Identify where the recorded costs first exhausted the margin headroom. */
 export function marginBreachCause(
   finding: MarginFinding,
-): "paidPrice" | "ledgerMargin" | "absorbed" | "unsettled" | "unexplained" {
+):
+  | "paidPrice"
+  | "shownPrice"
+  | "ledgerMargin"
+  | "absorbed"
+  | "unsettled"
+  | "unexplained" {
   const ceiling = finding.revenueUsd * (1 - TARGET_NET_MARGIN);
   if (finding.ledgerCashUsd > ceiling) {
-    return finding.paidUsage ? "paidPrice" : "ledgerMargin";
+    if (!finding.paidUsage) {
+      return "ledgerMargin";
+    }
+    const carried = finding.shownPriceCarriedCashUsd ?? 0;
+    return carried > 0 && finding.ledgerCashUsd - carried <= ceiling
+      ? "shownPrice"
+      : "paidPrice";
   }
   const withAbsorbed = finding.ledgerCashUsd + finding.absorbedCashUsd;
   if (withAbsorbed > ceiling) {
@@ -257,9 +282,12 @@ export function formatFinding(finding: MarginFinding): string {
     finding.absorbedCashUsd > 0
       ? ` incl. absorbed $${finding.absorbedCashUsd.toFixed(2)}`
       : "";
+  const carried = finding.shownPriceCarriedCashUsd ?? 0;
+  const shownPrice =
+    carried > 0 ? `, $${carried.toFixed(2)} carried above shown price` : "";
   const label = finding.scope === "provider" ? "Provider" : "Model";
   const basis = finding.paidUsage ? " (paid usage)" : "";
-  return `${label} ${finding.key}${basis}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs})`;
+  return `${label} ${finding.key}${basis}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs}${shownPrice})`;
 }
 
 /**
@@ -273,6 +301,30 @@ export function formatAtCost(model: ModelWindowTotals): string | null {
   }
   const credits = model.atCostCredits ?? 0;
   return `At cost by design (provider-billed refusals, Max 2026-12-13) ${model.modelId} (${model.apiProvider}): cash $${(usd * model.costCashFactor).toFixed(2)} vs net revenue $${(credits * PAID_NET_CASH_PER_CREDIT_USD).toFixed(2)}, ${model.atCostJobs ?? 0} jobs`;
+}
+
+/** Answers one host billed above the price shown for the model. */
+export interface ListPriceGap {
+  modelId: string;
+  apiProvider: string;
+  /** Host behind the provider, null when the provider names none. */
+  host: string | null;
+  answers: number;
+  /** Provider USD billed for these answers. */
+  billedUsd: number;
+  /** Part of billedUsd above the shown price, paid by us. */
+  carriedUsd: number;
+}
+
+/** Provider USD the same answers cost at the shown price. */
+export function listedUsd(gap: ListPriceGap): number {
+  return gap.billedUsd - gap.carriedUsd;
+}
+
+/** One line per model and host whose bill was above the shown price. */
+export function formatListPriceGap(gap: ListPriceGap): string {
+  const host = gap.host ? `, host ${gap.host}` : "";
+  return `Above list price ${gap.modelId} (${gap.apiProvider}${host}): billed $${gap.billedUsd.toFixed(4)} vs listed $${listedUsd(gap).toFixed(4)}, carried $${gap.carriedUsd.toFixed(4)} across ${gap.answers} answers`;
 }
 
 export interface CutOffCarriedTotals {

@@ -156,6 +156,7 @@ describe("time off workflow", () => {
           departmentId,
           managerId: boss.data.employee.id,
           loginEmail: workerEmail,
+          workEmail: workerEmail,
           weeklyHours: 40,
         },
         user: owner,
@@ -260,6 +261,7 @@ describe("time off workflow", () => {
           data: {
             companyId,
             scope: TimeOffRequestScope.TO_APPROVE,
+            search: workerEmail,
             page: 1,
             pageSize: 50,
           },

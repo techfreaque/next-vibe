@@ -17,6 +17,7 @@ import { coreEnv } from "next-vibe/core/env";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -230,7 +231,11 @@ export async function maybeSendBurstAlert(
       await import("./burst-alert-mail-html");
     const action = t("burstOpsMail.action");
     const label = reportTranslation.scopedT(locale).t("get.titleShort");
-    const href = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/related-accounts`;
+    const href = adminToolUrl(
+      coreEnv.NEXT_PUBLIC_APP_URL,
+      locale,
+      "anti-farming-report",
+    );
     const html = renderBurstAlertEmailHtml({
       subject,
       body,

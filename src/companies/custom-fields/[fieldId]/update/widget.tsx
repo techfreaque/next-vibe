@@ -1,8 +1,10 @@
 "use client";
 
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -27,6 +29,9 @@ export function CustomFieldUpdateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.PATCH>();
   const t = useWidgetTranslation<typeof definition.PATCH>();
+  const form = useWidgetForm<typeof definition.PATCH>();
+  // Only choice fields have options in the list's prefilled request.
+  const showChoices = form?.formState.defaultValues?.optionsText !== "";
   const c = field.children;
 
   return (
@@ -49,7 +54,7 @@ export function CustomFieldUpdateWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("update.titleShort")} columns={2}>
+      <AdminFormSection title={t("fields.settings")} columns={2}>
         <TextFieldWidget
           fieldName="label"
           field={withValue(c.label, undefined, null)}
@@ -58,10 +63,14 @@ export function CustomFieldUpdateWidget({
           fieldName="position"
           field={withValue(c.position, undefined, null)}
         />
-        <TextareaFieldWidget
-          fieldName="optionsText"
-          field={withValue(c.optionsText, undefined, null)}
-        />
+        {showChoices ? (
+          <Div className="col-span-full min-w-0">
+            <TextareaFieldWidget
+              fieldName="optionsText"
+              field={withValue(c.optionsText, undefined, null)}
+            />
+          </Div>
+        ) : null}
         <BooleanFieldWidget
           fieldName="required"
           field={withValue(c.required, undefined, null)}

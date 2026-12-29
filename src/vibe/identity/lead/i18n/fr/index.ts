@@ -116,6 +116,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "Votre opposition n’a pas pu être enregistrée. Rechargez la page et réessayez.",
     cannotLinkLeadToItself: "Impossible de lier un lead à lui-même",
     linkFailed: "Échec de la liaison des leads",
   },

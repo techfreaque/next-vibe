@@ -3,8 +3,8 @@ import { db } from "next-vibe/database";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
-import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import { chatMessages } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import {

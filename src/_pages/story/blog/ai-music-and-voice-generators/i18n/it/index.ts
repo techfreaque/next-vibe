@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Musica, voce e trascrizione con l’IA | {{appName}}",
     description:
       "{{musicCount}} modelli musicali IA, {{voiceCount}} voci di sintesi, {{sttCount}} modelli di trascrizione. Alternative a Suno con prezzi reali per clip e minuto. Crediti gratis.",
-    category: "Confronto tra modelli",
     imageAlt:
       "{{appName}}: modelli IA per musica, voce e trascrizione a confronto",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Confronto tra modelli",
     readTime: "11 min di lettura",
     title: "Canzoni, basi, voci e trascrizioni. Un solo account.",
     subtitle:

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { indexLeadsByContact, normalizeEmail } from "./snapshots";
+import {
+  collectCandidateEmails,
+  indexLeadsByContact,
+  normalizeEmail,
+} from "./snapshots";
 
 interface Row {
   id: number;
@@ -15,6 +19,27 @@ function naive(rows: readonly Row[], email: string, userId: string | null): Row[
       (userId !== null && l.convertedUserId === userId),
   );
 }
+
+it("yields while collecting a large cohort and preserves source order", async () => {
+  const users = Array.from({ length: 1_000 }, (_, i) => ({
+    email: `user-${i}@example.test`,
+  }));
+  const subscriber = { email: "subscriber@example.test" };
+  let finished = false;
+  const collecting = collectCandidateEmails([
+    users,
+    [{ email: "user-0@example.test" }, subscriber],
+  ]).then((emails) => {
+    finished = true;
+    return emails;
+  });
+  await Promise.resolve();
+  expect(finished).toBe(false);
+  expect(await collecting).toEqual([
+    ...users.map(({ email }) => email),
+    subscriber.email,
+  ]);
+});
 
 describe("indexLeadsByContact", () => {
   it("returns the same rows in the same order as filtering every lead", () => {

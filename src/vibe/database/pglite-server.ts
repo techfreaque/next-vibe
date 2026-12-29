@@ -963,7 +963,11 @@ export interface ClaimedPgliteServer {
   server: Server;
   attach: (pg: PGlite) => void;
   release: () => void;
+  /** The same engine on the port of the old range (pglite-port.ts). */
+  oldPort?: Pick<ClaimedPgliteServer, "attach" | "release">;
 }
+
+let oldPort: ClaimedPgliteServer["oldPort"];
 
 export async function tryClaimPgliteOwnership(
   port: number,
@@ -1054,6 +1058,7 @@ export function servePgliteOn(
   claimed.attach(pg);
   registerShutdownHandlers();
   setActiveServer(claimed.server);
+  oldPort = claimed.oldPort;
   return claimed.server;
 }
 
@@ -1072,6 +1077,8 @@ export async function stopServingPglite(
   if (server) {
     server.close();
   }
+  oldPort?.release();
+  oldPort = undefined;
   await serialise(
     async () => {
       try {
@@ -1131,6 +1138,8 @@ export function startPgliteServer(
     handleConnection(pg, socket);
   });
 
+  // A reopened engine answers there too.
+  oldPort?.attach(pg);
   registerShutdownHandlers();
 
   server.listen(opts.port, "127.0.0.1");

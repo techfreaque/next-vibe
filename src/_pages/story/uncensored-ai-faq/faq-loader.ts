@@ -5,12 +5,12 @@
  * use, so the answers never drift from the product.
  */
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import { uncensoredKind } from "next-vibe/agent/models/public-catalog/model-format";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { listModelFacts } from "@/_pages/models/_shared/model-facts";
-import { uncensoredKind } from "@/_pages/models/_shared/model-format";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { buildPublicApiBaseUrl } from "@/api-keys/coding-tools";
 import { configScopedTranslation } from "@/env/i18n";

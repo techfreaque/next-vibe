@@ -282,6 +282,8 @@ export const translations: typeof enTranslations = {
       "Impossibile aprire il pagamento con carta. Riprova o attendi la conferma del pagamento.",
   },
   retry: {
+    pendingItem: "{{item}}: non ancora pagato",
+    failedItem: "{{item}}: pagamento non riuscito",
     failedTitle: "Il pagamento non è andato a buon fine",
     pendingTitle: "Il pagamento non è completato",
     nothingCharged: "Non è stato addebitato nulla.",

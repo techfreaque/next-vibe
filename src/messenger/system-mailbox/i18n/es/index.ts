@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
+      clearFilters: "Quitar filtros",
       search: "Buscar en el correo",
       previousPage: "Mensajes más recientes",
       nextPage: "Mensajes anteriores",
@@ -447,8 +448,11 @@ export const translations: typeof enTranslations = {
       "No se pudo comprobar ni reservar la respuesta. No se envió ningún correo.",
     mailDeliveryFailed: "El servidor de correo no pudo aceptar el mensaje.",
     mailConnectionFailed: "No se pudo conectar al buzón.",
-    cannotReply:
-      "Este mensaje necesita un Message-ID válido y una dirección de respuesta.",
+    cannotReply: "Este mensaje debe tener una sola dirección de respuesta.",
+    replyInvalidMessageId: "El Message-ID de este mensaje no es válido.",
+    replySelfAddress: "La dirección de respuesta pertenece a este buzón.",
+    replyOriginalUnresolved:
+      "No se pudo identificar el mensaje original del reenvío.",
     staleInbox:
       "Los IDs de la bandeja han cambiado. Actualiza la bandeja y usa los IDs actuales.",
     suppressionUnavailable:

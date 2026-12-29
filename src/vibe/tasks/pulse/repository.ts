@@ -43,8 +43,8 @@ import {
   dbUserIdToOwner,
 } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
-import { NOTHING_NEW } from "../cron/history/constants";
 import { isStuckTask } from "../cron/health-summary";
+import { NOTHING_NEW, STANDBY_TRIGGER } from "../cron/history/constants";
 import { publishTaskListChanges } from "../cron/list-invalidation";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../cron/run-owner";
@@ -193,6 +193,11 @@ export class PulseHealthRepository {
       dryRun?: boolean;
       taskNames?: string[];
       force?: boolean;
+      /**
+       * Set on the standby node: run only tasks the main node has left this
+       * long overdue. Background agents stay with the main node.
+       */
+      overdueMs?: number;
       systemLocale: CountryLanguage;
     },
     logger: EndpointLogger,
@@ -219,7 +224,12 @@ export class PulseHealthRepository {
     }>
   > {
     // Attribute discovery and health bookkeeping to the pulse in the lag probe.
-    const endPulsePhase = RunningTaskRegistry.beginPhase("pulse");
+    const standby = options.overdueMs !== undefined;
+    const drainRequested = !options.force && isDrainRequested();
+    const role = standby ? "standby" : "main";
+    const endPulsePhase = RunningTaskRegistry.beginPhase(
+      `pulse:${role}:${drainRequested ? "draining" : "dispatch"}`,
+    );
     const runs: Promise<void>[] = [];
     const pendingClaims: Array<{ row: CronTaskRow; claimedAt: Date }> = [];
     let activeWorkers = 0;
@@ -228,13 +238,14 @@ export class PulseHealthRepository {
       const startTime = Date.now();
       const pulseId = crypto.randomUUID();
       const now = new Date();
+      const triggeredBy = standby ? STANDBY_TRIGGER : "pulse";
+      const dueAt = new Date(now.getTime() - (options.overdueMs ?? 0));
 
       const tasksDue: string[] = [];
       const tasksExecuted: string[] = [];
       const tasksSucceeded: string[] = [];
       const tasksFailed: string[] = [];
       const tasksSkipped: string[] = [];
-      const drainRequested = !options.force && isDrainRequested();
       if (drainRequested) {
         logger.info("Pulse: node is draining, not claiming new tasks");
       }
@@ -268,14 +279,15 @@ export class PulseHealthRepository {
       const seenTaskIds = new Set<string>();
       const isDue = (task: CronTaskRow): boolean =>
         options.force === true ||
-        isCronTaskDue(
-          logger,
-          task.schedule,
-          now,
-          task.lastExecutedAt,
-          // A run-once task waits for the next scheduled time after creation.
-          task.runOnce ? task.createdAt : null,
-        );
+        (!(standby && task.createdAt > dueAt) &&
+          isCronTaskDue(
+            logger,
+            task.schedule,
+            dueAt,
+            task.lastExecutedAt,
+            // A run-once task waits for the next scheduled time after creation.
+            task.runOnce ? task.createdAt : null,
+          ));
 
       const adminUser = adminAuthResult?.success ? adminAuthResult.data : null;
       const runResults = {
@@ -305,6 +317,7 @@ export class PulseHealthRepository {
                 options.systemLocale,
                 adminUser,
                 runResults,
+                triggeredBy,
                 logger,
               ).catch((error: Error) => {
                 logger.error("Pulse: failed to finalize a claimed task", {
@@ -382,6 +395,10 @@ export class PulseHealthRepository {
           // specific targetInstance = only on that named instance
           const taskTarget = dbTask.targetInstance ?? null;
           if (dbTask.routeId === BACKGROUND_AGENT_PROMPT_ROUTE) {
+            if (standby) {
+              tasksSkipped.push(dbTask.id);
+              continue;
+            }
             backgroundInstanceId ??=
               await RemoteConnectionRepository.resolveSystemInstanceId();
             const { enqueueBackgroundSchedule, isBackgroundScheduleDue } =
@@ -488,7 +505,7 @@ export class PulseHealthRepository {
                   message: "Watchdog run expired before completion",
                   errorType: ErrorResponseTypes.INTERNAL_ERROR,
                 }),
-                triggeredBy: "pulse",
+                triggeredBy,
               });
             }
 
@@ -532,6 +549,7 @@ export class PulseHealthRepository {
         if (
           pass === 0 &&
           !options.dryRun &&
+          !standby &&
           !isDrainRequested() &&
           !options.taskNames?.length
         ) {
@@ -585,7 +603,8 @@ export class PulseHealthRepository {
         totalExecutionTimeMs: Date.now() - startTime,
       };
 
-      if (!options.dryRun) {
+      // The recorded health is the main node's: a standby must not hide its stop.
+      if (!options.dryRun && !standby) {
         await PulseHealthRepository.recordPulseExecution(
           tasksFailed.length === 0,
           summary.totalExecutionTimeMs,
@@ -629,6 +648,7 @@ export class PulseHealthRepository {
       tasksSkipped: string[];
       tasksFailed: string[];
     },
+    triggeredBy: string,
     logger: EndpointLogger,
   ): Promise<void> {
     const dbTask = claimed.row;
@@ -745,6 +765,7 @@ export class PulseHealthRepository {
             startedAt,
             claimFilter,
             cronUser,
+            triggeredBy,
             tTask,
             logger,
           );
@@ -1007,6 +1028,7 @@ export class PulseHealthRepository {
           const shouldLogHistory = creditSkip
             ? !wasSkippedBefore
             : !typedResult.success ||
+              triggeredBy === STANDBY_TRIGGER ||
               !dbTask.historyInterval ||
               !dbTask.lastHistoryLoggedAt ||
               Date.now() - dbTask.lastHistoryLoggedAt.getTime() >=
@@ -1029,7 +1051,7 @@ export class PulseHealthRepository {
                 error: !typedResult.success ? typedResult : null,
                 retryAttempt: attempt,
                 parentExecutionId: firstExecutionId,
-                triggeredBy: "pulse",
+                triggeredBy,
               },
               tTask,
               logger,
@@ -1314,6 +1336,7 @@ export class PulseHealthRepository {
     startedAt: Date,
     claimFilter: SQL | undefined,
     cronUser: JwtPrivatePayloadType,
+    triggeredBy: string,
     tTask: TasksT,
     logger: EndpointLogger,
   ): Promise<void> {
@@ -1331,7 +1354,7 @@ export class PulseHealthRepository {
         durationMs,
         config: dbTask.taskInput,
         result: { outcome: NOTHING_NEW },
-        triggeredBy: "pulse",
+        triggeredBy,
       },
       tTask,
       logger,

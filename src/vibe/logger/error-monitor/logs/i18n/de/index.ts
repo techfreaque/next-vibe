@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
       "{{count}} offene Fehlereinträge mit insgesamt {{total}} Vorkommnissen.",
     groups: "Häufigste Fehlergruppen",
     report: "Admin-Bericht: {{command}}",
+    tasksSilent:
+      "Seit {{minutes}} Minuten ist keine geplante Aufgabe gestartet",
+    tasksSilentSince:
+      "Die letzte startete am {{date}} UTC. E-Mails, Abrechnungen und übergebene Chat-Antworten warten. Prüfe zuerst, ob beide Server im Drain-Modus sind.",
     recovery: "Mehr Wiederherstellungen als üblich",
     starting: "UTC-Stunde ab {{date}}",
     mean: "{{name}}: {{current}} (Durchschnitt der vorherigen {{hours}} Std.: {{average}})",

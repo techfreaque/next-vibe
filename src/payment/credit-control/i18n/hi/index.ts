@@ -89,8 +89,9 @@ export const translations: typeof enTranslations = {
     planRequired: "इस कंपनी की एक मौजूदा किस्त योजना चुनें।",
     invoiceNotFound: "चयनित कंपनी में चालान नहीं मिला।",
     planNotFound: "चयनित कंपनी में किस्त योजना नहीं मिली।",
-    invoiceNotOpen: "किस्त समझौते केवल खुले (OPEN) चालानों के लिए बनाए जा सकते हैं।",
-    invoiceAlreadySettled: "चालान में कोई शेष खुली राशि नहीं है।",
+    invoiceNotOpen:
+      "किस्तों की योजना केवल उन चालानों के लिए बना सकते हैं जिनका भुगतान बाकी है।",
+    invoiceAlreadySettled: "इस चालान का पूरा भुगतान हो चुका है।",
     duplicateActivePlan: "इस चालान पर पहले से ही एक सक्रिय किस्त योजना मौजूद है।",
     amountExceedsOpenBalance: "सहमत कुल राशि चालान के खुले शेष से अधिक नहीं हो सकती।",
     invalidSchedule: "इन मापदंडों से मान्य किस्त अनुसूची नहीं बनाई जा सकी।",
@@ -156,7 +157,7 @@ export const translations: typeof enTranslations = {
     summaryApproved: "जाँचे गए",
     summaryWaived: "नहीं लिए गए",
     summaryOverdueInvoices: "देर वाले बिल",
-    invoiceNotOpen: "विलंब शुल्क केवल खुले (OPEN) चालानों के लिए गणना किए जा सकते हैं।",
+    invoiceNotOpen: "विलंब शुल्क केवल उन चालानों पर लगा सकते हैं जिनका भुगतान बाकी है।",
     invoiceNotOverdue:
       "चयनित तिथि तक चालान अभी अतिदेय नहीं है (या देय तिथि नहीं है)।",
     invoiceAlreadySettled:

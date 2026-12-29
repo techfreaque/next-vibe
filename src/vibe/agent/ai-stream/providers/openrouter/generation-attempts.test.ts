@@ -21,7 +21,7 @@ import {
   inFlightGenerationId,
   recordBilledProviderRequestIds,
 } from "../../repository/loop/provider-request-ids";
-import { withBufferedToolCalls } from "../shared/tool-call-delta-buffer";
+import { withBufferedToolCalls } from "../wire/tool-call-delta-buffer";
 import { fetchWithReplacement } from "./replacement-attempts";
 import {
   type GenerationAttemptContext,
@@ -443,7 +443,6 @@ describe("OpenRouterGenerationAttempts", () => {
     await (await next(URL_CHAT, post({ stream: true }))).text();
     await attempts.flush();
     expect(rec.ended.at(-1)?.attempt).toBe(1);
-    expect(attempts.hostPriceMayDifferForGeneration(FIRST_ID)).toBe(false);
   });
 
   it.each(retryCases)(
@@ -521,7 +520,6 @@ describe("OpenRouterGenerationAttempts", () => {
 
       const paidIds: string[] = [];
       const paidId = retryId === "none" ? undefined : SECOND_ID;
-      expect(attempts.hostPriceMayDifferForGeneration(paidId)).toBe(paidId !== undefined);
       expect(recordBilledProviderRequestIds(provider, response, paidIds)).toBe(paidId);
       expect(recordBilledProviderRequestIds(provider, response, paidIds, true))
         .toBe(paidId);

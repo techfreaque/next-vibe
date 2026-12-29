@@ -22,6 +22,7 @@ import type {
   InstallerInfo,
   InstallState,
   LogLine,
+  OpenAppRequest,
   PickFolderRequest,
   ProviderKeyCheckRequest,
   ProviderKeyCheckResult,
@@ -103,6 +104,8 @@ const bridge: InstallerBridge = {
     ipcRenderer.invoke(INSTALLER_CHANNELS.pullUpdates, installDir),
   resetPassword: (request: ResetPasswordRequest): Promise<ActionResult> =>
     ipcRenderer.invoke(INSTALLER_CHANNELS.resetPassword, request),
+  openApp: (request: OpenAppRequest): Promise<void> =>
+    ipcRenderer.invoke(INSTALLER_CHANNELS.openApp, request),
   openUrl: (url: string): Promise<void> =>
     ipcRenderer.invoke(INSTALLER_CHANNELS.openUrl, url),
   openFolder: (dir: string): Promise<void> =>

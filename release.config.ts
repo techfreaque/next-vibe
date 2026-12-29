@@ -17,6 +17,7 @@
  */
 
 import type { ReleaseConfig } from "./src/vibe/tooling/release/definition";
+import { CHECKER_BUILD_DIR, PACKAGE_BUILD_DIR } from "./src/vibe/working-paths";
 
 const releaseConfig: ReleaseConfig = {
   // Package manager to use for dependency operations
@@ -38,14 +39,14 @@ const releaseConfig: ReleaseConfig = {
 
   // Package configurations
   packages: [
-    // Main next-vibe package - runs first so its build (which cleans .dist/) runs before checker
+    // Keep dependency updates and version bumps in the source checkout.
     {
       directory: "./",
       updateDeps: true,
       clean: false,
       lint: false, // linter runs with typecheck
       typecheck: "vibe check",
-      build: true,
+      build: "vibe builder",
       // test: "vibe test",
       test: false,
       snyk: false, // Enable when Snyk is configured
@@ -70,7 +71,13 @@ const releaseConfig: ReleaseConfig = {
 
         // CI release command (alternative to npm config)
         ciReleaseCommand: {
-          command: ["npm", "publish", "--access", "public"],
+          command: [
+            "npm",
+            "publish",
+            `./${PACKAGE_BUILD_DIR}`,
+            "--access",
+            "public",
+          ],
           env: {
             NPM_TOKEN: "NPM_TOKEN",
           },
@@ -106,12 +113,16 @@ const releaseConfig: ReleaseConfig = {
         preTypecheck: {
           command: "vibe gen",
         },
+        prePublish: {
+          // A release version bump changes both the source manifest and the CLI.
+          command: `if test -f ${PACKAGE_BUILD_DIR}/package.json && ! cmp -s package.json ${PACKAGE_BUILD_DIR}/package.json; then vibe builder; fi`,
+        },
       },
     },
 
-    // @next-vibe/checker - runs after main so .dist/ is already cleaned before checker builds into .dist/checker/
+    // @next-vibe/checker publishes its generated package.
     {
-      directory: ".dist/checker",
+      directory: CHECKER_BUILD_DIR,
       updateDeps: false,
       clean: false,
       lint: false,

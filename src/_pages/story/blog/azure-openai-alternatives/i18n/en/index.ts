@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored Azure OpenAI Alternatives | {{appName}}",
     description:
       "Azure filters every model by default and bans erotic and romantic chatbots even with filters off. Compare {{appName}}, OpenRouter, Venice and abliterated APIs.",
-    category: "Developer Guide",
     imageAlt: "Uncensored alternatives to Azure OpenAI, compared",
     keywords:
       "uncensored Azure OpenAI alternative, Azure OpenAI alternative, Azure OpenAI content filter off, Azure OpenAI without content filter, Azure modified content filtering, Azure abuse monitoring opt out, Azure OpenAI NSFW, LLM API without content filter, uncensored LLM API, abliterated model API, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Developer Guide",
     readTime: "10 min read",
     title: "Uncensored Azure OpenAI alternatives",
     subtitle:

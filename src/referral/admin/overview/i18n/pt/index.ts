@@ -184,4 +184,19 @@ export const translations: typeof enTranslations = {
     title: "Carregado",
     description: "Visão geral de indicações carregada",
   },
+  figures: {
+    title: "Programa de indicações",
+    description:
+      "Quanto os códigos de indicação trazem e custam, em comparação com o período anterior.",
+    clicks: "Cliques em links de indicação",
+    leads: "Leads de links de indicação",
+    signups: "Cadastros por indicação",
+    payers: "Clientes pagantes por indicação",
+    revenue: "Receita por indicação",
+    commission: "Comissão de indicação ganha",
+    payoutsPaid: "Comissões pagas",
+    openPayouts: "Repasses pendentes a parceiros",
+    conversionsOverTime: "Cadastros e pagantes por indicação",
+    moneyOverTime: "Receita e comissão por indicação",
+  },
 };

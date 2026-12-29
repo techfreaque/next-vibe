@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     },
     sku: {
       label: "Artikelnummer",
-      description: "Ihre eigene Nummer für das Produkt",
+      description: "Deine eigene Nummer für das Produkt",
       placeholder: "WD-001",
     },
     type: {
@@ -58,12 +58,13 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "MwSt.",
-      description: "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
+      description:
+        "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",
     },
     categoryId: {
       label: "Kategorie",
-      description: "Gruppiert Ihre Produkte in Listen",
+      description: "Gruppiert deine Produkte in Listen",
     },
     imageUrl: {
       label: "Bild-URL",
@@ -81,12 +82,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Melden Sie sich an, um ein Produkt zu aktualisieren",
+        description: "Melde dich an, um ein Produkt zu bearbeiten",
       },
       forbidden: {
         title: "Kein Zugriff",
-        description:
-          "Sie haben keine Berechtigung, dieses Produkt zu aktualisieren",
+        description: "Du hast keine Berechtigung, dieses Produkt zu bearbeiten",
       },
       conflict: {
         title: "Konflikt",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
     },
     success: {

@@ -110,6 +110,7 @@ export function GeneralLedgerWidget({
           fromDate: data.fromResponse,
           toDate: data.toResponse,
           currency: data.reportCurrency ?? "",
+          page: totalAccounts > pageSize ? page : undefined,
           headers: {
             company: t("company.label"),
             currency: t("currency.label"),
@@ -274,16 +275,27 @@ export function GeneralLedgerWidget({
         }
         actions={
           interactive && csvExport ? (
-            <DocumentTextExportButton
-              variant="outline"
-              filename={csvExport.filename}
-              content={csvExport.content}
-              mimeType="text/csv;charset=utf-8"
-              downloadLabel={t("widget.downloadCsv")}
-              copyLabel={t("widget.copyCsv")}
-              copiedLabel={t("widget.copiedCsv")}
-              copyErrorLabel={t("widget.copyFailed")}
-            />
+            <Div className="flex flex-wrap items-center gap-2">
+              {totalAccounts > pageSize && (
+                <Span className="text-sm text-muted-foreground">
+                  {t("widget.pageInfo", {
+                    from: firstShown,
+                    to: lastShown,
+                    total: totalAccounts,
+                  })}
+                </Span>
+              )}
+              <DocumentTextExportButton
+                variant="outline"
+                filename={csvExport.filename}
+                content={csvExport.content}
+                mimeType="text/csv;charset=utf-8"
+                downloadLabel={t("widget.downloadCsv")}
+                copyLabel={t("widget.copyCsv")}
+                copiedLabel={t("widget.copiedCsv")}
+                copyErrorLabel={t("widget.copyFailed")}
+              />
+            </Div>
           ) : undefined
         }
       />
@@ -358,19 +370,27 @@ export function GeneralLedgerWidget({
               <Span className="tabular-nums">
                 {t("totals.credits")}: {money(data.totalCredits ?? 0)}
               </Span>
-              <Span
-                className={
-                  data.isBalanced ? "text-muted-foreground" : "text-destructive"
-                }
-              >
-                {data.isBalanced
-                  ? t("widget.balanced")
-                  : t("widget.unbalanced", {
-                      amount: money(
-                        (data.totalDebits ?? 0) - (data.totalCredits ?? 0),
-                      ),
-                    })}
-              </Span>
+              {data.isPartialLedger ? (
+                <Span className="text-muted-foreground">
+                  {coaT("reports.partialLedgerTotals")}
+                </Span>
+              ) : (
+                <Span
+                  className={
+                    data.isBalanced
+                      ? "text-muted-foreground"
+                      : "text-destructive"
+                  }
+                >
+                  {data.isBalanced
+                    ? t("widget.balanced")
+                    : t("widget.unbalanced", {
+                        amount: money(
+                          (data.totalDebits ?? 0) - (data.totalCredits ?? 0),
+                        ),
+                      })}
+                </Span>
+              )}
             </Div>
           </Div>
         ))}

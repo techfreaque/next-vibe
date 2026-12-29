@@ -29,9 +29,9 @@ import { eq, max } from "drizzle-orm";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { paymentInvoices } from "@/payment/db";
 
-/** The caller holds the company row lock until the new document is inserted. */
+/** A caller allocating the number keeps the company row locked through document insertion. */
 export async function nextCompanyInvoiceSequence(
-  tx: LedgerTransaction,
+  tx: Pick<LedgerTransaction, "select">,
   companyId: string,
 ): Promise<number> {
   const [{ value }] = await tx

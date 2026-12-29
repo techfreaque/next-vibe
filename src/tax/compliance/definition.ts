@@ -68,6 +68,7 @@ const { GET } = createEndpoint({
         labelField: "name",
         label: "review.company.label",
         description: "review.company.description",
+        includeInCacheKey: true,
         schema: z.uuid(),
       }),
       checkedCompanyId: responseField(scopedTranslation, {

@@ -200,6 +200,7 @@ def verify_preflight_settles():
         ("steady", 0, 0, "120", True, 3, 1),
         ("stall-after-load", 2, 0, "120", True, 5, 1),
         ("canary-stall", 0, 1, "120", True, 6, 2),
+        ("rollback-cold-start", 20, 0, "120", True, 23, 1),
         ("never-ready", 99, 0, "0", False, 1, 0),
     ):
         with tempfile.TemporaryDirectory() as tmp:
@@ -225,7 +226,8 @@ n=$(( $(cat canaries 2>/dev/null || echo 0) + 1 )); echo $n > canaries
                 "HA_ZONE_DIR": str(root / "zones"), "HA_CADDY_DRAIN_DIR": str(root / "caddy-drain"),
                 "HA_PREFLIGHT_POLL": "0", "HA_PREFLIGHT_SETTLE_MAX": settle_max,
             }
-            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), "preflight", "s1"], cwd=root,
+            command = ["wait-ready"] if scenario == "rollback-cold-start" else ["preflight", "s1"]
+            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), *command], cwd=root,
                                env=env, capture_output=True, text=True, timeout=10)
             count = lambda name: int((root / name).read_text()) if (root / name).exists() else 0
             assert (p.returncode == 0) == ok, (scenario, p.stdout, p.stderr)
@@ -283,6 +285,44 @@ esac
                 cwd=root, capture_output=True, text=True, timeout=5,
             )
             assert (root / "released").exists() and (proc.returncode == 0) == allowed, proc.stdout
+
+
+def verify_stopped_drain():
+    """A stopped rollout ends the waiting drain and leaves no drain behind."""
+    for verb in ("soft-drain", "app-wait"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app = root / "app"
+            step = root / "step.1"
+            step.write_text("")
+            write(root / "docker", """
+case "$1" in
+  inspect) echo running ;;
+  exec) shift 2; [ "$1 $2" = "sh -c" ] && exec sh -c "${3//\\/app\\//$APP_ROOT/}" ;;
+esac
+""")
+            write(root / "curl", """
+case "$*" in
+  *'/_ha/ready') printf 'ready\\n200' ;;
+  *) printf 'X-HA-Upstream: fixture-peer:3000\\r\\n' ;;
+esac
+""")
+            write(root / "logger", ":\n")
+            # The first pause of the wait is where the stop arrives.
+            write(root / "sleep", 'touch "$ROOT/waited"; cp "$ROOT/app/.tmp/drain/request" "$ROOT/seen"; rm -f "$HA_ROLLOUT_STEP"\n')
+            env = {
+                **os.environ, "PATH": str(root) + ":" + os.environ["PATH"], "ROOT": str(root), "APP_ROOT": str(app),
+                "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s2", "HA_PEER": "s1",
+                "HA_SELF_PUBLIC": "192.0.2.2", "HA_PEER_PUBLIC": "192.0.2.1",
+                "HA_APP_CONTAINER": "fixture-local", "HA_AI_DRAIN_SUPPORTED": "1", "HA_ROLLOUT_STEP": str(step),
+                "HA_ZONE_DIR": str(root / "zones"), "HA_CADDY_DRAIN_DIR": str(root / "caddy-drain"),
+            }
+            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), verb], cwd=root, env=env,
+                               capture_output=True, text=True, timeout=20)
+            assert (root / "seen").read_text(), (verb, p.stdout, p.stderr)
+            assert p.returncode != 0 and "the rollout was stopped" in p.stdout + p.stderr, (verb, p.stdout, p.stderr)
+            assert not (app / ".tmp/drain/request").exists(), (verb, p.stdout)
+            assert not list((root / "caddy-drain").glob("ai-drain.*")), verb
 
 
 def verify_archive():
@@ -369,14 +409,10 @@ case "$*" in
   *) exit 5 ;;
 esac
 """)
-        write(root / "scripts/ha-edge-canary.sh", '''
-echo "$1" > verified
-[ "$SCENARIO" != failed-canary ]
-''')
         write(root / "scripts/ha-node-drain.sh", '''
 echo "$*" >> drain-calls
 case "$1:$SCENARIO" in
-  require-serving-peer:missing-peer|replacement-drain:failed-drain) exit 1 ;;
+  require-serving-peer:missing-peer|replacement-drain:failed-drain|wait-ready:failed-canary) exit 1 ;;
   require-serving-peer:lost-peer) [ "$(grep -c require-serving-peer drain-calls)" = 1 ] ;;
   edge-drained:*) test -f "${HA_CADDY_DRAIN_DIR}/$HA_NODE" ;;
 esac
@@ -420,10 +456,10 @@ esac
         assert compose.endswith("--no-deps --force-recreate --pull never --no-build app\n"), compose
         assert ("-p fixture-project" in compose) == (node == "s2"), compose
         assert ("-f docker-compose.s2-ha.yml" in compose) == (node == "s2"), compose
-        assert (root / "verified").read_text().strip() == "--wait"
         assert calls[4:6] == ["archive-app", "require-serving-peer"]
-        assert calls[6:] == {
-            "success": ["stage-running-assets", f"edge-off {node}"],
+        assert calls[6] == "wait-ready"
+        assert calls[7:] == {
+            "success": [f"edge-off {node} --wait"],
             "existing-drain": ["stage-running-assets"],
             "failed-canary": [],
         }[scenario]
@@ -474,6 +510,7 @@ esac
 verify_preflight_settles()
 verify_required_peer()
 verify_archive()
+verify_stopped_drain()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):

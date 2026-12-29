@@ -87,6 +87,18 @@ export const translations: typeof enTranslations = {
     validity: "वैधता",
     always: "हमेशा",
   },
+  prices: {
+    title: "ग्राहक कितना चुकाता है",
+    titleShort: "कीमत देखें",
+    description:
+      "कोटेशन, ऑर्डर या इनवॉइस की लाइन को मिलने वाली कीमत, ग्राहक की प्राइस लिस्ट और मात्रा छूट के साथ।",
+    customer: "ग्राहक",
+    customerHint: "खाली = बिना ग्राहक की कीमत।",
+    items: "प्रोडक्ट",
+    itemsHint: "हर लाइन का प्रोडक्ट और मात्रा।",
+    quantity: "मात्रा",
+    none: "कोई कीमत नहीं",
+  },
   list: {
     title: "मूल्य सूचियाँ",
     titleShort: "मूल्य सूचियाँ",

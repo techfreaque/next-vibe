@@ -141,7 +141,6 @@ export const translations: typeof enTranslations = {
     description:
       "Wszystkie umowy z klientami i dostawcami z datą zakończenia, terminem wypowiedzenia i wartością.",
     success: "Umowy wczytane",
-    show: "Pokaż",
     new: "Nowa umowa",
     open: "Otwórz",
     empty: "Nie masz jeszcze umów",
@@ -150,7 +149,8 @@ export const translations: typeof enTranslations = {
     active: "Obowiązujące umowy",
     actNow: "Czekają na decyzję",
     openEnded: "Na czas nieokreślony",
-    daysLeft: "{{days}} dni",
+    customers: "Z klientami",
+    suppliers: "Z dostawcami",
   },
   create: {
     title: "Nowa umowa",
@@ -179,20 +179,18 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Jeśli do tego dnia jej nie wypowiesz, przedłuży się na kolejny okres.",
     endWarning: "Zdecyduj przed końcem umowy, czy ją przedłużasz.",
-    noPrices: "Brak uzgodnionych cen",
     noPricesHint:
       "Dodaj ceny w sekcji Zmień warunki, a faktury będą z nimi porównywane.",
-    noMilestones: "Brak kamieni milowych",
     noMilestonesHint:
       "Dodaj etapy prac lub płatności, żeby mieć je pod kontrolą.",
-    noDocuments: "Brak powiązanych faktur",
     noDocumentsHint:
       "Powiąż faktury sprzedaży i zakupu z tą umową, żeby zobaczyć jej zysk.",
     overdue: "po terminie",
     linkBill: "Powiąż fakturę zakupu",
     total: "Razem",
-    event: "Co się stało",
-    by: "Kto",
+    customer: "Klient",
+    supplier: "Dostawca",
+    result: "Wynik",
   },
   status: {
     title: "Podpisz, przedłuż lub wypowiedz",

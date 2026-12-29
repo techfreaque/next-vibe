@@ -3,7 +3,6 @@ export const translations = {
     title: "Gemma 4 Uncensored: Base vs Modified Builds | {{appName}}",
     description:
       "Google ships no uncensored Gemma 4. How abliterated, heretic and fine-tuned builds differ from the base weights, which ones run here, and a worked task each.",
-    category: "Model Guide",
     imageAlt:
       "Gemma 4 base weights next to independently modified uncensored builds",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "7 min read",
     title: "Gemma 4 uncensored: what Google ships, what others change",
     subtitle:

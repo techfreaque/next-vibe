@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Skladové hospodárstvo",
   shared: {
+    search: "Hľadať",
+    clearFilters: "Vymazať filtre",
     errors: {
       failedToRecordMovement: "Pohyb zásob sa nepodarilo zaznamenať",
       failedToApplyMovement: "Pohyb zásob sa nepodarilo vykonať",
@@ -181,6 +183,10 @@ export const translations: typeof enTranslations = {
         load: "Načítať",
         viewStock: "Zobraziť zásoby",
         selectCompany: "Zadajte ID firmy, ktorej sklady chcete načítať.",
+      },
+      search: {
+        placeholder: "Hľadať podľa názvu, kódu alebo adresy",
+        empty: "Vyhľadávaniu nezodpovedajú žiadne sklady.",
       },
       companyId: {
         label: "Firma",
@@ -415,8 +421,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Hľadať",
-        description: "Produkt, SKU alebo sklad",
-        placeholder: "Hľadajte produkt alebo sklad",
+        description: "Produkt, kód, sklad alebo jednotková cena",
+        placeholder: "Produkt, kód, sklad alebo jednotková cena",
       },
       status: {
         label: "Stav zásob",
@@ -428,7 +434,7 @@ export const translations: typeof enTranslations = {
         "Zobraziť stav zásob v sklade vrátane dostupného množstva a upozornení na nízke zásoby.",
       widget: {
         unnamedProduct: "Produkt bez dostupného názvu",
-        search: "Vyhľadať produkt alebo sklad",
+        search: "Produkt, kód, sklad alebo jednotková cena",
         stockStatus: "Stav zásob",
         actions: "Akcie",
         noMatches: "Vyhľadávaniu nezodpovedá žiadna skladová položka.",
@@ -942,9 +948,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Hľadať",
-        description: "Referencia alebo názov skladu",
-        placeholder: "Hľadať podľa referencie alebo skladu",
+        placeholder: "Hľadať podľa referencie, názvu alebo kódu skladu",
+        empty: "Filtrom nezodpovedajú žiadne presuny.",
       },
       companyId: {
         label: "Firma",
@@ -1278,91 +1283,8 @@ export const translations: typeof enTranslations = {
       },
     },
   },
-  dashboard: {
-    get: {
-      title: "Prehľad zásob",
-      titleShort: "Prehľad",
-      description:
-        "Aktuálny prehľad zásob, nedokončených presunov a počtu skladov.",
-      widget: {
-        noWarehousesHint:
-          "Vytvorte sklad a začnite prijímať a presúvať zásoby.",
-        navStockLevelsHint: "Množstvá, hodnota a body objednania",
-        navTransfersHint: "Na ceste: {{count}}",
-        navWarehousesHint: "Lokality: {{count}}",
-        noWarehouses: "Zatiaľ žiadne sklady",
-        kpiInStock: "Na sklade",
-        kpiOutOfStock: "Bez zásob",
-        kpiLowStock: "Nízka zásoba",
-        kpiWarehouses: "Sklady",
-        attention: "Zásoby na doplnenie",
-        noAttention: "Žiadna položka nie je pod hranicou doobjednania.",
-        newPurchaseOrder: "Nová nákupná objednávka",
-        kpiTransfersInTransit: "Presuny na ceste",
-        alertOutOfStock: "{{count}} produkt bez zásob",
-        alertOutOfStockPlural: "Počet produktov bez zásob: {{count}}",
-        navStockLevels: "Stav zásob",
-        navTransfers: "Presuny medzi skladmi",
-        navWarehouses: "Sklady",
-        loading: "Načítava sa…",
-        pendingTransfers: "{{count}} presun na ceste",
-        pendingTransfersPlural: "Počet presunov na ceste: {{count}}",
-        openReorder: "Čo doobjednať",
-      },
-      companyId: {
-        label: "Firma",
-        description: "Firma, ktorej stav zásob chcete zobraziť (nepovinné)",
-      },
-      errors: {
-        validation: {
-          title: "Neplatné údaje",
-          description: "Skontrolujte, či ste vyplnili povinné polia.",
-        },
-        unauthorized: {
-          title: "Vyžaduje sa prihlásenie",
-          description: "Na zobrazenie prehľadu zásob sa prihláste",
-        },
-        forbidden: {
-          title: "Prístup zamietnutý",
-          description: "K tejto firme nemáte prístup.",
-        },
-        conflict: {
-          title: "Konflikt údajov",
-          description:
-            "Požadovaná operácia je v konflikte s existujúcimi údajmi.",
-        },
-        server: {
-          title: "Chyba servera",
-          description: "Prehľad zásob sa nepodarilo načítať",
-        },
-        unknown: {
-          title: "Neznáma chyba",
-          description: "Vyskytla sa neočakávaná chyba.",
-        },
-        network: {
-          title: "Chyba pripojenia",
-          description: "Skontrolujte pripojenie a skúste to znova",
-        },
-        notFound: {
-          title: "Záznam sa nenašiel",
-          description: "Firma sa nenašla.",
-        },
-        unsavedChanges: {
-          title: "Neuložené zmeny",
-          description: "Máte neuložené zmeny.",
-        },
-      },
-      success: {
-        title: "Prehľad zásob načítaný",
-        description: "Prehľad zásob sa načítal",
-      },
-      response: {
-        inStockCount: "Na sklade",
-        outOfStockCount: "Vypredané",
-        lowStockCount: "Nízka zásoba",
-        pendingTransferCount: "Nedokončené presuny",
-        warehouseCount: "Sklady",
-      },
-    },
+  company: {
+    label: "Firma",
+    description: "Firma, ktorej stav zásob chcete zobraziť (nepovinné)",
   },
 };

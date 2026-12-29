@@ -1,29 +1,29 @@
 /**
  * Video model facts for the Wan and Seedance guides, read from the video
- * model registry (src/vibe/agent/video-generation/models.ts) with the same
+ * model registry (src/vibe/agent/media/video-generation/models.ts) with the same
  * route resolution, length snapping and billing math the generator uses.
  * Nothing numeric is hardcoded in copy.
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { CommercialUse } from "next-vibe/agent/models/commercial-use/enum";
-import {
-  ApiProvider,
-  apiProviderDisplayNames,
-  routeRetailCredits,
-} from "next-vibe/agent/models/models";
-import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   getVideoGenModelById,
   resolveVideoClipSeconds,
   videoClipCredits,
   videoGenModelDefinitions,
   type VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/video-generation/models";
+import { CommercialUse } from "next-vibe/agent/models/commercial-use/enum";
+import {
+  ApiProvider,
+  apiProviderDisplayNames,
+  routeRetailCredits,
+} from "next-vibe/agent/models/models";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { getCreditUnitPrice } from "@/products/credit-money";
 
 /** Charged rate per second at one resolution (markup included). */

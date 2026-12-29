@@ -19,11 +19,18 @@ export const translations: typeof enTranslations = {
     add: "Tambah baris",
     remove: "Hapus baris",
     empty: "Belum ada baris. Bisa juga ditambahkan nanti.",
-    invalid: "Isi nama, jumlah di atas 0, dan harga.",
+    invalid: {
+      description: "Tulis ini untuk apa.",
+      quantity: "Jumlah harus di atas 0.",
+      unitPrice: "Isi harganya.",
+      discount: "Periksa diskonnya.",
+      taxRate: "Periksa tarif pajaknya.",
+    },
     pick: "Pilih produk",
     linked: "Dari daftar produk",
     unlink: "Lepas tautan",
     listPrice: "Harga daftar",
+    noListPrice: "Belum ada harga daftar: ketik harganya",
     pricesOnSave: "Harga daftar terisi saat disimpan",
   },
 
@@ -53,14 +60,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} kredit per bulan untuk semua {{modelCount}} model AI",
+      "{{subCredits}} kredit per bulan untuk semua {{modelCount}} model chat",
     longDescription:
-      "Langganan bulanan dengan {{subCredits}} kredit untuk semua {{modelCount}} model AI tanpa sensor",
+      "Langganan bulanan dengan {{subCredits}} kredit untuk semua {{modelCount}} model chat",
     price: "Harga langganan bulanan",
     cta: "Mulai berlangganan",
     features: {
       credits: "{{subCredits}} kredit per bulan",
-      allModels: "Semua {{modelCount}} model AI",
+      allModels: "Semua {{modelCount}} model chat",
       allFeatures: "Termasuk semua fitur",
       cancel: "Batalkan kapan saja",
     },
@@ -86,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Kredit hampir habis sebelum paket diperpanjang? Tambah paket kredit. Kredit ini menambah jatah bulanan Anda dan berlaku tanpa batas waktu.",
     features: {
       credits: "{{packCredits}} kredit per paket",
-      allModels: "Akses ke semua {{modelCount}} model AI",
+      allModels: "Akses ke semua {{modelCount}} model chat",
       allFeatures: "Termasuk semua fitur",
       multiple: "Bisa beli beberapa paket",
       permanent: "Kredit berlaku tanpa batas waktu",

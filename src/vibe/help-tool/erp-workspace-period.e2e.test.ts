@@ -220,7 +220,7 @@ describe("ERP workspace controls", () => {
 
   const examples: readonly [string, RegExp][] = [
     ["coa-account-list", /Processor Clearing/u],
-    ["coa-journal-list", /Studio workshop sales/u],
+    ["coa-journal-list", /JE-\d{4}-\d+/u],
     ["coa-period-list", /20[0-9]{2}-[0-9]{2}/u],
     ["products-catalog-list", /Studio Monthly Membership/u],
     ["products-category-list", /Merchandise/u],

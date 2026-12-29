@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Koľko stojí AI chat bez cenzúry?",
       a: "Najprv bezplatné kredity, každý mesiac nanovo. Potom stoja predplatné {{planList}} mesačne, od {{subCredits}} kreditov. Balíky kreditov ({{packPrice}} za {{packCredits}} kreditov) dobijú aktívne predplatné a nikdy nepropadnú.",
       cheapest:
-        "Najlacnejší model bez cenzúry, {{model}}, stojí približne {{credits}} kreditu za správu, takže predplatné za {{subPrice}} vystačí zhruba na {{messages}} správ.",
+        "Krátka odpoveď bez histórie četu s modelom {{model}} stojí približne {{credits}} kreditov.",
     },
     models: {
       q: "Aké AI modely bez cenzúry môžem používať?",

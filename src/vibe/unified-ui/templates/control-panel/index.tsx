@@ -31,7 +31,13 @@ import { Fragment, type JSX, type ReactNode, useEffect } from "react";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
-import { type ToolPageFrame, useToolPageFrame, useToolTrail } from "./context";
+import { computePaginationBounds } from "../../widgets/containers/pagination/range";
+import {
+  type ControlPanelPageAction,
+  type ToolPageFrame,
+  useToolPageFrame,
+  useToolTrail,
+} from "./context";
 import { scopedTranslation } from "./i18n";
 
 export type ControlPanelViewMode =
@@ -57,15 +63,18 @@ export function ControlPanelBreadcrumbs({
   current,
   className,
   page = false,
+  titleBelow = false,
 }: {
   locale: CountryLanguage;
   current: string;
   className?: string;
   page?: boolean;
+  titleBelow?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const trail = useToolTrail();
   const items = trail?.items ?? [];
+  const Title = titleBelow ? Div : H1;
   return (
     <Nav
       aria-label={t("breadcrumbs")}
@@ -119,40 +128,57 @@ export function ControlPanelBreadcrumbs({
         )}
         <Li aria-current="page" className="min-w-0 flex-1">
           {/* The page title: the only h1 on a tool page. */}
-          <H1
+          <Title
             className={cn(
               "m-0 min-w-0 font-semibold text-foreground",
               page
-                ? "text-2xl leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-2xl @3xl/cp:text-3xl"
+                ? "text-2xl leading-tight tracking-tight break-words lg:text-2xl @3xl/cp:text-3xl"
                 : "truncate text-base leading-6 tracking-normal lg:text-base @max-lg/cp:text-sm",
             )}
           >
             {current}
-          </H1>
+          </Title>
         </Li>
       </Ol>
     </Nav>
   );
 }
 
-/** Odoo-style "1-80 / 312" pager with previous and next buttons. */
-export function ControlPanelPager({
-  locale,
-  from,
-  to,
-  total,
-  onPrevious,
-  onNext,
-  disabled,
-}: {
-  locale: CountryLanguage;
+export interface ControlPanelPage {
+  currentPage: number;
+  pageSizeApplied: number;
+  total: number;
+}
+
+interface PagerRange {
   from: number;
   to: number;
   total: number;
   onPrevious?: () => void;
   onNext?: () => void;
+}
+
+type PagerBounds =
+  | PagerRange
+  | {
+      paging: ControlPanelPage;
+      rowCount: number;
+      onPage: (page: number) => void;
+    };
+
+/** Pager showing a localized range and previous and next buttons. */
+export function ControlPanelPager({
+  locale,
+  disabled,
+  ...bounds
+}: {
+  locale: CountryLanguage;
   disabled?: boolean;
-}): JSX.Element | null {
+} & PagerBounds): JSX.Element | null {
+  const { from, to, total, onPrevious, onNext } =
+    "paging" in bounds
+      ? numberedPagerBounds(bounds.paging, bounds.rowCount, bounds.onPage)
+      : bounds;
   const { t } = scopedTranslation.scopedT(locale);
   if (total <= 0) {
     return null;
@@ -203,6 +229,27 @@ export function ControlPanelPager({
       </Div>
     </Div>
   );
+}
+
+function numberedPagerBounds(
+  { currentPage, pageSizeApplied, total }: ControlPanelPage,
+  rowCount: number,
+  onPage: (page: number) => void,
+): PagerRange {
+  const { page, startItem, endItem, canGoPrevious, canGoNext } =
+    computePaginationBounds({
+      page: currentPage,
+      limit: pageSizeApplied,
+      totalCount: total,
+      pageCount: Math.ceil(total / pageSizeApplied),
+    });
+  return {
+    from: startItem,
+    to: Math.min(endItem, startItem + rowCount - 1),
+    total,
+    onPrevious: canGoPrevious ? () => onPage(page - 1) : undefined,
+    onNext: canGoNext ? () => onPage(page + 1) : undefined,
+  };
 }
 
 /** Icon button group: one button per view the definition supports. */
@@ -305,7 +352,7 @@ export function ControlPanelSelection({
   );
   return (
     <Div
-      className="flex min-w-0 flex-row flex-wrap items-center justify-center gap-2"
+      className="flex min-w-0 flex-row flex-wrap items-center gap-2"
       data-control-panel-selection=""
     >
       <Div className="inline-flex h-8 flex-row items-center gap-1 rounded-md border border-primary/40 bg-primary/10 ps-3 text-sm font-medium text-primary @max-lg/cp:h-10">
@@ -380,6 +427,8 @@ export function ControlPanelSelection({
 export interface ControlPanelProps {
   locale: CountryLanguage;
   title: string;
+  /** The page shows this title as its own h1, so here it is plain text. */
+  titleBelow?: boolean;
   /** The "New" button or the record's main action. */
   primary?: ReactNode;
   /** Secondary buttons next to the breadcrumbs (gear menu, import, export). */
@@ -451,26 +500,38 @@ export function ControlPanelView({
   caption,
   below,
   className,
+  titleBelow,
   page = false,
 }: ControlPanelProps & { page?: boolean }): JSX.Element {
   const hostActions = useToolTrail()?.actions;
+  const hostMenu = hostActions?.length ? (
+    <ControlPanelActionsMenu locale={locale} actions={hostActions} host />
+  ) : null;
   const showWhenFilled = "[&:not(:has(>:not([data-slot-host]:empty)))]:hidden";
   if (page) {
     return (
       <Div
         data-control-panel=""
         className={cn(
-          "@container/cp flex min-w-0 flex-col gap-3 bg-background px-3 py-3 @3xl/cp:px-4",
+          "@container/cp flex min-w-0 flex-col gap-2 bg-background px-3 py-2 @3xl/cp:gap-3 @3xl/cp:px-4 @3xl/cp:py-3",
           className,
         )}
       >
-        <Div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 @3xl/cp:items-center">
+        <Div className="group/page-actions flex min-w-0 flex-wrap items-start gap-2 @3xl/cp:items-center">
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
+            titleBelow={titleBelow}
             page
-            className="min-w-[min(100%,10rem)] flex-1"
+            // At least as wide as its longest word: the buttons wrap first.
+            className="min-w-[min(100%,10rem)] shrink grow basis-[min-content] @3xl/cp:me-2"
           />
+          {hostMenu && (
+            // On a phone the menu stays beside the title when buttons wrap.
+            <Div className="flex shrink-0 items-center gap-2 group-has-[[data-control-panel-page-actions]]/page-actions:hidden @3xl/cp:order-1">
+              {hostMenu}
+            </Div>
+          )}
           <Div
             className={cn(
               "flex min-w-0 flex-wrap items-center gap-2",
@@ -478,7 +539,13 @@ export function ControlPanelView({
             )}
           >
             {actions}
-            {hostActions}
+          </Div>
+          <Div
+            className={cn(
+              "flex min-w-0 flex-wrap items-center gap-2 @3xl/cp:order-2",
+              showWhenFilled,
+            )}
+          >
             {primary}
           </Div>
         </Div>
@@ -523,19 +590,22 @@ export function ControlPanelView({
         className,
       )}
     >
-      <Div className="flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 @4xl/cp:flex-nowrap">
+      <Div className="group/page-actions flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 @4xl/cp:flex-nowrap">
         <Div className="flex min-w-[min(100%,11rem)] flex-1 flex-row flex-wrap items-center gap-2 @4xl/cp:min-w-0 @4xl/cp:basis-0 @4xl/cp:flex-nowrap">
           {primary}
           {/* The title keeps room on phones; the buttons wrap below it. */}
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
+            titleBelow={titleBelow}
             className="min-w-[min(100%,9rem)] flex-1 @4xl/cp:min-w-0 @4xl/cp:flex-initial"
           />
           {(actions || hostActions) && (
             <Div className="flex min-w-0 flex-row flex-wrap items-center gap-1 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden">
               {actions}
-              {hostActions}
+              <Div className="empty:hidden group-has-[[data-control-panel-page-actions]]/page-actions:hidden">
+                {hostMenu}
+              </Div>
             </Div>
           )}
         </Div>
@@ -568,16 +638,20 @@ export function ControlPanelActionsMenu({
   locale,
   actions,
   labelled = false,
+  host = false,
 }: {
   locale: CountryLanguage;
-  actions: readonly { id: string; label: string; run: () => void }[];
+  actions: readonly ControlPanelPageAction[];
+  host?: boolean;
   /** Say "Actions" on the button: for pages whose main work lives in here. */
   labelled?: boolean;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
+  const hostActions = useToolTrail()?.actions;
   if (actions.length === 0) {
     return null;
   }
+  const menuActions = host ? actions : [...actions, ...(hostActions ?? [])];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -586,7 +660,7 @@ export function ControlPanelActionsMenu({
             type="button"
             variant="outline"
             size="sm"
-            data-control-panel-page-actions=""
+            data-control-panel-page-actions={host ? undefined : ""}
           >
             {t("actions")}
             <ChevronDown className="ms-1 size-4" aria-hidden="true" />
@@ -599,15 +673,19 @@ export function ControlPanelActionsMenu({
             className="size-8 p-0 text-muted-foreground @max-lg/cp:size-10"
             aria-label={t("actions")}
             title={t("actions")}
-            data-control-panel-page-actions=""
+            data-control-panel-page-actions={host ? undefined : ""}
           >
             <Settings className="size-4" aria-hidden="true" />
           </Button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56 max-w-80">
-        {actions.map((action) => (
-          <DropdownMenuItem key={action.id} onSelect={action.run}>
+        {menuActions.map((action) => (
+          <DropdownMenuItem
+            key={action.id}
+            onSelect={action.run}
+            disabled={action.disabled}
+          >
             <Span className="min-w-0 truncate">{action.label}</Span>
           </DropdownMenuItem>
         ))}

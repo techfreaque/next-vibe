@@ -14,8 +14,12 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { isSummaryRow } from "../../../chat/live-history";
+import { isSummaryRow } from "../../../chat/threads/[threadId]/messages/live-history";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
+import {
+  type TokenCalibration,
+  tokenCalibrationForCreator,
+} from "../billing/token-calibration";
 import {
   isPriorSummary,
   type MidStreamCompactingPlan,
@@ -27,19 +31,15 @@ import {
   getModelCompactTriggerCap,
   getMustFitTokens,
   getSlowRouteCap,
-} from "../core/constants";
+} from "../run-state/constants";
+import { toAiSdkMessages } from "./convert";
+import { buildCurrentUserChatMessage, fetchBranchMessages } from "./history";
 import {
   estimateRequestInputTokens,
   estimateRequestMessageTokens,
   estimateRequestToolTokens,
   type RequestInputRoute,
-} from "../core/request-input";
-import {
-  type TokenCalibration,
-  tokenCalibrationForCreator,
-} from "../core/token-calibration";
-import { toAiSdkMessages } from "./convert";
-import { buildCurrentUserChatMessage, fetchBranchMessages } from "./history";
+} from "./request-input";
 
 /**
  * Result of compacting check
@@ -80,6 +80,8 @@ export interface PreStreamCompactingInput {
   slowRouteCapTokens?: number;
   /** Revival streams and disabled compacting pass MAX_SAFE_INTEGER as the trigger. */
   compactingDisabled: boolean;
+  /** Size of a likely follow-up, used only when preparing a background summary. */
+  nextUserTokens?: number;
 }
 
 /**
@@ -116,6 +118,7 @@ export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
     slowRouteCapTokens,
     priorSummaryTokens,
     compactingDisabled,
+    nextUserTokens = 0,
   } = input;
   const emergencyThreshold = getMustFitTokens(contextWindow);
   const isEmergencyCompact =
@@ -126,11 +129,15 @@ export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
   if (isEmergencyCompact) {
     return { shouldCompact: true, isEmergencyCompact, plan: null };
   }
-  if (totalTokens < effectiveTrigger) {
+  const promptTokens =
+    totalTokens < effectiveTrigger
+      ? Math.min(totalTokens + nextUserTokens, emergencyThreshold - 1)
+      : totalTokens;
+  if (promptTokens < effectiveTrigger) {
     return { shouldCompact: false, isEmergencyCompact, plan: null };
   }
   const plan = planMidStreamCompacting({
-    promptTokens: totalTokens,
+    promptTokens,
     summarizableTokens,
     threshold: effectiveTrigger,
     priorSummaryTokens,
@@ -157,7 +164,7 @@ export const RESERVED_OUTPUT_TOKENS = 4096;
  * Output tokens a request on this route is always given room for: the
  * reserve, or the route's own output limit when that is lower. The pre-call
  * fit check, the per-step output budget (core/output-token-limit.ts) and the
- * context-overflow re-send (providers/shared/context-overflow-retry.ts) all
+ * context-overflow re-send (providers/wire/context-overflow-retry.ts) all
  * read this one number.
  */
 export function minimumOutputTokens(routeLimit: number | undefined): number {
@@ -432,6 +439,8 @@ interface ShouldTriggerCompactingParams {
   compactTrigger?: number;
   /** Existing user turn with no new user row to attach to a pre-stream summary. */
   continuingExistingTurn?: boolean;
+  /** Estimate one follow-up when checking a finished branch for background work. */
+  anticipateNextUser?: boolean;
   /** Fixture chain of the stream — the estimation pass converts messages
    *  (attachment downloads) and must record/replay like every other call. */
   toolExecutionContext: ToolExecutionContext;
@@ -480,6 +489,7 @@ export async function shouldTriggerCompacting(
     locale,
     logger,
     compactTrigger,
+    anticipateNextUser,
     continuingExistingTurn,
     toolExecutionContext,
     reportTiming,
@@ -518,7 +528,7 @@ export async function shouldTriggerCompacting(
   const lastSuccessfulCompactingMessage =
     branchMessages.findLast(isSummaryRow) ?? null;
 
-  // The branch is already cut to its live part (chat/live-history.ts): kept
+  // The branch is already cut to its live part (chat/threads/[threadId]/messages/live-history.ts): kept
   // messages are older than the summary but not in it.
   const messagesToCompact = branchMessages.filter(
     (m) => !m.metadata?.isCompacting && m.id !== currentUserMessageId,
@@ -527,13 +537,14 @@ export async function shouldTriggerCompacting(
   // Step 4: Create current user message from provided data
   // The user message hasn't been created in DB yet, so we construct it from the data
   const currentUserMessage =
-    currentUserMessageId && currentUserContent
+    currentUserMessageId &&
+    (currentUserContent || (currentUserMetadata?.attachments?.length ?? 0) > 0)
       ? buildCurrentUserChatMessage({
           id: currentUserMessageId,
           threadId,
           parentId: parentMessageId || null,
           role: currentUserRole ?? ChatMessageRole.USER,
-          content: currentUserContent,
+          content: currentUserContent ?? "",
           metadata: currentUserMetadata || null,
           authorId: userId || null,
         })
@@ -613,6 +624,9 @@ export async function shouldTriggerCompacting(
   const effectiveTrigger = compactingDisabled
     ? Number.MAX_SAFE_INTEGER
     : Math.min(absoluteTrigger, modelContextLimit);
+  const lastUser = anticipateNextUser
+    ? summarizableSdkMessages.findLast((message) => message.role === "user")
+    : undefined;
 
   const { shouldCompact, isEmergencyCompact, plan } = decidePreStreamCompacting(
     {
@@ -624,6 +638,9 @@ export async function shouldTriggerCompacting(
       ),
       messagesToCompactCount: messagesToCompact.length,
       effectiveTrigger,
+      nextUserTokens: lastUser
+        ? estimateRequestMessageTokens([lastUser], modelConfig)
+        : undefined,
       contextWindow: modelConfig.contextWindow,
       slowRouteCapTokens: getSlowRouteCap(modelConfig),
       compactingDisabled,

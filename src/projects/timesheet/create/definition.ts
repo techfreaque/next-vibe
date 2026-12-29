@@ -23,13 +23,14 @@ import {
   projectsDateSchema,
   projectsErrorTypes,
 } from "../../shared/definition-shared";
+import { projectViewMutationOptions } from "../../shared/refresh";
 import {
   timesheetBillableField,
   timesheetEntryDescriptionField,
   timesheetEntryResponse,
   timesheetRateField,
   timesheetTaskField,
-} from "../fields";
+} from "../shared/fields";
 
 const TimesheetCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimesheetCreateWidget })),
@@ -50,14 +51,7 @@ const { POST } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "timesheet-entry", scope: "company" },
 
-  options: {
-    mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const { refreshProjectViews } = await import("../../shared/refresh");
-        await refreshProjectViews(logger);
-      },
-    },
-  },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: TimesheetCreateWidgetLazy,

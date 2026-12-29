@@ -30,7 +30,8 @@ import {
 } from "next-vibe/agent/chat/db";
 import { getStorageAdapter } from "next-vibe/agent/chat/storage";
 import { cortexNodes } from "next-vibe/agent/cortex/db";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
 import {
@@ -293,6 +294,7 @@ export class ExportMyDataRepository {
     const chatFoldersOwner = eq(chatFolders.userId, userId);
     const chatThreadsOwner = eq(chatThreads.userId, userId);
     const memoriesOwner = eq(cortexNodes.userId, userId);
+    const memoryLinesOwner = eq(cortexDreamLines.userId, userId);
     const skillsOwner = eq(customSkills.userId, userId);
     const favoritesOwner = eq(chatFavorites.userId, userId);
     const creditWalletsOwner = eq(creditWallets.userId, userId);
@@ -349,6 +351,10 @@ export class ExportMyDataRepository {
       memories: exportSection(
         () => db.select().from(cortexNodes).where(memoriesOwner),
         async () => await db.$count(cortexNodes, memoriesOwner),
+      ),
+      memoryLines: exportSection(
+        () => db.select().from(cortexDreamLines).where(memoryLinesOwner),
+        async () => await db.$count(cortexDreamLines, memoryLinesOwner),
       ),
       skills: exportSection(
         () => db.select().from(customSkills).where(skillsOwner),

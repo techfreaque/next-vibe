@@ -13,25 +13,25 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 
 import type { PaymentPlanRequest, PaymentPlanResponse } from "./definition";
-import { PlanStatus } from "./enum";
+import { PlanStatus, type PlanStatusValue } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { centsToAmount, loadPaymentPlan, planRowOut, todayIso } from "./server";
+import { planBlockers } from "./shared/blockers";
+import {
+  centsToAmount,
+  loadCompanyCurrency,
+  loadPaymentPlan,
+  planRowOut,
+  todayIso,
+} from "./shared/load-plan";
 
 /** Default horizon: four weeks ahead. */
 function defaultUntil(today: string): string {
   const date = new Date(`${today}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + 28);
   return date.toISOString().slice(0, 10);
-}
-
-export function canManagePlan(role: string): boolean {
-  return (
-    role === CompanyMemberRole.OWNER ||
-    role === CompanyMemberRole.ADMIN ||
-    role === CompanyMemberRole.ACCOUNTANT
-  );
 }
 
 export class PaymentPlanRepository {
@@ -134,10 +134,22 @@ export class PaymentPlanRepository {
         }
       }
 
+      const canManage = canManageCompanyDocuments(member.data.role);
+      const withStatus = (status: PlanStatusValue): number =>
+        rows.filter((row) => row.status === status).length;
+      const shown = rows.filter(
+        (row) =>
+          (!data.status || row.status === data.status) &&
+          (!data.blocked || planBlockers(row).length > 0),
+      );
       return success({
         today,
         untilOut: until,
-        canManage: canManagePlan(member.data.role),
+        companyCurrency: await loadCompanyCurrency(data.companyId),
+        canManage,
+        overdueCount: withStatus(PlanStatus.OVERDUE),
+        heldCount: withStatus(PlanStatus.HELD),
+        blockedCount: rows.filter((row) => planBlockers(row).length > 0).length,
         totals: [...totals.entries()]
           .toSorted(([left], [right]) => left.localeCompare(right))
           .map(([currency, total]) => ({
@@ -160,7 +172,10 @@ export class PaymentPlanRepository {
             amount: centsToAmount(day.cents),
             bills: day.bills,
           })),
-        rows: rows.map(planRowOut),
+        rows: shown.map((row) => ({
+          ...planRowOut(row),
+          canChange: canManage && row.status !== PlanStatus.IN_BATCH,
+        })),
       });
     } catch (error) {
       logger.error("Failed to load the payment plan", parseError(error));

@@ -79,6 +79,11 @@ export const translations = {
         description: "Reason for the refund",
         placeholder: "Enter reason",
       },
+      confirmationId: {
+        label: "Confirmation ID",
+        description:
+          "Repeat an unanswered request with the same ID and the refund happens once.",
+      },
       metadata: {
         label: "Metadata",
         description: "Additional refund metadata",

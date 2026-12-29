@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     reconciliation: "conciliación",
   },
   disclaimer:
-    "Pida a su asesor laboral que revise importes y cuentas antes de contabilizar.",
+    "Pide a tu asesor laboral que revise los importes y las cuentas antes de contabilizar.",
   enums: {
     batchStatus: {
       DRAFT: "No cuadra",
@@ -40,16 +40,15 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Datos no válidos",
       description:
-        "Revise los datos de la importación de nómina e inténtelo de nuevo.",
+        "Revisa los datos de la importación de nómina e inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión para gestionar las importaciones de nómina.",
+      description: "Inicia sesión para gestionar las importaciones de nómina.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description:
-        "No tiene permiso para las importaciones de nómina de esta empresa.",
+      description: "No tienes permiso para importar nóminas de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -62,7 +61,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Error de red",
-      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se puede conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -75,10 +74,10 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios antes de salir.",
+      description: "Guarda o descarta los cambios antes de salir.",
     },
-    invalidDate: "Elija una fecha válida.",
-    invalidReversalDate: "Elija un día igual o posterior a la fecha de pago.",
+    invalidDate: "Elige una fecha válida.",
+    invalidReversalDate: "Elige la fecha de pago o una posterior.",
     idempotencyConflict:
       "Esta clave de idempotencia ya se usó con otro lote de nómina.",
     duplicatePayload: "Esta nómina ya está como {{batchNumber}}.",
@@ -86,7 +85,7 @@ export const translations: typeof enTranslations = {
       "Cada cuenta de nómina debe ser una cuenta activa e imputable de esta empresa.",
     mappingAccountTypeMismatch:
       "La cuenta {{account}} no tiene el tipo correcto para esta línea de nómina (cuentas de gasto para costes salariales, cuentas de pasivo para importes a pagar).",
-    mappingMissing: "Elija primero las cuentas de nómina.",
+    mappingMissing: "Elige primero las cuentas de nómina.",
     mappingOtherDeductionsMissing:
       "El lote incluye otras retenciones, así que debe asignarse una cuenta de pasivo para otras retenciones.",
     alreadyPosted: "Esta nómina ya está contabilizada.",
@@ -98,12 +97,12 @@ export const translations: typeof enTranslations = {
     exchangeRateMissing:
       "No hay tipo de cambio de {{from}} a {{to}} para la fecha de pago.",
     postingFailed:
-      "No se pudo crear ni contabilizar el asiento de nómina cuadrado.",
+      "No se pudo generar o contabilizar el asiento de nómina con el debe y el haber equilibrados.",
     reversalFailed: "No se pudo anular el asiento de nómina.",
     bankMatchedEntry:
       "El asiento de nómina está conciliado con un movimiento bancario y no se puede anular.",
     parse: {
-      emptyPayload: "Elija un archivo o pegue su contenido.",
+      emptyPayload: "Elige un archivo o pega su contenido.",
       invalidHeader:
         "Asigna una columna a cada campo de nómina. Puedes dejar el centro de coste en blanco.",
       invalidJson:
@@ -111,10 +110,10 @@ export const translations: typeof enTranslations = {
       invalidRowColumnCount:
         "La línea {{line}} tiene un número de columnas distinto al de la cabecera.",
       invalidEmployeeRef:
-        "Línea {{line}}: indique el nombre o número de la persona.",
+        "Línea {{line}}: indica el nombre o el número de la persona.",
       invalidAmount:
         "La línea {{line}} tiene un importe ausente, negativo o no válido (máximo 2 decimales).",
-      noLines: "Indique al menos una persona.",
+      noLines: "Indica al menos una persona.",
       tooManyLines:
         "Un lote de nómina admite como máximo 5000 líneas de empleados.",
       totalTooLarge: "Un total del lote supera el importe máximo admitido.",
@@ -124,7 +123,7 @@ export const translations: typeof enTranslations = {
     title: "Nóminas",
     titleShort: "Nóminas",
     description:
-      "Incorpore la nómina del mes y contabilícela en un solo asiento.",
+      "Importa la nómina del mes y contabilízala en un solo asiento.",
     success: {
       title: "Lotes de nómina cargados",
       description:
@@ -192,48 +191,42 @@ export const translations: typeof enTranslations = {
     widget: {
       configureAccounts: "Cuentas de nómina",
       importPayroll: "Incorporar nómina",
-      allStatuses: "Todos",
-      disclaimerTitle: "Pida una revisión",
+      disclaimerTitle: "Pide una revisión",
       profileNotConfiguredTitle: "No hay cuentas sugeridas para este país",
       profileNotConfiguredMessage:
-        "Elija las cuentas usted. Todo lo demás funciona igual.",
+        "Elige las cuentas a mano. Los demás pasos son los mismos.",
       profileDraftTitle: "Las cuentas sugeridas aún no están revisadas",
       profileDraftMessage:
-        "Pida a su asesor laboral que las confirme antes de contabilizar.",
+        "Pide a tu asesor laboral que confirme las cuentas antes de contabilizar.",
       mappingHeading: "Cuentas de nómina",
-      mappingSubtitle: "Se usan en cada nómina que contabilice.",
-      mappingEmptyTitle: "Elija una vez las cuentas de nómina",
-      mappingEmptyMessage: "Después contabilizará cada nómina con un clic.",
+      mappingSubtitle: "Estas cuentas se usan en cada nómina que contabilices.",
+      mappingEmptyTitle: "Elige las cuentas de nómina una sola vez",
+      mappingEmptyMessage:
+        "Después podrás contabilizar cada nómina con un clic.",
       suggestedLabel: "Sugerida: {{code}}",
       notMapped: "Sin elegir",
-      batchesHeading: "Nóminas",
       emptyTitle: "Aún no hay nóminas",
       emptyMessage:
-        "Suba el archivo del programa de nóminas o escriba los recibos.",
-      employeesCount: "Empleados: {{count}}",
-      payDateLabel: "Pago el {{date}}",
+        "Sube el archivo del programa de nóminas o introduce los datos de los recibos.",
       balancedYes: "Cuadrado",
       balancedNo: "Descuadrado",
       details: "Detalles",
-      hideDetails: "Ocultar detalles",
       postAction: "Revisar y contabilizar",
       reverseAction: "Anular asiento",
       discrepancyHeading: "Los importes no cuadran",
       discrepancyMessage:
-        "Diferencia de {{amount}}. Corrija el archivo y vuelva a incorporarlo.",
+        "Diferencia de {{amount}}. Corrige el archivo y vuelve a importarlo.",
       previewHeading: "Esto se contabilizará",
       sideDebit: "Debe",
       sideCredit: "Haber",
-      pageInfo: "Página {{page}} de {{total}}",
-      previous: "Anterior",
-      next: "Siguiente",
       chooseAccounts: "Elegir cuentas",
     },
   },
   mapping: {
     title: "Cuentas de nómina",
     titleShort: "Cuentas de nómina",
-    description: "Elija una vez a qué cuenta va cada parte de la nómina.",
+    description:
+      "Elige una sola vez la cuenta que corresponde a cada parte de la nómina.",
     success: {
       title: "Cuentas guardadas",
       description: "Se guardó la asignación de cuentas de nómina.",
@@ -286,7 +279,7 @@ export const translations: typeof enTranslations = {
     title: "Incorporar la nómina",
     titleShort: "Incorporar nómina",
     description:
-      "Suba el archivo de su programa de nóminas o escriba los importes de los recibos. Aún no se contabiliza nada.",
+      "Sube el archivo de tu programa de nóminas o introduce los importes de los recibos. Todavía no se contabiliza nada.",
     success: {
       title: "Lote de nómina importado",
       description:
@@ -299,7 +292,8 @@ export const translations: typeof enTranslations = {
       },
       sourceFormat: {
         label: "¿Cómo lo introduce?",
-        description: "Suba o pegue un archivo, o escriba los importes a mano.",
+        description:
+          "Sube un archivo, pega su contenido o introduce los importes a mano.",
       },
       payrollPeriod: {
         label: "Mes de la nómina",
@@ -322,8 +316,8 @@ export const translations: typeof enTranslations = {
         placeholder: "nomina-2026-01.csv",
       },
       rawPayload: {
-        label: "O pegue aquí el contenido",
-        description: "Tal como lo genera su programa de nóminas.",
+        label: "O pega aquí el contenido",
+        description: "Tal como lo genera tu programa de nóminas.",
         placeholder: "Pega el contenido del archivo",
       },
       manualLines: {
@@ -369,10 +363,10 @@ export const translations: typeof enTranslations = {
       liveSummary:
         "Empleados: {{employees}} · bruto {{gross}} · neto {{net}} · diferencia {{discrepancy}}",
       liveInvalid: "Aún incompleto o ilegible",
-      liveInvalidMessage: "Revise la línea {{line}}.",
+      liveInvalidMessage: "Revisa la línea {{line}}.",
       chooseFile: "Elegir archivo",
       otherFile: "Elegir otro archivo",
-      dropHint: "Suelte aquí el archivo CSV o JSON.",
+      dropHint: "Arrastra aquí el archivo CSV o JSON.",
     },
   },
   post: {
@@ -405,7 +399,7 @@ export const translations: typeof enTranslations = {
       },
       reversalReason: {
         label: "¿Por qué?",
-        description: "Se guarda con el asiento.",
+        description: "El motivo se guarda con el asiento contable.",
         placeholder: "Nómina calculada mal",
       },
     },

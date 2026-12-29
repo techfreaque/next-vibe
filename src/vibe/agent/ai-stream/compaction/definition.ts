@@ -14,7 +14,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { compactionChoiceRequestSchema } from "../compaction-notice";
+import { compactionChoiceRequestSchema } from "./compaction-notice";
 import { scopedTranslation } from "./i18n";
 
 const error = { title: "title", description: "notice.chooseFailed" } satisfies {

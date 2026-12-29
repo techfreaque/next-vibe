@@ -92,37 +92,6 @@ export function formatDateTime(
   });
 }
 
-/** "3 days ago", "in 2 hours" etc. */
-export function formatRelative(
-  date: Date | string | null | undefined,
-  locale: CountryLanguage,
-): string {
-  if (!date) {
-    return DASH;
-  }
-  const diffMs = new Date(date).getTime() - Date.now();
-  const abs = Math.abs(diffMs);
-  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), {
-    numeric: "auto",
-  });
-  const minute = 60_000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  if (abs < hour) {
-    return rtf.format(Math.round(diffMs / minute), "minute");
-  }
-  if (abs < day) {
-    return rtf.format(Math.round(diffMs / hour), "hour");
-  }
-  if (abs < 30 * day) {
-    return rtf.format(Math.round(diffMs / day), "day");
-  }
-  if (abs < 365 * day) {
-    return rtf.format(Math.round(diffMs / (30 * day)), "month");
-  }
-  return rtf.format(Math.round(diffMs / (365 * day)), "year");
-}
-
 /** Translated label for a stored permission role ("enums.userRole.admin"). */
 export function roleLabel(role: string, locale: CountryLanguage): string {
   if (isValidEnumValue(UserPermissionRole, role)) {

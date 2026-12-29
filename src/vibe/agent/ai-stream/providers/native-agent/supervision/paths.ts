@@ -9,6 +9,8 @@ export interface NativeSupervisionPaths {
   dir: string;
   database: string;
   launch: string;
+  /** What a crashing worker wrote last; its journal cannot say it. */
+  log: string;
   socket: string;
 }
 
@@ -31,6 +33,7 @@ export function nativeSupervisionPaths(
     dir,
     database: join(dir, "run.sqlite"),
     launch: join(dir, "launch.json"),
+    log: join(dir, "worker.log"),
     socket: join(tmpdir(), `vibe-native-${uid}`, `${digest.slice(0, 40)}.sock`),
   };
 }

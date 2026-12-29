@@ -3,8 +3,8 @@
 import "next-vibe/ui/global-css";
 
 import type { Metadata, Viewport } from "next";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,
@@ -46,12 +46,12 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
 } from "@/env/constants";
+import { scopedTranslation } from "@/seo/i18n";
+import { buildSiteStructuredData } from "@/seo/page-structured-data";
 import { HintedSessionNotice } from "@/user/public/verify-email/hinted-session-notice";
 import { SessionEmailBanner } from "@/user/public/verify-email/session-banner";
 import { sessionNoticeRecipient } from "@/user/public/verify-email/session-notice";
 
-import { buildSiteStructuredData } from "./_components/structured-data";
-import { scopedTranslation } from "./layout-i18n";
 import { RootProviders } from "./layout-shared";
 import { rootViewport } from "./layout-viewport";
 

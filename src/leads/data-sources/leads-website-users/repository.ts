@@ -18,8 +18,8 @@ import type {
 } from "next-vibe/dataflow/shared/fields";
 import { queryCumulativeBucketCounts } from "next-vibe/dataflow/shared/query-utils";
 import { leads } from "next-vibe/identity/lead/db";
-import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 
 export class QueryLeadsWebsiteUsersRepository {
   static async queryLeadsWebsiteUsers(data: {
@@ -40,7 +40,7 @@ export class QueryLeadsWebsiteUsersRepository {
       range,
       where: and(
         eq(leads.isBot, false),
-          isFirstVisitor,
+        isFirstVisitor,
         eq(leads.status, LeadStatus.WEBSITE_USER),
       ),
     });

@@ -4,56 +4,39 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
-import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
-  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useId, useMemo } from "react";
+import { type JSX, useEffect } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
-import accountListDefinition from "@/chart-of-accounts/account/list/definition";
-import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
-import warehouseDefinition from "@/inventory/warehouse/list/definition";
 
 import { posTerminalNameMap } from "../list/widget";
+import {
+  TillCashAccountSelect,
+  TillWarehouseSelect,
+} from "../shared/link-selects";
 import type definition from "./definition";
 
 interface PosTerminalCreateWidgetProps {
   field: (typeof definition.POST)["fields"];
-}
-
-const NONE = "none";
-
-function accountLabel(account: { code: string; name: string }): string {
-  return `${account.code} · ${account.name}`;
 }
 
 export function PosTerminalCreateWidget({
@@ -63,8 +46,6 @@ export function PosTerminalCreateWidget({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const interactive = isInteractive && !responseOnly;
@@ -72,8 +53,6 @@ export function PosTerminalCreateWidget({
   const result = data?.result;
   const fields = field.children.details.children;
 
-  const warehousePickerId = useId();
-  const cashPickerId = useId();
   const companyId = useWatch({
     control: form.control,
     name: "details.companyId",
@@ -92,47 +71,6 @@ export function PosTerminalCreateWidget({
   });
   const scopeReady = z.uuid().safeParse(companyId).success;
   const company = workspace?.companies.find(({ id }) => id === companyId);
-  const loadScope = interactive && scopeReady && !result;
-
-  const warehouseOptions = useMemo(
-    () => ({
-      read: {
-        initialState: { companyId },
-        queryOptions: { enabled: loadScope },
-      },
-    }),
-    [companyId, loadScope],
-  );
-  const warehouseRows = useEndpoint(
-    warehouseDefinition,
-    warehouseOptions,
-    logger,
-    user,
-  ).read?.data?.warehouses;
-
-  // Only postable cash and bank accounts of this company can hold a drawer.
-  const accountOptions = useMemo(
-    () => ({
-      read: {
-        initialState: {
-          companyId,
-          postableOnly: true,
-          subtypes: [AccountSubtype.CASH, AccountSubtype.BANK],
-          page: 1,
-          pageSize: 100,
-        },
-        queryOptions: { enabled: loadScope },
-      },
-    }),
-    [companyId, loadScope],
-  );
-  const cashAccounts = useEndpoint(
-    accountListDefinition,
-    accountOptions,
-    logger,
-    user,
-  ).read?.data?.accounts;
-
   // Seed the till currency from the company once it is known.
   const companyCurrency = company?.currency ?? undefined;
   useEffect(() => {
@@ -270,44 +208,16 @@ export function PosTerminalCreateWidget({
             fieldName="details.currency"
             field={withValue(fields.currency, undefined, null)}
           />
-          <Div className="flex min-w-0 flex-col gap-2">
-            <Label htmlFor={cashPickerId}>
-              {t("terminalCreate.post.cashAccountNodeId.label")}
-            </Label>
-            <Select
-              value={cashAccountNodeId ?? NONE}
-              onValueChange={(value) =>
-                form.setValue(
-                  "details.cashAccountNodeId",
-                  value === NONE ? undefined : value,
-                  { shouldDirty: true, shouldValidate: true },
-                )
-              }
-            >
-              <SelectTrigger
-                id={cashPickerId}
-                className="h-10"
-                disabled={!scopeReady || !interactive}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>
-                  {t("terminalCreate.post.widget.defaultCashAccount")}
-                </SelectItem>
-                {(cashAccounts ?? []).map((account) => (
-                  <SelectItem key={account.id} value={account.id}>
-                    {accountLabel(account)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Span className="text-xs text-muted-foreground">
-              {scopeReady
-                ? t("terminalCreate.post.cashAccountNodeId.description")
-                : t("terminalCreate.post.widget.chooseCompanyFirst")}
-            </Span>
-          </Div>
+          <TillCashAccountSelect
+            companyId={scopeReady ? companyId : undefined}
+            value={cashAccountNodeId}
+            onChange={(value) =>
+              form.setValue("details.cashAccountNodeId", value ?? undefined, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          />
         </Div>
       </SectionGroup>
 
@@ -316,46 +226,16 @@ export function PosTerminalCreateWidget({
         subtitle={t("terminalCreate.post.widget.sectionStockHint")}
       >
         <Div className="grid min-w-0 grid-cols-1 gap-4 @md:grid-cols-2">
-          <Div className="flex min-w-0 flex-col gap-2">
-            <Label htmlFor={warehousePickerId}>
-              {t("terminalCreate.post.warehouseId.label")}
-            </Label>
-            <Select
-              value={warehouseId ?? NONE}
-              onValueChange={(value) =>
-                form.setValue(
-                  "details.warehouseId",
-                  value === NONE ? undefined : value,
-                  { shouldDirty: true, shouldValidate: true },
-                )
-              }
-            >
-              <SelectTrigger
-                id={warehousePickerId}
-                className="h-10"
-                disabled={!scopeReady || !interactive}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>
-                  {t("terminalCreate.post.widget.noWarehouse")}
-                </SelectItem>
-                {(warehouseRows ?? []).map((row) =>
-                  row.isActive ? (
-                    <SelectItem key={row.id} value={row.id}>
-                      {row.name}
-                    </SelectItem>
-                  ) : null,
-                )}
-              </SelectContent>
-            </Select>
-            <Span className="text-xs text-muted-foreground">
-              {scopeReady
-                ? t("terminalCreate.post.warehouseId.description")
-                : t("terminalCreate.post.widget.chooseCompanyFirst")}
-            </Span>
-          </Div>
+          <TillWarehouseSelect
+            companyId={scopeReady ? companyId : undefined}
+            value={warehouseId}
+            onChange={(value) =>
+              form.setValue("details.warehouseId", value ?? undefined, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          />
         </Div>
       </SectionGroup>
 

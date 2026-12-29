@@ -9,7 +9,7 @@ import {
   VerificationProvider,
   VerificationStatus,
 } from "../enum";
-import type { VerificationProceeding } from "../schema";
+import type { VerificationProceeding } from "../shared/schema";
 import { unavailableOutcome } from "./outcomes";
 import {
   bytesToText,

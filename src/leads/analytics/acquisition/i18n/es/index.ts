@@ -111,8 +111,10 @@ export const translations: typeof enTranslations = {
     automatedSignups: "Registros automáticos",
     automatedSignupsHint:
       "Incluidos en Registros. Muchas cuentas en una hora desde un mismo navegador obsoleto, sin ninguna actividad en la página",
-    bridgeWithoutAutomated: "La comparación no incluye los registros automáticos.",
-    visitorToSignupHint: "Registros sin los automáticos, divididos entre visitas humanas",
+    bridgeWithoutAutomated:
+      "La comparación no incluye los registros automáticos.",
+    visitorToSignupHint:
+      "Registros sin los automáticos, divididos entre visitas humanas",
     visitorToSignupNoVisits: "Sin visitas registradas en este periodo",
     botsExcludedChip: "{{count}} visitas de bots excluidas",
     coverageUnknownChip:

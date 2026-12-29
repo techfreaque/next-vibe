@@ -21,7 +21,7 @@ import {
 import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import threadDefinitions from "../../chat/threads/[threadId]/definition";
-import { studioGenerations } from "../../media-studio/db";
+import { studioGenerations } from "../../media/media-studio/db";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
 import { cortexNodes, platformKv } from "../db";

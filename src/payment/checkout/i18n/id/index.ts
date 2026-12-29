@@ -279,6 +279,8 @@ export const translations: typeof enTranslations = {
       "Halaman pembayaran kartu tidak bisa dibuka. Coba lagi atau tunggu konfirmasi pembayaran.",
   },
   retry: {
+    pendingItem: "{{item}}: belum dibayar",
+    failedItem: "{{item}}: pembayaran gagal",
     failedTitle: "Pembayaran gagal",
     pendingTitle: "Pembayaran belum selesai",
     nothingCharged: "Anda belum dikenai biaya.",

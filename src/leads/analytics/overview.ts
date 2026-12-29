@@ -35,11 +35,12 @@ import {
 import type { QueryResultRow } from "pg";
 
 import {
+  collectedAmountSql,
+  collectionUsdSql,
   REPORTABLE_PAYMENT_SQL,
-  reportingUserSql,
-  usdSql,
+  reportingPaymentUserSql,
 } from "@/payment/analytics/money-sql";
-import { CheckoutMode, PaymentStatus } from "@/payment/enum";
+import { CheckoutMode } from "@/payment/enum";
 
 import { computeFlaggedSummary, DEFAULT_MIN_LEADS } from "./abuse/repository";
 import {
@@ -55,11 +56,11 @@ import {
   TrafficFilter,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { dimensionColumn, humanLeadCreationsSql } from "./segment-sql";
 import {
-  dimensionColumn,
-  humanLeadCreationsSql,
-  leadFactsSql,
-} from "./segment-sql";
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "./visitor-facts/repository";
 
 /** Unsegmented platform headline, with the same event windows as Acquisition. */
 export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
@@ -161,9 +162,10 @@ export interface AcquisitionOverview {
 
 /**
  * Payments collected in the window per first-touch channel of the paying
- * user. Same rule as the revenue report (paid = succeeded or refunded,
- * non-setup, real processor activity and the operating user audience), so the values sum to its gross revenue and
- * paying customers. Users without a journey land in UNATTRIBUTED.
+ * user. Same rule as the revenue report (money collected, non-setup, real
+ * processor activity and the operating user audience), so the values sum to its gross revenue and
+ * paying customers. Users without a journey and deleted accounts land in
+ * UNATTRIBUTED.
  */
 async function paymentsByChannel(
   win: AnalyticsWindow,
@@ -172,13 +174,16 @@ async function paymentsByChannel(
     QueryResultRow & { key: string; payers: number; revenueUsd: number }
   >(sql`
     WITH paid AS (
-      SELECT pt.user_id, ${usdSql("pt.amount", "pt.currency")} AS usd
+      SELECT pt.user_id,
+        COALESCE(pt.user_id::text, 'deleted:' || pt.deleted_user_ref) AS payer_key,
+        ${collectionUsdSql("cash.amount", "pt.currency", "pt.provider", "pt.created_at")} AS usd
       FROM payment_transactions pt
+      CROSS JOIN LATERAL (SELECT ${collectedAmountSql("pt")} AS amount) cash
       WHERE ${REPORTABLE_PAYMENT_SQL}
         AND pt.mode <> ${CheckoutMode.SETUP}
-        AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
+        AND cash.amount > 0
         AND ${inWindowSql(sql`pt.created_at`, win)}
-        AND ${reportingUserSql("pt.user_id")}
+        AND ${reportingPaymentUserSql()}
     ),
     user_channel AS (
       SELECT DISTINCT ON (uid) uid, channel_type FROM (
@@ -192,7 +197,7 @@ async function paymentsByChannel(
       ORDER BY uid, touched
     ),
     keyed AS (
-      SELECT paid.user_id, paid.usd, (CASE ${sql.join(
+      SELECT paid.payer_key, paid.usd, (CASE ${sql.join(
         Object.entries(CHANNEL_TYPE_TO_FILTER).map(
           ([type, filter]) =>
             sql`WHEN uc.channel_type = ${type} THEN ${filter}`,
@@ -201,7 +206,7 @@ async function paymentsByChannel(
       )} ELSE ${LeadChannelFilter.UNATTRIBUTED} END) AS key
       FROM paid LEFT JOIN user_channel uc ON uc.uid = paid.user_id
     )
-    SELECT key, count(DISTINCT user_id)::int AS payers,
+    SELECT key, count(DISTINCT payer_key)::int AS payers,
       coalesce(sum(usd), 0)::float8 AS "revenueUsd"
     FROM keyed GROUP BY key
   `);
@@ -221,12 +226,13 @@ async function paymentsByChannel(
 async function newHumanLeadsByChannel(
   win: AnalyticsWindow,
 ): Promise<Map<string, number>> {
+  const settledAt = await visitorFactsSettledAt();
   const { rows } = await db.execute<
     QueryResultRow & { key: string; leads: number }
   >(sql`
     SELECT ${dimensionColumn(LeadDimension.CHANNEL_TYPE)} AS key, count(*)::int AS leads
-    FROM (${leadFactsSql(inWindowSql(sql`l.created_at`, win))}) f
-    WHERE f.bot_family = ${BotFamily.HUMAN}
+    FROM (${storedLeadFactsSql(settledAt, win.to, inWindowSql(sql`l.created_at`, win))}) f
+    WHERE f.bot_family = ${BotFamily.HUMAN} AND ${inWindowSql(sql`f.created_at`, win)}
     GROUP BY 1
   `);
   return new Map(rows.map((row) => [row.key, row.leads]));

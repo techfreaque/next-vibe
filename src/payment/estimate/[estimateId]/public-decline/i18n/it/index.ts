@@ -85,6 +85,6 @@ export const translations: typeof enTranslations = {
     cancel: "Indietro",
     doneTitle: "Preventivo rifiutato",
     doneDescription:
-      "Grazie per avercelo fatto sapere. Il fornitore vede il tuo motivo.",
+      "Grazie per la risposta. Il fornitore riceverà il motivo del rifiuto.",
   },
 };

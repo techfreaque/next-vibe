@@ -7,68 +7,33 @@
 
 import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
-import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { FolderOpen } from "next-vibe/ui/components/icons/FolderOpen";
-import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
-import { SquareCheck } from "next-vibe/ui/components/icons/SquareCheck";
-import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
 import { CortexNav } from "../_shared/cortex-nav";
+import {
+  CORTEX_ROOTS,
+  cortexFolderName,
+  resolveCortexIcon,
+} from "../_shared/roots";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
 }
-
-const MOUNT_BADGES: {
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  label: string;
-  pathPrefix: string;
-}[] = [
-  {
-    icon: Brain,
-    color: "text-purple-500",
-    label: "memories",
-    pathPrefix: "memories/",
-  },
-  {
-    icon: FileText,
-    color: "text-blue-500",
-    label: "documents",
-    pathPrefix: "documents/",
-  },
-  {
-    icon: MessageSquare,
-    color: "text-cyan-500",
-    label: "threads",
-    pathPrefix: "threads/",
-  },
-  {
-    icon: Zap,
-    color: "text-amber-500",
-    label: "skills",
-    pathPrefix: "skills/",
-  },
-  {
-    icon: SquareCheck,
-    color: "text-green-500",
-    label: "tasks",
-    pathPrefix: "tasks/",
-  },
-];
 
 export function CortexTreeWidget({
   field,
@@ -79,9 +44,10 @@ export function CortexTreeWidget({
   const isDisabled = useWidgetDisabled();
 
   const hasTree = typeof value?.tree === "string";
-  const presentMounts = hasTree
-    ? MOUNT_BADGES.filter((m) => value.tree.includes(m.pathPrefix))
-    : [];
+  const locale = useWidgetLocale();
+  const shownRoots = CORTEX_ROOTS.filter((root) =>
+    value?.tree?.includes(`${root.slice(1)}/`),
+  );
 
   return (
     <Div className="flex flex-col gap-4">
@@ -135,15 +101,15 @@ export function CortexTreeWidget({
                 <Span>{t("get.response.complete.partial")}</Span>
               </Badge>
             )}
-            {presentMounts.map((mount) => {
-              const MountIcon = mount.icon;
-              return (
-                <Badge key={mount.label} variant="outline" className="gap-1">
-                  <MountIcon className={`h-3 w-3 ${mount.color}`} />
-                  <Span>{mount.label}</Span>
-                </Badge>
-              );
-            })}
+            {shownRoots.map((root) => (
+              <Badge key={root} variant="outline" className="gap-1">
+                <Icon
+                  icon={resolveCortexIcon(root) ?? "folder"}
+                  className="h-3 w-3 text-muted-foreground"
+                />
+                <Span>{cortexFolderName(root, locale)}</Span>
+              </Badge>
+            ))}
           </Div>
 
           {/* Tree */}

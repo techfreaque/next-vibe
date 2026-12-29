@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Čas od autorizácie po rozhodnutie",
   holdMedian: "Medián",
   holdSlowest: "Najdlhší čas",
+  search: "Názov účtu, e-mail, číslo sporu alebo suma",
+  searchAction: "Hľadať",
   listing: "Zobrazenie",
   page: "Strana",
   limit: "Výsledky na stranu",
@@ -37,6 +39,7 @@ export const translations: typeof enTranslations = {
     disputes: "Spory a spätné zúčtovania",
     idAppeals: "Odvolania pri overovaní totožnosti pre API",
     refundAppeals: "Odvolania proti preventívnym refundáciám",
+    cryptoRefunds: "Krypto na ručné vrátenie",
   },
   error: {
     validation: "Skontrolujte zobrazenie a nastavenia stránkovania.",

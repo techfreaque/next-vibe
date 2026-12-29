@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 
 import type * as HandlerRegistry from "@/generated/routes/handlers";
 
+import { NEXT_DEV_DIR, NEXT_PROD_DIST_DIR } from "../../working-paths";
 import type { GenericHandlerBase } from "./handler";
 
 const requireServerEntry = process
@@ -15,7 +16,10 @@ function getRegistry(): typeof HandlerRegistry {
   // would attach every handler chunk to each entry that uses this resolver.
   return requireServerEntry(
     resolve(
-      process.env["NEXT_DIST_DIR"] || ".next",
+      process.env["NEXT_DIST_DIR"] ||
+        (process.env.NODE_ENV === "development"
+          ? NEXT_DEV_DIR
+          : NEXT_PROD_DIST_DIR),
       "server",
       "vibe-route-handlers.js",
     ),

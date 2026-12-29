@@ -8,7 +8,6 @@
 
 "use client";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import {
   type AnalyticsFilterChip,
@@ -42,6 +41,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { AnalyticsBucket } from "next-vibe/unified-ui/analytics/enum";
 import { nextBucket } from "next-vibe/unified-ui/analytics/window";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { MultiSelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/multiselect-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -52,7 +52,7 @@ import { useState } from "react";
 
 import { SubscriptionPlan } from "@/subscription/enum";
 
-import { formatDay, subscriptionPlanLabel } from "../format";
+import { formatDay } from "../format";
 import { USERS_CHANNEL_NONE } from "../list/constants";
 import type { UserListRequestOutput } from "../list/definition";
 import {
@@ -65,7 +65,9 @@ import {
   UsersAudience,
 } from "../list/enum";
 import { scopedTranslation as listScopedTranslation } from "../list/i18n";
+import { USERS_STATS_ALIAS } from "./constants";
 import type definition from "./definition";
+import { localeLabel, planGroupLabel } from "./labels";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -90,19 +92,6 @@ function bucketLastDay(
   return end.getTime() > cap.getTime() ? cap : end;
 }
 
-function localeLabel(key: string, locale: CountryLanguage): string {
-  const [lang, country] = key.split("-");
-  try {
-    const names = new Intl.DisplayNames([locale.split("-")[0] ?? "en"], {
-      type: "language",
-    });
-    const name = lang ? names.of(lang) : undefined;
-    return name && country ? `${name} (${country.toUpperCase()})` : key;
-  } catch {
-    return key;
-  }
-}
-
 export function UsersStatsContainer({
   field,
 }: CustomWidgetProps): React.JSX.Element {
@@ -113,6 +102,10 @@ export function UsersStatsContainer({
   const platform = useWidgetPlatform();
   const isTextPlatform = isCliPlatform(platform) || platform === Platform.MCP;
   const form = useWidgetForm<typeof definition.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    USERS_STATS_ALIAS,
+    form.getValues,
+  );
   const onSubmit = useWidgetOnSubmit();
   const value = useWidgetValue<typeof definition.GET>();
   const { endpointMutations } = useWidgetContext();
@@ -148,11 +141,13 @@ export function UsersStatsContainer({
     : {};
 
   const openList = (extra: ListDrill): void => {
+    saveDirectoryHistory();
     navigate(() => import("../list/definition").then((m) => m.default.GET), {
       data: { ...base, ...extra },
     });
   };
   const openUser = (userId: string): void => {
+    saveDirectoryHistory();
     navigate(() => import("../view/definition").then((m) => m.GET), {
       data: { userId },
     });
@@ -744,14 +739,7 @@ export function UsersStatsContainer({
       showShare={false}
       rows={value.byPlan.map((row): BreakdownTableRow => ({
         id: row.key ?? "none",
-        label:
-          row.key === "__packs"
-            ? t("widget.planPacks")
-            : row.key === "__lapsed"
-              ? t("widget.planLapsed")
-              : row.key
-                ? subscriptionPlanLabel(row.key, locale)
-                : "-",
+        label: planGroupLabel(row.key, t, locale),
         values: row.metrics,
         onClick:
           row.key === "__lapsed"

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Um endpoint. Todas as superfícies. (next-vibe)",
     description:
       "Escreva um definition.ts por recurso. Ele vira formulário web, comando CLI, ferramenta MCP, tela nativa e cron job ao mesmo tempo. Sem duplicação, com tipos.",
-    category: "Arquitetura",
     imageAlt:
       "Arquitetura de superfície unificada do next-vibe: um endpoint, todas as plataformas",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Arquitetura",
     readTime: "5 min de leitura",
     title: "Um endpoint. Todas as superfícies.",
     subtitle:

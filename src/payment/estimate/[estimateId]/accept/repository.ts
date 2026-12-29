@@ -27,11 +27,14 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { salesOrders } from "@/sales/db";
 import { SalesOrderStatus } from "@/sales/enum";
-import { insertSalesOrder, validSalesReferences } from "@/sales/order/shared";
+import {
+  insertSalesOrder,
+  validSalesReferences,
+} from "@/sales/order/shared/orders";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import type { PortalAcceptance } from "../../portal-state";
+import type { PortalAcceptance } from "../../shared/portal-state";
 import type { EstimateAcceptResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 

@@ -10,7 +10,7 @@ import {
   ErrorLogStatusFilter,
 } from "../error-monitor/logs/enum";
 
-const openErrors = {
+export const openErrors = {
   alias: "error-logs",
   args: {
     level: ErrorLogLevelFilter.ERROR,

@@ -29,7 +29,7 @@ describe("Cold tools navigation", () => {
       await page.route(definitionUrl, (route) => held.resolve(route), {
         times: 1,
       });
-      const navigated = page.goto(`${fixture.baseUrl  }/${  locale  }${url}`, {
+      const navigated = page.goto(`${fixture.baseUrl}/${locale}${url}`, {
         waitUntil: "commit",
       });
       expect((await navigated)?.ok()).toBe(true);
@@ -57,7 +57,7 @@ describe("Cold tools navigation", () => {
           name: chartTranslation.scopedT(locale).t("dataSourceWidget.period"),
         })
         .waitFor();
-      expect(new URL(page.url()).pathname).toBe(`/${  locale  }${url}`);
+      expect(new URL(page.url()).pathname).toBe(`/${locale}${url}`);
     },
     100000,
   );
@@ -80,7 +80,7 @@ describe("Cold tools navigation", () => {
         { times: 1 },
       );
       await nav
-        .getByRole("button", { name: shellT("apps"), exact: true })
+        .getByRole("link", { name: shellT("apps"), exact: true })
         .click();
       const request = await held.promise;
       expect(request.request().method()).toBe("GET");

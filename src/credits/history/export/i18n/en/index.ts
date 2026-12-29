@@ -23,14 +23,19 @@ export const translations = {
     title: "Export credit history (CSV)",
     titleShort: "Export CSV",
     description:
-      "Download your credit history as a CSV file: every charge, purchase, grant and refund with date (UTC), type, model or feature, amount and balance after. Opens in Excel, Google Sheets or any accounting tool. Optional day range and type filter. Up to 10,000 rows per file.",
+      "Download your credit history as a CSV file: every charge, purchase, grant and refund with date, type, model or feature, amount and balance after. Opens in Excel, Google Sheets or any accounting tool. Optional day range and type filter. Up to 10,000 rows per file.",
     from: {
-      label: "From (UTC day)",
+      label: "From",
       description: "First day to include, YYYY-MM-DD. Leave empty for all.",
     },
     to: {
-      label: "To (UTC day)",
+      label: "To",
       description: "Last day to include, YYYY-MM-DD. Leave empty for today.",
+    },
+    timeZone: {
+      label: "Time zone",
+      description:
+        "IANA time zone for the days and the times in the file, for example Europe/Vienna. UTC when left out.",
     },
     typeFilter: {
       label: "Type",
@@ -49,7 +54,7 @@ export const translations = {
       truncated: { content: "Cut at the row limit" },
     },
     csv: {
-      date: "Date (UTC)",
+      date: "Date ({{zone}})",
       type: "Type",
       detail: "Model or feature",
       amount: "Amount (credits)",

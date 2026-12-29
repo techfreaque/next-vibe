@@ -140,7 +140,7 @@ export const cortexNodes = pgTable(
  * Cortex Node Revisions
  * One row for every change to a file: created, edited, deleted, moved,
  * protected, with the text before and after and who did it. Written by the
- * store (./store.ts) in the same transaction as the change. Powers the diff in
+ * store (store/store.ts) in the same transaction as the change. Powers the diff in
  * the tool-call widget, cortex-revert and the file history (./revisions/).
  * Local only (never synced): a peer records its own when it applies a change.
  * The newest CORTEX_REVISION_LIMITS_PER_FILE per file are kept. Rows cascade
@@ -163,6 +163,9 @@ export const cortexNodeRevisions = pgTable(
     // Changes made for one message of the user share its id, so they can be
     // undone together. Null when no chat asked for the change.
     requestId: uuid("request_id"),
+    // The background task that made the change. No foreign key: a version
+    // outlives its task. Null in a chat, by hand and before 2026-12-28.
+    taskId: text("task_id"),
     // Where the file was before a move
     previousPath: text("previous_path"),
     beforeContent: text("before_content").notNull(),

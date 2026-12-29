@@ -92,7 +92,8 @@ export const translations = {
     automatedSignupsHint:
       "Included in Signups. Many accounts within an hour from one outdated browser, without a single page event",
     bridgeWithoutAutomated: "The bridge leaves out automated signups.",
-    visitorToSignupHint: "Signups without automated ones, divided by human visits",
+    visitorToSignupHint:
+      "Signups without automated ones, divided by human visits",
     visitorToSignupNoVisits: "No visits recorded in this period",
     botsExcludedChip: "{{count}} bot visits excluded",
     coverageUnknownChip:

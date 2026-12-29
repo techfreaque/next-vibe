@@ -27,40 +27,8 @@ export const translations: typeof enTranslations = {
       title: "Como podemos ajudar?",
       subtitle:
         "Primeiro, respostas rápidas. Guias para ir a fundo. E uma pessoa de verdade quando você precisar.",
-      topics: {
-        title: "Encontre o caminho",
-        models: {
-          title: "Modelos",
-          body: "Compare {{modelCount}} modelos de chat por preço, contexto e nível de censura.",
-        },
-        uncensored: {
-          title: "Chat de IA sem censura",
-          body: "Quais modelos sem censura respondem direto, e como começar.",
-        },
-        skills: {
-          title: "Skills",
-          body: "Especialistas e personagens prontos. Ou crie os seus.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Imagens, vídeo, música, voz e transcrição em um só lugar.",
-        },
-        pricing: {
-          title: "Planos e créditos",
-          body: "O que cada plano inclui, como os créditos funcionam e como recarregar.",
-        },
-        api: {
-          title: "Documentação da API",
-          body: "Endpoints compatíveis com OpenAI e Anthropic, com exemplos prontos para copiar.",
-        },
-        selfHost: {
-          title: "Self-hosting",
-          body: "Rode sua própria instância a partir do código aberto.",
-        },
-        security: {
-          title: "Segurança e dados",
-          body: "Hospedagem na Alemanha, criptografia em trânsito, status em repouso e DPA.",
-        },
+      guide: {
+        open: "Conversar com o guia",
       },
       directSupport: {
         title: "Suporte direto",
@@ -73,9 +41,7 @@ export const translations: typeof enTranslations = {
         title: "Ainda com dúvida? Fale com a gente",
         intro:
           "Mande uma mensagem abaixo ou fale direto com a gente. Lemos cada pedido.",
-        supportEmail: "E-mail de suporte",
         discord: "Discord",
-        discordUrl: "Entre na nossa comunidade no Discord",
       },
       notAllowed: {
         title: "O que não é permitido",

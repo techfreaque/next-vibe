@@ -30,7 +30,7 @@ import {
   projectFigures,
   releaseVoidedEntries,
 } from "../../../shared/billing";
-import { projectSummaryColumns } from "../../write";
+import { projectSummaryColumns } from "../../shared/write";
 import type {
   ProjectArchiveRequestOutput,
   ProjectArchiveResponseOutput,

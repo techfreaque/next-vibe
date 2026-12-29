@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: bezplatný čet s AI bez cenzúry a registrácie",
     description:
       "Otvor {{appName}} ako hosť, vyber model bez cenzúry a začni četovať. Zisti, ako fungujú bezplatné kredity a kam sa ukladá inkognito čet.",
-    category: "Návod",
     imageAlt: "AI čet bez cenzúry, ktorý spustíš bez registrácie",
     keywords:
       "AI bez cenzúry a bez registrácie, čet s AI bez registrácie, AI bez účtu, anonymný čet s AI, AI bez prihlásenia, súkromný čet s AI, bezplatný čet, anonymný režim, četbot bez e-mailu, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Návod",
     readTime: "6 min čítania",
     title: "Ako používať {{appName}} bez registrácie",
     subtitle:
@@ -63,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Z nášho katalógu sme vybrali dva najlacnejšie textové modely z každej kategórie. S prídelom {{guestCredits}} kred. pri nich napíšeš najviac správ.",
     footnote:
-      "Cena za správu vychádza z jednej referenčnej výmeny cez najlacnejšiu trasu. S modelom {{cheapestModel}} ti {{guestCredits}} kred. vystačí približne na {{guestMessages}} krátkych správ. Dlhé čety a odpovede stoja viac.",
+      "Ceny platia za krátku odpoveď bez histórie četu u najlacnejšieho poskytovateľa. Dlhšie čety môžu stáť viac.",
   },
   table: {
     model: "Model",

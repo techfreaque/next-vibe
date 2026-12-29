@@ -50,11 +50,11 @@ export const translations: typeof enTranslations = {
     network: { title: "Netzwerkfehler", description: "Verbindung prüfen" },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um Rechnungen zu verwalten",
+      description: "Melde dich an, um Rechnungen zu verwalten",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Sie brauchen die Berechtigung, diese Rechnung zu verwalten",
+      description: "Du brauchst die Berechtigung, diese Rechnung zu verwalten",
     },
     notFound: {
       title: "Rechnung nicht gefunden",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen",
+      description: "Du hast deine Änderungen noch nicht gespeichert",
     },
     conflict: {
       title: "Rechnung kann nicht beglichen werden",
@@ -78,22 +78,23 @@ export const translations: typeof enTranslations = {
         "Nur offene Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
     },
     amountPrecision:
-      "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
+      "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
     ledgerRequired:
       "Anzahlungen gehen nur bei Rechnungen, die zu einer Firmenbuchhaltung gehören.",
     notOpen:
       "Nur offene Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
     noCustomer:
-      "Diese Rechnung nennt keinen Kunden. Verknüpfen Sie zuerst einen Kontakt.",
+      "Auf dieser Rechnung fehlt der Kunde. Verknüpfe zuerst einen Kontakt.",
     noAdvance: "Dieser Kunde hat in dieser Währung keine Anzahlung mehr gut.",
     moreThanOpen: "Der Betrag übersteigt den offenen Betrag der Rechnung.",
     moreThanAdvance:
       "Der Betrag übersteigt die verbleibende Anzahlung des Kunden.",
     advanceAccount:
-      "Diese Firma hat kein aktives Konto für erhaltene Anzahlungen. Legen Sie eines mit dem Typ Erhaltene Anzahlungen an.",
+      "Diese Firma hat kein aktives Konto für erhaltene Anzahlungen. Lege ein Konto vom Typ „Erhaltene Anzahlungen“ an.",
     issuancePosting:
       "Die Rechnung braucht eine gebuchte Forderung, bevor eine Anzahlung verrechnet werden kann.",
-    posting: "Prüfen Sie Datum, offene Buchungsperiode und Buchungskonten.",
+    posting:
+      "Prüfe das Datum, die offene Buchungsperiode und die Buchungskonten.",
   },
   widget: {
     loading: "Rechnung wird geladen…",
@@ -106,7 +107,7 @@ export const translations: typeof enTranslations = {
     available: "Anzahlung übrig: {{amount}}",
     noAdvanceTitle: "Keine Anzahlung vorhanden",
     noAdvanceMessage:
-      "Zahlt ein Kunde mehr als die Rechnung, erfassen Sie die Zahlung mit der Option, die Überzahlung als Kundenanzahlung zu behalten.",
+      "Hat ein Kunde zu viel bezahlt, erfasse die Zahlung mit der Option, die Überzahlung als Kundenanzahlung zu behalten.",
     apply: "Anzahlung verrechnen",
     viewInvoice: "Rechnung öffnen",
     retry: "Erneut versuchen",
@@ -123,6 +124,6 @@ export const translations: typeof enTranslations = {
   requestKey: {
     label: "Anfrageschlüssel",
     description:
-      "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
+      "Wenn du die Anfrage wiederholst, verwende denselben Schlüssel. So wird nur einmal gebucht. Nimm für die nächste Buchung einen neuen Schlüssel.",
   },
 };

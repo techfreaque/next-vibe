@@ -58,7 +58,7 @@ export class StorageUsageRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    today: Date = new Date(),
+    today?: Date,
   ): Promise<ResponseType<StorageUsageResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
     const auth = await CompanyAuthRepository.requireMember(
@@ -72,20 +72,26 @@ export class StorageUsageRepository {
       return auth;
     }
 
-    const months = monthRange(monthKey(today), GROWTH_WINDOW);
-    const windowStart = monthStart(months[0]);
-
     try {
       const loaded = await db.transaction(
         async (tx) => {
           const [company] = await tx
-            .select({ name: companies.name, currency: companies.currency })
+            .select({
+              name: companies.name,
+              currency: companies.currency,
+              snapshotAt: sql`transaction_timestamp()`.mapWith(
+                accountingOriginals.recordedAt,
+              ),
+            })
             .from(companies)
             .where(eq(companies.id, data.companyId))
             .limit(1);
           if (!company) {
             return null;
           }
+          const snapshotAt = today ?? company.snapshotAt;
+          const months = monthRange(monthKey(snapshotAt), GROWTH_WINDOW);
+          const windowStart = monthStart(months[0]);
           const count = sql<string>`count(*)`;
 
           const [originals] = await tx
@@ -124,7 +130,7 @@ export class StorageUsageRepository {
             })
             .from(duplicates);
 
-          const originalMonth = sql<string>`to_char(date_trunc('month', ${accountingOriginals.recordedAt}), 'YYYY-MM')`;
+          const originalMonth = sql<string>`to_char(${accountingOriginals.recordedAt} AT TIME ZONE 'UTC', 'YYYY-MM')`;
           const originalGrowth = await tx
             .select({
               month: originalMonth,
@@ -181,6 +187,8 @@ export class StorageUsageRepository {
 
           return {
             company,
+            snapshotAt,
+            months,
             originals,
             attachmentTotals,
             duplicate,
@@ -239,7 +247,11 @@ export class StorageUsageRepository {
         (s, entry) => s + entry.bytes,
         0,
       );
-      const growth = buildGrowth(months, added, totalBytes - addedInWindow);
+      const growth = buildGrowth(
+        loaded.months,
+        added,
+        totalBytes - addedInWindow,
+      );
       const quotaBytes = data.quotaMb ? data.quotaMb * BYTES_PER_MB : null;
       const projection = projectStorage(
         totalBytes,
@@ -271,6 +283,7 @@ export class StorageUsageRepository {
 
       return success({
         reportCompanyName: loaded.company.name,
+        snapshotAt: loaded.snapshotAt.toISOString(),
         priceCurrencyResponse:
           data.priceCurrency || (loaded.company.currency ?? "EUR"),
         totalBytes,

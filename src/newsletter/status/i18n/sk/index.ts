@@ -3,8 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Stav odberu newslettera",
   titleShort: "Stav odberu newslettera",
-  description:
-    "Ukáže, či dostávate newsletter a či je vaša adresa potvrdená",
+  description: "Ukáže, či dostávate newsletter a či je vaša adresa potvrdená",
   category: "Newsletter",
   tags: {
     status: "Stav",

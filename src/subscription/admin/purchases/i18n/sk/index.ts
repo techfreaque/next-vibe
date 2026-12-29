@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Vyhľadať",
-      description: "Hľadajte podľa e-mailu používateľa",
-      placeholder: "Vyhľadať nákupy…",
+      description: "Vyhľadajte podľa názvu účtu, e-mailu alebo počtu kreditov",
+      placeholder: "Názov, e-mail alebo kredity",
     },
     packType: {
       label: "Typ balíka",

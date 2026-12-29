@@ -34,6 +34,7 @@ import { PaymentStatus } from "@/payment/enum";
 
 import { roundMoney } from "../money-sql";
 import {
+  effectiveUserAudience,
   userCollectionColumns,
   userCollectionRow,
   userCollectionScope,
@@ -113,7 +114,10 @@ export class UserListRepository {
       const offset = (page - 1) * limit;
 
       const enriched = buildEnrichedUsers();
-      const conditions = buildUserFilterConditions(data, enriched);
+      const conditions = buildUserFilterConditions(
+        { ...data, audience: effectiveUserAudience(data) },
+        enriched,
+      );
       const whereClause =
         conditions.length > 0 ? and(...conditions) : undefined;
 

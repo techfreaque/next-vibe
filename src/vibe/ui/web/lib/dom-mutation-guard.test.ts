@@ -687,6 +687,35 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     sharedParent.removeChild(goneText);
     expect(keptText.isConnected).toBe(true);
 
+    // A tool splits the text into several nodes in one step, in our parent or
+    // in its own wrapper that also holds our icon (prod E20V887VR70HTec-). All
+    // pieces leave with the text, the icon stays.
+    for (const wrapped of [false, true]) {
+      const button = document.createElement("button");
+      const label = document.createTextNode("Thinking");
+      const icon = Object.assign(document.createElement("i"), {
+        __reactFiber$fixture: true,
+      });
+      button.append(icon, label);
+      document.body.append(button);
+      await Promise.resolve();
+      const host = wrapped ? document.createElement("span") : button;
+      if (wrapped) {
+        button.append(host);
+        host.append(icon, label);
+        await Promise.resolve();
+      }
+      label.replaceWith(
+        document.createElement("mark"),
+        document.createTextNode("king"),
+      );
+      await Promise.resolve();
+      button.removeChild(label);
+      expect(button.textContent).toBe("");
+      expect(button.querySelector("mark")).toBeNull();
+      expect(icon.parentNode).toBe(host);
+    }
+
     // Microsoft Translator puts a plain <font> beside the text and keeps the
     // text in another one outside the page, in either order (prod
     // u3ixuWBsVRaPP5ts).

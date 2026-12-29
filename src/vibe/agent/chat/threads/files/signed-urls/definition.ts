@@ -152,6 +152,12 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         schema: z.array(z.string()).max(SIGNED_URLS_MAX_PATHS).optional(),
       }),
+      // Of the refused paths, those that name a file the chat never stored.
+      neverStoredPaths: responseField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.TEXT,
+        schema: z.array(z.string()).max(SIGNED_URLS_MAX_PATHS).optional(),
+      }),
       missingReasons: responseField(scopedTranslation, {
         hidden: true,
         type: WidgetType.TEXT,

@@ -11,9 +11,13 @@ import {
 import trackingDefinitions from "@/leads/tracking/definition";
 import { GET as listModels } from "@/v1/models/route";
 
+import cancelDefinitions from "../../agent/ai-stream/cancel/definition";
 import { AuthRepository } from "../../identity/auth/repository";
 import { EngagementTypes } from "../../identity/lead/enum";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { clientOccurrenceEvidence } from "../../logger/error-monitor/client-log/occurrence-evidence";
+import { requestReceiptEvidence } from "../../logger/error-monitor/client-log/request-receipt-evidence";
+import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import * as serverLogger from "../../logger/server";
 import { inFlightRequestCount } from "../../platforms/web/in-flight-requests";
 import { scopedTranslation } from "../i18n/shared";
@@ -22,7 +26,65 @@ import {
   createStreamingResponse,
   ErrorResponseTypes,
   fail,
+  success,
 } from "./response.schema";
+
+it("joins a lost Stop response and its retry to their own cancellation results", async () => {
+  const locale = "en-US";
+  const leadId = "00000000-0000-4000-8000-000000000001";
+  const authMock = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue(
+    { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+  );
+  const requestId = crypto.randomUUID();
+  const retryRequestId = crypto.randomUUID();
+  const threadId = crypto.randomUUID();
+  const handler = mock(async () => success({ cancelled: false }))
+    .mockResolvedValueOnce(success({ cancelled: true }));
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: cancelDefinitions.POST,
+    handler,
+  });
+  try {
+    for (const id of [requestId, retryRequestId]) {
+      const response = await route(
+        new NextRequest("https://example.test/api/en-US/vibe/agent/ai-stream/cancel", {
+          method: "POST",
+          headers: {
+            cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf; ${LEAD_ID_COOKIE_NAME}=${leadId}`,
+            [CSRF_TOKEN_HEADER_NAME]: "fixture-csrf",
+            [REQUEST_ID_HEADER_NAME]: id,
+            [PAGE_BUILD_HEADER_NAME]: "fixture-build",
+            "content-type": "application/json",
+            "sec-fetch-site": "same-origin",
+          },
+          body: JSON.stringify({ threadId }),
+        }),
+        { params: Promise.resolve({ locale }) },
+      );
+      expect(response.status).toBe(200);
+      await response.body?.cancel();
+    }
+    const report = [
+      { endpoint: "vibe/agent/ai-stream/cancel/POST", requestId, retryRequestId },
+    ];
+    const receipt = await requestReceiptEvidence(report);
+    expect(receipt).toMatchObject({
+      handlerReceiptStatus: 200,
+      handlerReceiptCancelled: true,
+      retryServerReceipt: {
+        serverReceiptRequestId: retryRequestId,
+        handlerReceiptStatus: 200,
+        handlerReceiptCancelled: false,
+      },
+    });
+    expect(clientOccurrenceEvidence(report, receipt)).toMatchObject({
+      requestId,
+      handlerReceiptCancelled: true,
+    });
+  } finally {
+    authMock.mockRestore();
+  }
+});
 
 it.each([
   {

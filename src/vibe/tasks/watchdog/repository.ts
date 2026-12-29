@@ -122,7 +122,7 @@ export class TaskWatchdogRepository {
       // not pull in ai-stream/stream/definition + realtime/remote-event-bridge
       // unless a stuck task actually needs stream cancellation.
       const { StreamControl } =
-        await import("../../agent/ai-stream/repository/core/stream-control");
+        await import("../../agent/ai-stream/repository/run-state/stream-control");
       for (const threadId of threadIds) {
         StreamControl.deliver(threadId, "cancel", user, logger, undefined, {
           source: "watchdog",

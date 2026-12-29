@@ -114,12 +114,23 @@ export async function seedPublicChatConsent(
     .where(eq(users.id, account.user.id));
 }
 
-export async function seedGuestPublicChatConsent(leadId: string): Promise<void> {
-  await db.update(leads).set(await publicChatConsent()).where(eq(leads.id, leadId));
+export async function seedGuestPublicChatConsent(
+  leadId: string,
+): Promise<void> {
+  await db
+    .update(leads)
+    .set(await publicChatConsent())
+    .where(eq(leads.id, leadId));
 }
 
 async function publicChatConsent(): Promise<
-  Pick<typeof users.$inferInsert, "uncensoredConsentAt" | "uncensoredConsentVersion" | "publicRulesAcceptedAt" | "publicRulesVersion">
+  Pick<
+    typeof users.$inferInsert,
+    | "uncensoredConsentAt"
+    | "uncensoredConsentVersion"
+    | "publicRulesAcceptedAt"
+    | "publicRulesVersion"
+  >
 > {
   const { PUBLIC_RULES_VERSION, UNCENSORED_CONSENT_VERSION } =
     await import("../../models/uncensored-consent/constants");

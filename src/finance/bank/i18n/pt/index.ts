@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Aceitar",
     acceptMany: "Aceitar {{count}} sugestões",
     confirmSummary:
-      "Os pagamentos marcados são lançados como mostrado. Desmarque o que estiver errado. Logo depois você pode desfazer.",
+      "Cada transação marcada é vinculada ao lançamento mostrado. O que já está lançado não é lançado de novo. Desmarque o que estiver errado. Logo depois você pode desfazer.",
     partial:
       "{{count}} aceitas. {{remaining}} mudaram e ainda precisam de revisão.",
     target: {
@@ -34,18 +34,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Data do estorno (YYYY-MM-DD)",
     reason: "Motivo para desfazer",
     openDraft: "Abrir conta do fornecedor",
-    settings: "Configurações de conciliação bancária",
+    settings: "Regras de conciliação",
     settingsHint:
-      "Defina a moeda da conta, o par de moedas permitido, o intervalo de datas e os limites.",
-    settingsSaved: "Configurações de conciliação salvas",
+      "Defina quando um lançamento bancário e uma fatura são o mesmo pagamento.",
+    settingsSaved: "Regras salvas",
     save: "Salvar configurações",
-    foreignCurrency: "Moeda da fatura para conversão cambial",
-    absTolerance: "Diferença cambial máxima na moeda da conta",
-    bpsTolerance: "Diferença cambial máxima em pontos-base",
-    days: "Intervalo de conciliação em dias",
-    gainAccount: "Conta de ganhos cambiais",
-    lossAccount: "Conta de perdas cambiais",
-    feeAccount: "Conta de despesa para tarifas documentadas",
+    foreignCurrency: "Moeda das faturas",
+    absTolerance: "Maior diferença em valor",
+    bpsTolerance: "Maior diferença em centésimos de ponto (100 = 1%)",
+    days: "Dias entre fatura e pagamento",
+    gainAccount: "Lançar ganhos cambiais em",
+    lossAccount: "Lançar perdas cambiais em",
+    feeAccount: "Lançar tarifas bancárias em",
     invalidSettings:
       "Confira o par de moedas, os limites e as contas ativas desta empresa.",
     description: "Ajuste de conciliação bancária {{reference}}",
@@ -65,6 +65,9 @@ export const translations: typeof enTranslations = {
     confirmDraft: "Criar conta provisória de fornecedor",
     sourceMemo:
       "Comprovante do extrato bancário {{reference}}. Fatura original do fornecedor pendente.",
+    otherCurrency: "Pagamentos em outra moeda",
+    otherCurrencyHint:
+      "Só é necessário se as faturas estiverem em moeda diferente da sua conta.",
   },
   statement: {
     textColumnHint:
@@ -189,7 +192,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Abra Transações bancárias e selecione uma transação pendente do extrato.",
     search: "Buscar",
-    searchPlaceholder: "Nome, descrição ou referência",
+    searchPlaceholder: "Nome, texto, referência ou valor",
     noMatchedLines: "Nenhum lançamento conciliado neste extrato",
     noSearchResults: "Nenhuma movimentação corresponde à busca",
     downloadPage: "Baixar esta página em CSV",
@@ -337,9 +340,9 @@ export const translations: typeof enTranslations = {
       "Uma destas transações mudou desde então. Nada foi desfeito. Abra-a e remova a associação ali.",
     undone: "Desfeitos: {{count}}. As transações voltaram a ficar em aberto.",
     undo: "Desfazer",
-    title: "Conciliar transações bancárias automaticamente",
+    title: "Correspondências sugeridas",
     description:
-      "Concilie transações pendentes com faturas, contas a pagar e pagamentos contabilizados. A comparação usa valor, referência, IBAN, intervalo de datas e tolerância cambial.",
+      "Lançamentos bancários que pertencem claramente a uma fatura, conta ou lançamento contábil. Confira a lista e aceite todos de uma vez.",
     success: "Conciliação automática concluída",
     action: "Conciliar automaticamente",
     dryRun: "Só visualizar",
@@ -361,7 +364,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Critério de conciliação",
     emptyTitle: "Nenhuma correspondência automática encontrada",
     emptyHint:
-      "Revise manualmente as transações pendentes ou ajuste o intervalo de datas e as configurações de câmbio.",
+      "Associe os lançamentos abertos à mão ou permita mais dias entre fatura e pagamento nas regras de conciliação.",
     targets: {
       journal_line: "Linha do lançamento contábil",
       invoice: "Fatura",
@@ -421,6 +424,21 @@ export const translations: typeof enTranslations = {
     others: "Mostrar outros documentos em aberto ({{count}})",
     progress: "{{done}} de {{total}} conciliadas",
     list: "Todas as movimentações",
+    linkedEntry: "Lançamento vinculado",
+    linked: "Conciliado: {{line}} com {{target}}",
+    booked: "Lançado: {{line}} em {{target}}",
+    show: "Ver",
+    open: "Abrir",
+    openEntry: "Abrir lançamento",
+    linkedTo: "Vinculado a {{entry}}",
+    undoHint:
+      "{{line}} volta a ficar pendente. O que foi lançado na conciliação é estornado com a data de hoje.",
+    undoReason: "Conciliado por engano",
+    undone:
+      "{{line}} voltou a ficar pendente. Concilie de novo ou lance de outra forma.",
+    linksOnly:
+      "Este lançamento já existe. Ao confirmar, ele só é vinculado, nada é lançado duas vezes.",
+    undoOtherDate: "Desfazer com outra data",
     nextLine: "Próxima movimentação",
     allDone: "Todas as movimentações desta conta estão conciliadas.",
     suggested: "Melhor correspondência primeiro",

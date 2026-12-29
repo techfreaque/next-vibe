@@ -32,17 +32,17 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { readSpeechLanguagePreference } from "../../../chat/settings/speech-language";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider, ttsBilledCharacters } from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
 import {
   checkMediaBalance,
   type MediaBalanceCheckResult,
-} from "../../../shared/media-generation";
-import { resolveTtsLanguage } from "../../../shared/speech-language";
+} from "../../../media/shared/media-generation";
+import { resolveTtsLanguage } from "../../../media/shared/speech-language";
 import { ModelSelectionType } from "../../../skills/enum";
-import { billAfterDelivery } from "../../../text-to-speech/after-delivery";
-import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
+import { billAfterDelivery } from "../../../media/text-to-speech/after-delivery";
+import { scopedTranslation as ttsTranslation } from "../../../media/text-to-speech/i18n";
 import {
   isTtsVoiceServable,
   TtsChargeMeter,
@@ -50,19 +50,19 @@ import {
   type TtsModelOption,
   ttsModelOptions,
   type VoiceModelSelection,
-} from "../../../text-to-speech/models";
+} from "../../../media/text-to-speech/models";
 import {
   type TtsReportedCost,
   TtsSynthesis,
   type TtsSynthesizedAudio,
-} from "../../../text-to-speech/synthesis";
+} from "../../../media/text-to-speech/synthesis";
 import {
   PRIMARY_VOICE_CLONE_ROUTE,
   VOICE_CLONE_ROUTES,
   type VoiceCloneRoute,
-} from "../../../text-to-speech/voices/clone-models";
-import { VoicesRepository } from "../../../text-to-speech/voices/repository";
-import type { VoiceForSynthesis } from "../../../text-to-speech/voices/types";
+} from "../../../media/text-to-speech/voices/clone-models";
+import { VoicesRepository } from "../../../media/text-to-speech/voices/repository";
+import type { VoiceForSynthesis } from "../../../media/text-to-speech/voices/types";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { serializeError } from "../errors/error-utils";
 import {

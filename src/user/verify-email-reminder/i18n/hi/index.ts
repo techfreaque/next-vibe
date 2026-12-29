@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     tag: "वेरिफ़ाई रिमाइंडर",
     container: {
       title: "ईमेल वेरिफ़िकेशन रिमाइंडर",
-      description: "24-25 घंटे पहले बने अकाउंट जो अभी भी वेरिफ़ाइड नहीं हैं",
+      description: "24-48 घंटे पहले बने अकाउंट जो अभी भी वेरिफ़ाइड नहीं हैं",
     },
     fields: {
       batchSize: {

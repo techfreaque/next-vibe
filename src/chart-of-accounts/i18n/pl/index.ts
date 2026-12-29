@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Ręczny",
       AR_INVOICE: "Faktura sprzedaży",
       AR_PAYMENT: "Płatność od klienta",
+      AR_REFUND: "Zwrot dla klienta",
       AP_BILL: "Faktura zakupu",
       AP_PAYMENT: "Płatność do dostawcy",
       SUPPLIER_EVIDENCE: "Dokument dostawcy",
@@ -125,6 +126,7 @@ export const translations: typeof enTranslations = {
     optional: "Wybierz konto (opcjonalnie)",
     loading: "Wczytywanie",
     search: "Numer lub nazwa",
+    financialExpenseHint: "Opłaty bankowe, prowadzenie konta, odsetki",
   },
   accountGet: {
     widget: {
@@ -531,8 +533,8 @@ export const translations: typeof enTranslations = {
       total: "Razem",
       selectCompany: "Wybierz firmę, aby wyświetlić raport.",
     },
-    title: "Bilans próbny",
-    titleShort: "Bilans próbny",
+    title: "Zestawienie obrotów i sald",
+    titleShort: "Zestawienie obrotów i sald",
     description:
       "Suma zaksięgowanych debetów i kredytów na każdym koncie. Potwierdza, że księgi się bilansują.",
     companyId: {
@@ -602,6 +604,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "Data końcowa nie może być wcześniejsza od daty początkowej.",
+    partialLedgerTotals: "Sumy dla wybranych kont lub waluty",
     switchReport: "Raporty",
     currency: "Waluta",
     mixedCurrency:
@@ -893,12 +898,13 @@ export const translations: typeof enTranslations = {
       periods: "Okresy",
       balanceSheet: "Bilans",
       profitLoss: "Wynik finansowy",
-      trialBalance: "Bilans próbny",
+      trialBalance: "Zestawienie obrotów i sald",
       taxReport: "Raport podatkowy",
     },
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Sprawdź kwoty do złożenia w roboczej deklaracji VAT.",
       filters: "Okres i waluta",
       window: "Od {{from}} do {{to}}",
       dateRange: "Okres",
@@ -932,7 +938,7 @@ export const translations: typeof enTranslations = {
       to: "Do",
       vatCollected: "Zaksięgowany VAT należny",
       vatReclaimable: "Zaksięgowany VAT naliczony",
-      netVatPayable: "Netto VAT do zapłaty",
+      netVatPayable: "VAT netto do zapłaty",
       lines: "Pozycje podatkowe",
       taxRateCode: "Kod konta",
       taxRateName: "Nazwa konta",

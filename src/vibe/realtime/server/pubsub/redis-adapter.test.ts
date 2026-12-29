@@ -162,10 +162,11 @@ describe("RedisPubSubAdapter reconnect (real Redis)", () => {
     // Separate publisher straight to Redis (the other box's adapter).
     const other = new RedisPubSubAdapter(REDIS_URL.href);
     const got: string[] = [];
+    const unsubscribeBefore = adapter.subscribe("t:before", (event, data) => {
+      got.push(`${event}:before:${JSON.stringify(data)}`);
+    });
+    let unsubscribeDuring: (() => void) | undefined;
     try {
-      adapter.subscribe("t:before", (event, data) => {
-        got.push(`${event}:before:${JSON.stringify(data)}`);
-      });
       // Wait until the subscription is live.
       expect(
         await waitFor(() => {
@@ -177,7 +178,7 @@ describe("RedisPubSubAdapter reconnect (real Redis)", () => {
 
       await proxy.down();
       // Subscribed while the link is down.
-      adapter.subscribe("t:during", (event, data) => {
+      unsubscribeDuring = adapter.subscribe("t:during", (event, data) => {
         got.push(`${event}:during:${JSON.stringify(data)}`);
       });
       // Publishing while down must not throw or reject unhandled.
@@ -198,8 +199,8 @@ describe("RedisPubSubAdapter reconnect (real Redis)", () => {
         }, 15_000),
       ).toBe(true);
     } finally {
-      adapter.unsubscribe("t:before");
-      adapter.unsubscribe("t:during");
+      unsubscribeBefore();
+      unsubscribeDuring?.();
     }
   }, 30_000);
 });

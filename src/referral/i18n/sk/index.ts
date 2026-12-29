@@ -158,10 +158,7 @@ export const translations: typeof enTranslations = {
       title: "Štatistiky odporúčaní",
       titleShort: "Odporúčací program",
       description: "Načíta štatistiky vášho programu odporúčaní",
-      form: {
-        title: "Vaše štatistiky odporúčaní",
-        description: "Zobrazte výsledky svojich odporúčaní",
-      },
+      period: "Obdobie",
     },
     success: {
       title: "Štatistiky načítané",
@@ -170,20 +167,19 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Otvorte prehľad a pozrite si aktivitu v celom programe.",
-      loading: "Načítavajú sa štatistiky odporúčaní",
-      loadError: "Štatistiky odporúčaní sa nepodarilo načítať",
-      retry: "Skúsiť znova",
       emptyTitle: "Zatiaľ žiadna aktivita odporúčaní",
       openCodes: "Otvoriť odporúčacie kódy",
       revenueCoverage:
         "Pôvodná suma zaznamenaná pri {{measured}} z {{total}} nákupov.",
-      revenueUnavailable: "Nedostupné",
-      walletUnits: "Kredity: {{amount}}",
-      adminNotice:
-        "Tieto údaje sa týkajú Vašich odporúčaní. Prehľad obsahuje výsledky celého programu.",
       openOverview: "Otvoriť prehľad odporúčaní",
       emptyMessage:
         "Zdieľajte odporúčací kód, aby ste mohli sledovať registrácie a provízie.",
+    },
+    figures: {
+      title: "Čísla odporúčaní",
+      description:
+        "Vaše registrácie, nákupy, provízie a zostatok ako čísla pre prehľady.",
+      only: "Len tieto čísla",
     },
     fields: {
       totalSignups: "Registrácie spolu",

@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "अन्य आय",
     },
     direction: {
-      withheld: "हमने काटा",
-      suffered: "हमसे काटा गया",
+      withheld: "हमने टैक्स काटा",
+      suffered: "हमारा टैक्स काटा गया",
     },
     basis: {
       statutory: "कानूनी दर",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "बाकी",
       remitted: "टैक्स ऑफिस में जमा",
       credited: "हमारे रिटर्न में क्रेडिट लिया",
+      cancelled: "रद्द",
     },
     exclusion: {
       domestic: "घरेलू बिक्री",
@@ -64,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "कानूनी आधार",
     totalVat: "देय VAT",
     direction: "प्रकार",
-    payeeName: "पाने वाला या भुगतान करने वाला",
+    counterparty: "पाने वाला या भुगतान करने वाला",
+    payeeName: "किसे भुगतान किया, या किसने आपको किया",
     counterpartyCountry: "निवास का देश",
     counterpartyCountryHelp:
       "दूसरा पक्ष कर के लिए किस देश का निवासी है, जैसे US या CZ।",
@@ -87,8 +89,12 @@ export const translations: typeof enTranslations = {
     netPaid: "भुगतान की गई राशि",
     dueDate: "देय तारीख",
     status: "स्थिति",
-    settledOn: "निपटान की तारीख",
+    settledOn: "भुगतान या क्रेडिट की तारीख",
     settlementRef: "भुगतान या रिटर्न का रेफ़रेंस",
+    correctsRecordId: "सुधारी जाने वाली प्रविष्टि",
+    correctsRecordIdHelp: "वह गलत प्रविष्टि जिसकी जगह यह लेती है।",
+    correctionReason: "क्या गलत था?",
+    correctionReasonHelp: "प्रविष्टि के साथ रहता है, ताकि जाँच में कारण दिखे।",
     year: "साल",
     records: "रिकॉर्ड",
     toRemit: "टैक्स ऑफिस में अभी जमा करना है",
@@ -102,7 +108,9 @@ export const translations: typeof enTranslations = {
     description:
       "दूसरे EU देशों के उपभोक्ताओं को हुई बिक्री पर VAT, देश और दर के हिसाब से, पिछली अवधियों के सुधार और रिटर्न के लिए CSV के साथ।",
     success: "OSS आंकड़े तैयार",
-    submit: "रिटर्न तैयार करें",
+    currentPeriod: "मौजूदा अवधि",
+    missingCountry:
+      "{{count}} बिक्री में ग्राहक का देश नहीं है। इन ग्राहकों में देश जोड़ें, वरना यहां VAT छूट सकता है।",
     noSupplies: "इस अवधि में दूसरे EU देशों के उपभोक्ताओं को कोई बिक्री नहीं।",
     rateMismatch: "दर मानक दर से अलग है। जांचें कि घटी हुई दर लागू होती है या नहीं।",
   },
@@ -112,9 +120,29 @@ export const translations: typeof enTranslations = {
     description:
       "विदेश भेजे भुगतानों से काटा गया टैक्स जो अभी जमा करना है, और आपसे काटा गया टैक्स जिसका आप क्रेडिट ले सकते हैं।",
     success: "रजिस्टर लोड हुआ",
-    show: "रजिस्टर दिखाएं",
-    empty: "इस साल कोई विदहोल्डिंग टैक्स दर्ज नहीं है।",
+    empty: "अभी कोई विदहोल्डिंग टैक्स दर्ज नहीं है।",
+    emptyHint:
+      "विदेश भुगतान पर काटा जाने वाला टैक्स। भुगतान दर्ज करें और दर, टैक्स और आखिरी तारीख देखें।",
     add: "भुगतान दर्ज करें",
+  },
+  withholdingGet: {
+    title: "विदहोल्डिंग टैक्स की एंट्री",
+    titleShort: "एंट्री",
+    description: "एक भुगतान, उस पर काटा गया टैक्स, आखिरी तारीख और निपटा या नहीं।",
+    success: "एंट्री लोड हुई",
+    markPaid: "भुगतान हो गया",
+    markCredited: "क्रेडिट ले लिया",
+    markOffset: "समायोजित मार्क करें",
+    correct: "सुधारें",
+    reverse: "प्रविष्टि रद्द करें",
+    reversedOn: "{{date}} को रद्द",
+    counterEntry: "उलट प्रविष्टि",
+    counterEntryHelp:
+      "पहले निपटाई जा चुकी प्रविष्टि को वापस लेती है। टैक्स ऑफिस यह रकम लौटाएगा या समायोजित करेगा।",
+    openCounterEntry: "उलट प्रविष्टि खोलें",
+    originalEntry: "मूल प्रविष्टि खोलें",
+    replacedEntry: "बदली गई प्रविष्टि खोलें",
+    correctedEntry: "सुधारी गई प्रविष्टि खोलें",
   },
   withholdingCreate: {
     title: "विदहोल्डिंग टैक्स दर्ज करें",
@@ -123,6 +151,20 @@ export const translations: typeof enTranslations = {
       "भुगतान भरें। दर आपके देश के नियमों, टैक्स संधि या छूट से तय होती है; टैक्स और देय तारीख अपने आप निकल आती है।",
     success: "विदहोल्डिंग टैक्स दर्ज हुआ",
     submit: "दर्ज करें",
+  },
+  withholdingCorrect: {
+    title: "प्रविष्टि सुधारें",
+    description:
+      "जो गलत था उसे बदलें और सेव करें। पुरानी प्रविष्टि रद्द के रूप में दिखती रहेगी। अगर उसका टैक्स जमा या क्रेडिट हो चुका था, तो उलट प्रविष्टि उसे वापस लेती है और केवल अंतर बाकी रहता है।",
+    submit: "सुधार सेव करें",
+  },
+  withholdingReverse: {
+    title: "यह प्रविष्टि रद्द करें",
+    titleShort: "रद्द करें",
+    description:
+      "टैक्स अभी बाकी है तो प्रविष्टि रद्द मानी जाएगी। जमा या क्रेडिट हो चुका है तो प्रविष्टि बनी रहेगी और उलट प्रविष्टि रकम वापस लेगी। कुछ भी डिलीट नहीं होता।",
+    success: "प्रविष्टि रद्द हुई",
+    submit: "प्रविष्टि रद्द करें",
   },
   withholdingRemit: {
     title: "जमा या क्रेडिट के रूप में चिह्नित करें",
@@ -187,5 +229,7 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "{{country}} के विदहोल्डिंग नियम अभी सेट नहीं हैं। काटी गई दर हाथ से भरें।",
     alreadySettled: "यह रिकॉर्ड पहले ही निपटाया जा चुका है।",
+    reasonRequired: "बताएँ कि पुरानी प्रविष्टि में क्या गलत था।",
+    alreadyReversed: "यह प्रविष्टि पहले ही रद्द है या खुद एक उलट प्रविष्टि है।",
   },
 };

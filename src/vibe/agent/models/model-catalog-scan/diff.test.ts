@@ -10,6 +10,7 @@ import {
   calculateCreditCost,
   providerUsdToCredits,
 } from "../models";
+import { cashPerTariffUsd } from "../pricing/provider-margin";
 import type { CatalogProviderRef } from "./diff";
 import {
   collectCatalogRefs,
@@ -20,11 +21,19 @@ import {
   findNewModels,
   findObservedCostGaps,
   findPriceChanges,
+  findPriceRises,
+  hasNews,
+  priceRiseTexts,
+  routeUseKey,
   isUnderPriced,
   type EarlierScan,
   type ObservedCostSample,
 } from "./diff";
-import type { CatalogMissingModel } from "./schema";
+import type {
+  CatalogMissingModel,
+  CatalogPriceChange,
+  CatalogReport,
+} from "./schema";
 import type { UpstreamListing, UpstreamModel } from "./sources";
 
 function upstream(
@@ -533,5 +542,107 @@ describe("under-priced markers", () => {
     expect(text.body).toContain("[Listed below the live price] m");
     expect(text.body).toContain("Listed below observed cost (1");
     expect(text.body).toContain("2.4× the listed price");
+  });
+});
+
+describe("hasNews", () => {
+  const report = (newValue: number, sourceOk = true): CatalogReport => ({
+    newSince: "2026-11-07T00:00:00.000Z",
+    newModels: [],
+    priceChanges: [
+      {
+        modelId: "fixture",
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "fixture",
+        field: "inputTokenCost",
+        oldValue: 1,
+        newValue,
+        changePercent: 0,
+        suspect: false,
+        source: "openrouter-api",
+      },
+    ],
+    missingUpstream: [],
+    deprecations: [],
+    sources: [{ source: "openrouter", ok: sourceOk, modelCount: 1, error: null }],
+  });
+
+  it("is silent about what the last report already said", () => {
+    expect(hasNews(report(2), undefined)).toBe(true);
+    expect(hasNews(report(2), report(2))).toBe(false);
+    expect(hasNews(report(3), report(2))).toBe(true);
+    expect(hasNews(report(2, false), report(2))).toBe(true);
+    // A source that answers again is no finding.
+    expect(hasNews(report(2), report(2, false))).toBe(false);
+  });
+});
+
+describe("findPriceRises", () => {
+  const route = collectCatalogRefs().find(
+    (candidate) =>
+      candidate.apiProvider === ApiProvider.OPENROUTER &&
+      candidate.enabled &&
+      typeof candidate.config.inputTokenCost === "number" &&
+      typeof candidate.config.outputTokenCost === "number",
+  );
+  if (!route?.config.inputTokenCost || !route.config.outputTokenCost) {
+    expect.unreachable("OpenRouter serves a token-priced model");
+  }
+  const { modelId, apiProvider, providerModel } = route;
+  const { inputTokenCost, outputTokenCost } = route.config;
+  const updates = (input: number, output: number): CatalogPriceChange[] =>
+    findPriceChanges(
+      [
+        { field: "inputTokenCost" as const, value: inputTokenCost * input },
+        { field: "outputTokenCost" as const, value: outputTokenCost * output },
+      ].map((update) => ({
+        ...update,
+        modelId,
+        name: "fixture",
+        provider: apiProvider,
+        providerModel,
+        source: "openrouter-api",
+      })),
+      [route],
+    );
+  const use = new Map([[routeUseKey(modelId, apiProvider), 10]]);
+  /** An answer that only wrote: the output price alone counts. */
+  const writer: ObservedCostSample = {
+    modelId,
+    apiProvider,
+    providerModel,
+    promptTokens: 1,
+    completionTokens: 1_000_000,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 0,
+    creditCost: 1,
+  };
+
+  it("says per model what the rise costs us a day", () => {
+    // Output doubled: what costs 10 USD a day today costs 20 at OpenRouter.
+    const [rise] = findPriceRises(updates(1, 2), [route], [writer], use);
+    expect(rise).toMatchObject({
+      modelId,
+      oldRates: { input: inputTokenCost, output: outputTokenCost },
+      newRates: { input: inputTokenCost, output: outputTokenCost * 2 },
+    });
+    expect(rise?.ownCostUsdPerDay).toBeCloseTo(
+      10 * cashPerTariffUsd(apiProvider),
+      1,
+    );
+    expect(rise && priceRiseTexts(rise, "en-US").ownCost).toContain(
+      "$11.34 a day",
+    );
+  });
+
+  it("tells no use from an unread ledger", () => {
+    const cost = (perDay: ReadonlyMap<string, number> | null) =>
+      findPriceRises(updates(2, 2), [route], [], perDay)[0]?.ownCostUsdPerDay;
+    expect(cost(new Map())).toBe(0);
+    expect(cost(null)).toBeNull();
+  });
+
+  it("leaves falls to the other price changes", () => {
+    expect(findPriceRises(updates(0.5, 0.5), [route], [], use)).toEqual([]);
   });
 });

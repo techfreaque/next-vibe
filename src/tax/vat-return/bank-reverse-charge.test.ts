@@ -16,7 +16,7 @@ import {
   matchReverseChargeVendors,
 } from "./bank-reverse-charge";
 import { buildDeUstva } from "./de-ustva";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);

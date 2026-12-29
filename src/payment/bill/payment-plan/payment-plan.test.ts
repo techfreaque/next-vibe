@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Payment plan on isolated PGlite with the real migration SQL for
  * payment_bill_schedules: computed pay dates (due date, reachable Skonto,
@@ -40,17 +41,12 @@ function day(offset: number): string {
 }
 
 async function runMigrationFor(table: string): Promise<void> {
-  const file = new URL(
-    "../../../../drizzle/20261211162538_sourcing_payment_plan.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211162538_sourcing_payment_plan",
+    (statement) =>
+      statement.includes('"' + table + '"') && !statement.includes("purchase"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes(`"${table}"`) && !statement.includes("purchase")) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 beforeAll(async () => {
@@ -230,7 +226,7 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.exec(
-    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid",
+    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text",
   );
   await runMigrationFor("payment_bill_schedules");
 
@@ -378,7 +374,9 @@ describe("payment plan", () => {
       return;
     }
     expect(plan.data.canManage).toBe(false);
-    const byNumber = new Map(plan.data.rows.map((row) => [row.billNumber, row]));
+    const byNumber = new Map(
+      plan.data.rows.map((row) => [row.billNumber, row]),
+    );
     expect(byNumber.has("B-PAID")).toBe(false);
     expect(byNumber.has("B-LATER")).toBe(false);
 
@@ -403,9 +401,9 @@ describe("payment plan", () => {
     expect(eur?.overdue).toBe("300.00");
     expect(eur?.discounts).toBe("20.00");
     // The overdue bill is due today.
-    expect(
-      plan.data.days.find((entry) => entry.date === day(0))?.amount,
-    ).toBe("300.00");
+    expect(plan.data.days.find((entry) => entry.date === day(0))?.amount).toBe(
+      "300.00",
+    );
 
     const longer = await PaymentPlanRepository.plan(
       { companyId, until: day(90) },
@@ -414,14 +412,44 @@ describe("payment plan", () => {
       locale,
     );
     expect(
-      longer.success && longer.data.rows.some((row) => row.billId === laterBill),
+      longer.success &&
+        longer.data.rows.some((row) => row.billId === laterBill),
     ).toBe(true);
   });
 
+  it("pays a bill without its own bank account to the supplier's account", async () => {
+    const { db } = await import("next-vibe/database");
+    const { loadBillOpenSnapshots } = await import("../payment-batch/model");
+    const plain = await insertBill({
+      billNumber: "B-CONTACT",
+      status: BillStatus.APPROVED,
+      total: 10,
+      billDate: day(-1),
+      vendorId,
+      iban: false,
+    });
+    const ibans = async (): Promise<(string | null | undefined)[]> => {
+      const bills = await db.transaction((tx) =>
+        loadBillOpenSnapshots(tx, companyId, [plain, skontoBill]),
+      );
+      return [plain, skontoBill].map((id) => bills.get(id)?.bankDetails.iban);
+    };
+    expect(await ibans()).toEqual([null, CREDITOR_IBAN_AT]);
+    await pg.query("UPDATE contact_partners SET iban = $1 WHERE id = $2", [
+      DEBTOR_IBAN_DE,
+      vendorId,
+    ]);
+    // The account printed on a bill still wins over the contact.
+    expect(await ibans()).toEqual([DEBTOR_IBAN_DE, CREDITOR_IBAN_AT]);
+    await pg.query("UPDATE contact_partners SET iban = NULL WHERE id = $1", [
+      vendorId,
+    ]);
+    await pg.query("DELETE FROM payment_bills WHERE id = $1", [plain]);
+  });
+
   it("moves, part-pays, holds and resets a bill", async () => {
-    const { PaymentPlanScheduleRepository } = await import(
-      "./schedule/repository"
-    );
+    const { PaymentPlanScheduleRepository } =
+      await import("./schedule/repository");
     const viewer = await PaymentPlanScheduleRepository.schedule(
       { billId: overdueBill, plannedDate: day(2) },
       viewerId,
@@ -485,13 +513,75 @@ describe("payment plan", () => {
     expect(rows.rows[0]?.n).toBe(0);
   });
 
+  it("counts every bill but lists only the filtered ones", async () => {
+    const { PaymentPlanRepository } = await import("./repository");
+    const { PaymentPlanScheduleRepository } =
+      await import("./schedule/repository");
+    const hold = (onHold: boolean): Promise<{ success: boolean }> =>
+      PaymentPlanScheduleRepository.schedule(
+        onHold
+          ? { billId: noIbanBill, onHold, holdReason: "Wrong price" }
+          : { billId: noIbanBill, reset: true },
+        accountantId,
+        logger,
+        locale,
+      );
+    expect((await hold(true)).success).toBe(true);
+    const load = (
+      filter: { status?: typeof PlanStatus.HELD; blocked?: boolean },
+      userId = accountantId,
+    ): ReturnType<typeof PaymentPlanRepository.plan> =>
+      PaymentPlanRepository.plan(
+        { companyId, ...filter },
+        userId,
+        logger,
+        locale,
+      );
+
+    const held = await load({ status: PlanStatus.HELD });
+    const blocked = await load({ blocked: true });
+    const readOnly = await load({}, viewerId);
+    expect(held.success && blocked.success && readOnly.success).toBe(true);
+    if (!held.success || !blocked.success || !readOnly.success) {
+      return;
+    }
+    expect(held.data.rows.map((row) => row.billId)).toEqual([noIbanBill]);
+    expect(held.data.rows[0]?.canChange).toBe(true);
+    expect(held.data.heldCount).toBe(1);
+    expect(held.data.blockedCount).toBe(2);
+    expect(held.data.companyCurrency).toBe("EUR");
+    expect(held.data.totals).toEqual(blocked.data.totals);
+    expect(
+      blocked.data.rows.map((row) => row.billId).toSorted(),
+    ).toEqual([receivedBill, noIbanBill].toSorted());
+    expect(readOnly.data.rows.some((row) => row.canChange)).toBe(false);
+    expect((await hold(false)).success).toBe(true);
+  });
+
+  it("releases only the chosen bills, whatever their pay date", async () => {
+    const { PaymentPlanReleaseRepository } =
+      await import("./release/repository");
+    const chosen = await PaymentPlanReleaseRepository.release(
+      { companyId, payDate: day(1), billIds: [laterBill, receivedBill] },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(chosen.success).toBe(true);
+    if (!chosen.success) {
+      return;
+    }
+    expect(chosen.data.controlSum).toBe("999.00");
+    expect(chosen.data.skipped.map((bill) => bill.reason)).toEqual([
+      "notApproved",
+    ]);
+  });
+
   it("releases approved planned bills into one payment batch", async () => {
-    const { PaymentPlanReleaseRepository } = await import(
-      "./release/repository"
-    );
-    const { PaymentPlanScheduleRepository } = await import(
-      "./schedule/repository"
-    );
+    const { PaymentPlanReleaseRepository } =
+      await import("./release/repository");
+    const { PaymentPlanScheduleRepository } =
+      await import("./schedule/repository");
     const { PaymentPlanRepository } = await import("./repository");
 
     const empty = await PaymentPlanReleaseRepository.release(

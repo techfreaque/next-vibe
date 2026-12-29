@@ -9,9 +9,12 @@
 
 import "server-only";
 
-import { and, count, desc, eq, gte, or } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
+import {
+  type CountryLanguage,
+  CountryLanguageValues,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -54,12 +57,18 @@ import {
   paymentInvoices,
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
-import { buildInvoiceViewUrl } from "@/payment/invoice/token";
+import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import { invoiceTermsText } from "@/payment/payment-terms/shared";
 import { VatTreatment } from "@/tax/compliance/enum";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 
 import { scopedTranslation } from "./i18n";
+import {
+  documentMail,
+  invoiceLinkMail,
+  readConfirmedMail,
+  readDocumentMailForRetry,
+} from "./mail-state";
 
 const invoiceMetaSchema = z
   .object({
@@ -620,28 +629,44 @@ export class DocumentDeliveryService {
   static async sendDocumentEmail(params: {
     documentType: PdfDocumentKind;
     documentId: string;
-    recipientEmail: string;
+    recipientEmail?: string;
     recipientName?: string;
     customMessage?: string;
     isResend?: boolean;
+    retryMailId?: string;
     userId: string;
     locale: CountryLanguage;
     logger: EndpointLogger;
   }): Promise<ResponseType<DeliveryRecordItem>> {
     const { t } = scopedTranslation.scopedT(params.locale);
 
+    const previous = params.retryMailId
+      ? await readDocumentMailForRetry(params.retryMailId, params.documentId)
+      : undefined;
+    if (params.retryMailId && !previous) {
+      return fail({
+        message: t("deliver.retryUnavailable"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+    const originalLocale = z
+      .enum(CountryLanguageValues)
+      .safeParse(previous?.locale);
+    const mailLocale = originalLocale.success
+      ? originalLocale.data
+      : params.locale;
     const pdfResult =
-      params.documentType === "estimate"
+      params.documentType === "estimate" && !params.retryMailId
         ? await DocumentDeliveryService.generateEstimatePdf(
             params.documentId,
             params.userId,
-            params.locale,
+            mailLocale,
             params.logger,
           )
         : await DocumentDeliveryService.generateInvoicePdf(
             params.documentId,
             params.userId,
-            params.locale,
+            mailLocale,
             params.logger,
           );
 
@@ -671,12 +696,25 @@ export class DocumentDeliveryService {
 
     // Stripe already issued the customer invoice for this payment: our row
     // is a bookkeeping record and never goes to the customer as a second one.
-    if (params.documentType !== "estimate") {
+    if (doc.documentType !== "estimate") {
       const [record] = await db
-        .select({ metadata: paymentInvoices.metadata })
+        .select({
+          metadata: paymentInvoices.metadata,
+          status: paymentInvoices.status,
+        })
         .from(paymentInvoices)
         .where(eq(paymentInvoices.id, params.documentId))
         .limit(1);
+      if (
+        params.retryMailId &&
+        record?.status !== InvoiceStatus.OPEN &&
+        record?.status !== InvoiceStatus.PAID
+      ) {
+        return fail({
+          message: t("deliver.retryUnavailable"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
       const issued = readProviderIssued(record?.metadata ?? null);
       if (issued) {
         return fail({
@@ -688,22 +726,99 @@ export class DocumentDeliveryService {
       }
     }
 
+    if (previous?.isReminder) {
+      const deliveryId = z
+        .uuid()
+        .safeParse(
+          String(previous.metadata?.recoverableKey ?? "").slice(
+            "invoice-reminder:".length,
+          ),
+        );
+      if (!deliveryId.success || previous.bodyText === null) {
+        return fail({
+          message: t("deliver.retryUnavailable"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const { runDueInvoiceReminders } =
+        await import("../invoice/reminders/shared/engine");
+      const summary = await runDueInvoiceReminders({
+        companyId: doc.companyId,
+        invoiceIds: [doc.documentId],
+        locale: mailLocale,
+        logger: params.logger,
+        dryRun: false,
+        retry: {
+          deliveryId: deliveryId.data,
+          mailId: previous.id,
+          recipientEmail: previous.recipientEmail,
+          subject: previous.subject,
+          text: previous.bodyText,
+        },
+      });
+      const confirmed = await readConfirmedMail(previous.id);
+      if (summary.sentCount !== 1 || !confirmed?.sentAt) {
+        return fail({
+          message: t("deliver.retryUnavailable"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      return success({
+        id: confirmed.id,
+        documentType: doc.documentType,
+        documentId: doc.documentId,
+        documentNumber: doc.documentNumber,
+        recipientEmail: confirmed.recipientEmail,
+        senderEmail: confirmed.senderEmail,
+        subject: confirmed.subject,
+        attachmentFilename: null,
+        status: "sent",
+        messageId: confirmed.messageId,
+        errorMessage: null,
+        isResend: true,
+        sentAt: confirmed.sentAt.toISOString(),
+      });
+    }
+
     // Recipients are limited to the contacts stored for the document's
     // customer: the mailer is never a relay to arbitrary addresses.
-    const recipient = normalizeEmail(params.recipientEmail);
+    const recipientEmail = previous?.recipientEmail ?? params.recipientEmail;
+    const recipient = normalizeEmail(recipientEmail);
     const allowedRecipients = new Set([
       ...doc.customerEmails,
       ...(doc.partnerId
         ? await partnerContactEmails(doc.companyId, doc.partnerId)
         : []),
     ]);
-    if (!recipient || !allowedRecipients.has(recipient)) {
+    if (!recipientEmail || !recipient || !allowedRecipients.has(recipient)) {
       return fail({
         message: t("deliver.recipientNotCustomer", {
-          email: params.recipientEmail,
+          email: recipientEmail ?? "",
         }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
+    }
+
+    if (doc.documentType !== "estimate" && !previous?.isInvoiceLink) {
+      const [confirmed] = await db
+        .select()
+        .from(documentEmailDeliveries)
+        .where(
+          and(
+            eq(documentEmailDeliveries.documentId, doc.documentId),
+            eq(documentEmailDeliveries.documentType, doc.documentType),
+            eq(documentEmailDeliveries.status, "sent"),
+            sql`lower(${documentEmailDeliveries.recipientEmail}) = ${recipient}`,
+          ),
+        )
+        .orderBy(desc(documentEmailDeliveries.sentAt))
+        .limit(1);
+      if (confirmed) {
+        return success({
+          ...confirmed,
+          sentAt: confirmed.sentAt.toISOString(),
+        });
+      }
     }
 
     const dayStart = new Date();
@@ -726,30 +841,31 @@ export class DocumentDeliveryService {
       });
     }
 
+    const { t: mailT } = scopedTranslation.scopedT(mailLocale);
     const subject =
       doc.documentType === "credit_note"
-        ? t("deliver.subjectCreditNote", {
+        ? mailT("deliver.subjectCreditNote", {
             number: doc.documentNumber,
             company: doc.companyName,
           })
         : doc.documentType === "estimate"
-          ? t("deliver.subjectEstimate", {
+          ? mailT("deliver.subjectEstimate", {
               number: doc.documentNumber,
               company: doc.companyName,
             })
-          : t("deliver.subjectInvoice", {
+          : mailT("deliver.subjectInvoice", {
               number: doc.documentNumber,
               company: doc.companyName,
             });
 
     const lines: string[] = [
-      t("deliver.bodyIntro", { document: doc.documentNumber }),
+      mailT("deliver.bodyIntro", { document: doc.documentNumber }),
     ];
     if (params.customMessage?.trim()) {
       lines.push(params.customMessage.trim());
     }
     if (doc.paymentUrl) {
-      lines.push(`${t("deliver.bodyPayOnline")} ${doc.paymentUrl}`);
+      lines.push(`${mailT("deliver.bodyPayOnline")} ${doc.paymentUrl}`);
     }
     const textBody = lines.join("\n\n");
 
@@ -769,27 +885,43 @@ export class DocumentDeliveryService {
 
     const sendRes = await EmailSendingRepository.sendEmail(
       {
-        jsx: htmlElement,
-        text: textBody,
-        subject,
-        toEmail: params.recipientEmail,
+        ...(previous?.bodyHtml
+          ? { html: previous.bodyHtml }
+          : { jsx: htmlElement }),
+        text: previous?.bodyText ?? textBody,
+        subject: previous?.bodyHtml ? previous.subject : subject,
+        toEmail: recipientEmail,
         toName:
+          previous?.recipientName ??
           params.recipientName ??
           doc.defaultRecipientName ??
-          params.recipientEmail,
-        locale: params.locale,
+          recipientEmail,
+        recoverableMail:
+          doc.documentType === "estimate"
+            ? undefined
+            : previous?.isInvoiceLink
+              ? invoiceLinkMail(doc.documentId, mailLocale, params.retryMailId)
+              : documentMail(
+                  doc.documentId,
+                  recipient,
+                  mailLocale,
+                  params.retryMailId,
+                ),
+        locale: mailLocale,
         senderName: doc.companyName,
         campaignType: CampaignType.SYSTEM,
-        attachments: [
-          {
-            filename: doc.filename,
-            content: Buffer.from(doc.pdfBytes),
-            contentType: "application/pdf",
-          },
-        ],
+        attachments: previous?.isInvoiceLink
+          ? undefined
+          : [
+              {
+                filename: doc.filename,
+                content: Buffer.from(doc.pdfBytes),
+                contentType: "application/pdf",
+              },
+            ],
       },
       params.logger,
-      params.locale,
+      mailLocale,
     );
 
     // Guard: verify the platform mailer never used thea@
@@ -816,14 +948,14 @@ export class DocumentDeliveryService {
         documentType: doc.documentType,
         documentId: doc.documentId,
         documentNumber: doc.documentNumber,
-        recipientEmail: params.recipientEmail,
+        recipientEmail,
         senderEmail: senderAccountName,
         subject,
-        attachmentFilename: doc.filename,
+        attachmentFilename: previous?.isInvoiceLink ? null : doc.filename,
         status,
         messageId,
         errorMessage,
-        isResend: params.isResend ?? false,
+        isResend: Boolean(params.retryMailId || params.isResend),
         sentByUserId: params.userId,
       })
       .returning();
@@ -833,6 +965,20 @@ export class DocumentDeliveryService {
         message: t("deliver.mailerUnavailable"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
+    }
+
+    if (previous?.isInvoiceLink) {
+      await db
+        .update(paymentInvoices)
+        .set({
+          metadata: sql`jsonb_set(${paymentInvoices.metadata}, '{invoiceEmailDelivery,status}', '"accepted"'::jsonb)`,
+        })
+        .where(
+          and(
+            eq(paymentInvoices.id, doc.documentId),
+            sql`lower(${paymentInvoices.metadata}->'invoiceEmailDelivery'->>'recipient') = ${recipient}`,
+          ),
+        );
     }
 
     return success({
@@ -908,7 +1054,9 @@ export class DocumentDeliveryService {
           documentId: row.documentId,
           documentNumber: row.documentNumber,
           recipientEmail: row.recipientEmail,
-          senderEmail: row.senderEmail,
+          // The stored value is the name of the mail account; customers see
+          // the company as the sender.
+          senderEmail: pdfMeta.data.companyName || row.senderEmail,
           subject: row.subject,
           attachmentFilename: row.attachmentFilename,
           status: row.status,

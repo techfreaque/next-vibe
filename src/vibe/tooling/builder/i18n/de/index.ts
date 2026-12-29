@@ -67,7 +67,6 @@ export const translations: typeof enTranslations = {
   warnings: {
     outputIsDirectory:
       "Ausgabepfad sollte eine Datei sein, kein Verzeichnis: {{path}}",
-    sourceNotFound: "Quelldatei nicht gefunden: {{path}}",
   },
   suggestions: {
     checkFilePaths:

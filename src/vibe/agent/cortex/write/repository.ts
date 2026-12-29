@@ -70,7 +70,7 @@ import {
   keepMountVersion,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
 
@@ -89,7 +89,10 @@ export class CortexWriteRepository {
     platform,
     revisionOperation = CortexRevisionOperation.WRITE,
     fileId,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     userId: string;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -155,6 +158,7 @@ export class CortexWriteRepository {
     }
 
     const caller = await cortexCaller({
+      changeId,
       userId,
       user,
       locale,
@@ -188,14 +192,25 @@ export class CortexWriteRepository {
         return refusal;
       }
       try {
+        const {
+          refuseVirtualMountWrite,
+          resolveVirtualRead,
+          resolveVirtualWrite,
+        } = await import("../mounts/resolver");
+        const denied = refuseVirtualMountWrite(
+          user,
+          mountPrefix,
+          t("post.errors.forbidden.title"),
+        );
+        if (denied) {
+          return denied;
+        }
         const protectedBy = await refuseProtectedPath(caller, [
           { path, subtree: false },
         ]);
         if (protectedBy) {
           return protectedBy;
         }
-        const { resolveVirtualRead, resolveVirtualWrite } =
-          await import("../mounts/resolver");
         // Snapshot the version being overwritten so the widget can diff and
         // revert. For /ssh, a second remote round-trip, only to tell a new
         // file from one the user may have to be asked about.

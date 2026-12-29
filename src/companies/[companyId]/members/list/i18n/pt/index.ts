@@ -18,7 +18,13 @@ export const translations: typeof enTranslations = {
     members: "Membros",
     list: "Lista",
   },
+  record: {
+    title: "Membro da equipe",
+    description: "Veja a função e as permissões deste membro.",
+    notFound: "Membro não encontrado",
+  },
   get: {
+    search: "Buscar membros da equipe",
     title: "Membros da equipe",
     titleShort: "Membros da equipe",
     description: "Liste todos os membros desta empresa",
@@ -78,11 +84,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Data de entrada",
     },
     widget: {
-      back: "Voltar",
-      loading: "Carregando membros…",
       title: "Membros da equipe",
-      memberSingular: "membro",
-      memberPlural: "membros",
       invite: "Convidar membro",
       updateRole: "Alterar função",
       remove: "Remover",
@@ -91,7 +93,6 @@ export const translations: typeof enTranslations = {
       empty: {
         title: "A equipe ainda não tem membros",
         hint: "Convide colegas para ajudar na contabilidade e nas operações da empresa.",
-        cta: "Convidar o primeiro membro",
       },
     },
   },

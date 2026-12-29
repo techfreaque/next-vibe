@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
@@ -11,12 +13,15 @@ import { describe, expect } from "vitest";
 
 import { prepareAtlasCompany } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 
+import companyList from "../../list/definition";
 import { companyMembers } from "../../db";
 import { CompanyMemberRole } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { getCompanyMember } from "./[memberId]/repository";
 import remove from "./[memberId]/remove/definition";
 import updateRole from "./[memberId]/update-role/definition";
 import invite from "./invite/definition";
+import memberList from "./list/definition";
 
 const locale = "en-US";
 
@@ -27,10 +32,16 @@ describe("Company membership on Atlas", () => {
     "invites an existing user, changes their role and removes their access",
     async (fixtures) => {
       const { page, cleanup, capture, goto, uniqueEmail } = fixtures;
-      const { companyId } = await prepareAtlasCompany(
-        fixtures,
-        "Northbridge Operations",
-      );
+      const companyName = "Northbridge Operations";
+      const { companyId } = await prepareAtlasCompany(fixtures, companyName);
+      const companyPath = endpointToUrlSegment(companyList.GET);
+      await goto(`/tools/${companyPath}?arg.search=${encodeURIComponent(companyName)}`, locale);
+      await page
+        .locator("[data-resource-list]")
+        .getByText(companyName, { exact: true })
+        .filter({ visible: true })
+        .click();
+      await page.getByRole("heading", { name: companyName, exact: true }).waitFor();
       const email = uniqueEmail("member");
       const memberName = "Casey Morgan";
       const { t } = scopedTranslation.scopedT(locale);
@@ -90,6 +101,26 @@ describe("Company membership on Atlas", () => {
       expect(await readMember()).toMatchObject([
         { userId, companyId, role: CompanyMemberRole.VIEWER },
       ]);
+
+      const memberPath = endpointToUrlSegment(memberList.GET);
+      await goto(`/tools/${memberPath}?${company}&arg.search=${encodeURIComponent(memberName)}`, locale);
+      await page
+        .locator("[data-resource-list]")
+        .getByText(memberName, { exact: true })
+        .filter({ visible: true })
+        .click();
+      await page.getByRole("heading", { name: memberName, exact: true }).waitFor();
+      const stranger = await getCompanyMember(
+        companyId,
+        memberId,
+        crypto.randomUUID(),
+        createEndpointLogger(false, locale),
+        locale,
+      );
+      expect(stranger).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
 
       const editPath = endpointToUrlSegment(updateRole.PATCH);
       const editView = page.locator(`[id="admin-tool-${editPath}"]`);

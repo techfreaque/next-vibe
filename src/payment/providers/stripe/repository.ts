@@ -5,6 +5,8 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { fetchProviderForRequest } from "next-vibe/agent/ai-stream/testing/fetch-cache";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
@@ -15,6 +17,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { Environment } from "next-vibe/env/env-util";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import Stripe from "stripe";
@@ -59,6 +62,11 @@ export class StripeProvider implements PaymentProvider {
   private static readonly _stripe = paymentEnv.STRIPE_SECRET_KEY
     ? new Stripe(paymentEnv.STRIPE_SECRET_KEY, {
         apiVersion: "2026-10-28.endive",
+        ...(coreEnv.NODE_ENV === Environment.PRODUCTION
+          ? {}
+          : {
+              httpClient: Stripe.createFetchHttpClient(fetchProviderForRequest),
+            }),
       })
     : null;
 

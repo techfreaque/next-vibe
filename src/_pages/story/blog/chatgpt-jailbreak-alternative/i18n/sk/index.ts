@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatíva k jailbreaku ChatGPT (2026): AI bez cenzúry",
     description:
       "Zabudni na nefunkčné jailbreaky ChatGPT. Četuj zadarmo s modelmi bez cenzúry a abliterovanými na {{appName}} či Venice, alebo lokálne cez Ollama.",
-    category: "Sprievodca modelmi",
     imageAlt: "Porovnanie jailbreakov v ChatGPT s modelmi bez cenzúry",
     keywords:
       "ChatGPT jailbreak, jailbreak zadanie pre ChatGPT, DAN prompt, obídenie filtra ChatGPT, ChatGPT bez filtrov, ChatGPT bez obmedzení, funguje jailbreak ChatGPT, alternatíva k jailbreaku, alternatíva k ChatGPT bez cenzúry, abliterovaný model, abliterated model, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "Čítanie na 7 minút",
     title: "Alternatívy k jailbreaku ChatGPT: AI bez cenzúry a trikov",
     subtitle:

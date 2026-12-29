@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -16,6 +18,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -25,9 +28,11 @@ import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
+import { nextAccountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
-import { BankPageHeader } from "../../bank/page-header";
+import { scopedTranslation as bankTranslation } from "../../bank/i18n";
+import { BankPageHeader } from "../../bank/shared/page-header";
 import type definition from "./definition";
 
 type Output = typeof definition.GET.types.ResponseOutput;
@@ -36,12 +41,54 @@ type Period = NonNullable<Feed["total"]>;
 
 const isZero = (amount: string): boolean => Number(amount) === 0;
 
-function FeedBalances({ feed }: { feed: Feed }): JSX.Element {
+function FeedBalances({
+  feed,
+  companyId,
+}: {
+  feed: Feed;
+  companyId?: string;
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const money = (amount: string): string =>
     formatMoney(amount, feed.currency, locale);
   const day = (value: string): string => formatDocDate(value, locale);
+  const navigation = useWidgetNavigation();
+  const { t: bankT } = bankTranslation.scopedT(locale);
+  const unbooked = (period: Period): string =>
+    money(String(Number(period.openLines) + Number(period.pendingReview)));
+  const review = (period: Period): JSX.Element | undefined => {
+    const { accountId } = feed;
+    if (!companyId || !accountId || isZero(period.difference)) {
+      return undefined;
+    }
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          void import("../../bank/list/definition").then(
+            ({ default: routes }) =>
+              navigation.push(routes.GET, {
+                data: {
+                  companyId,
+                  accountId,
+                  bookedFrom: nextAccountingDay(new Date(period.after))
+                    .toISOString()
+                    .slice(0, 10),
+                  bookedThrough: period.through,
+                  status: "all",
+                  statementId: "all",
+                },
+              }),
+          );
+        }}
+      >
+        {bankT("list.title")}
+      </Button>
+    );
+  };
   const mismatches = feed.periods.filter(
     ({ difference }) => !isZero(difference),
   );
@@ -55,17 +102,47 @@ function FeedBalances({ feed }: { feed: Feed }): JSX.Element {
         label={t("balances.off", { amount: money(period.difference) })}
       />
     );
+  const result = (period: Period): JSX.Element => (
+    <Div className="flex flex-wrap items-center gap-2">
+      {status(period)}
+      {review(period)}
+    </Div>
+  );
   const cells = (period: Period): Record<string, string | JSX.Element> => ({
     through: day(period.through),
     balance: money(period.closingBalance),
     bankChange: money(period.bankChange),
     ledgerChange: money(period.ledgerChange),
     privateSum: money(period.privateSum),
-    notBooked: money(
-      String(Number(period.openLines) + Number(period.pendingReview)),
-    ),
-    difference: status(period),
+    notBooked: unbooked(period),
+    difference: result(period),
   });
+  const compactRow = (
+    period: Period,
+    title: string,
+    key = period.through,
+  ): JSX.Element => (
+    <ListItem
+      key={key}
+      title={title}
+      meta={
+        <Div className="flex min-w-0 flex-col gap-1">
+          <Span>
+            {t("balances.compact", {
+              bank: money(period.bankChange),
+              booked: money(period.ledgerChange),
+              private: money(period.privateSum),
+            })}
+          </Span>
+          <Span>
+            {t("balances.columns.notBooked")}: {unbooked(period)}
+          </Span>
+        </Div>
+      }
+      actions={review(period)}
+      badges={status(period)}
+    />
+  );
   const newestFirst = feed.periods.toReversed();
   return (
     <SectionGroup
@@ -162,32 +239,21 @@ function FeedBalances({ feed }: { feed: Feed }): JSX.Element {
               }
               compact={
                 <Div className="flex flex-col gap-2">
-                  {newestFirst.map((period) => (
-                    <ListItem
-                      key={period.through}
-                      title={`${day(period.through)} · ${money(period.closingBalance)}`}
-                      subtitle={t("balances.compact", {
-                        bank: money(period.bankChange),
-                        booked: money(period.ledgerChange),
-                        private: money(period.privateSum),
-                      })}
-                      badges={status(period)}
-                    />
-                  ))}
-                  {feed.total && (
-                    <ListItem
-                      title={t("balances.total", {
+                  {newestFirst.map((period) =>
+                    compactRow(
+                      period,
+                      `${day(period.through)} · ${money(period.closingBalance)}`,
+                    ),
+                  )}
+                  {feed.total &&
+                    compactRow(
+                      feed.total,
+                      t("balances.total", {
                         from: day(feed.total.after),
                         to: day(feed.total.through),
-                      })}
-                      subtitle={t("balances.compact", {
-                        bank: money(feed.total.bankChange),
-                        booked: money(feed.total.ledgerChange),
-                        private: money(feed.total.privateSum),
-                      })}
-                      badges={status(feed.total)}
-                    />
-                  )}
+                      }),
+                      "total",
+                    )}
                 </Div>
               }
             />
@@ -244,7 +310,11 @@ export function BankBalanceCheckWidget({
         />
       )}
       {data?.feeds.map((feed) => (
-        <FeedBalances key={feed.feedId} feed={feed} />
+        <FeedBalances
+          key={feed.feedId}
+          feed={feed}
+          companyId={interactive ? data.companyIdOut : undefined}
+        />
       ))}
     </WidgetShell>
   );

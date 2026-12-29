@@ -14,9 +14,8 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -56,12 +55,12 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { GITHUB_REPO_URL, NEXT_VIBE_SINCE_YEAR } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { renderRich } from "@/v1/reference/_components/doc-blocks";
 
-import { renderRich } from "../../docs/api/_components/doc-blocks";
 import type { InstallerDownloads } from "../_shared/installer-download/download-model";
 import { scopedTranslation as downloadScopedTranslation } from "../_shared/installer-download/i18n";
 import { InstallerDownload } from "../_shared/installer-download/installer-download";
@@ -145,7 +144,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName, modelCount }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

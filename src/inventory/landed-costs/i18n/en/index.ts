@@ -11,12 +11,15 @@ export const translations = {
     landedCost: "landed cost",
   },
   list: {
+    page: "Page",
+    pageSize: "Records per page",
+    search: "Search by reference or supplier",
+    eligibleLots: "Batches eligible for landed costs",
     title: "Landed costs",
     titleShort: "Landed costs",
     description:
       "Freight, customs duty and other purchase costs added onto received stock. Units still in stock get a higher unit cost, units already sold move the cost to cost of goods sold.",
     success: "Landed costs loaded",
-    show: "Show",
     add: "Add freight or duty",
     addCost: "Add cost",
     empty: "No landed costs yet",
@@ -26,12 +29,14 @@ export const translations = {
     notBooked: "Not booked",
   },
   allocate: {
+    openAllocation: "Open allocation",
+    retry: "Try again",
+    noMatchingLots: "No batches match your search.",
     title: "Add freight or duty to stock",
     titleShort: "Add landed cost",
     description:
       "Freight, customs or handling makes your stock more expensive. Choose the goods it belongs to.",
     success: "Landed cost saved",
-    submit: "Calculate",
     done: "{{reference}} added to stock",
     previewTitle: "Not booked yet. Check the split below.",
     summary:

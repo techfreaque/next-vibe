@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     company: "Empresa",
     openItems: "Partidas abiertas",
     overdueInvoices: "Facturas vencidas",
-    billsToPay: "Facturas por pagar",
+    billsToPay: "Facturas de proveedor por pagar",
     toBook: "Por contabilizar",
     tax: "Declaraciones",
     close: "Cierre",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     count: "{{count}} pendientes",
   },
   close: {
-    open: "{{count}} meses anteriores abiertos",
+    open: "{{count}} meses anteriores sin cerrar",
     closedThrough: "Cerrado hasta {{period}}",
     none: "Ningún mes cerrado aún",
   },

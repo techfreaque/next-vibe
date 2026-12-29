@@ -1281,6 +1281,7 @@ export const translations: typeof enTranslations = {
         3: "In base a stanotte, su cosa dovrei concentrarmi oggi?",
       },
       variants: {
+        night: "Per ogni notte",
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",
@@ -2008,6 +2009,19 @@ export const translations: typeof enTranslations = {
             "Senza censura, intelligenza di alto livello, contesto da 1M",
           weakness: "Solo testo, non legge le foto degli esami",
         },
+      },
+    },
+    firstSteps: {
+      name: "Primi passi",
+      tagline: "Prendi confidenza con la chat IA",
+      description:
+        "Fai domande sulla chat IA, sulle immagini, sui costi o sulla privacy. Ricevi una risposta chiara e scopri come proseguire.",
+      suggestedPrompts: {
+        0: "Quanto costa?",
+        1: "Quale modello dovrei usare per le immagini?",
+        2: "La chat si ricorderà di me?",
+        3: "Come ottengo una chiave API?",
+        4: "Come cancello i miei dati?",
       },
     },
     supportAgent: {
@@ -2919,7 +2933,7 @@ export const translations: typeof enTranslations = {
           description:
             "Fanfiction lunghe con una continuità di ferro. Tiene l'intera bibbia di una saga nel suo contesto da 1M.",
           strength: "Scrittura di altissimo livello, ricorda ogni dettaglio",
-          weakness: "Solo testo",
+          weakness: "Crea immagini, ma non vede le tue",
         },
         kimi: {
           description:
@@ -2956,7 +2970,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ottimizzato per il gioco di ruolo. Campagne lunghe, PNG ben caratterizzati e dadi onesti a poco prezzo.",
           strength: "Ottimizzato per il GdR, memoria lunga, economico",
-          weakness: "Solo testo",
+          weakness: "Crea immagini, ma non vede le tue",
         },
         venice: {
           description:
@@ -3093,7 +3107,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Cerca skill...",
-      noResults: "Nessuna skill corrisponde alla ricerca",
+      noResults: "Nessuna skill trovata",
       results: "Risultati della ricerca",
     },
     card: {

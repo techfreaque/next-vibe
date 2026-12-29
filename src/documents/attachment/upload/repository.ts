@@ -19,19 +19,20 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recordAttachments } from "../../db";
-import { AttachmentRecordType } from "../../enum";
+import { isCompanyFileType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   ATTACHMENT_WRITE_ROLES,
+  canAccessRecordType,
   companyRole,
   forbidden,
   notFound,
   recordAccess,
   serverError,
-} from "../access";
-import { readAttachment } from "../bytes";
-import { formatFileSize, MAX_ATTACHMENT_BYTES } from "../limits";
-import { recordResolvers } from "../record-resolver";
+} from "../shared/access";
+import { readAttachment } from "../shared/bytes";
+import { formatFileSize, MAX_ATTACHMENT_BYTES } from "../shared/limits";
+import { recordResolvers } from "../shared/record-resolver";
 import type {
   AttachmentUploadRequestOutput,
   AttachmentUploadResponseOutput,
@@ -54,17 +55,18 @@ export class AttachmentUploadRepository {
       if (!role || !ATTACHMENT_WRITE_ROLES.includes(role)) {
         return forbidden(locale);
       }
+      if (!canAccessRecordType(role, data.recordType)) {
+        return forbidden(locale);
+      }
+      const companyFile = isCompanyFileType(data.recordType);
       if (
-        data.recordType === AttachmentRecordType.COMPANY &&
+        companyFile &&
         data.recordId !== undefined &&
         data.recordId !== data.companyId
       ) {
         return notFound(locale);
       }
-      const recordId =
-        data.recordType === AttachmentRecordType.COMPANY
-          ? data.companyId
-          : data.recordId;
+      const recordId = companyFile ? data.companyId : data.recordId;
       if (!recordId) {
         return fail({
           message: t("errors.recordRequired"),
@@ -98,6 +100,7 @@ export class AttachmentUploadRepository {
       const record = await recordAccess(
         userId,
         data.companyId,
+        role,
         data.recordType,
         recordId,
         logger,

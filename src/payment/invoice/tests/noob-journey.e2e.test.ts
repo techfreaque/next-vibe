@@ -27,6 +27,7 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import journalApi from "@/chart-of-accounts/journal/[entryId]/get/definition";
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
 import ledgerApi from "@/chart-of-accounts/ledger/[accountId]/definition";
 import agingApi from "@/chart-of-accounts/reports/receivables-aging/definition";
 import {
@@ -40,6 +41,7 @@ import { CompanyType } from "@/companies/enum";
 import partnerCreate from "@/contacts/partner/create/definition";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import invoiceApi from "../[invoiceId]/get/definition";
 import paymentApi from "../[invoiceId]/record-payment/definition";
@@ -130,6 +132,7 @@ describe("Fresh-company first invoice browser journey", () => {
         invoiceCreate.POST.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: invoiceT } =
         invoiceApi.GET.scopedTranslation.scopedT(E2E_LOCALE);
+      const { t: lineT } = productsTranslation.scopedT(E2E_LOCALE);
       const { t: issueT } = issueApi.POST.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: paymentT } =
         paymentApi.POST.scopedTranslation.scopedT(E2E_LOCALE);
@@ -235,22 +238,26 @@ describe("Fresh-company first invoice browser journey", () => {
       );
       expect(added.response.success).toBe(true);
       const line = page.getByRole("textbox", {
-        name: createT("post.widget.item"),
+        name: lineT("documentLine.item"),
         exact: true,
       });
       // The form opens with one empty line ready to fill.
       await line.fill("Synthetic consulting session");
       await page
-        .getByLabel(createT("post.widget.unitPrice"), { exact: true })
+        .getByLabel(lineT("documentLine.unitPrice"), { exact: true })
         .fill("120");
-      const drafted = await capture(invoiceCreate.POST, () =>
-        page
-          .getByRole("button", {
-            name: createT("post.widget.submit"),
-            exact: true,
-          })
-          .click(),
-      );
+      // Saving opens the new invoice by itself.
+      const [viewed, drafted] = await Promise.all([
+        capture(invoiceApi.GET, () => Promise.resolve()),
+        capture(invoiceCreate.POST, () =>
+          page
+            .getByRole("button", {
+              name: createT("post.widget.submit"),
+              exact: true,
+            })
+            .click(),
+        ),
+      ]);
       expect(drafted.response).toMatchObject({
         success: true,
         data: {
@@ -261,24 +268,43 @@ describe("Fresh-company first invoice browser journey", () => {
         return;
       }
       const invoiceId = drafted.response.data.invoice.id;
-      const viewed = await capture(invoiceApi.GET, () =>
-        page
-          .getByRole("button", {
-            name: createT("post.widget.viewButton"),
-            exact: true,
-          })
-          .click(),
-      );
       expect(viewed.response).toMatchObject({
         success: true,
         data: { status: InvoiceStatus.DRAFT },
       });
+      // The saved address arrives late: no button may change its meaning then.
+      let releaseAddress = (): void => undefined;
+      const addressHeld = new Promise<void>((resolve) => {
+        releaseAddress = resolve;
+      });
+      await page.route(`**/invoice/${invoiceId}/deliver*`, async (route) => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace(
+          /"defaultRecipientEmail":(?:null|"[^"]*")/,
+          '"defaultRecipientEmail":"late@example.com"',
+        );
+        await addressHeld;
+        await route.fulfill({ response, body });
+      });
       await page
         .getByRole("button", {
-          name: invoiceT("widget.sendInvoice"),
+          name: invoiceT("widget.issueInvoice"),
           exact: true,
         })
         .click();
+      const issueAndSend = page.getByRole("button", {
+        name: issueT("widget.issueAndSend"),
+        exact: true,
+      });
+      await issueAndSend.waitFor();
+      expect(await issueAndSend.isDisabled()).toBe(true);
+      releaseAddress();
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll("input")].some(
+          (input) => input.value === "late@example.com",
+        ),
+      );
+      expect(await issueAndSend.isEnabled()).toBe(true);
       await page
         .getByRole("button", { name: issueT("widget.issueOnly"), exact: true })
         .waitFor();
@@ -295,6 +321,7 @@ describe("Fresh-company first invoice browser journey", () => {
       if (!issued.response.success) {
         return;
       }
+      expect(issued.response.data.emailedTo ?? null).toBeNull();
       const viewUrl = issued.response.data.viewUrl;
       expect(Boolean(viewUrl)).toBe(true);
       if (!viewUrl) {
@@ -547,7 +574,10 @@ describe("Fresh-company first invoice browser journey", () => {
       );
       expect(journal.response.success).toBe(true);
       await page
-        .getByText(`AR invoice: ${invoiceNumber}`, { exact: true })
+        .getByText(
+          readableEntryText(`AR invoice: ${invoiceNumber}`, E2E_LOCALE),
+          { exact: true },
+        )
         .last()
         .waitFor();
       await shot("05-audit-journal");

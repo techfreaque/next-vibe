@@ -11,11 +11,11 @@ import {
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { chatModelDefinitions } from "../../ai-stream/models";
-import { imageGenModelDefinitions } from "../../image-generation/models";
-import { musicGenModelDefinitions } from "../../music-generation/models";
-import { sttModelDefinitions } from "../../speech-to-text/models";
-import { ttsModelDefinitions } from "../../text-to-speech/models";
-import { videoGenModelDefinitions } from "../../video-generation/models";
+import { imageGenModelDefinitions } from "../../media/image-generation/models";
+import { musicGenModelDefinitions } from "../../media/music-generation/models";
+import { sttModelDefinitions } from "../../media/speech-to-text/models";
+import { ttsModelDefinitions } from "../../media/text-to-speech/models";
+import { videoGenModelDefinitions } from "../../media/video-generation/models";
 import { ModelUtility } from "../enum";
 import type { PriceUpdate } from "../model-prices/providers/base";
 import type {
@@ -26,8 +26,11 @@ import type {
 import {
   ApiProvider,
   calculateTokenCostUsd,
+  PRICE_REFERENCE_INPUT_TOKENS,
+  PRICE_REFERENCE_OUTPUT_TOKENS,
   providerUsdToCredits,
 } from "../models";
+import { cashPerTariffUsd } from "../pricing/provider-margin";
 import {
   EMAIL_SECTION_LIMIT,
   OBSERVED_COST_GAP_RATIO,
@@ -44,6 +47,7 @@ import type {
   CatalogNewModel,
   CatalogObservedCostGap,
   CatalogPriceChange,
+  CatalogPriceRise,
   CatalogReport,
 } from "./schema";
 import type { UpstreamListing } from "./sources";
@@ -430,6 +434,143 @@ export function findPriceChanges(
   );
 }
 
+type TokenRateField = Extract<
+  PriceUpdate["field"],
+  "inputTokenCost" | "outputTokenCost" | "cacheReadTokenCost"
+>;
+
+/** Key of a model's use through one provider. */
+export const routeUseKey = (modelId: string, apiProvider: string): string =>
+  `${modelId}|${apiProvider}`;
+
+/**
+ * The token prices that rose, one row per model with what the rise costs us a
+ * day until a release takes it. `providerUsdPerDay` is what the model's use
+ * costs at the provider now, null when it could not be read. The rise is
+ * weighed on the tokens of the model's own answers.
+ */
+export function findPriceRises(
+  changes: readonly CatalogPriceChange[],
+  refs: readonly CatalogProviderRef[],
+  samples: readonly ObservedCostSample[],
+  providerUsdPerDay: ReadonlyMap<string, number> | null,
+): CatalogPriceRise[] {
+  return refs
+    .flatMap((ref): CatalogPriceRise[] => {
+      const { config } = ref;
+      const own = changes.filter(
+        (change) =>
+          routeUseKey(change.modelId, change.apiProvider) ===
+            routeUseKey(ref.modelId, ref.apiProvider) &&
+          change.providerModel === ref.providerModel,
+      );
+      const now = (field: TokenRateField): number | undefined =>
+        own.find((change) => change.field === field)?.newValue ??
+        readPriceField(config, field);
+      const input = now("inputTokenCost");
+      const output = now("outputTokenCost");
+      if (
+        typeof config.creditCost !== "function" ||
+        typeof config.inputTokenCost !== "number" ||
+        typeof config.outputTokenCost !== "number" ||
+        input === undefined ||
+        output === undefined ||
+        !own.some(isTokenRateRise)
+      ) {
+        return [];
+      }
+      const cached = now("cacheReadTokenCost");
+      const answers = samples.filter(
+        (sample) =>
+          sample.modelId === ref.modelId &&
+          sample.promptTokens > 0 &&
+          sample.cachedInputTokens <= sample.promptTokens,
+      );
+      const sum = (
+        field: "promptTokens" | "completionTokens" | "cachedInputTokens",
+      ): number => answers.reduce((total, answer) => total + answer[field], 0);
+      const prompt = sum("promptTokens") || PRICE_REFERENCE_INPUT_TOKENS;
+      const completion =
+        answers.length > 0
+          ? sum("completionTokens")
+          : PRICE_REFERENCE_OUTPUT_TOKENS;
+      const fromCache = sum("cachedInputTokens");
+      const cost = (rates: CatalogPriceRise["oldRates"]): number =>
+        (prompt - fromCache) * rates.input +
+        fromCache * (rates.cached ?? rates.input) +
+        completion * rates.output;
+      const oldRates = {
+        input: config.inputTokenCost,
+        output: config.outputTokenCost,
+        cached: readPriceField(config, "cacheReadTokenCost") ?? null,
+      };
+      const newRates = { input, output, cached: cached ?? null };
+      const oldCost = cost(oldRates);
+      return [
+        {
+          modelId: ref.modelId,
+          apiProvider: ref.apiProvider,
+          providerModel: ref.providerModel,
+          oldRates,
+          newRates,
+          suspect: own.some((change) => change.suspect),
+          ownCostUsdPerDay:
+            providerUsdPerDay === null || oldCost <= 0
+              ? null
+              : round4(
+                  (providerUsdPerDay.get(
+                    routeUseKey(ref.modelId, ref.apiProvider),
+                  ) ?? 0) *
+                    Math.max(0, cost(newRates) / oldCost - 1) *
+                    cashPerTariffUsd(ref.apiProvider),
+                ),
+        },
+      ];
+    })
+    .toSorted((a, b) => (b.ownCostUsdPerDay ?? 0) - (a.ownCostUsdPerDay ?? 0));
+}
+
+const isTokenRateRise = (change: CatalogPriceChange): boolean =>
+  isUnderPriced(change) &&
+  (change.field === "inputTokenCost" ||
+    change.field === "outputTokenCost" ||
+    change.field === "cacheReadTokenCost");
+
+const findings = (of: CatalogReport): string[] =>
+  [
+    ...of.newModels.map((row) => ["new", row.apiProvider, row.providerModel]),
+    ...of.priceChanges.map((row) => [
+      "price",
+      row.modelId,
+      row.providerModel,
+      row.field,
+      row.newValue,
+    ]),
+    ...of.missingUpstream.map((row) => [
+      "missing",
+      row.apiProvider,
+      row.providerModel,
+    ]),
+    ...of.deprecations.map((row) => [
+      "deprecated",
+      row.providerModel,
+      row.expiresAt,
+    ]),
+    ...(of.observedCostGaps ?? []).map((row) => ["cost", row.modelId]),
+    ...of.sources
+      .filter((source) => !source.ok)
+      .map((source) => ["source", source.source]),
+  ].map((finding) => finding.join("|"));
+
+/** Whether a report says something the one before it did not. */
+export function hasNews(
+  report: CatalogReport,
+  previous: CatalogReport | undefined,
+): boolean {
+  const known = new Set(previous ? findings(previous) : []);
+  return findings(report).some((finding) => !known.has(finding));
+}
+
 // ── Observed cost vs listed price ───────────────────────────────────────────
 
 /** One finished assistant turn as stored (message metadata). */
@@ -573,6 +714,35 @@ export function isUnderPriced(change: CatalogPriceChange): boolean {
   return change.field !== "contextWindow" && change.newValue > change.oldValue;
 }
 
+/** A rise in words: old and new price, and what it costs us until a release. */
+export function priceRiseTexts(
+  rise: CatalogPriceRise,
+  locale: CountryLanguage,
+): { prices: string; ownCost: string } {
+  const { t } = scopedTranslation.scopedT(locale);
+  const usd = (value: number, digits: number): string =>
+    new Intl.NumberFormat(stableIntlLocale(locale), {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: digits,
+    }).format(value);
+  const rates = ({
+    input,
+    output,
+    cached,
+  }: CatalogPriceRise["oldRates"]): string =>
+    [input, output, ...(cached === null ? [] : [cached])]
+      .map((rate) => usd(rate, 6))
+      .join(" / ");
+  return {
+    prices: `${rates(rise.oldRates)} → ${rates(rise.newRates)}`,
+    ownCost:
+      rise.ownCostUsdPerDay === null
+        ? t("reportEmail.riseCostUnknown")
+        : t("reportEmail.riseCost", { cost: usd(rise.ownCostUsdPerDay, 2) }),
+  };
+}
+
 /** Localized report for the catalog tool and operator mail. */
 export function composeReportText(
   report: CatalogReport,
@@ -645,6 +815,12 @@ export function composeReportText(
       (model) =>
         `  ${model.uncensored ? "[U] " : ""}${model.kind} ${model.apiProvider}: ${model.providerModel} (${model.name}) ${t("reportEmail.input")} ${price(model.inputUsdPer1M)} ${t("reportEmail.output")} ${price(model.outputUsdPer1M)} ${t("widget.perMillion")}, ${t("widget.context")} ${model.contextWindow === null ? "?" : number(model.contextWindow)}, ${model.createdAt ? date(model.createdAt) : "?"}`,
     ),
+    "",
+    `${t("reportEmail.rises")} (${number(report.priceRises?.length ?? 0)}, ${t("reportEmail.riseRates")})`,
+    ...capped(report.priceRises ?? [], (rise) => {
+      const { prices, ownCost } = priceRiseTexts(rise, locale);
+      return `  ${rise.suspect ? `[${t("widget.suspect")}] ` : ""}${rise.modelId} ${rise.apiProvider}: ${prices}, ${ownCost}`;
+    }),
     "",
     `${t("widget.sections.priceChanges")} (${number(report.priceChanges.length)}, ≥ ${number(PRICE_CHANGE_THRESHOLD_PERCENT)}%)`,
     ...capped(report.priceChanges, (change) => {

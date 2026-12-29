@@ -41,6 +41,14 @@ import {
   SubscriptionStatus,
 } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
+import {
+  formatPlannedChange,
+  formatRenewalCharge,
+} from "@/subscription/planned-change-format";
+import type {
+  PlannedChange,
+  RenewalCharge,
+} from "@/subscription/planned-change-schema";
 
 import { createTrackingContext } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "../../messenger/providers/email/smtp-client/email-sending/repository";
@@ -58,7 +66,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
-import { buildInvoiceViewUrl } from "../invoice/token";
+import { buildInvoiceViewUrl } from "../invoice/shared/view-token";
 import type { PartialCreditReceipt } from "../providers/nowpayments/payment-record";
 import {
   canClaimProviderDocumentNotice,
@@ -135,6 +143,7 @@ export class CustomerNoticeRepository {
         };
       },
       logger,
+      { onceKey: `partial-crypto-credit:${paymentId}` },
     );
   }
 
@@ -249,18 +258,21 @@ export class CustomerNoticeRepository {
           documentUrl: buildInvoiceViewUrl(issued.id),
         }),
         logger,
-        async () => {
-          const [current] = await db
-            .select({ id: paymentInvoices.id })
-            .from(paymentInvoices)
-            .where(
-              and(
-                eq(paymentInvoices.id, issued.id),
-                canClaimProviderDocumentNotice(evidenceId, provider),
-              ),
-            )
-            .limit(1);
-          return current !== undefined;
+        {
+          documentId: issued.id,
+          canSend: async () => {
+            const [current] = await db
+              .select({ id: paymentInvoices.id })
+              .from(paymentInvoices)
+              .where(
+                and(
+                  eq(paymentInvoices.id, issued.id),
+                  canClaimProviderDocumentNotice(evidenceId, provider),
+                ),
+              )
+              .limit(1);
+            return current !== undefined;
+          },
         },
       );
       if (!sent) {
@@ -426,7 +438,10 @@ export class CustomerNoticeRepository {
         documentUrl: "",
       }),
       logger,
-      async () => !(await suppressProtectiveMembershipNotice(membership)),
+      {
+        canSend: async () =>
+          !(await suppressProtectiveMembershipNotice(membership)),
+      },
     );
   }
 
@@ -438,10 +453,26 @@ export class CustomerNoticeRepository {
     subscription: Pick<Subscription, "userId" | "provider" | "planId">,
     renewsAt: Date,
     logger: EndpointLogger,
+    planned?: PlannedChange,
+    /** The real next charge; without it the mail names only the date. */
+    charge?: RenewalCharge | null,
   ): Promise<boolean> {
     const processorName = NOTICE_PROVIDERS[subscription.provider];
     if (processorName === undefined || !subscription.userId) {
       return false;
+    }
+    if (planned) {
+      return CustomerNoticeRepository.send(
+        subscription.userId,
+        processorName,
+        (locale) =>
+          CustomerNoticeRepository.plannedContent(
+            planned,
+            locale,
+            CustomerNoticeKind.PLAN_CHANGE_REMINDER,
+          ),
+        logger,
+      );
     }
     return await CustomerNoticeRepository.send(
       subscription.userId,
@@ -451,12 +482,101 @@ export class CustomerNoticeRepository {
         itemName: subscriptionScopedTranslation
           .scopedT(locale)
           .t(subscription.planId),
-        amount: "",
+        amount: charge ? formatRenewalCharge(charge, locale) : "",
         date: formatDate(renewsAt, locale),
         documentUrl: "",
       }),
       logger,
     );
+  }
+
+  static async sendPlannedChangeConfirmation(
+    userId: string,
+    paymentId: string,
+    planned: PlannedChange,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const [claimed] = await db
+      .update(paymentTransactions)
+      .set({
+        metadata: sql`coalesce(${paymentTransactions.metadata}, '{}'::jsonb) || jsonb_build_object('plannedChangeConfirmation', ${planned.quoteKey}::text)`,
+      })
+      .where(
+        and(
+          eq(paymentTransactions.id, paymentId),
+          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+          sql`${paymentTransactions.metadata}->'plannedChange'->>'quoteKey' = ${planned.quoteKey}`,
+          sql`${paymentTransactions.metadata}->>'plannedChangeConfirmation' IS DISTINCT FROM ${planned.quoteKey}`,
+        ),
+      )
+      .returning({ id: paymentTransactions.id });
+    if (!claimed) {
+      return;
+    }
+    const sent = await CustomerNoticeRepository.send(
+      userId,
+      "Whop",
+      (locale) =>
+        CustomerNoticeRepository.plannedContent(
+          planned,
+          locale,
+          CustomerNoticeKind.PLAN_CHANGE_SCHEDULED,
+        ),
+      logger,
+    );
+    if (sent) {
+      const { getInternalMailLocale } =
+        await import("@/messenger/internal-mail-locale");
+      const { ConversionKind } =
+        await import("@/leads/growth/conversion-mail/conversion.email");
+      const { sendConversionAdminMail } =
+        await import("@/leads/growth/conversion-mail/send");
+      const opsLocale = getInternalMailLocale();
+      const { date } = formatPlannedChange(planned, opsLocale);
+      await sendConversionAdminMail(
+        {
+          kind: ConversionKind.SUBSCRIPTION_CHANGE,
+          userId,
+          plannedLabel: customerNoticeEmailTemplate.scopedTranslation
+            .scopedT(opsLocale)
+            .t("email.planChangeScheduled.internalTitle"),
+          offer: `${subscriptionScopedTranslation.scopedT(opsLocale).t(planned.plan)} · ${date}`,
+          amountMinor: planned.amountMinor,
+          currency: planned.currency,
+          provider: "Whop",
+        },
+        logger,
+      );
+    } else {
+      await db
+        .update(paymentTransactions)
+        .set({
+          metadata: sql`${paymentTransactions.metadata} - 'plannedChangeConfirmation'`,
+        })
+        .where(
+          and(
+            eq(paymentTransactions.id, paymentId),
+            sql`${paymentTransactions.metadata}->>'plannedChangeConfirmation' = ${planned.quoteKey}`,
+          ),
+        );
+    }
+  }
+
+  private static plannedContent(
+    planned: PlannedChange,
+    locale: CountryLanguage,
+    kind:
+      | typeof CustomerNoticeKind.PLAN_CHANGE_SCHEDULED
+      | typeof CustomerNoticeKind.PLAN_CHANGE_REMINDER,
+  ): NoticeContent {
+    const { date, price } = formatPlannedChange(planned, locale);
+    return {
+      kind,
+      itemName: subscriptionScopedTranslation.scopedT(locale).t(planned.plan),
+      amount: price,
+      date,
+      documentUrl: "",
+    };
   }
 
   /** A plan paid once ends in a few days: one link to pay it again. */
@@ -506,7 +626,11 @@ export class CustomerNoticeRepository {
     processorName: string,
     content: (locale: CountryLanguage) => NoticeContent,
     logger: EndpointLogger,
-    canSend?: () => Promise<boolean>,
+    options: {
+      canSend?: () => Promise<boolean>;
+      onceKey?: string;
+      documentId?: string;
+    } = {},
   ): Promise<boolean> {
     try {
       const [user] = await db
@@ -531,7 +655,7 @@ export class CustomerNoticeRepository {
       const { t } =
         customerNoticeEmailTemplate.scopedTranslation.scopedT(locale);
       const appName = configScopedTranslation.scopedT(locale).t("appName");
-      if (canSend && !(await canSend())) {
+      if (options.canSend && !(await options.canSend())) {
         return false;
       }
       const result = await EmailSendingRepository.sendEmail(
@@ -548,6 +672,15 @@ export class CustomerNoticeRepository {
           toEmail: user.email,
           toName: user.privateName,
           locale,
+          onceKey: options.onceKey,
+          recoverableMail: options.documentId
+            ? {
+                key: `billing-notice:${options.documentId}`,
+                resourceId: options.documentId,
+                purpose: "billing-notice",
+                locale,
+              }
+            : undefined,
         },
         logger,
         locale,

@@ -22,6 +22,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { Span } from "next-vibe/ui/components/span";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -30,6 +31,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -38,6 +40,7 @@ import { type JSX, useState } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
 import { AskedFields } from "../../preview/change-preview";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import { AskedUndo } from "../changes/changed-files";
 import { scopedTranslation } from "../i18n";
 import undoDefinitions, { type CortexUndoResponseOutput } from "./definition";
@@ -90,9 +93,15 @@ function UndoResult({
 export function UndoChangeButton({
   changeId,
   label,
+  about,
+  prominent = false,
 }: {
   changeId: string;
   label: string;
+  /** Takes back much at once: a button of its own, not a word in a line. */
+  prominent?: boolean;
+  /** The files it takes back, by name: said in the question before it. */
+  about?: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const user = useWidgetUser();
@@ -102,6 +111,8 @@ export function UndoChangeButton({
     user,
     undoDefinitions.POST.options?.mutationOptions ?? {},
   );
+  const connected = useIsOnline();
+  const { t: tw } = widgetTranslation.scopedT(useWidgetLocale());
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<CortexUndoResponseOutput | null>(null);
@@ -130,20 +141,25 @@ export function UndoChangeButton({
   };
 
   return (
-    <Div className="flex flex-col gap-1.5">
+    <Div className={cn("flex flex-col gap-1.5", !prominent && "-ml-2")}>
       <Button
         type="button"
-        variant="outline"
+        variant={prominent ? "outline" : "ghost"}
         size="xs"
-        disabled={pending}
+        disabled={pending || !connected}
+        title={connected ? undefined : tw("needsConnection")}
+        aria-label={about && !pending ? `${label}: ${about}` : undefined}
         onClick={() => setAsking(true)}
-        className="h-auto max-w-full gap-1.5 self-start whitespace-normal py-1.5 text-left"
+        className={cn(
+          "h-auto max-w-full gap-1.5 self-start whitespace-normal px-2 py-1.5 text-left",
+          prominent ? "min-h-9 px-3" : "text-muted-foreground",
+        )}
       >
         <RotateCcw className="h-3.5 w-3.5" />
         {pending ? t("undo.submitButton.loadingText") : label}
       </Button>
       {problem ? (
-        <Span className="text-xs text-destructive">{problem}</Span>
+        <Span className="pl-2 text-xs text-destructive">{problem}</Span>
       ) : null}
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
@@ -153,9 +169,15 @@ export function UndoChangeButton({
               {t("widget.confirmUndoDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {about ? (
+            <Span className="text-sm font-medium [overflow-wrap:anywhere]">
+              {about}
+            </Span>
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={!connected}
               onClick={() => {
                 setAsking(false);
                 void run();

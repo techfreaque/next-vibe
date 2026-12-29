@@ -2,13 +2,18 @@ import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ModelOptionTokenBased } from "../../../models/models";
-import { estimateTextTokens } from "../../repository/core/token-estimator";
-import { isProviderCapacityRefusal } from "../shared/capacity-refusal";
+import {
+  ApiProvider,
+  type ModelOptionTokenBased,
+} from "../../../models/models";
+import { estimateTextTokens } from "../../repository/billing/token-estimator";
+import { fasterMeasuredRoute } from "../routing/route-speed";
+import { isProviderCapacityRefusal } from "../wire/capacity-refusal";
 import {
   bindProviderRequestBody,
+  PINNED_STREAM_ENDPOINT,
   readProviderRequestBody,
-} from "../shared/stream-transport";
+} from "../wire/stream-transport";
 import { HOST_PRICE_LIMIT_FACTOR, LIMIT_REST_MS } from "./price-limit";
 import {
   fitOpenRouterAffordableMaxTokens,
@@ -250,13 +255,50 @@ export function applyExpectedCostRouting(
       endpointCost(candidate, input, output, cached) <= listedUsd
     );
   });
+  const measured = insideLimit
+    .filter((candidate) => affordable.includes(candidate))
+    .map((candidate) => ({
+      apiProvider: ApiProvider.OPENROUTER,
+      providerModel: verified.datedModel,
+      endpoint: candidate.slug,
+    }));
+  const preferred = measured.find(
+    (candidate) => candidate.endpoint === first.slug,
+  );
+  const faster =
+    mayFallback && preferred && measured.length > 1
+      ? fasterMeasuredRoute(
+          preferred,
+          (isFaster) =>
+            measured.find(
+              (candidate) => candidate !== preferred && isFaster(candidate),
+            ),
+          now,
+        )
+      : undefined;
+  const selected = faster?.host.endpoint ?? first.slug;
+  const order = faster
+    ? [selected, ...slugs.filter((slug) => slug !== selected)]
+    : slugs;
+  if (faster) {
+    logger.info(
+      "[OpenRouter] Slow pinned endpoint passed over for a faster host",
+      {
+        model: verified.datedModel,
+        endpoint: first.slug,
+        servingEndpoint: selected,
+        recentWaitMs: faster.slowness.recentMs,
+        usualWaitMs: faster.slowness.usualMs,
+      },
+    );
+  }
   body["model"] = verified.datedModel;
   // The SDK route names one model. Keep the dated release on broker retries too.
   delete body["models"];
   body["provider"] = {
     ...provider,
-    order: slugs,
-    only: slugs,
+    order,
+    only: order,
     quantizations: [verified.quantization],
     require_parameters: true,
     allow_fallbacks: mayFallback,
@@ -289,7 +331,7 @@ export function applyExpectedCostRouting(
       const matched = matches.length === 1 ? matches[0] : undefined;
       logger.info("[OpenRouter] Settled verified endpoint request", {
         model,
-        selectedEndpoint: first.slug,
+        selectedEndpoint: selected,
         settledEndpoint: matched?.slug ?? null,
         generationId,
         usd: usage.usd,
@@ -330,6 +372,7 @@ export function withVerifiedEndpointDispatch(
     endpoints,
     guardedSlugs,
   }: Pick<ExpectedCostRoute, "endpoints" | "guardedSlugs">,
+  logger: EndpointLogger,
 ): typeof globalThis.fetch {
   return Object.assign(
     async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -385,10 +428,11 @@ export function withVerifiedEndpointDispatch(
             }),
           },
         };
-        last = await fetchImpl(
-          url,
-          bindProviderRequestBody(init, serialize(wire), wire),
-        );
+        const request: RequestInit & { [PINNED_STREAM_ENDPOINT]: string } = {
+          ...bindProviderRequestBody(init, serialize(wire), wire),
+          [PINNED_STREAM_ENDPOINT]: slug,
+        };
+        last = await fetchImpl(url, request);
         if (last.ok) {
           const headers = new Headers(last.headers);
           headers.set(VERIFIED_ENDPOINT_HEADER, slug);
@@ -400,6 +444,15 @@ export function withVerifiedEndpointDispatch(
         }
         if (!VERIFIED_RETRY_STATUSES.has(last.status)) {
           break;
+        }
+        if (last.status === 404 && isJsonRecord(maxPrice)) {
+          // It asks more than the tariff we hold for it (verified-endpoints.ts).
+          logger.warn("[OpenRouter] Host refused under our price limit", {
+            model,
+            endpoint: slug,
+            ourInputPrice: endpoint.input,
+            ourOutputPrice: endpoint.output,
+          });
         }
         const detail =
           last.status === 402 || last.status === 503

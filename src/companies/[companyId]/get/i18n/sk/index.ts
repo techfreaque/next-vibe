@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
       description: "Údaje o firme sú pripravené.",
     },
     widget: {
+      nextInvoiceSequence: "Predpokladané číslo nasledujúcej faktúry",
       address: "Adresa",
       activeMembers: "Aktívni členovia",
       backToList: "Firmy",

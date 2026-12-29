@@ -20,6 +20,7 @@ import {
   toThrownError,
 } from "./client-context";
 import { classifyErrorSource, scriptProxyFromFrame } from "./error-source";
+import { receivedScripts } from "./received-scripts";
 import { renderLoopMetadata } from "./render-loop-monitor";
 import {
   executingScriptEvidence,
@@ -131,6 +132,7 @@ export function reportRenderError({
       logger.error(text, error, {
         ...metadata,
         browserFailureFacts: scriptCopyFacts(scriptCopies),
+        receivedScripts: receivedScripts(scriptCopies),
       }),
     );
     return;

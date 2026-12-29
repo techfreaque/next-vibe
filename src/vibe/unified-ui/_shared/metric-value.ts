@@ -7,6 +7,14 @@ export const METRIC_CHEVRON_GLYPH = "\u203A";
 
 export type MetricCardFormat = "number" | "percentage" | "currency" | "compact";
 
+/** Longest number that fits a half-width card on a phone at the full size. */
+const FULL_SIZE_LENGTH = 11;
+
+/** A longer number gets a smaller type on a phone instead of a line break. */
+export function isLongMetricValue(formatted: string): boolean {
+  return formatted.split(" ").some((part) => part.length > FULL_SIZE_LENGTH);
+}
+
 export function formatMetricValue(
   value: string | number | null,
   format?: MetricCardFormat,

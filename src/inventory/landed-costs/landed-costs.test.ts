@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Landed cost allocation (r183) on isolated PGlite with the real migration
  * SQL for inventory_landed_costs / _lines: the split math, preview vs book,
@@ -71,6 +72,17 @@ describe("allocation math", () => {
     });
   });
 
+  it("breaks exact decimal remainders by input order", () => {
+    const shares = allocateLandedCost(67, [
+      { lotId: "a", basis: 0.1, receivedQty: 1.2, onHandQty: 0.6 },
+      { lotId: "b", basis: 0.3, receivedQty: 4, onHandQty: 3 },
+    ]);
+    expect(shares).toEqual([
+      { lotId: "a", cents: 17, inventoryCents: 9, cogsCents: 8 },
+      { lotId: "b", cents: 50, inventoryCents: 38, cogsCents: 12 },
+    ]);
+  });
+
   it("returns nothing for a zero basis or amount", () => {
     expect(
       allocateLandedCost(100, [
@@ -96,17 +108,11 @@ describe("allocation math", () => {
 });
 
 async function runLandedCostMigration(): Promise<void> {
-  const file = new URL(
-    "../../../drizzle/20261211173519_landed_costs_direct_debit_cash_reserve_ratios.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211173519_landed_costs_direct_debit_cash_reserve_ratios",
+    (statement) => statement.includes("inventory_landed_cost"),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes("inventory_landed_cost")) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 beforeAll(async () => {
@@ -198,9 +204,8 @@ afterAll(() => pg.close());
 
 describe("landed cost allocation on the ledger", () => {
   it("previews without changing anything, viewers included", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -227,10 +232,39 @@ describe("landed cost allocation on the ledger", () => {
     expect(stored.rows).toHaveLength(0);
   });
 
-  it("refuses booking for a viewer", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
+  it("rounds a half cent and allocates only to the selected lot on a shared receipt", async () => {
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
+    const result = await LandedCostAllocateRepository.allocate(
+      {
+        companyId: company,
+        billId: bill,
+        amount: 1.005,
+        method: LandedCostMethod.VALUE,
+        lots: lotA,
+        preview: true,
+      },
+      owner,
+      logger,
+      locale,
     );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.total).toBe("1.01");
+      expect(result.data.inventoryAmount).toBe("0.40");
+      expect(result.data.cogsAmount).toBe("0.61");
+      expect(result.data.lines).toHaveLength(1);
+      expect(result.data.lines[0]).toMatchObject({
+        lotId: lotA,
+        unitCostBefore: "50.0000",
+        unitCostAfter: "50.1000",
+      });
+    }
+  });
+
+  it("refuses booking for a viewer", async () => {
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -250,9 +284,8 @@ describe("landed cost allocation on the ledger", () => {
   });
 
   it("books Dr Inventory + Dr COGS / Cr freight and raises unit costs", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -314,10 +347,49 @@ describe("landed cost allocation on the ledger", () => {
     expect(lines.rows).toHaveLength(2);
   });
 
-  it("stops a second allocation beyond the bill's net amount", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
+  it("opens the posted allocation from its searchable list row", async () => {
+    const { LandedCostsRepository } = await import("./repository");
+    const list = await LandedCostsRepository.list(
+      { companyId: company, search: "freight gmbh", page: 2, pageSize: 1 },
+      viewer,
+      logger,
+      locale,
     );
+    expect(list.success).toBe(true);
+    if (!list.success) {
+      return;
+    }
+    expect(list.data.total).toBe(1);
+    expect(list.data.appliedPage).toBe(1);
+    expect(list.data.appliedPageSize).toBe(1);
+    expect(list.data.canManage).toBe(false);
+    const [row] = list.data.rows;
+    expect(row?.reference).toBe("FR-77");
+    if (!row) {
+      return;
+    }
+    const record = await LandedCostsRepository.get(
+      row.id,
+      viewer,
+      logger,
+      locale,
+    );
+    expect(record.success).toBe(true);
+    if (record.success) {
+      expect(record.data).toMatchObject({
+        journalEntryId: row.journalEntryId,
+        counterAccountName: expect.stringContaining("518"),
+        amount: "200.00",
+        inventoryAmount: "140.00",
+        cogsAmount: "60.00",
+      });
+      expect(record.data.lines).toHaveLength(2);
+    }
+  });
+
+  it("stops a second allocation beyond the bill's net amount", async () => {
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,
@@ -337,9 +409,8 @@ describe("landed cost allocation on the ledger", () => {
   });
 
   it("needs a weight per lot for the weight method", async () => {
-    const { LandedCostAllocateRepository } = await import(
-      "./allocate/repository"
-    );
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
     const result = await LandedCostAllocateRepository.allocate(
       {
         companyId: company,

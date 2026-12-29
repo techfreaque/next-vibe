@@ -3,8 +3,8 @@
  * (the user's per-call Stop, or a remote caller that stopped). Shared so tool
  * implementations can tell that cancel from a real transport failure.
  */
-import type { ToolCall } from "../agent/chat/db";
 import { scopedTranslation as aiStreamTranslation } from "../agent/ai-stream/stream/i18n";
+import type { ToolCall } from "../agent/chat/db";
 import {
   type CountryLanguage,
   defaultLocaleConfig,

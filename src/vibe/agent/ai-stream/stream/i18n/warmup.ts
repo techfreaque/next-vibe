@@ -1,6 +1,7 @@
 import "server-only";
 
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { LanguagesArr } from "next-vibe/core/i18n/core/config";
 
 import { scopedTranslation } from "./index";

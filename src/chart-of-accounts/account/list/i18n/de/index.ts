@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Sie müssen angemeldet sein, um Konten anzuzeigen",
+        description: "Melde dich an, um Konten anzuzeigen",
       },
       validation: {
         title: "Validierungsfehler",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Zugriff verweigert",
         description:
-          "Sie haben keinen Zugriff auf die Konten dieses Unternehmens",
+          "Du hast keinen Zugriff auf die Konten dieses Unternehmens",
       },
       server: {
         title: "Serverfehler",
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {
@@ -86,14 +86,11 @@ export const translations: typeof enTranslations = {
       nextPage: "Nächste Seite",
       debitSide: "Soll",
       creditSide: "Haben",
-      loading: "Konten werden geladen...",
       empty:
         "Noch keine Konten. Einrichtung ausführen, um aus einer Vorlage zu laden.",
       createButton: "Neues Konto",
       inactive: "Inaktiv",
       setupButton: "Einrichtung starten",
-      selectCompany: "Unternehmens-ID eingeben, um Konten anzuzeigen",
-      back: "Zurück",
     },
   },
   enums: {

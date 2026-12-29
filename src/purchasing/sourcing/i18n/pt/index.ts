@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Solicitações",
       description: "O que a equipe quer comprar, quem aprova e no que deu.",
       success: "Solicitações de compra carregadas",
-      show: "Ver solicitações",
+      toOrder: "Aprovadas, a pedir",
       new: "Nova solicitação",
       empty: "Nenhuma solicitação de compra",
       emptyMessage:
@@ -107,7 +107,6 @@ export const translations: typeof enTranslations = {
       description:
         "Peça preços a vários fornecedores, compare as respostas e compre do melhor.",
       success: "Pedidos de cotação carregados",
-      show: "Ver pedidos de cotação",
       new: "Novo pedido de cotação",
       empty: "Nenhum pedido de cotação",
       emptyMessage:

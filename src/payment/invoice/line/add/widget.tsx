@@ -46,7 +46,7 @@ import {
   newLineVatRate,
   useDocumentVatPolicy,
 } from "@/finance/document-vat-rates";
-import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
+import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 
 import detailDefinition from "../../[invoiceId]/get/definition";

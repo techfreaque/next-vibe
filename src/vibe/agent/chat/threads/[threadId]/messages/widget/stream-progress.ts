@@ -1,5 +1,10 @@
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
+import {
+  isToolRunning,
+  type StepMessage,
+  type TurnSegment,
+} from "./details-display";
 
 type ProgressMessage = Pick<
   ChatMessage,
@@ -30,8 +35,14 @@ export function getStreamProgressTarget(
     }
   });
 
+  // A turn parked between two steps waits until a server continues it, up to
+  // half a minute after a deploy. The answer goes on, so it reads as working.
+  const parked =
+    streamingState === ThreadStreamingState.WAITING &&
+    latest?.role === ChatMessageRole.TOOL;
   if (
     streamingState !== ThreadStreamingState.STREAMING &&
+    !parked &&
     !(
       latest?.role === ChatMessageRole.ASSISTANT && latest.metadata?.isStreaming
     )
@@ -75,4 +86,34 @@ export function getStreamProgressTarget(
     /^\s*(?:<think>\s*)?$/i.test(latest.content ?? "")
     ? { location: "message", messageId: latest.id }
     : null;
+}
+
+interface TurnIndicator {
+  /** The turn's newest steps row is still working and says so itself. */
+  stepsRunning: boolean;
+  /** Nothing in the turn shows the work, so the thinking line does. */
+  thinkingLine: boolean;
+}
+
+/**
+ * The one place that decides what shows a running answer: its steps row or
+ * the thinking line, never both.
+ */
+export function getTurnIndicator<M extends StepMessage>(turn: {
+  /** The turn as the reader sees it; empty where steps have no row. */
+  segments: readonly TurnSegment<M>[];
+  /** The stream progress target is in this turn. */
+  inProgress: boolean;
+  /** A message of the turn is being written. */
+  isWriting: boolean;
+}): TurnIndicator {
+  const last = turn.segments.at(-1);
+  const step = last?.kind === "steps" ? last.steps.at(-1) : undefined;
+  const stepsRunning =
+    step !== undefined &&
+    (turn.inProgress ||
+      turn.isWriting ||
+      (step.kind === "thinking" && step.isOpen) ||
+      (step.kind === "tool" && isToolRunning(step.toolCall)));
+  return { stepsRunning, thinkingLine: turn.inProgress && !stepsRunning };
 }

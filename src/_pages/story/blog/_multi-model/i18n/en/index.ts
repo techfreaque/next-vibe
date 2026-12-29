@@ -1,7 +1,6 @@
 export const translations = {
   common: {
     back: "Back to blog",
-    category: "Comparison",
     readTime: "7 min read",
     switching: "Why people look for alternatives",
     criteria: "What to compare before you switch",

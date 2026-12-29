@@ -1,6 +1,6 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
-import textToSpeechDefinitions from "next-vibe/agent/text-to-speech/definition";
+import textToSpeechDefinitions from "next-vibe/agent/media/text-to-speech/definition";
 import taskExecuteDefinitions from "next-vibe/tasks/execute/definition";
 import { coreEnv } from "next-vibe/core/env";
 import executeToolDefinitions from "next-vibe/execute-tool/definition";
@@ -316,7 +316,14 @@ it("retains a catalog miss's decision and target tag in each refusal sample", ()
       }),
       "handler-result",
       denialCode,
-      { requestedToolTag, privateInput: "fixture-private-value" },
+      {
+        requestedToolTag,
+        requestedToolLength: 15,
+        lookupSource: "preloaded-miss",
+        requestedToolHasSlash: false,
+        requestedToolHasBrace: "fixture-private-value",
+        privateInput: "fixture-private-value",
+      },
     );
     expect(
       wrapErrorResponse(failure, logger, locale, executeToolDefinitions.POST, request)
@@ -331,11 +338,21 @@ it("retains a catalog miss's decision and target tag in each refusal sample", ()
           method: "POST",
           denialCode,
           requestedToolTag,
+          requestedToolLength: 15,
+          lookupSource: "preloaded-miss",
+          requestedToolHasSlash: false,
         }),
       }),
     );
     expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
-      occurrenceEvidence: expect.not.objectContaining({ privateInput: expect.anything() }),
+      occurrenceEvidence: expect.not.objectContaining({
+        privateInput: expect.anything(),
+      }),
+    });
+    expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
+      occurrenceEvidence: expect.not.objectContaining({
+        requestedToolHasBrace: expect.anything(),
+      }),
     });
   }
 });
@@ -956,49 +973,52 @@ it("records a guest visit when standard headers establish its public origin", as
   }
 });
 
-it("keeps the catalog target through HTTP failure annotation on tool errors", () => {
-  const locale = "en-US";
-  const { t } = scopedTranslation.scopedT(locale);
-  const warn =
-    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
-  const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
-  const request = new NextRequest(
-    "https://example.test/api/en-US/vibe/execute-tool",
-    {
-      method: "POST",
-    },
-  );
-  setHttpSecurityContext(logger, request.headers, undefined, request);
-  const result = fail({
-    message: t("errorTypes.external_service_error"),
-    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-  });
-  recordToolRefusal(result, {
-    toolName: "mail-reply",
-    dispatch: "local-wait",
-    platform: Platform.NEXT_API,
-    isPublic: false,
-  });
-  const marked = withRouteFailureSource(result, "handler-result");
-  const response = wrapErrorResponse(marked, logger, locale, null, request);
-  expect(response.status).toBe(500);
-  // Logged here and by the failing call: the Bun proxy counts this 5xx.
-  expect(response.headers.get(HANDLED_OUTCOME_HEADER)).toBe(
-    HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
-  );
-  expect(warn).toHaveBeenCalledWith(
-    "API Error: external service error [errorTypes.external_service_error / 500]",
-    expect.objectContaining({
-      refusalDetail: expect.objectContaining({
-        toolRefusal: {
-          targetTool: "mail-reply",
-          dispatch: "local-wait",
-          caller: "signed-in",
-        },
+it.each([Platform.NEXT_API, Platform.AI])(
+  "keeps the catalog target through HTTP failure annotation for %s tool errors",
+  (platform) => {
+    const locale = "en-US";
+    const { t } = scopedTranslation.scopedT(locale);
+    const warn =
+      mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+    const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
+    const request = new NextRequest(
+      "https://example.test/api/en-US/vibe/execute-tool",
+      {
+        method: "POST",
+      },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const result = fail({
+      message: t("errorTypes.external_service_error"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    recordToolRefusal(result, {
+      toolName: "mail-reply",
+      dispatch: "local-wait",
+      platform,
+      isPublic: false,
+    });
+    const marked = withRouteFailureSource(result, "handler-result");
+    const response = wrapErrorResponse(marked, logger, locale, null, request);
+    expect(response.status).toBe(500);
+    // Logged here and by the failing call: the Bun proxy counts this 5xx.
+    expect(response.headers.get(HANDLED_OUTCOME_HEADER)).toBe(
+      HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "API Error: external service error [errorTypes.external_service_error / 500]",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          toolRefusal: {
+            targetTool: "mail-reply",
+            dispatch: "local-wait",
+            caller: "signed-in",
+          },
+        }),
       }),
-    }),
-  );
-});
+    );
+  },
+);
 
 it("logs a stable message for dynamic EXTERNAL_SERVICE_ERROR chains while preserving refusalDetail.chain (QdmJ2-wL2P2nplRY)", () => {
   const locale = "en-US";

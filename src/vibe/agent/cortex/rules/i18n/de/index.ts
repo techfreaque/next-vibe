@@ -4,17 +4,23 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Aktive Regeln",
     titleShort: "Aktive Regeln",
-    description: "Welche angehefteten Dateien ein Gespräch wirklich geladen hat, laut Aufzeichnung der letzten Nachricht. Ohne Gespräch: was die nächste Nachricht lädt.",
+    description:
+      "Welche angehefteten Dateien ein Gespräch wirklich geladen hat, laut Aufzeichnung der letzten Nachricht. Ohne Gespräch: was die nächste Nachricht lädt.",
     tags: { cortex: "Cortex" },
     status: { loading: "Regeln werden geprüft...", done: "Regeln geprüft" },
     fields: {
-      threadId: { label: "Gespräch", description: "ID des Gesprächs. Leer lassen, um zu sehen, was ein neues Gespräch lädt." },
+      threadId: {
+        label: "Gespräch",
+        description:
+          "ID des Gesprächs. Leer lassen, um zu sehen, was ein neues Gespräch lädt.",
+      },
     },
     state: {
       sent: "Diese Regeln waren in der Anfrage enthalten.",
       next: "Für dieses Gespräch ist noch nichts aufgezeichnet. Das lädt die nächste Nachricht.",
       upcoming: "Das lädt die nächste Nachricht.",
-      changed: "Deine angehefteten Dateien haben sich seitdem geändert. Ab der nächsten Nachricht gilt der neue Stand.",
+      changed:
+        "Deine angehefteten Dateien haben sich seitdem geändert. Ab der nächsten Nachricht gilt der neue Stand.",
       none: "Keine Regeln. Hefte in Cortex eine Datei an, damit jedes Gespräch sie lädt.",
       ruleChanged: "Seitdem geändert",
     },
@@ -27,7 +33,10 @@ export const translations: typeof enTranslations = {
       fits: { text: "Vollständig geladen" },
       chars: { content: "Zeichen" },
     },
-    submitButton: { label: "Anzeigen", loadingText: "Regeln werden geprüft..." },
+    submitButton: {
+      label: "Anzeigen",
+      loadingText: "Regeln werden geprüft...",
+    },
     errors: {
       validation: {
         title: "Ungültiges Gespräch",

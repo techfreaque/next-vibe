@@ -1,7 +1,6 @@
 export const translations = {
   common: {
     back: "Back to blog",
-    category: "Use-case guide",
     readTime: "3 min read",
     modelsTitle: "Models to try ({{count}})",
     price: {
@@ -162,8 +161,7 @@ export const translations = {
       check:
         "Check motion smoothness, subject stability and lighting consistency across the full clip. If {{model}} refuses a prompt, you pay nothing and can run the same shot on {{wan30Uncensored}}.",
       question: "Is Wan 3.0 uncensored for explicit or NSFW video?",
-      answer:
-        "{{wanAnswer}} {{videoTiers}}",
+      answer: "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Best NSFW LLM (2026): Uncensored Models for Adult Chat",

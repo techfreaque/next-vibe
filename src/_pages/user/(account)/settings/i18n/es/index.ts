@@ -7,10 +7,4 @@ export const translations: typeof enTranslations = {
     back: "Atrás",
     referral: "Programa de referidos",
   },
-  unauthenticated: {
-    title: "Inicia sesión para ver tu configuración",
-    subtitle: "Tu perfil, tu plan y tu seguridad están dentro de tu cuenta.",
-    logIn: "Iniciar sesión",
-    signUp: "Crear cuenta",
-  },
 };

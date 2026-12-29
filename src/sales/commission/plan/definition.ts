@@ -20,11 +20,6 @@ import { z } from "zod";
 import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 
 import {
-  commissionErrorTypes,
-  EXAMPLE_COMPANY_ID,
-  EXAMPLE_USER_ID,
-} from "../definition-shared";
-import {
   CommissionBasis,
   CommissionBasisDB,
   CommissionBasisOptions,
@@ -33,6 +28,11 @@ import {
   PlanActionOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import {
+  commissionErrorTypes,
+  EXAMPLE_COMPANY_ID,
+  EXAMPLE_USER_ID,
+} from "../shared/endpoint-basics";
 
 const CommissionPlanWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CommissionPlanWidget })),

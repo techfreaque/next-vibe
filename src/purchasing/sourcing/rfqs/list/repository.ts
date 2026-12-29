@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
+import { RfqStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { sourcingCompany } from "../../server";
 import { loadRfqHeaders } from "../server";
@@ -37,9 +38,13 @@ export class RfqsRepository {
       if (!company.success) {
         return company;
       }
+      const all = await loadRfqHeaders(db, data.companyId, {});
       return success({
         canBuy: company.data.canBuy,
-        rfqs: await loadRfqHeaders(db, data.companyId, { status: data.status }),
+        openCount: all.filter(({ status }) => status === RfqStatus.OPEN).length,
+        rfqs: data.status
+          ? all.filter(({ status }) => status === data.status)
+          : all,
       });
     } catch (error) {
       logger.error("Failed to list requests for quotation", parseError(error));

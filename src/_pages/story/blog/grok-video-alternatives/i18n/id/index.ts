@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Grok Imagine untuk Video | {{appName}}",
     description:
       "Video Grok Imagine vs Wan 3.0, Seedance, Hailuo, Veo: mana yang menerima frame awal dan akhir, referensi, take panjang, atau edit. Apakah Wan 3.0 tanpa sensor?",
-    category: "Panduan Media",
     imageAlt:
       "Video Grok Imagine di samping alternatifnya, dibandingkan berdasarkan kontrol",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Media",
     readTime: "9 menit baca",
     title:
       "Alternatif Grok Imagine untuk video: model mana memberi kontrol apa",
@@ -104,8 +102,7 @@ export const translations: typeof enTranslations = {
       "Wan 3.0 hanya tersedia lewat API. Alibaba menyediakannya di Model Studio sebagai wan3.0-video dan wan3.0-video-prime: 2 sampai 30 detik, hingga 1080p, dengan audio.",
     open: "Tidak ada bobot Wan 3.0 yang bisa diunduh. GitHub Wan-Video milik Alibaba tidak punya repositori Wan 3.0 per {{date}}. Model generasi Wan terbaru dengan bobot terbuka di sana adalah Wan 2.2, berlisensi Apache 2.0.",
     here: "Wan 3.0 berjalan di sini lewat rute hosted, hingga {{wanMax}} detik, dengan frame pertama dan terakhir serta audio.",
-    callout:
-      "{{videoTiers}} {{wanSpecs}}",
+    callout: "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Batasannya, terus terang",

@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Wczytuję podgląd...", done: "Podgląd gotowy" },
     fields: {
       change: { label: "Zmiana" },
-      path: { label: "Ścieżka" },
+      path: {
+        label: "Ścieżka",
+        description:
+          "Aby sprawdzić usuwanie, podaj ścieżkę lub link Cortex albo adres pliku zapisanej kopii.",
+      },
       to: { label: "Nowa ścieżka" },
       find: { label: "Tekst do zamiany" },
       replace: { label: "Nowy tekst" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Czat" },
     },
     response: {
+      eligibility: { content: "Możliwość usunięcia" },
       path: { content: "Ścieżka" },
       files: { content: "Pliki" },
       fileCount: { content: "Liczba plików" },
@@ -50,7 +55,29 @@ export const translations: typeof enTranslations = {
       failed:
         "Nie udało się wczytać podglądu. Pola poniżej pokazują, o co poproszono.",
     },
+    eligibility: {
+      eligible: "Można przenieść do kosza.",
+      confirmationRequired: "Usunięcie wymaga Twojej zgody.",
+      confirmationUnavailable:
+        "Usunięcie wymaga zgody. To wywołanie nie może o nią poprosić.",
+      blocked: "Ochrona blokuje usunięcie w tym wywołaniu.",
+      needsProposal: "Asystent musi najpierw zaproponować usunięcie.",
+    },
+    protection: {
+      confirm: "Asystenci potrzebują Twojej zgody, żeby usunąć {{path}}.",
+      block: "Asystenci nie mogą usunąć {{path}}.",
+    },
     problems: {
+      invalidPath:
+        "Podaj prawidłową ścieżkę Cortex lub odwołanie do zapisanej kopii.",
+      root: "Ten folder główny pozostaje. Możesz usunąć jego zawartość.",
+      readOnly: "To miejsce jest tylko do odczytu.",
+      alreadyDeleted:
+        "Ten element jest już w koszu lub został usunięty na stałe.",
+      ambiguousMedia:
+        "Do tego pliku odsyła kilka plików Cortex. Podaj dokładną ścieżkę kopii, którą chcesz usunąć.",
+      mount:
+        "Sprawdź ten element w miejscu, w którym jest zapisany. Ten podgląd obejmuje dokumenty i wspomnienia Cortex.",
       unreachable:
         "Plik jest na {{instance}}, a ta instancja nie przekazała jego treści. Zmiany nie widać tutaj. Jeśli ją zatwierdzisz, i tak zostanie tam wykonana.",
       missing: "Tego pliku nie ma. Zatwierdzenie niczego nie zmieni.",

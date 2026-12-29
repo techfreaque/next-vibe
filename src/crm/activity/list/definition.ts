@@ -40,7 +40,7 @@ import {
   crmAllowedRoles,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../shared/definition-shared";
+} from "../../shared/endpoint-basics";
 import activityDone from "../[activityId]/done/definition";
 import activityUpdate from "../[activityId]/update/definition";
 import { CRM_ACTIVITIES_ALIAS } from "./constants";
@@ -63,6 +63,15 @@ const fields = customWidgetObject({
       description: "fields.companyId.description" as const,
       placeholder: "fields.companyId.placeholder" as const,
       schema: z.uuid().optional(),
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.search.label" as const,
+      description: "fields.activitySearch.description" as const,
+      placeholder: "fields.activitySearch.placeholder" as const,
+      includeInCacheKey: true,
+      schema: z.string().trim().min(1).max(200).optional(),
     }),
     due: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -259,6 +268,9 @@ const { GET } = createEndpoint({
       rows: "activities",
       identity: "id",
       title: "summary",
+      presentation: {
+        priority: ["kind", "dueDate", "opportunityTitle", "assignedName"],
+      },
       columns: [
         "summary",
         "kind",
@@ -267,7 +279,7 @@ const { GET } = createEndpoint({
         "assignedName",
         "doneAt",
       ],
-      filters: ["due", "kind", "mine", "includeDone"],
+      filters: ["search", "due", "kind", "mine", "includeDone"],
       paging: {
         kind: "page",
         page: "page",

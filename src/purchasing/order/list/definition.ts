@@ -51,6 +51,7 @@ const fields = customWidgetObject({
       labelField: "name",
       label: "orderList.get.companyId.label" as const,
       description: "orderList.get.companyId.description" as const,
+      includeInCacheKey: true,
       schema: z.uuid().optional(),
     }),
     search: requestField(scopedTranslation, {
@@ -76,10 +77,25 @@ const fields = customWidgetObject({
       options: PurchaseOrderStatusOptions,
       schema: z.enum(PurchaseOrderStatusDB).optional(),
     }),
+    eligibleStatuses: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT_ARRAY,
+      label: "orderList.get.status.label" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.array(z.enum(PurchaseOrderStatusDB)).min(1).optional(),
+    }),
+    readyToBill: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "orderList.get.widget.readyToBill",
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
     overdue: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
-      label: "dashboard.get.widget.overdue" as const,
+      label: "orderList.get.lateDeliveries" as const,
       schema: z.boolean().optional(),
     }),
 
@@ -135,6 +151,12 @@ const fields = customWidgetObject({
             text: "orderList.get.response.status" as const,
             options: PurchaseOrderStatusOptions,
             schema: z.enum(PurchaseOrderStatusDB),
+          }),
+          readyToBill: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.widget.readyToBill",
+            hidden: true,
+            schema: z.boolean().optional(),
           }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -208,24 +230,24 @@ const { GET } = createEndpoint({
         "status",
         "createdAt",
       ],
-      filters: ["search", "status", "overdue"],
+      filters: ["search", "status", "overdue", "readyToBill"],
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status", counts: "statusCounts" },
       // Cancelled orders stay out of the totals unless that status is picked.
       sums: [{ field: "total", currency: "currency", total: "totals" }],
       calendar: { field: "expectedDeliveryDate", basis: "date" },
-      savable: ["status", "overdue"],
+      savable: ["status", "overdue", "readyToBill"],
       presets: [
         {
           id: "late",
-          title: "dashboard.get.widget.overdue",
+          title: "orderList.get.lateDeliveries",
           request: { overdue: true },
         },
         {
           id: "ready-to-bill",
           title: "orderList.get.widget.readyToBill",
-          request: { status: PurchaseOrderStatus.RECEIVED },
+          request: { readyToBill: true },
         },
       ],
       empty: { title: "orderList.get.widget.empty" },

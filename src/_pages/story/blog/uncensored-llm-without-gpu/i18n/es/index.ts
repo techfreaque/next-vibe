@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "LLM sin censura online: sin GPU ni instalar | {{appName}}",
     description:
       "LLM sin censura online, sin tarjeta gráfica. La VRAM que piden los modelos locales, qué modelos abliterados van en el navegador y el coste por mensaje.",
-    category: "Guía de modelos",
     imageAlt: "Un LLM sin censura en línea, sin GPU",
     keywords:
       "LLM sin censura en línea, LLM sin censura sin GPU, alternativa en línea a un LLM local, IA sin censura sin tarjeta gráfica, modelo abliterado en línea, modelo sin censura en el navegador, VRAM para LLM local, alternativa a Ollama en línea, alternativa a LM Studio, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía de modelos",
     readTime: "8 min de lectura",
     title: "LLM sin censura en línea. Sin GPU. Sin instalar nada.",
     subtitle:

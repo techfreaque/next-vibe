@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -45,6 +46,41 @@ const { POST } = createEndpoint({
   ],
   allowedRoles: purchasingAllowedRoles,
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams: { vendorId }, responseData }) => {
+        const result = responseData.result;
+        if (!result) {
+          return;
+        }
+        const [{ apiClient }, detail, list] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../get/definition"),
+          import("../../list/definition"),
+        ]);
+        apiClient.updateEndpointData(
+          detail.default.GET,
+          logger,
+          (cached) =>
+            cached?.success && cached.data.result?.id === vendorId
+              ? {
+                  ...cached,
+                  data: {
+                    ...cached.data,
+                    result: {
+                      ...cached.data.result,
+                      isActive: result.isActive,
+                    },
+                  },
+                }
+              : cached,
+          { urlPathParams: { vendorId } },
+        );
+        await apiClient.refetchEndpointVariants(list.default.GET, logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: VendorDeactivateWidgetLazy,
     usage: { request: "urlPathParams", response: true },
@@ -56,7 +92,7 @@ const { POST } = createEndpoint({
         description: "vendorDeactivate.post.vendorId.description" as const,
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/purchasing/vendor/list/definition")).default.GET,
         labelField: "name",
       }),

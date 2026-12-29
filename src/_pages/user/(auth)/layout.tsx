@@ -5,7 +5,7 @@ import { isInstallerManagedLocalCopy } from "next-vibe/identity/setup-state";
 import { PageLayout } from "next-vibe/ui/components/page-layout";
 import type { JSX, ReactNode } from "react";
 
-import { AuthShell } from "../_components/auth-shell";
+import { AuthShell } from "@/user/public/auth-shell";
 
 export interface AuthLayoutData {
   locale: CountryLanguage;

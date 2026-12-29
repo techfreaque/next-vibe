@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "La tua IA delega il lavoro a Claude Code: {{appName}}",
     description:
       "Con coding-agent la tua IA affida modifiche al codice a Claude Code o OpenCode: in background o dal vivo in un terminale che riferisce. Anche tra istanze.",
-    category: "Agente di programmazione",
     imageAlt:
       "Agente di programmazione interattivo: Claude Code in una finestra del terminale",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Agente di programmazione",
     readTime: "5 min di lettura",
     title: "La tua IA apre il terminale e passa il lavoro a Claude Code.",
     subtitle:
@@ -29,7 +27,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Predefinita",
       title: "Batch",
-      body: "Gira senza interfaccia. Raccoglie tutto ciò che l'agente stampa e lo restituisce nella conversazione. Si ferma dopo 30 minuti.",
+      body: "Gira senza interfaccia. Raccoglie tutto ciò che l'agente stampa e lo restituisce nella conversazione. Senza limiti di tempo. Dagli un nome e potrai scrivergli, fermarlo o riprenderlo più tardi.",
     },
     interactive: {
       label: "Guarda e guida",
@@ -68,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Una sessione avviata dalla macchina locale può riportare su qualsiasi attività della propria istanza.",
     item5:
-      "Nessun canale attivo per riportare il risultato? La modalità interattiva ripiega sul batch, così chi ha chiamato riceve comunque una risposta.",
+      "Nessun task a cui riferire? Chi ha chiamato sa che la finestra è aperta, e il risultato resta nel terminale.",
   },
   tryIt: {
     title: "Provalo",

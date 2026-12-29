@@ -19,7 +19,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { hrEmployees } from "../../db";
 import { EmploymentType } from "../../enum";
 import { hrServerError, requireHrMember } from "../../shared/access";
-import { prepareEmployeeValues } from "../write";
+import { prepareEmployeeValues } from "../shared/write";
 import type {
   EmployeeCreateRequestOutput,
   EmployeeCreateResponseOutput,

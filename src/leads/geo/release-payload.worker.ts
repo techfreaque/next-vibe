@@ -15,19 +15,20 @@ import {
 } from "./asn/network-feeds";
 import { buildGeoTable, decodeGeoTable, encodeGeoTable } from "./compact";
 
+const payload = z.array(z.instanceof(Uint8Array));
 const requestSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.enum(["country", "hosting-asn", "full-asn"]),
-    payload: z.instanceof(Uint8Array),
+    payload,
   }),
   z.object({
     kind: z.enum(["decode-country", "decode-asn"]),
-    payload: z.instanceof(Uint8Array),
+    payload,
   }),
   z.object({
     kind: z.enum(["prepare-network", "decode-network"]),
     source: z.string(),
-    payload: z.instanceof(Uint8Array),
+    payload,
   }),
 ]);
 
@@ -110,15 +111,16 @@ function send(
 async function sendPayload(): Promise<void> {
   try {
     const request = requestSchema.parse(workerData);
+    const bytes = Buffer.concat(request.payload);
     if (
       request.kind === "country" ||
       request.kind === "hosting-asn" ||
       request.kind === "full-asn"
     ) {
-      send(await prepare(request.kind, request.payload));
+      send(await prepare(request.kind, bytes));
       return;
     }
-    const data = new TextDecoder().decode(request.payload);
+    const data = new TextDecoder().decode(bytes);
     if ("source" in request) {
       const source = networkFeedSources.find(({ id }) => id === request.source);
       if (!source) {
@@ -137,11 +139,11 @@ async function sendPayload(): Promise<void> {
     }
     // Uint8Array slices in the country decoder own their buffers, so all
     // decoded ranges can transfer without copying on the receiving loop.
-    const bytes = new Uint8Array(gunzipSync(Buffer.from(data, "base64")));
+    const inflated = new Uint8Array(gunzipSync(Buffer.from(data, "base64")));
     const table =
       request.kind === "decode-country"
-        ? decodeGeoTable(bytes)
-        : decodeAsnTable(bytes);
+        ? decodeGeoTable(inflated)
+        : decodeAsnTable(inflated);
     const buffers = table
       ? Object.values(table).flatMap((value): ArrayBuffer[] =>
           ArrayBuffer.isView(value) && value.buffer instanceof ArrayBuffer

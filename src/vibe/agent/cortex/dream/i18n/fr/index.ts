@@ -1,0 +1,57 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  get: {
+    title: "Ce qu'a fait le dernier passage de mémoire",
+    titleShort: "Dernier passage de mémoire",
+    description:
+      "Ce que l'IA a lu et modifié dans tes souvenirs la dernière fois. Tout peut être annulé.",
+    tags: { cortex: "Cortex" },
+    status: { loading: "Chargement...", done: "Chargé" },
+    response: { last: { content: "Dernière exécution" } },
+    none: "Aucun passage de mémoire n'a encore rien lu.",
+    errors: {
+      validation: {
+        title: "Erreur de validation",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      network: {
+        title: "Erreur réseau",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      unauthorized: {
+        title: "Non autorisé",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      forbidden: {
+        title: "Interdit",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      notFound: {
+        title: "Introuvable",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      server: {
+        title: "Erreur serveur",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      unknown: {
+        title: "Erreur inconnue",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      unsavedChanges: {
+        title: "Modifications non enregistrées",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+      conflict: {
+        title: "Conflit",
+        description: "Impossible de charger le dernier passage de mémoire.",
+      },
+    },
+    success: {
+      title: "Chargé",
+      description:
+        "Ce que l'IA a lu et modifié dans tes souvenirs la dernière fois. Tout peut être annulé.",
+    },
+  },
+};

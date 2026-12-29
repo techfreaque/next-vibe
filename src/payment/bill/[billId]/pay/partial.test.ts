@@ -1,3 +1,5 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -61,10 +63,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid,
-      start_date timestamp, end_date timestamp, status text
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,
@@ -198,7 +197,19 @@ it("pays a bill in two instalments and refuses more than the open amount", async
     success: false,
   });
 
-  const second = await pay({ amount: 60, accountNodeId: bankId });
+  const second = await pay({
+    amount: 60,
+    accountNodeId: bankId,
+    reference: "RE 4711",
+  });
+  const { rows: entries } = await pg.query<{ description: string }>(
+    "SELECT description FROM journal_entries WHERE source_id = $1 AND source_type = $2 ORDER BY description",
+    [billId, JournalSourceType.AP_PAYMENT],
+  );
+  expect(entries.map((entry) => entry.description)).toEqual([
+    "AP payment: Supplier",
+    "AP payment: Supplier · RE 4711",
+  ]);
   expect(second).toMatchObject({
     success: true,
     data: { status: BillStatus.PAID, amountPaid: 100, openAmount: 0 },

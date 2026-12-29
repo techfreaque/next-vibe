@@ -240,6 +240,7 @@ export const translations: typeof enTranslations = {
     monthlyAccount: "Monatliche Gratis-Credits (Gratis-Konto)",
     monthlyAccountNewsletter:
       "Monatliche Gratis-Credits (Konto plus Newsletter)",
+    freeBeforeSignup: "Gratis-Credits vor deiner Anmeldung",
     freeGuest: "Gratis-Credits (ohne Konto)",
     accountUpgrade: "Bonus für Gratis-Konto",
     newsletterBonus: "Newsletter-Bonus",
@@ -499,6 +500,12 @@ export const translations: typeof enTranslations = {
   history: {
     get: {
       packId: "Credit-Paket",
+      grouped: "Serien als eine Zeile",
+      groupedDescription:
+        "Gleiche Abbuchungen, die höchstens fünf Minuten auseinanderliegen, stehen in einer Zeile. Nur für den eigenen Verlauf.",
+      groupOf: "Buchungen einer Zeile",
+      groupOfDescription:
+        "Die ID einer Buchung aus der Zeile. Liefert alle einzelnen Buchungen dieser Zeile.",
       showFilters: "Filter anzeigen",
       hideFilters: "Filter ausblenden",
       guestGrantsHidden: "Gratis-Gutschriften für Gäste ausgeblendet",
@@ -515,6 +522,9 @@ export const translations: typeof enTranslations = {
       grantedByUnknown: "unbekanntes Konto",
       currentBalance: "Aktueller Stand",
       currentBalanceHint: "{{paid}} aus Paketen · {{free}} gratis",
+      timeZone: "Zeitzone",
+      timeZoneDescription:
+        "IANA-Zeitzone, nach der die Tage „Von“ und „Bis“ gelten, z. B. Europe/Vienna. Ohne Angabe UTC.",
       showingRange: "{{from}} bis {{to}} von {{total}}",
       from: "Von",
       to: "Bis",

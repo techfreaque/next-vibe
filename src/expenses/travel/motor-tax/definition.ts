@@ -12,13 +12,13 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
 import {
   EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
   travelAllowedRoles,
   travelErrorTypes,
-} from "../definition-shared";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const MotorTaxWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MotorTaxWidget })),

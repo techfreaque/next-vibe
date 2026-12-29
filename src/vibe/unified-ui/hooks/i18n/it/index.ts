@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Questa parte non si è caricata",
+      notLoadedOffline:
+        "Sei offline. Si caricherà appena torna la connessione.",
+      notLoadedOnline: "Riprova. Se non cambia nulla, ricarica la pagina.",
+      retry: "Riprova",
       title: "Qualcosa è andato storto",
       defaultMessage: "Si è verificato un errore imprevisto",
       errorDetails: "Dettagli dell’errore",
@@ -49,9 +54,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Mostra prima",
     },
     toolUnavailable: {
-      permissionTitle: "Non hai accesso a questo strumento",
+      permissionTitle: "Non hai accesso a questo elemento",
       permissionMessage:
-        "Il tuo ruolo non può aprirlo. Chiedi l’accesso a un proprietario dello spazio.",
+        "Appartiene a un'altra società oppure il tuo ruolo non può aprirlo. Chiedi l'accesso al proprietario.",
       instanceTitle: "Questo strumento non è su questa istanza",
       instanceMessage:
         "Funziona su un’altra istanza collegata. Cambia istanza nella barra laterale per aprirlo.",
@@ -134,6 +139,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Scegli un file",
         enterPhoneNumber: "Inserisci il numero di telefono",
         required: "Obbligatorio",
         selectDate: "Seleziona una data",
@@ -217,6 +223,8 @@ export const translations: typeof enTranslations = {
         "Qui non hai più effettuato l'accesso. Ricarica la pagina e accedi di nuovo.",
       cookiesBlocked:
         "Il tuo browser o una sua estensione blocca i cookie di questo sito. Senza, non si può inviare nulla. Consentili e ricarica la pagina.",
+      frameCookiesBlocked:
+        "La chat non ha potuto mantenere la sessione. Aprila direttamente in una nuova scheda oppure consenti i cookie del sito della chat e ricarica questa pagina.",
       connectionLost: "La connessione si è interrotta. Controllala e riprova.",
       requestFailed: "Richiesta a {{path}} fallita: {{error}}",
       /**

@@ -80,6 +80,12 @@ const { POST } = createEndpoint({
         schema: z.string().min(1),
       }),
 
+      pollOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        schema: z.boolean().optional(),
+      }),
+
       status: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z.enum(CronTaskStatusDB),

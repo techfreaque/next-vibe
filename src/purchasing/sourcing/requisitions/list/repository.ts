@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
+import { RequisitionStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { sourcingCompany } from "../../server";
 import { loadRequisitionHeaders } from "../server";
@@ -37,13 +38,17 @@ export class RequisitionsRepository {
       if (!company.success) {
         return company;
       }
+      const all = await loadRequisitionHeaders(db, data.companyId, {
+        requestedByUserId: data.mine ? userId : undefined,
+      });
+      const withStatus = (status: RequisitionsRequest["status"]): typeof all =>
+        all.filter((row) => row.status === status);
       return success({
         canApprove: company.data.canApprove,
         canBuy: company.data.canBuy,
-        requisitions: await loadRequisitionHeaders(db, data.companyId, {
-          status: data.status,
-          requestedByUserId: data.mine ? userId : undefined,
-        }),
+        waitingCount: withStatus(RequisitionStatus.SUBMITTED).length,
+        approvedCount: withStatus(RequisitionStatus.APPROVED).length,
+        requisitions: data.status ? withStatus(data.status) : all,
       });
     } catch (error) {
       logger.error("Failed to list purchase requisitions", parseError(error));

@@ -18,29 +18,31 @@ import {
   isRetiredChatModel,
   routeLacksImageInput,
 } from "next-vibe/agent/ai-stream/models";
-import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
-import { verifiedModelEndpoints } from "next-vibe/agent/ai-stream/providers/openrouter/verified-endpoints";
-import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
-import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/quota-routes";
+import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored/openuncensored";
+import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/routing/content-refusal-failover";
+import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/routing/quota-routes";
 import {
   activeProviderAccountHold,
   isRouteStalled,
   providerAccountHoldRetryAfterSeconds,
-} from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
-import { isProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
+} from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
+import { isProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
+import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/billing/credit-holds";
+import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/billing/output-cost-cap";
+import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/billing/output-token-limit";
+import { PROVIDER_REQUEST_CONTEXT_CODE } from "next-vibe/agent/ai-stream/repository/billing/provider-request-budget";
+import {
+  chargeCutOffStep,
+  type CostStreamOutcome,
+  estimateCutOffStepCost,
+  readStepUpstreamCost,
+  TokenAccumulator,
+} from "next-vibe/agent/ai-stream/repository/billing/token-accumulator";
+import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/context/request-input";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
 } from "next-vibe/agent/ai-stream/repository/context/token-budget";
-import {
-  AbortReason,
-  StreamAbortError,
-} from "next-vibe/agent/ai-stream/repository/core/constants";
-import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
-import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
-import { PROVIDER_REQUEST_CONTEXT_CODE } from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
-import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
-import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
 import {
   type CutOffCostResult,
   reconcileCutOffStepCost,
@@ -50,25 +52,26 @@ import {
   resolveCutOffUpstreamCost,
 } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
-import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
 import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { absorbProviderCutStep } from "next-vibe/agent/ai-stream/repository/loop/provider-cut";
+import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover";
 import {
-  chargeCutOffStep,
-  type CostStreamOutcome,
-  estimateCutOffStepCost,
-  readStepUpstreamCost,
-  TokenAccumulator,
-} from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+  AbortReason,
+  StreamAbortError,
+} from "next-vibe/agent/ai-stream/repository/run-state/constants";
 import { scopedTranslation as streamScopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { aimlapiSafetyIdentifier } from "next-vibe/agent/media/shared/aimlapi-safety-identifier";
 import {
   ApiProvider,
   calculateCreditCost,
 } from "next-vibe/agent/models/models";
+import {
+  endedChatModelRoute,
+  freeOfferEndedMessage,
+} from "next-vibe/agent/models/selection/model-retirement";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
-import { aimlapiSafetyIdentifier } from "next-vibe/agent/shared/aimlapi-safety-identifier";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import {
@@ -101,7 +104,7 @@ import {
 } from "@/credits/repository";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
 import { creditValidator } from "@/credits/validator";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import type { V1T } from "../i18n";
 import {
@@ -185,22 +188,24 @@ export async function resolveV1Model(
   { ok: true; model: ChatModelOption } | { ok: false; error: V1Error }
 > {
   const modelId = requestedChatModelId(requested);
-  if (modelId && isRetiredChatModel(modelId)) {
+  const availability = await getEnvAvailability();
+  const ended = modelId && endedChatModelRoute(modelId, availability, payer);
+  if (modelId && (isRetiredChatModel(modelId) || ended)) {
     const { t: streamT } = streamScopedTranslation.scopedT(locale);
     return {
       ok: false,
       error: v1Error(
         404,
-        streamT("errors.modelRetired", {
-          model: getChatModelById(modelId).name,
-        }),
+        freeOfferEndedMessage(modelId, locale, ended || undefined) ??
+          streamT("errors.modelRetired", {
+            model: getChatModelById(modelId).name,
+          }),
         "not_found_error",
         "model_retired",
         "model",
       ),
     };
   }
-  const availability = await getEnvAvailability();
   const requestedRoute = modelId
     ? getUserTextChatRoute(modelId, payer, availability)
     : undefined;
@@ -554,7 +559,7 @@ export async function prepareV1Call(
       error: v1Error(
         402,
         t("openai.insufficientCredits", {
-          cost: formatCreditAmount(outputCap.requiredCredits, locale),
+          cost: formatCreditPrice(outputCap.requiredCredits, locale),
           balance: formatCreditAmount(preflightResult.balance, locale),
         }),
         "insufficient_quota",
@@ -571,9 +576,14 @@ export async function prepareV1Call(
     | (() => Promise<OpenUncensoredCharge | null>)
     | undefined;
   let activeProviderRequestId: string | null = null;
+  // The price of the model's first route is the one we show, whichever route
+  // serves the call.
+  const shownPrice =
+    getUserTextChatRoute(model.id, payer, await getEnvAvailability()) ?? model;
   const inference: InferenceRequest = {
     cacheControl: input.cacheControl,
     model,
+    shownPrice,
     messages: input.messages,
     temperature: input.temperature,
     topP: input.topP,
@@ -680,7 +690,7 @@ export async function prepareV1Call(
         error: v1Error(
           402,
           t("openai.insufficientCredits", {
-            cost: formatCreditAmount(holdCost.minimum, locale),
+            cost: formatCreditPrice(holdCost.minimum, locale),
             balance: formatCreditAmount(availableBalance ?? available, locale),
           }),
           "insufficient_quota",
@@ -797,6 +807,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 usage: undefined,
                 providerMetadata: undefined,
                 estimatedInputTokens,
@@ -814,6 +825,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 estimatedInputTokens,
                 outputChars: 0,
                 providerRequestId: activeProviderRequestId,
@@ -857,6 +869,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 estimatedInputTokens,
                 outputChars,
                 providerRequestId: providerJobId ?? activeProviderRequestId,
@@ -871,6 +884,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 usage,
                 providerMetadata,
                 providerJobId,
@@ -956,7 +970,7 @@ async function preflight(params: {
       error: v1Error(
         402,
         t("openai.insufficientCredits", {
-          cost: formatCreditAmount(estimatedCost, locale),
+          cost: formatCreditPrice(estimatedCost, locale),
           balance: formatCreditAmount(validation.data.balance, locale),
         }),
         "insufficient_quota",
@@ -982,6 +996,7 @@ async function bill(params: {
   capId?: string | null;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
+  shownPrice: ChatModelOption;
   usage: InferenceUsage | undefined;
   providerMetadata: ProviderMetadata | undefined;
   providerJobId?: string | undefined;
@@ -1068,10 +1083,7 @@ async function bill(params: {
       params.providerMetadata,
       logger,
       params.streamOutcome,
-      model.apiProvider === ApiProvider.OPENROUTER &&
-        verifiedModelEndpoints(model.providerModel)
-        ? model
-        : undefined,
+      params.shownPrice,
     );
   logger.info(`[${params.logTag}] Call charge`, {
     model: model.id,
@@ -1137,6 +1149,7 @@ export async function billCutOffCall(params: {
   capId?: string | null;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
+  shownPrice: ChatModelOption;
   estimatedInputTokens: number;
   outputChars: number;
   providerRequestId: string | null;
@@ -1164,18 +1177,12 @@ export async function billCutOffCall(params: {
     reasoningTokens: 0,
     credits: 0,
   };
-  const shownPrice =
-    model.apiProvider === ApiProvider.OPENROUTER &&
-    verifiedModelEndpoints(model.providerModel)
-      ? model
-      : undefined;
   const settle = async (costResult: CutOffCostResult): Promise<V1Totals> => {
     const { credits, carriedUsd } = chargeCutOffStep(
       model,
       stepEstimate,
       costResult.kind === "reconciled" ? costResult : null,
-      shownPrice,
-      shownPrice !== undefined,
+      params.shownPrice,
     );
     logger.info(`[${params.logTag}] Caller hung up - cut-off call billed`, {
       model: model.id,
@@ -1206,8 +1213,7 @@ export async function billCutOffCall(params: {
         costResult,
         stepEstimate,
         billsCutOffStep: true,
-        shownPrice,
-        switchedHost: shownPrice !== undefined,
+        shownPrice: params.shownPrice,
       }),
       model.apiProvider,
       { cachedInputTokens: 0, cacheWriteTokens: 0 },

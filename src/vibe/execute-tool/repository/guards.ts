@@ -270,7 +270,7 @@ export class ExecuteToolGuards {
     applyAiPreferences: boolean;
   }): Promise<ResolvedToolPermissions> {
     const { resolveAgentContext } =
-      await import("../../agent/skills/resolve-context");
+      await import("../../agent/skills/resolve/resolve-context");
     const resolved = await resolveAgentContext({
       favoriteId: params.favoriteId,
       skillId: params.skillId,

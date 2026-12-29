@@ -13,7 +13,7 @@ import estimateLine from "@/payment/estimate/line/add/definition";
 import invoiceLine from "@/payment/invoice/line/add/definition";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
-import brave from "@/vibe/agent/web-search/brave/definition";
+import brave from "@/vibe/agent/tools/web-search/brave/definition";
 
 describe("Named admin search inputs", () => {
   const e2e = useE2E("admin/named-search");

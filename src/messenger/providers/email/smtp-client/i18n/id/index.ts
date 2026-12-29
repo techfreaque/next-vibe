@@ -127,6 +127,7 @@ export const translations: typeof enTranslations = {
         title: "Server menolak semua alamat penerima untuk {{recipient}}",
         defaultReason: "Server menolak semua alamat penerima",
       },
+      inProgress: "Email ini sedang dikirim",
       paced: {
         title:
           "Pengiriman ke {{group}} diatur jaraknya, slot berikutnya dalam {{seconds}} dtk",

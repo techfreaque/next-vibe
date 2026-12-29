@@ -32,8 +32,10 @@ export const translations: typeof enTranslations = {
   },
   reviewMail: {
     action: "Was zu tun ist",
-    decide: "Öffne die Zahlungsprüfung und entscheide, welche Zahlungen bleiben und welche erstattet werden.",
-    verifyOutcome: "Öffne das Zahlungsdossier und prüfe den dokumentierten Ausgang.",
+    decide:
+      "Öffne die Zahlungsprüfung und entscheide, welche Zahlungen bleiben und welche erstattet werden.",
+    verifyOutcome:
+      "Öffne das Zahlungsdossier und prüfe den dokumentierten Ausgang.",
     reviewList: "Zu prüfende Zahlungen",
     automaticRefunds: "Automatische Erstattungen",
     amount: "Betrag",
@@ -90,7 +92,7 @@ export const translations: typeof enTranslations = {
         },
         provider: {
           label: "Zahlungsanbieter",
-          description: "Wählen Sie, wie Sie bezahlen möchten",
+          description: "Wähle aus, wie du bezahlen willst",
           placeholder: "Zahlungsanbieter auswählen",
         },
         metadata: {
@@ -141,7 +143,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Nicht gespeicherte Änderungen",
-        description: "Sie haben nicht gespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
       conflict: {
         title: "Konflikt",
@@ -170,7 +172,7 @@ export const translations: typeof enTranslations = {
       errors: {
         alreadySubscribed: {
           title: "Bereits abonniert",
-          description: "Sie haben bereits ein aktives Abonnement",
+          description: "Du hast bereits ein aktives Abo",
         },
         validation: {
           title: "Validierungsfehler",
@@ -206,7 +208,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
         conflict: {
           title: "Konflikt",
@@ -556,8 +558,8 @@ export const translations: typeof enTranslations = {
         fields: {
           operation: {
             label: "Operationstyp",
-            description: "Wählen Sie die auszuführende Stripe CLI-Operation",
-            placeholder: "Wählen Sie eine Operation...",
+            description: "Wähle einen Befehl für die Stripe-CLI",
+            placeholder: "Wähle einen Befehl …",
           },
           port: {
             label: "Portnummer",
@@ -566,8 +568,9 @@ export const translations: typeof enTranslations = {
           },
           events: {
             label: "Webhook-Events",
-            description: "Wählen Sie Stripe-Events zum Abhören",
-            placeholder: "Wählen Sie zu überwachende Events...",
+            description:
+              "Wähle die Stripe-Ereignisse, die du überwachen willst",
+            placeholder: "Wähle Ereignisse zur Überwachung …",
             paymentIntentSucceeded: "Zahlungsabsicht erfolgreich",
             paymentIntentFailed: "Zahlungsabsicht fehlgeschlagen",
             subscriptionCreated: "Abonnement erstellt",
@@ -601,13 +604,12 @@ export const translations: typeof enTranslations = {
 
       login: {
         instructions:
-          "Um sich bei Stripe zu authentifizieren, führen Sie 'stripe login' in Ihrem Terminal aus und folgen Sie den Anweisungen, um Ihr Stripe-Konto zu verbinden.",
+          "Führe im Terminal „stripe login“ aus und folge den Anweisungen, um dein Stripe-Konto zu verbinden.",
       },
 
       status: {
         authenticated: "Authentifiziert und bereit",
-        not_authenticated:
-          "Nicht authentifiziert - führen Sie 'stripe login' aus",
+        not_authenticated: "Melde dich mit „stripe login“ an",
         not_installed: "Stripe CLI ist nicht installiert",
       },
 
@@ -615,7 +617,7 @@ export const translations: typeof enTranslations = {
         validation: {
           title: "Ungültige Konfiguration",
           description:
-            "Bitte überprüfen Sie Ihre Stripe CLI-Konfiguration und versuchen Sie es erneut",
+            "Prüfe die Einstellungen der Stripe-CLI und versuch es noch einmal",
         },
         network: {
           title: "Netzwerkfehler",
@@ -623,12 +625,11 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht autorisiert",
-          description:
-            "Sie haben keine Berechtigung, diese Operation auszuführen",
+          description: "Du hast keine Berechtigung für diesen Befehl",
         },
         forbidden: {
           title: "Zugriff verboten",
-          description: "Diese Operation ist für Ihr Konto nicht erlaubt",
+          description: "Dein Konto darf diesen Befehl nicht ausführen",
         },
         notFound: {
           title: "Ressource nicht gefunden",
@@ -645,7 +646,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Konfigurationsänderungen",
+          description: "Du hast deine Einstellungen noch nicht gespeichert",
         },
         conflict: {
           title: "Operationskonflikt",
@@ -702,7 +703,7 @@ export const translations: typeof enTranslations = {
 
       installInstructions: {
         documentation:
-          "Bitte installieren Sie Stripe CLI gemäß der offiziellen Dokumentation unter: https://docs.stripe.com/stripe-cli",
+          "Installiere die Stripe-CLI nach der Anleitung unter https://docs.stripe.com/stripe-cli",
         quickInstallation: "Schnelle Installationsoptionen:",
         macOS: {
           title: "macOS (mit Homebrew):",
@@ -760,8 +761,8 @@ export const translations: typeof enTranslations = {
             fields: {
               operation: {
                 label: "Operation",
-                description: "Wählen Sie die auszuführende Operation",
-                placeholder: "Wählen Sie eine Operation",
+                description: "Wähle die Aktion aus, die du ausführen willst",
+                placeholder: "Wähle eine Aktion",
               },
               port: {
                 label: "Port",
@@ -862,7 +863,7 @@ export const translations: typeof enTranslations = {
         invalidApiKey: {
           title: "Ungültiger API-Schlüssel",
           description:
-            "Ungültiger NOWPayments API-Schlüssel. Bitte überprüfen Sie Ihre Konfiguration und stellen Sie sicher, dass Sie einen gültigen API-Schlüssel von https://nowpayments.io/app/dashboard haben",
+            "Der API-Schlüssel für NOWPayments ist ungültig. Prüfe deine Einstellungen und verwende einen gültigen Schlüssel aus https://nowpayments.io/app/dashboard",
         },
         planCreationFailed: {
           title: "Plan-Erstellung fehlgeschlagen",
@@ -1032,14 +1033,14 @@ export const translations: typeof enTranslations = {
 
   // Get payment endpoint
   get: {
-    title: "Ihre Zahlungen",
+    title: "Deine Zahlungen",
     titleShort: "Zahlungen",
-    description: "Bis zu zehn aktuelle Zahlungsvorgänge Ihres Kontos.",
+    description: "Bis zu zehn aktuelle Zahlungen auf deinem Konto.",
     summary: {
       empty: "Noch keine Zahlungen",
-      emptyDescription: "Ihre Zahlungsvorgänge erscheinen hier.",
-      loading: "Ihre Zahlungen werden geladen…",
-      error: "Ihre Zahlungen konnten nicht geladen werden",
+      emptyDescription: "Hier erscheinen deine Zahlungen.",
+      loading: "Deine Zahlungen werden geladen …",
+      error: "Deine Zahlungen konnten nicht geladen werden",
       retry: "Erneut versuchen",
       amountUnavailable: "Betrag nicht verfügbar",
     },
@@ -1225,7 +1226,7 @@ export const translations: typeof enTranslations = {
   },
   provider: {
     label: "Zahlungsanbieter",
-    description: "Wählen Sie Ihre Zahlungsmethode",
+    description: "Wähle deine Zahlungsart",
     placeholder: "Zahlungsanbieter auswählen",
   },
 
@@ -1308,7 +1309,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
       VOIDED: "Storniert",

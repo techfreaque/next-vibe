@@ -81,6 +81,7 @@ export type DateWidgetSchema =
   | z.ZodOptional<typeof dateSchema>
   | z.ZodNullable<typeof dateSchema>
   | z.ZodOptional<z.ZodNullable<typeof dateSchema>>
+  | z.ZodNullable<z.ZodOptional<typeof dateSchema>>
   | z.ZodDefault<typeof dateSchema>;
 
 /**

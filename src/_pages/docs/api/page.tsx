@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -32,29 +32,15 @@ import {
 import { API_KEY_MAX_ACTIVE, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
-import {
-  V1_MAX_AUDIO_BYTES,
-  V1_MAX_EMBEDDING_INPUTS,
-  V1_MAX_IMAGES_PER_CALL,
-  V1_MAX_SPEECH_CHARACTERS,
-} from "@/v1/shared/constants";
-
+import type { BlogPostSlug } from "@/seo/blog-posts";
 import {
   buildBreadcrumbList,
   defaultImage,
   organizationNode,
   pageUrl,
   websiteId,
-} from "../../_components/structured-data";
-import {
-  BreadcrumbTrail,
-  buildBreadcrumbTrail,
-} from "../../story/_shared/breadcrumbs";
-import { Callout, Cta } from "../../story/_shared/marketing";
-import { GuideCardGrid } from "../../story/blog/guide-links";
-import type { BlogPostSlug } from "../../story/blog/posts-meta";
-import { SITE_CONTAINER } from "../../story/constants";
-import { type CodeTab, CodeTabs } from "./_components/code-tabs";
+} from "@/seo/page-structured-data";
+import { type CodeTab, CodeTabs } from "@/v1/reference/_components/code-tabs";
 import {
   autoCode,
   Bullets,
@@ -66,11 +52,29 @@ import {
   ResponseExample,
   SubBlock,
   UrlRow,
-} from "./_components/doc-blocks";
-import { DocsMobileToc, DocsToc, type TocGroup } from "./_components/docs-toc";
-import { PanelTabs } from "./_components/panel-tabs";
-import { scopedTranslation } from "./i18n";
-import { buildDocsSnippets } from "./snippets";
+} from "@/v1/reference/_components/doc-blocks";
+import {
+  DocsMobileToc,
+  DocsToc,
+  type TocGroup,
+} from "@/v1/reference/_components/docs-toc";
+import { PanelTabs } from "@/v1/reference/_components/panel-tabs";
+import { scopedTranslation } from "@/v1/reference/i18n";
+import { buildDocsSnippets } from "@/v1/reference/snippets";
+import {
+  V1_MAX_AUDIO_BYTES,
+  V1_MAX_EMBEDDING_INPUTS,
+  V1_MAX_IMAGES_PER_CALL,
+  V1_MAX_SPEECH_CHARACTERS,
+} from "@/v1/shared/constants";
+
+import {
+  BreadcrumbTrail,
+  buildBreadcrumbTrail,
+} from "../../story/_shared/breadcrumbs";
+import { Callout, Cta } from "../../story/_shared/marketing";
+import { GuideCardGrid } from "../../story/blog/guide-links";
+import { SITE_CONTAINER } from "../../story/constants";
 
 export interface ApiDocsPageData {
   locale: CountryLanguage;
@@ -121,7 +125,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title", { appName }),
     category: t("meta.category"),
     description: t("meta.description", { appName, modelCount }),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

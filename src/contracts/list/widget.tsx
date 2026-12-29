@@ -1,11 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -13,86 +11,13 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import type { JSX, ReactNode } from "react";
 
-import {
-  cellButton,
-  cellPill,
-  expiryVariant,
-  statusVariant,
-} from "../widget-parts";
+import { cellPill, statusVariant } from "../shared/widget-parts";
 import type definition from "./definition";
-
-function ContractsActions({
-  onlyCreate = false,
-}: {
-  onlyCreate?: boolean;
-}): JSX.Element {
-  const data = useWidgetValue<typeof definition.GET>();
-  const form = useWidgetForm<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const { push } = useWidgetNavigation();
-  const companyId = form.watch("companyId");
-  const kind = form.watch("kind");
-
-  return (
-    <Div className="flex flex-wrap gap-2">
-      {data?.canManage && (
-        <Button
-          size="sm"
-          type="button"
-          onClick={() => {
-            void import("../create/definition").then(({ default: endpoint }) =>
-              push(endpoint.POST, { data: { companyId, kind } }),
-            );
-          }}
-        >
-          {t("list.new")}
-        </Button>
-      )}
-      {companyId && !onlyCreate && (
-        <>
-          <Button
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void import("../profitability/definition").then(
-                ({ default: endpoint }) =>
-                  push(endpoint.GET, { data: { companyId, kind } }),
-              );
-            }}
-          >
-            {t("profitability.titleShort")}
-          </Button>
-          <Button
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void import("../price-check/definition").then(
-                ({ default: endpoint }) =>
-                  push(endpoint.GET, { data: { companyId, kind } }),
-              );
-            }}
-          >
-            {t("priceCheck.titleShort")}
-          </Button>
-        </>
-      )}
-    </Div>
-  );
-}
+import type { ContractsRequest } from "./definition";
 
 export function ContractsCollectionControls({
   children,
@@ -100,136 +25,76 @@ export function ContractsCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const { push } = useWidgetNavigation();
+  const scope = (): Pick<ContractsRequest, "companyId" | "kind"> => ({
+    companyId: form.getValues("companyId"),
+    kind: form.getValues("kind"),
+  });
   return (
-    <CollectionSlots
-      buttons={<ContractsActions />}
-      emptyAction={data?.canManage ? <ContractsActions onlyCreate /> : null}
+    <CollectionButtons
+      allowed={data?.canManage}
+      main={{
+        label: t("list.new"),
+        onClick: () => {
+          void import("../create/definition").then(({ default: endpoint }) =>
+            push(endpoint.POST, { data: scope() }),
+          );
+        },
+      }}
+      more={[
+        {
+          label: t("profitability.titleShort"),
+          everybody: true,
+          onClick: () => {
+            void import("../profitability/definition").then(
+              ({ default: endpoint }) => push(endpoint.GET, { data: scope() }),
+            );
+          },
+        },
+        {
+          label: t("priceCheck.titleShort"),
+          everybody: true,
+          onClick: () => {
+            void import("../price-check/definition").then(
+              ({ default: endpoint }) => push(endpoint.GET, { data: scope() }),
+            );
+          },
+        },
+      ]}
     >
       {children}
-    </CollectionSlots>
+    </CollectionButtons>
   );
 }
 
-export function ContractsWidget({
-  field,
-}: {
-  field: (typeof definition.GET)["fields"];
-}): JSX.Element {
-  const data = useWidgetValue<typeof definition.GET>();
+/** The contracts as a result in a chat; the app shows the shared list. */
+export function ContractsWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
-  const { push } = useWidgetNavigation();
-  const c = field.children;
-  const rows = data?.contracts ?? [];
-
-  const openOne = (contractId: string): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../[contractId]/definition");
-      push(def.default.GET, { urlPathParams: { contractId } });
-    })();
-  };
-  const deadline = (row: (typeof rows)[number]): string => {
-    if (!row.noticeDeadline) {
-      return "-";
-    }
-    return row.daysToNotice === null
-      ? row.noticeDeadline
-      : `${row.noticeDeadline} (${t("list.daysLeft", { days: row.daysToNotice })})`;
-  };
-
+  const locale = useWidgetLocale();
+  const contracts = useWidgetValue<typeof definition.GET>()?.contracts ?? [];
   return (
-    <AdminForm
-      width="wide"
+    <CollectionResult
       title={t("list.title")}
       description={t("list.description")}
-      primaryAction={
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "list.show" }}
-        />
-      }
-      secondaryActions={<ContractsActions />}
-      result={
-        data ? (
-          <Div className="flex flex-col gap-4">
-            <DetailGrid columns={2}>
-              <DetailField
-                label={t("list.active")}
-                value={String(data.active)}
-              />
-              <DetailField
-                label={t("list.actNow")}
-                value={String(data.actNow)}
-              />
-            </DetailGrid>
-            <RecordTable
-              label={t("fields.contracts")}
-              empty={{
-                title: t("list.empty"),
-                message: t("list.emptyMessage"),
-              }}
-              compact={
-                <DetailGrid columns={1}>
-                  {rows.map((row) => (
-                    <DetailField
-                      key={row.id}
-                      label={`${row.contractNumber} · ${row.title}`}
-                      value={`${row.partnerName} · ${t(row.status)} · ${t(row.expiry)}`}
-                    />
-                  ))}
-                </DetailGrid>
-              }
-              columns={[
-                { id: "number", label: t("fields.contractNumber") },
-                { id: "title", label: t("fields.title") },
-                { id: "partner", label: t("fields.partner") },
-                { id: "kind", label: t("fields.kind") },
-                { id: "end", label: t("fields.endDate") },
-                { id: "notice", label: t("fields.noticeDeadline") },
-                { id: "expiry", label: t("fields.expiry") },
-                { id: "value", label: t("fields.totalValue"), numeric: true },
-                { id: "status", label: t("fields.status") },
-                { id: "action", label: "" },
-              ]}
-              rows={rows.map((row) => ({
-                id: row.id,
-                onOpen: (): void => openOne(row.id),
-                cells: {
-                  number: row.contractNumber,
-                  title: row.title,
-                  partner: row.partnerName,
-                  kind: t(row.kind),
-                  end: row.endDate ?? t("list.openEnded"),
-                  notice: deadline(row),
-                  expiry: cellPill(
-                    row.expiry,
-                    t(row.expiry),
-                    expiryVariant(row.expiry),
-                  ),
-                  value: row.totalValue
-                    ? formatMoney(row.totalValue, row.currency, intlLocale)
-                    : "-",
-                  status: cellPill(
-                    row.status,
-                    t(row.status),
-                    statusVariant(row.status),
-                  ),
-                  action: cellButton(t("list.open"), (): void =>
-                    openOne(row.id),
-                  ),
-                },
-              }))}
-            />
-          </Div>
-        ) : undefined
-      }
-    >
-      <AdminFormSection title={t("list.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <TextFieldWidget fieldName="search" field={c.search} />
-        <SelectFieldWidget fieldName="kind" field={c.kind} />
-        <SelectFieldWidget fieldName="status" field={c.status} />
-        <BooleanFieldWidget fieldName="needsAction" field={c.needsAction} />
-      </AdminFormSection>
-    </AdminForm>
+      empty={t("list.empty")}
+      emptyHint={t("list.emptyMessage")}
+      rows={contracts.map((row) => ({
+        id: row.id,
+        title: row.title,
+        facts: [
+          row.contractNumber,
+          row.partnerName,
+          row.endDate
+            ? `${t("fields.endDate")} ${formatDocDate(row.endDate, locale)}`
+            : t("list.openEnded"),
+        ],
+        badges: cellPill(row.status, t(row.status), statusVariant(row.status)),
+        meta: row.totalValue
+          ? formatMoney(row.totalValue, row.currency, locale)
+          : undefined,
+      }))}
+    />
   );
 }

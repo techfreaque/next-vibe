@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Berkas percobaan pembayaran",
   description:
-    "Lihat bukti pembayaran Stripe dan Whop yang tersimpan untuk satu akun.",
+    "Lihat catatan pembayaran dan percobaan bayar dengan kartu untuk satu akun.",
+  amount: "Jumlah",
   userId: "ID akun",
   page: "Halaman",
   next: "Halaman berikutnya",

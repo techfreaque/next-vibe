@@ -48,6 +48,13 @@ it("publishes a newly created thread only after acknowledgement and while it is 
   expect(
     getCommittedThreadUrl(
       "en-US",
+      { ...navigation, isEmbedded: true },
+      committed,
+    ),
+  ).toBeNull();
+  expect(
+    getCommittedThreadUrl(
+      "en-US",
       { ...navigation, activeThreadId: "different-thread" },
       committed,
     ),

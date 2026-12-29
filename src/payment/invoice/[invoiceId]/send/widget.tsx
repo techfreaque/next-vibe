@@ -13,10 +13,8 @@ import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
-  useWidgetIsSubmitting,
   useWidgetLogger,
   useWidgetNavigation,
-  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -28,6 +26,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
+
+import { SendChoice } from "@/payment/document-delivery/send-choice";
 
 import deliverDefinition from "../deliver/definition";
 import definition from "./definition";
@@ -44,21 +44,19 @@ export function InvoiceSendWidget({
   const invoiceId = form.watch("invoiceId");
   const emailTo = form.watch("emailTo");
   const interactive = useWidgetIsInteractive();
-  const submitting = useWidgetIsSubmitting();
-  const onSubmit = useWidgetOnSubmit();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const sent = data?.success === true;
 
   // The customer's saved address stands ready; a typed one stays.
-  const saved = useApiQuery({
+  const delivery = useApiQuery({
     endpoint: deliverDefinition.GET,
     urlPathParams: { invoiceId: invoiceId ?? "" },
     options: { enabled: interactive && !sent && Boolean(invoiceId) },
     logger,
     user,
-  }).data;
-  const savedEmail = saved?.defaultRecipientEmail ?? undefined;
+  });
+  const savedEmail = delivery.data?.defaultRecipientEmail ?? undefined;
   const filled = useRef(false);
   useEffect(() => {
     if (savedEmail && !filled.current && !form.getValues("emailTo")) {
@@ -93,28 +91,18 @@ export function InvoiceSendWidget({
       title={t("post.title")}
       backButton={backButton}
       primaryAction={
-        sent ? null : (
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{
-              text: emailTo ? "widget.issueAndSend" : "widget.issueOnly",
+        sent || !interactive ? null : (
+          <SendChoice
+            recipient={emailTo}
+            loading={delivery.isLoading}
+            sendLabel={t("widget.issueAndSend")}
+            skipLabel={t("widget.issueOnly")}
+            onSkip={() => {
+              filled.current = true;
+              form.setValue("emailTo", undefined, { shouldValidate: true });
             }}
           />
         )
-      }
-      secondaryActions={
-        !sent && interactive && emailTo ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={submitting}
-            onClick={() => {
-              form.setValue("emailTo", undefined, { shouldValidate: true });
-              onSubmit?.();
-            }}
-          >
-            {t("widget.issueOnly")}
-          </Button>
-        ) : undefined
       }
     >
       {sent ? (

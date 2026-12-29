@@ -23,12 +23,12 @@ import {
 } from "../../../chat/storage/chat-media-names";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatFileRepository } from "../../../chat/threads/files/[threadId]/[filename]/repository";
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import { chatModelOptionsPool, getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import type { MessageVariant } from "../core/modality-resolver";
-import { toolResultMediaBytes } from "../handlers/bridge-call";
+import type { MessageVariant } from "../model-choice/modality-resolver";
+import { toolResultMediaBytes } from "../attachments/bridge-call";
 import {
   attachmentsOverNativeCap,
   supportsAttachmentNatively,

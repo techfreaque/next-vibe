@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Pagos",
     preview: {
       kind: {
+        planChangeScheduled: "Cambio de plan programado",
+        planChangeReminder: "Tu cambio de plan se acerca",
         partialCryptoCredit: "Pago en criptomonedas abonado",
         label: "Tipo",
         description: "De qué evento de pago trata el correo",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Cambio de suscripción previsto",
+      subject: "Cambio de plan programado",
+      headline: "Cambio de plan programado",
+      previewText:
+        "Tu plan cambiará a {{itemName}} el {{date}}. Ese día se cobrarán {{amount}}.",
+      body: "Tu plan cambiará a {{itemName}} el {{date}}. Ese día se cobrarán {{amount}}.",
+      next: "Hoy no se realiza ningún cobro. Hasta el cambio conservas tu plan y tus créditos actuales. Puedes cancelar el cambio en la página de tu suscripción antes de que entre en vigor.",
+      cta: "Gestionar mi suscripción",
+    },
+    planChangeReminder: {
+      subject: "Tu cambio de plan se acerca",
+      headline: "Tu cambio de plan se acerca",
+      previewText:
+        "Tu plan cambiará a {{itemName}} el {{date}}. Ese día se cobrarán {{amount}}.",
+      body: "Tu plan cambiará a {{itemName}} el {{date}}. Ese día se cobrarán {{amount}}.",
+      next: "Puedes cancelar el cambio en la página de tu suscripción antes de que entre en vigor.",
+      cta: "Gestionar mi suscripción",
+    },
     partialCryptoCredit: {
       reference: "Referencia de NOWPayments {{itemName}}.",
       details:
@@ -121,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} se renueva el {{date}}. Si quieres conservarlo, no tienes que hacer nada.",
       headline: "Tu plan se renueva pronto",
       body: "{{itemName}} se renueva el {{date}}. Ese día volvemos a cobrar en tu tarjeta y se recargan tus créditos mensuales.",
+      bodyWithAmount:
+        "{{itemName}} se renueva el {{date}}. Ese día cobramos {{amount}} en tu tarjeta y se recargan tus créditos mensuales.",
       next: "¿Te quedas? No tienes que hacer nada. Para detener la renovación, abre tu página de suscripción antes del {{date}}.",
       cta: "Abrir mi suscripción",
     },

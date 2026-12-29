@@ -109,6 +109,11 @@ export const translations: typeof enTranslations = {
         description:
           "Esporta il commit, esegue il controllo di sicurezza pre-build (verifica di allineamento vibe gen e vibe check completo), scrive il marcatore .checked se superato e si ferma prima di compilare o pubblicare l'immagine Docker.",
       },
+      browserTests: {
+        title: "Test del browser",
+        description:
+          "Insieme a checkOnly: esegue i test del browser che nessuna release esegue, al posto dei controlli della release. Se una build o un controllo ha bisogno dell’esportazione, l’esecuzione termina dopo il file in corso e la successiva riprende da lì. Il report è in .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Riuscito",
       },
@@ -253,7 +258,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Subentro rifiutato: il rilascio su {{target}} è attivo o lo era poco fa: {{holder}}. Deve restare in silenzio per 120 s.",
         rolloutLockStep:
-          "Un passaggio del rilascio precedente è ancora attivo su {{target}}: {{holder}}. Attendi che finisca.",
+          "Un passaggio del rilascio precedente è ancora attivo su {{target}}: {{holder}}. Attendi che finisca o fermalo con --takeover.",
+        rolloutStopped:
+          "Rilascio in arresto. Un passaggio che sta solo aspettando rimette in servizio il suo server. Riprendi con `vibe ops-deploy --mode=resume`, torna indietro con `--mode=rollback`.",
         rolloutLockUnreachable:
           "Impossibile ottenere il blocco di rilascio su {{target}}: il nodo non è raggiungibile o manca flock.",
         drainStepFailed:
@@ -316,6 +323,11 @@ export const translations: typeof enTranslations = {
           "Deploy bloccato: vibe check non superato per il commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Deploy bloccato: vibe check non completato per il commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Test di rilascio per {{sha}} in corso, log in {{dir}} ...",
+        gateTestsPassed: "✅ Test di rilascio superati per il commit {{sha}}",
+        gateTestsFailed:
+          "Rilascio bloccato: test di rilascio falliti per il commit {{sha}} (log in {{dir}}): {{error}}",
         gateMigrationJournal:
           "Deploy bloccato: le migrazioni del commit {{sha}} non corrispondono al journal: {{error}}. Metti drizzle/<tag>.sql nello stesso commit di drizzle/meta/_journal.json.",
         gateSetupFailed:

@@ -28,7 +28,7 @@ import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -60,7 +60,10 @@ import {
 import { ProductIds } from "../products/repository-client";
 import { projectTasks, projects } from "../projects/db";
 import { ProjectTaskStatus } from "../projects/enum";
-import { createProjectsCompany, deleteProjectsCompany } from "../projects/tests/fixture";
+import {
+  createProjectsCompany,
+  deleteProjectsCompany,
+} from "../projects/tests/fixture";
 import {
   CANCELLATION_ALERT_RECIPIENTS,
   cancellationAlertConfig,
@@ -1146,14 +1149,19 @@ describe("churn enrichment: what this user experienced", () => {
             userIds: [userId],
           },
         ]);
-        const company = await createProjectsCompany({ ownerUserId: userId, name: "Churn mail test" });
+        const company = await createProjectsCompany({
+          ownerUserId: userId,
+          name: "Churn mail test",
+        });
         if (!company) {
           return expect.fail("Expected a disposable Projects company");
         }
         ({ companyId } = company);
         const projectId = crypto.randomUUID();
         const taskId = crypto.randomUUID();
-        await db.insert(projects).values({ id: projectId, companyId, name: "Churn mail tests" });
+        await db
+          .insert(projects)
+          .values({ id: projectId, companyId, name: "Churn mail tests" });
         await db.insert(projectTasks).values({
           id: taskId,
           companyId,
@@ -1190,7 +1198,7 @@ describe("churn enrichment: what this user experienced", () => {
         expect(text).toContain("Answers cut short: 1");
         expect(text).toContain("Model changes within chats: 1");
         expect(text).toContain("Additional answers to the same prompt: 1");
-        expect(text).toContain(`/ops/project-task/${taskId}`);
+        expect(text).toContain(`/tools/projects-task?arg.taskId=${taskId}`);
         expect(text).toContain("Marked resolved");
         expect(text).toContain("Paid after refunds:");
         expect(text).not.toContain("Video route returned 500");

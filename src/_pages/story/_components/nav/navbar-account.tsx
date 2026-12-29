@@ -11,8 +11,8 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { scopedTranslation as notificationsTranslation } from "@/notifications/i18n";
+import { LocalePicker } from "@/vibe/ui/locale-picker";
 
-import { LocalePicker } from "../../../_components/locale-picker";
 import {
   HIDE_WHEN_SIGNED_IN,
   SHOW_WHEN_SIGNED_IN,

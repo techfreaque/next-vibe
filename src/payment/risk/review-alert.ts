@@ -5,10 +5,14 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
-import { type InternalMailContent, renderInternalMail } from "@/messenger/internal-mail";
+import {
+  type InternalMailContent,
+  renderInternalMail,
+} from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
@@ -37,7 +41,7 @@ export function dossierUrl(
   locale: CountryLanguage = getInternalMailLocale(),
 ): string {
   const base = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  return `${base}/${locale}/ops/payment-risk/${userId}`;
+  return adminToolUrl(base, locale, "payment-attempt-dossier", { userId });
 }
 
 interface RiskReviewAlertInput {
@@ -45,7 +49,10 @@ interface RiskReviewAlertInput {
   userId: string;
   reason: RiskReviewReason;
   subject: string;
-  content: Pick<InternalMailContent, "headline" | "figures" | "tables" | "sections">;
+  content: Pick<
+    InternalMailContent,
+    "headline" | "figures" | "tables" | "sections"
+  >;
   action?: string;
 }
 
@@ -74,7 +81,12 @@ export function composeRiskReviewAlertMail(
         title: t("reviewMail.action"),
         text: input.action ?? t("reviewMail.verifyOutcome"),
       },
-      buttons: [{ label: t("reviewMail.dossier"), href: dossierUrl(input.userId, locale) }],
+      buttons: [
+        {
+          label: t("reviewMail.dossier"),
+          href: dossierUrl(input.userId, locale),
+        },
+      ],
       details: [
         { label: t("reviewMail.payment"), value: input.paymentId },
         { label: t("reviewMail.account"), value: input.userId.slice(0, 8) },

@@ -18,7 +18,13 @@ export const translations: typeof enTranslations = {
     members: "सदस्य",
     list: "सूची",
   },
+  record: {
+    title: "टीम सदस्य",
+    description: "इस सदस्य की भूमिका और पहुँच देखें।",
+    notFound: "सदस्य नहीं मिला",
+  },
   get: {
+    search: "टीम सदस्य खोजें",
     title: "टीम के सदस्य",
     titleShort: "टीम के सदस्य",
     description: "इस कंपनी के सभी सदस्यों की सूची",
@@ -78,11 +84,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "जुड़े",
     },
     widget: {
-      back: "वापस",
-      loading: "सदस्य लोड हो रहे हैं...",
       title: "टीम के सदस्य",
-      memberSingular: "सदस्य",
-      memberPlural: "सदस्य",
       invite: "सदस्य को आमंत्रित करें",
       updateRole: "भूमिका बदलें",
       remove: "हटाएँ",
@@ -91,7 +93,6 @@ export const translations: typeof enTranslations = {
       empty: {
         title: "अभी कोई टीम सदस्य नहीं",
         hint: "इस कंपनी की अकाउंटिंग और संचालन में साथ काम करने के लिए सहकर्मियों को आमंत्रित करें।",
-        cta: "पहले सदस्य को आमंत्रित करें",
       },
     },
   },

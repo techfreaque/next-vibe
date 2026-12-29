@@ -7,12 +7,6 @@ import {
 } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "next-vibe/ui/components/dropdown-menu";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -54,6 +48,7 @@ import { scopedTranslation as coaTranslation } from "../../i18n";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import {
   ReportCompanyPicker,
+  ReportMenu,
   ReportReadState,
 } from "../balance-sheet/report-controls";
 import { reportAmountClass } from "../report-amount-class";
@@ -321,22 +316,6 @@ export function CashFlowWidget({
     })();
   };
 
-  const handleOpenBalanceSheet = (): void => {
-    void import("../balance-sheet/definition").then((mod) =>
-      navigation.push(mod.default.GET, {
-        data: { companyId: activeCompanyId },
-      }),
-    );
-  };
-
-  const handleOpenTrialBalance = (): void => {
-    void import("../trial-balance/definition").then((mod) =>
-      navigation.push(mod.default.GET, {
-        data: { companyId: activeCompanyId },
-      }),
-    );
-  };
-
   const handleOpenPostingReview = (): void => {
     void import("../posting-review/definition").then((mod) =>
       navigation.push(mod.default.GET, {
@@ -410,27 +389,13 @@ export function CashFlowWidget({
           copyErrorLabel={t("widget.copyFailed")}
         />
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="sm">
-            {t("widget.switchReport")}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={handleOpenProfitLoss}>
-            {t("widget.navProfitLoss")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleOpenBalanceSheet}>
-            {t("widget.navBalanceSheet")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleOpenTrialBalance}>
-            {t("widget.navTrialBalance")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleOpenPostingReview}>
-            {t("widget.navPostingReview")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ReportMenu
+        current="cashFlow"
+        companyId={activeCompanyId}
+        currency={requestedCurrency || undefined}
+        from={formatAccountingDateInput(data?.fromResponse) ?? from}
+        through={formatAccountingDateInput(data?.toResponse) ?? to}
+      />
     </Div>
   ) : undefined;
 

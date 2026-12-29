@@ -23,12 +23,18 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Z toho spotreba vlastníka",
     marginCause: "Dôvod nedosiahnutia cieľovej marže",
     marginCauses: {
+      shownPrice: "Náklady nad zobrazenou cenou",
       paidPrice: "Cena platenej spotreby nepokrýva cieľovú maržu",
       ledgerMargin: "Zaúčtovaná spotreba pod cieľovou maržou",
       absorbed: "Neúspešné alebo neúčtované požiadavky",
       unsettled: "Doklady od poskytovateľa chýbajú v evidencii",
       unexplained: "Nevysvetlené zrážky zo zostatku",
     },
+    host: "Hostiteľ",
+    listedCost: "Náklady podľa cenníka",
+    billedCost: "Účtované náklady",
+    listPriceSubject:
+      "Hostitelia, ktorí účtujú viac než naša cenníková cena: {{count}}",
     marginSubject:
       "Počet položiek pod cieľovou čistou maržou {{target}}: {{count}}",
     window: "Obdobie (UTC)",
@@ -431,7 +437,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Náhly nárast výdavkov",
       refundSpike: "Náhly nárast vrátených platieb",
       disputeSpike: "Náhly nárast sporov o platby",
-      cancellationSpike: "Náhly nárast zrušení",
+      cancellationSpike: "Nárast počtu ukončených platených predplatných",
       billingGap: "Rozdiel vo fakturácii",
       checkoutStall: "Platby sa nedokončujú",
     },
@@ -544,7 +550,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Koniec obdobia (UTC)",
       providersChecked: "Skontrolovaní poskytovatelia",
       modelsChecked: "Skontrolované modely",
-      belowTarget: "Pod 30 % netto",
+      belowTarget: "Pod 30 % čistého alebo nad cenníkovou cenou",
       reconcile: "Zosúladenie peňaženky a náklady, ktoré nesieme sami",
       alertsSent: "Odoslané upozornenia",
     },
@@ -556,6 +562,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Zostatok klesol pod hranicu {{amount}} pre automatické dobitie. Skontrolujte, či už bolo dobitie pripísané.",
+      autoTopUpFailed:
+        "Posledné automatické dobitie zlyhalo. Skontrolujte spôsob platby za dobitia pri poklese zostatku pod {{amount}}.",
       balance:
         "Pri výdavkoch {{rate}} za hodinu vydrží zostatok {{balance}} u poskytovateľa {{provider}} ešte približne {{hours}} h.",
       assigned:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड AI रोलप्ले के लिए SillyTavern के विकल्प",
     description:
       "अनसेंसर्ड AI रोलप्ले के लिए फ़ोन के ब्राउज़र वाले ऐप और डिवाइस पर इंस्टॉल होने वाले टूल की तुलना करें। जानें कि {{appName}} पर कैसे शुरू करें।",
-    category: "तुलना",
     imageAlt: "SillyTavern के विकल्प, होस्टेड और लोकल, तुलना",
     keywords:
       "SillyTavern के विकल्प, SillyTavern alternative, SillyTavern जैसे ऐप, SillyTavern iPhone के लिए, SillyTavern ऑनलाइन, बिना इंस्टॉल SillyTavern, RisuAI vs SillyTavern, KoboldCpp, Agnaistic, AI रोलप्ले फ्रंटएंड, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "9 मिनट का पढ़ना",
     title: "बिना सेंसर वाले AI रोलप्ले के लिए SillyTavern के विकल्प",
     subtitle:

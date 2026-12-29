@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Chargement de l'aperçu...", done: "Aperçu prêt" },
     fields: {
       change: { label: "Modification" },
-      path: { label: "Chemin" },
+      path: {
+        label: "Chemin",
+        description:
+          "Pour vérifier la suppression, saisis un chemin ou un lien Cortex, ou l’adresse du fichier enregistré.",
+      },
       to: { label: "Nouveau chemin" },
       find: { label: "Texte à remplacer" },
       replace: { label: "Nouveau texte" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Discussion" },
     },
     response: {
+      eligibility: { content: "Possibilité de suppression" },
       path: { content: "Chemin" },
       files: { content: "Fichiers" },
       fileCount: { content: "Nombre de fichiers" },
@@ -50,7 +55,30 @@ export const translations: typeof enTranslations = {
       failed:
         "Impossible de charger l'aperçu. Les champs ci-dessous montrent ce qui a été demandé.",
     },
+    eligibility: {
+      eligible: "Peut être déplacé dans la corbeille.",
+      confirmationRequired: "Tu dois confirmer la suppression.",
+      confirmationUnavailable:
+        "La suppression exige une confirmation. Cet appel ne peut pas la demander.",
+      blocked: "La protection bloque la suppression pour cet appel.",
+      needsProposal: "L’assistant doit d’abord proposer cette suppression.",
+    },
+    protection: {
+      confirm:
+        "Les assistants ont besoin de ton accord pour supprimer {{path}}.",
+      block: "Les assistants ne peuvent pas supprimer {{path}}.",
+    },
     problems: {
+      invalidPath:
+        "Saisis un chemin Cortex valide ou une référence à une copie enregistrée.",
+      root: "Ce dossier racine reste en place. Tu peux supprimer les éléments qu’il contient.",
+      readOnly: "Cet emplacement est en lecture seule.",
+      alreadyDeleted:
+        "Cet élément est déjà dans la corbeille ou a été effacé définitivement.",
+      ambiguousMedia:
+        "Plusieurs fichiers Cortex pointent vers ce média. Indique le chemin exact de la copie à supprimer.",
+      mount:
+        "Vérifie cet élément là où il est stocké. Cet aperçu couvre les documents et les mémoires Cortex.",
       unreachable:
         "Le fichier se trouve sur {{instance}}, et cette instance n'a pas transmis son contenu. La modification n'est pas visible ici. Si vous approuvez, elle sera tout de même faite là-bas.",
       missing: "Ce fichier n'existe pas. Si vous approuvez, rien ne change.",

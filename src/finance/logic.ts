@@ -24,6 +24,7 @@ import {
   type ThresholdKeyValue,
 } from "./enum";
 import type { FinanceT } from "./i18n";
+import type { ProviderReadingOk } from "./sources/types";
 import {
   reconcileSpend,
   type SpendEvidence,
@@ -463,7 +464,10 @@ export function detectAutoTopUpLowBalance(input: {
   };
 }
 
-export interface BalanceRunwayInput {
+export interface BalanceRunwayInput extends Pick<
+  ProviderReadingOk,
+  "autoTopUp"
+> {
   provider: typeof FinanceSourceValue;
   providerLabel: string;
   balanceUsd: number | null;
@@ -475,18 +479,47 @@ export interface BalanceRunwayInput {
   spendEvidence?: SpendEvidence;
 }
 
+export function balanceAlertAction(
+  metadata: AlertCandidate["metadata"],
+  formatUsd: (value: number) => string,
+  t: FinanceT,
+): string {
+  const {
+    liveBalanceUnavailable,
+    autoTopUpTriggerUsd,
+    autoTopUpFailed,
+    unassignedUsd,
+  } = metadata;
+  if (liveBalanceUnavailable === true) {
+    return t("ingest.runway.unverified");
+  }
+  if (typeof autoTopUpTriggerUsd === "number") {
+    return t(
+      autoTopUpFailed === true
+        ? "ingest.runway.autoTopUpFailed"
+        : "ingest.runway.autoTopUpDue",
+      { amount: formatUsd(autoTopUpTriggerUsd) },
+    );
+  }
+  return typeof unassignedUsd === "number" && unassignedUsd > 0
+    ? t("ingest.runway.assign", { amount: formatUsd(unassignedUsd) })
+    : t("ingest.runway.topUp");
+}
+
 /**
- * Runway tripwire for prepaid wallets without auto top-up: a steady burn
- * stays under the hourly cap and the drain multiplier yet empties the wallet
- * within hours. Fires when balance / hourly burn drops below
- * FINANCE_CONFIG.balanceRunwayAlertHours.
+ * A steady burn can empty a prepaid wallet without hitting the spend cap or
+ * drain multiplier. Warn when the runway is short and a refill is due,
+ * has failed, or is unavailable.
  */
 export function detectBalanceRunway(
   input: BalanceRunwayInput,
   t: FinanceT,
 ): AlertCandidate | null {
-  const { balanceUsd, spendUsd, elapsedHours } = input;
+  const { autoTopUp, balanceUsd, spendUsd, elapsedHours } = input;
   if (balanceUsd === null || elapsedHours <= 0 || balanceUsd <= 0) {
+    return null;
+  }
+  if (autoTopUp && !autoTopUp.failed && balanceUsd >= autoTopUp.triggerUsd) {
     return null;
   }
   const perHour = spendUsd / elapsedHours;
@@ -512,11 +545,23 @@ export function detectBalanceRunway(
       hours: round2(runwayHours),
     },
   );
-  const action = input.liveBalanceUnavailable
-    ? t("ingest.runway.unverified")
-    : unassignedUsd !== undefined && unassignedUsd > 0
-      ? t("ingest.runway.assign", { amount: money(unassignedUsd) })
-      : t("ingest.runway.topUp");
+  const metadata = {
+    balanceUsd: round2(balanceUsd),
+    perHourUsd: round2(perHour),
+    runwayHours: round2(runwayHours),
+    ...input.spendEvidence,
+    ...(autoTopUp
+      ? {
+          autoTopUpTriggerUsd: autoTopUp.triggerUsd,
+          autoTopUpFailed: autoTopUp.failed,
+        }
+      : {}),
+    ...(unassignedUsd === undefined
+      ? {}
+      : { unassignedUsd: round2(unassignedUsd) }),
+    ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
+  };
+  const action = balanceAlertAction(metadata, money, t);
   return {
     type: FinanceAlertType.LOW_BALANCE,
     severity: critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING,
@@ -524,16 +569,7 @@ export function detectBalanceRunway(
     // Separate keys: warning -> critical is a state change and must deliver.
     dedupKey: `low-balance:${input.provider}:runway${critical ? "-critical" : ""}`,
     message: `${runway} ${action}${input.spendEvidence ? ` ${spendEvidenceCopy(input.spendEvidence, money, t).detail}` : ""}`,
-    metadata: {
-      balanceUsd: round2(balanceUsd),
-      perHourUsd: round2(perHour),
-      runwayHours: round2(runwayHours),
-      ...input.spendEvidence,
-      ...(unassignedUsd === undefined
-        ? {}
-        : { unassignedUsd: round2(unassignedUsd) }),
-      ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
-    },
+    metadata,
   };
 }
 
@@ -652,6 +688,44 @@ function unassignedAdvice(
   return balance + unassigned.balance >= warningFloor
     ? `${parked}: assign them to the active API key, no top-up needed.`
     : `${parked}: assign them to the active API key and top up, the total stays below ${amount(warningFloor)}.`;
+}
+
+const hostRates = (price: { input: number; output: number }): string =>
+  `${money(price.input)}/${money(price.output)}`;
+
+/**
+ * A router whose own account at a cheaper host is empty: our balance is fine,
+ * but every call to these models costs more until the router pays its host.
+ */
+export function detectEmptyHostAccounts(
+  provider: typeof FinanceSourceValue,
+  providerLabel: string,
+  models: readonly {
+    model: string;
+    hosts: readonly string[];
+    was: { input: number; output: number };
+    now: { host: string; input: number; output: number } | null;
+  }[],
+): AlertCandidate | null {
+  if (models.length === 0) {
+    return null;
+  }
+  const hosts = [...new Set(models.flatMap((entry) => entry.hosts))].toSorted();
+  const prices = models
+    .map(({ model, was, now }) =>
+      now
+        ? `${model} ${hostRates(was)} → ${hostRates(now)} (${now.host})`
+        : `${model} ${hostRates(was)} → no host left`,
+    )
+    .join(", ");
+  return {
+    type: FinanceAlertType.LOW_BALANCE,
+    severity: AlertSeverity.WARNING,
+    subject: provider,
+    dedupKey: `empty-hosts:${provider}:${hosts.join(",")}`,
+    message: `${providerLabel} has no credit left at ${hosts.join(", ")}. Input/output per 1M tokens now: ${prices}. Our balance is not the cause: tell ${providerLabel}.`,
+    metadata: { emptyHosts: hosts.join(", "), emptyHostPrices: prices },
+  };
 }
 
 export function detectCreditLowBalance(input: {
@@ -1442,7 +1516,7 @@ export function detectDayAnomalies(
       severity: AlertSeverity.WARNING,
       subject: facts.day,
       dedupKey: `${FinanceAlertType.CANCELLATION_SPIKE}:${facts.day}`,
-      message: `Cancellation spike on ${facts.day}: ${facts.cancellationCount} subscriptions cancelled vs ${facts.trailingAvgCancellations.toFixed(1)}/day average (limit ${th.cancellationMultiplier}x).`,
+      message: `Paid subscription exit spike on ${facts.day}: ${facts.cancellationCount} paid subscriptions ended vs ${facts.trailingAvgCancellations.toFixed(2)}/day average (limit ${th.cancellationMultiplier}x).`,
       metadata: {
         day: facts.day,
         cancellationCount: facts.cancellationCount,

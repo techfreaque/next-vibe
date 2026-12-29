@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "सोच रहा है…",
+    notArrived:
+      "आपका मैसेज अभी तक नहीं पहुँचा है। कनेक्शन से जवाब नहीं मिल रहा, हम कोशिश जारी रखे हुए हैं।",
     receiving: "जवाब आ रहा है…",
     spentSoFar: "अब तक खर्च: {{cost}} क्रेडिट",
   },
@@ -98,6 +100,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "आपने पिछला टर्न टूल चलाने के तुरंत बाद खत्म कर दिया। उनके नतीजे ऊपर सेव हैं। उन्हें दोबारा न चलाएं। उन्हीं नतीजों से जवाब दें, फिर अगले कदम पर बढ़ें।",
+  },
+  answerNotStarted: {
+    label: "जवाब शुरू नहीं हुआ",
+    hint: "आपका मैसेज सेव है। जवाब शुरू करने के लिए दोबारा कोशिश करें।",
   },
   streamInterrupted: {
     label: "जनरेशन रुक गया",

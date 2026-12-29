@@ -27,6 +27,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import orderDetail from "@/sales/order/[orderId]/get/definition";
+
 import {
   EstimateStatus,
   EstimateStatusDB,
@@ -225,6 +227,16 @@ const fields = customWidgetObject({
             label: "get.response.validUntil" as const,
             schema: dateSchema.nullable(),
           }),
+          orderId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid().nullable().optional(),
+          }),
+          canConvert: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
           lineCount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.lineCount" as const,
@@ -361,10 +373,17 @@ const { GET } = createEndpoint({
           { urlPathParams: { estimateId: "id" } },
           {
             placement: "button",
-            when: {
-              field: "status",
-              in: [EstimateStatus.SENT, EstimateStatus.ACCEPTED],
-            },
+            when: { field: "canConvert", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "estimates",
+          orderDetail.GET,
+          { urlPathParams: { orderId: { row: "orderId" } } },
+          {
+            placement: "button",
+            when: { field: "status", in: [EstimateStatus.ACCEPTED] },
           },
         ),
         resourceViewRef(fields, "estimates", estimateDuplicate.POST, {

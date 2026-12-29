@@ -63,6 +63,7 @@ export async function buildFleetReport(params: {
   selfInstanceId: string;
   window: AnalyticsWindowInput;
   fleetStatus: FleetStatusValue | undefined;
+  fleetSearch: string | undefined;
   auditConnection: string | undefined;
   auditOffset: number | undefined;
 }): Promise<FleetReport> {
@@ -145,6 +146,7 @@ export async function buildFleetReport(params: {
     ]);
 
   const all = fleet.connections;
+  const search = params.fleetSearch?.trim().toLowerCase();
   const tally = (status: FleetConnection["health"]["status"]): number =>
     all.reduce((n, c) => (c.health.status === status ? n + 1 : n), 0);
   const warning = tally("warning");
@@ -166,6 +168,13 @@ export async function buildFleetReport(params: {
     },
     rows: all
       .filter((c) => matchesFilter(c, params.fleetStatus))
+      .filter(
+        (c) =>
+          !search ||
+          [c.instanceId, c.ownerName, c.ownerEmail].some((value) =>
+            value?.toLowerCase().includes(search),
+          ),
+      )
       .map((c) => ({
         id: c.id,
         instanceId: c.instanceId,

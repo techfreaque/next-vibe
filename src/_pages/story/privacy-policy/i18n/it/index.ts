@@ -292,6 +292,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Dati dei visitatori senza account (identificativo del browser, dati sulla misurazione delle visite, lingua ed eventuali dati inviati con il modulo di contatto): non è ancora previsto un termine di cancellazione automatica. Scrivici via e-mail per chiederne la cancellazione.",
         logs: "Log degli errori, che possono contenere l'ID del tuo account: 180 giorni. Se elimini l'account, il tuo ID al loro interno viene sostituito da uno pseudonimo casuale.",
+        fetchReceipts:
+          "Segnalazioni di abusi nella consultazione di pagine web: Per esaminare le segnalazioni dei nostri fornitori, conserviamo soltanto il loro identificativo della richiesta, il momento della richiesta e l’identificativo dell’account o del visitatore associato. Il record viene eliminato automaticamente dopo 30 giorni.",
         billing:
           "I nostri fornitori di pagamento e la nostra contabilità conservano fatture e documenti di pagamento per il periodo previsto dalle norme fiscali e commerciali. Noi li conserviamo per 8 anni. Dopo l’eliminazione dell’account, nei nostri registri un codice pseudonimo sostituisce il suo identificativo.",
         idCheck:

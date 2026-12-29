@@ -27,7 +27,10 @@ import {
 import { z } from "zod";
 
 import { ChatModelId } from "../../../../ai-stream/models";
-import { useAIStreamStore } from "../../../../ai-stream/stream/hooks/store";
+import {
+  isUnconfirmed,
+  useAIStreamStore,
+} from "../../../../ai-stream/stream/hooks/store";
 import { rootFolderIdOptions } from "../../../config";
 import type { MessageMetadata } from "../../../db";
 import {
@@ -124,6 +127,7 @@ const { GET } = createEndpoint({
           "downvotes",
         ],
         streamingState: true,
+        streamingRunId: true,
       } as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "upsert" as const,
@@ -567,18 +571,39 @@ const { GET } = createEndpoint({
         data.streamingState === ThreadStreamingState.IDLE,
       onEvent: async (ctx) => {
         const threadId = ctx.urlPathParams["threadId"] ?? "";
-        const { useChatStore } = await import("../../../hooks/store");
-        useChatStore.getState().clearThreadPendingCreate(threadId);
-        // Clear aborting state - the framework already merged
-        // streamingState: "idle" into the cache; clear the cancel spinner.
-        // Also release the keeper's headless incognito subscription.
-        useAIStreamStore.getState().clearThread(threadId);
-        useAIStreamStore.getState().removeIncognitoStream(threadId);
-        // Sweep any dangling optimistic placeholders - normally gone by now
-        // (removed when real assistant message-created arrived), but guards
-        // against edge cases where the stream ends without emitting a message.
-        const { removeAllOptimistic } = await import("./hooks/update-messages");
-        removeAllOptimistic(threadId, ctx.logger);
+        const { getCachedMessages, removeAllOptimistic } =
+          await import("./hooks/update-messages");
+        const streams = useAIStreamStore.getState();
+        const send = streams.unconfirmedSends.get(threadId);
+        // The server does not have the message on its way: an earlier answer
+        // finished (a page back online reads the thread as idle), and the
+        // message still waits for its own.
+        const nextIsWaiting =
+          send !== undefined &&
+          !streams.isAborting(threadId) &&
+          isUnconfirmed(
+            send,
+            getCachedMessages(
+              threadId,
+              ctx.requestData.rootFolderId ?? DefaultFolderId.PRIVATE,
+              ctx.logger,
+            ),
+          );
+        if (nextIsWaiting) {
+          streams.updateSend(threadId, send.messageId, { sawFinish: true });
+        } else {
+          const { useChatStore } = await import("../../../hooks/store");
+          useChatStore.getState().clearThreadPendingCreate(threadId);
+          // Clear aborting state - the framework already merged
+          // streamingState: "idle" into the cache; clear the cancel spinner.
+          // Also release the keeper's headless incognito subscription.
+          useAIStreamStore.getState().clearThread(threadId);
+          useAIStreamStore.getState().removeIncognitoStream(threadId);
+          // Sweep any dangling optimistic placeholders - normally gone by now
+          // (removed when real assistant message-created arrived), but guards
+          // against edge cases where the stream ends without emitting a message.
+          removeAllOptimistic(threadId, ctx.logger);
+        }
         const rootFolderId =
           typeof ctx.requestData["rootFolderId"] === "string"
             ? ctx.requestData["rootFolderId"]
@@ -604,7 +629,7 @@ const { GET } = createEndpoint({
     "streaming-state-changed": {
       remoteEvent: true,
       syncDomain: "threads" as const,
-      responseFields: ["streamingState"] as const,
+      responseFields: ["streamingState", "streamingRunId"] as const,
       urlPathParamsFields: ["threadId"] as const,
       operation: "merge" as const,
       // A stream event or resync hands the thread's Stop control from the
@@ -780,6 +805,11 @@ const { GET } = createEndpoint({
       streamingState: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
         schema: z.enum(ThreadStreamingStateDB),
+      }),
+      // The run that writes the current answer: a Stop names it.
+      streamingRunId: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        schema: z.string().nullable().optional(),
       }),
       backgroundTasks: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,

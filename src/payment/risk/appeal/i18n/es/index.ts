@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "Apelaciones de reembolsos por seguridad",
   customer: {
     title: "Apelaciones de pagos",
+    refundedTitle: "Te devolvimos {{amount}}",
+    voidedTitle: "Cancelamos un pago de {{amount}}",
+    paidOn: "Pago con tarjeta del {{date}}",
     description:
       "Consulta los pagos con tarjeta que reembolsamos o cancelamos por motivos de seguridad y sigue el estado de tus apelaciones.",
     appeal: "Solicitar revisión con un documento de identidad",

@@ -11,8 +11,14 @@ import { Form } from "./form";
 
 function PasswordField(): JSX.Element {
   // Real field widgets read the form through context.
-  const { register } = useFormContext<{ password: string }>();
-  return <input type="password" {...register("password")} />;
+  const { formState, register } = useFormContext<{ password: string }>();
+  return (
+    <input
+      type="password"
+      data-ready={String(formState.isReady)}
+      {...register("password")}
+    />
+  );
 }
 
 function SignupForm({
@@ -34,11 +40,9 @@ function SignupForm({
   );
 }
 
-// react-hook-form flips `isReady` in a layout effect right after hydration.
-// As a sync update it re-renders the form owner, and React replaces lazy field
-// widgets whose chunk is still loading with the empty fallback (the signup
-// password field blanked ~300 ms on Next). patches/react-hook-form@7.91.0.patch
-// makes it a transition, which keeps the server HTML until the chunk is in.
+// react-hook-form flips `isReady` synchronously in a layout effect.
+// The web Form keeps its field content and context together while a lazy
+// widget hydrates, so the signup password input stays in the document.
 it("keeps a lazy field's server HTML while its chunk loads after hydration", async () => {
   const serverField = lazy(() => Promise.resolve({ default: PasswordField }));
   // Resolve the server lazy before rendering, as the SSR preload does.
@@ -90,13 +94,14 @@ it("keeps a lazy field's server HTML while its chunk loads after hydration", asy
       });
     });
     // Chunk still loading: the server input must still be on screen.
-    expect(container.querySelector("input")).toBe(serverInput);
+    expect(container.querySelector("input") === serverInput).toBe(true);
 
     await act(async () => {
       releaseChunk();
       await chunk;
     });
-    expect(container.querySelector("input")).toBe(serverInput);
+    expect(container.querySelector("input") === serverInput).toBe(true);
+    expect(serverInput?.dataset["ready"]).toBe("true");
     expect(container.querySelector("form")?.hasAttribute("data-hydrated")).toBe(
       true,
     );

@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -24,13 +25,109 @@ import { z } from "zod";
 import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
-import { INVENTORY_WAREHOUSES_ALIAS } from "./constants";
+import stockList from "../../stock/list/definition";
+import warehouseGet from "../[warehouseId]/get/definition";
+import { INVENTORY_WAREHOUSES_ALIAS, WAREHOUSE_LIST_MAX } from "./constants";
 
 const InventoryWarehouseListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({
     default: m.InventoryWarehouseListWidget,
   })),
 );
+
+const WarehouseListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.WarehouseListControls })),
+);
+
+const fields = customWidgetObject({
+  usage: { request: "data", response: true } as const,
+  render: InventoryWarehouseListWidget,
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "warehouseList.get.companyId.label" as const,
+      description: "warehouseList.get.companyId.description" as const,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "shared.search" as const,
+      placeholder: "warehouseList.get.search.placeholder" as const,
+      schema: z.string().trim().max(100).optional(),
+    }),
+    activeOnly: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "warehouseList.get.response.isActive" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
+    excludeWarehouseId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      label: "warehouseList.get.response.name" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
+
+    warehouses: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID_2_COLUMNS,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "warehouseList.get.response.id" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "warehouseList.get.response.name" as const,
+            schema: z.string(),
+          }),
+          code: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "warehouseList.get.response.code" as const,
+            schema: z.string(),
+          }),
+          address: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "warehouseList.get.response.address" as const,
+            schema: z.string().nullable(),
+          }),
+          isActive: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "warehouseList.get.widget.status",
+            schema: z.boolean(),
+          }),
+          isDefault: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "warehouseList.get.response.isDefault" as const,
+            schema: z.boolean(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "warehouseList.get.response.createdAt" as const,
+            fieldType: FieldDataType.DATETIME,
+            schema: z.coerce.date(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -51,70 +148,41 @@ const { GET } = createEndpoint({
   defaultWebPinned: [UserRole.ADMIN] as const,
   icon: "archive" as const,
 
-  fields: customWidgetObject({
-    usage: { request: "data", response: true } as const,
-    render: InventoryWarehouseListWidget,
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "warehouseList.get.companyId.label" as const,
-        description: "warehouseList.get.companyId.description" as const,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
+  options: { formOptions: { autoSubmit: true, debounceMs: 250 } },
 
-      warehouses: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID_2_COLUMNS,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.id" as const,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            name: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.name" as const,
-              schema: z.string(),
-            }),
-            code: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.code" as const,
-              schema: z.string(),
-            }),
-            address: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.address" as const,
-              schema: z.string().nullable(),
-            }),
-            isActive: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.isActive" as const,
-              schema: z.boolean(),
-            }),
-            isDefault: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.isDefault" as const,
-              schema: z.boolean(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "warehouseList.get.response.createdAt" as const,
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date(),
-            }),
-          },
-        }),
+  fields,
+  ui: {
+    kind: "collection",
+    recordOf: "warehouse",
+    scope: "company",
+    view: {
+      rows: "warehouses",
+      identity: "id",
+      title: "name",
+      columns: ["name", "code", "address", "isActive"],
+      presentation: {
+        reference: "code",
+        priority: ["address", "isActive"],
+      },
+      filters: ["search"],
+      paging: { kind: "complete", max: WAREHOUSE_LIST_MAX },
+      company: { request: "companyId" },
+      create: false,
+      empty: {
+        title: "warehouseList.get.widget.empty",
+        hint: "warehouseList.get.widget.emptyHint",
+      },
+      controls: WarehouseListControlsLazy,
+      open: resourceViewRef(fields, "warehouses", warehouseGet.GET, {
+        urlPathParams: { warehouseId: "id" },
       }),
+      related: [
+        resourceViewRef(fields, "warehouses", stockList.GET, {
+          data: { warehouseId: "id" },
+        }),
+      ],
     },
-  }),
+  },
 
   errorTypes: {
     [EndpointErrorTypes.VALIDATION_FAILED]: {

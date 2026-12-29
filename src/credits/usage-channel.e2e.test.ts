@@ -1,22 +1,29 @@
 import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
 import { and, eq, inArray, or } from "drizzle-orm";
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
-import fetchDefinition from "next-vibe/agent/fetch-url-content/definition";
-import { FetchUrlContentRepository } from "next-vibe/agent/fetch-url-content/repository";
-import { GET as fetchRoute } from "next-vibe/agent/fetch-url-content/route";
+import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
+import fetchDefinition from "next-vibe/agent/tools/fetch-url-content/definition";
+import { FetchUrlContentRepository } from "next-vibe/agent/tools/fetch-url-content/repository";
+import { GET as fetchRoute } from "next-vibe/agent/tools/fetch-url-content/route";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import { REMOTE_ORIGIN_INSTANCE_HEADER } from "next-vibe/execute-tool/constants";
-import { remoteConnections, SyncScopeSchema } from "next-vibe/remote-connection/db";
+import {
+  remoteConnections,
+  SyncScopeSchema,
+} from "next-vibe/remote-connection/db";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
-import { createTestUser, deleteTestUser, type TestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { BEARER_LEAD_ID_SEPARATOR } from "@/env/constants";
@@ -24,7 +31,10 @@ import { BEARER_LEAD_ID_SEPARATOR } from "@/env/constants";
 import { creditTransactions, creditWallets } from "./db";
 import { deletedAccountReference } from "./deleted-account-reference";
 import { CreditTransactionType } from "./enum";
-import { CreditUsageChannel, readCreditUsageAttribution } from "./usage-channel";
+import {
+  CreditUsageChannel,
+  readCreditUsageAttribution,
+} from "./usage-channel";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const data = { url: "https://example.com" };
@@ -32,7 +42,9 @@ let account: TestUser | undefined;
 const testedWallets = new Set<string>();
 
 beforeAll(async () => {
-  const created = await createTestUser(`usage-channel-${crypto.randomUUID()}@example.com`);
+  const created = await createTestUser(
+    `usage-channel-${crypto.randomUUID()}@example.com`,
+  );
   if (created.success) {
     account = created.data;
   }
@@ -44,26 +56,51 @@ afterAll(async () => {
     await deleteTestUser(account.user.id);
     await db
       .delete(creditWallets)
-      .where(or(
-        eq(creditWallets.deletedUserRef, deletedAccountReference(account.user.id)),
-        inArray(creditWallets.id, [...testedWallets]),
-      ));
+      .where(
+        or(
+          eq(
+            creditWallets.deletedUserRef,
+            deletedAccountReference(account.user.id),
+          ),
+          inArray(creditWallets.id, [...testedWallets]),
+        ),
+      );
   }
 });
 
-async function usage(account: TestUser): Promise<Map<string, ReturnType<typeof readCreditUsageAttribution>>> {
+async function usage(
+  account: TestUser,
+): Promise<Map<string, ReturnType<typeof readCreditUsageAttribution>>> {
   const wallets = await db
     .select({ id: creditWallets.id })
     .from(creditWallets)
-    .where(or(eq(creditWallets.userId, account.user.id), eq(creditWallets.leadId, account.user.leadId)));
+    .where(
+      or(
+        eq(creditWallets.userId, account.user.id),
+        eq(creditWallets.leadId, account.user.leadId),
+      ),
+    );
   for (const { id } of wallets) {
     testedWallets.add(id);
   }
   const rows = await db
-    .select({ id: creditTransactions.id, metadata: creditTransactions.metadata })
+    .select({
+      id: creditTransactions.id,
+      metadata: creditTransactions.metadata,
+    })
     .from(creditTransactions)
-    .where(and(inArray(creditTransactions.walletId, wallets.map(({ id }) => id)), eq(creditTransactions.type, CreditTransactionType.USAGE)));
-  return new Map(rows.map(({ id, metadata }) => [id, readCreditUsageAttribution(metadata)]));
+    .where(
+      and(
+        inArray(
+          creditTransactions.walletId,
+          wallets.map(({ id }) => id),
+        ),
+        eq(creditTransactions.type, CreditTransactionType.USAGE),
+      ),
+    );
+  return new Map(
+    rows.map(({ id, metadata }) => [id, readCreditUsageAttribution(metadata)]),
+  );
 }
 
 it("records the platform, authenticated account, task and parent run at the priced endpoint", async () => {
@@ -72,9 +109,10 @@ it("records the platform, authenticated account, task and parent run at the pric
   if (!customer) {
     return;
   }
-  const fetchUrl = spyOn(FetchUrlContentRepository, "fetchUrl").mockResolvedValue(
-    success(fetchDefinition.GET.examples.responses.default),
-  );
+  const fetchUrl = spyOn(
+    FetchUrlContentRepository,
+    "fetchUrl",
+  ).mockResolvedValue(success(fetchDefinition.GET.examples.responses.default));
   const threadId = crypto.randomUUID();
   const taskId = crypto.randomUUID();
   const runId = crypto.randomUUID();
@@ -109,9 +147,11 @@ it("records the platform, authenticated account, task and parent run at the pric
         toolExecutionContext: baseContext,
       });
       expect(result.success).toBe(true);
-      await assertCharge(user.isPublic
-        ? { channel: CreditUsageChannel.GUEST, actorLeadId: leadId }
-        : { channel: CreditUsageChannel.WEB });
+      await assertCharge(
+        user.isPublic
+          ? { channel: CreditUsageChannel.GUEST, actorLeadId: leadId }
+          : { channel: CreditUsageChannel.WEB },
+      );
     }
 
     const session = await createTestSessionToken(customer.user);
@@ -119,13 +159,18 @@ it("records the platform, authenticated account, task and parent run at the pric
     if (!session.success) {
       return;
     }
-    const routeUrl = new URL(`http://localhost:3413/api/${defaultLocale}/vibe/agent/fetch-url-content`);
+    const routeUrl = new URL(
+      `http://localhost:3413/api/${defaultLocale}/vibe/agent/fetch-url-content`,
+    );
     routeUrl.searchParams.set("url", data.url);
     const auth = `Bearer ${session.data}${BEARER_LEAD_ID_SEPARATOR}${leadId}`;
     const routeParams = { params: Promise.resolve({ locale: defaultLocale }) };
     const native = await fetchRoute(
       new NextRequest(routeUrl, {
-        headers: { authorization: auth, "x-vibe-client-platform": "react-native" },
+        headers: {
+          authorization: auth,
+          "x-vibe-client-platform": "react-native",
+        },
       }),
       routeParams,
     );
@@ -133,15 +178,18 @@ it("records the platform, authenticated account, task and parent run at the pric
     await assertCharge({ channel: CreditUsageChannel.NATIVE });
 
     const remoteInstanceLabel = "synthetic-peer";
-    const [remote] = await db.insert(remoteConnections).values({
-      userId: customer.user.id,
-      instanceId: remoteInstanceLabel,
-      remoteUrl: "https://example.test",
-      token: "synthetic-token",
-      leadId,
-      isActive: true,
-      syncScope: SyncScopeSchema.parse({}),
-    }).returning();
+    const [remote] = await db
+      .insert(remoteConnections)
+      .values({
+        userId: customer.user.id,
+        instanceId: remoteInstanceLabel,
+        remoteUrl: "https://example.test",
+        token: "synthetic-token",
+        leadId,
+        isActive: true,
+        syncScope: SyncScopeSchema.parse({}),
+      })
+      .returning();
     const relayed = await fetchRoute(
       new NextRequest(routeUrl, {
         headers: {
@@ -158,7 +206,10 @@ it("records the platform, authenticated account, task and parent run at the pric
       remoteInstanceLabel,
     });
 
-    const toolPlatforms: Array<Platform.CLI | Platform.MCP> = [Platform.CLI, Platform.MCP];
+    const toolPlatforms: Array<Platform.CLI | Platform.MCP> = [
+      Platform.CLI,
+      Platform.MCP,
+    ];
     for (const platform of toolPlatforms) {
       const result = await runEndpointByName({
         toolName: tool,
@@ -170,7 +221,11 @@ it("records the platform, authenticated account, task and parent run at the pric
         toolExecutionContext: baseContext,
       });
       expect(result.success).toBe(true);
-      await assertCharge({ channel: CreditUsageChannel.CLI_MCP, platform, tool });
+      await assertCharge({
+        channel: CreditUsageChannel.CLI_MCP,
+        platform,
+        tool,
+      });
     }
     const task = await runEndpointByName({
       toolName: tool,

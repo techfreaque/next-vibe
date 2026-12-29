@@ -225,6 +225,9 @@ export function whopFailureData(
     checkoutSessionId: payment.checkout_configuration_id ?? undefined,
     subscription: payment.membership_id ?? undefined,
     billing_reason: payment.billing_reason ?? undefined,
+    whopRenewalVariantId: isRenewal(payment)
+      ? (payment.variant_id ?? undefined)
+      : undefined,
     amount_total: amountMinor,
     currency: payment.currency ?? undefined,
     metadata: stringMetadata(payment.metadata),
@@ -286,6 +289,38 @@ function renewalPeriod(
       ? 365
       : 30);
   return { start: paidAt, end: paidAt + days * DAY_SECONDS };
+}
+
+/** Normalize the provider's paid renewal identically for delivery and recovery. */
+export function whopPaidRenewalEvent(
+  payment: WhopPayment,
+  membership: WhopMembership | null,
+): WebhookEvent | null {
+  if (
+    !isRenewal(payment) ||
+    !payment.membership_id ||
+    (payment.status && payment.status !== "paid")
+  ) {
+    return null;
+  }
+  const metadata = stringMetadata(payment.metadata);
+  return {
+    id: `whop_payment_${payment.id}`,
+    type: "invoice.paid",
+    data: {
+      id: payment.id,
+      subscription: payment.membership_id,
+      status: "paid",
+      billing_reason: "subscription_cycle",
+      amount_paid: paymentSubtotalMinor(payment) ?? undefined,
+      currency: payment.currency ?? undefined,
+      payment_intent: payment.id,
+      invoicePaidAt: isoToSeconds(payment.paid_at),
+      billingPeriod: renewalPeriod(payment, membership, metadata),
+      whopRenewalVariantId: payment.variant_id ?? undefined,
+      metadata,
+    },
+  };
 }
 
 function mapPayment(
@@ -407,26 +442,10 @@ function mapPayment(
   // Keep the merchant-currency subtotal. Whop remits buyer tax separately.
   const amountMinor = paymentSubtotalMinor(payment);
   if (isRenewal(payment)) {
-    if (!membershipId) {
-      return { kind: "unexpected", reason: "renewal without membership" };
-    }
-    const period = renewalPeriod(payment, related.membership, metadata);
-    const data: WebhookData = {
-      id: payment.id,
-      subscription: membershipId,
-      status: "paid",
-      billing_reason: "subscription_cycle",
-      amount_paid: amountMinor ?? undefined,
-      currency: payment.currency ?? undefined,
-      payment_intent: payment.id,
-      invoicePaidAt: isoToSeconds(payment.paid_at),
-      billingPeriod: period,
-      metadata,
-    };
-    return {
-      kind: "event",
-      event: { id: `whop_payment_${payment.id}`, type: "invoice.paid", data },
-    };
+    const event = whopPaidRenewalEvent(payment, related.membership);
+    return event
+      ? { kind: "event", event }
+      : { kind: "unexpected", reason: "paid renewal without membership" };
   }
 
   if (payment.billing_reason === "subscription_update") {
@@ -600,7 +619,13 @@ function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
   if (!parsed.success) {
     return { kind: "unexpected", reason: "dispute alert payload unreadable" };
   }
-  const { id, payment_id: paymentId, reason, type, auto_refunded } = parsed.data;
+  const {
+    id,
+    payment_id: paymentId,
+    reason,
+    type,
+    auto_refunded,
+  } = parsed.data;
   return {
     kind: "event",
     event: {

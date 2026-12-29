@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     ruleNote: "Regola legale",
   },
   disclaimer:
-    "Calendario di pianificazione basato sulle regole legali standard. Confermare proroghe, opzioni trimestrali e festività con il proprio commercialista.",
+    "Il calendario segue le regole di legge ordinarie. Verifica proroghe, opzioni trimestrali e festività con il tuo commercialista.",
   kinds: {
     VAT_RETURN: "Dichiarazione IVA",
     VAT_CONTROL_STATEMENT: "Prospetto di controllo IVA",

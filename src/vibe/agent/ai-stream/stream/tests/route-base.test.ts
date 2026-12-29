@@ -84,10 +84,10 @@ import {
 import { chatMessages } from "../../../chat/db";
 import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import { repairMangledStorageUrlsInText } from "../../../chat/storage/storage-url";
-import type { ImageGenModelId } from "../../../image-generation/models";
+import type { ImageGenModelId } from "../../../media/image-generation/models";
 import { scopedTranslation as consentScopedTranslation } from "../../../models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
-import type { MusicGenModelId } from "../../../music-generation/models";
+import type { MusicGenModelId } from "../../../media/music-generation/models";
 import {
   ContentLevel,
   ModelSelectionType,
@@ -6109,7 +6109,7 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
         const { getBestChatModelForFavorite } =
           await import("../../../skills/favorites/[id]/definition");
         const { getEnvAvailability } =
-          await import("../../../env-availability");
+          await import("../../../availability/env-availability");
         const { SkillsRepository } =
           await import("../../../skills/repository");
         const { parseSkillId } = await import("../../../chat/slugify");

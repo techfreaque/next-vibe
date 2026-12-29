@@ -12,6 +12,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -194,8 +196,10 @@ export class ProvisionsCreateRepository {
               id: accountNodes.id,
               code: accountNodes.code,
               name: accountNodes.name,
+              country: companies.country,
             })
             .from(accountNodes)
+            .innerJoin(companies, eq(companies.id, accountNodes.companyId))
             .where(
               inArray(accountNodes.id, [
                 created.expenseAccountId,
@@ -234,11 +238,25 @@ export class ProvisionsCreateRepository {
             remainingAmountCents: created.originalAmountCents,
             expenseAccountIdOut: created.expenseAccountId,
             expenseAccountCode: expenseAcc?.code ?? created.expenseAccountId,
-            expenseAccountName: expenseAcc?.name ?? "",
+            expenseAccountName: expenseAcc
+              ? templateAccountLabel(
+                  expenseAcc.country,
+                  expenseAcc.code,
+                  expenseAcc.name,
+                  locale,
+                )
+              : "",
             provisionAccountIdOut: created.provisionAccountId,
             provisionAccountCode:
               provisionAcc?.code ?? created.provisionAccountId,
-            provisionAccountName: provisionAcc?.name ?? "",
+            provisionAccountName: provisionAcc
+              ? templateAccountLabel(
+                  provisionAcc.country,
+                  provisionAcc.code,
+                  provisionAcc.name,
+                  locale,
+                )
+              : "",
             effectiveDateOut: created.effectiveDate,
             reviewDateOut: created.reviewDate,
             createdAt: created.createdAt.toISOString(),

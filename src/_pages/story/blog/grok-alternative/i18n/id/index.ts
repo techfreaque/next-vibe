@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Grok: chat & cari tanpa sensor | {{appName}}",
     description:
       "Alternatif Grok untuk pencarian, media dan chat dengan lebih sedikit penolakan: model tanpa sensor di {{appName}} dan Venice, plus Perplexity dan Gemini.",
-    category: "Perbandingan",
     imageAlt: "Grok di samping alternatif Grok tanpa sensor",
     keywords:
       "alternatif Grok, Grok alternative, Grok tanpa sensor, apakah Grok tanpa sensor, Grok uncensored, Grok tanpa akun X, Grok vs AI tanpa sensor, situs seperti Grok, alternatif Grok unhinged, Grok Imagine, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "7 menit baca",
     title: "Alternatif Grok untuk pencarian, media dan chat",
     subtitle:

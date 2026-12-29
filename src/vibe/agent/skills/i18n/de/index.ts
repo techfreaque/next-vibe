@@ -1270,6 +1270,7 @@ export const translations: typeof enTranslations = {
         3: "Worauf soll ich mich heute konzentrieren?",
       },
       variants: {
+        night: "Für jede Nacht",
         openSmart: "Offen & Smart",
         brilliant: "Brilliant",
         uncensored: "Unzensiert",
@@ -1982,6 +1983,19 @@ export const translations: typeof enTranslations = {
           strength: "Unzensiert, Spitzenklasse, 1M Kontext",
           weakness: "Nur Text, liest keine Fotos von Laborwerten",
         },
+      },
+    },
+    firstSteps: {
+      name: "Erste Schritte",
+      tagline: "Lerne den KI-Chat kennen",
+      description:
+        "Frag nach KI-Chats, Bildern, Kosten oder Datenschutz. Du bekommst eine verständliche Antwort und einen konkreten nächsten Schritt.",
+      suggestedPrompts: {
+        0: "Was kostet das?",
+        1: "Welches Modell eignet sich für Bilder?",
+        2: "Erinnert sich der Chat an mich?",
+        3: "Wie bekomme ich einen API-Schlüssel?",
+        4: "Wie lösche ich meine Daten?",
       },
     },
     supportAgent: {
@@ -2871,7 +2885,7 @@ export const translations: typeof enTranslations = {
           description:
             "Lange Fics mit lückenloser Kontinuität. Hält eine komplette Serienbibel in seinem 1M Kontext.",
           strength: "Spitzenklasse beim Schreiben, merkt sich jedes Detail",
-          weakness: "Nur Text",
+          weakness: "Malt Bilder, sieht deine aber nicht",
         },
         kimi: {
           description:
@@ -2909,7 +2923,7 @@ export const translations: typeof enTranslations = {
           description:
             "Aufs Rollenspiel trainiert. Lange Kampagnen, markante NPCs und faire Würfel zum kleinen Preis.",
           strength: "Fürs Rollenspiel trainiert, langes Gedächtnis, günstig",
-          weakness: "Nur Text",
+          weakness: "Malt Bilder, sieht deine aber nicht",
         },
         venice: {
           description:

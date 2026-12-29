@@ -41,8 +41,8 @@ import {
   type MessageMetadata,
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
-import { registerOwnedRun, releaseOwnedRun } from "../core/run-heartbeat";
-import type { ThreadRunClaim } from "../core/streaming-state";
+import { registerOwnedRun, releaseOwnedRun } from "../run-state/run-heartbeat";
+import type { ThreadRunClaim } from "../run-state/streaming-state";
 import { releaseQueuedRows } from "./queue-release";
 
 /** The claim a request holds until its stream takes over the thread's state. */

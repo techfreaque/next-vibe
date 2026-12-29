@@ -1,15 +1,16 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
@@ -21,6 +22,17 @@ import {
   LATE_CHARGE_REGIMES,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import draft from "./[id]/definition";
+import {
+  allowedRoles,
+  errorTypes,
+  LATE_CHARGE_LIST_LIMIT,
+  lateChargeDraftItemSchema,
+  lateChargeFilters,
+  lateChargeStatusOptions,
+  overdueInvoiceItemSchema,
+} from "./[id]/shared/fields";
+import { refreshLateCharges } from "./[id]/shared/refresh";
 
 const LateChargesGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -34,87 +46,110 @@ const LateChargesPostWidgetLazy = lazyWidget(() =>
   })),
 );
 
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
-
-const allowedRoles = [
-  UserRole.ADMIN,
-  UserRole.CUSTOMER,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
-
-const lateChargeDraftItemSchema = z.object({
-  id: z.uuid(),
-  invoiceId: z.uuid(),
-  invoiceNumber: z.string(),
-  asOfDate: z.string(),
-  daysOverdue: z.number().int().positive(),
-  principalAmount: z.string(),
-  currency: z.string(),
-  regime: z.enum(LATE_CHARGE_REGIMES),
-  annualInterestRatePercent: z.string(),
-  dayCountBasis: z.number().int(),
-  interestAmount: z.string(),
-  flatRecoveryAmount: z.string(),
-  contractualPenaltyAmount: z.string(),
-  totalChargeAmount: z.string(),
-  status: z.enum(LATE_CHARGE_DRAFT_STATUSES),
-  note: z.string().nullable(),
-  createdByUserId: z.uuid().nullable(),
-  createdAt: z.string(),
-});
-
-const overdueInvoiceItemSchema = z.object({
-  invoiceId: z.uuid(),
-  invoiceNumber: z.string(),
-  dueDate: z.string(),
-  daysOverdue: z.number().int().positive(),
-  openAmount: z.string(),
-  currency: z.string(),
-});
-
 const lateChargeSummarySchema = z.object({
   draftCount: z.number().int().nonnegative(),
   approvedCount: z.number().int().nonnegative(),
   waivedCount: z.number().int().nonnegative(),
   overdueInvoiceCount: z.number().int().nonnegative(),
+});
+
+const LateChargeControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.LateChargeControls })),
+);
+
+const fields = customWidgetObject({
+  render: LateChargesGetWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    ...lateChargeFilters,
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      includeInCacheKey: true,
+      options: lateChargeStatusOptions,
+      schema: z.enum(LATE_CHARGE_DRAFT_STATUSES).optional(),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      schema: z.uuid(),
+    }),
+    canManage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.canManage" as const,
+      schema: z.boolean(),
+    }),
+    evaluatedAsOfDate: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.asOfDate" as const,
+      schema: z.string(),
+    }),
+    disclaimer: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.disclaimer" as const,
+      schema: z.string(),
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.summary" as const,
+      schema: lateChargeSummarySchema,
+    }),
+    drafts: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.draftId",
+            schema: lateChargeDraftItemSchema.shape.id,
+            hidden: true,
+          }),
+          invoiceNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.invoiceNumber",
+            schema: lateChargeDraftItemSchema.shape.invoiceNumber,
+          }),
+          asOfDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.asOfDate",
+            schema: lateChargeDraftItemSchema.shape.asOfDate,
+
+            fieldType: FieldDataType.DATE,
+          }),
+          daysOverdue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.daysOverdue",
+            schema: lateChargeDraftItemSchema.shape.daysOverdue,
+          }),
+          totalChargeAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.totalChargeAmount",
+            schema: lateChargeDraftItemSchema.shape.totalChargeAmount,
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency",
+            schema: lateChargeDraftItemSchema.shape.currency,
+            hidden: true,
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.status",
+            options: lateChargeStatusOptions,
+            schema: lateChargeDraftItemSchema.shape.status,
+          }),
+        },
+      }),
+    }),
+    overdueInvoices: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.overdueInvoices" as const,
+      schema: z.array(overdueInvoiceItemSchema),
+    }),
+  },
 });
 
 const { GET } = createEndpoint({
@@ -134,86 +169,42 @@ const { GET } = createEndpoint({
     "tags.lateCharges" as const,
   ],
   allowedRoles,
-  fields: customWidgetObject({
-    render: LateChargesGetWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  ui: {
+    kind: "collection",
+    recordOf: "late-charge-draft",
+    scope: "company",
+    view: {
+      rows: "drafts",
+      identity: "id",
+      title: "invoiceNumber",
+      columns: [
+        "invoiceNumber",
+        "asOfDate",
+        "daysOverdue",
+        "status",
+        "totalChargeAmount",
+      ],
+      presentation: {
+        reference: "asOfDate",
+        priority: ["totalChargeAmount", "status"],
+      },
+      filters: ["invoiceId", "status", "asOfDate"],
+      paging: { kind: "complete", max: LATE_CHARGE_LIST_LIMIT },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      money: [{ field: "totalChargeAmount", currency: "currency" }],
+      open: resourceViewRef(fields, "drafts", draft.GET, {
+        urlPathParams: { id: "id" },
       }),
-      invoiceId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.invoiceId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/payment/invoice/list/definition")).default.GET,
-        labelField: "invoiceNumber",
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.status" as const,
-        includeInCacheKey: true,
-        options: [
-          { value: "DRAFT", label: "lateChargeStatus.DRAFT" as const },
-          { value: "APPROVED", label: "lateChargeStatus.APPROVED" as const },
-          { value: "WAIVED", label: "lateChargeStatus.WAIVED" as const },
-        ],
-        schema: z.enum(LATE_CHARGE_DRAFT_STATUSES).optional(),
-      }),
-      asOfDate: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.asOfDate" as const,
-        includeInCacheKey: true,
-        schema: z.iso.date().optional(),
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        schema: z.uuid(),
-      }),
-      canManage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.canManage" as const,
-        schema: z.boolean(),
-      }),
-      evaluatedAsOfDate: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.asOfDate" as const,
-        schema: z.string(),
-      }),
-      disclaimer: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.disclaimer" as const,
-        schema: z.string(),
-      }),
-      summary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.summary" as const,
-        schema: lateChargeSummarySchema,
-      }),
-      drafts: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.drafts" as const,
-        schema: z.array(lateChargeDraftItemSchema),
-      }),
-      overdueInvoices: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.overdueInvoices" as const,
-        schema: z.array(overdueInvoiceItemSchema),
-      }),
+      empty: { title: "lateCharges.emptyDrafts" },
+      controls: LateChargeControlsLazy,
+      create: false,
     },
-  }),
+  },
+  options: {
+    autoFetchRequires: ["companyId"],
+    formOptions: { autoSubmit: true, debounceMs: 250, persistForm: false },
+  },
+  fields,
   errorTypes,
   examples: {
     requests: {
@@ -263,14 +254,7 @@ const { POST } = createEndpoint({
   ],
   allowedRoles,
   options: {
-    mutationOptions: {
-      onSuccess: async (ctx) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, ctx.logger, {
-          requestData: { companyId: ctx.requestData.companyId },
-        });
-      },
-    },
+    mutationOptions: { onSuccess: ({ logger }) => refreshLateCharges(logger) },
   },
   fields: customWidgetObject({
     render: LateChargesPostWidgetLazy,

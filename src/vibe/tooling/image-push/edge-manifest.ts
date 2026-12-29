@@ -1,11 +1,36 @@
 import "server-only";
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+
+import { z } from "zod";
 
 /** Shipped to both HA boxes; host-evidence.py compares the host with it. */
 export const EDGE_MANIFEST = "scripts/ha-edge-release.json";
+
+const manifestRevision = z.object({
+  commit: z.string().regex(/^[a-f0-9]{40}$/),
+});
+
+/** Stage the manifest without replacing the one for the currently serving app. */
+export function edgeManifestSyncFile(
+  dir: string,
+): { from: string; to: string } | null {
+  try {
+    const data = manifestRevision.safeParse(
+      JSON.parse(readFileSync(join(dir, EDGE_MANIFEST), "utf8")),
+    );
+    return data.success
+      ? {
+          from: EDGE_MANIFEST,
+          to: `scripts/ha-edge-releases/${data.data.commit}.json`,
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 const EDGE = "ha/edge-lb";
 const LIB_FILES = [
@@ -52,7 +77,12 @@ function installedAs(path: string): string | null {
   if (path === PATCHED_OPTIONS) {
     return `routing/${name}`;
   }
-  if (LIB_FILES.includes(path)) {
+  if (
+    LIB_FILES.includes(path) ||
+    (path === `${EDGE}/${name}` &&
+      name.startsWith("host-evidence-") &&
+      name.endsWith(".py"))
+  ) {
     return `lib/${name}`;
   }
   return path.startsWith(`${EDGE}/routing/`) &&

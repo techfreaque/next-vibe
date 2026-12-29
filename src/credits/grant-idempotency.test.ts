@@ -201,7 +201,12 @@ describe("CreditRepository lead wallet creation concurrency and archived grant k
       };
       const results = await Promise.all(
         Array.from({ length: CONCURRENCY }, () =>
-          CreditRepository.getBalance(guest, leadLogger, creditsT, defaultLocale),
+          CreditRepository.getBalance(
+            guest,
+            leadLogger,
+            creditsT,
+            defaultLocale,
+          ),
         ),
       );
       for (const result of results) {
@@ -218,9 +223,7 @@ describe("CreditRepository lead wallet creation concurrency and archived grant k
       const grants = await db
         .select({ id: creditTransactions.id })
         .from(creditTransactions)
-        .where(
-          sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`,
-        );
+        .where(sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`);
       expect(grants).toHaveLength(1);
       expect(errorSpy).not.toHaveBeenCalled();
       expect(warnSpy).not.toHaveBeenCalled();
@@ -232,18 +235,19 @@ describe("CreditRepository lead wallet creation concurrency and archived grant k
         .from(creditWallets)
         .where(eq(creditWallets.leadId, lead.id));
       if (wallets.length > 0) {
-        await db
-          .delete(creditWallets)
-          .where(inArray(creditWallets.id, wallets.map((w) => w.id)));
+        await db.delete(creditWallets).where(
+          inArray(
+            creditWallets.id,
+            wallets.map((w) => w.id),
+          ),
+        );
       }
       await db.delete(leads).where(eq(leads.id, lead.id));
     }
   });
 
   it("recreates a lead wallet cleanly without duplicate-key rollback when an archived wallet still holds the period grantKey", async () => {
-    const created = await createTestUser(
-      `grant-archived-${stamp}@example.com`,
-    );
+    const created = await createTestUser(`grant-archived-${stamp}@example.com`);
     expect(created.success).toBe(true);
     if (!created.success) {
       return;
@@ -323,9 +327,7 @@ describe("CreditRepository lead wallet creation concurrency and archived grant k
       const grants = await db
         .select({ id: creditTransactions.id })
         .from(creditTransactions)
-        .where(
-          sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`,
-        );
+        .where(sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`);
       expect(grants).toHaveLength(1);
       expect(errorSpy).not.toHaveBeenCalled();
       expect(warnSpy).not.toHaveBeenCalled();

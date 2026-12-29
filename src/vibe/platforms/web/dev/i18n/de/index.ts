@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Titel",
     titleShort: "Dev-Server",
-    description: "Endpunkt-Beschreibung",
+    description:
+      "Startet den Entwicklungsserver. Jeder Ordner hat einen Atlas- und einen Hermes-Server: Ein neuer Start ersetzt ihn. Server anderer Ordner laufen weiter.",
     form: {
       title: "Konfiguration",
       description: "Parameter konfigurieren",
@@ -40,7 +41,8 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "Port",
-        description: "Portnummer für den Entwicklungsserver",
+        description:
+          "Gewünschter Port. Ist er belegt, nimmt der Server den nächsten freien.",
       },
       skipGeneratorWatcher: {
         title: "Generator-Watcher überspringen",

@@ -5,6 +5,7 @@
 import "server-only";
 
 import { and, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { type CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -31,7 +32,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { loginSessionKind } from "next-vibe/identity/session/issuance";
 import { SessionRepository } from "next-vibe/identity/session/repository";
-import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
+import {
+  canUseSetupBootstrap,
+  isInstallerManagedLocalCopy,
+} from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
@@ -45,6 +49,8 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isInstallerLoginOrigin } from "next-vibe/platforms/electron/installer/protocol";
+import { claimInstallerGrant } from "next-vibe/platforms/electron/installer/sign-in-grant";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -188,7 +194,8 @@ export class LoginRepository {
     deliver?: Parameters<typeof requestAccountChallenge>[4],
   ): Promise<ResponseType<LoginPostResponseOutput>> {
     // Extract data from request
-    const { email, password, rememberMe } = data;
+    const { email, installerGrant } = data;
+    const rememberMe = installerGrant ? false : data.rememberMe;
     const leadsT = leadsScopedTranslation.scopedT(locale).t;
 
     // Get leadId from user prop (JWT payload) - must be present
@@ -253,6 +260,44 @@ export class LoginRepository {
         return response;
       }
 
+      // A local installer grant substitutes only for typing the configured
+      // password. The usual password check still rejects stale credentials.
+      let password = data.password;
+      if (installerGrant) {
+        const origin = request?.headers.get("origin");
+        if (
+          platform !== Platform.NEXT_API ||
+          !origin ||
+          !isInstallerLoginOrigin(origin) ||
+          !request ||
+          request.headers.get("sec-fetch-site") !== "same-origin" ||
+          request.headers.has("authorization") ||
+          request.nextUrl.origin !== origin ||
+          data.peerCredential ||
+          data.resendPending ||
+          !isInstallerManagedLocalCopy({
+            nodeEnv: coreEnv.NODE_ENV,
+            vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
+            setupState: identityEnv.VIBE_SETUP_STATE,
+            devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
+          }) ||
+          email !== identityEnv.VIBE_ADMIN_USER_EMAIL.trim().toLowerCase() ||
+          isDefaultAdminPassword(identityEnv.VIBE_ADMIN_USER_PASSWORD) ||
+          !(await claimInstallerGrant(
+            coreEnv.PROJECT_ROOT ?? process.cwd(),
+            origin,
+            email,
+            password,
+          ))
+        ) {
+          return fail({
+            message: t("errors.invalid_credentials"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          });
+        }
+        password = identityEnv.VIBE_ADMIN_USER_PASSWORD;
+      }
+
       // Fetch user + password hash in one query.
       // We intentionally do this BEFORE checking user existence so that
       // the Argon2 verification below always runs - preventing timing-based
@@ -273,17 +318,18 @@ export class LoginRepository {
         .where(eq(users.email, email))
         .then((rows) => rows[0]);
 
-      const [pending] = userRow
-        ? []
-        : await db
-            .select()
-            .from(pendingSignups)
-            .where(eq(pendingSignups.email, email))
-            .orderBy(
-              desc(eq(pendingSignups.leadId, leadId)),
-              desc(pendingSignups.sentAt),
-            )
-            .limit(1);
+      const [pending] =
+        userRow || installerGrant
+          ? []
+          : await db
+              .select()
+              .from(pendingSignups)
+              .where(eq(pendingSignups.email, email))
+              .orderBy(
+                desc(eq(pendingSignups.leadId, leadId)),
+                desc(pendingSignups.sentAt),
+              )
+              .limit(1);
       const storedHash =
         userRow?.password ??
         pending?.passwordHash ??
@@ -627,6 +673,12 @@ export class LoginRepository {
       }
 
       if (!userRow.emailAccess) {
+        if (installerGrant) {
+          return fail({
+            message: t("errors.invalid_credentials"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          });
+        }
         if (!data.emailCode) {
           const issued = await requestAccountChallenge(
             { id: userRow.id, privateName: userRow.privateName, email, leadId },

@@ -7,7 +7,7 @@ import {
   BUILD_ALIAS,
   BUILD_SERVER_ALIAS,
 } from "../platforms/web/build/constants";
-import { DEV_ALIASES } from "../platforms/web/dev/constants";
+import { DEV_ALIASES, DEV_PORT_ENV } from "../platforms/web/dev/constants";
 import { REBUILD_ALIAS } from "../platforms/web/rebuild/constants";
 import { START_ALIASES } from "../platforms/web/start/constants";
 
@@ -50,6 +50,14 @@ export function cliCommand(argv: readonly string[]): string | undefined {
     : undefined;
 }
 
+export function isDevCommandWord(command: string | undefined): boolean {
+  return (
+    DEV_ALIASES.some((alias) => alias === command) ||
+    command === "vibe_platforms_web_dev_POST" ||
+    command === "vibe/platforms/web/dev"
+  );
+}
+
 const _argv =
   typeof process !== "undefined" && Array.isArray(process.argv)
     ? process.argv
@@ -58,22 +66,16 @@ const _args = _argv.slice(2);
 const _command = cliCommand(_argv);
 const _hasLocalFlag = _args.includes("--preview") || _args.includes("--hermes");
 const _isProduction = process.env["NODE_ENV"] === "production";
-const _isDevCommand = DEV_ALIASES.some((alias) => alias === _command);
+const _isDevCommand = isDevCommandWord(_command);
 const _isStartCommand = [
   ...START_ALIASES,
   BUILD_ALIAS,
   BUILD_SERVER_ALIAS,
   REBUILD_ALIAS,
 ].some((alias) => alias === _command);
-// "Hermes dev" is the Hermes *dev server* (:3002, the daily-driver + its live
-// reverse-ws connectors to Thea), as opposed to Hermes *prod* (`vibe --hermes
-// start/build/rebuild`, :3001). It is NOT limited to the literal `dev` command:
-// a plain `--hermes` tool command (e.g. `vibe --hermes --thea ai-run`) targets
-// the Hermes dev instance's DB and realtime hub, so its cross-process realtime
-// (ResultSignals WS subscription for a remote tool's result) must resolve the
-// :3002 hub too — otherwise a one-shot remote call subscribes to the wrong hub
-// and hangs forever waiting for a result that was delivered on :3002. So:
-// --hermes/--preview on anything EXCEPT a prod-server command is Hermes dev.
+// Hermes tool commands use the Hermes database. The dev URL also names the
+// local hub for commands that use realtime (for example reverse-ws routing).
+// Direct HTTP CLI dispatch receives results from its peer instead.
 const _isHermesDev = _hasLocalFlag && !_isStartCommand;
 const _isMcpCommand = _command === "mcp";
 
@@ -92,10 +94,17 @@ export function argvPreviewMode(argv: readonly string[]): boolean | undefined {
     return true;
   }
   const command = cliCommand(argv);
-  if (DEV_ALIASES.some((alias) => alias === command)) {
+  if (isDevCommandWord(command)) {
     return false;
   }
   return undefined;
+}
+
+/** The port of the local Hermes server: the one its dev server took, or the default. */
+export function localPreviewPort(): string {
+  return _isHermesDev
+    ? (process.env[DEV_PORT_ENV] ?? "3002")
+    : (process.env["PREVIEW_PORT"] ?? "3001");
 }
 
 export const isPreviewMode =

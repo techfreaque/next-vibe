@@ -15,8 +15,8 @@ import { v1MediaJobs } from "@/v1/db";
 
 import { cortexNodeRevisions, cortexNodes } from "../../../cortex/db";
 import { CortexRevisionOperation } from "../../../cortex/revisions/enum";
-import { studioGenerations } from "../../../media-studio/db";
-import { customVoices } from "../../../text-to-speech/voices/db";
+import { studioGenerations } from "../../../media/media-studio/db";
+import { customVoices } from "../../../media/text-to-speech/voices/db";
 import { findStorageUrls, parseStorageFileRef } from "../storage-url";
 import { referencedNamespaces } from "./selection";
 

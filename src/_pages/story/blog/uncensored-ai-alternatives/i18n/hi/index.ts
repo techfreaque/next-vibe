@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "uncensored.ai के विकल्प (2026): चैट, मीडिया और API",
     description:
       "uncensored.ai के विकल्प तुलना: {{appName}} (UncensoredLM, abliterated मॉडल, इमेज व वीडियो टूल, फ्री क्रेडिट), Venice, NanoGPT और LM Studio देखें।",
-    category: "तुलना",
     imageAlt: "uncensored.ai विकल्पों की सीधी तुलना",
     keywords:
       "uncensored.ai विकल्प, uncensored.ai alternatives, UncensoredLM विकल्प, अनसेंसर्ड AI चैट, अनसेंसर्ड AI API, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस जाएँ",
-    category: "तुलना",
     readTime: "8 मिनट पढ़ने का समय",
     title: "uncensored.ai के विकल्प: ज़्यादा मॉडल, मीडिया और API",
     subtitle:

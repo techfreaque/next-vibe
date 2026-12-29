@@ -233,9 +233,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID do link da campanha",
-          description:
-            "utm_id do link rastreado. IDs desconhecidos são ignorados.",
+          label: "Link da campanha",
+          description: "Escolha o link enviado para esse contato.",
         },
         subject: {
           label: "Assunto do e-mail",
@@ -268,7 +267,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Voltar",
-        hint: "Faça uma chamada por e-mail enviado. Usar o mesmo endereço atualiza o mesmo contato.",
+        hint: "Salve o contato e o link da campanha. Preencha os dados do e-mail para registrar uma conversa anterior.",
         touchSection: "Este e-mail",
         contactSection: "Contato",
         submit: "Salvar contato",
@@ -326,12 +325,11 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID do link da campanha",
-          description:
-            "utm_id do link rastreado. Fica em branco se o link não estiver nesta instância.",
+          label: "Link da campanha",
+          description: "Escolha o link usado nesse acordo.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Tag da campanha (UTM)",
           description: "Valor da campanha no link rastreado",
           placeholder: "moemoe-2026-11-14",
         },
@@ -364,7 +362,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Voltar",
-        hint: "Ao confirmar ou pagar um acordo, a situação do contato muda para Fechou acordo.",
+        hint: "Escolha um link de campanha para atribuir as visitas, os cadastros e a receita a este acordo.",
         submit: "Salvar acordo",
       },
     },
@@ -427,6 +425,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "caminho fora de .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Este link de campanha não está mais disponível. Escolha outro.",
     validation: {
       title: "Dados inválidos",
       description: "Confira os campos destacados",

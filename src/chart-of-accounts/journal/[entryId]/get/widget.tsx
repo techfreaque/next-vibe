@@ -152,6 +152,12 @@ export function CoaJournalEntryGetWidget({
 
   const entry = data?.result;
 
+  const openCustomerInvoice = (invoiceId: string): void => {
+    void (async (): Promise<void> => {
+      const def = await import("@/payment/invoice/[invoiceId]/get/definition");
+      navigation.push(def.default.GET, { urlPathParams: { invoiceId } });
+    })();
+  };
   const openSupplierBill = (billId: string): void => {
     void (async (): Promise<void> => {
       const def = await import("@/payment/bill/[billId]/get/definition");
@@ -266,6 +272,19 @@ export function CoaJournalEntryGetWidget({
         type: "unit",
       }).format([bill.number, bill.supplierName])
     : bill?.supplierName;
+  const invoice = entry.customerInvoice;
+  const sourceDocument =
+    bill && billLabel
+      ? {
+          title: supplierT("sourceBill"),
+          label: billLabel,
+          open: (): void => openSupplierBill(bill.id),
+        }
+      : invoice && {
+          title: t(JournalSourceType.AR_INVOICE),
+          label: invoice.number ?? entry.description,
+          open: (): void => openCustomerInvoice(invoice.id),
+        };
   const statusBadgeClass =
     STATUS_BADGE_CLASS[status?.split(".").at(-1) ?? ""] ??
     "bg-muted text-muted-foreground";
@@ -366,32 +385,26 @@ export function CoaJournalEntryGetWidget({
           </Span>
         )}
 
-        {bill && billLabel ? (
+        {sourceDocument && (
           <Div className="flex min-w-0 flex-col items-start gap-1">
             <Span className="text-sm text-muted-foreground">
-              {supplierT("sourceBill")}
+              {sourceDocument.title}
             </Span>
             {isInteractive && !responseOnly ? (
               <Button
                 type="button"
                 variant="link"
                 className="h-auto min-h-11 max-w-full justify-start whitespace-normal p-0 text-left"
-                onClick={() => openSupplierBill(bill.id)}
+                onClick={sourceDocument.open}
               >
-                {billLabel}
+                {sourceDocument.label}
               </Button>
             ) : (
               <Span className="text-sm [overflow-wrap:anywhere]">
-                {billLabel}
+                {sourceDocument.label}
               </Span>
             )}
           </Div>
-        ) : (
-          entry.sourceId && (
-            <Span className="text-xs text-muted-foreground font-mono">
-              {t("journalEntryGet.response.sourceId")}: {entry.sourceId}
-            </Span>
-          )
         )}
       </Div>
 
@@ -455,27 +468,28 @@ export function CoaJournalEntryGetWidget({
         </Div>
       )}
 
-      {/* Action buttons */}
-      <Div className="flex gap-2 flex-wrap">
-        {(entry.status === JournalEntryStatus.DRAFT ||
-          entry.status === "DRAFT") && (
-          <Button variant="default" size="sm" onClick={handlePost}>
-            {t("journalEntryGet.widget.postButton")}
-          </Button>
-        )}
-        {(entry.status === JournalEntryStatus.POSTED ||
-          entry.status === "POSTED") &&
-          (entry.sourceType === JournalSourceType.MANUAL ||
-            entry.sourceType === "MANUAL") && (
-            <Button variant="outline" size="sm" onClick={handleReverse}>
-              {t(
-                entry.reversalOfId
-                  ? "journalEntryGet.widget.reverseReversal"
-                  : "journalEntryGet.widget.reverseButton",
-              )}
+      {isInteractive && !responseOnly && (
+        <Div className="flex gap-2 flex-wrap">
+          {(entry.status === JournalEntryStatus.DRAFT ||
+            entry.status === "DRAFT") && (
+            <Button variant="default" size="sm" onClick={handlePost}>
+              {t("journalEntryGet.widget.postButton")}
             </Button>
           )}
-      </Div>
+          {(entry.status === JournalEntryStatus.POSTED ||
+            entry.status === "POSTED") &&
+            (entry.sourceType === JournalSourceType.MANUAL ||
+              entry.sourceType === "MANUAL") && (
+              <Button variant="outline" size="sm" onClick={handleReverse}>
+                {t(
+                  entry.reversalOfId
+                    ? "journalEntryGet.widget.reverseReversal"
+                    : "journalEntryGet.widget.reverseButton",
+                )}
+              </Button>
+            )}
+        </Div>
+      )}
       {isInteractive && !responseOnly ? (
         <RecordAttachmentsPanel
           companyId={entry.companyId}

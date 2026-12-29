@@ -3,7 +3,8 @@
  * Platform-agnostic providers and setup used by both web and native layouts
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { RootAgentAvailability } from "next-vibe/agent/availability/root-agent-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { TranslationProvider } from "next-vibe/core/i18n/core/translation-provider";
 import { TabIdentitySync } from "next-vibe/identity/auth/tab-identity-sync";
@@ -19,8 +20,6 @@ import { QueryProvider } from "next-vibe/unified-ui/hooks/query-provider";
 import type { JSX, ReactNode } from "react";
 
 import { WebVitalsProvider } from "@/analytics/web-vitals/reporter-provider";
-
-import { RootAgentAvailability } from "./_components/root-agent-availability";
 
 export function RootProviders({
   locale,

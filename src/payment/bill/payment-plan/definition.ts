@@ -1,21 +1,36 @@
 /**
- * Payment plan: when each open supplier bill gets paid and how much.
+ * Payment plan: when each open supplier bill gets paid and how much. The
+ * record of a row is the bill itself.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import billGet from "../[billId]/get/definition";
+import {
+  PlanDateSource,
+  PlanDateSourceOptions,
+  PlanStatus,
+  PlanStatusDB,
+  PlanStatusOptions,
+} from "./enum";
+import { scopedTranslation } from "./i18n";
+import scheduleDefinition from "./schedule/definition";
 import {
   EXAMPLE_BILL_ID,
   EXAMPLE_COMPANY_ID,
@@ -25,15 +40,221 @@ import {
   planDaySchema,
   planRowSchema,
   planTotalSchema,
-} from "./definition-shared";
-import { PlanDateSource, PlanStatus } from "./enum";
-import { scopedTranslation } from "./i18n";
+} from "./shared/endpoint-basics";
 
 const PaymentPlanWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentPlanWidget })),
 );
 
+const PaymentPlanControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.PaymentPlanControls })),
+);
+
 export const PAYMENT_PLAN_ALIAS = "payment-plan" as const;
+
+const fields = customWidgetObject({
+  render: PaymentPlanWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    until: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.until" as const,
+      description: "fields.untilHint" as const,
+      includeInCacheKey: true,
+      schema: planDateSchema.optional(),
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      includeInCacheKey: true,
+      options: PlanStatusOptions,
+      schema: z.enum(PlanStatusDB).optional(),
+    }),
+    blocked: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "fields.blocked" as const,
+      description: "fields.blockedHint" as const,
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
+
+    today: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.string(),
+    }),
+    untilOut: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.until" as const,
+      schema: z.string(),
+    }),
+    companyCurrency: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.currency" as const,
+      schema: z.string(),
+    }),
+    canManage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    overdueCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "enums.planStatus.overdue" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    heldCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "enums.planStatus.held" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    blockedCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.blocked" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    totals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.totals" as const,
+      schema: z.array(planTotalSchema),
+    }),
+    days: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.days" as const,
+      schema: z.array(planDaySchema),
+    }),
+    rows: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          billId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.billId,
+          }),
+          vendorId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.supplier" as const,
+            hidden: true,
+            schema: planRowSchema.shape.vendorId,
+          }),
+          supplierName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.supplier" as const,
+            schema: planRowSchema.shape.supplierName,
+          }),
+          billNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.billNumber" as const,
+            schema: planRowSchema.shape.billNumber,
+          }),
+          plannedDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.plannedDate" as const,
+            fieldType: FieldDataType.DATE,
+            schema: planRowSchema.shape.plannedDate,
+          }),
+          dateSource: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.dateSource" as const,
+            options: [...PlanDateSourceOptions],
+            schema: planRowSchema.shape.dateSource,
+          }),
+          dueDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.dueDate" as const,
+            fieldType: FieldDataType.DATE,
+            schema: planRowSchema.shape.dueDate,
+          }),
+          discountAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.discounts" as const,
+            schema: planRowSchema.shape.discountAmount,
+          }),
+          discountUntil: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "enums.dateSource.discount" as const,
+            fieldType: FieldDataType.DATE,
+            schema: planRowSchema.shape.discountUntil,
+          }),
+          openAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.open" as const,
+            schema: planRowSchema.shape.openAmount,
+          }),
+          plannedAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.plannedAmount" as const,
+            schema: planRowSchema.shape.plannedAmount,
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency" as const,
+            hidden: true,
+            schema: planRowSchema.shape.currency,
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.status" as const,
+            options: [...PlanStatusOptions],
+            schema: planRowSchema.shape.status,
+          }),
+          approved: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.approved,
+          }),
+          holdReason: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.holdReason" as const,
+            schema: planRowSchema.shape.holdReason,
+          }),
+          note: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.note" as const,
+            schema: planRowSchema.shape.note,
+          }),
+          manualAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.manualAmount,
+          }),
+          batchNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.batchNumber" as const,
+            schema: planRowSchema.shape.batchNumber,
+          }),
+          hasIban: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: planRowSchema.shape.hasIban,
+          }),
+          canChange: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -48,67 +269,84 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "calendar" as const,
   tags: ["tags.bills" as const, "tags.paymentPlan" as const],
-  ui: { kind: "collection", job: "pay-bills", scope: "company" },
+  ui: {
+    kind: "collection",
+    job: "pay-bills",
+    scope: "company",
+    view: {
+      rows: "rows",
+      identity: "billId",
+      title: "supplierName",
+      presentation: {
+        reference: "billNumber",
+        priority: ["plannedDate", "plannedAmount", "status"],
+      },
+      columns: [
+        "supplierName",
+        "billNumber",
+        "plannedDate",
+        "dateSource",
+        "dueDate",
+        "plannedAmount",
+        "status",
+      ],
+      money: [
+        { field: "plannedAmount", currency: "currency" },
+        { field: "openAmount", currency: "currency" },
+        { field: "discountAmount", currency: "currency" },
+      ],
+      filters: ["until", "status", "blocked"],
+      paging: { kind: "complete", max: 5000 },
+      calendar: { basis: "date", field: "plannedDate" },
+      company: { request: "companyId" },
+      savable: ["status", "blocked"],
+      presets: [
+        {
+          id: "overdue",
+          title: "enums.planStatus.overdue",
+          request: { status: PlanStatus.OVERDUE },
+          count: "overdueCount",
+        },
+        {
+          id: "blocked",
+          title: "fields.blocked",
+          request: { blocked: true },
+          count: "blockedCount",
+        },
+        {
+          id: "held",
+          title: "enums.planStatus.held",
+          request: { status: PlanStatus.HELD },
+          count: "heldCount",
+        },
+      ],
+      create: false,
+      empty: { title: "plan.empty", hint: "plan.emptyMessage" },
+      controls: PaymentPlanControls,
+      open: resourceViewRef(fields, "rows", billGet.GET, {
+        urlPathParams: { billId: "billId" },
+      }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "rows",
+          scheduleDefinition.POST,
+          { data: { billId: "billId" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canChange", in: [true] },
+          },
+        ),
+      ],
+    },
+  },
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, persistForm: false },
     queryOptions: { staleTime: 0 },
   },
-  fields: customWidgetObject({
-    render: PaymentPlanWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      until: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.until" as const,
-        description: "fields.untilHint" as const,
-        includeInCacheKey: true,
-        schema: planDateSchema.optional(),
-      }),
-
-      today: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.string(),
-      }),
-      untilOut: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.until" as const,
-        schema: z.string(),
-      }),
-      canManage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      totals: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.totals" as const,
-        schema: z.array(planTotalSchema),
-      }),
-      days: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.days" as const,
-        schema: z.array(planDaySchema),
-      }),
-      rows: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.bills" as const,
-        schema: z.array(planRowSchema),
-      }),
-    },
-  }),
+  fields,
   errorTypes: paymentPlanErrorTypes,
   successTypes: {
     title: "plan.success" as const,
@@ -122,7 +360,11 @@ const { GET } = createEndpoint({
       default: {
         today: "2026-12-11",
         untilOut: "2026-12-31",
+        companyCurrency: "EUR",
         canManage: true,
+        overdueCount: 0,
+        heldCount: 0,
+        blockedCount: 0,
         totals: [
           {
             currency: "EUR",
@@ -141,6 +383,7 @@ const { GET } = createEndpoint({
             billId: EXAMPLE_BILL_ID,
             billNumber: "INV-2026-118",
             supplierName: "Office Supply s.r.o.",
+            vendorId: null,
             approved: true,
             currency: "EUR",
             dueDate: "2027-01-10",
@@ -156,6 +399,7 @@ const { GET } = createEndpoint({
             manualAmount: false,
             batchNumber: null,
             hasIban: true,
+            canChange: true,
           },
         ],
       },

@@ -28,7 +28,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { CreditRepository } from "@/credits/repository";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
-import fetchUrlDefinitions from "../../agent/fetch-url-content/definition";
+import fetchUrlDefinitions from "../../agent/tools/fetch-url-content/definition";
 
 const endpoint = fetchUrlDefinitions.GET;
 const sharedT = sharedScopedTranslation.scopedT(defaultLocale).t;

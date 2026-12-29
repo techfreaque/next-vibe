@@ -22,7 +22,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { posSessions, posTerminals } from "../../db";
 import { PosSessionStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { isPosMinorUnitAmount } from "../../order/settlement-amounts";
+import { isPosMinorUnitAmount } from "../../order/shared/settlement-amounts";
 import type { PosSessionOpenPostRequestOutput } from "./definition";
 
 export class PosSessionOpenRepository {
@@ -87,50 +87,72 @@ export class PosSessionOpenRepository {
         return authResult;
       }
 
-      // Check for existing open session
-      const [existingOpen] = await db
-        .select({ id: posSessions.id })
-        .from(posSessions)
-        .where(
-          and(
-            eq(posSessions.terminalId, details.terminalId),
-            eq(posSessions.status, PosSessionStatus.OPEN),
-          ),
-        )
-        .limit(1);
+      const opened = await db.transaction(async (tx) => {
+        // One lock per till: no second shift, and none on a till just switched off.
+        const [till] = await tx
+          .select({ isActive: posTerminals.isActive })
+          .from(posTerminals)
+          .where(eq(posTerminals.id, details.terminalId))
+          .for("update");
+        if (!till?.isActive) {
+          return fail({
+            message: t("terminalUpdate.switchedOff"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
 
-      if (existingOpen) {
-        return fail({
-          message: t("sessionOpen.post.errors.conflict.title"),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
+        // Check for existing open session
+        const [existingOpen] = await tx
+          .select({ id: posSessions.id })
+          .from(posSessions)
+          .where(
+            and(
+              eq(posSessions.terminalId, details.terminalId),
+              eq(posSessions.status, PosSessionStatus.OPEN),
+            ),
+          )
+          .limit(1);
+
+        if (existingOpen) {
+          return fail({
+            message: t("sessionOpen.post.errors.conflict.title"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+
+        const [session] = await tx
+          .insert(posSessions)
+          .values({
+            terminalId: details.terminalId,
+            cashierUserId: userId,
+            openingFloat: details.openingFloat ?? 0,
+            status: PosSessionStatus.OPEN,
+          })
+          .returning({
+            id: posSessions.id,
+            terminalId: posSessions.terminalId,
+            openedAt: posSessions.openedAt,
+            status: posSessions.status,
+            openingFloat: posSessions.openingFloat,
+          });
+
+        if (!session) {
+          logger.error("Failed to insert POS session");
+          return fail({
+            message: t("sessionOpen.post.errors.server.title"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+
+        return success(session);
+      });
+      if (!opened.success) {
+        return opened;
       }
 
-      const [session] = await db
-        .insert(posSessions)
-        .values({
-          terminalId: details.terminalId,
-          cashierUserId: userId,
-          openingFloat: details.openingFloat ?? 0,
-          status: PosSessionStatus.OPEN,
-        })
-        .returning({
-          id: posSessions.id,
-          terminalId: posSessions.terminalId,
-          openedAt: posSessions.openedAt,
-          status: posSessions.status,
-          openingFloat: posSessions.openingFloat,
-        });
-
-      if (!session) {
-        logger.error("Failed to insert POS session");
-        return fail({
-          message: t("sessionOpen.post.errors.server.title"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-      }
-
-      return success({ result: { ...session, currency: terminal.currency } });
+      return success({
+        result: { ...opened.data, currency: terminal.currency },
+      });
     } catch (error) {
       logger.error("Error opening POS session", parseError(error));
       return fail({

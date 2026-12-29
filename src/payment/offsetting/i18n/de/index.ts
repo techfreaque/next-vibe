@@ -9,7 +9,11 @@ export const translations: typeof enTranslations = {
     netting: "saldierung",
   },
   disclaimer:
-    "Entwurf einer bilateralen Aufrechnungserklärung — prüfen Sie gesetzliche Voraussetzungen und Unterschriften mit Rechts- oder Steuerberatung.",
+    "Das ist ein Entwurf. Lass Voraussetzungen und Unterschriften von deiner Rechts- oder Steuerberatung prüfen, bevor du ihn verschickst.",
+  letter: {
+    invoicesFrom: "Rechnungen von {{name}}",
+    between: "Zwischen",
+  },
   enums: {
     offsetStatus: {
       DRAFT: "Entwurf",
@@ -28,17 +32,17 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Validierungsfehler",
-      description: "Prüfen Sie die Angaben zur gegenseitigen Aufrechnung.",
+      description:
+        "Prüfe die Angaben zur Aufrechnung und versuch es noch einmal.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description:
-        "Melden Sie sich an, um gegenseitige Aufrechnungen zu verwalten.",
+      description: "Melde dich an, um Aufrechnungen zu sehen.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für die Aufrechnungen dieses Unternehmens.",
+        "Du hast keinen Zugriff auf die Aufrechnungen dieses Unternehmens.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -52,7 +56,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Server nicht erreichbar. Bitte versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es noch einmal.",
     },
     server: {
       title: "Serverfehler",
@@ -64,13 +68,12 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description:
-        "Speichern oder verwerfen Sie Ihre Änderungen vor dem Verlassen.",
+      description: "Speichere oder verwirf deine Änderungen, bevor du gehst.",
     },
     unbalancedAllocations:
-      "Beide Seiten müssen gleich hoch und größer als null sein. Ändern Sie die Beträge oder lassen Sie sie vorschlagen.",
+      "Beide Seiten müssen gleich hoch und größer als null sein. Ändere die Beträge oder lass sie dir vorschlagen.",
     emptyAllocations:
-      "Geben Sie bei mindestens einer Rechnung auf jeder Seite einen Betrag ein.",
+      "Trag auf jeder Seite bei mindestens einer Rechnung einen Betrag ein.",
     duplicateDocument:
       "Jede Rechnung darf pro Aufrechnung nur einmal enthalten sein.",
     invalidAllocationAmount:
@@ -109,13 +112,18 @@ export const translations: typeof enTranslations = {
     title: "Rechnungen gegeneinander aufrechnen",
     titleShort: "Aufrechnung",
     description:
-      "Ist ein Kunde auch Ihr Lieferant, rechnen Sie beide Seiten gegeneinander auf und zahlen nur den Rest.",
+      "Ist ein Kunde auch dein Lieferant, rechnest du beide Seiten gegeneinander auf und zahlst nur den Rest.",
     success: {
       title: "Aufrechnungen geladen",
       description:
         "Geeignete Geschäftspartner und Aufrechnungen wurden geladen.",
     },
     fields: {
+      search: {
+        label: "Suche",
+        description: "Nummer der Aufrechnung, Firma oder USt-IdNr.",
+        placeholder: "Nummer, Firma oder USt-IdNr.",
+      },
       companyId: {
         label: "Unternehmen",
         description:
@@ -142,75 +150,65 @@ export const translations: typeof enTranslations = {
     },
     response: {
       totalCount: "Gesamtanzahl",
-      selectedCompanyId: "Ausgewählte Unternehmens-ID",
       selectedCompanyName: "Unternehmen",
-      eligibleCounterparties: "Geeignete bilaterale Geschäftspartner",
-      offsets: "Gegenseitige Aufrechnungen",
-      offsetNumber: "Aufrechnungsnummer",
+      offsetNumber: "Nummer",
       counterpartyName: "Geschäftspartner",
       counterpartyTaxId: "USt-IdNr. / Steuernummer",
       currency: "Währung",
-      offsetDate: "Aufrechnungsdatum",
-      totalOffsetCents: "Gesamtaufrechnung (Cent)",
-      totalOffsetFormatted: "Gesamtaufrechnung",
+      offsetDate: "Datum",
+      totalOffsetFormatted: "Betrag",
       status: "Status",
-      writtenNoticeReference: "Erklärungsreferenz",
       notes: "Notizen",
-      journalEntryId: "Primäre Hauptbuchbuchung",
-      reversalJournalEntryId: "Stornobuchung",
       postedAt: "Gebucht am",
-      reversedAt: "Storniert am",
+      reversedAt: "Rückgängig gemacht am",
       createdAt: "Erstellt am",
       documentNumber: "Beleg",
-      side: "Seite",
-      allocatedCents: "Zugeordnet (Cent)",
-      allocatedFormatted: "Zugeordnet",
+      side: "Gehört zu",
+      allocatedFormatted: "Aufgerechnet",
       openBeforeCents: "Offen vorher (Cent)",
-      openBeforeFormatted: "Offen vorher",
+      openBeforeFormatted: "Vorher offen",
       receivableOpenCents: "Offene Forderungen (Cent)",
       payableOpenCents: "Offene Verbindlichkeiten (Cent)",
       maxOffsettableCents: "Maximal aufrechenbar (Cent)",
     },
     widget: {
       createOffset: "Neue Aufrechnung",
-      allStatuses: "Alle",
       eligibleHeading: "Beide schulden sich etwas",
       eligibleSubtitle:
-        "Offene Rechnungen von Ihnen und offene Rechnungen an Sie, in derselben Währung.",
+        "Offene Rechnungen von dir und offene Rechnungen an dich, in derselben Währung.",
       noEligibleTitle: "Nichts aufzurechnen",
       noEligibleMessage:
-        "Eine Firma erscheint hier, sobald sie Ihnen eine Rechnung schuldet und Sie ihr auch eine, in derselben Währung.",
-      openReceivables: "Schuldet Ihnen",
-      openPayables: "Sie schulden",
-      maxOffsettable: "Aufrechenbar",
-      documentsSummary:
-        "Ausgangsrechnungen: {{arCount}}, Eingangsrechnungen: {{apCount}}",
+        "Eine Firma erscheint hier, sobald sie dir eine Rechnung schuldet und du ihr auch eine, in derselben Währung.",
+      openReceivables: "Schuldet dir",
+      openPayables: "Du schuldest",
       createFromCounterparty: "Aufrechnen",
-      offsetsHeading: "Ihre Aufrechnungen",
       emptyTitle: "Noch keine Aufrechnungen",
-      emptyMessage: "Wählen Sie oben eine Firma aus, um die erste anzulegen.",
+      emptyMessage:
+        "Schuldet ihr euch gegenseitig etwas, rechnest du hier beides gegeneinander auf.",
       postAction: "Buchen",
       reverseAction: "Rückgängig machen",
-      viewNotice: "Schreiben ansehen",
-      hideNotice: "Schreiben ausblenden",
       downloadNotice: "Schreiben herunterladen",
-      allocationsCount: "Rechnungen: {{count}}",
-      offsetDateLabel: "{{date}}",
       noticeTitle: "Entwurf des Schreibens an die andere Firma",
-      pageInfo: "Seite {{page}} von {{total}}",
-      previous: "Zurück",
-      next: "Weiter",
     },
+  },
+  record: {
+    title: "Aufrechnung",
+    description:
+      "Welche Rechnungen sie ausgleicht, und das Schreiben an die andere Firma.",
+    loaded: "Aufrechnung geladen",
+    documents: "Rechnungen",
+    copyLetter: "Schreiben kopieren",
+    letterCopied: "Schreiben kopiert",
+    copyFailed: "Kopieren hat nicht geklappt",
   },
   create: {
     title: "Neue Aufrechnung",
     titleShort: "Neue Aufrechnung",
     description:
-      "Wählen Sie, welche Rechnungen sich gegenseitig ausgleichen. Gebucht wird erst, wenn Sie den Entwurf bestätigen.",
+      "Wähle, welche Rechnungen sich gegenseitig ausgleichen. Gebucht wird erst, wenn du den Entwurf bestätigst.",
     success: {
       title: "Entwurf gespeichert",
-      description:
-        "Ausgeglichener Entwurf wurde gespeichert und ist buchungsbereit.",
+      description: "Prüfe den Entwurf und buche ihn, wenn alles stimmt.",
     },
     fields: {
       companyId: {
@@ -284,14 +282,14 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      selectCandidate: "Mit wem rechnen Sie auf?",
+      selectCandidate: "Mit wem rechnest du auf?",
       selectCandidateHint:
-        "Wählen Sie einen Geschäftspartner, um offene Forderungen und Verbindlichkeiten zu laden.",
-      receivablesSection: "Schuldet Ihnen",
-      payablesSection: "Sie schulden",
+        "Wähle einen Geschäftspartner, dann erscheinen die offenen Rechnungen beider Seiten.",
+      receivablesSection: "Schuldet dir",
+      payablesSection: "Du schuldest",
       openLabel: "Offen: {{amount}}",
       allocateLabel: "Aufrechnungsbetrag",
-      arTotalLabel: "Aus Ihren Rechnungen",
+      arTotalLabel: "Aus deinen Rechnungen",
       apTotalLabel: "Aus deren Rechnungen",
       differenceLabel: "Differenz",
       balancedBadge: "Beide Seiten gleich",
@@ -301,7 +299,7 @@ export const translations: typeof enTranslations = {
       postNow: "Jetzt buchen",
       backToList: "Alle Aufrechnungen anzeigen",
       noOpenDocs:
-        "Wählen Sie ein Unternehmen mit offenen Ausgangs- und Eingangsrechnungen.",
+        "Wähle ein Unternehmen mit offenen Ausgangs- und Eingangsrechnungen.",
       more: "Schreiben und Notizen",
     },
   },
@@ -313,7 +311,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Erledigt",
       description:
-        "Hauptbuchbuchungen und offene AR/AP-Salden wurden atomar aktualisiert.",
+        "Die Buchung steht, und die offenen Beträge der Rechnungen stimmen wieder.",
     },
     fields: {
       offsetId: {
@@ -321,7 +319,7 @@ export const translations: typeof enTranslations = {
         description: "ID der zu buchenden oder zu stornierenden Aufrechnung.",
       },
       action: {
-        label: "Was möchten Sie tun?",
+        label: "Was möchtest du tun?",
         description:
           "POST zum Buchen eines Entwurfs oder REVERSE zum Stornieren.",
       },

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Beste unzensierte KI 2026: Favoriten für Chat und Bilder",
     description:
       "Die beste unzensierte KI für jede Aufgabe: Chat, Code, Rollenspiel, Bilder und Video. Aus einem Live-Katalog mit echten Preisen. Gratis testen, ohne Konto.",
-    category: "Unzensierte KI",
     imageAlt: "Die besten unzensierten KI-Modelle, eine Empfehlung pro Aufgabe",
     keywords:
       "beste unzensierte KI, beste unzensierte KI 2026, beste KI ohne Zensur, bester unzensierter KI-Chat, bester unzensierter Bildgenerator, bestes unzensiertes KI-Modell, unzensierte KI-Tools, beste NSFW KI, best uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Unzensierte KI",
     readTime: "7 Min. Lesezeit",
     title: "Die beste unzensierte KI für das, was du vorhast",
     subtitle:

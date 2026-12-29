@@ -9,9 +9,9 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import { STORAGE_KEYS } from "../../../../../chat/constants";
-import { useModelSelectorState } from "../../../../../chat/model-selector-state";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useModelSelectorState } from "../../../../../chat/hooks/model-selector-state";
 import { useChatFavorites } from "../../../../../skills/favorites/hooks/hooks";
 import { useArrivalStore } from "./arrival-store";
 import {
@@ -56,7 +56,7 @@ export function SelectorOnboardingController(): null {
   );
 
   const deps = useMemo(
-    () => ({ user, logger, locale }),
+    () => ({ user, logger, locale, automatic: true }),
     [user, logger, locale],
   );
   const urlSeededRef = useRef(false);

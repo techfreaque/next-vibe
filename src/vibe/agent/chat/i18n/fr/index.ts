@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "Arrière-plan",
       remote: "Distant",
     },
+    folderTitles: {
+      private: "Fils privés",
+      incognito: "Fils incognito",
+      shared: "Fils partagés",
+      public: "Fils publics 1A",
+      background: "Arrière-plan",
+      remote: "Distant",
+    },
     foldersShort: {
       private: "Privé",
       shared: "Partagé",
@@ -236,6 +244,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 crédit",
     creditsExact: "{{cost}} crédits",
     modelOnly: "Modèle seul",
+    chooseModel: "Choisir un modèle",
     editModelSettings: "Modifier les paramètres du modèle",
     editSettings: "Modifier les paramètres",
     switchSkill: "Changer de skill",
@@ -285,7 +294,6 @@ export const translations: typeof enTranslations = {
     newChat: "Nouvelle discussion",
     publicThreadCategoryRequired:
       "Choisissez un dossier de catégorie pour les discussions publiques.",
-    privateChats: "Discussions privées",
     search: "Rechercher",
     delete: "Supprimer",
     cancel: "Annuler",
@@ -479,7 +487,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "Impossible de générer l'audio",
     },
   },
+  timestamp: {
+    justNow: "à l'instant",
+    minutesAgo: "il y a {{count}} min",
+    hoursAgo: "il y a {{count}} h",
+    daysAgo: "il y a {{count}} j",
+  },
   post: {
+    number: "N°{{number}}",
     title: "Chat",
     description: "Interface de chat",
   },

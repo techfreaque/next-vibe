@@ -2,17 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   spend: {
-    paidMonth: "Dibayar bulan ini",
     paidYear: "Dibayar pada {{year}}",
+    paid: "Dibayar setahun",
     billsYear: "Tagihan {{year}}",
     withoutBill: "Pembayaran tanpa tagihan",
-    withoutBillHint:
-      "Pembayaran bank ke pemasok pada {{year}} yang belum punya tagihan",
-    topVendors: "Pemasok terbesar {{year}}",
-    recentBills: "Tagihan terbaru",
-    noSpend: "Belum ada tagihan pemasok atau pembayaran bank pada {{year}}.",
-    colSupplier: "Pemasok",
-    colPaid: "Dibayar",
     colBills: "Tagihan",
     colMissing: "Tanpa tagihan",
     colDate: "Tanggal",
@@ -21,7 +14,6 @@ export const translations: typeof enTranslations = {
     colStatus: "Status",
     colText: "Keterangan bank",
     colAmount: "Jumlah",
-    allBills: "Semua tagihan",
     year: "Tahun",
     yearHint:
       "Tahun kalender untuk belanja dan tagihan. Kosong berarti tahun berjalan.",
@@ -286,7 +278,7 @@ export const translations: typeof enTranslations = {
         subtitle: "Lihat pemasok, syarat pembayaran, dan kontaknya.",
         filterAll: "Semua",
         statusFilter: "Status pemasok",
-        search: "Cari nama, kode, email, atau nomor PPN",
+        search: "Nama, kode, email, telepon, atau nomor PPN",
         colVendor: "Pemasok",
         colContact: "Email",
         colCurrency: "Mata uang",
@@ -378,10 +370,6 @@ export const translations: typeof enTranslations = {
         dueOnReceipt: "Bayar saat tagihan diterima",
         netDays: "Bayar dalam {{days}} hari",
         address: "Alamat",
-        deactivateTitle: "Nonaktifkan {{name}}?",
-        deactivateMessage:
-          "Pemasok ini tidak bisa dipilih untuk pesanan baru. Pesanan pembelian dan tagihan yang sudah ada tetap berlaku.",
-        deactivateFailed: "Pemasok gagal dinonaktifkan",
         loadFailed: "Gagal memuat data pemasok ini",
         retry: "Coba lagi",
         loading: "Memuat data pemasok",
@@ -824,6 +812,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Pesanan",
       description:
         "Tampilkan pesanan pembelian untuk satu perusahaan. Jika perlu, filter berdasarkan status.",
+      lateDeliveries: "Pengiriman terlambat",
       widget: {
         newOrder: "Pesanan pembelian baru",
         empty: "Tidak ada pesanan pembelian.",
@@ -930,7 +919,7 @@ export const translations: typeof enTranslations = {
         viewBill: "Lihat tagihan",
         addLine: "+ Tambah item",
         cancel: "Batalkan pesanan",
-        edit: "Edit",
+        edit: "Ubah",
         select: "Pilih pesanan pembelian",
         linesHeader: "Daftar item",
         receiptsHeader: "Riwayat penerimaan barang",
@@ -1461,8 +1450,6 @@ export const translations: typeof enTranslations = {
     post: {
       widget: {
         productSearch: "Cari produk berdasarkan nama atau SKU",
-        search: "Cari",
-        noProducts: "Tidak ada produk yang cocok.",
         clearProduct: "Hapus pilihan produk",
         backToOrder: "Kembali ke pesanan",
         lineAdded: "Item ditambahkan",
@@ -1624,91 +1611,6 @@ export const translations: typeof enTranslations = {
   },
 
   // Purchasing Dashboard
-  dashboard: {
-    get: {
-      title: "Ringkasan pembelian",
-      titleShort: "Ringkasan",
-      description:
-        "Pantau pesanan pembelian dan aktivitas pemasok perusahaan Anda secara langsung.",
-      widget: {
-        openValue: "Nilai pesanan terbuka",
-        settledBills: "Tagihan yang lunas bulan ini",
-        deliveries: "Pengiriman mendatang",
-        order: "Pesanan",
-        supplier: "Pemasok",
-        expected: "Perkiraan",
-        orderTotal: "Total pesanan",
-        noDeliveries:
-          "Tidak ada pengiriman yang tertunda. Pesanan yang sudah terkirim atau terkonfirmasi akan muncul di sini sampai barangnya diterima.",
-        overdue: "Pengiriman terlambat",
-        dueSeven: "Dijadwalkan dalam 7 hari ke depan",
-        kpiDraft: "Draf",
-        kpiConfirmed: "Terkonfirmasi",
-        kpiAwaitingReceipt: "Menunggu penerimaan barang",
-        kpiActiveVendors: "Pemasok aktif",
-        warningDueThisWeek:
-          "Satu pesanan pembelian dijadwalkan tiba minggu ini. Periksa tanggal pengirimannya.",
-        warningDueThisWeekPlural:
-          "Ada {{count}} pesanan pembelian yang dijadwalkan tiba minggu ini. Periksa tanggal pengirimannya.",
-        navNewPo: "Pesanan pembelian baru",
-        navAllPos: "Semua pesanan pembelian",
-        navVendors: "Pemasok",
-        navNewVendor: "Pemasok baru",
-        loading: "Memuat…",
-      },
-      companyId: {
-        label: "Perusahaan",
-        description:
-          "Perusahaan yang statistik pembeliannya ingin dilihat (opsional)",
-      },
-      errors: {
-        validation: {
-          title: "Validasi gagal",
-          description: "Periksa kolom yang wajib diisi",
-        },
-        unauthorized: {
-          title: "Belum masuk",
-          description: "Masuk untuk melihat ringkasan pembelian",
-        },
-        forbidden: {
-          title: "Akses ditolak",
-          description: "Anda tidak memiliki akses ke perusahaan ini",
-        },
-        conflict: { title: "Konflik", description: "Konflik data" },
-        server: {
-          title: "Kesalahan server",
-          description: "Gagal memuat ringkasan pembelian",
-        },
-        unknown: {
-          title: "Kesalahan tidak dikenal",
-          description: "Terjadi kesalahan tak terduga",
-        },
-        network: {
-          title: "Gangguan jaringan",
-          description: "Periksa koneksi, lalu coba lagi",
-        },
-        notFound: {
-          title: "Tidak ditemukan",
-          description: "Perusahaan tidak ditemukan",
-        },
-        unsavedChanges: {
-          title: "Perubahan belum disimpan",
-          description: "Masih ada perubahan yang belum disimpan",
-        },
-      },
-      success: {
-        title: "Dasbor dimuat",
-        description: "Ringkasan pembelian berhasil diambil",
-      },
-      response: {
-        draftCount: "Draf pesanan pembelian",
-        confirmedCount: "Pesanan pembelian terkonfirmasi",
-        awaitingReceiptCount: "Menunggu penerimaan barang",
-        activeVendorCount: "Pemasok aktif",
-        dueThisWeekCount: "Dijadwalkan minggu ini",
-      },
-    },
-  },
 
   // PO cancel
   orderCancel: {

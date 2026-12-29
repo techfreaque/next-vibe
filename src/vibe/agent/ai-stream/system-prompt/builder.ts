@@ -43,8 +43,8 @@ import {
   folderProjectFragment,
 } from "../../chat/folders/system-prompt";
 import {
-  THREAD_MESSAGES_ALIAS,
   THREAD_MESSAGE_SEARCH_TOOL,
+  THREAD_MESSAGES_ALIAS,
 } from "../../chat/threads/[threadId]/messages/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../chat/threads/media/constants";
 import { carriedRulesRecorder } from "../../cortex/rules/record";
@@ -202,7 +202,7 @@ async function savedChatRecoveryPrompt(
   }
   const options = [
     canCall(THREAD_MESSAGE_SEARCH_TOOL) &&
-      `Find earlier messages by keyword with ${THREAD_MESSAGE_SEARCH_TOOL}.`,
+      `Find earlier messages with ${THREAD_MESSAGE_SEARCH_TOOL}. Pass the current threadId and a keyword query. Set pagination.limit to cap results.`,
     canCall(THREAD_MESSAGES_ALIAS) &&
       `Page earlier messages and their attachments with ${THREAD_MESSAGES_ALIAS}, passing nextBefore as before.`,
     canCall(THREAD_MEDIA_LIST_ALIAS) &&

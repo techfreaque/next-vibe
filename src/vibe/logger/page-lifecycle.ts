@@ -56,6 +56,12 @@ export const TEARDOWN_LEAD_MS = 1_000;
  */
 export const NAVIGATION_LEAD_MS = 10_000;
 /**
+ * A request that failed faster than this never left the browser: any server,
+ * also one that refuses, needs a round trip. Browsers refuse every request of
+ * a page that way from the start of a navigation until its pagehide.
+ */
+export const REFUSED_IN_BROWSER_MS = 10;
+/**
  * Record a nearby wake when an ongoing operation spanned the suspension.
  * Operations started after resume have their own transport evidence.
  */
@@ -162,6 +168,11 @@ export interface PageLifecycle {
   pageUnloadedSince: (startedAt: number) => number | null;
   /** Latest device wake or frozen-page resume. */
   lastWakeAt: () => number | null;
+  /**
+   * Since our own timer last ran. Far above LIFECYCLE_TICK_MS in a visible
+   * page: something kept the page's only thread busy.
+   */
+  msSinceTimerRan: () => number | null;
   /** Device sleep time inside [from, to]. */
   deviceSleptMs: (from: number, to: number) => number;
   /** The page went from hidden to visible inside (from, to]. */
@@ -185,7 +196,6 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
   const initialVisible = visible;
   const initialOnline = online;
   let tick: { wall: number; mono: number; visible: boolean } | null = null;
-
   const record = (event: PageLifecycleEvent): void => {
     events.push(event);
     if (events.length > MAX_EVENTS) {
@@ -335,6 +345,22 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
       }
     }
 
+    // The page was already unloading when the operation ended: the browser
+    // cut it, however the request itself was doing (prod g94ezCHrj-4u6DOD: the
+    // body of a 200 broke 9 ms after pagehide). A cached page runs again and
+    // settles its own failures, so only a page that never came back counts.
+    if (
+      pagehide?.persisted === false &&
+      pagehide.at >= startedAt &&
+      pagehide.at < failedAt &&
+      (lastAt.get("pageshow") ?? -1) < pagehide.at
+    ) {
+      return {
+        reason: "teardown",
+        evidence: { failureAfterPagehideMs: failedAt - pagehide.at },
+      };
+    }
+
     const sleep = sleeps()
       .filter(
         (s) =>
@@ -474,6 +500,8 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
       lastPagehideEvent.at >= startedAt
         ? lastPagehideEvent.at - startedAt
         : null,
+    msSinceTimerRan: () =>
+      tick === null ? null : Math.round(env.monotonicNow() - tick.mono),
     lastWakeAt: () => {
       const wake = lastAt.get("device-wake") ?? null;
       const resume = lastAt.get("resume") ?? null;
@@ -564,6 +592,7 @@ const inertLifecycle: PageLifecycle = {
   lastPageRestoreAt: () => null,
   pageUnloadedSince: () => null,
   lastWakeAt: () => null,
+  msSinceTimerRan: () => null,
   deviceSleptMs: () => 0,
   becameVisibleBetween: () => false,
   onPageLifecycle: () => (): void => undefined,

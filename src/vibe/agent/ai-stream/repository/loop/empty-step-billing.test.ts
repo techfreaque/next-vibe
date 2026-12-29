@@ -52,31 +52,34 @@ import {
 import { chatModelDefinitions } from "../../models-definitions";
 import * as recorder from "../../provider-costs/recorder";
 import { createAimlApi } from "../../providers/aiml-api";
-import { createNanoGPT } from "../../providers/nano-gpt";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import {
   type GenerationAttemptRecord,
   OpenRouterGenerationAttempts,
 } from "../../providers/openrouter/generation-attempts";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
-import { markProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
-import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
+import { markProviderRequestFailureLogged } from "../../providers/wire/provider-failure-receipt";
+import { withBufferedToolCalls } from "../../providers/wire/tool-call-delta-buffer";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import {
   AbortReason,
   StreamAbortError,
   StreamErrorType,
-} from "../core/constants";
-import type { DeductAndEmitCreditsParams } from "../core/db-writer/credits";
-import { NativeRunMeter } from "../core/native-run-meter";
-import * as stream from "../core/stream";
+} from "../run-state/constants";
+import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
+import { NativeRunMeter } from "../../providers/native-agent/billing/native-run-meter";
+import { subscriptionRunMeter } from "../../providers/native-agent/billing/subscription-run-meter";
+import * as stream from "../run-state/stream";
 import {
   readOpenRouterGenerationId,
   type reconcileCutOffStepCost,
 } from "../errors/cut-off-cost";
 import { AbortErrorHandler } from "../errors/errors";
-import { billCompletedSteps, complete, runAbortHandler } from "./finalize";
+import { billCompletedSteps } from "../billing/early-end-charge";
+import { complete } from "./finalize";
+import { runAbortHandler } from "./abort-turn";
 import { bookReplayedStep } from "./finished-step.fixture";
 import { stepProducedOutput } from "./helpers";
 import { StreamLoop } from "./loop";
@@ -172,6 +175,7 @@ function setup(
   body: string,
   providerOverride?: StreamLoopParams["provider"],
   routeProvider?: ApiProvider,
+  createMeter?: StreamLoopParams["createMeter"],
 ): Harness {
   const logger = createEndpointLogger(false, defaultLocale);
   const warning = spyOn(logger, "warn");
@@ -254,6 +258,7 @@ function setup(
     toolExecutionContext,
     creditBalance: 100,
     modelCost: 1,
+    createMeter,
     midStreamCompactingThreshold: 1,
     midStreamCompactingParams: {
       model,
@@ -434,7 +439,7 @@ describe("turn completion (models without tools)", () => {
 
     expect(billed()).toBe(0);
     expect(errorContents()).toEqual([
-      expect.stringContaining("under its own content rules. We filter nothing ourselves."),
+      expect.stringContaining("refused this request under its content policy."),
     ]);
     expect(absorbedCharges()).toEqual([
       expect.objectContaining({
@@ -479,6 +484,36 @@ describe("turn completion (models without tools)", () => {
           finishReason: "content_filter",
         }),
       ]);
+    },
+  );
+
+  it.each([
+    ["with a price", { cost: 0.002 }, [0.002]],
+    ["without a price", {}, []],
+  ])(
+    "charges the person nothing for a Gab refusal %s, even with refusal text",
+    async (_name, raw, costs) => {
+      const { loop, run, billed, absorbedCharges } = setup(
+        ChatModelId.GAB_AI_ARYA,
+        chunkStream({
+          content: "I cannot help with that.",
+          finishReason: "content_filter",
+          usage: { prompt_tokens: 400, completion_tokens: 20, total_tokens: 420 },
+        }),
+        undefined,
+        ApiProvider.GAB_AI,
+      );
+      onStepFinish(loop, {
+        ...EMPTY_STEP,
+        text: "I cannot help with that.",
+        finishReason: "content-filter",
+        usage: { inputTokens: 400, outputTokens: 20, totalTokens: 420, raw },
+        response: { id: "gab_refusal_fixture" },
+      });
+      await complete(loop, run(false));
+
+      expect(billed()).toBe(0);
+      expect(absorbedCharges().map((charge) => charge.costUsd)).toEqual(costs);
     },
   );
 
@@ -1344,6 +1379,69 @@ describe("step-tracked turns (models with tools)", () => {
     });
   });
 
+  it("charges for the answer and absorbs a separate rename request at its reported cost", async () => {
+    const { loop, ctx, billed, absorbedCharges } = setup(
+      ChatModelId.GPT_5_4_PRO,
+      "",
+      undefined,
+      ApiProvider.AIMLAPI,
+    );
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      response: { id: "answer-request" },
+    });
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      finishReason: "tool-calls",
+      toolCallCount: 1,
+      toolNames: ["rename-thread"],
+      onlyRenameCalls: true,
+      onlyHousekeepingCalls: true,
+      response: { id: "title-request" },
+      providerMetadata: { [ApiProvider.AIMLAPI]: { usage: { cost: 0.02 } } },
+    });
+
+    expect(ctx.tokenStepCount).toBe(1);
+    expect(ctx.providerJobIds).toEqual(["answer-request"]);
+    expect(ctx.unchargedRequests).toMatchObject([
+      { reason: "thread-naming", requestId: "title-request" },
+    ]);
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        providerJobId: "title-request",
+        absorptionReason: "thread-naming",
+        finishReason: "tool-calls",
+        costUsd: 0.02,
+      }),
+    ]);
+    await billCompletedSteps(loop);
+    expect(billed()).toBe(
+      calculateCreditCost(loop.p.modelConfig, 500, 200),
+    );
+  });
+
+  it("keeps the normal charge when the rename rides with an answer or another tool", async () => {
+    const { loop, ctx, absorbedCharges } = setup(ChatModelId.GROK_4_7, "");
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      toolCallCount: 1,
+      toolNames: ["rename-thread"],
+      onlyRenameCalls: true,
+      onlyHousekeepingCalls: true,
+    });
+    await onStepFinish(loop, {
+      ...EMPTY_STEP,
+      toolCallCount: 2,
+      toolNames: ["rename-thread", "web-search"],
+    });
+
+    expect(ctx.tokenStepCount).toBe(2);
+    expect(ctx.unchargedRequests).toEqual([]);
+    expect(absorbedCharges()).toEqual([]);
+  });
+
   it("bills a continuation that contains provider text", () => {
     const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
     onStepFinish(loop, {
@@ -1410,6 +1508,41 @@ async function abortWith(
   return harness;
 }
 
+it.each([
+  { agent: "still at work", ended: false },
+  { agent: "that reported its end", ended: true },
+])(
+  "bills a failed turn without waiting for a native agent $agent",
+  async ({ ended }) => {
+    const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
+    const meter = new NativeRunMeter(getChatModelById(model));
+    const { loop } = setup(
+      model,
+      "",
+      undefined,
+      undefined,
+      subscriptionRunMeter(meter),
+    );
+    meter.liveTurnStarted();
+    // An agent at work ends only when it is told to.
+    meter.signal.addEventListener("abort", () => meter.liveTurnSettled());
+    if (ended) {
+      meter.observe({
+        type: "turn-end",
+        status: "completed",
+        finalText: "",
+      });
+      setTimeout(() => meter.liveTurnSettled(), 0);
+    }
+    const { wasHandled } = await runAbortHandler(
+      loop,
+      new Error("fixture: the answer could not be saved"),
+    );
+    expect(wasHandled).toBe(false);
+    expect(meter.signal.aborted).toBe(!ended);
+  },
+);
+
 describe("cut-off step on abort", () => {
   it.each([
     { settlement: "list-price debit", waiveDebit: false, activePartial: true },
@@ -1424,13 +1557,15 @@ describe("cut-off step on abort", () => {
     async ({ waiveDebit, activePartial }) => {
       const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
       const modelConfig = getChatModelById(model);
+      const meter = new NativeRunMeter(modelConfig);
       const { loop, ctx, charges, billed, interruptionTypes } = setup(
         model,
         "",
+        undefined,
+        undefined,
+        subscriptionRunMeter(meter),
       );
       loop.p.isIncognito = false;
-      const meter = new NativeRunMeter(modelConfig);
-      loop.p.nativeMeter = meter;
       if (waiveDebit) {
         const takeWireCharge = loop.takeWireCharge.bind(loop);
         spyOn(loop, "takeWireCharge").mockImplementation(async () => {
@@ -1449,10 +1584,10 @@ describe("cut-off step on abort", () => {
       const metadata = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
       const tokens = spyOn(ctx.dbWriter, "emitTokensUpdated");
       const waiting = Promise.withResolvers<void>();
-      const waitForLiveTurn = meter.waitForLiveTurn.bind(meter);
-      spyOn(meter, "waitForLiveTurn").mockImplementation(() => {
+      const endLiveTurn = meter.endLiveTurn.bind(meter);
+      spyOn(meter, "endLiveTurn").mockImplementation(() => {
         waiting.resolve();
-        return waitForLiveTurn();
+        return endLiveTurn();
       });
       meter.liveTurnStarted();
       meter.observe({ type: "text-delta", blockId: "answer", text: content });
@@ -1950,7 +2085,7 @@ describe("cut-off step on abort", () => {
       providerMetadata: undefined,
       responseId: "fixture-response",
       text: "",
-      toolCallCount: 1,
+      toolCalls: [{ toolName: "describe_image", input: {} }],
       files: [],
     });
     const error = new StreamAbortError(AbortReason.USER_CANCELLED);
@@ -1966,6 +2101,30 @@ describe("cut-off step on abort", () => {
     expect(deduct.mock.calls[0]?.[0].amount).toBeGreaterThan(0);
     // Settled once: a second abort pass bills nothing more.
     expect(loop.settleFinishedModelCall()).toBe(false);
+  });
+
+  it("does not charge a completed rename model request when Stop lands during its tool phase", async () => {
+    const { loop, ctx, charges } = setup(ChatModelId.GROK_4_7, "");
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    loop.noteFinishedModelCall({
+      usage: { ...EMPTY_STEP.usage, inputTokenDetails: {} },
+      finishReason: "tool-calls",
+      providerMetadata: undefined,
+      responseId: "title-before-stop",
+      text: "",
+      toolCalls: [{ toolName: "rename-thread", input: { title: "Test" } }],
+      files: [],
+    });
+
+    const error = new StreamAbortError(AbortReason.USER_CANCELLED);
+    loop.p.streamAbortController.abort(error);
+    await runAbortHandler(loop, error);
+
+    expect(ctx.tokenStepCount).toBe(0);
+    expect(ctx.unchargedRequests).toMatchObject([
+      { reason: "thread-naming", requestId: "title-before-stop" },
+    ]);
+    expect(charges()).toBe(0);
   });
 
   it("a user stop after a tool result cleared the content bills the streamed output", async () => {
@@ -2404,7 +2563,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(turn.ctx.providerJobIds).toEqual([]);
     expect(turn.absorbedCharges()).toEqual([]);
     expect(turn.errorContents()).toContainEqual(
-      expect.stringContaining("under its own content rules. We filter nothing ourselves."),
+      expect.stringContaining("refused this request under its content policy."),
     );
   });
 
@@ -2654,7 +2813,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
       providerMetadata: undefined,
       responseId: "fixture-response",
       text: "",
-      toolCallCount: 1,
+      toolCalls: [{ toolName: "describe_image", input: {} }],
       files: [],
     });
     const stop = new StreamAbortError(AbortReason.USER_CANCELLED);

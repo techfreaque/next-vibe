@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "LLM tanpa sensor mana yang cocok untuk kode atau fiksi?",
     description:
       "Bandingkan GLM, DeepSeek, dan LLM tanpa sensor lainnya sesuai kebutuhan. Cek batas konteks dan biaya per pesan sebelum mencoba di browser.",
-    category: "Panduan model",
     imageAlt: "LLM tanpa sensor terbaik, diurutkan per tugas",
     keywords:
       "LLM tanpa sensor terbaik, LLM tanpa sensor terbaik 2026, model tanpa sensor terbaik, model AI tanpa sensor terbaik, model abliterated terbaik, best abliterated models, LLM tanpa sensor 2026, GLM uncensored vs DeepSeek uncensored, GLM 5.3 uncensored, DeepSeek V4.1 Flash uncensored, model tanpa sensor terbaik untuk roleplay, model tanpa sensor terbaik untuk coding, peringkat LLM tanpa sensor, best uncensored LLM, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan model",
     readTime: "8 menit baca",
     title: "LLM tanpa sensor terbaik 2026 untuk masing-masing tugas",
     subtitle:

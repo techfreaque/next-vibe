@@ -2,6 +2,7 @@ import { expect, it, jest } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class TestSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -14,7 +15,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    TestSocket.sockets.push(this);
+    collectPageSocket(TestSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -58,6 +59,18 @@ it("measures a drop the user hid within a second in visible time, also when the 
   const show = (): void => {
     fakeDocument.visibilityState = "visible";
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
+  };
+  const subscribed = (socket: TestSocket | undefined): void => {
+    socket?.dispatchEvent(
+      Object.assign(new Event("message"), {
+        data: JSON.stringify({
+          type: "subscribed",
+          channel: "test",
+          cursor: 0,
+          complete: true,
+        }),
+      }),
+    );
   };
   const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
   const errors: LoggerMetadata[] = [];
@@ -118,16 +131,7 @@ it("measures a drop the user hid within a second in visible time, also when the 
     jest.advanceTimersByTime(3_000);
     const woke = TestSocket.sockets.at(-1);
     woke?.open();
-    woke?.dispatchEvent(
-      Object.assign(new Event("message"), {
-        data: JSON.stringify({
-          type: "subscribed",
-          channel: "test",
-          cursor: 0,
-          complete: true,
-        }),
-      }),
-    );
+    subscribed(woke);
     jest.advanceTimersByTime(40_000);
     expect(errors).toEqual([]);
 
@@ -141,6 +145,41 @@ it("measures a drop the user hid within a second in visible time, also when the 
     expect(infoMessages).toContain(
       OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
     );
+
+    // Seen without a connection for 3 s, then hidden: our policy ends the
+    // retries there, and the page closes hours later (prod
+    // uyAqpPPlq61nG10q). Whoever watched it for 10 s saw an outage.
+    for (const [seenMs, expectedErrors] of [
+      [3_000, 0],
+      [10_000, 1],
+    ] as const) {
+      show();
+      fakeWindow.dispatchEvent(new Event("pageshow"));
+      jest.advanceTimersByTime(3_000);
+      const live = TestSocket.sockets.at(-1);
+      live?.open();
+      subscribed(live);
+      jest.advanceTimersByTime(60_000);
+      infoMessages.length = 0;
+      errors.length = 0;
+      live?.drop(1006, "");
+      jest.advanceTimersByTime(seenMs);
+      hide();
+      for (let retry = 0; retry < 4; retry++) {
+        const socket = TestSocket.sockets.at(-1);
+        if (socket?.readyState === TestSocket.CONNECTING) {
+          socket.drop(1006, "");
+        }
+        jest.advanceTimersByTime(20_000);
+      }
+      fakeWindow.dispatchEvent(new Event("pagehide"));
+      expect(errors).toHaveLength(expectedErrors);
+      expect(
+        infoMessages.includes(
+          OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
+        ),
+      ).toBe(expectedErrors === 0);
+    }
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {

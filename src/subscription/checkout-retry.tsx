@@ -22,7 +22,6 @@ import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Smartphone } from "next-vibe/ui/components/icons/Smartphone";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { assignUrl } from "next-vibe/ui/lib/location";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
@@ -43,6 +42,7 @@ import {
 import { declineReason } from "@/payment/checkout/decline-reason";
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import { ProductIds } from "@/products/platform-products";
 import { getTierProductForPlan } from "@/products/repository-client";
 
@@ -82,11 +82,15 @@ export function CheckoutRetry({
   const subscription = useSubscription(logger, user);
   const data = subscription.read?.data;
   const latest = data?.unpaidCheckout;
-  const unpaid = returnStatus && latest &&
+  const unpaid =
+    returnStatus &&
+    latest &&
     (latest.kind !== returnKind ||
-      (returnPaymentId && latest.paymentId && latest.paymentId !== returnPaymentId))
-    ? undefined
-    : latest;
+      (returnPaymentId &&
+        latest.paymentId &&
+        latest.paymentId !== returnPaymentId))
+      ? undefined
+      : latest;
 
   const packEndpoint = useEndpoint(purchaseDefinitions, {}, logger, user);
   const planEndpoint = useEndpoint(
@@ -115,9 +119,9 @@ export function CheckoutRetry({
 
   useEffect(() => {
     if (checkoutUrl) {
-      assignUrl(checkoutUrl);
+      navigateToCheckout(checkoutUrl, locale, logger);
     }
-  }, [checkoutUrl]);
+  }, [checkoutUrl, locale, logger]);
 
   if (!user.isPublic && unpaid?.status === "processing") {
     return (
@@ -303,10 +307,18 @@ export function CheckoutRetry({
                   <Div className="font-semibold">
                     {submitting
                       ? t("retry.opening")
-                      : t(resumesWhop ? "retry.resumeCheckout" : "retry.retryCard")}
+                      : t(
+                          resumesWhop
+                            ? "retry.resumeCheckout"
+                            : "retry.retryCard",
+                        )}
                   </Div>
                   <Div className="text-sm text-muted-foreground">
-                    {t(resumesWhop ? "retry.resumeCheckoutHint" : "retry.retryCardHint")}
+                    {t(
+                      resumesWhop
+                        ? "retry.resumeCheckoutHint"
+                        : "retry.retryCardHint",
+                    )}
                   </Div>
                 </Div>
               </Button>

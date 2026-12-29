@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Najlepšie AI Video Generátory (2026): Kling, Seedance, Veo",
     description:
       "Porovnaj {{modelCount}} živých AI video modelov: {{kling}}, {{seedance25}}, {{veo}} a {{wan30Uncensored}}. Reálne ceny za klip, zvuk a bez vodoznaku.",
-    category: "Porovnanie modelov",
     imageAlt: "{{appName}}: porovnanie generátorov videa s AI",
     keywords:
       "generátor videa AI bez cenzúry, najlepší AI generátor videa, generovanie videa s AI, Kling a Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 a Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, video z obrázka, video z textu, AI video bez vodoznaku, cena generovania videa za sekundu, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie modelov",
     readTime: "10 min čítania",
     title: "Najlepšie AI video generátory: {{modelCount}} modelov v teste",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
         body: "Video sa prehrá priamo v čete a uloží sa do tvojho úložiska. V režime inkognito patrí relácii v tvojom prehliadači. Na jeden záber počítaj približne s minútou až niekoľkými minútami.",
       },
     },
-    toolPage:
-      "{{chatSettings}}",
+    toolPage: "{{chatSettings}}",
     toolLink: "Otvoriť generátor videa",
   },
   pricing: {

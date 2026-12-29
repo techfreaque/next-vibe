@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
     audit: "controllo",
   },
   rules: {
-    UNUSUAL_JOURNAL_ENTRY: "Scrittura insolita",
+    UNUSUAL_JOURNAL_ENTRY: "Registrazione contabile anomala",
     SUPPLIER_IBAN_CHANGE: "Cambio di conto bancario del fornitore",
     UNPUBLISHED_SUPPLIER_IBAN: "Conto del fornitore non pubblicato",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pagamento sospetto a fornitore",
@@ -77,14 +77,14 @@ export const translations: typeof enTranslations = {
   },
   findings: {
     UNUSUAL_JOURNAL_ENTRY: {
-      title: "Scrittura insolita",
+      title: "Registrazione contabile anomala",
       summary:
-        "La scrittura {{entryNumber}} del {{entryDate}} per {{amount}} fa scattare {{kindCount}} controllo/i.",
+        "Controlli che hanno segnalato la registrazione {{entryNumber}} del {{entryDate}} per {{amount}}: {{kindCount}}.",
     },
     SUPPLIER_IBAN_CHANGE: {
       title: "Il fornitore ha cambiato conto bancario",
       summary:
-        "La fattura {{billNumber}} di {{supplierName}} indica il conto {{newIban}}, le fatture precedenti {{previousIban}}. Confermi il cambio al telefono con il fornitore prima di pagare.",
+        "La fattura {{billNumber}} di {{supplierName}} indica il conto {{newIban}}. Le fatture precedenti indicano {{previousIban}}. Prima di pagare, chiama il fornitore e fatti confermare il cambio.",
     },
     UNPUBLISHED_SUPPLIER_IBAN: {
       title: "La fattura indica un conto non pubblicato",
@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Punteggio Z",
   },
   fields: {
+    details: "Dettagli",
+    page: "Pagina",
+    pageSize: "Segnalazioni per pagina",
     approvalThreshold: "Soglia di approvazione",
     companyId: "Azienda",
     currency: "Valuta",
@@ -206,25 +209,17 @@ export const translations: typeof enTranslations = {
     description:
       "Passa al setaccio la contabilità: scritture nel fine settimana, conti fornitore cambiati, fatture frazionate, debiti registrati in ritardo e margini in calo. Ogni segnalazione rimanda alle sue prove.",
     success: "Segnalazioni caricate",
-    pickCompany: "Scelga un'azienda per vedere le sue segnalazioni.",
     scanAction: "Avvia controllo",
     reviewAction: "Valuta",
-    back: "Indietro",
-    allRules: "Tutti i controlli",
-    allSeverities: "Tutte le gravità",
-    allStatuses: "Tutti gli stati",
     openHigh: "Aperte, alte",
     openMedium: "Aperte, medie",
     openLow: "Aperte, basse",
-    investigating: "In verifica",
-    resolvedValid: "Verificate, tutto regolare",
-    confirmedIssues: "Problemi confermati",
-    empty: "Nessuna segnalazione. Avvii un controllo su un periodo.",
-    truncatedNotice:
-      "Mostrate {{shown}} segnalazioni su {{total}}. Restringa i filtri per vedere le altre.",
+    empty: "Nessuna segnalazione",
+    emptyHint:
+      "Avvii un controllo su un periodo: qui comparirà ciò che nei libri è fuori dal normale.",
     draftTitle: "Soglie in bozza",
     draftNotice:
-      "Le soglie di questi controlli sono bozze per il suo paese. Le faccia confermare dal commercialista prima di fidarsi di un esito pulito.",
+      "Le soglie di questi controlli sono provvisorie per il tuo paese. Chiedi al commercialista di confermarle prima di fidarti di un esito senza segnalazioni.",
     ibanOnly: "Puoi comunque controllare i cambi di conto dei fornitori.",
     notConfiguredTitle: "Non configurato",
     notConfiguredCountry:
@@ -238,6 +233,11 @@ export const translations: typeof enTranslations = {
     affectedAccountsTitle: "Conti dietro la variazione",
     deltaLabel: "Variazione",
   },
+  record: {
+    title: "Segnalazione",
+    description: "Che cosa è emerso, con tutte le cifre.",
+    openDocument: "Apri il documento",
+  },
   scan: {
     title: "Avvia controllo",
     titleShort: "Controllo",
@@ -249,21 +249,22 @@ export const translations: typeof enTranslations = {
     title: "Valuta segnalazione",
     titleShort: "Valuta segnalazione",
     description:
-      "Fissi l'esito di una segnalazione con una nota. Ogni modifica conserva chi l'ha fatta e quando.",
+      "Scegli come risolvere la segnalazione e aggiungi una nota. Ogni modifica registra chi l'ha fatta e quando.",
     success: "Segnalazione aggiornata",
   },
   errors: {
     validation: {
       title: "Dati non validi",
-      description: "Controlli i campi e riprovi.",
+      description: "Controlla i campi e riprova.",
     },
     unauthorized: {
       title: "Accesso non effettuato",
-      description: "Acceda per vedere i controlli.",
+      description: "Accedi per vedere i controlli.",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Non ha i permessi per i controlli di questa azienda.",
+      description:
+        "Non hai i permessi per vedere i controlli di questa azienda.",
     },
     notFound: {
       title: "Non trovato",
@@ -272,11 +273,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflitto",
       description:
-        "La segnalazione è cambiata nel frattempo. Ricarichi e riprovi.",
+        "La segnalazione è cambiata nel frattempo. Ricaricala e riprova.",
     },
     network: {
       title: "Errore di rete",
-      description: "Server non raggiungibile. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     server: {
       title: "Errore del server",
@@ -288,14 +289,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli le modifiche prima di uscire.",
+      description: "Salva o scarta le modifiche prima di uscire.",
     },
     findingNotFound: "La segnalazione non è stata trovata per questa azienda.",
     invalidPeriod:
       "La data di inizio deve essere uguale o precedente alla data di fine.",
     periodTooLong: "Un controllo copre al massimo 10 anni.",
     noChange: "La segnalazione ha già questo stato.",
-    noteRequired: "Scriva cosa ha verificato.",
+    noteRequired: "Scrivi cosa hai verificato.",
     notConfiguredCountry:
       "I controlli non sono ancora configurati per il paese di questa azienda.",
     notConfiguredCurrency:

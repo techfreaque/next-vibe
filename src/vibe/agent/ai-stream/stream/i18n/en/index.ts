@@ -2,6 +2,10 @@
 import { translations as modelTranslations } from "../../../../models/i18n/en";
 
 export const translations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "Verify your identity to use this provider",
     capTitle: "Remote credit limit reached",
@@ -26,11 +30,6 @@ export const translations = {
   },
 
   run: {
-    task: {
-      name: "AI Heartbeat",
-      description:
-        "Background AI agent that checks system health, works through tasks, and contacts the human when needed",
-    },
     post: {
       title: "Run AI Agent",
       titleShort: "Run Agent",
@@ -42,13 +41,60 @@ export const translations = {
         description: "Configure pre-calls and prompt for headless AI execution",
       },
       fields: {
+        provider: {
+          label: "Own subscription",
+          description:
+            "Runs on a subscription you are signed in to on this computer instead of credits. A model name then means that subscription's model.",
+        },
+        cwd: {
+          missing: "The folder {{cwd}} does not exist.",
+          label: "Project folder",
+          description:
+            "The folder an agent on your own subscription works in. Empty: its own scratch folder. A named agent keeps it.",
+        },
+        sandbox: {
+          label: "What it may do",
+          description:
+            "What an agent on your own subscription may do on this computer. A named agent keeps it.",
+          options: {
+            readOnly: "Only read",
+            workspaceWrite: "Change files in the folder",
+            fullAccess: "Everything on this computer",
+          },
+        },
+        effort: {
+          label: "Thinking effort",
+          description:
+            "How long the model thinks before it acts. Higher takes longer and uses more of your subscription or credits.",
+          options: {
+            low: "Low",
+            medium: "Medium",
+            high: "High",
+            xhigh: "Very high",
+            max: "Maximum",
+            ultra: "Ultra",
+          },
+        },
+        promptFile: {
+          label: "Task from a file",
+          description:
+            "A file on this computer that holds the task, for example a long brief.",
+          invalid: "Write the task or name a file, not both.",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} is open in a terminal. If the call has a task, its result arrives on its own.",
+          label: "Open in a terminal",
+          description:
+            "Opens the agent in a terminal window on this computer, where you talk to it yourself.",
+        },
         sessionName: "Session name",
         freshSession: "Start a fresh session",
         taskTitle: "Task title",
         favoriteId: {
           label: "Favorite ID",
           description:
-            "Slug of a saved favorite (e.g. 'thea-cheap'). Not a skill slug — use skill field for that. Loads skill, model, and tool config in one shot. Priority when multiple set: model > favoriteId > skill.",
+            "Slug of a saved favorite (e.g. 'thea-cheap'). It loads skill, model and tools in one go and wins over the skill field. For a skill slug, use the skill field.",
           placeholder: "thea-cheap",
         },
         model: {
@@ -66,7 +112,7 @@ export const translations = {
         prompt: {
           label: "Prompt",
           description:
-            "The main instruction or question for the AI. Be specific - the AI will use preCalls results as context if provided.",
+            "The main instruction or question for the AI. Be specific - the AI will use preCalls results as context if provided. Put links to files it needs in this text.",
           placeholder: "Enter your prompt...",
         },
         instructions: {
@@ -134,7 +180,6 @@ export const translations = {
           label: "Storage Folder",
           description:
             "Where to store the thread. Values: cron (Background, the default) holds every automated run (Dreamer, Autopilot, scheduled tasks). private is your folder, shared the team folder, public the public folder, incognito stores nothing.",
-          placeholder: "cron",
           options: {
             background: "Background",
             private: "Private",
@@ -156,6 +201,7 @@ export const translations = {
         },
       },
       response: {
+        endedEarly: "Ended early",
         text: "The AI's response text (think-tags stripped). Null if the model produced no output.",
         promptTokens: "Prompt tokens consumed (input cost)",
         memoryRun: "Memory run",
@@ -212,8 +258,6 @@ export const translations = {
           description: "Data conflict occurred",
         },
       },
-      requireFavOrSkill:
-        "Provide at least one of: favoriteId, skill, or model (CLI only). Cannot run without a resolvable model and skill.",
       skillNotFound:
         "There is no skill '{{skill}}'. Skills you can use: {{skills}}. The {{skillsTool}} tool lists all of them. Pass a saved favorite as favoriteId, not as skill.",
       success: {
@@ -226,21 +270,15 @@ export const translations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: User object",
-      extracted: "AI Stream Route: Extracted values",
-    },
     errors: {
       invalidJson: "Invalid JSON in request body",
       invalidRequestData: "Invalid request data ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} runs only on this machine, in a regular chat. It is not available in incognito or over a remote connection.",
-      noNativeQuota:
-        "No installed native agent has a current quota reading with capacity left. Refresh subscription usage or choose a model.",
-      nativeAgentQuotaExhausted:
-        "{{model}} runs on your own subscription, and its limit is used up until {{resetsAt}}. Pick another model or wait for the reset.",
       modelAdminOnly:
         "{{model}} is not available on your account. Pick another model.",
+      unknownLinkedModel:
+        "Choose another model to continue, since we don’t recognize “{{model}}”.",
       modelUnavailableHere:
         "{{model}} is currently unavailable. Pick another model to continue.",
       threadPostForbidden:
@@ -248,20 +286,16 @@ export const translations = {
       fileTypeNotAllowed: "File type not allowed: {{fileType}}",
       storedAttachmentUnavailable:
         "An attached file is no longer available. Attach it again and send.",
-      uncensoredApiKeyMissing: "Uncensored.ai API key not configured",
-      openrouterApiKeyMissing: "OpenRouter API key not configured",
       fileNotSaved:
         "Your file could not be saved, so nothing was sent. Your text is still in the input box.",
       messageNotSaved:
         "Your message could not be saved, so nothing was sent. Your text is still in the input box. Please try again.",
       streamCreationFailed:
         "Failed to connect to the AI service. Please try again.",
-      unknownError: "An error occurred",
       creditValidationFailed: "Failed to validate credit balance",
       noIdentifier: "No user or lead identifier provided",
       insufficientCredits:
         "Not enough credits: this request costs {{cost}}, your balance is {{balance}}. Top up or pick a cheaper model.",
-      noResponseBody: "No response body received from stream",
       authenticationRequired:
         "Please log in to use persistent folders. Use incognito mode for anonymous chats.",
     },
@@ -298,13 +332,6 @@ export const translations = {
     rootFolderId: {
       label: "Root Folder",
       description: "Root folder context for the message",
-      options: {
-        private: "Private",
-        shared: "Shared",
-        public: "Public",
-        incognito: "Incognito (no storage)",
-        background: "Background",
-      },
     },
     subFolderId: {
       label: "Subfolder",
@@ -323,6 +350,11 @@ export const translations = {
       label: "Parent Message ID",
       description: "Parent message ID for branching/threading",
     },
+    replacesMessageIds: {
+      label: "Replaced messages",
+      description:
+        "Messages that did not get through and that this one replaces. A copy that arrives late is not answered",
+    },
     leafMessageId: {
       label: "Leaf Message ID",
       description:
@@ -340,38 +372,6 @@ export const translations = {
     messageHistory: {
       label: "Message History",
       description: "Optional message history for incognito mode",
-      item: {
-        title: "Message",
-        description: "Chat message in history",
-        role: {
-          label: "Role",
-        },
-        content: {
-          label: "Content",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Tool Name",
-            },
-            args: {
-              label: "Tool Arguments",
-            },
-            result: {
-              label: "Tool Result",
-            },
-            error: {
-              label: "Tool Error",
-            },
-            executionTime: {
-              label: "Execution Time (ms)",
-            },
-            creditsUsed: {
-              label: "Credits Used",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Message Content",
@@ -381,13 +381,6 @@ export const translations = {
     role: {
       label: "Role",
       description: "Role of the message sender",
-      options: {
-        user: "User",
-        assistant: "Assistant",
-        system: "System",
-        tool: "Tool",
-        error: "Error",
-      },
     },
     model: {
       label: "Model",
@@ -402,14 +395,6 @@ export const translations = {
       label: "System Prompt",
       description: "Optional system instructions",
       placeholder: "Enter system prompt...",
-      now: "now",
-      minutesAgo: "{{minutes}}m ago",
-      hoursAgo: "{{hours}}h ago",
-      daysAgo: "{{days}}d ago",
-    },
-    enableSearch: {
-      label: "Enable Web Search",
-      description: "Allow AI to search the web for current information",
     },
     timezone: {
       label: "Timezone",
@@ -433,30 +418,12 @@ export const translations = {
       description:
         "Active favorite's full configuration - model selections, tool config, context settings. null = no favorite active, use skill/system defaults.",
     },
-    enabledToolIds: {
-      label: "Enabled Tool IDs",
-      description: "List of AI tool IDs to enable for this conversation",
-    },
     toolConfirmation: {
       label: "Tool Confirmation",
       description: "Tool confirmation response from user",
-      success: "Tool confirmation processed successfully",
-      messageId: {
-        label: "Message ID",
-        description: "ID of the message containing the tool call",
-      },
-      confirmed: {
-        label: "Confirmed",
-        description: "Whether the user confirmed the tool execution",
-      },
-      updatedArgs: {
-        label: "Updated Arguments",
-        description: "Optional updated arguments for the tool call",
-      },
       errors: {
         messageNotFound: "Tool message not found",
         toolCallMissing: "ToolCall metadata missing",
-        toolNotFound: "Tool not found",
       },
     },
     resumeToken: {
@@ -470,13 +437,6 @@ export const translations = {
       enabled: {
         label: "Enable Voice Mode",
         description: "Enable voice-based interaction with text-to-speech",
-      },
-      voice: {
-        label: "Voice",
-        description:
-          'Select voice type for text-to-speech. Pass "voices.MALE" for a male voice or "voices.FEMALE" (default) for a female voice.',
-        male: "Male Voice",
-        female: "Female Voice",
       },
     },
     audioInput: {
@@ -530,6 +490,11 @@ export const translations = {
         title: "Network Error",
         description: "Network error occurred while streaming",
       },
+      connectionGone: {
+        title: "Connection Lost",
+        description:
+          "Your message was not delivered: the connection to the server is gone. Check your internet connection and send it again.",
+      },
       serviceUnavailable: {
         title: "Remote instance unavailable",
         description:
@@ -561,19 +526,6 @@ export const translations = {
     role: {
       user: "User",
       assistant: "Assistant",
-      system: "System",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "OpenAI API key is missing",
-          invalid: "OpenAI API key is invalid",
-        },
-        configuration: "AI streaming configuration error",
-        processing: "Error processing AI stream",
-      },
     },
   },
   debugView: {
@@ -582,9 +534,6 @@ export const translations = {
   },
   errorTypes: {
     streamError: "Stream Error",
-  },
-  errorThread: {
-    title: "Error",
   },
   error: {
     title: "Stream Error",
@@ -602,16 +551,17 @@ export const translations = {
       "Stopped: the task watchdog ended this run because it exceeded its time, turn or tool-call limit.",
     turnOutputLimit:
       "The model reached its response limit. Continue to pick up where it stopped.",
-    turnStepLimit:
-      "The AI paused after {{steps}} steps. Type “continue” to pick up where it left off.",
+    turnStepLimit: "The AI paused after {{steps}} steps. Continue from here.",
+    runStepLimit:
+      "The AI paused. Step limit for this run: {{steps}}. Continue from here, or start it again with a higher limit.",
     raiseTurnStepLimit: "Raise the step limit in Chat Settings",
     turnCreditLimit:
-      "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Type “continue” to pick up where it left off.",
+      "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Continue from here.",
     raiseTurnCreditLimit: "Change the credit limit in Chat Settings",
     truncatedToolCall:
-      "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Type “continue” to let it write in smaller parts.",
+      "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Continue and it writes in smaller parts.",
     unavailableNextStep:
-      "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Type “continue” to pick up where it left off.",
+      "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Continue from here.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",
@@ -623,6 +573,9 @@ export const translations = {
     userRefusedTool:
       "Declined. Nothing was run or changed. Do not try this again unless you are asked to.",
     streamError: "The AI response failed to complete. Please try again.",
+    agentStopped: "The agent stopped before it was done: {{cause}}",
+    answerNotSaved:
+      "The answer could not be saved completely because of a database error ({{cause}}). Please try again.",
     pendingToolCall:
       "A tool is still running in the background. Please wait for it to complete before continuing.",
     streamProcessingError:
@@ -656,9 +609,9 @@ export const translations = {
     contentFiltered:
       "This response was blocked by the provider's content filter. Try a different model.",
     contentFilteredByHost:
-      "{{host}} runs {{model}} and refused this request under its own content rules. We filter nothing ourselves. These models run on other hosts and can take it: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} runs {{model}} and refused this request under its own content rules. We filter nothing ourselves. Retry, rephrase it, or pick another model.",
+      "{{host}}, the provider running {{model}}, refused this request under its content policy.",
+    contentFilteredByHostFree:
+      "{{host}}, the provider running {{model}}, refused this request under its content policy. You weren’t charged for this turn.",
     contextTooLong:
       "Too long for this model's context window. Shorten your message, start a new chat, or pick a model with a larger context window.",
     providerRequestTextFirewall:
@@ -695,6 +648,8 @@ export const translations = {
     insufficientCredits: "Not enough credits to complete this request.",
     balanceStoppedBeforeAnswer:
       "Credits ran out before the answer. Writing it needs {{cost}} credits, you have {{balance}}. Top up or pick a cheaper model, then send again.",
+    balanceAnsweredEarly:
+      "Your balance is nearly used up, so the AI stopped running tools and answered from what it had found. Top up, then type “continue” to let it go on from there.",
     connectionFailed:
       "Failed to connect to the AI service. Please check your connection and try again.",
     upstreamConnectionClosed:
@@ -718,8 +673,16 @@ export const translations = {
       // Thrown when runHeadlessAiStream() is called without a resolvable model+skill.
       // Either pass model+skill directly, or pass favoriteId pointing to a favorite
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "This installation has no model called {{model}}. Available on your own subscriptions: {{models}}.",
+      noEffort: "{{model}} takes no effort setting. Leave effort out.",
+      effortUnsupported:
+        "{{model}} does not take the effort {{effort}}. It takes: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} cannot work in a folder on this computer. Leave out cwd and sandbox, or set provider to run on your own subscription.",
       missingModelOrSkill:
-        "model or skill required - pass one directly or provide a favoriteId with a resolvable model selection",
+        "model, skill or provider required - pass one directly or provide a favoriteId with a resolvable model selection",
       favoriteNotFound:
         "Favorite unavailable. Use a favorite from this account, or remove favoriteId and specify a skill or model.",
       ambiguousModel:
@@ -824,8 +787,7 @@ export const translations = {
     },
     noModel: {
       title: "No model selected",
-      description:
-        "Pick a model first. None listed? Check your provider API keys.",
+      description: "Choose a model in the message box, then try again.",
     },
     keyboardShortcuts: {
       enter: "Enter",

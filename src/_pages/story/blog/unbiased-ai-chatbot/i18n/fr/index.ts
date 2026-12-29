@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chatbot IA impartial (2026) : comparez sans censure",
+    title: "Quel chatbot IA est le moins biaisé ?",
     description:
-      "Vous cherchez un chatbot IA sans biais ? Comparez sur {{appName}} comment les modèles classiques, ablitérés et UncensoredLM répondent à la même question.",
-    category: "Guide",
+      "Aucun chatbot n’est neutre sur tous les sujets. Comparez les réponses à une même question pour repérer les faits écartés et les doubles standards.",
     imageAlt: "Une balance qui pèse les réponses de plusieurs chatbots IA",
     keywords:
       "IA sans biais politique, IA neutre, chatbot IA impartial, IA politiquement neutre, IA objective, ChatGPT est-il biaisé, biais politique des chatbots IA, chatbot IA conservateur, IA aux opinions à contre-courant, IA politique non censurée, demander les deux camps à une IA, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide",
     readTime: "7 min de lecture",
     title: "Le chatbot IA neutre n'existe pas. Interrogez-en plusieurs.",
     subtitle:
       "Pourquoi chaque modèle penche, comment {{count}} modèles cadrent la même question différemment, et une méthode en quatre étapes pour entendre tous les camps dans un seul chat.",
   },
   intro: {
-    lead: "Chaque chatbot se dit équilibré. Puis il répond à la question d'un camp et fait la leçon à l'autre. Vous le remarquez. Tout le monde le remarque. La plupart en concluent qu'il leur faut l'IA neutre, la seule, la vraie.",
+    lead: "Il n’existe pas de chatbot moins biaisé que tous les autres sur chaque sujet. Posez la même question à plusieurs modèles et regardez sur quoi ils s’appuient, ce qu’ils passent sous silence et s’ils jugent les avis opposés selon les mêmes critères.",
     p2: "Elle n'existe pas. Ce qui existe : des modèles aux angles différents, côte à côte. Sur {{appName}}, vous posez la même question à un modèle grand public, à un modèle ablitéré et à un modèle aux opinions politiques à contre-courant, dans un seul chat, et vous jugez par vous-même.",
   },
   neutral: {

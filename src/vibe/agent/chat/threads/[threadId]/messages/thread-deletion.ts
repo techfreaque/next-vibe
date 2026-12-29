@@ -9,6 +9,8 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -23,6 +25,7 @@ export interface ThreadDeletionEvidence {
     | "no-local-tombstone"
     | "lookup-failed";
   deletionAgeMs: number | null;
+  threadTargetTag?: string;
 }
 
 /** Tombstone lookup. A failed lookup is reported, never turned into `gone`. */
@@ -44,6 +47,13 @@ export async function lookupThreadDeletion(
         : deletedAt
           ? "deleted-on-this-instance"
           : "no-local-tombstone",
+    // Match unexplained missing-thread reads with send receipts.
+    ...(!deletedAt && {
+      threadTargetTag: createHash("sha256")
+        .update(threadId.toLowerCase())
+        .digest("hex")
+        .slice(0, 16),
+    }),
     deletionAgeMs: deletedAt
       ? Math.max(0, checkedAt - deletedAt.getTime())
       : null,

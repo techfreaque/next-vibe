@@ -3,6 +3,12 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Dieser Teil wurde nicht geladen",
+      notLoadedOffline:
+        "Du bist offline. Er wird geladen, sobald die Verbindung wieder da ist.",
+      notLoadedOnline:
+        "Versuch es noch einmal. Hilft das nicht, lade die Seite neu.",
+      retry: "Noch einmal versuchen",
       title: "Etwas ist schiefgelaufen",
       defaultMessage: "Ein unerwarteter Fehler ist aufgetreten",
       errorDetails: "Fehlerdetails",
@@ -50,9 +56,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Erst ansehen",
     },
     toolUnavailable: {
-      permissionTitle: "Du hast keinen Zugriff auf dieses Tool",
+      permissionTitle: "Hierauf hast du keinen Zugriff",
       permissionMessage:
-        "Deine Rolle kann es nicht öffnen. Bitte einen Inhaber dieses Workspaces um Zugriff.",
+        "Es gehört zu einem anderen Unternehmen oder deine Rolle darf es nicht öffnen. Bitte den Inhaber um Zugriff.",
       instanceTitle: "Dieses Tool läuft nicht auf dieser Instanz",
       instanceMessage:
         "Es läuft auf einer anderen verbundenen Instanz. Wechsle die Instanz in der Seitenleiste, um es zu öffnen.",
@@ -134,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Datei auswählen",
         enterPhoneNumber: "Telefonnummer eingeben",
         required: "Pflichtfeld",
         selectDate: "Datum auswählen",
@@ -208,17 +215,19 @@ export const translations: typeof enTranslations = {
       responseValidation: "Serverantwort ist ungültig: {{error}}",
       malformedResponse: "Fehlerhafte Antwort von {{url}}",
       recordTimeout:
-        "Das Laden dieses Eintrags dauert zu lange. Versuchen Sie es erneut.",
+        "Das Laden dieses Eintrags dauert zu lange. Versuch es noch mal.",
       creditRefusalUnread:
-        "Für diese Nachricht reichen Ihre Credits nicht aus.",
+        "Für diese Nachricht reichen deine Credits nicht aus.",
       appUpdated:
         "Die Seite wurde aktualisiert, während du sie offen hattest. Lade sie neu, um weiterzumachen.",
       signedOut:
         "Du bist hier nicht mehr angemeldet. Lade die Seite neu und melde dich wieder an.",
       cookiesBlocked:
         "Dein Browser oder eine Erweiterung blockiert die Cookies dieser Seite. Ohne sie kommt nichts bei uns an. Erlaube sie für diese Seite und lade neu.",
+      frameCookiesBlocked:
+        "Der Chat konnte seine Sitzung nicht speichern. Öffne den Chat direkt in einem neuen Tab oder erlaube Cookies für die Chat-Website und lade diese Seite neu.",
       connectionLost:
-        "Die Verbindung ist abgebrochen. Prüfen Sie sie und versuchen Sie es erneut.",
+        "Die Verbindung ist abgebrochen. Prüf sie und versuch es noch mal.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",
       endpointFailed: "{{reason}} — {{path}}: {{error}}",
     },

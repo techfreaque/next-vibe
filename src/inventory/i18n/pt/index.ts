@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Estoque",
   shared: {
+    search: "Pesquisar",
+    clearFilters: "Limpar filtros",
     errors: {
       failedToRecordMovement:
         "Não foi possível registrar a movimentação de estoque",
@@ -189,6 +191,10 @@ export const translations: typeof enTranslations = {
         load: "Carregar",
         viewStock: "Ver estoque",
         selectCompany: "Informe o ID da empresa para carregar os depósitos.",
+      },
+      search: {
+        placeholder: "Pesquisar por nome, código ou endereço",
+        empty: "Nenhum armazém corresponde à pesquisa.",
       },
       companyId: {
         label: "Empresa",
@@ -423,8 +429,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Buscar",
-        description: "Produto, SKU ou depósito",
-        placeholder: "Busque um produto ou depósito",
+        description: "Produto, código, armazém ou custo unitário",
+        placeholder: "Produto, código, armazém ou custo unitário",
       },
       status: {
         label: "Situação do estoque",
@@ -436,7 +442,7 @@ export const translations: typeof enTranslations = {
         "Consulte os níveis de estoque de um depósito com disponibilidade e alertas de estoque baixo.",
       widget: {
         unnamedProduct: "Nome do produto indisponível",
-        search: "Buscar produtos ou depósitos",
+        search: "Produto, código, armazém ou custo unitário",
         stockStatus: "Situação do estoque",
         actions: "Ações",
         noMatches: "Nenhum registro de estoque encontrado",
@@ -950,9 +956,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Pesquisar",
-        description: "Referência ou nome do armazém",
-        placeholder: "Pesquisar por referência ou armazém",
+        placeholder: "Pesquisar por referência, nome ou código do armazém",
+        empty: "Nenhuma transferência corresponde aos filtros.",
       },
       companyId: {
         label: "Empresa",
@@ -1289,87 +1294,8 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Visão geral do estoque",
-      titleShort: "Visão geral",
-      description:
-        "Panorama em tempo real da saúde do estoque, transferências pendentes e total de depósitos.",
-      widget: {
-        noWarehousesHint:
-          "Crie um depósito para começar a receber e movimentar estoque.",
-        navStockLevelsHint: "Quantidades, valor e pontos de reposição",
-        navTransfersHint: "Em trânsito: {{count}}",
-        navWarehousesHint: "Locais: {{count}}",
-        noWarehouses: "Nenhum depósito ainda",
-        kpiInStock: "Em estoque",
-        kpiOutOfStock: "Sem estoque",
-        kpiLowStock: "Estoque baixo",
-        kpiWarehouses: "Depósitos",
-        attention: "Itens que exigem atenção",
-        noAttention: "Nenhum item está abaixo do limite mínimo de estoque.",
-        newPurchaseOrder: "Novo pedido de compra",
-        kpiTransfersInTransit: "Transferências em trânsito",
-        alertOutOfStock: "{{count}} produto sem estoque",
-        alertOutOfStockPlural: "{{count}} produtos sem estoque",
-        navStockLevels: "Níveis de estoque",
-        navTransfers: "Transferências",
-        navWarehouses: "Depósitos",
-        loading: "Carregando…",
-        pendingTransfers: "{{count}} transferência em trânsito",
-        pendingTransfersPlural: "{{count}} transferências em trânsito",
-        openReorder: "O que repor",
-      },
-      companyId: {
-        label: "Empresa",
-        description: "Empresa para exibir os indicadores de estoque (opcional)",
-      },
-      errors: {
-        validation: {
-          title: "Erro de validação",
-          description: "Confira os campos obrigatórios",
-        },
-        unauthorized: {
-          title: "Sessão não iniciada",
-          description: "Entre para ver a visão geral do estoque",
-        },
-        forbidden: {
-          title: "Acesso negado",
-          description: "Sem acesso a esta empresa",
-        },
-        conflict: { title: "Conflito", description: "Conflito de dados" },
-        server: {
-          title: "Erro no servidor",
-          description: "Não foi possível carregar a visão geral do estoque",
-        },
-        unknown: {
-          title: "Erro desconhecido",
-          description: "Ocorreu um erro inesperado",
-        },
-        network: {
-          title: "Erro de rede",
-          description: "Verifique sua conexão e tente novamente",
-        },
-        notFound: {
-          title: "Não encontrada",
-          description: "Empresa não encontrada",
-        },
-        unsavedChanges: {
-          title: "Alterações não salvas",
-          description: "Você tem alterações não salvas",
-        },
-      },
-      success: {
-        title: "Painel carregado",
-        description: "Visão geral do estoque carregada",
-      },
-      response: {
-        inStockCount: "Em estoque",
-        outOfStockCount: "Sem estoque",
-        lowStockCount: "Estoque baixo",
-        pendingTransferCount: "Transferências pendentes",
-        warehouseCount: "Depósitos",
-      },
-    },
+  company: {
+    label: "Empresa",
+    description: "Empresa para exibir os indicadores de estoque (opcional)",
   },
 };

@@ -10,11 +10,11 @@ export const translations: typeof enTranslations = {
     title: "Stock digital",
     titleShort: "Stock digital",
     description:
-      "Consulte los saldos prepagados con proveedores y las ventas de productos digitales de esta empresa.",
+      "Consulta el saldo pagado por anticipado a los proveedores y las ventas de productos digitales de esta empresa.",
     empty: "No hay saldos de proveedores ni productos digitales",
     success: "Stock digital cargado",
     back: "Volver",
-    pickCompany: "Elija una empresa para ver su stock digital.",
+    pickCompany: "Elige una empresa para ver su stock digital.",
     walletsSection: "Saldo en proveedores",
     walletsHint:
       "Los saldos salen de las lecturas horarias de cada proveedor. Punto de pedido = umbral de alerta por saldo bajo.",
@@ -86,15 +86,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise la empresa y el año.",
+      description: "Revisa la empresa y el año.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para ver el stock digital.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para ver las existencias digital.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No puede ver el stock de esta empresa.",
+      description: "No tienes acceso al stock de esta empresa.",
     },
     notFound: {
       title: "No encontrada",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Los datos cambiaron, vuelva a cargar.",
+      description: "Los datos han cambiado. Vuelve a cargarlos.",
     },
     server: {
       title: "Error del servidor",
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios primero.",
+      description: "Guarda o descarta primero los cambios.",
     },
   },
 };

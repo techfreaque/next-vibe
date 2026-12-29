@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Modo de llamada",
           description:
-            '"esperar": ejecutar sincrónicamente, el resultado de retorno inline (default). "Desprender": fuego y olvido, devuelve {taskId} inmediatamente - utilizar await-task más tarde si es necesario. "wakeUp": fuego-y-olvidado, el resultado se inyecta automáticamente en el hilo cuando está listo - hacer NOT "Llama a espera-tarea."endLoop": ejecutar normalmente y devolver el resultado, pero detener el bucle de herramientas después de este lote - ninguna herramienta más llama este turno (llamadas de hermanos paralelos en el mismo lote todavía corren). "aprobar": requieren confirmación del usuario antes de ejecutar.',
+            '"wait": ejecuta al momento y devuelve el resultado directamente (predeterminado). "detach": inicia en segundo plano y devuelve {taskId} de inmediato; usa await-task después si lo necesitas. "wakeUp": inicia en segundo plano y el resultado entra solo en el hilo cuando está listo; NO llames a await-task. "endLoop": ejecuta la herramienta y termina tu turno con ella. Nunca ves el resultado y no puedes escribir nada después, así que el usuario se queda sin respuesta. Úsalo solo para una última llamada después de tu respuesta completa. Omite callbackMode siempre que el usuario espere algo del resultado. "approve": pide la confirmación del usuario antes de ejecutar.',
         },
       },
       response: {

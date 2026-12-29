@@ -28,12 +28,10 @@ import {
   directDebitCollections,
   sepaMandates,
 } from "../db";
-import type { CandidateOut } from "../definition-shared";
 import { DirectDebitItemStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { isValidCreditorId } from "../profile";
-import { buildSepaPain008Xml } from "../sepa-pain008";
 import {
+  candidateOut,
   type CollectionCandidate,
   earliestCollectionDate,
   loadCollectionCandidates,
@@ -41,7 +39,10 @@ import {
   schemeCode,
   sequenceCode,
   todayIso,
-} from "../server";
+} from "../shared/load";
+import { notAvailableReason } from "../shared/not-available";
+import { isValidCreditorId } from "../shared/profile";
+import { buildSepaPain008Xml } from "../shared/sepa-pain008";
 import type {
   DirectDebitCollectionRequest,
   DirectDebitCollectionResponse,
@@ -49,21 +50,6 @@ import type {
 
 function invalid(message: TranslatedKeyType): ErrorResponseType {
   return fail({ message, errorType: ErrorResponseTypes.VALIDATION_ERROR });
-}
-
-function candidateOut(row: CollectionCandidate): CandidateOut {
-  return {
-    invoiceId: row.invoiceId,
-    invoiceNumber: row.invoiceNumber,
-    invoiceDate: row.invoiceDate,
-    dueDate: row.dueDate,
-    partnerName: row.partnerName,
-    currency: row.currency,
-    amount: formatCentsDecimal(row.openCents),
-    mandateReference: row.mandateReference,
-    sequenceType: row.sequenceType,
-    skipReason: row.skipReason,
-  };
 }
 
 /** Invoice numbers or ids, separated by commas, spaces or new lines. */
@@ -87,9 +73,7 @@ export class DirectDebitCollectionRepository {
     const member = await CompanyAuthRepository.requireMember(
       userId,
       data.companyId,
-      data.preview && !data.existingCollectionId
-        ? CompanyMemberRole.VIEWER
-        : CompanyMemberRole.ACCOUNTANT,
+      data.preview ? CompanyMemberRole.VIEWER : CompanyMemberRole.ACCOUNTANT,
       logger,
       locale,
     );
@@ -97,35 +81,6 @@ export class DirectDebitCollectionRepository {
       return member;
     }
     try {
-      if (data.existingCollectionId) {
-        const [stored] = await db
-          .select()
-          .from(directDebitCollections)
-          .where(
-            and(
-              eq(directDebitCollections.id, data.existingCollectionId),
-              eq(directDebitCollections.companyId, data.companyId),
-            ),
-          )
-          .limit(1);
-        if (!stored) {
-          return fail({
-            message: t("collection.errors.notFound"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
-        }
-        return success({
-          collectionId: stored.id,
-          collectionNumber: stored.collectionNumber,
-          total: stored.total,
-          itemCount: stored.itemCount,
-          included: [],
-          skipped: [],
-          fileName: stored.fileName,
-          sha256: stored.xmlSha256,
-          content: stored.xml,
-        });
-      }
       return await db.transaction(async (tx) => {
         // Serialises collection numbering and mandate sequence state.
         await lockLedgerCompany(tx, data.companyId);
@@ -137,11 +92,7 @@ export class DirectDebitCollectionRepository {
           });
         }
         if (!context.profile.available) {
-          return invalid(
-            t("errors.notAvailable", {
-              country: context.profile.country || "-",
-            }),
-          );
+          return invalid(notAvailableReason(context.profile, locale));
         }
         const today = todayIso();
         const earliest = earliestCollectionDate(context.profile, today);

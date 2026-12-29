@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Generator Musik AI, Suara, dan Transkripsi | {{appName}}",
     description:
       "{{musicCount}} model musik AI, {{voiceCount}} suara text to speech, {{sttCount}} model transkripsi. Alternatif Suno dengan harga nyata per klip dan menit. Kredit gratis.",
-    category: "Perbandingan Model",
     imageAlt:
       "{{appName}}: perbandingan model musik, suara, dan transkripsi AI",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan Model",
     readTime: "11 menit baca",
     title: "Lagu, beat, suara, transkrip. Satu akun.",
     subtitle:

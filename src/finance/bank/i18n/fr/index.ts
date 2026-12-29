@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Accepter",
     acceptMany: "Accepter {{count}} propositions",
     confirmSummary:
-      "Les paiements cochés sont comptabilisés comme indiqué. Décochez ce qui est faux. Vous pourrez annuler juste après.",
+      "Chaque opération cochée est liée à l’écriture affichée. Ce qui est déjà comptabilisé ne l’est pas une deuxième fois. Décochez ce qui est faux. Vous pourrez annuler juste après.",
     partial:
       "{{count}} acceptées. {{remaining}} ont changé et restent à vérifier.",
     target: {
@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Date d’extourne (AAAA-MM-JJ)",
     reason: "Motif de l’annulation",
     openDraft: "Ouvrir la facture fournisseur",
-    settings: "Paramètres de rapprochement",
+    settings: "Règles de rapprochement",
     settingsHint:
-      "Définissez la devise du compte, la paire de devises, la fenêtre de dates et les limites.",
-    settingsSaved: "Paramètres de rapprochement enregistrés",
+      "Définissez quand une opération bancaire et une facture correspondent au même paiement.",
+    settingsSaved: "Règles enregistrées",
     save: "Enregistrer les paramètres",
-    foreignCurrency: "Devise de facture pour les écarts de change",
-    absTolerance: "Écart de change maximal dans la devise du compte",
-    bpsTolerance: "Écart de change maximal en points de base",
-    days: "Fenêtre de rapprochement en jours",
-    gainAccount: "Compte de gains de change",
-    lossAccount: "Compte de pertes de change",
-    feeAccount: "Compte de frais documentés",
+    foreignCurrency: "Devise des factures",
+    absTolerance: "Écart maximal en montant",
+    bpsTolerance: "Écart maximal en centièmes de pour cent (100 = 1 %)",
+    days: "Jours entre facture et paiement",
+    gainAccount: "Comptabiliser les gains de change sur",
+    lossAccount: "Comptabiliser les pertes de change sur",
+    feeAccount: "Comptabiliser les frais bancaires sur",
     invalidSettings:
       "Vérifiez la paire de devises, les limites et les comptes actifs de cette société.",
     description: "Écriture de rapprochement {{reference}}",
@@ -64,6 +64,9 @@ export const translations: typeof enTranslations = {
     confirmDraft: "Créer un brouillon provisoire",
     sourceMemo:
       "Justificatif bancaire {{reference}}. Facture fournisseur originale en attente.",
+    otherCurrency: "Paiements dans une autre devise",
+    otherCurrencyHint:
+      "Nécessaire seulement si des factures sont dans une autre devise que votre compte.",
   },
   statement: {
     textColumnHint:
@@ -188,7 +191,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Ouvrez les opérations bancaires et choisissez une ligne à rapprocher.",
     search: "Rechercher",
-    searchPlaceholder: "Nom, libellé ou référence",
+    searchPlaceholder: "Nom, texte, référence ou montant",
     noMatchedLines: "Aucune opération rapprochée sur ce relevé",
     noSearchResults: "Aucune opération ne correspond à la recherche",
     downloadPage: "Télécharger cette page en CSV",
@@ -335,9 +338,9 @@ export const translations: typeof enTranslations = {
       "L'une de ces opérations a été modifiée entre-temps. Rien n'a été annulé. Ouvrez-la et retirez-y le rapprochement.",
     undone: "Annulées : {{count}}. Les opérations sont de nouveau à traiter.",
     undo: "Annuler",
-    title: "Rapprochement automatique",
+    title: "Correspondances proposées",
     description:
-      "Associez les lignes bancaires ouvertes aux factures, dépenses et paiements comptabilisés selon le montant, la référence, l’IBAN, la fenêtre de dates et la tolérance de change.",
+      "Opérations bancaires qui correspondent clairement à une facture ou à une écriture. Vérifiez la liste, puis acceptez-les toutes d'un coup.",
     success: "Rapprochement automatique terminé",
     action: "Auto-rapprocher",
     dryRun: "Aperçu uniquement",
@@ -358,7 +361,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Critère",
     emptyTitle: "Aucune correspondance automatique",
     emptyHint:
-      "Vérifiez les lignes manuellement ou ajustez la fenêtre de dates et la tolérance de change.",
+      "Rapprochez les opérations ouvertes à la main ou autorisez plus de jours entre facture et paiement dans les règles.",
     targets: {
       journal_line: "Ligne comptable",
       invoice: "Facture",
@@ -387,8 +390,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Factures et dépenses ouvertes",
     types: {
       journal_line: "Ligne comptable",
-      invoice: "Facture ouverte",
-      bill: "Dépense ouverte",
+      invoice: "Facture client à encaisser",
+      bill: "Facture fournisseur à régler",
       account: "Compte comptable",
     },
   },
@@ -418,6 +421,21 @@ export const translations: typeof enTranslations = {
     others: "Voir les autres documents ouverts ({{count}})",
     progress: "{{done}} sur {{total}} rapprochées",
     list: "Toutes les opérations",
+    linkedEntry: "Écriture liée",
+    linked: "Rapproché : {{line}} avec {{target}}",
+    booked: "Comptabilisé : {{line}} sur {{target}}",
+    show: "Voir",
+    open: "Ouvrir",
+    openEntry: "Ouvrir l’écriture",
+    linkedTo: "Lié à {{entry}}",
+    undoHint:
+      "{{line}} sera de nouveau en attente. Ce que le rapprochement a comptabilisé est annulé à la date du jour.",
+    undoReason: "Rapproché par erreur",
+    undone:
+      "{{line}} est de nouveau en attente. Rapprochez cette ligne ou comptabilisez-la autrement.",
+    linksOnly:
+      "Cette écriture existe déjà. La confirmation la relie seulement, rien n’est comptabilisé deux fois.",
+    undoOtherDate: "Annuler à une autre date",
     nextLine: "Opération suivante",
     allDone: "Toutes les opérations de ce compte sont rapprochées.",
     suggested: "Meilleure correspondance en premier",

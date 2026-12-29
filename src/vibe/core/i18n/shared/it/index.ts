@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Errore",
+    message: "Si è verificato un errore. Per favore, riprovate.",
+    general: {
+      unknown_validation_error:
+        "Si è verificato un errore di validazione sconosciuto.",
+    },
+  },
   errorTypes: {
     too_many_requests: "Troppe richieste. Attendi un momento e riprova.",
     auth_error: "Errore di autenticazione",
@@ -88,6 +96,14 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description:
+        "Si è verificato un errore del server. Per favore, riprovate.",
+    },
+    validationFailed: {
+      description:
+        "La convalida è fallita. Si prega di controllare il vostro input.",
+    },
     invalid_request_data: "Dati di richiesta non validi",
     // Detailed variants. The bare labels above and every `errorTypes.*` entry
     // double as generic, param-free banner text, so the cause gets its own key
@@ -129,6 +145,16 @@ export const translations: typeof enTranslations = {
      */
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "La convalida non è riuscita inaspettatamente: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} funziona solo nella CLI di vibe. Questo server non lo offre.",
+        executionFailed: "Esecuzione fallita",
+        unknownErrorDetail: "Si è verificato un errore sconosciuto: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

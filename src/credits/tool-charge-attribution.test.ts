@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
-import { BRAVE_SEARCH_ALIAS } from "next-vibe/agent/web-search/brave/constants";
-import { SearchProvider } from "next-vibe/agent/web-search/enum";
-import { KAGI_ALIAS } from "next-vibe/agent/web-search/kagi/constants";
-import { MOJEEK_SEARCH_ALIAS } from "next-vibe/agent/web-search/mojeek/constants";
-import { YEP_SEARCH_ALIAS } from "next-vibe/agent/web-search/yep/constants";
+import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
+import { BRAVE_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/brave/constants";
+import { SearchProvider } from "next-vibe/agent/tools/web-search/enum";
+import { KAGI_ALIAS } from "next-vibe/agent/tools/web-search/kagi/constants";
+import { MOJEEK_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/mojeek/constants";
+import { YEP_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/yep/constants";
 
 import {
   CREDIT_VALUE_USD,
@@ -49,7 +49,11 @@ describe("tool charge cost recording", () => {
     );
     // $2 per 1,000 requests x standard markup, at ledger precision.
     expect(FEATURE_COSTS.YEP_SEARCH).toBe(
-      Number(((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD).toFixed(6)),
+      Number(
+        ((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD).toFixed(
+          6,
+        ),
+      ),
     );
     expect(yep?.fallbackCostUsd).toBeCloseTo(0.002, 4);
 
@@ -80,8 +84,9 @@ describe("tool charge cost recording", () => {
     );
     // Kagi: $0.005 on pre-charge row + $0.010 on settleCharge delta = $0.015 total
     const prechargeUsd = resolveSearchReattributionCostUsd(SearchProvider.KAGI);
-    const settleDeltaCredits =
-      Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6));
+    const settleDeltaCredits = Number(
+      (FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6),
+    );
     const settleUsd = resolveToolChargeCost(
       TOOL_COST_PROVIDERS.KAGI,
       settleDeltaCredits,

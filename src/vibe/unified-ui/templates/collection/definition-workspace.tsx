@@ -38,7 +38,11 @@ import {
   readFieldVisibility,
   withValueNonStrict,
 } from "../../_shared/field-helpers";
-import { formatMoney } from "../../_shared/format-money";
+import {
+  documentDateFormatter,
+  formatDocDate,
+  formatMoney,
+} from "../../_shared/format-money";
 import { isRequestField } from "../../_shared/type-guards";
 import {
   useWidgetLogger,
@@ -93,6 +97,7 @@ import { resourcePage, resourcePagePatch } from "./resource-pagination";
 import {
   collectionRequestKeys,
   isDefaultRequestValue,
+  RESOURCE_NO_PRESET,
   type ResourceReadController,
   restoreResourceFilters,
   reusableFilters,
@@ -286,9 +291,6 @@ export function DefinitionWorkspace({
   const ownerTranslator = endpoint.scopedTranslation.scopedT(locale);
   const ownerT = (key: string): string => ownerTranslator.t(key);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
-  const dateFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
-    dateStyle: "medium",
-  });
   const result = readResourceRecord(data);
   const records = readResourceRows(data, view.rows, view.identity) ?? [];
   const page = resourcePage(view.paging, read.request, result, records.length);
@@ -328,7 +330,6 @@ export function DefinitionWorkspace({
   if (configuration.scope !== actorScope) {
     setConfiguration({ scope: actorScope });
   }
-  const [draft, setDraft] = useState<{ base: WidgetData; value: string }>();
   const [pendingAction, setPendingAction] = useState<PendingResourceAction>();
   const [cursorHistory, setCursorHistory] = useState<readonly WidgetData[]>([]);
   // Custom field filters staged in the filter panel, for the applied ones.
@@ -459,6 +460,11 @@ export function DefinitionWorkspace({
     (key) => lastSegment(key) === "search" || lastSegment(key) === "query",
   );
   const filterKeys = controlKeys.filter((key) => key !== searchKey);
+  // Filters only a link sets: no control for them, but a chip to remove them.
+  const linkedKeys = (view.filters ?? []).filter((key) => {
+    const field = fieldAt(key);
+    return field && isRequestField(field) && !controlKeys.includes(key);
+  });
   const saveKeys = (view.savable ?? []).filter((key) => formFields.has(key));
   const apply = (patch?: ResourceRecord): void => {
     setCursorHistory([]);
@@ -478,19 +484,29 @@ export function DefinitionWorkspace({
       ),
     ].map((key) => [key, undefined]),
   );
-  const activePresets = presets.filter((preset) =>
+  const matchingPresets = presets.filter((preset) =>
     Object.entries(preset.request).every(
       ([key, value]) =>
         JSON.stringify(readResourceField(read.request, key)) ===
         JSON.stringify(value),
     ),
   );
+  // "My tasks" is "Open tasks" plus a person: only the narrower one is chosen.
+  const activePresets = matchingPresets.filter(
+    (preset) =>
+      !matchingPresets.some(
+        (other) =>
+          Object.keys(other.request).length >
+            Object.keys(preset.request).length &&
+          Object.keys(preset.request).every((key) => key in other.request),
+      ),
+  );
   const presetKeys = new Set(
     activePresets.flatMap((preset) => Object.keys(preset.request)),
   );
 
   const summarize = (key: string, value: WidgetData): string => {
-    const options = readOptions(formFields.get(key));
+    const options = readOptions(fieldAt(key));
     const one = (item: WidgetData): string => {
       const option = options.find((candidate) => candidate.value === item);
       if (option) {
@@ -500,14 +516,16 @@ export function DefinitionWorkspace({
         return t(item ? "yes" : "no");
       }
       if (item instanceof Date) {
-        return dateFormat.format(item);
+        return formatDocDate(item, locale);
       }
       if (typeof item === "number") {
         return number.format(item);
       }
-      // An id filter (warehouseId) shows the name the loaded rows give it.
+      // An id filter (warehouseId) shows the name the loaded rows give it. An
+      // empty list knows no name: a raw id would tell the reader nothing.
       return typeof item === "string"
-        ? (resourceIdLabel(key, item, records) ?? item)
+        ? (resourceIdLabel(key, item, records) ??
+            (z.uuid().safeParse(item).success ? "" : item))
         : "";
     };
     const list = new Intl.ListFormat(toIntlLocale(locale), {
@@ -518,7 +536,7 @@ export function DefinitionWorkspace({
       : one(value);
   };
   const fieldTitle = (key: string): string => {
-    const label = readLabels(formFields.get(key));
+    const label = readLabels(fieldAt(key));
     return label ? ownerT(label) : lastSegment(key);
   };
   const groupTitle = readLabels(groupField)
@@ -592,7 +610,7 @@ export function DefinitionWorkspace({
       label: presetLabel(preset),
       onRemove: () => apply(clearPreset(preset)),
     })),
-    ...filterKeys.flatMap((key): SearchFacet[] => {
+    ...[...filterKeys, ...linkedKeys].flatMap((key): SearchFacet[] => {
       const value = readResourceField(read.request, key);
       // A filter still at its schema default ("all roles", "active") is the
       // plain list, not a choice the user made: no chip for it.
@@ -607,7 +625,9 @@ export function DefinitionWorkspace({
         {
           id: `filter:${key}`,
           kind: "filter",
-          label: `${fieldTitle(key)}: ${summarize(key, value)}`,
+          label: [fieldTitle(key), summarize(key, value)]
+            .filter(Boolean)
+            .join(": "),
           onRemove: () => apply({ [key]: undefined }),
         },
       ];
@@ -682,12 +702,6 @@ export function DefinitionWorkspace({
   const requestSearch = searchKey
     ? readResourceField(read.request, searchKey)
     : undefined;
-  const searchValue =
-    draft && draft.base === requestSearch
-      ? draft.value
-      : typeof requestSearch === "string"
-        ? requestSearch
-        : "";
   const searchPlaceholder = ((): string | undefined => {
     const field = searchKey ? formFields.get(searchKey) : undefined;
     return field &&
@@ -699,14 +713,13 @@ export function DefinitionWorkspace({
   const search = (
     <ControlPanelSearch
       locale={locale}
-      value={searchValue}
-      onValueChange={(value) => setDraft({ base: requestSearch, value })}
-      onSubmit={() => {
+      value={typeof requestSearch === "string" ? requestSearch : ""}
+      onSearch={(value) => {
         if (searchKey) {
-          apply({ [searchKey]: searchValue.trim() || undefined });
-          setDraft(undefined);
+          apply({ [searchKey]: value || undefined });
         }
       }}
+      busy={loading}
       searchable={Boolean(searchKey)}
       placeholder={searchPlaceholder}
       facets={facets}
@@ -757,7 +770,6 @@ export function DefinitionWorkspace({
             }
           : undefined
       }
-      disabled={loading}
     />
   );
 
@@ -790,6 +802,16 @@ export function DefinitionWorkspace({
       id: key,
       label: label ? ownerT(label) : key,
       align: numeric || sum || money ? "end" : "start",
+      labelled:
+        // Money speaks for itself, hours and pieces do not.
+        (numeric && !sum?.currency && !money) ||
+        // "Yes" needs its label, a word the list draws itself does not.
+        records.some(({ row }) => {
+          const value = readResourceField(row, key);
+          return (
+            typeof value === "boolean" && !slots.renderCell?.(key, value, row)
+          );
+        }),
       tag: field.type === WidgetType.BADGE,
       total: sum ? { server } : undefined,
     };
@@ -872,14 +894,8 @@ export function DefinitionWorkspace({
   };
   // Date-only values are calendar days stored at UTC midnight: format them in
   // UTC so no viewer sees the previous day or a stray "1:00 AM".
-  const dayFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-  const dateTimeFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const dayFormat = documentDateFormatter(locale, { timeZone: "UTC" });
+  const dateTimeFormat = documentDateFormatter(locale, { includeTime: true });
   const renderValue = (
     key: string,
     field: ExtractedField<string> | undefined,
@@ -961,7 +977,14 @@ export function DefinitionWorkspace({
     );
   };
   const headingField = presentation?.heading ?? view.title;
-  const referenceField = presentation?.reference && visibleField(rowFields?.get(presentation.reference)) ? presentation.reference : undefined;
+  const referenceField =
+    presentation?.reference &&
+    visibleField(rowFields?.get(presentation.reference))
+      ? presentation.reference
+      : undefined;
+  const referenceOptions = referenceField
+    ? readOptions(rowFields?.get(referenceField))
+    : [];
   const titleField = visibleField(rowFields?.get(headingField))
     ? headingField
     : columns[0]?.id;
@@ -1025,14 +1048,25 @@ export function DefinitionWorkspace({
     const groupValue = group
       ? scalarCell(readResourceField(row, group.field))
       : undefined;
-    const reference = referenceField ? scalarCell(readResourceField(row, referenceField)) : undefined;
+    const reference = referenceField
+      ? scalarCell(readResourceField(row, referenceField))
+      : undefined;
     const detail = slots.rowDetail?.(row);
-    const referenceLabel = reference === null || reference === undefined ? detail : String(reference);
+    // An enum value is a translation key: the reader sees its option.
+    const referenceOption = referenceOptions.find(
+      ({ value }) => value === reference,
+    );
+    const referenceLabel = referenceOption
+      ? ownerT(referenceOption.label)
+      : reference === null || reference === undefined
+        ? detail
+        : String(reference);
     return {
       key: id,
       title: name ?? panelT("untitled"),
       summary: referenceField ? undefined : detail,
-      reference: referenceField && referenceLabel !== name ? referenceLabel : undefined,
+      reference:
+        referenceField && referenceLabel !== name ? referenceLabel : undefined,
       referenceColumn: referenceField,
       untitled: name === undefined,
       groupKey: group ? JSON.stringify(groupValue) : undefined,
@@ -1218,7 +1252,7 @@ export function DefinitionWorkspace({
   const groupTabs = tabsFilter ? (
     <Div
       role="tablist"
-      className="flex gap-1 overflow-x-auto border-b px-3 @3xl:px-4"
+      className="flex gap-1 overflow-x-auto overflow-y-hidden border-b px-3 @3xl:px-4"
     >
       {readOptions(fieldAt(tabsFilter)).map((option) => {
         const active = JSON.stringify(option.value) === tabValue;
@@ -1252,19 +1286,23 @@ export function DefinitionWorkspace({
     </Div>
   ) : undefined;
   const clearPresetTabs = (): void => {
-    apply(Object.fromEntries(presets.flatMap((preset) =>
-      Object.keys(preset.request).map((key) => [key, undefined]),
-    )));
+    apply(
+      Object.fromEntries(
+        presets.flatMap((preset) =>
+          Object.keys(preset.request).map((key) => [key, undefined]),
+        ),
+      ),
+    );
   };
   const presetTabs = presetsAsTabs ? (
     <Div
       role="tablist"
       ariaLabel={t("allViews")}
-      className="flex min-w-0 gap-1 overflow-x-auto border-b"
+      className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden border-b"
     >
       {[
         {
-          id: "all",
+          id: RESOURCE_NO_PRESET,
           label: t("allViews"),
           active: activePresets.length === 0,
           onSelect: clearPresetTabs,
@@ -1277,7 +1315,7 @@ export function DefinitionWorkspace({
           role="tab"
           variant="ghost"
           size="unset"
-          aria-selected={preset.active === true}
+          aria-selected={preset.active}
           className={cn(
             "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm @max-2xl/rw:h-11",
             preset.active
@@ -1381,6 +1419,10 @@ export function DefinitionWorkspace({
       };
     });
   };
+  const importantColumns = presentation?.priority?.flatMap((key) =>
+    columns.filter(({ id }) => id === key),
+  );
+  const boardColumns = importantColumns?.length ? importantColumns : columns;
   const columnBody = groupFilter
     ? (entry: ResourceGroupView): ReactNode => {
         const value = columnFilter(entry.key);
@@ -1403,7 +1445,7 @@ export function DefinitionWorkspace({
                 <ResourceRecordCard
                   key={row.key}
                   row={{ ...row, badge: undefined }}
-                  columns={columns}
+                  columns={boardColumns}
                   titleColumn={titleField}
                   groupColumn={group?.field}
                   locale={locale}
@@ -1729,7 +1771,6 @@ export function DefinitionWorkspace({
   const hasCustomFilters = Object.keys(appliedCustom).length > 0;
   const filtered = narrowedKeys.length > 0 || hasSearch || hasCustomFilters;
   const clearFilters = (): void => {
-    setDraft(undefined);
     setCustomDraft(undefined);
     apply({
       ...Object.fromEntries(
@@ -1748,6 +1789,14 @@ export function DefinitionWorkspace({
       empty={{
         filtered,
         clearFilters: filtered ? clearFilters : undefined,
+        searchInView:
+          hasSearch && presetsAsTabs && activePresets[0]
+            ? {
+                search: requestSearch.trim(),
+                view: ownerT(activePresets[0].title),
+                searchAll: clearPresetTabs,
+              }
+            : undefined,
         title: view.empty ? ownerT(view.empty.title) : undefined,
         hint:
           (canCreateRecord || slots.emptyAction) && view.empty?.hint
@@ -1786,14 +1835,13 @@ export function DefinitionWorkspace({
       columnBody={columnBody}
       onMove={onMove}
       header={
-        tabs && slots.header ? (
-          <>
+        // One distance to the rows for every list, whatever stands above them.
+        tabs || slots.header ? (
+          <Div className="mb-3 empty:hidden">
             {tabs}
             {slots.header}
-          </>
-        ) : (
-          (tabs ?? slots.header)
-        )
+          </Div>
+        ) : undefined
       }
       totals={totalsNode}
       footer={

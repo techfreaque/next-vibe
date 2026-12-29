@@ -2,7 +2,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { utils, write } from "xlsx";
 
-import * as attachments from "../handlers/attachments";
+import * as attachments from "../attachments/attachments";
 import {
   documentTextCacheSize,
   extractDocumentTextCached,

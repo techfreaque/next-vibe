@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "IA sans restrictions (2026) : chat sans censure gratuit",
     description:
       "L'IA sans restrictions existe : modèles sans censure et ablitérés qui répondent quand ChatGPT refuse. Ce qui change vraiment et comment tester sans compte.",
-    category: "IA non censurée",
     imageAlt: "Un chat IA sans restrictions de sujets",
     keywords:
       "IA sans restrictions, IA sans limites, IA sans restriction, intelligence artificielle sans restrictions, IA sans censure, appli IA sans restrictions, IA qui n'a pas de restrictions, alternative à ChatGPT sans restrictions, IA avec le moins de restrictions, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "IA non censurée",
     readTime: "7 min de lecture",
     title: "IA sans restrictions : lesquelles répondent vraiment",
     subtitle:

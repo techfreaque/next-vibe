@@ -1,3 +1,5 @@
+import { accountingPeriods } from "@/chart-of-accounts/db";
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { installationModuleSettings } from "next-vibe/core/installation-modules/db";
@@ -76,9 +78,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY, company_id uuid, start_date timestamp, end_date timestamp, status text
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,
@@ -107,20 +107,12 @@ beforeAll(async () => {
       ('${vatId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343'),
       ('${bankId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221'),
       ('${foreignBankId}', '${foreignCompanyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221');
-    INSERT INTO accounting_periods VALUES
+    INSERT INTO accounting_periods (id, company_id, start_date, end_date, status) VALUES
       ('${priorPeriod}', '${companyId}', '2026-10-01', '2026-10-31', '${PeriodStatus.OPEN}'),
       ('${validPeriod}', '${companyId}', '2026-11-01', '2026-11-30', '${PeriodStatus.OPEN}');
   `);
-  const archiveMigration = new URL(
-    "../../../drizzle/20261207002501_accounting_originals.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(archiveMigration).text());
-  const reviewMigration = new URL(
-    "../../../drizzle/20261207112640_bill_duplicate_review_queue.sql",
-    import.meta.url,
-  );
-  await pg.exec(await Bun.file(reviewMigration).text());
+  await applyTestMigrations(pg, "20261207002501_accounting_originals");
+  await applyTestMigrations(pg, "20261207112640_bill_duplicate_review_queue");
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
@@ -303,7 +295,7 @@ async function labelReceivedBill(
 it("posts only one of two concurrent bills sharing an archived original and keeps a balanced journal", async () => {
   const { BillApproveRepository } =
     await import("./[billId]/approve/repository");
-  const { readBillDuplicates } = await import("./duplicates");
+  const { readBillDuplicates } = await import("./shared/duplicates");
   const { ArchiveRepository } =
     await import("@/finance/document-archive/repository");
   const { db: dbForMatcher } = await import("next-vibe/database");
@@ -401,7 +393,7 @@ it("warns for close references but books both and excludes identical foreign and
   const { BillApproveRepository } =
     await import("./[billId]/approve/repository");
   const { hasPostedBillDuplicate, readBillDuplicates } =
-    await import("./duplicates");
+    await import("./shared/duplicates");
   const { db: dbForMatcher } = await import("next-vibe/database");
   const vendor = crypto.randomUUID();
   const first = await insertReceivedBill();
@@ -517,6 +509,27 @@ it("restricts duplicate evidence and posting to active company accountants", asy
   expect(
     await BillApproveRepository.approveBill(inactiveId, { billId }, logger),
   ).toMatchObject(forbidden);
+});
+
+it("approves a draft in one step only when asked to", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const id = await insertReceivedBill();
+  await pg.query("UPDATE payment_bills SET status = $1 WHERE id = $2", [
+    BillStatus.DRAFT,
+    id,
+  ]);
+  const approved = await BillApproveRepository.approveBill(
+    userId,
+    { billId: id },
+    logger,
+    defaultLocale,
+    { expectedStatus: BillStatus.DRAFT, approveNow: true },
+  );
+  expect(approved).toMatchObject({
+    success: true,
+    data: { status: BillStatus.APPROVED, journalEntryId: expect.any(String) },
+  });
 });
 
 it("requires a fresh approval intent after a sequential receive retry", async () => {
@@ -925,21 +938,31 @@ it("attaches a bill to its already booked bank payment instead of posting it twi
   } satisfies Parameters<typeof tools.POST>[0];
   // A zero-tax document cannot mask a bank-derived VAT entry.
   expect(await tools.POST(review)).toMatchObject({ success: false });
-  await pg.query("UPDATE payment_bills SET subtotal = 16.81, tax_amount = 3.19 WHERE id = $1", [billId]);
-  expect(await tools.POST({ ...review, user: { ...review.user, id: crypto.randomUUID() } })).toMatchObject({ success: false });
+  await pg.query(
+    "UPDATE payment_bills SET subtotal = 16.81, tax_amount = 3.19 WHERE id = $1",
+    [billId],
+  );
+  expect(
+    await tools.POST({
+      ...review,
+      user: { ...review.user, id: crypto.randomUUID() },
+    }),
+  ).toMatchObject({ success: false });
   expect(await tools.POST(review)).toMatchObject({
     success: true,
     data: { status: BillStatus.PAID, usesSupplierVat: true },
   });
   expect(await tools.POST(review)).toMatchObject({ success: true });
-  expect(await tools.POST({
-    ...review,
-    data: {
-      ...review.data,
-      useSupplierVat: false,
-      vatReviewReason: "Restore the bank-derived VAT calculation.",
-    },
-  })).toMatchObject({
+  expect(
+    await tools.POST({
+      ...review,
+      data: {
+        ...review.data,
+        useSupplierVat: false,
+        vatReviewReason: "Restore the bank-derived VAT calculation.",
+      },
+    }),
+  ).toMatchObject({
     success: true,
     data: { status: BillStatus.PAID, usesSupplierVat: false },
   });

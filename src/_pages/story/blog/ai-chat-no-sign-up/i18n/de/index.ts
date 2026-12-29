@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "{{appName}}: Gratis unzensierter KI-Chat ohne Anmeldung",
     description:
       "Öffne {{appName}} als Gast, wähle ein unzensiertes Modell und chatte los. Erfahre, wie Gratis-Credits funktionieren und wo Inkognito-Chats gespeichert werden.",
-    category: "Ratgeber",
     imageAlt: "Ein unzensierter KI-Chat, der ohne Anmeldeformular startet",
     keywords:
       "unzensierter KI Chat ohne Anmeldung, KI Chat ohne Anmeldung, KI Chat kostenlos ohne Anmeldung, KI ohne Registrierung, anonymer KI Chat, KI Chat ohne Konto, KI Chat ohne Login, privater KI Chat, kostenloser KI Chat ohne Registrierung, Inkognito KI Chat, Chatbot ohne E-Mail, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "6 Min. Lesezeit",
     title: "{{appName}} ohne Anmeldung nutzen",
     subtitle:
@@ -63,7 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Die zwei günstigsten Textmodelle jeder Stufe, direkt aus unserem Modellregister. Günstig heißt nicht schwach: Mit diesen reichen {{guestCredits}} Credits am weitesten.",
     footnote:
-      "Pro Nachricht meint einen Referenz-Austausch über die günstigste Route. Mit {{cheapestModel}} reichen {{guestCredits}} Gast-Credits für etwa {{guestMessages}} kurze Nachrichten. Lange Chats und lange Antworten kosten mehr.",
+      "Die Preise gelten für eine kurze Antwort ohne Chatverlauf beim günstigsten Anbieter. Längere Chats können mehr kosten.",
   },
   table: {
     model: "Modell",

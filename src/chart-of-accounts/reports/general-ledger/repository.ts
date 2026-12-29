@@ -36,14 +36,18 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { AccountType, ledgerEntryStatuses, LineType } from "../../enum";
+import { scopedTranslation as chartTranslation } from "../../i18n";
+import { readableEntryText } from "../../journal/shared/entry-text";
 import {
   accountingDay,
+  isAccountingRangeReversed,
   nextAccountingDay,
 } from "../../shared/journal-validation";
 import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { templateAccountLabel } from "../../templates/labels";
 import {
   annualOpeningBoundary,
   excludeAnnualClosingJournals,
@@ -101,9 +105,10 @@ export class GeneralLedgerRepository {
 
       const from = accountingDay(data.dateFrom);
       const to = accountingDay(data.dateTo);
-      if (from.getTime() > to.getTime()) {
+      if (isAccountingRangeReversed(from, to)) {
+        const { t: chartT } = chartTranslation.scopedT(locale);
         return fail({
-          message: t("errors.validation.description"),
+          message: chartT("reports.invalidDateRange"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
@@ -290,7 +295,10 @@ export class GeneralLedgerRepository {
                 sourceId: line.sourceId,
                 sourceLink: source?.link ?? null,
                 partner: source?.partner ?? null,
-                description: line.lineDescription ?? line.entryDescription,
+                description: readableEntryText(
+                  line.lineDescription ?? line.entryDescription,
+                  locale,
+                ),
                 debit: isDebit ? units(lineUnits) : 0,
                 credit: isDebit ? 0 : units(lineUnits),
                 runningBalance: units(running),
@@ -300,7 +308,12 @@ export class GeneralLedgerRepository {
           return {
             accountId: row.accountId,
             code: row.code,
-            name: row.name,
+            name: templateAccountLabel(
+              company.country,
+              row.code,
+              row.name,
+              locale,
+            ),
             type: row.type,
             openingBalance: units(opening),
             debitTotal: units(debitUnits),
@@ -321,6 +334,12 @@ export class GeneralLedgerRepository {
         totalDebits: units(totalDebitUnits),
         totalCredits: units(totalCreditUnits),
         isBalanced: totalDebitUnits === totalCreditUnits,
+        isPartialLedger: Boolean(
+          data.accountCodeFrom ||
+          data.accountCodeTo ||
+          data.accountType ||
+          data.currency,
+        ),
       });
     } catch (error) {
       logger.error("Error computing general ledger", parseError(error));

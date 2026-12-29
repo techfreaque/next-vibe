@@ -258,7 +258,7 @@ export const translations = {
     warehouseName: "Ships from",
     deliveryPartnerName: "Delivery address",
     paymentTermsDays: "Payment terms (days)",
-    estimateId: "Quotation",
+    estimateId: "Quote",
     lines: "Lines",
     deliveries: "Deliveries",
     invoices: "Invoices",
@@ -274,15 +274,16 @@ export const translations = {
     canInvoice: "Can invoice",
   },
   orderCreate: {
-    title: "New sales order",
+    title: "New order",
     titleShort: "New order",
     description:
-      "Create a sales order for a customer with lines, discounts and tax. Starts as a draft.",
+      "Enter what the customer ordered, with prices, discounts and VAT. It stays a draft until you confirm it.",
     success: {
       title: "Order created",
       description: "The draft order is saved.",
     },
     widget: {
+      more: "More details",
       addLine: "Add line",
       removeLine: "Remove",
       submit: "Create order",
@@ -355,7 +356,7 @@ export const translations = {
       customer: "Customer and delivery",
       orderDetails: "Order",
       deliveryDetails: "Delivery",
-      fromQuote: "From quotation",
+      fromQuote: "From a quote",
       openInvoice: "Open invoice",
       printDeliveryNote: "Print delivery note",
       deliveryNote: "Delivery note",

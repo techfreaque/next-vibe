@@ -80,7 +80,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "लाइन का योग",
       addItem: "लाइन जोड़ें",
       removeItem: "लाइन हटाएँ",
-      itemError: "विवरण, मात्रा, कीमत और VAT दर जाँचें।",
       supplierTotalReview:
         "इस योग को सप्लायर के इनवॉइस से मिलाइए। अलग हो तो सेव करने से पहले मूल दस्तावेज़ देख लें।",
       summary: "बिल का सारांश",

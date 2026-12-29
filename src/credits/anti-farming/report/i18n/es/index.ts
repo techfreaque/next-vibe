@@ -109,4 +109,12 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "Nuevas cuentas por subred cada 24 h",
     },
   },
+  figures: {
+    title: "Abuso de créditos gratis",
+    description:
+      "Intentos bloqueados de conseguir créditos gratis varias veces.",
+    blocked: "Intentos de abuso bloqueados",
+    overTime: "Intentos de abuso bloqueados por motivo",
+    other: "Otros motivos",
+  },
 };

@@ -22,12 +22,12 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Melden Sie sich an, um ein Produkt zu deaktivieren",
+        description: "Melde dich an, um ein Produkt zu deaktivieren",
       },
       forbidden: {
         title: "Kein Zugriff",
         description:
-          "Sie haben keine Berechtigung, dieses Produkt zu deaktivieren",
+          "Du hast keine Berechtigung, dieses Produkt zu deaktivieren",
       },
       conflict: {
         title: "Konflikt",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
     },
     success: {

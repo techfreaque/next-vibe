@@ -1,4 +1,7 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/en";
+
 export const translations = {
+  ...analyticsTranslations,
   title: "Absorbed provider cost",
   titleShort: "Absorbed cost",
   description:
@@ -15,7 +18,7 @@ export const translations = {
     windowTo: "To (UTC)",
     totalAbsorbedUsd: "Absorbed",
     totalAttempts: "Uncharged attempts",
-    sharePct: "Share of attempt cost",
+    sharePct: "Unpaid share of usage cost",
     unsettledAttempts: "Awaiting ledger check",
     days: "Per day and provider",
     waived: "No answer delivered, not charged",
@@ -25,7 +28,8 @@ export const translations = {
     range: "{{days}} days",
     loading: "Loading absorbed cost",
     window: "{{from}} to {{to}} (UTC)",
-    shareHint: "Absorbed cost divided by the cost of every checked attempt",
+    shareHint:
+      "Unpaid attempts as a share of their cost plus usage covered by the credit ledger. Settlement shortfalls and waived charges are separate.",
     unsettledHint: "Checked by the settle task about 2 hours after they end",
     waivedTotal: "{{amount}} · Turns: {{charges}}",
     waiver: {
@@ -70,5 +74,11 @@ export const translations = {
       title: "Could not load absorbed provider cost",
       description: "Try loading the report again.",
     },
+  },
+  figures: {
+    absorbed: "Provider cost nobody paid for",
+    share: "Share of provider cost nobody paid for",
+    overTime: "Provider cost nobody paid for, over time",
+    byModel: "Provider cost nobody paid for, by model",
   },
 };

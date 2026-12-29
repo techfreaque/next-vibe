@@ -14,7 +14,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
 
-import { VideoGenModelId } from "../../video-generation/models";
+import { VideoGenModelId } from "../../media/video-generation/models";
 import {
   ApiProvider,
   getProviderFundingFactor,
@@ -383,11 +383,11 @@ describe("real definition files", () => {
     );
     const files: Record<string, [string, string]> = {
       chat: ["ai-stream/models-definitions.ts", "ChatModelId"],
-      "image-gen": ["image-generation/models.ts", "ImageGenModelId"],
-      "music-gen": ["music-generation/models.ts", "MusicGenModelId"],
-      "video-gen": ["video-generation/models.ts", "VideoGenModelId"],
-      tts: ["text-to-speech/models.ts", "TtsModelId"],
-      stt: ["speech-to-text/models.ts", "SttModelId"],
+      "image-gen": ["media/image-generation/models.ts", "ImageGenModelId"],
+      "music-gen": ["media/music-generation/models.ts", "MusicGenModelId"],
+      "video-gen": ["media/video-generation/models.ts", "VideoGenModelId"],
+      tts: ["media/text-to-speech/models.ts", "TtsModelId"],
+      stt: ["media/speech-to-text/models.ts", "SttModelId"],
     };
     const agentDir = join(import.meta.dir, "../..");
     let checkedRows = 0;

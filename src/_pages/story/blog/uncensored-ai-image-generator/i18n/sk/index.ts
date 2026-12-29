@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Generátor Obrázkov AI Bez Cenzúry (2026): Online Bez GPU",
     description:
       "Tvor a upravuj obrázky AI bez cenzúry online s Lustify v8, Chroma, Z-Image Turbo a Seedream 5.5. Živá cena za obrázok, bez GPU a kredity zadarmo.",
-    category: "Porovnanie modelov",
     imageAlt:
       "{{appName}}: porovnanie necenzurovaných generátorov obrázkov s AI",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie modelov",
     readTime: "8 min čítania",
     title: "AI generátor obrázkov bez cenzúry na tvorbu aj úpravy",
     subtitle:
@@ -150,8 +148,7 @@ export const translations: typeof enTranslations = {
       "Necenzurované modely sú špecializované. Na typografiu, logá a čisté produktové snímky sa lepšie hodia bežné a otvorené modely.",
     upstream:
       "Otvorené aj bežné modely používajú filtre svojich poskytovateľov. Za odmietnuté zadanie neplatíš. Ak potrebuješ tvoriť bez obsahového filtra, môžeš si zvoliť necenzurovaný model.",
-    video:
-      "Video má vlastné modely bez cenzúry. {{videoTiers}}",
+    video: "Video má vlastné modely bez cenzúry. {{videoTiers}}",
     law: "Bez cenzúry zodpovedáš za to, čo vytvoríš a zverejníš. Platia zákony krajiny, v ktorej žiješ. Sexuálne zobrazenia maloletých sú nezákonné. V mnohých krajinách je nezákonný aj sexuálny obraz skutočnej osoby vytvorený bez jej súhlasu.",
     callout:
       "O tom, čo sleduješ, rozhoduješ ako dospelý sám. Tu máš nástroje a údaje, podľa ktorých si môžeš vybrať.",

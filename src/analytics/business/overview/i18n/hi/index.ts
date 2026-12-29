@@ -55,14 +55,7 @@ export const translations: typeof enTranslations = {
     titleShort: "ओवरव्यू",
     description:
       "किसी अवधि के ट्रैफ़िक, लीड, साइन अप, पेयर, रेवेन्यू, AI कॉस्ट और अलर्ट, पिछली अवधि से तुलना के साथ। हर संख्या खोलने पर उसके पीछे की रिपोर्ट दिखती है।",
-    response: {
-      window: "अवधि",
-      generatedAt: "डेटा की तारीख़",
-      acquisition: "अधिग्रहण",
-      referral: "रेफ़रल",
-      money: "पैसा",
-      ops: "ऑपरेशंस",
-    },
+    response: { window: "अवधि" },
     widget: {
       today: "आज (UTC)",
       topCustomers: "सबसे ज़्यादा भुगतान करने वाले ग्राहक",
@@ -77,6 +70,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} बॉट और {{unknown}} अनजान विज़िट बाहर रखी गईं",
         creditSpendHintNoPrevCost:
           "प्रोवाइडर कॉस्ट {{cost}} (पिछली अवधि में दर्ज नहीं थी)। गेस्ट: {{guests}}।",
+        creditSpendHintNoCost:
+          "इस अवधि में प्रोवाइडर की लागत दर्ज नहीं है। गेस्ट ने {{guests}} इस्तेमाल किए।",
         creditSpendHintNoCompare: "प्रोवाइडर कॉस्ट {{cost}}। गेस्ट: {{guests}}।",
         payersHint: "अवधि में अलग-अलग पेयर",
         signups: "साइनअप",
@@ -84,21 +79,14 @@ export const translations: typeof enTranslations = {
         payers: "पेमेंट करने वाले कस्टमर",
         revenue: "रिफ़ंड से पहले मिली रकम",
         revenueHint: "रिफ़ंड घटाने से पहले मिले पेमेंट का अनुमान USD में",
-        revenueNetHint: "जमा हुआ कैश, लगभग USD। AI प्रोवाइडर कॉस्ट के बाद {{net}}।",
         creditSpend: "AI यूसेज (ख़र्च हुए क्रेडिट)",
-        guestSpendHint: "गेस्ट द्वारा {{amount}}",
         creditSpendHint:
           "प्रोवाइडर कॉस्ट {{cost}} ({{previous}} के मुक़ाबले)। गेस्ट: {{guests}}।",
         margin: "AI यूसेज मार्जिन",
-        marginPartial: "AI मार्जिन (आंशिक)",
         marginHint:
           "प्रोवाइडर कॉस्ट {{cost}}। जहाँ कॉस्ट पता है वहाँ बिल की रकम घटा कॉस्ट।",
-        marginBaseHint:
-          "कॉस्ट डेटा वाले {{base}} बिल्ड यूसेज का {{rate}}। प्रोवाइडर कॉस्ट {{cost}}।",
         marginRateHint:
           "कॉस्ट डेटा वाले {{base}} पर {{margin}} (यूसेज का {{coverage}})।",
-        errors: "अनसुलझे एरर",
-        errorsHint: "अवधि में {{count}} बार हुए",
         botShare: "लीड में बॉट का हिस्सा",
         botShareHint: "{{count}} बॉट लीड, टॉप सोर्स 'ध्यान चाहिए' में",
         botShareTopHint: "{{count}} बॉट लीड। सबसे बड़ा बर्स्ट {{prefix}}।",
@@ -108,18 +96,14 @@ export const translations: typeof enTranslations = {
       moneyChart: "मिली रकम का रुझान",
       moneyChartHint: "हर अवधि में मिले पेमेंट, रिफ़ंड घटाने से पहले।",
       series: {
-        visits: "विज़िट",
         leads: "नई लीड",
         signups: "साइनअप",
         revenueUsd: "रेवेन्यू",
-        spendUsd: "बिल हुआ AI यूसेज",
-        upstreamCostUsd: "प्रोवाइडर लागत",
       },
       sources: "लीड कहाँ से आती हैं (पहला टच)",
       sourcesDimension: "चैनल",
       sourcesHint: "हर व्यक्ति के पहले टच चैनल के हिसाब से इस अवधि की गतिविधि",
       referralsHint: "इस अवधि में कोड के नाम दर्ज क्लिक, साइन अप और पेमेंट",
-      leadShare: "लीड हिस्सा",
       revenueShare: "रेवेन्यू हिस्सा",
       footerSources: "इन पंक्तियों में रेवेन्यू: अवधि में जमा हुए {{total}} में से {{rows}}",
       footerReferrals:
@@ -132,11 +116,9 @@ export const translations: typeof enTranslations = {
         payers: "पेमेंट करने वाले",
         clicks: "क्लिक",
         revenueUsd: "रेवेन्यू",
-        conversion: "लीड से साइन अप",
         clickToSignup: "क्लिक से साइनअप",
       },
       alerts: {
-        severity: { high: "हाई", medium: "मीडियम", low: "लो" },
         title: "ध्यान चाहिए",
         none: "इस अवधि में किसी चीज़ पर ध्यान देने की ज़रूरत नहीं।",
         abuse: "लीड बर्स्ट वाली {{count}} IP रेंज, टॉप {{prefix}} ({{leads}} लीड)",
@@ -157,11 +139,7 @@ export const translations: typeof enTranslations = {
         funnel: "फ़नल",
         referrals: "रेफ़रल ओवरव्यू",
         revenue: "रेवेन्यू रिपोर्ट",
-        usage: "AI यूसेज रिपोर्ट",
-        errors: "एरर लॉग",
       },
-      unavailable: "यह सेक्शन लोड नहीं हो सका।",
-      asOf: "डेटा {{time}} तक का है। एक मिनट के लिए कैश किया गया।",
       loading: "ओवरव्यू लोड हो रहा है",
     },
     errors: {

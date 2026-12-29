@@ -25,7 +25,7 @@ import { PartnerAddressType, PartnerKind } from "@/contacts/enum";
 import {
   normalizeVat,
   validatePartnerIdentifiers,
-} from "@/contacts/partner/shared";
+} from "@/contacts/partner/shared/checks";
 import { taxRates } from "@/tax/db";
 
 import { scopedTranslation } from "../../i18n";

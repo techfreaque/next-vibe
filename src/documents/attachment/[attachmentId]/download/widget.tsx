@@ -9,6 +9,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Image } from "next-vibe/ui/components/image";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
@@ -25,6 +26,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -36,7 +38,8 @@ import {
   formatFileSize,
   PREVIEWABLE_IMAGE_TYPES,
   PREVIEWABLE_PDF_TYPE,
-} from "../../limits";
+} from "../../shared/limits";
+import { AttachmentRecordLink } from "../../shared/record-link";
 import type definition from "./definition";
 
 const TEXT_PREVIEW_BYTES = 48 * 1024;
@@ -72,13 +75,18 @@ export function AttachmentDownloadWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
   const logger = useWidgetLogger();
+  const response = useWidgetResponse();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
-  if (!file) {
+  if (!file || response?.success === false) {
     return (
       <WidgetShell layout="compact">
-        <FormAlertWidget field={{}} />
+        {response?.success === false ? (
+          <FormAlertWidget field={{}} />
+        ) : (
+          <LoadingBlock message={t("list.widget.loading")} />
+        )}
       </WidgetShell>
     );
   }
@@ -101,9 +109,12 @@ export function AttachmentDownloadWidget(): JSX.Element {
   const isPdf = file.mimeType === PREVIEWABLE_PDF_TYPE;
   const textPreview =
     content && PREVIEWABLE_TEXT_TYPES.has(file.mimeType)
-      ? new TextDecoder().decode(decode(content.slice(0, TEXT_PREVIEW_BYTES / 3 * 4)), {
-          stream: file.length > TEXT_PREVIEW_BYTES,
-        })
+      ? new TextDecoder().decode(
+          decode(content.slice(0, (TEXT_PREVIEW_BYTES / 3) * 4)),
+          {
+            stream: file.length > TEXT_PREVIEW_BYTES,
+          },
+        )
       : null;
 
   return (
@@ -111,7 +122,7 @@ export function AttachmentDownloadWidget(): JSX.Element {
       <WidgetHeader
         size="page"
         title={file.filename}
-        subtitle={`${file.recordLabel || t(file.recordType)} · ${size} · ${formatDocDate(file.createdAt, locale)}`}
+        subtitle={`${size} · ${formatDocDate(file.createdAt, locale)}`}
         backButton={
           navigation.canGoBack && (
             <Button
@@ -156,6 +167,16 @@ export function AttachmentDownloadWidget(): JSX.Element {
           )
         }
       />
+      {file.recordLabel && (
+        <Div className="flex flex-wrap items-baseline gap-2 text-sm">
+          <Span className="text-muted-foreground">{t(file.recordType)}</Span>
+          <AttachmentRecordLink
+            recordId={file.recordId}
+            recordType={file.recordType}
+            label={file.recordLabel}
+          />
+        </Div>
+      )}
       {(file.isEvidence || file.deletedAt || file.tags.length > 0) && (
         <Div className="flex flex-wrap gap-1">
           {file.isEvidence && (
@@ -202,7 +223,7 @@ export function AttachmentDownloadWidget(): JSX.Element {
           {file.bytesNote ?? t("download.widget.webOnly")}
         </P>
       )}
-      {file.note ? <P>{file.note}</P> : null}
+      {file.note ? <P className="wrap-anywhere">{file.note}</P> : null}
       <Details className="rounded-md border px-3 py-2">
         <Summary className="cursor-pointer text-sm font-medium">
           {t("download.widget.details")}

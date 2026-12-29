@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import type { ResourceViewConfig } from "next-vibe/core/definition/resource-view";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -37,8 +38,13 @@ import {
   EXPENSES_EXAMPLE_IDS,
   expensesAllowedRoles,
   expensesErrorTypes,
-} from "../../shared/definition-shared";
+} from "../../shared/endpoint-basics";
 import { expensesCompanyFilterField } from "../../shared/fields";
+import reportApprove from "../[reportId]/approve/definition";
+import reportGet from "../[reportId]/get/definition";
+import reportPost from "../[reportId]/post/definition";
+import reportRefuse from "../[reportId]/refuse/definition";
+import reportReimburse from "../[reportId]/reimburse/definition";
 import { EXPENSE_REPORTS_ALIAS } from "./constants";
 
 const ListWidgetLazy = lazyWidget(() =>
@@ -343,6 +349,51 @@ const { GET } = createEndpoint({
       savable: ["scope", "status", "employeeId"],
       empty: { title: "widget.empty", hint: "widget.emptyHint" },
       presets,
+      open: resourceViewRef(fields, "reports", reportGet.GET, {
+        urlPathParams: { reportId: "id" },
+      }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "reports",
+          reportApprove.POST,
+          { urlPathParams: { reportId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canDecide", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "reports",
+          reportRefuse.POST,
+          { urlPathParams: { reportId: "id" } },
+          { ask: ["reason"], when: { field: "canDecide", in: [true] } },
+        ),
+        resourceViewRef(
+          fields,
+          "reports",
+          reportPost.POST,
+          { urlPathParams: { reportId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canPost", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "reports",
+          reportReimburse.POST,
+          { urlPathParams: { reportId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canReimburse", in: [true] },
+          },
+        ),
+      ],
     },
   },
 

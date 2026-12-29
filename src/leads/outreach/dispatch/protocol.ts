@@ -9,7 +9,13 @@ import { z } from "zod";
 
 import type { SystemMailboxConfig } from "@/messenger/system-mailbox/config";
 
-const helper = resolvePath("scripts", "outreach-protocol.py");
+const helper = resolvePath(
+  "src",
+  "leads",
+  "outreach",
+  "dispatch",
+  "outreach-protocol.py",
+);
 const probeResponse = z.object({
   status: z.enum(["accepted", "rejected", "catchAll", "inconclusive"]),
 });

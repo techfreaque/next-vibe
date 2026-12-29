@@ -24,11 +24,11 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../../shared/definition-shared";
+} from "../../../shared/endpoint-basics";
 import {
   OPPORTUNITY_SUMMARY_EXAMPLE,
   opportunitySummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const OpportunityMoveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmOpportunityMoveWidget })),
@@ -58,7 +58,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshCrm } = await import("../../../shared/cache");
+        const { refreshCrm } = await import("../../../shared/refresh");
         await refreshCrm(data.logger, data.pathParams.opportunityId);
       },
     },
@@ -83,7 +83,8 @@ const { POST } = createEndpoint({
         description: "fields.stageId.description" as const,
         placeholder: "fields.stageId.placeholder" as const,
         columns: 6,
-        schema: z.uuid(),
+        // The board and the assistant name the stage; the form sends its id.
+        schema: z.string().trim().min(1).max(120),
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../../stage/list/definition")).default.GET,
         labelField: "name",

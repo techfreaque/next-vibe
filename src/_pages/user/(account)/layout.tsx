@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -22,8 +22,7 @@ import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-st
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { SubscriptionStatus } from "@/subscription/enum";
-
-import { accountNavItems } from "../_components/account-nav-items";
+import { accountNavItems } from "@/user/private/account-nav-items";
 
 export interface AccountLayoutData {
   locale: CountryLanguage;

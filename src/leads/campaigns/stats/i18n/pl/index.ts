@@ -240,4 +240,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "Otwarcia i kliknięcia liczą maile wysłane w okresie, które kiedykolwiek otwarto lub kliknięto. Zaległe = oczekujące z terminem w przeszłości: wysyła je tylko dispatcher email-campaigns. Język = wyrenderowana lokalizacja, inaczej język i kraj leada.",
   },
+  figures: {
+    title: "Maile kampanii",
+    description:
+      "Wysłane, otwarte i zaległe maile kampanii w porównaniu z poprzednim okresem.",
+    sent: "Wysłane maile kampanii",
+    openRate: "Otwarte maile kampanii",
+    clickRate: "Kliknięte maile kampanii",
+    unsubscribed: "Wypisani z maili kampanii",
+    bounced: "Odbite maile kampanii",
+    failed: "Nieudane maile kampanii",
+    due: "Zaległe maile kampanii",
+    overTime: "Maile kampanii w czasie",
+    byJourney: "Maile kampanii według ścieżki",
+  },
 };

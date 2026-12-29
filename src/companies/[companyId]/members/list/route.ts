@@ -11,12 +11,13 @@ import { MembersListRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ urlPathParams, logger, user, locale }) =>
+    handler: ({ data, urlPathParams, logger, user, locale }) =>
       MembersListRepository.listMembers(
         urlPathParams.companyId,
         user.id,
         logger,
         locale,
+        data,
       ),
   },
 });

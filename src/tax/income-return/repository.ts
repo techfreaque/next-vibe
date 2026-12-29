@@ -18,7 +18,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { taxRecordEntries, taxRecordMethods } from "@/tax-records/db";
-import { cashPeriod } from "@/tax-records/period";
+import { cashPeriod } from "@/tax-records/shared/period";
 
 import { companyTaxRegimes } from "../regime/db";
 import { CompanyTaxRegime } from "../regime/enum";

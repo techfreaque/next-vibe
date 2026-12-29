@@ -6,6 +6,21 @@
  * computed in the page loader (model-seo.ts) and passed in as data.
  */
 
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  mediaUnitText,
+  modelHref,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import type {
+  BlogLink,
+  ModelSeoContent,
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import type {
+  BestForContent,
+  NearestRow,
+  PlanPricing,
+  RelatedModel,
+} from "next-vibe/agent/models/public-catalog/model-seo";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
@@ -27,41 +42,15 @@ import { H3, P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
 import {
   buildFaqStructuredData,
   type FaqItem,
-} from "@/_pages/_components/faq-structured-data";
+} from "@/seo/faq-structured-data";
 
 import { PageSection } from "../../story/_shared/marketing";
-import { scopedTranslation } from "../i18n";
-import { formatNumber, mediaUnitText, modelHref } from "./model-format";
 import { ModelPlanChatCta } from "./model-plan-chat-cta";
 import { ModelPricingLink } from "./model-research-links";
-import type {
-  BestForContent,
-  NearestRow,
-  PlanPricing,
-  RelatedModel,
-} from "./model-seo";
-
-export interface BlogLink {
-  /** Locale-less path, e.g. "/story/blog/<slug>". */
-  path: string;
-  title: string;
-  excerpt: string;
-}
-
-/** Everything the sections render, computed server-side in the page loader. */
-export interface ModelSeoContent {
-  bestFor: BestForContent | null;
-  /** Uses per month on every plan; null for free, legacy and unpriced models. */
-  plans: PlanPricing | null;
-  /** The model plus its closest comparison partners; empty when none. */
-  nearest: NearestRow[];
-  related: RelatedModel[];
-  faq: FaqItem[];
-  blog: BlogLink[];
-}
 
 type ModelsT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 
@@ -161,7 +150,11 @@ function PlansSection({
                 <TableHead className={HEAD_CLASS}>
                   {t("plans.colCredits")}
                 </TableHead>
-                <TableHead className={HEAD_CLASS}>{plans.usesLabel}</TableHead>
+                {plans.usesLabel !== null && (
+                  <TableHead className={HEAD_CLASS}>
+                    {plans.usesLabel}
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -176,9 +169,11 @@ function PlansSection({
                   <TableCell className="tabular-nums text-muted-foreground">
                     {row.credits}
                   </TableCell>
-                  <TableCell className="font-semibold tabular-nums text-foreground">
-                    {row.uses}
-                  </TableCell>
+                  {plans.usesLabel !== null && (
+                    <TableCell className="font-semibold tabular-nums text-foreground">
+                      {row.uses}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -299,7 +294,7 @@ function relatedPrice(
   if (model.credits === null) {
     return null;
   }
-  const credits = formatNumber(model.credits, locale);
+  const credits = formatCreditPrice(model.credits, locale);
   if (model.mediaPrice !== null) {
     return t("related.perUse", {
       credits,

@@ -60,9 +60,14 @@ import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { requireTestPreload } from "next-vibe/tooling/testing/production-guard.mjs";
+import { getTestFetchOverride } from "next-vibe/tooling/testing/test-fetch-guard";
+import { headers as requestHeaders } from "next-vibe/ui/lib/headers";
 import { z } from "zod";
 
-import type { ToolExecutionContext } from "../../../core/execution-context";
+import {
+  FIXTURE_SCOPE_HEADER,
+  type ToolExecutionContext,
+} from "../../../core/execution-context";
 import {
   E2E_NO_PAID_SCOPE,
   isPaidRequest,
@@ -878,6 +883,8 @@ async function engineFetch(
   fixtureScopeId: string | undefined,
   /** The browser suite has no recordings: refuse provider calls. */
   noPaid: boolean,
+  /** Payment provider calls have no local or cross-instance transport leg. */
+  allowPassthrough: boolean,
 ): Promise<Response> {
   // oxlint-disable-next-line restricted/restricted-syntax -- the record/replay engine's live leg
   const originalFetch = fetch;
@@ -889,6 +896,13 @@ async function engineFetch(
         : input.url;
 
   if (isPassthroughUrl(url)) {
+    if (!allowPassthrough) {
+      return Promise.reject(
+        new Error(
+          `[FetchCache STRICT] provider request requires a recording for ${redactUrl(url)}`,
+        ),
+      );
+    }
     return originalFetch(input, init);
   }
 
@@ -1275,8 +1289,16 @@ function fixturesEnabled(): boolean {
  * per fetch. Outside fixture-enabled environments this is the plain live fetch.
  */
 export function createFixtureFetch(
-  toolExecutionContext: ToolExecutionContext | undefined,
+  toolExecutionContext:
+    | Partial<
+        Pick<
+          ToolExecutionContext,
+          "fixtureScopeId" | "threadId" | "parentThreadId" | "fixtureOrdinal"
+        >
+      >
+    | undefined,
   logger: EndpointLogger = createEndpointLogger(false, defaultLocale),
+  { allowPassthrough = true }: { allowPassthrough?: boolean } = {},
 ): typeof globalThis.fetch {
   // Unscoped calls can return live fetch before entering the fixture engine.
   requireTestPreload();
@@ -1312,6 +1334,7 @@ export function createFixtureFetch(
         contextParentThreadId,
         fixtureScopeId,
         noPaid,
+        allowPassthrough,
       ),
     // preconnect is a Bun-only DNS/TLS warmup — irrelevant in record/replay.
     // Use a no-op stub: fetch.preconnect is lost when Next.js patches globalThis.fetch.
@@ -1319,3 +1342,31 @@ export function createFixtureFetch(
   );
   return bound;
 }
+
+/** Provider SDKs and REST clients without an execution context use the active request's scope. */
+export const fetchProviderForRequest = Object.assign(
+  async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    if (fixturesEnabled()) {
+      const testFetch = getTestFetchOverride();
+      if (testFetch) {
+        return testFetch(input, init);
+      }
+      const incomingHeaders = await Promise.resolve()
+        .then(requestHeaders)
+        .catch(() => undefined);
+      const fixtureScopeId =
+        incomingHeaders?.get(FIXTURE_SCOPE_HEADER) ?? undefined;
+      const replayOnly = isFixtureReplayOnly(fixtureScopeId);
+      if (fixtureScopeId?.startsWith("e2e:") || replayOnly) {
+        return createFixtureFetch(
+          fixtureScopeId ? { fixtureScopeId } : undefined,
+          undefined,
+          { allowPassthrough: !replayOnly },
+        )(input, init);
+      }
+    }
+    // oxlint-disable-next-line restricted/no-raw-fetch -- external provider outside a fixture run
+    return fetch(input, init);
+  },
+  { preconnect: (): void => undefined },
+);

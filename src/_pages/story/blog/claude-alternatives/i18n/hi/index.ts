@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude के विकल्प (2026): बिना सीमा अनसेंसर्ड AI चैट",
     description:
       "Claude की 5-घंटे सीमा या फिक्शन इनकार से परेशान? {{appName}}, DeepSeek, Kimi, GLM, Venice और GPT की अनसेंसर्ड चैट, कॉन्टेक्स्ट और फ्री क्रेडिट तुलना देखें।",
-    category: "तुलना",
     imageAlt: "Claude के विकल्प, मेनस्ट्रीम और अनसेंसर्ड, तुलना में",
     keywords:
       "Claude के विकल्प, Claude alternatives, Claude alternative, Claude AI alternative, Claude जैसी साइट, sites like Claude, बिना लिमिट Claude विकल्प, Claude alternative without limits, बिना फ़िल्टर Claude विकल्प, Claude alternative no filter, uncensored Claude alternative, Claude vs ChatGPT, Claude vs Gemini, Claude Pro alternative, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "10 मिनट पढ़ें",
     title: "बिना उपयोग सीमा के अनसेंसर्ड Claude विकल्प",
     subtitle:

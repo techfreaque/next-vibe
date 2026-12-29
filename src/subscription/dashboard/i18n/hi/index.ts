@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "सब्सक्रिप्शन ओवरव्यू",
     titleShort: "डैशबोर्ड",
-    description: "आपका सब्सक्रिप्शन एक नज़र में",
+    description: "सक्रिय, समाप्त होने वाले और ट्रायल सब्सक्रिप्शन",
+    period: "अवधि",
     errors: {
       unauthorized: {
         title: "साइन इन ज़रूरी है",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "सर्वर एरर",
         description: "सब्सक्रिप्शन डेटा लोड नहीं हो सका",
-        detail: "आपका सब्सक्रिप्शन लोड नहीं हो सका: {{error}}",
       },
       unknown: {
         title: "अज्ञात एरर",
@@ -53,15 +53,18 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "{{total}} में से {{active}} सदस्यताएँ सक्रिय हैं।",
-    platformScope: "पूरे प्लेटफ़ॉर्म की मौजूदा सदस्यताएँ",
-    selfScope: "आपके खाते की मौजूदा सदस्यताएँ",
-    loading: "सदस्यताएँ लोड हो रही हैं",
     renewalDiagnostics: "रिन्यूअल और पेमेंट फ़ेल",
-    actions: "क्विक एक्शन",
     mySubscription: "मेरा सब्सक्रिप्शन",
     manage: "मैनेज करें",
-    refresh: "रिफ़्रेश करें",
-    noData: "सब्सक्रिप्शन डेटा उपलब्ध नहीं है",
+  },
+  figures: {
+    title: "सब्सक्रिप्शन के आँकड़े",
+    description: "एक्टिव, रद्द हो रहे और ट्रायल सब्सक्रिप्शन, डैशबोर्ड के लिए आँकड़ों में।",
+    only: "केवल ये आँकड़े",
+    byStatus: "स्टेटस के हिसाब से सब्सक्रिप्शन",
+    byInterval: "बिलिंग अवधि के हिसाब से चालू सब्सक्रिप्शन",
+    interval: "बिलिंग अवधि",
+    status: "स्टेटस",
+    count: "सब्सक्रिप्शन",
   },
 };

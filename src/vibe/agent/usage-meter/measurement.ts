@@ -8,7 +8,7 @@ import type { ChatModelOption } from "../ai-stream/models";
 import {
   FIVE_HOUR_MINUTES,
   WEEKLY_MINUTES,
-} from "../coding-agent/usage/snapshots";
+} from "../ai-stream/providers/native-agent/quota/snapshots";
 import { ApiProvider, calculateTokenCostUsd } from "../models/models";
 import type {
   UsageCashCost,

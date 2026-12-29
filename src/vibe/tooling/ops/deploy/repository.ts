@@ -36,6 +36,7 @@ import {
 } from "../../image-push/ha-config";
 import { scopedTranslation as imagePushTranslation } from "../../image-push/i18n";
 import { HA_NODES, rollStillApplies } from "../../image-push/pair-roll";
+import { inspectPair, readRunningNode } from "../../image-push/remote";
 import { ImagePushRepository } from "../../image-push/repository";
 import { migrationsSince, planRollback } from "../../image-push/rollback";
 import { tools as imagePushTools } from "../../image-push/route";
@@ -47,6 +48,12 @@ import {
   type RollbackRecord,
   writeRollbackRecord,
 } from "./journal";
+import {
+  announceRelease,
+  releaseHold,
+  rolloutRefusal,
+  waitForMemory,
+} from "./preconditions";
 import { edgeReportSchema, releaseJournalSchema } from "./schema";
 
 type ReleaseContext = {
@@ -132,6 +139,7 @@ export async function runRelease(
       input: {
         commit: revision,
         checkOnly,
+        browserTests: request.mode === "browserTests",
         takeover: request.takeover,
         ...(tag ? { tag } : {}),
       },
@@ -155,7 +163,7 @@ export async function runRelease(
           report: { revision, status: "blocked", reason: "rollbackFailed" },
         };
       }
-      const pair = await ImagePushRepository.inspectPair(config, scripts);
+      const pair = await inspectPair(config, scripts);
       const unfinished = readOpenRollback(directory);
       let record =
         unfinished &&
@@ -250,7 +258,7 @@ export async function runRelease(
       { signal: abortSignal },
     );
     let revision = healthRevisionSchema.parse(stdout.trim());
-    if (request.mode === "check") {
+    if (request.mode === "check" || request.mode === "browserTests") {
       return await push(revision, true);
     }
 
@@ -306,8 +314,8 @@ export async function runRelease(
 
     async function readNodes(): Promise<Nodes> {
       const [s1, s2] = await Promise.all([
-        ImagePushRepository.readRunningNode("s1", config.s1),
-        ImagePushRepository.readRunningNode("s2", config.s2),
+        readRunningNode("s1", config.s1),
+        readRunningNode("s2", config.s2),
       ]);
       return { s1, s2 };
     }
@@ -315,6 +323,7 @@ export async function runRelease(
     const stateDir = join(root, ".tmp", "ops-deploy");
     await mkdir(stateDir, { recursive: true, mode: 0o700 });
     const lock = await open(join(stateDir, "release.lock"), "a", 0o600);
+    let release: (() => void) | undefined;
     try {
       // flock owns the inherited open file description until this process closes it.
       const acquired = spawnSync("flock", ["--nonblock", "3"], {
@@ -327,6 +336,10 @@ export async function runRelease(
           ),
           errorType: ErrorResponseTypes.CONFLICT,
         });
+      }
+
+      if (request.mode !== "verify") {
+        release = announceRelease(root);
       }
 
       let rollback: RollbackRecord | null = null;
@@ -378,6 +391,10 @@ export async function runRelease(
         });
       }
       if (request.mode === "resume" && journal && !journal.rolledAt) {
+        const hold = releaseHold(root);
+        if (hold) {
+          return blocked({ revision, status: "blocked", ...hold });
+        }
         // Continues an interrupted rollout; the recorded built image is reused.
         const result = await push(revision, false, journal.tag);
         if (!result.success) {
@@ -401,11 +418,28 @@ export async function runRelease(
         await writeAtomic(path, JSON.stringify(journal));
       }
       if (request.mode === "roll" && !journal) {
+        const refusal = await rolloutRefusal(
+          { ...request, root, stateDir, config, revision },
+          abortSignal,
+        );
+        if (refusal) {
+          return blocked({ revision, status: "blocked", ...refusal });
+        }
+        await waitForMemory(logger, abortSignal);
         const gate = await push(revision, true);
         if (!gate.success) {
           return gate;
         }
-        journal = { revision, startedAt: new Date().toISOString() };
+        await waitForMemory(logger, abortSignal);
+        // The check and its tests take long enough for a hold to appear.
+        const hold = releaseHold(root);
+        if (hold) {
+          return blocked({ revision, status: "blocked", ...hold });
+        }
+        journal = {
+          revision,
+          startedAt: new Date().toISOString(),
+        };
         await writeAtomic(path, JSON.stringify(journal));
         const result = await push(revision, false);
         if (!result.success) {
@@ -530,6 +564,7 @@ export async function runRelease(
         },
       });
     } finally {
+      release?.();
       await lock.close();
     }
   } catch (error) {

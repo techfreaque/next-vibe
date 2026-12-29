@@ -142,7 +142,6 @@ export const translations: typeof enTranslations = {
     description:
       "Todos os contratos com clientes e fornecedores, com término, prazo do aviso prévio e valor.",
     success: "Contratos carregados",
-    show: "Mostrar",
     new: "Novo contrato",
     open: "Abrir",
     empty: "Nenhum contrato ainda",
@@ -151,7 +150,8 @@ export const translations: typeof enTranslations = {
     active: "Contratos vigentes",
     actNow: "Aguardando decisão",
     openEnded: "Prazo indeterminado",
-    daysLeft: "{{days}} dias",
+    customers: "Com clientes",
+    suppliers: "Com fornecedores",
   },
   create: {
     title: "Novo contrato",
@@ -180,20 +180,18 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Sem aviso prévio até essa data, ele renova por mais um período.",
     endWarning: "Decida antes do término se vai renovar.",
-    noPrices: "Nenhum preço acordado",
     noPricesHint:
       "Adicione preços em Alterar condições para que as faturas sejam conferidas com eles.",
-    noMilestones: "Nenhum marco",
     noMilestonesHint:
       "Adicione entregas ou parcelas de pagamento para acompanhá-las.",
-    noDocuments: "Nenhuma fatura vinculada",
     noDocumentsHint:
       "Vincule as faturas de venda e de fornecedor deste contrato para ver o lucro.",
     overdue: "atrasado",
     linkBill: "Vincular fatura de fornecedor",
     total: "Total",
-    event: "O que aconteceu",
-    by: "Por",
+    customer: "Cliente",
+    supplier: "Fornecedor",
+    result: "Resultado",
   },
   status: {
     title: "Assinar, renovar ou rescindir",

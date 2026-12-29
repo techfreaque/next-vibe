@@ -1,30 +1,20 @@
 /**
- * Referral Stats API Definition
- * Defines the API endpoint for referral statistics
+ * What a partner's referrals brought in: a dashboard whose blocks they can
+ * change. The shipped blocks are in ./layout.ts, the numbers in ../figures.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import { EndpointErrorTypes, Methods } from "next-vibe/core/definition/enums";
 import {
-  EndpointErrorTypes,
-  Methods,
-  WidgetType,
-} from "next-vibe/core/definition/enums";
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
-import { z } from "zod";
 
 import { scopedTranslation } from "../i18n";
 import { REFERRAL_STATS_ALIAS } from "./constants";
 
-const ReferralStatsContainer = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.ReferralStatsContainer })),
-);
-
-/**
- * GET endpoint for referral stats
- */
 export const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -35,7 +25,7 @@ export const { GET } = createEndpoint({
   description: "stats.get.description" as const,
   category: "referral" as const,
   subCategory: "Program" as const,
-  ui: { scope: "self", webPage: { path: "user/referral" } },
+  ui: { kind: "dashboard", scope: "self", webPage: { path: "user/referral" } },
   icon: "trending-up" as const,
   tags: ["tags.referral" as const, "tags.get" as const],
   allowedRoles: [
@@ -52,115 +42,29 @@ export const { GET } = createEndpoint({
   ] as const,
 
   fields: customWidgetObject({
-    render: ReferralStatsContainer,
-    usage: { response: true } as const,
-    children: {
-      totalSignupsTitle: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-      totalSignupsValue: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
-      }),
-      totalSignupsDescription: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-
-      totalRevenueTitle: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-      totalRevenueValue: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
-      }),
-      totalRevenueMeasuredPurchases: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.number().int().nonnegative().optional(),
-      }),
-      totalRevenuePurchaseCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.number().int().nonnegative().optional(),
-      }),
-      totalRevenueDescription: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-
-      totalEarnedTitle: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-      totalEarnedValue: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
-      }),
-      totalEarnedDescription: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-
-      availableCreditsTitle: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-      availableCreditsValue: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
-      }),
-      availableCreditsDescription: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: scopedTranslation.translationKeySchema(),
-      }),
-      availableCreditsReadyForPayout: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.boolean(),
-      }),
-    },
+    render: SenseDashboardWidgetLazy,
+    usage: { request: "data", response: true } as const,
+    children: dashboardFields(scopedTranslation, {
+      period: "stats.get.period",
+    }),
   }),
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
-        totalSignupsTitle: "stats.fields.totalSignups",
-        totalSignupsValue: 10,
-        totalSignupsDescription: "stats.fields.totalSignupsDescription",
-
-        totalRevenueTitle: "stats.fields.totalRevenue",
-        totalRevenueValue: 8000,
-        totalRevenueMeasuredPurchases: 3,
-        totalRevenuePurchaseCount: 4,
-        totalRevenueDescription: "stats.fields.totalRevenueDescription",
-
-        totalEarnedTitle: "stats.fields.totalEarned",
-        totalEarnedValue: 1600,
-        totalEarnedDescription: "stats.fields.totalEarnedDescription",
-
-        availableCreditsTitle: "stats.fields.availableBalance",
-        availableCreditsValue: 1600,
-        availableCreditsDescription:
-          "stats.fields.availableBalanceDescriptionLow",
-        availableCreditsReadyForPayout: false,
-      },
-      empty: {
-        totalSignupsTitle: "stats.fields.totalSignups",
-        totalSignupsValue: 0,
-        totalSignupsDescription: "stats.fields.totalSignupsDescription",
-        totalRevenueTitle: "stats.fields.totalRevenue",
-        totalRevenueValue: 0,
-        totalRevenueMeasuredPurchases: 0,
-        totalRevenuePurchaseCount: 0,
-        totalRevenueDescription: "stats.fields.totalRevenueDescription",
-        totalEarnedTitle: "stats.fields.totalEarned",
-        totalEarnedValue: 0,
-        totalEarnedDescription: "stats.fields.totalEarnedDescription",
-        availableCreditsTitle: "stats.fields.availableBalance",
-        availableCreditsValue: 0,
-        availableCreditsDescription:
-          "stats.fields.availableBalanceDescriptionLow",
-        availableCreditsReadyForPayout: false,
+        view: {
+          dashboard: REFERRAL_STATS_ALIAS,
+          title: "Referral Statistics",
+          companyId: null,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
       },
     },
   },
@@ -210,6 +114,7 @@ export const { GET } = createEndpoint({
   },
 });
 
-export type StatsGetResponseOutput = typeof GET.types.ResponseOutput;
+export type ReferralStatsRequestOutput = typeof GET.types.RequestOutput;
+export type ReferralStatsResponseOutput = typeof GET.types.ResponseOutput;
 
 export default { GET } as const;

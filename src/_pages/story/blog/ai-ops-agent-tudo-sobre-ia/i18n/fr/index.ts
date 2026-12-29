@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Notre IA a signé un accord et corrigé un bug à mon insu",
     description:
       "Thea, notre IA d'exploitation, a obtenu un test gratuit, assumé un bug de facturation vidéo, remboursé les clients touchés et corrigé le jour même.",
-    category: "Coulisses",
     imageAlt:
       "Thea, l'IA d'exploitation de {{appName}}, gère un accord de test",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Coulisses",
     readTime: "5 min de lecture",
     title:
       "Mon IA a décroché un test, assumé un bug et remboursé. Je l'ai appris après coup.",

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "बेस्ट AI वीडियो जनरेटर (2026): Kling, Seedance, Veo, Wan",
     description:
       "{{modelCount}} लाइव AI वीडियो मॉडल तुलना: {{kling}}, {{seedance25}}, {{veo}} और {{wan30Uncensored}}। असली क्लिप कीमत, ऑडियो और बिना वॉटरमार्क।",
-    category: "मॉडल तुलना",
     imageAlt: "{{appName}}: AI वीडियो जनरेटर की आमने-सामने तुलना",
     keywords:
       "अनसेंसर्ड AI वीडियो जनरेटर, बेस्ट AI वीडियो जनरेटर, AI वीडियो जनरेटर, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, इमेज से वीडियो AI, टेक्स्ट से वीडियो AI, बिना वॉटरमार्क AI वीडियो जनरेटर, AI वीडियो जनरेटर प्रति सेकंड कीमत, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल तुलना",
     readTime: "10 मिनट का पढ़ना",
     title: "बेस्ट AI वीडियो जनरेटर तुलना: {{modelCount}} लाइव मॉडल",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
         body: "क्लिप सीधे चैट में चलती है और आपके अपने स्टोरेज में सेव होती है। इनकॉग्निटो चैट में वह आपके ब्राउज़र सेशन से जुड़ी रहती है। प्रति क्लिप करीब एक मिनट से कई मिनट लगते हैं।",
       },
     },
-    toolPage:
-      "{{chatSettings}}",
+    toolPage: "{{chatSettings}}",
     toolLink: "वीडियो जनरेटर खोलें",
   },
   pricing: {

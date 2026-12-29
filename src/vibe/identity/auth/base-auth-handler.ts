@@ -16,6 +16,7 @@ export interface AuthContext {
   request?: NextRequest;
   token?: string;
   jwtPayload?: JwtPayloadType;
+  identitylessPublicRead?: boolean;
   locale: CountryLanguage;
 }
 

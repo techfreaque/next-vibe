@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Ekspor jurnal ke CSV",
   description:
     "Ekspor baris jurnal yang sudah diposting untuk satu perusahaan dan satu mata uang, termasuk jurnal pembalik.",
+  search: "Nomor entri, deskripsi, atau referensi",
   company: "Perusahaan",
   currency: "Mata uang",
   currencyHint: "Masukkan kode mata uang tiga huruf, misalnya EUR.",

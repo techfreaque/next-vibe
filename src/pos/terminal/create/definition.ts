@@ -23,7 +23,7 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
-import { refreshPosTills } from "../refresh";
+import { refreshPosTills } from "../shared/refresh";
 
 const PosTerminalCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosTerminalCreateWidget })),

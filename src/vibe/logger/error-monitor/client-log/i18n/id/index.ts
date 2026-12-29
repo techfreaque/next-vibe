@@ -36,6 +36,16 @@ export const translations: typeof enTranslations = {
       ok: {
         title: "Diterima",
       },
+      notice: {
+        title: "Pemberitahuan untuk pengguna",
+      },
+      noticeClose: {
+        title: "Teks tombol tutup",
+      },
+    },
+    changedFile: {
+      text: "Sesuatu di jaringan Anda mengubah salah satu file halaman ini, jadi sebagian halaman tidak berfungsi. Penyebabnya bisa filter konten, antivirus, VPN, atau pemblokir iklan. Matikan untuk situs ini atau ganti jaringan, lalu muat ulang halaman.",
+      close: "Tutup",
     },
     success: {
       title: "Tercatat",

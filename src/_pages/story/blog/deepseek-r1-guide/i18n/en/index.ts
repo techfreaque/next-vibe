@@ -3,14 +3,12 @@ export const translations = {
     title: "DeepSeek R1 (2026): Specs, Live Chat & V4 Upgrade",
     description:
       "DeepSeek R1 specs and live replacement: see why V4 Pro and V4.1 Flash beat R1 on context and speed, plus how to try uncensored DeepSeek online free.",
-    category: "Model guide",
     imageAlt: "DeepSeek R1 next to the current DeepSeek V4 models",
     keywords:
       "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 uncensored, DeepSeek R1 alternative, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek unrestricted model, DeepSeek abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model guide",
     readTime: "6 min read",
     title: "DeepSeek R1 in 2026: still worth it, or time to switch?",
     subtitle:

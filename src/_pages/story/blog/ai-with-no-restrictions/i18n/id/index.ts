@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Tanpa Batasan (2026): Chat Tanpa Sensor Gratis",
     description:
       "AI tanpa batasan benar-benar ada: model tanpa sensor dan abliterated menjawab yang ditolak ChatGPT. Lihat bedanya dan mulai gratis di browser tanpa akun.",
-    category: "AI tanpa sensor",
     imageAlt: "Chat AI tanpa batasan topik",
     keywords:
       "AI tanpa batasan, AI tanpa batas, AI tanpa sensor, AI tanpa larangan, aplikasi AI tanpa batasan, AI yang tidak punya batasan, alternatif ChatGPT tanpa batasan, AI dengan batasan paling sedikit, AI with no restrictions, unrestricted AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "AI tanpa sensor",
     readTime: "7 menit baca",
     title: "AI tanpa batasan: mana yang benar-benar menjawab",
     subtitle:

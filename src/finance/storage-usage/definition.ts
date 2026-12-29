@@ -93,6 +93,11 @@ const { POST } = createEndpoint({
         label: "fields.reportCompanyName" as const,
         schema: z.string(),
       }),
+      snapshotAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.snapshotAt" as const,
+        schema: z.iso.datetime().optional(),
+      }),
       priceCurrencyResponse: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.priceCurrency" as const,
@@ -213,6 +218,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         reportCompanyName: "Example s.r.o.",
+        snapshotAt: "2026-11-30T12:00:00.000Z",
         priceCurrencyResponse: "EUR",
         totalBytes: 1_610_612_736,
         totalFiles: 4200,
@@ -226,6 +232,11 @@ const { POST } = createEndpoint({
             store: "enums.store.attachments",
             files: 1100,
             bytes: 536_870_912,
+          },
+          {
+            store: "enums.store.deletedAttachments",
+            files: 0,
+            bytes: 0,
           },
         ],
         duplicateBytes: 10_485_760,

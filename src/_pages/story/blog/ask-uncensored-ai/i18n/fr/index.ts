@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Poser une question à une IA sans censure : accès gratuit",
     description:
       "Interrogez une IA sans censure et obtenez une réponse directe sans morale. Choisissez le bon modèle pour faits, politique ou fiction avec crédits gratuits.",
-    category: "IA non censurée",
     imageAlt: "Une question directe posée à un modèle d'IA non censuré",
     keywords:
       "demander à une IA non censurée, IA non censurée questions, IA sans censure, poser une question à une IA non censurée, IA qui répond à tout, réponse IA non censurée, chat IA sans censure, ask uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "IA non censurée",
     readTime: "7 min de lecture",
     title:
       "Demandez tout à une IA non censurée : la réponse, pas la leçon de morale",

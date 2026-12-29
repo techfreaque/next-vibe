@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Vorschau wird geladen...", done: "Vorschau fertig" },
     fields: {
       change: { label: "Änderung" },
-      path: { label: "Pfad" },
+      path: {
+        label: "Pfad",
+        description:
+          "Zum Prüfen kannst du einen Cortex-Pfad, einen Cortex-Link oder die Medienadresse einer gespeicherten Kopie eingeben.",
+      },
       to: { label: "Neuer Pfad" },
       find: { label: "Zu ersetzender Text" },
       replace: { label: "Neuer Text" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Chat" },
     },
     response: {
+      eligibility: { content: "Löschbarkeit" },
       path: { content: "Pfad" },
       files: { content: "Dateien" },
       fileCount: { content: "Anzahl Dateien" },
@@ -50,7 +55,29 @@ export const translations: typeof enTranslations = {
       failed:
         "Die Vorschau ließ sich nicht laden. Die Felder darunter zeigen, was angefragt wurde.",
     },
+    eligibility: {
+      eligible: "Kann in den Papierkorb verschoben werden.",
+      confirmationRequired: "Zum Löschen musst du zustimmen.",
+      confirmationUnavailable:
+        "Zum Löschen ist deine Zustimmung nötig. Dieser Aufruf kann sie nicht einholen.",
+      blocked: "Der Schutz blockiert das Löschen für diesen Aufruf.",
+      needsProposal: "Der Assistent muss diese Löschung zuerst vorschlagen.",
+    },
+    protection: {
+      confirm: "Für {{path}} brauchen Assistenten deine Zustimmung.",
+      block: "Assistenten dürfen {{path}} nicht löschen.",
+    },
     problems: {
+      invalidPath:
+        "Gib einen gültigen Cortex-Pfad oder einen Verweis auf eine gespeicherte Kopie ein.",
+      root: "Dieser Hauptordner bleibt bestehen. Du kannst einzelne Einträge darin löschen.",
+      readOnly: "Dieser Bereich ist schreibgeschützt.",
+      alreadyDeleted:
+        "Dieser Eintrag liegt bereits im Papierkorb oder wurde endgültig gelöscht.",
+      ambiguousMedia:
+        "Mehrere Cortex-Dateien verweisen auf dieses Medium. Gib den genauen Cortex-Pfad der gewünschten Kopie ein.",
+      mount:
+        "Prüfe den Eintrag an seinem Speicherort. Diese Vorschau gilt für Cortex-Dokumente und Erinnerungen.",
       unreachable:
         "Die Datei liegt auf {{instance}}, und diese Instanz hat den Inhalt nicht geliefert. Die Änderung ist hier nicht zu sehen. Mit deiner Freigabe wird sie dort trotzdem gemacht.",
       missing: "Diese Datei gibt es nicht. Eine Freigabe ändert nichts.",

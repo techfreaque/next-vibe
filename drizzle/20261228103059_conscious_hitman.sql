@@ -1,0 +1,1 @@
+ALTER TABLE "cortex_dream_lines" ADD COLUMN "agreed" boolean DEFAULT false NOT NULL;

@@ -48,7 +48,6 @@ import {
 } from "../../fields";
 import { scopedTranslation } from "../../i18n";
 import adminTicketDefinition from "../[ticketId]/definition";
-
 import ticketReply from "../[ticketId]/reply/definition";
 
 const SupportTicketsAdminListWidget = lazyWidget(() =>
@@ -210,8 +209,8 @@ const { GET } = createEndpoint({
   title: "admin.list.title",
   titleShort: "admin.list.titleShort",
   description: "admin.list.description",
-  category: "messenger",
-  subCategory: "Support",
+  category: "support",
+  subCategory: "appMenuTickets",
   icon: "inbox",
   tags: ["tags.supportTickets", "tags.supportQueue"],
   allowedRoles: ticketAdminRoles,
@@ -228,9 +227,13 @@ const { GET } = createEndpoint({
       rows: "tickets",
       identity: "id",
       title: "title",
-      presentation: { reference: "requesterName", priority: ["waitingSince", "status", "lastActivityAt"] },
+      presentation: {
+        reference: "requesterName",
+        priority: ["ticketRef", "waitingSince", "status", "lastActivityAt"],
+      },
       columns: [
         "title",
+        "ticketRef",
         "requesterName",
         "waitingSince",
         "status",
@@ -302,7 +305,7 @@ const { GET } = createEndpoint({
           fields,
           "tickets",
           ticketReply.POST,
-          { urlPathParams: { ticketId: "id" } },
+          { urlPathParams: { ticketId: "ticketRef" } },
           {
             ask: ["body"],
             placement: "button",
@@ -311,7 +314,7 @@ const { GET } = createEndpoint({
         ),
       ],
       open: resourceViewRef(fields, "tickets", adminTicketDefinition.GET, {
-        urlPathParams: { ticketId: "id" },
+        urlPathParams: { ticketId: "ticketRef" },
       }),
     },
   },

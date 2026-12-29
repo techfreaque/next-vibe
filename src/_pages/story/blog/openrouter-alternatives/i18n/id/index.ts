@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif OpenRouter (2026): API Model Tanpa Sensor",
     description:
       "OpenRouter punya 0 model abliterated. Bandingkan alternatif OpenRouter tanpa sensor ({{appName}}, NanoGPT, Venice) dari daftar model, format OpenAI, dan biaya.",
-    category: "Panduan Developer",
     imageAlt: "Model tanpa sensor OpenRouter dan alternatif API abliterated",
     keywords:
       "model tanpa sensor OpenRouter, OpenRouter uncensored models, alternatif OpenRouter tanpa sensor, alternatif OpenRouter, OpenRouter alternatives, API model abliterated, API LLM tanpa sensor, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, situs seperti OpenRouter, gateway API LLM, API kompatibel OpenAI, API kompatibel Anthropic, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Developer",
     readTime: "11 menit baca",
     title: "Alternatif OpenRouter untuk model tanpa sensor dan API abliterated",
     subtitle:

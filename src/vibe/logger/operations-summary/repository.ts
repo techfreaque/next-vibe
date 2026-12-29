@@ -12,7 +12,8 @@ import { getFailingTaskCount } from "../../tasks/cron/health-summary";
 import { errorLogs } from "../error-monitor/db";
 import { type OperationsSummary, summarizeOperations } from "./summary";
 
-async function countOpenErrors(): Promise<number> {
+/** Unresolved error classes, warnings excluded. */
+export async function countOpenErrors(): Promise<number> {
   const [result] = await db
     .select({ total: count() })
     .from(errorLogs)

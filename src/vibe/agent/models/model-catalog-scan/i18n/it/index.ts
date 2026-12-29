@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
       "Portate la lista dei modelli di ogni fornitore e i prezzi in tempo reale, diffrali dalle nostre definizioni, conservate il rapporto e speditelo alle caselle postali delle operazioni. Non modifica mai il codice.",
     fields: {
       force: {
-        label: "Correre anche se recenti",
+        label: "Esegui anche se recente",
         description:
-          "Salta la guardia di 5 giorni. Senza di esso, una scansione più giovane di 5 giorni è restituito come è.",
+          "Avvia una nuova scansione anche se c'è già un rapporto di oggi. Senza questa opzione ricevi il rapporto di oggi.",
       },
       sendEmail: {
         label: "Inviare il report",
@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Modello",
+    providerModel: "Fornitore e ID del modello",
+    details: "Dettagli",
+    kind: "Tipo",
+    publishedAt: "Data di pubblicazione",
+    expiresAt: "Data di dismissione",
     back: "Indietro",
     runNow: "Eseguire la scansione ora",
     running: "Scansione...",
@@ -57,7 +63,7 @@ export const translations: typeof enTranslations = {
         "La prima scansione viene eseguita nel suo programma giornaliero. Eseguire uno ora per vedere cosa è cambiato a monte.",
     },
     skipped:
-      'Una scansione degli ultimi 5 giorni già esiste, quindi niente di nuovo è stato catturato. Tick "Run anche se recente" per forzarne uno.',
+      "C'è già un rapporto di oggi, quindi non è stato recuperato nulla di nuovo. Seleziona «Esegui anche se recente» per avviare una nuova scansione.",
     scannedAt: "Scansione",
     newSince: "Nuovo da",
     emailedTo: "Email a",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "modelli",
     perMillion: "per 1M",
     context: "Ct.",
-    nothing: "Qui non c'è niente.",
   },
 
   reportEmail: {
@@ -97,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Nuovi modelli dei fornitori dal {{date}}. La verifica non ha apportato modifiche automatiche.",
     underPriced: "{{count}} con prezzo troppo basso",
     belowLive: "Prezzo a catalogo inferiore a quello attuale",
+    rises: "Aumenti di prezzo fino alla prossima versione",
+    riseRates: "input / output / cache, USD per 1 mln di token",
+    riseCost: "con l'uso attuale ci costa circa {{cost}} al giorno",
+    riseCostUnknown: "costo giornaliero non noto",
     observed: "Prezzo a catalogo inferiore al costo rilevato",
     observedRow:
       "Le richieste costano {{ratio}} volte il prezzo a catalogo ({{samples}} richieste, prezzo a catalogo {{listed}}, costo rilevato {{observed}})",
@@ -109,7 +118,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Verifica del catalogo dei modelli",
     description:
-      "Ogni 5 giorni confronta modelli e prezzi dei fornitori con il catalogo, salva il rapporto e lo invia per email.",
+      "Ogni giorno confronta modelli e prezzi dei fornitori con il catalogo, salva il rapporto e lo invia per email se ci sono novità.",
   },
 
   errors: {

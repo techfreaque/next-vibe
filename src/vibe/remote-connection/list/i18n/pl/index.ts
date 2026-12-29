@@ -68,7 +68,8 @@ export const translations: typeof enTranslations = {
       trustTools: "Uprawnienia i narzędzia",
       title: "Połączenia",
       subtitle: "Najpierw problemy, potem najnowszy kontakt.",
-      empty: "Brak połączeń w tym stanie.",
+      empty: "Żadne połączenie nie pasuje do tych filtrów.",
+      clearFilters: "Wyczyść filtry",
       emptyAll: "Żadna instancja nie jest połączona z tym serwerem.",
       count: "{{shown}} z {{total}}",
     },
@@ -136,10 +137,10 @@ export const translations: typeof enTranslations = {
       no: "Nie",
       none: "Nic",
       unknown: "Nieznane",
-      openOwner: "Otwórz właściciela",
-      openDetail: "Ustawienia twojego połączenia",
-      showDetails: "Szczegóły",
-      hideDetails: "Ukryj",
+      openOwner: "Zobacz konto właściciela",
+      openDetail: "Ustawienia połączenia",
+      showDetails: "Pokaż diagnostykę",
+      hideDetails: "Ukryj diagnostykę",
     },
     scope: {
       memories: "Wspomnienia",
@@ -166,7 +167,7 @@ export const translations: typeof enTranslations = {
       count: "Zdarzenia",
       recent: "Najnowsze zdarzenia",
       empty: "Brak zdarzeń audytu w tym okresie.",
-      openRecent: "Otwórz dziennik",
+      openRecent: "Zobacz aktywność połączenia",
     },
     action: {
       registered: "Zarejestrowano",
@@ -192,6 +193,10 @@ export const translations: typeof enTranslations = {
     description:
       "Twoje połączone instancje. Admini widzą też stan każdego połączenia na tym serwerze.",
     fields: {
+      fleetSearch: {
+        label: "Szukaj połączeń",
+        description: "Szukaj po identyfikatorze instancji lub właścicielu",
+      },
       activeOnly: {
         label: "Tylko aktywne",
         description: "Zwróć tylko aktywne połączenia",

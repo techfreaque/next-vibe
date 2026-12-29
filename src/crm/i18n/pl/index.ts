@@ -103,8 +103,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Szukaj",
-      description: "Tytuł, klient, osoba kontaktowa albo e-mail.",
-      placeholder: "Szukaj szans sprzedaży",
+      description: "Szansa sprzedaży, klient lub kwota",
+      placeholder: "Szansa sprzedaży, klient lub kwota",
+    },
+    activitySearch: {
+      description:
+        "Wyszukaj działanie po temacie, nazwie szansy sprzedaży lub notatce.",
+      placeholder: "Działanie, szansa sprzedaży lub notatka",
     },
     stageId: {
       first: "Pierwszy etap",
@@ -192,7 +197,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Planowane zamknięcie",
       description: "Kiedy spodziewasz się decyzji.",
-      placeholder: "2026-12-31",
+      placeholder: "Wybierz datę",
     },
     source: {
       label: "Źródło",
@@ -262,7 +267,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Termin",
       description: "Do kiedy trzeba to zrobić.",
-      placeholder: "2026-12-10",
+      placeholder: "Wybierz datę",
     },
     assignedUserId: {
       self: "Przypisz do mnie",
@@ -284,13 +289,13 @@ export const translations: typeof enTranslations = {
       label: "Od",
       description:
         "Pierwszy dzień okresu dla wygranych i przegranych transakcji.",
-      placeholder: "2026-01-01",
+      placeholder: "Wybierz datę",
     },
     to: {
       label: "Do",
       description:
         "Ostatni dzień okresu dla wygranych i przegranych transakcji.",
-      placeholder: "2026-12-31",
+      placeholder: "Wybierz datę",
     },
   },
   response: {
@@ -600,6 +605,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Wskaźniki lejka sprzedaży",
+    period: "Okres raportu",
+    allSalespeople: "Wszyscy sprzedawcy",
     title: "Analiza lejka sprzedaży",
     titleShort: "Analiza",
     description:

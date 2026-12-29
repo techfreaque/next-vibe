@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Ce que les bugs signalés par un utilisateur ont changé",
     description:
       "Un utilisateur, plus de 50 tickets en dix jours. Ce que nous avons corrigé, ce qui a demandé plusieurs essais, ce qui reste ouvert et ce que rapporte un ticket.",
-    category: "Coulisses",
     imageAlt:
       "Comment les signalements d'un utilisateur ont changé {{appName}}",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Coulisses",
     readTime: "5 min de lecture",
     title: "Plus de 50 tickets d'un seul utilisateur. Et nous l'en remercions.",
     subtitle:

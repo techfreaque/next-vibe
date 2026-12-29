@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "Na pozadí",
       remote: "Vzdialené",
     },
+    folderTitles: {
+      private: "Súkromné vlákna",
+      incognito: "Vlákna inkognito",
+      shared: "Zdieľané vlákna",
+      public: "Verejné vlákna 1A",
+      background: "Na pozadí",
+      remote: "Vzdialené",
+    },
     foldersShort: {
       private: "Súkromné",
       shared: "Zdieľané",
@@ -235,6 +243,7 @@ export const translations: typeof enTranslations = {
     creditsSingle: "1 kredit",
     creditsExact: "Kredity: {{cost}}",
     modelOnly: "Iba model",
+    chooseModel: "Vyber si model",
     editModelSettings: "Upraviť nastavenia modelu",
     editSettings: "Upraviť nastavenia",
     switchSkill: "Zmeniť zručnosť",
@@ -284,7 +293,6 @@ export const translations: typeof enTranslations = {
     newChat: "Nový chat",
     publicThreadCategoryRequired:
       "Vyber priečinok kategórie pre verejné konverzácie.",
-    privateChats: "Súkromné čety",
     search: "Vyhľadať",
     delete: "Odstrániť",
     cancel: "Zrušiť",
@@ -477,7 +485,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "Zvuk sa nepodarilo vytvoriť",
     },
   },
+  timestamp: {
+    justNow: "práve teraz",
+    minutesAgo: "pred {{count}} min.",
+    hoursAgo: "pred {{count}} h",
+    daysAgo: "pred {{count}} d",
+  },
   post: {
+    number: "Č. {{number}}",
     title: "Čet",
     description: "Rozhranie chatu",
   },

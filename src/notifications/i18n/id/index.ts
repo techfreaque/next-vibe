@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       emptyHint: "Tugas yang selesai dan pendapatan akan muncul di sini.",
       markAllRead: "Tandai semua sudah dibaca",
       unread: "Belum dibaca",
+      search: "Cari notifikasi",
+      status: "Status baca",
       response: {
         notifications: {
           id: "ID",
@@ -83,10 +85,13 @@ export const translations: typeof enTranslations = {
         },
         unreadCount: "Belum dibaca",
       },
-      paginationInfo: {
-        label: "Paginasi",
-      },
     },
+  },
+
+  record: {
+    title: "Notifikasi",
+    description: "Baca pesan dan buka hasilnya.",
+    openResult: "Buka hasil",
   },
 
   unreadCount: {
@@ -153,10 +158,6 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Tidak ditemukan",
       description: "Notifikasi tidak ditemukan",
-    },
-    server: {
-      title: "Kesalahan server",
-      description: "Terjadi kesalahan internal server",
     },
     serverError: {
       title: "Kesalahan server",

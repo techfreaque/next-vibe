@@ -47,14 +47,14 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
-import { logToolCallFailure } from "../core/tool-failure-log";
-import { ProviderFactory } from "../core/infra";
+import { logToolCallFailure } from "../tools/tool-failure-log";
+import { ProviderFactory } from "../model-choice/infra";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
-import * as envAvailability from "../../../env-availability";
-import { getEnvAvailability } from "../../../env-availability";
-import { scopedTranslation as imageGenTranslation } from "../../../image-generation/i18n";
+import * as envAvailability from "../../../availability/env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
+import { scopedTranslation as imageGenTranslation } from "../../../media/image-generation/i18n";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -62,26 +62,26 @@ import {
   upstreamCostToCredits,
 } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
-import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
+import { scopedTranslation as ttsTranslation } from "../../../media/text-to-speech/i18n";
 import {
   ttsModelDefinitions,
   TtsModelId,
-} from "../../../text-to-speech/models";
-import { TtsSynthesis } from "../../../text-to-speech/synthesis";
+} from "../../../media/text-to-speech/models";
+import { TtsSynthesis } from "../../../media/text-to-speech/synthesis";
 import {
   ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
   getChatModelById,
 } from "../../models";
-import { createNanoGPT } from "../../providers/nano-gpt";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
-import { createOpenUncensored } from "../../providers/openuncensored";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
-import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
-import { waitForProviderStream } from "../../providers/shared/stream-transport";
-import * as toolCallWire from "../../providers/shared/tool-call-delta-buffer";
+import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored/openuncensored-pricing";
+import { markProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
+import { waitForProviderStream } from "../../providers/wire/stream-transport";
+import * as toolCallWire from "../../providers/wire/tool-call-delta-buffer";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
@@ -90,26 +90,26 @@ import {
   AbortReason,
   StreamAbortError,
   StreamErrorType,
-} from "../core/constants";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
+} from "../run-state/constants";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
 import {
   minAffordableOutputTokens,
   worstCaseOutputCredits,
-} from "../core/output-cost-cap";
-import * as stream from "../core/stream";
+} from "../billing/output-cost-cap";
+import * as stream from "../run-state/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
-import { estimateInputTokens } from "../core/token-estimator";
-import { ToolsSetupHandler } from "../core/tools-setup-handler";
-import { TurnTiming } from "../core/turn-timing";
+import { estimateInputTokens } from "../billing/token-estimator";
+import { ToolsSetupHandler } from "../setup/tools-setup-handler";
+import { TurnTiming } from "../timing/turn-timing";
 import { StreamErrorCatchHandler } from "../errors/errors";
 import { accruedModelCreditsForTask } from "./finalize";
 import { StreamLoop } from "./loop";
-import { TokenAccumulator } from "./token-accumulator";
-import { onToolError, onToolResult, toolValidationCause } from "./tool-parts";
+import { TokenAccumulator } from "../billing/token-accumulator";
+import { onToolError, onToolResult, toolValidationCause } from "../tools/tool-parts";
 import {
   truncatedCallTarget,
   truncatedToolCallNote,
-} from "./truncated-tool-calls";
+} from "../tools/truncated-tool-calls";
 
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
@@ -244,7 +244,12 @@ function makeToolLoop(params: {
       }
       step += 1;
       const recorded = params.recording?.[step - 1];
+      // A text-only step (toolChoice "none") cannot call the tool.
+      const textOnly =
+        typeof init?.body === "string" &&
+        init.body.includes('"tool_choice":"none"');
       const finished =
+        textOnly ||
         recorded?.finalAnswer !== undefined ||
         params.finalAnswerAfter === step ||
         (params.recording !== undefined && !recorded);
@@ -1930,6 +1935,46 @@ it("unwraps a discovered tool's fields sent inside input", async () => {
   });
 });
 
+it.each<{ toolName: string; input: Record<string, WidgetData> }>([
+  {
+    toolName: "tool-help",
+    input: { toolName: "generate_video" },
+  },
+  {
+    toolName: "generate_video",
+    input: {
+      prompt: "Animate the bicycle.",
+      model: "veo-3-1",
+      duration: 8,
+      frameReferences: [
+        { url: "https://example.test/fixture.png", role: "first" },
+      ],
+    },
+  },
+])(
+  "dispatches wrapped discovered $toolName arguments",
+  async ({ toolName, input }) => {
+    const { loop } = makeToolLoop({ creditBalance: 100_000 });
+    const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+      success({ result: {} }),
+    );
+    const toolCallId = "fixture-wrapped-discovered";
+    await onToolError(
+      loop,
+      { type: "tool-error", toolName, toolCallId },
+      {
+        messageId: crypto.randomUUID(),
+        toolCallData: {
+          parentId: null,
+          toolCall: { toolName, toolCallId, args: { input } },
+        },
+      },
+    );
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]?.[0]).toMatchObject({ toolName, input });
+  },
+);
+
 it("gives a discovered tool call its own call identity", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
@@ -2643,7 +2688,7 @@ it("corrects a rejected callback mode without rejecting the rename input", async
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
-    "Choose a supported callback mode (wait, endLoop, approve)",
+    "Choose a supported callback mode (wait, approve)",
   );
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).not.toContain(
     "detach",
@@ -3710,18 +3755,25 @@ it("does not schedule a wall-clock turn timeout and still follows parent aborts"
 });
 
 it.each([undefined, 5])(
-  "pauses after all %s configured tool rounds",
+  "answers in the last of %s allowed steps from the tool results, then pauses",
   async (turnStepLimit) => {
     const limit = turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT;
-    const { loop, replay, execute, notice, deduction, settled } = makeToolLoop({
-      turnStepLimit,
-      creditBalance: 100_000,
-    });
+    const { loop, replay, execute, notice, deduction, settled, requestBodies } =
+      makeToolLoop({ turnStepLimit, creditBalance: 100_000 });
 
     await loop.run();
 
+    // Never step limit + 1: the last allowed step is the answer.
     expect(replay).toHaveBeenCalledTimes(limit);
-    expect(execute).toHaveBeenCalledTimes(limit);
+    expect(execute).toHaveBeenCalledTimes(limit - 1);
+    const answerRequest = requestBodies.at(-1) ?? "";
+    expect(answerRequest).toContain('"tool_choice":"none"');
+    expect(answerRequest).toContain("reached its step limit");
+    expect(answerRequest).toContain(`fixture result ${limit - 1}`);
+    expect(requestBodies.slice(0, -1).join("")).not.toContain(
+      '"tool_choice":"none"',
+    );
+    expect(loop.p.ctx.turnHasAnswerText).toBe(true);
     expect(notice).toHaveBeenCalledTimes(1);
     expect(notice).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -3734,6 +3786,101 @@ it.each([undefined, 5])(
     expect(settled).toHaveBeenCalledTimes(1);
   },
 );
+
+/** Credits one fixture step costs on the default model. */
+async function fixtureStepCredits(): Promise<number> {
+  const unlimited = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
+  await unlimited.loop.run();
+  const perStep =
+    TokenAccumulator.spentCredits(
+      unlimited.loop.p.ctx,
+      unlimited.loop.p.modelConfig,
+    ) / 5;
+  mock.restore();
+  return perStep;
+}
+
+it("answers inside the per-turn credit limit instead of passing it on a tool result", async () => {
+  const perStep = await fixtureStepCredits();
+  expect(perStep).toBeGreaterThan(0);
+  // Room for three steps and a half: two tool steps, then the answer.
+  const limit = perStep * 3.5;
+  const { loop, replay, execute, notice, deduction, requestBodies } =
+    makeToolLoop({
+      turnStepLimit: 50,
+      turnCreditLimit: limit,
+      creditBalance: 100_000,
+    });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(execute).toHaveBeenCalledTimes(2);
+  expect(requestBodies.at(-1)).toContain('"tool_choice":"none"');
+  expect(requestBodies.at(-1)).toContain("reached its credit limit");
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  const [pause] = notice.mock.calls[0];
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(pause.errorType).toBe(StreamErrorType.TURN_CREDIT_LIMIT);
+  // The ledger: the answer included, the turn stays inside its limit.
+  const spent = TokenAccumulator.spentCredits(
+    loop.p.ctx,
+    loop.p.modelConfig,
+  );
+  expect(spent).toBeLessThanOrEqual(limit);
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(deduction.mock.calls[0][0].amount).toBeLessThanOrEqual(limit);
+  // The pause names what the turn spent, the answer included.
+  expect(pause.turnCreditLimit?.used).toBeGreaterThan(perStep * 2.5);
+  expect(pause.turnCreditLimit?.used).toBeLessThanOrEqual(limit);
+});
+
+it("answers with the last step the balance can pay and says why the tools stopped", async () => {
+  const perStep = await fixtureStepCredits();
+  const creditBalance = perStep * 3.5;
+  const { loop, replay, execute, notice, deduction, requestBodies } =
+    makeToolLoop({ turnStepLimit: 50, creditBalance });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(execute).toHaveBeenCalledTimes(2);
+  expect(requestBodies.at(-1)).toContain("credit balance is nearly used up");
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(loop.p.ctx.creditBudgetStopped).toBe(false);
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      content: t("errors.balanceAnsweredEarly"),
+      error: expect.objectContaining({
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+    }),
+  );
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(deduction.mock.calls[0][0].amount).toBeLessThanOrEqual(
+    creditBalance,
+  );
+});
+
+it("pauses without a step when not even the answer fits the credit limit", async () => {
+  const perStep = await fixtureStepCredits();
+  // After one step half a step is left: no request starts.
+  const limit = perStep * 1.5;
+  const { loop, replay, notice, deduction } = makeToolLoop({
+    turnStepLimit: 50,
+    turnCreditLimit: limit,
+    creditBalance: 100_000,
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({ errorType: StreamErrorType.TURN_CREDIT_LIMIT }),
+  );
+  expect(deduction.mock.calls[0][0].amount).toBeLessThanOrEqual(limit);
+});
 
 it("pauses when the provider marks a tool round as stop", async () => {
   const { loop, replay, notice } = makeToolLoop({
@@ -3750,17 +3897,17 @@ it("pauses when the provider marks a tool round as stop", async () => {
   );
 });
 
-it("finishes normally when the last allowed step is a final answer", async () => {
+it("finishes normally when a step before the last allowed one answers", async () => {
   const { loop, replay, execute, notice } = makeToolLoop({
     turnStepLimit: 5,
     creditBalance: 100_000,
-    finalAnswerAfter: 5,
+    finalAnswerAfter: 4,
   });
 
   await loop.run();
 
-  expect(replay).toHaveBeenCalledTimes(5);
-  expect(execute).toHaveBeenCalledTimes(4);
+  expect(replay).toHaveBeenCalledTimes(4);
+  expect(execute).toHaveBeenCalledTimes(3);
   expect(notice).not.toHaveBeenCalled();
 });
 
@@ -3954,8 +4101,10 @@ it.each([
 );
 
 it("stops before dispatch when preparing the next step spends its budget", async () => {
-  const creditBalance = 30;
-  const compactionCredits = 17;
+  // Room after the first step for a tool step and an answer: the turn-end
+  // owner lets the next step prepare, and its paid summary spends the rest.
+  const creditBalance = 40;
+  const compactionCredits = 20;
   const { loop, replay, notice, deduction, settled } = makeToolLoop({
     model: ChatModelId.KIMI_K3,
     creditBalance,
@@ -4758,13 +4907,13 @@ it("preserves the pause count on valid history and tolerates malformed metadata"
 });
 
 it.each([
-  ["en-US", "continue"],
-  ["de-DE", "Mach weiter"],
+  ["en-US", "Continue"],
+  ["de-DE", "Mach hier weiter"],
   ["pl-PL", "Kontynuuj"],
   ["fr-FR", "Continue"],
   ["it-IT", "Continua"],
   ["es-ES", "Continúa"],
-  ["sk-SK", "pokračuj"],
+  ["sk-SK", "Pokračuj"],
 ] as const)(
   "renders the pause and settings keys in %s",
   (language, continueWord) => {
@@ -4784,45 +4933,6 @@ it.each([
     }
   },
 );
-
-it("pauses at the per-turn credit limit and reports what the turn spent", async () => {
-  // The limit counts the running charge (markup included): a tool-only
-  // turn's final bill may waive the markup, never exceed it.
-  const unlimited = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
-  await unlimited.loop.run();
-  const perStep =
-    TokenAccumulator.spentCredits(
-      unlimited.loop.p.ctx,
-      unlimited.loop.p.modelConfig,
-    ) / 5;
-  expect(perStep).toBeGreaterThan(0);
-  mock.restore();
-
-  // Reached during the second step: the loop pauses before the third.
-  const limit = perStep * 1.5;
-  const { loop, replay, notice, deduction } = makeToolLoop({
-    turnStepLimit: 5,
-    turnCreditLimit: limit,
-    creditBalance: 100_000,
-  });
-
-  await loop.run();
-
-  expect(replay).toHaveBeenCalledTimes(2);
-  expect(notice).toHaveBeenCalledTimes(1);
-  const [pause] = notice.mock.calls[0];
-  expect(pause.errorType).toBe(StreamErrorType.TURN_CREDIT_LIMIT);
-  const reported = pause.turnCreditLimit;
-  if (!reported) {
-    expect.unreachable("Expected the credit pause to carry limit and spend");
-  }
-  expect(reported.limit).toBe(limit);
-  expect(reported.used).toBeGreaterThanOrEqual(Math.round(limit * 10) / 10);
-  expect(pause.content).toContain(reported.used.toString());
-  // The finished steps are still billed, once.
-  expect(deduction).toHaveBeenCalledTimes(1);
-  expect(deduction.mock.calls[0][0].amount).toBeGreaterThan(0);
-});
 
 it("runs to the step limit when the credit limit is 0 (no limit)", async () => {
   const { loop, replay, notice } = makeToolLoop({
@@ -4851,17 +4961,18 @@ it("applies raised turn credit and step limits mid-turn without restarting", asy
   expect(perStep).toBeGreaterThan(0);
   mock.restore();
 
-  // Start with a tight credit limit (1.5 steps) and step limit (2), then save
-  // unlimited credits (0) and step limit (4) after the first step.
-  let savedLimits = { turnStepLimit: 2, turnCreditLimit: perStep * 1.5 };
+  // Start with a credit limit of 3.5 steps and a step limit of 3 (the answer
+  // would be step 3), then save unlimited credits (0) and step limit 5 after
+  // the second step.
+  let savedLimits = { turnStepLimit: 3, turnCreditLimit: perStep * 3.5 };
   let refreshCalls = 0;
-  const { loop, replay, notice } = makeToolLoop({
+  const { loop, replay, execute, notice } = makeToolLoop({
     turnStepLimit: savedLimits.turnStepLimit,
     turnCreditLimit: savedLimits.turnCreditLimit,
     refreshTurnLimits: async () => {
       refreshCalls += 1;
       if (refreshCalls >= 2) {
-        savedLimits = { turnStepLimit: 4, turnCreditLimit: 0 };
+        savedLimits = { turnStepLimit: 5, turnCreditLimit: 0 };
       }
       return savedLimits;
     },
@@ -4871,17 +4982,18 @@ it("applies raised turn credit and step limits mid-turn without restarting", asy
 
   await loop.run();
 
-  expect(replay).toHaveBeenCalledTimes(4);
+  expect(replay).toHaveBeenCalledTimes(5);
+  expect(execute).toHaveBeenCalledTimes(4);
   expect(notice).toHaveBeenCalledTimes(1);
   expect(notice).toHaveBeenCalledWith(
     expect.objectContaining({
       errorType: StreamErrorType.TURN_STEP_LIMIT,
-      turnStepLimit: 4,
+      turnStepLimit: 5,
     }),
   );
 });
 
-it("runs repeated identical tool calls until the turn's own step limit", async () => {
+it("runs repeated identical tool calls until the turn's own step limit, then answers", async () => {
   const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
     turnStepLimit: 8,
     creditBalance: 100_000,
@@ -4891,6 +5003,8 @@ it("runs repeated identical tool calls until the turn's own step limit", async (
   await loop.run();
 
   expect(replay).toHaveBeenCalledTimes(8);
+  expect(execute).toHaveBeenCalledTimes(7);
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
   expect(requestBodies.join("")).not.toContain("identical arguments");
   expect(notice).toHaveBeenCalledTimes(1);
   expect(notice).toHaveBeenCalledWith(
@@ -5006,17 +5120,22 @@ it("pauses the turn when the same tool call is cut at the output limit twice in 
     finishReason: "length" as const,
     completionTokens: 16_384,
   };
-  const { loop, replay, execute, notice, deduction } = makeToolLoop({
-    turnStepLimit: 5,
-    creditBalance: 100_000,
-    recording: [cut, cut, cut, cut, cut],
-  });
+  const { loop, replay, execute, notice, deduction, requestBodies } =
+    makeToolLoop({
+      turnStepLimit: 5,
+      creditBalance: 100_000,
+      recording: [cut, cut, cut, cut, cut],
+    });
 
   await loop.run();
 
-  // Two cut steps, then the pause: not five full output limits.
-  expect(replay).toHaveBeenCalledTimes(2);
+  // Two cut steps, then a text-only answer and the pause: not five full
+  // output limits.
+  expect(replay).toHaveBeenCalledTimes(3);
   expect(execute).not.toHaveBeenCalled();
+  expect(requestBodies.at(-1)).toContain('"tool_choice":"none"');
+  expect(requestBodies.at(-1)).toContain("cut off at the output limit");
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
   expect(notice).toHaveBeenCalledTimes(1);
   expect(notice).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -5080,13 +5199,13 @@ it("validates the per-turn credit limit in settings and both relay modes", () =>
 });
 
 it.each([
-  ["en-US", "continue"],
-  ["de-DE", "Mach weiter"],
+  ["en-US", "Continue"],
+  ["de-DE", "Mach hier weiter"],
   ["pl-PL", "Kontynuuj"],
   ["fr-FR", "Continue"],
   ["it-IT", "Continua"],
   ["es-ES", "Continúa"],
-  ["sk-SK", "pokračuj"],
+  ["sk-SK", "Pokračuj"],
 ] as const)(
   "renders the credit-limit and truncated-call pauses in %s",
   (language, continueWord) => {

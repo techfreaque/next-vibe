@@ -10,7 +10,7 @@ import { delimiter, dirname, join } from "node:path";
 import { z } from "zod";
 
 import { defineEnv } from "../env/define-env";
-import { isHermesDev, isPreviewMode } from "../env/detect";
+import { isHermesDev, isPreviewMode, localPreviewPort } from "../env/detect";
 import { Environment, VibeMode, VibeModeValues } from "../env/env-util";
 
 export const PackageManager = {
@@ -384,16 +384,7 @@ export const {
           ) {
             return raw;
           }
-          // Hermes DEV always runs on :3002 — PREVIEW_PORT is a prod-server knob
-          // (vibe --hermes start/build on :3001) and must NOT override the dev
-          // port, or a --hermes tool command's realtime hub resolution lands on
-          // the wrong port and a remote one-shot (ai-run → Thea) hangs waiting
-          // for a result delivered on :3002. Prod-preview still honours
-          // PREVIEW_PORT, defaulting to :3001.
-          const previewPort = isHermesDev
-            ? "3002"
-            : (process.env["PREVIEW_PORT"] ?? "3001");
-          parsed.port = previewPort;
+          parsed.port = localPreviewPort();
           return parsed.toString();
         } catch {
           return raw;

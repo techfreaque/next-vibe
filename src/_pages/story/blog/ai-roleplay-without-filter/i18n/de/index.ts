@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensiertes KI-Rollenspiel ohne Ablehnungen: gratis testen",
     description:
       "Unzensiertes KI-Rollenspiel im Browser ohne Ablehnungen. Vergleiche die unzensierten Modelle nach Gedächtnis, Figurenstimme und Preis. Ohne Konto.",
-    category: "Ratgeber",
     imageAlt: "{{appName}}: unzensiertes KI-Rollenspiel",
     keywords:
       "KI-Rollenspiel ohne Filter, Character AI Alternative, Character AI Alternative ohne Filter, unzensiertes KI-Rollenspiel, KI-Chat ohne Filter, NSFW-KI-Rollenspiel, Dark Roleplay KI, KI-Rollenspiel ohne Einschränkungen, KI-Charakter-Chat unzensiert, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
     title:
       "Unzensiertes KI-Rollenspiel. Die Geschichte geht, wohin du sie führst.",
@@ -57,7 +55,7 @@ export const translations: typeof enTranslations = {
     no: "Nein",
     credits: "{{credits}} Credits",
     footnote:
-      "Der Preis pro Antwort gilt für eine lange Szene: viel Geschichte rein, eine volle Antwort raus. Kurze Wechsel kosten weniger. Preise inklusive unseres Aufschlags, jeweils beim günstigsten Anbieter des Modells.",
+      "Die Tabelle zeigt, was eine kurze Antwort ohne Chatverlauf beim günstigsten Anbieter kostet. Der Nutzerdurchschnitt umfasst den Verlauf und den Einsatz von Tools.",
   },
   models: {
     uncensoredLm: "Düster und tabu, eigenes Weltbild",
@@ -142,9 +140,9 @@ export const translations: typeof enTranslations = {
     title: "Was unzensiertes Rollenspiel kostet",
     intro: "Credits pro Antwort. Ein Guthaben für alle Modelle.",
     perReply:
-      "Jede Antwort kostet Credits, abhängig von Modell und Länge der Szene. Die Tabelle zeigt eine lange Szene. 1 Credit = {{creditValue}}.",
-    cheapest:
-      "Günstigste Antwort: {{cheapestName}} für {{cheapestPrice}}, rund {{cheapestPerUnit}} Antworten für {{unit}}. Günstigstes unzensiertes Modell: {{uncensoredName}} für {{uncensoredPrice}}, rund {{uncensoredPerUnit}} Antworten für {{unit}}.",
+      "Die Kosten pro Antwort hängen vom Modell und der Chatlänge ab. Ein Credit entspricht {{creditValue}}.",
+    averagePerUnit:
+      "Mit {{model}} reichen {{unit}} im Nutzerdurchschnitt für rund {{count}} Antworten.",
     free: "Kostenlos: {{guestCredits}} Credits im Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Reicht für eine lange erste Kampagne auf einem günstigen Modell.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
     pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
@@ -170,7 +168,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Ist unzensiertes KI-Rollenspiel kostenlos?",
-      a: "Der Einstieg ist kostenlos: {{guestCredits}} Credits im Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Eine Antwort auf {{uncensoredName}} kostet in einer langen Szene rund {{uncensoredCredits}} Credits. Danach: ein Tarif, ab {{subPrice}} im Monat.",
+      a: "Pro Monat gibt es {{guestCredits}} Credits als Gast, {{freeCredits}} mit kostenlosem Konto oder {{maxCredits}} mit Newsletter. Eine kurze Antwort ohne Chatverlauf kostet mit {{uncensoredName}} rund {{uncensoredCredits}} Credits. Tarife gibt es ab {{subPrice}} im Monat.",
     },
     nsfw: {
       q: "Geht NSFW-Rollenspiel?",

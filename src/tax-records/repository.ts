@@ -30,13 +30,13 @@ import {
   formatRecordUnits,
   recordYearSchema,
   toRecordUnits,
-} from "./period";
+} from "./shared/period";
 import {
   type CashAmounts,
   flatRateEstimate,
   getTaxRecordsProfile,
   permitsClassification,
-} from "./profile";
+} from "./shared/profile";
 
 const pageSize = 25;
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

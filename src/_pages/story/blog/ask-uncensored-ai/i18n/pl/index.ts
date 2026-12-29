@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Zapytaj AI bez cenzury: bezpośrednie odpowiedzi gratis",
     description:
       "Zadaj AI bez cenzury dowolne pytanie i dostaj konkretną odpowiedź bez pouczania. Dobierz model do faktów, polityki lub fikcji i zacznij z darmowymi kredytami.",
-    category: "AI bez cenzury",
     imageAlt: "Bezpośrednie pytanie do modelu AI bez cenzury",
     keywords:
       "zapytaj AI bez cenzury, AI bez cenzury, czat AI bez cenzury, AI która odpowie na każde pytanie, nieocenzurowana AI, pytania do AI bez cenzury, ask uncensored AI, uncensored AI, AI bez ograniczeń, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "AI bez cenzury",
     readTime: "7 min czytania",
     title: "Zapytaj AI bez cenzury: odpowiedź zamiast pogadanki",
     subtitle:

@@ -28,7 +28,7 @@ import {
 } from "../../../db";
 import { PosOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { posSettlementAmounts } from "../../settlement-amounts";
+import { posSettlementAmounts } from "../../shared/settlement-amounts";
 import type { PosOrderGetResponseOutput } from "./definition";
 
 export class PosOrderGetRepository {

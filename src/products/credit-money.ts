@@ -10,10 +10,13 @@ import type {
 } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
-import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
+import {
+  CREDIT_DECIMAL_PLACES,
+  roundPrice,
+  toLedgerCredits,
+} from "@/credits/precision";
 
 import {
-  FREE_CREDIT_SIGNED_IN_TOTAL,
   OPENROUTER_MARKUP_PERCENTAGE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "./constants";
@@ -89,6 +92,27 @@ export function formatCreditUnitPrice(locale: CountryLanguage): string {
   return formatMoney(amount, currency, locale);
 }
 
+/** From here a sum of charges reads in whole credits, never in tens. */
+const WHOLE_CREDITS_FROM = 1000;
+
+/**
+ * Display a price, a quote or what something cost: "14.2", "0.00517", in the
+ * viewer's language. Prices are rounded at their source already; exact token
+ * charges are rounded the same way here, for reading only.
+ */
+export function formatCreditPrice(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const shown =
+    credits < WHOLE_CREDITS_FROM
+      ? roundPrice(credits)
+      : Math.ceil(toLedgerCredits(credits));
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 20,
+  }).format(shown);
+}
+
 /** Display the stored credit amount without padding trailing zeroes. */
 export function formatCreditAmount(
   credits: number,
@@ -99,14 +123,54 @@ export function formatCreditAmount(
   }).format(credits);
 }
 
+/** For reading: at most 2 decimals, "< 0.01" for anything smaller. */
+export function formatCreditRounded(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
+  return credits > 0 && credits < 0.01
+    ? `< ${formatter.format(0.01)}`
+    : formatter.format(credits);
+}
+
+/** For columns: always 2 decimals, so the figures line up. */
+export function formatCreditColumn(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return credits > 0 && credits < 0.01
+    ? `< ${formatter.format(0.01)}`
+    : formatter.format(credits);
+}
+
+/** The same for an entry, with its sign: "-0.31", "+500.00". */
+export function formatCreditSigned(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  }).format(credits);
+}
+
 /** Rounded for planning, while keeping small nonzero estimates visible. */
 export function formatCreditEstimate(
   credits: number,
   locale: CountryLanguage,
+  maximumFractionDigits = credits < 1 ? 3 : 1,
 ): string {
-  const minimum = 0.001;
+  const minimum = 10 ** -maximumFractionDigits;
   const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
-    maximumFractionDigits: credits < 1 ? 3 : 1,
+    maximumFractionDigits,
   });
   return credits > 0 && credits < minimum
     ? `<${formatter.format(minimum)}`
@@ -126,18 +190,3 @@ export function formatCreditBalance(
     maximumFractionDigits: Math.abs(credits) >= 1 ? 2 : CREDIT_DECIMAL_PLACES,
   }).format(credits);
 }
-
-/**
- * How many messages at this per-message cost the signed-in free allowance covers.
- * null when the cost is zero (unlimited) or the allowance can't cover one message.
- */
-export function freePlanMessageCount(creditsPerMessage: number): number | null {
-  if (creditsPerMessage <= 0) {
-    return null;
-  }
-  const count = Math.floor(FREE_CREDIT_SIGNED_IN_TOTAL / creditsPerMessage);
-  return count > 0 ? count : null;
-}
-
-/** Signed-in free allowance per month (credits), before the newsletter bonus. */
-export const FREE_PLAN_MONTHLY_CREDITS = FREE_CREDIT_SIGNED_IN_TOTAL;

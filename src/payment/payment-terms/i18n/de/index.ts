@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     termId: {
       label: "Zahlungsbedingungen",
-      description: "Die Zahlungsbedingungen, die Sie ändern möchten.",
+      description: "Die Zahlungsbedingungen, die du ändern willst.",
     },
     name: {
       label: "Bezeichnung",
@@ -70,8 +70,7 @@ export const translations: typeof enTranslations = {
   list: {
     title: "Zahlungsbedingungen",
     titleShort: "Zahlungsbedingungen",
-    description:
-      "Fälligkeiten, Raten und Skonto, die Ihre Rechnungen verwenden.",
+    description: "Fälligkeiten, Raten und Skonto für deine Rechnungen.",
     success: {
       title: "Zahlungsbedingungen geladen",
       description: "Die Zahlungsbedingungen der Firma werden angezeigt.",
@@ -87,10 +86,11 @@ export const translations: typeof enTranslations = {
   create: {
     title: "Neue Zahlungsbedingungen",
     titleShort: "Neue Bedingungen",
-    description: "Legen Sie Raten und bei Bedarf Skonto fest.",
+    description: "Lege Raten und bei Bedarf Skonto fest.",
     success: {
       title: "Zahlungsbedingungen angelegt",
-      description: "Sie können sie jetzt bei Kontakten und Rechnungen wählen.",
+      description:
+        "Du kannst diese Zahlungsbedingungen jetzt bei Kontakten und Rechnungen auswählen.",
     },
   },
   update: {
@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Kontakte mit diesen Bedingungen behalten sie, bis Sie andere wählen. Bereits gestellte Rechnungen bleiben unverändert.",
+        "Bei Kontakten gelten diese Bedingungen, bis du andere auswählst. Bereits gestellte Rechnungen bleiben unverändert.",
     },
   },
   lineEditor: {
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     discountDays:
       "Die Skontofrist darf nicht länger sein als das Zahlungsziel der Rate.",
     termNotFound: "Diese Zahlungsbedingungen gibt es in dieser Firma nicht.",
-    noCompany: "Sie gehören noch keiner Firma an.",
+    noCompany: "Du gehörst noch keiner Firma an.",
     validation: {
       title: "Bitte Eingaben prüfen",
       description:
@@ -144,12 +144,12 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Zahlungsbedingungen zu verwalten.",
+      description: "Melde dich an, um Zahlungsbedingungen zu verwalten.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Mit Ihrer Rolle in dieser Firma können Sie keine Zahlungsbedingungen ändern.",
+        "Mit deiner Rolle in dieser Firma kannst du keine Zahlungsbedingungen ändern.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",

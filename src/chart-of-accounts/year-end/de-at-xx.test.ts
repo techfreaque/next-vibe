@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -30,6 +31,10 @@ import {
   PeriodStatus,
 } from "../enum";
 import { validateJournalLines } from "../shared/journal-validation";
+import { atNodes } from "../templates/at";
+import { deNodes } from "../templates/de";
+import { standardNodes } from "../templates/standard";
+import type { TemplateNodeDef } from "../templates/types";
 import { accountingYearClosings } from "./db";
 import { directProfileIds, fiscalYear, isPendingReviewProfile } from "./model";
 import { directYearEndProfiles, yearEndProfile } from "./profile";
@@ -98,12 +103,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true, parent_id uuid, description text, sort_order integer DEFAULT 0,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(), UNIQUE (company_id, code)
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
-      name text NOT NULL, start_date timestamp NOT NULL, end_date timestamp NOT NULL, status text NOT NULL,
-      closed_at timestamp, closed_by_user_id uuid, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
       period_id uuid NOT NULL, date timestamp NOT NULL, entry_number text NOT NULL,
@@ -124,15 +124,7 @@ beforeAll(async () => {
     "20261206221106_accounting_period_reopenings",
     "20261207002500_accounting_year_closings",
   ]) {
-    const file = new URL(
-      `../../../drizzle/${migrationName}.sql`,
-      import.meta.url,
-    );
-    for (const statement of (await Bun.file(file).text()).split(
-      "--> statement-breakpoint",
-    )) {
-      await pg.exec(statement);
-    }
+    await applyTestMigrations(pg, migrationName);
   }
 });
 afterAll(async () => {
@@ -360,30 +352,21 @@ const successSchema = <T extends z.ZodType>(
 ): z.ZodObject<{ success: z.ZodLiteral<true>; data: T }> =>
   z.object({ success: z.literal(true), data: schema });
 
-test("every direct profile names accounts that exist in our seeded template with the right type", async () => {
-  const seeds = await Bun.file(new URL("../seeds.ts", import.meta.url)).text();
-  const blocks: Record<string, string> = {
-    DE: "const deNodes",
-    AT: "const atNodes",
-    XX: "const xxNodes",
+test("every direct profile names accounts that exist in our seeded template with the right type", () => {
+  const templates: Record<string, readonly TemplateNodeDef[]> = {
+    DE: deNodes,
+    AT: atNodes,
+    XX: standardNodes,
   };
   for (const profile of directYearEndProfiles) {
-    const marker = blocks[profile.templateCountry];
-    expect(marker).toBeString();
-    if (!marker) {
-      continue;
-    }
-    const start = seeds.indexOf(marker);
-    const block = seeds.slice(start, seeds.indexOf("];", start));
     const typeOf = (code: string): string | undefined =>
-      new RegExp(
-        `code: "${code}",[^}]*?type: AccountType\\.(\\w+),[^}]*?isPostable: true`,
-        "su",
-      ).exec(block)?.[1];
-    expect(typeOf(profile.resultAccount)).toBe("EQUITY");
-    expect(typeOf(profile.carryForwardAccount)).toBe("EQUITY");
+      templates[profile.templateCountry]?.find(
+        (node) => node.code === code && node.isPostable,
+      )?.type;
+    expect(typeOf(profile.resultAccount)).toBe(AccountType.EQUITY);
+    expect(typeOf(profile.carryForwardAccount)).toBe(AccountType.EQUITY);
     for (const code of profile.incomeTaxExpenses) {
-      expect(typeOf(code)).toBe("EXPENSE");
+      expect(typeOf(code)).toBe(AccountType.EXPENSE);
     }
     expect(profile.review).toBe("pendingAccountantReview");
     expect(isPendingReviewProfile(profile.id)).toBe(true);
@@ -644,9 +627,7 @@ describe.each(["DE", "AT", "XX"] as const)("%s year-end close", (key) => {
     });
     expect(trialByCode.get(chart.carry)).toMatchObject({ creditTotal: 400 });
     // The opening TB equals the closing balance sheet.
-    expect(
-      openingTrial.totalDebits,
-    ).toBe(closingSheet.totalAssets);
+    expect(openingTrial.totalDebits).toBe(closingSheet.totalAssets);
     expect(openingTrial.totalCredits).toBe(
       closingSheet.totalLiabilities + closingSheet.totalEquity,
     );
@@ -717,9 +698,7 @@ describe.each(["DE", "AT", "XX"] as const)("%s year-end close", (key) => {
           .execute(),
       ).rejects.toBeDefined();
     }
-    expect(await ledgerBalances(scope, new Date("2026-01-01"))).toEqual(
-      opened,
-    );
+    expect(await ledgerBalances(scope, new Date("2026-01-01"))).toEqual(opened);
 
     // The next year reads the carried balances once, not twice.
     const next = await YearEndRepository.preview(
@@ -730,12 +709,12 @@ describe.each(["DE", "AT", "XX"] as const)("%s year-end close", (key) => {
     );
     expect(next.success).toBe(true);
     if (next.success) {
-      const accounts = new Map(next.data.accounts.map((row) => [row.code, row]));
+      const accounts = new Map(
+        next.data.accounts.map((row) => [row.code, row]),
+      );
       expect(accounts.get(chart.bank)?.opening).toBe("2000.0000");
       expect(accounts.get(chart.carry)?.opening).toBe("-400.0000");
-      expect(accounts.get(chart.revenue)?.opening ?? "0.0000").toBe(
-        "0.0000",
-      );
+      expect(accounts.get(chart.revenue)?.opening ?? "0.0000").toBe("0.0000");
       expect(next.data.blockers).not.toContain("priorNominal");
       expect(next.data.blockers).not.toContain("priorResult");
     }

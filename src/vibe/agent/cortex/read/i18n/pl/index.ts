@@ -73,11 +73,17 @@ export const translations: typeof enTranslations = {
       pinFits: { text: "Mieści się w prompcie" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Zaktualizowano" },
+      lastChange: { content: "Ostatnia zmiana" },
       link: { content: "Link do notatek" },
       links: { content: "Połączone pliki" },
       usedIn: { content: "Używany w" },
       downloadUrl: { content: "Link do pobrania" },
       note: { content: "Uwaga" },
+    },
+    archive: {
+      missingFile: "BRAKUJACE-PLIKI.txt",
+      missing:
+        "Tych plików nie udało się odczytać, więc nie ma ich w tym archiwum zip:",
     },
     errors: {
       endBeforeStart:

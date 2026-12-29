@@ -48,6 +48,28 @@ export async function getCookie(
   }
 }
 
+interface CookieOptions {
+  partitioned: true;
+}
+
+function cookieAttributes(options?: CookieOptions): string {
+  if (options?.partitioned) {
+    return "; path=/; secure; samesite=none; Partitioned";
+  }
+
+  const hostname = window.location.hostname;
+  const isLocalhost =
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "0.0.0.0";
+  const domain = isLocalhost ? "" : `; domain=${hostname}`;
+  const secure =
+    envClient.NODE_ENV === Environment.PRODUCTION && !isLocalhost
+      ? "; secure"
+      : "";
+  return `; path=/${domain}${secure}; samesite=lax`;
+}
+
 /**
  * Set a cookie (async for platform consistency)
  * @param name - The cookie name
@@ -57,52 +79,18 @@ export async function setCookie(
   name: string,
   value: string,
   logger: EndpointLogger,
+  options?: CookieOptions,
 ): Promise<void> {
   try {
     if (platform.isServer || typeof document === "undefined") {
       return;
     }
 
-    // Determine if we're on localhost for development
-    const isLocalhost =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname === "0.0.0.0";
-
-    const options = {
-      path: "/",
-      domain: isLocalhost ? undefined : window.location.hostname,
-      secure: envClient.NODE_ENV === Environment.PRODUCTION && !isLocalhost,
-      sameSite: "lax" as const,
-    };
-
-    // eslint-disable-next-line i18next/no-literal-string
-    let cookieString = `${name}=${encodeURIComponent(value)}`;
-
-    // Handle expires option
-    const expiresDate = new Date();
-    expiresDate.setTime(
-      expiresDate.getTime() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
+    const expiresDate = new Date(
+      Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
     );
     // eslint-disable-next-line i18next/no-literal-string
-    cookieString += `; expires=${expiresDate.toUTCString()}`;
-
-    // eslint-disable-next-line i18next/no-literal-string
-    cookieString += `; path=${options.path}`;
-
-    if (options.domain) {
-      // eslint-disable-next-line i18next/no-literal-string
-      cookieString += `; domain=${options.domain}`;
-    }
-
-    if (options.secure) {
-      // eslint-disable-next-line i18next/no-literal-string
-      cookieString += `; secure`;
-    }
-    // eslint-disable-next-line i18next/no-literal-string
-    cookieString += `; samesite=${options.sameSite}`;
-
-    document.cookie = cookieString;
+    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expiresDate.toUTCString()}${cookieAttributes(options)}`;
   } catch (error) {
     reportStorageFailure(logger, {
       platform: "web",
@@ -122,43 +110,15 @@ export async function setCookie(
 export async function deleteCookie(
   name: string,
   logger: EndpointLogger,
+  options?: CookieOptions,
 ): Promise<void> {
   try {
     if (platform.isServer || typeof document === "undefined") {
       return;
     }
 
-    const isLocalhost =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname === "0.0.0.0";
-
-    const options = {
-      path: "/",
-      domain: isLocalhost ? undefined : window.location.hostname,
-      secure: envClient.NODE_ENV === Environment.PRODUCTION && !isLocalhost,
-      sameSite: "lax",
-    };
-
     // eslint-disable-next-line i18next/no-literal-string
-    let cookieString = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=${options.path || "/"}`;
-
-    if (options.domain) {
-      // eslint-disable-next-line i18next/no-literal-string
-      cookieString += `; domain=${options.domain}`;
-    }
-
-    if (options.secure) {
-      // eslint-disable-next-line i18next/no-literal-string
-      cookieString += `; secure`;
-    }
-
-    if (options.sameSite) {
-      // eslint-disable-next-line i18next/no-literal-string
-      cookieString += `; samesite=${options.sameSite}`;
-    }
-
-    document.cookie = cookieString;
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC${cookieAttributes(options)}`;
   } catch (error) {
     reportStorageFailure(logger, {
       platform: "web",

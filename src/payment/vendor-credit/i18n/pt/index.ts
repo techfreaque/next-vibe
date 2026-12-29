@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
     billNotCreditable:
       "Só é possível creditar faturas de compra aprovadas ou pagas desta empresa.",
     billLineMismatch: "Este item não está na fatura creditada.",
+    billLimit: "Assim o crédito passaria do total da fatura.",
     lineLimit:
       "Isso creditaria mais do que resta no item da fatura (quantidade ou valor).",
     unitPriceTooHigh:
@@ -250,6 +251,8 @@ export const translations: typeof enTranslations = {
     remaining: "Saldo",
     allocated: "Usado",
     reason: "Motivo",
+    originalBillOpen: "Em aberto nesta fatura",
+    openAfterPosting: "Em aberto depois de lançar",
     originalBillNumber: "Fatura creditada",
     journalEntryNumber: "Lançamento",
     canWrite: "Editável",
@@ -283,8 +286,8 @@ export const translations: typeof enTranslations = {
       submit: "Salvar rascunho",
       openNote: "Abrir nota de crédito",
       back: "Voltar",
-      emptyLinesHint:
-        "Indique quantas unidades o fornecedor credita. Se deixar tudo vazio, é creditado tudo o que resta da fatura.",
+      emptyLinesHint: "Indique quantas unidades o fornecedor credita.",
+      amountQuestion: "Quanto o fornecedor credita?",
       more: "Moeda e NIF",
       otherRate: "Outra taxa",
     },

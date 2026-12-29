@@ -13,11 +13,11 @@ import { z } from "zod";
 
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { AUDIO_GEN_TOOL_NAME } from "../../../media/music-generation/constants";
+import { VIDEO_GEN_TOOL_NAME } from "../../../media/video-generation/constants";
 import type { ModelFeatures } from "../../../models/models";
-import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
-import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
-import { splitInlineThink } from "../core/inline-think-splitter";
+import { splitInlineThink } from "../context/inline-think-splitter";
 
 export const DEFAULT_TEMPERATURE = 0.7;
 

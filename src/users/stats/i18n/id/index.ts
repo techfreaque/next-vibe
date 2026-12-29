@@ -176,4 +176,18 @@ export const translations: typeof enTranslations = {
     title: "Statistik siap",
     description: "Statistik pengguna berhasil dihitung",
   },
+  figures: {
+    title: "Akun orang sungguhan",
+    verifiedRate: "Orang yang mengonfirmasi email",
+    activatedRate: "Orang baru yang memakai kredit",
+    paidConversion: "Orang baru yang membayar",
+    activeAccounts: "Akun yang memakai kredit",
+    freeBurn: "Kredit yang dipakai orang yang belum pernah membayar",
+    bannedSignups: "Akun baru yang kini diblokir",
+    signupOutcomes: "Orang baru menurut status hari ini",
+    activity: "Akun yang memakai kredit dari waktu ke waktu",
+    byLocale: "Orang baru menurut bahasa",
+    freeBurners: "Pemakaian kredit terbanyak tanpa membayar",
+    ofSignups: "{{count}} dari {{total}} orang baru, tanpa admin dan akun uji",
+  },
 };

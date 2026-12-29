@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     billNotCreditable:
       "Skorygować można tylko zatwierdzone lub opłacone faktury zakupowe tej firmy.",
     billLineMismatch: "Tej pozycji nie ma na korygowanej fakturze.",
+    billLimit: "Korekta przekroczyłaby całą kwotę faktury.",
     lineLimit:
       "Korekta przekroczyłaby to, co zostało na pozycji faktury (ilość lub kwota).",
     unitPriceTooHigh:
@@ -247,6 +248,8 @@ export const translations: typeof enTranslations = {
     remaining: "Pozostało",
     allocated: "Rozliczono",
     reason: "Przyczyna",
+    originalBillOpen: "Do zapłaty na tej fakturze",
+    openAfterPosting: "Do zapłaty po zaksięgowaniu",
     originalBillNumber: "Korygowana faktura",
     journalEntryNumber: "Zapis księgowy",
     canWrite: "Można edytować",
@@ -280,8 +283,8 @@ export const translations: typeof enTranslations = {
       submit: "Zapisz szkic",
       openNote: "Otwórz korektę",
       back: "Wstecz",
-      emptyLinesHint:
-        "Wpisz, ile sztuk koryguje dostawca. Jeśli zostawisz wszystko puste, skorygowana zostanie cała pozostała część faktury.",
+      emptyLinesHint: "Wpisz, ile sztuk koryguje dostawca.",
+      amountQuestion: "Jaką kwotę zwraca dostawca?",
       more: "Waluta i numer VAT",
       otherRate: "Inna stawka",
     },

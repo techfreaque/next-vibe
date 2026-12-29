@@ -12,12 +12,14 @@
  * provider sends `X-OU-Strategy: cheapest`, so a call lands on the cheapest
  * host that can serve it. This fetcher stores that host's price: the
  * cheapest ONLINE host that supports tool calls (every chat turn sends
- * tools). No such host = a failure, never a price, so routing keeps the
+ * tools), or the most any of them asks where the route's `priceBasis` says so.
+ * No such host = a failure, never a price, so routing keeps the
  * last verified price and the price report flags the route.
  */
 
 import "server-only";
 
+import type { JSONValue } from "ai";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -44,6 +46,10 @@ const hostSchema = z.object({
   status: z.string(),
   upstream_model: z.string().nullish(),
   supports_tools: z.boolean().nullish(),
+  circuit_breaker: z
+    .object({ last_error: z.string().nullish() })
+    .nullish()
+    .catch(null),
   pricing: z
     .object({
       input_per_mtok: z.number().nonnegative().nullish(),
@@ -141,6 +147,53 @@ export function servingHostCeiling(
   };
 }
 
+/** What a host answers the router when the router's own account there is empty. */
+const NO_CREDIT = /\b(?:insufficient|balance|credits?|top up)\b/i;
+
+export interface EmptyHostAccount {
+  model: string;
+  /** Cheaper hosts that refuse the router, cheapest first. */
+  hosts: string[];
+  /** The cheapest of them, against what a call costs now. */
+  was: { input: number; output: number };
+  now: { host: string; input: number; output: number } | null;
+}
+
+/**
+ * The hosts of one published model that would be the cheapest but refuse
+ * OpenUncensored for want of credit. Null when that changes no price.
+ */
+export function emptyHostAccounts(body: JSONValue): EmptyHostAccount | null {
+  const parsed = modelSchema.safeParse(body);
+  if (!parsed.success) {
+    return null;
+  }
+  const hosts = (parsed.data.providers ?? []).filter((host) => host !== null);
+  const now = cheapestServingHost(hosts);
+  const empty = hosts
+    .filter(
+      (host) =>
+        host.status !== "online" &&
+        host.supports_tools !== false &&
+        NO_CREDIT.test(host.circuit_breaker?.last_error ?? ""),
+    )
+    .map(readHostPrice)
+    .filter((host) => host !== undefined)
+    .filter((host) => !now || referencePrice(host) < referencePrice(now))
+    .toSorted((a, b) => referencePrice(a) - referencePrice(b));
+  const [cheapest] = empty;
+  return cheapest
+    ? {
+        model: parsed.data.id,
+        hosts: empty.map((host) => host.name),
+        was: { input: cheapest.input, output: cheapest.output },
+        now: now
+          ? { host: now.name, input: now.input, output: now.output }
+          : null,
+      }
+    : null;
+}
+
 interface CatalogFailure {
   stage:
     | "http"
@@ -183,7 +236,7 @@ async function fetchModelCatalog(
   timeoutMs = 5_000,
   requestSignal?: AbortSignal,
 ): Promise<CatalogLookup> {
-  const url = `${OPENUNCENSORED_BASE_URL}/models/${encodeURIComponent(providerModel)}`;
+  const url = openUncensoredModelUrl(providerModel);
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = requestSignal
     ? combineAbortSignals([timeout, requestSignal])
@@ -441,7 +494,10 @@ export async function fetchOpenUncensoredHostPrice(
     : { rates: undefined, status: "tariff-missing" };
 }
 
-async function fetchModel(providerModel: string): Promise<ModelLookup> {
+async function fetchModel(
+  providerModel: string,
+  everyHost: boolean,
+): Promise<ModelLookup> {
   const lookup = await fetchModelCatalog(providerModel, fetch);
   if (!lookup.ok) {
     return lookup;
@@ -450,10 +506,11 @@ async function fetchModel(providerModel: string): Promise<ModelLookup> {
   if (model.available === false) {
     return { ok: false, reason: `${providerModel} is unavailable` };
   }
-  const cheapest = cheapestServingHost(
-    (model.providers ?? []).filter((host) => host !== null),
-  );
-  if (!cheapest) {
+  const hosts = (model.providers ?? []).filter((host) => host !== null);
+  const priced = everyHost
+    ? servingHostCeiling(hosts)
+    : cheapestServingHost(hosts);
+  if (!priced) {
     return {
       ok: false,
       reason: `${providerModel}: no online host with tool calls and a known price`,
@@ -464,11 +521,11 @@ async function fetchModel(providerModel: string): Promise<ModelLookup> {
     : ["text"];
   return {
     ok: true,
-    host: cheapest.name,
+    host: priced.name,
     entry: {
-      input: cheapest.input,
-      output: cheapest.output,
-      cacheRead: cheapest.cacheRead,
+      input: priced.input,
+      output: priced.output,
+      cacheRead: priced.cacheRead,
       contextWindow: model.context_length ?? undefined,
       inputs,
       outputs: ["text"],
@@ -476,23 +533,35 @@ async function fetchModel(providerModel: string): Promise<ModelLookup> {
   };
 }
 
+/** Our model names at the router, and whether every host sets the price. */
+export function openUncensoredModels(): Map<string, boolean> {
+  const models = new Map<string, boolean>();
+  for (const def of Object.values(chatModelDefinitions)) {
+    for (const route of def.providers) {
+      if (route.apiProvider === ApiProvider.OPENUNCENSORED) {
+        models.set(
+          route.providerModel,
+          "priceBasis" in route && route.priceBasis === "every-host",
+        );
+      }
+    }
+  }
+  return models;
+}
+
+export function openUncensoredModelUrl(providerModel: string): string {
+  return `${OPENUNCENSORED_BASE_URL}/models/${encodeURIComponent(providerModel)}`;
+}
+
 export class OpenUncensoredPriceFetcher extends PriceFetcher {
   readonly providerName = "openuncensored";
 
   async fetch(logger: EndpointLogger): Promise<ProviderPriceResult> {
-    const providerModels = new Set<string>();
-    for (const def of Object.values(chatModelDefinitions)) {
-      for (const route of def.providers) {
-        if (route.apiProvider === ApiProvider.OPENUNCENSORED) {
-          providerModels.add(route.providerModel);
-        }
-      }
-    }
-
+    const providerModels = openUncensoredModels();
     const lookups = new Map<string, ModelLookup>();
     await Promise.all(
-      [...providerModels].map(async (providerModel) => {
-        lookups.set(providerModel, await fetchModel(providerModel));
+      [...providerModels].map(async ([providerModel, everyHost]) => {
+        lookups.set(providerModel, await fetchModel(providerModel, everyHost));
       }),
     );
     const failed = [...lookups.values()].filter((lookup) => !lookup.ok);

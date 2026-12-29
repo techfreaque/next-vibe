@@ -49,7 +49,9 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     content:
-      "O servidor reiniciou enquanto esta resposta era gerada. A parte pronta foi salva. Tente de novo para continuar.",
+      "Esta resposta foi interrompida antes do fim. O que já estava escrito foi salvo. Tente de novo para continuar.",
+    notStarted:
+      "Sua mensagem foi salva, mas a resposta nem chegou a começar. Tente de novo para iniciá-la.",
   },
   errors: {
     failed: "Falha ao liberar conversas travadas: {{error}}",

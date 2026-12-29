@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif uncensored.ai (2026): Chat, Media & API",
     description:
       "Bandingkan alternatif uncensored.ai: {{appName}} (UncensoredLM, model abliterated, gambar, video, kredit gratis), Venice, NanoGPT, dan LM Studio.",
-    category: "Perbandingan",
     imageAlt: "Alternatif uncensored.ai dibandingkan berdampingan",
     keywords:
       "alternatif uncensored.ai, uncensored.ai alternatives, uncensored.ai alternative, situs seperti uncensored.ai, alternatif UncensoredLM, chat AI tanpa sensor, API AI tanpa sensor, uncensored AI chat, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "8 menit baca",
     title: "Alternatif uncensored.ai: lebih banyak model, media, dan API",
     subtitle:

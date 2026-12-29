@@ -54,9 +54,9 @@ import {
   type PaymentStatusValue,
   RefundStatus,
 } from "@/payment/enum";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
-import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
+import { VideoGenModelId } from "@/vibe/agent/media/video-generation/models";
 
 import { FINANCE_CONFIG } from "./config";
 import { listedCreditsToProviderCostUsd } from "./cost-providers";
@@ -2230,6 +2230,108 @@ describe("finance ingest (mocked externals)", () => {
       expect(mails.map((mail) => mail.text).join("\n")).toContain(
         "Assign the $50.00 in the account wallet to the active API key.",
       );
+    }
+  });
+
+  it.each([
+    {
+      state: "healthy",
+      triggerCents: 2500,
+      failedAt: null,
+      refreshed: false,
+      alerts: false,
+    },
+    {
+      state: "at the trigger",
+      triggerCents: 3050,
+      failedAt: null,
+      refreshed: false,
+      alerts: false,
+    },
+    {
+      state: "below the trigger",
+      triggerCents: 3100,
+      failedAt: null,
+      refreshed: false,
+      alerts: true,
+    },
+    {
+      state: "failed",
+      triggerCents: 2500,
+      failedAt: "2031-03-04T11:40:00Z",
+      refreshed: false,
+      alerts: true,
+    },
+    {
+      state: "disabled",
+      triggerCents: null,
+      failedAt: null,
+      refreshed: false,
+      alerts: true,
+    },
+    {
+      state: "recovered during recheck",
+      triggerCents: 2500,
+      failedAt: "2031-03-04T11:40:00Z",
+      refreshed: true,
+      alerts: false,
+    },
+  ])("judges OpenUncensored runway with auto top-up $state", async ({
+    triggerCents,
+    failedAt,
+    refreshed,
+    alerts,
+  }) => {
+    const provider = FinanceSource.OPEN_UNCENSORED;
+    observedAt = new Date("2031-03-04T12:05:00Z");
+    const capturedAt = new Date("2031-03-04T11:50:00Z");
+    await db.insert(financeProviderSnapshots).values({
+      provider,
+      bucketAt: new Date("2031-03-04T11:00:00Z"),
+      capturedAt,
+      balanceUsd: 31.91,
+      balanceNative: 31.91,
+      unit: "usd",
+    });
+    let walletReads = 0;
+    FinanceRepository.deps = {
+      ...testDeps,
+      apiKey: (source) => (source === provider ? "fixture-ou-key" : undefined),
+      openUncensoredFundingEvidence: () => undefined,
+      async http(request): Promise<HttpResult> {
+        if (request.url !== "https://openuncensored.com/api/credits/balance") {
+          return await mockHttp(request);
+        }
+        walletReads += 1;
+        return {
+          status: 200,
+          json: {
+            credits_cents: 3050,
+            autopay:
+              triggerCents === null
+                ? null
+                : {
+                    threshold_cents: triggerCents,
+                    amount_cents: 2500,
+                    failed_at: refreshed && walletReads > 1 ? null : failedAt,
+                  },
+          },
+        };
+      },
+    };
+
+    const result = await ingest(IngestScope.BALANCES);
+    const runway = result.alerts.find(
+      (alert) =>
+        alert.subject === provider && alert.type === FinanceAlertType.LOW_BALANCE,
+    );
+    if (alerts) {
+      expect(runway?.message).toContain("will last about 5.41 hours");
+    } else {
+      expect(runway).toBeUndefined();
+    }
+    if (refreshed) {
+      expect(walletReads).toBe(2);
     }
   });
 

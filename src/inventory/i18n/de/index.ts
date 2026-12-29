@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Lagerverwaltung",
   shared: {
+    search: "Suche",
+    clearFilters: "Filter zurücksetzen",
     errors: {
       failedToRecordMovement: "Lagerbewegung konnte nicht erfasst werden",
       failedToApplyMovement: "Lagerbewegung konnte nicht angewendet werden",
@@ -111,11 +113,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Lagerhäuser zu erstellen",
+          description: "Melde dich an, um Lager anzulegen",
         },
         forbidden: {
           title: "Adminrechte erforderlich",
@@ -128,7 +130,7 @@ export const translations: typeof enTranslations = {
         server: {
           title: "Serverfehler",
           description:
-            "Lagerhaus konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+            "Das Lager konnte nicht angelegt werden. Versuche es erneut.",
         },
         unknown: {
           title: "Unbekannter Fehler",
@@ -136,7 +138,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -144,7 +146,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -178,14 +180,17 @@ export const translations: typeof enTranslations = {
         total: "Lagerhäuser",
         createWarehouse: "Neues Lagerhaus",
         empty: "Noch keine Lagerhäuser.",
-        emptyHint:
-          "Erstes Lagerhaus anlegen, um mit der Bestandsverwaltung zu beginnen.",
+        emptyHint: "Lege dein erstes Lager an, um deine Bestände zu verwalten.",
         emptyIcon: "🏭",
         back: "Zurück",
         loading: "Lagerhäuser werden geladen…",
         load: "Laden",
         viewStock: "Bestand anzeigen",
-        selectCompany: "Unternehmens-ID eingeben, um Lagerhäuser zu laden.",
+        selectCompany: "Gib die Unternehmens-ID ein, um die Lager zu laden.",
+      },
+      search: {
+        placeholder: "Nach Name, Lagercode oder Adresse suchen",
+        empty: "Zu deiner Suche passen keine Lager.",
       },
       companyId: {
         label: "Unternehmen",
@@ -194,11 +199,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Lagerhäuser anzuzeigen",
+          description: "Melde dich an, um Lager zu sehen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -215,7 +220,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -223,7 +228,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -258,7 +263,7 @@ export const translations: typeof enTranslations = {
         back: "Zurück",
         edit: "Lagerhaus bearbeiten",
         viewStock: "Bestand anzeigen",
-        select: "Lagerhaus auswählen",
+        select: "Wähle ein Lager",
       },
       warehouseId: {
         label: "Lager",
@@ -271,7 +276,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Lagerhäuser anzuzeigen",
+          description: "Melde dich an, um Lager zu sehen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -288,7 +293,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Lagerhaus nicht gefunden",
@@ -296,7 +301,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -363,11 +368,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Lagerhäuser zu aktualisieren",
+          description: "Melde dich an, um Lager zu bearbeiten",
         },
         forbidden: {
           title: "Adminrechte erforderlich",
@@ -387,7 +392,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Lagerhaus nicht gefunden",
@@ -395,7 +400,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -417,8 +422,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Suche",
-        description: "Produkt, Artikelnummer oder Lager",
-        placeholder: "Produkt oder Lager suchen",
+        description: "Produkt, Artikelnummer, Lager oder Stückkosten",
+        placeholder: "Produkt, Artikelnummer, Lager oder Stückkosten",
       },
       status: {
         label: "Bestandsstatus",
@@ -430,7 +435,7 @@ export const translations: typeof enTranslations = {
         "Lagerbestände eines Lagerhauses mit Verfügbarkeit und Mindestbestandsindikatoren anzeigen.",
       widget: {
         unnamedProduct: "Produktname nicht verfügbar",
-        search: "Produkte oder Lager suchen",
+        search: "Produkt, Artikelnummer, Lager oder Stückkosten",
         stockStatus: "Bestandsstatus",
         actions: "Aktionen",
         noMatches: "Keine passenden Bestände",
@@ -450,13 +455,12 @@ export const translations: typeof enTranslations = {
         onOrder: "Bestellt",
         reorderPoint: "Meldebestand",
         empty: "Noch keine Bestandsdatensätze.",
-        emptyHint:
-          "Ware in ein Lagerhaus einbuchen, um Bestände hier zu sehen.",
+        emptyHint: "Buche den Wareneingang, damit du hier den Bestand siehst.",
         emptyIcon: "📦",
         loading: "Bestände werden geladen…",
         filterProduct: "Nach Produkt filtern",
         load: "Laden",
-        selectWarehouse: "Lagerhaus-ID eingeben, um Bestände anzuzeigen.",
+        selectWarehouse: "Gib die Lager-ID ein, um die Bestände zu sehen.",
         total: "Einträge",
         adjust: "Anpassen",
         transfer: "Umlagern",
@@ -477,11 +481,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Bestände anzuzeigen",
+          description: "Melde dich an, um Bestände zu sehen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -498,7 +502,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Lagerhaus nicht gefunden",
@@ -506,7 +510,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -544,7 +548,7 @@ export const translations: typeof enTranslations = {
       counterAccountId: {
         label: "Gegenkonto",
         description:
-          "Konto, das gegen den Warenbestand gebucht wird. Leer lassen für das Standardkonto Wareneinsatz.",
+          "Konto, das gegen den Warenbestand gebucht wird. Lass das Feld leer, wenn du das Standardkonto für Wareneinsatz verwenden willst.",
       },
       posted: "Gebucht",
       journalEntryId: "Buchungssatz",
@@ -552,15 +556,15 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       noPeriod:
-        "Für dieses Datum gibt es keine Buchungsperiode. Legen Sie zuerst die Periode an und buchen Sie dann die Lagerbewegung.",
+        "Für dieses Datum gibt es keine Buchungsperiode. Lege zuerst die Periode an und buche dann die Lagerbewegung.",
       periodClosed:
-        "Die Buchungsperiode für dieses Datum ist abgeschlossen. Öffnen Sie sie wieder oder wählen Sie ein anderes Datum.",
+        "Die Buchungsperiode für dieses Datum ist abgeschlossen. Öffne sie wieder oder wähle ein anderes Datum.",
       invalidAccount:
         "Das Gegenkonto gehört nicht zu diesem Unternehmen oder ist nicht bebuchbar.",
       postingFailed:
         "Der Bestandswert konnte nicht gebucht werden. Es wurde nichts gespeichert.",
       missingRate:
-        "Für diese Währung und dieses Datum fehlt ein Wechselkurs. Kurs erfassen und erneut versuchen.",
+        "Für diese Währung und dieses Datum fehlt ein Wechselkurs. Erfasse den Wechselkurs und versuche es erneut.",
     },
   },
   stockWrite: {
@@ -572,7 +576,8 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Bestand korrigieren",
       titleShort: "Bestand korrigieren",
-      description: "Berichtigen Sie, wie viel wirklich da ist.",
+      description:
+        "Korrigiere den Bestand auf die Menge, die tatsächlich da ist.",
       widget: {
         backToStock: "Zurück zum Bestand",
         reserved: "Reserviert",
@@ -607,11 +612,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Bestand zu korrigieren",
+          description: "Melde dich an, um den Bestand zu korrigieren",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -631,7 +636,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -639,7 +644,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -661,7 +666,7 @@ export const translations: typeof enTranslations = {
       title: "Wareneingang buchen",
       titleShort: "Wareneingang",
       description:
-        "Ware ist angekommen. Tragen Sie Menge und Einkaufspreis je Stück ein.",
+        "Ware ist angekommen. Trag die Menge und den Einkaufspreis je Stück ein.",
       widget: {
         backToStock: "Zurück zum Bestand",
       },
@@ -688,11 +693,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Wareneingang zu buchen",
+          description: "Melde dich an, um Wareneingänge zu buchen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -709,7 +714,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -717,7 +722,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -767,11 +772,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Warenausgang zu buchen",
+          description: "Melde dich an, um Warenausgänge zu buchen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -791,7 +796,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -799,7 +804,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -860,11 +865,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Umlagerungen zu erstellen",
+          description: "Melde dich an, um Umlagerungen anzulegen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -888,7 +893,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -896,7 +901,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -923,11 +928,12 @@ export const translations: typeof enTranslations = {
         newTransfer: "Neue Umlagerung",
         empty: "Noch keine Umlagerungen.",
         emptyHint:
-          "Umlagerung erstellen, um Bestände zwischen Lagerhäusern zu verschieben.",
+          "Lege eine Umlagerung an, um Ware von einem Lager ins andere zu verschieben.",
         emptyIcon: "🔄",
         loading: "Umlagerungen werden geladen…",
         load: "Laden",
-        selectCompany: "Unternehmens-ID eingeben, um Umlagerungen zu laden.",
+        selectCompany:
+          "Gib die Unternehmens-ID ein, um die Umlagerungen zu laden.",
         total: "Umlagerungen",
         view: "Ansehen",
         draft: "Entwurf",
@@ -941,9 +947,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Suche",
-        description: "Referenz oder Lagername",
-        placeholder: "Nach Referenz oder Lager suchen",
+        placeholder: "Nach Referenz, Lagername oder Lagercode suchen",
+        empty: "Keine Umlagerungen entsprechen den Filtern.",
       },
       companyId: {
         label: "Unternehmen",
@@ -952,11 +957,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
+          description: "Prüfe die Pflichtfelder",
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Umlagerungen anzuzeigen",
+          description: "Melde dich an, um Umlagerungen zu sehen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -973,7 +978,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -981,7 +986,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1012,14 +1017,14 @@ export const translations: typeof enTranslations = {
         retry: "Erneut versuchen",
         noItems: "Diese Umlagerung enthält keine Positionen.",
         noItemsHint:
-          "Legen Sie beim Erstellen der Umlagerung die Produkte fest, die bewegt werden. Ohne Positionen kann sie nicht versendet werden.",
+          "Füge beim Anlegen der Umlagerung die Produkte hinzu, die du bewegen willst. Ohne Positionen kannst du sie nicht versenden.",
         receivedOf: "{{received}} von {{requested}} erhalten",
         newTransfer: "Neue Umlagerung",
         back: "Zurück",
         dispatch: "Umlagerung versenden",
         receive: "Als empfangen markieren",
         status: "Status",
-        select: "Umlagerung auswählen",
+        select: "Wähle eine Umlagerung",
       },
       transferId: {
         label: "Umlagerung",
@@ -1032,7 +1037,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Umlagerungen anzuzeigen",
+          description: "Melde dich an, um Umlagerungen zu sehen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -1049,7 +1054,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Umlagerung nicht gefunden",
@@ -1057,7 +1062,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1168,7 +1173,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Umlagerungen zu versenden",
+          description: "Melde dich an, um Umlagerungen zu versenden",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -1190,7 +1195,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Umlagerung nicht gefunden",
@@ -1198,7 +1203,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1232,7 +1237,8 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Anmelden, um Umlagerungen zu empfangen",
+          description:
+            "Melde dich an, um den Eingang einer Umlagerung zu buchen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -1252,7 +1258,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
+          description: "Prüfe deine Verbindung und versuche es erneut",
         },
         notFound: {
           title: "Umlagerung nicht gefunden",
@@ -1260,7 +1266,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1275,88 +1281,9 @@ export const translations: typeof enTranslations = {
     },
   },
 
-  dashboard: {
-    get: {
-      title: "Lagerübersicht",
-      titleShort: "Lagerübersicht",
-      description:
-        "Aktueller Stand des Lagerbestands, ausstehende Transfers und Lageranzahl.",
-      widget: {
-        noWarehousesHint:
-          "Lege ein Lager an, um Ware einzubuchen und umzulagern.",
-        navStockLevelsHint: "Mengen, Wert und Meldebestände",
-        navTransfersHint: "Unterwegs: {{count}}",
-        navWarehousesHint: "Standorte: {{count}}",
-        noWarehouses: "Noch keine Lager",
-        kpiInStock: "Auf Lager",
-        kpiOutOfStock: "Nicht vorrätig",
-        kpiLowStock: "Niedriger Bestand",
-        kpiWarehouses: "Lagerhäuser",
-        attention: "Kritische Bestände",
-        noAttention: "Alle Artikel liegen über ihrem Meldebestand.",
-        newPurchaseOrder: "Neue Bestellung",
-        kpiTransfersInTransit: "Umlagerungen unterwegs",
-        alertOutOfStock: "{{count}} Produkt nicht vorrätig",
-        alertOutOfStockPlural: "{{count}} Produkte nicht vorrätig",
-        navStockLevels: "Lagerbestände",
-        navTransfers: "Transfers",
-        navWarehouses: "Lagerhäuser",
-        loading: "Laden…",
-        pendingTransfers: "{{count}} Transfer unterwegs",
-        pendingTransfersPlural: "{{count}} Transfers unterwegs",
-        openReorder: "Nachbestellen",
-      },
-      companyId: {
-        label: "Unternehmen",
-        description:
-          "Unternehmen, dessen Lagerstatistiken angezeigt werden sollen (optional)",
-      },
-      errors: {
-        validation: {
-          title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
-        },
-        unauthorized: {
-          title: "Nicht angemeldet",
-          description: "Anmelden um die Lagerübersicht zu sehen",
-        },
-        forbidden: {
-          title: "Zugriff verweigert",
-          description: "Kein Zugriff auf dieses Unternehmen",
-        },
-        conflict: { title: "Konflikt", description: "Datenkonflikt" },
-        server: {
-          title: "Serverfehler",
-          description: "Lagerübersicht konnte nicht geladen werden",
-        },
-        unknown: {
-          title: "Unbekannter Fehler",
-          description: "Ein unerwarteter Fehler ist aufgetreten",
-        },
-        network: {
-          title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
-        },
-        notFound: {
-          title: "Nicht gefunden",
-          description: "Unternehmen nicht gefunden",
-        },
-        unsavedChanges: {
-          title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
-        },
-      },
-      success: {
-        title: "Dashboard geladen",
-        description: "Lagerübersicht abgerufen",
-      },
-      response: {
-        inStockCount: "Auf Lager",
-        outOfStockCount: "Nicht vorrätig",
-        lowStockCount: "Niedriger Bestand",
-        pendingTransferCount: "Ausstehende Transfers",
-        warehouseCount: "Lagerhäuser",
-      },
-    },
+  company: {
+    label: "Unternehmen",
+    description:
+      "Unternehmen, dessen Lagerstatistiken angezeigt werden sollen (optional)",
   },
 };

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Jestem marketerem afiliacyjnym. Co różni subskrypcje AI?",
     description:
       "Dla doświadczonych afiliantów: dlaczego polecenia subskrypcji AI opłacają się bardziej na dłuższą metę i jak bonus za skill oraz upline zmieniają rachunek.",
-    category: "Program polecający",
     imageAlt: "Wykres pokazujący wzrost cyklicznych przychodów w czasie",
     keywords:
       "marketing afiliacyjny AI, cykliczne prowizje, program afiliacyjny SaaS, polecenie unbottled ai",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Dla profesjonalistów afiliacyjnych",
     readTime: "6 min czytania",
     title: "Jestem marketerem afiliacyjnym. Co różni subskrypcje AI?",
     subtitle:

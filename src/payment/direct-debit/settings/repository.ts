@@ -16,8 +16,8 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { directDebitSettings } from "../db";
 import { scopedTranslation } from "../i18n";
-import { isValidCreditorId, normalizeCreditorId } from "../profile";
-import { loadDirectDebitContext } from "../server";
+import { loadDirectDebitContext } from "../shared/load";
+import { isValidCreditorId, normalizeCreditorId } from "../shared/profile";
 import type {
   DirectDebitSettingsRequest,
   DirectDebitSettingsResponse,

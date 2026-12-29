@@ -1,11 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  index,
-  jsonb,
-  pgTable,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
 import { users } from "next-vibe/identity/user/db";
 
 import { chatThreads } from "../../chat/db";
@@ -44,7 +38,9 @@ export const cortexRuleRecords = pgTable(
       .notNull()
       .references(() => chatThreads.id, { onDelete: "cascade" }),
     rules: jsonb("rules").$type<CarriedRule[]>().notNull(),
-    createdAt: timestamp("created_at").notNull().default(sql`clock_timestamp()`),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (table) => [
     index("cortex_rule_records_thread_idx").on(

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k NoFilterGPT (2026): AI Bez Filtrov",
     description:
       "Porovnaj alternatívy bez filtrov k NoFilterGPT: {{appName}}, Venice, Unrestricted.chat a Ollama. Reálne modely, mesačné kredity zadarmo, súkromie a API.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k NoFilterGPT",
     keywords:
       "alternatívy k NoFilterGPT, alternatíva k NoFilterGPT, služby ako NoFilterGPT, NoFilterGPT a Venice, čet s AI bez cenzúry, čet s AI bez filtrov, ChatGPT bez filtra, četbot bez cenzúry, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "8 min čítania",
     title: "Alternatívy k NoFilterGPT: AI chat bez filtrov a obmedzení",
     subtitle:

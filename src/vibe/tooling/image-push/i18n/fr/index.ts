@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exporte le commit, exécute la barrière de sécurité avant build (dérive vibe gen et vibe check complet), écrit le marqueur .checked en cas de succès et s'arrête avant le build et le push Docker.",
       },
+      browserTests: {
+        title: "Tests navigateur",
+        description:
+          "Avec checkOnly : lance les tests navigateur qu’aucune version ne lance, à la place des contrôles de version. Si un build ou un contrôle a besoin de l’export, l’exécution s’arrête après le fichier en cours et la suivante reprend à cet endroit. Le rapport se trouve dans .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Succès",
       },
@@ -250,7 +255,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Reprise refusée : le déploiement sur {{target}} est actif ou l’était à l’instant : {{holder}}. Il doit rester silencieux 120 s.",
         rolloutLockStep:
-          "Une étape du déploiement précédent tourne encore sur {{target}} : {{holder}}. Attendez qu’elle se termine.",
+          "Une étape du déploiement précédent tourne encore sur {{target}} : {{holder}}. Attendez qu’elle se termine ou arrêtez-la avec --takeover.",
+        rolloutStopped:
+          "Arrêt du déploiement. Une étape qui ne fait qu’attendre remet son serveur en service. Continuez avec `vibe ops-deploy --mode=resume`, revenez en arrière avec `--mode=rollback`.",
         rolloutLockUnreachable:
           "Impossible d’obtenir le verrou de déploiement sur {{target}} : le nœud est injoignable ou flock est absent.",
         drainStepFailed:
@@ -315,6 +322,12 @@ export const translations: typeof enTranslations = {
           "Déploiement bloqué : échec de vibe check pour le commit {{sha}} : {{error}}",
         gateCheckIncomplete:
           "Déploiement bloqué : vibe check ne s'est pas terminé pour le commit {{sha}} : {{error}}",
+        gateTestsStart:
+          "🧪 Tests de la version {{sha}} en cours, journaux dans {{dir}} ...",
+        gateTestsPassed:
+          "✅ Tests de la version réussis pour le commit {{sha}}",
+        gateTestsFailed:
+          "Déploiement bloqué : les tests du commit {{sha}} ont échoué (journaux dans {{dir}}) : {{error}}",
         gateMigrationJournal:
           "Déploiement bloqué : les migrations du commit {{sha}} ne correspondent pas à leur journal : {{error}}. Committez drizzle/<tag>.sql avec drizzle/meta/_journal.json.",
         gateSetupFailed:

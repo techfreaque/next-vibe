@@ -34,16 +34,16 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise el pedido",
+      title: "Revisa el pedido",
       description: "Faltan algunos datos o están fuera de rango.",
     },
     unauthorized: {
       title: "Inicio de sesión necesario",
-      description: "Inicie sesión para gestionar pedidos de venta.",
+      description: "Inicia sesión para gestionar tus pedidos de venta.",
     },
     forbidden: {
       title: "Sin acceso",
-      description: "Su rol en esta empresa no lo permite.",
+      description: "Tu rol en esta empresa no te permite hacerlo.",
     },
     notFound: {
       title: "Pedido no encontrado",
@@ -52,23 +52,23 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "No es posible en este estado",
       description:
-        "El pedido ha cambiado. Vuelva a cargarlo e inténtelo de nuevo.",
+        "El pedido ha cambiado. Vuelve a cargarlo e inténtalo otra vez.",
     },
     server: {
       title: "Error del servidor",
-      description: "No se pudo guardar el pedido. Inténtelo de nuevo.",
+      description: "No se pudo guardar el pedido. Inténtalo otra vez.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo ha fallado. Inténtelo de nuevo.",
+      description: "Algo ha fallado. Inténtalo otra vez.",
     },
     network: {
       title: "Sin conexión",
-      description: "Compruebe su conexión e inténtelo de nuevo.",
+      description: "Comprueba tu conexión e inténtalo otra vez.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     invalidReference:
       "El cliente, la dirección de entrega, el almacén o el artículo no pertenecen a esta empresa.",
@@ -77,76 +77,77 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "Esta moneda no se admite en facturas.",
     notDraft: "Solo se pueden editar pedidos en borrador.",
     notOpen:
-      "Confirme primero el pedido. Un pedido cancelado no se puede entregar ni facturar.",
-    noLines: "Añada al menos una línea antes de confirmar.",
+      "Confirma primero el pedido. Un pedido cancelado no se puede entregar ni facturar.",
+    noLines: "Añade al menos una línea antes de confirmar el pedido.",
     cancelBlocked:
       "Ya se ha entregado o facturado mercancía. Ya no se puede cancelar.",
     overDelivery:
-      "No puede entregar más de lo que queda pendiente en la línea.",
-    noWarehouse: "Elija el almacén desde el que sale la mercancía.",
+      "Puedes entregar como máximo la cantidad pendiente de la línea.",
+    noWarehouse: "Elige el almacén del que vas a sacar la mercancía.",
     insufficientStock:
       "No hay stock suficiente en el almacén para esta entrega.",
     noCogsAccounts:
-      "Configure una cuenta de coste de las mercancías vendidas y una cuenta de existencias antes de entregar artículos inventariables.",
+      "Configura una cuenta de costo de ventas y otra de inventario antes de entregar productos con control de existencias.",
     posting:
-      "No se pudo contabilizar el coste de las mercancías vendidas. Compruebe que el periodo contable está abierto.",
+      "No se pudo contabilizar el costo de ventas. Comprueba que el periodo contable esté abierto.",
     nothingToInvoice: "En este pedido todavía no hay nada que facturar.",
-    overInvoice: "No puede facturar más de lo que queda pendiente en la línea.",
+    overInvoice:
+      "Puedes facturar como máximo la cantidad pendiente de la línea.",
     downPaymentInvalid:
-      "Indique un porcentaje de anticipo mayor que 0 o un importe fijo mayor que 0, no ambos.",
+      "Para el anticipo, elige una de estas opciones: un porcentaje superior a 0 o un importe fijo superior a 0.",
     downPaymentTooLarge:
       "Los anticipos superarían el importe pendiente del pedido.",
     finalNotPositive:
-      "Tras descontar los anticipos, esta factura quedaría en 0 o menos. Facture más cantidad.",
+      "Si descuentas los anticipos, la factura queda en 0 o menos. Factura una cantidad mayor.",
     deliveryReplay: "Este ID de entrega ya se usó con otras cantidades.",
   },
   fields: {
     companyId: {
       label: "Empresa",
       description: "La empresa que vende.",
-      placeholder: "Elija la empresa",
+      placeholder: "Elige la empresa",
     },
     orderId: {
       label: "Pedido de venta",
-      description: "El pedido con el que trabaja.",
+      description: "El pedido que quieres gestionar.",
     },
     partnerId: {
       label: "Cliente",
-      description: "El cliente de sus contactos.",
-      placeholder: "Elija el cliente",
+      description: "Elige un cliente de tus contactos.",
+      placeholder: "Elige el cliente",
     },
     deliveryPartnerId: {
       label: "Dirección de entrega",
       description:
-        "Enviar a otra dirección del cliente. Si se deja vacío, se envía a la dirección del cliente.",
+        "Elige otra dirección de entrega del cliente. Si dejas el campo en blanco, se usa la dirección del cliente.",
       placeholder: "La del cliente",
     },
     warehouseId: {
       label: "Sale de",
-      description: "El almacén que entrega los artículos inventariables.",
-      placeholder: "Elija el almacén",
+      description:
+        "El almacén del que salen los productos con control de existencias.",
+      placeholder: "Elige el almacén",
     },
     currency: {
       label: "Moneda",
       description:
-        "Moneda de precios y facturas. Si se deja vacío, se usa la moneda de la empresa.",
+        "Elige la moneda de los precios y las facturas. Si dejas el campo en blanco, se usa la moneda de la empresa.",
       placeholder: "Moneda de la empresa",
     },
     commitmentDate: {
       label: "Fecha de entrega",
       description: "La fecha comprometida con el cliente.",
-      placeholder: "Elija una fecha",
+      placeholder: "Elige una fecha",
     },
     customerReference: {
       label: "Referencia del cliente",
-      description:
-        "El número de pedido del cliente, se imprime en las facturas.",
+      description: "El número de pedido del cliente aparece en las facturas.",
       placeholder: "p. ej. Pedido 4711",
     },
     paymentTermsDays: {
       label: "Plazo de pago (días)",
       description:
-        "Días hasta el vencimiento de las facturas. Si se deja vacío, se aplica el plazo del cliente.",
+        "Indica en cuántos días vencen las facturas. Si dejas el campo en blanco, se aplica el plazo del cliente.",
       placeholder: "p. ej. 30",
     },
     notes: {
@@ -184,7 +185,7 @@ export const translations: typeof enTranslations = {
     unitPrice: {
       label: "Precio unitario",
       description:
-        "Precio neto por unidad antes del descuento. Tras elegir un producto, déjelo vacío para aplicar la tarifa del cliente.",
+        "Precio neto por unidad antes del descuento. Después de elegir un producto, deja el campo en blanco para aplicar la tarifa del cliente.",
       placeholder: "0.00",
     },
     discountPercent: {
@@ -217,7 +218,7 @@ export const translations: typeof enTranslations = {
     deliveryId: {
       label: "ID de entrega",
       description:
-        "Envíe el mismo ID otra vez para repetir una entrega sin duplicarla.",
+        "Reutiliza el mismo ID para volver a enviar la entrega sin duplicarla.",
     },
     deliveryLines: {
       label: "Cantidades a enviar",
@@ -244,8 +245,9 @@ export const translations: typeof enTranslations = {
     },
     dueDate: {
       label: "Fecha de vencimiento",
-      description: "Si se deja vacío, se aplica el plazo de pago del pedido.",
-      placeholder: "Elija una fecha",
+      description:
+        "Deja el campo en blanco para aplicar el plazo de pago del pedido.",
+      placeholder: "Elige una fecha",
     },
   },
   response: {
@@ -281,15 +283,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Puede facturar",
   },
   orderCreate: {
-    title: "Nuevo pedido de venta",
+    title: "Nuevo pedido",
     titleShort: "Nuevo pedido",
     description:
-      "Cree un pedido de venta para un cliente con líneas, descuentos e IVA. Empieza como borrador.",
+      "Indica qué pidió el cliente e incluye los precios, los descuentos y el IVA. El pedido queda en borrador hasta que lo confirmes.",
     success: {
       title: "Pedido creado",
       description: "El borrador del pedido está guardado.",
     },
     widget: {
+      more: "Más datos",
       addLine: "Añadir línea",
       removeLine: "Quitar",
       submit: "Crear pedido",
@@ -302,7 +305,7 @@ export const translations: typeof enTranslations = {
     title: "Pedidos de venta",
     titleShort: "Pedidos",
     description:
-      "Pedidos de venta por cliente, estado de entrega y de facturación.",
+      "Consulta los pedidos de venta por cliente, estado de entrega y estado de facturación.",
     success: {
       title: "Pedidos cargados",
       description: "La lista de pedidos está al día.",
@@ -348,7 +351,7 @@ export const translations: typeof enTranslations = {
       tabLines: "Líneas",
       tabDeliveries: "Entregas",
       tabInvoices: "Facturas",
-      noLines: "Aún no hay líneas. Añada el primer artículo o servicio.",
+      noLines: "Todavía no hay líneas. Añade el primer producto o servicio.",
       noDeliveries: "Todavía no se ha entregado nada.",
       noInvoices: "Todavía no hay facturas.",
       colDescription: "Descripción",
@@ -377,10 +380,10 @@ export const translations: typeof enTranslations = {
     title: "Editar pedido de venta",
     titleShort: "Editar pedido",
     description:
-      "Cambie el cliente, las fechas, las condiciones o las notas de un pedido en borrador.",
+      "Cambia el cliente, las fechas, las condiciones o las notas de un pedido en borrador.",
     success: {
       title: "Pedido guardado",
-      description: "Sus cambios están guardados.",
+      description: "Tus cambios se guardaron.",
     },
     widget: {
       submit: "Guardar cambios",
@@ -391,7 +394,7 @@ export const translations: typeof enTranslations = {
   orderLineAdd: {
     title: "Añadir línea al pedido",
     titleShort: "Añadir línea",
-    description: "Añada un artículo o servicio a un pedido en borrador.",
+    description: "Añade un producto o servicio a un pedido en borrador.",
     success: {
       title: "Línea añadida",
       description: "Los totales del pedido se han actualizado.",
@@ -404,7 +407,7 @@ export const translations: typeof enTranslations = {
   orderLineRemove: {
     title: "Quitar línea del pedido",
     titleShort: "Quitar línea",
-    description: "Quite una línea de un pedido en borrador.",
+    description: "Quita una línea de un pedido en borrador.",
     success: {
       title: "Línea quitada",
       description: "Los totales del pedido se han actualizado.",
@@ -418,14 +421,14 @@ export const translations: typeof enTranslations = {
     title: "Confirmar pedido",
     titleShort: "Confirmar",
     description:
-      "Confirme un pedido en borrador. Las líneas quedan bloqueadas y el pedido se puede entregar y facturar.",
+      "Confirma un pedido en borrador. Las líneas quedan bloqueadas y ya puedes entregar y facturar el pedido.",
     success: {
       title: "Pedido confirmado",
-      description: "Ya puede entregarlo y facturarlo.",
+      description: "Ya puedes entregarlo y facturarlo.",
     },
     widget: {
       consequence:
-        "Las líneas y los precios quedan bloqueados. A partir de ahora puede entregar y facturar.",
+        "Las líneas y los precios quedan bloqueados. A partir de ahí puedes entregar y facturar.",
       blocked:
         "Solo se pueden confirmar pedidos en borrador con al menos una línea.",
     },
@@ -433,7 +436,7 @@ export const translations: typeof enTranslations = {
   orderCancel: {
     title: "Cancelar pedido",
     titleShort: "Cancelar",
-    description: "Cancele un pedido que aún no tiene entregas ni facturas.",
+    description: "Cancela un pedido que aún no tiene entregas ni facturas.",
     success: {
       title: "Pedido cancelado",
       description: "El pedido sigue en la lista como cancelado.",
@@ -449,28 +452,28 @@ export const translations: typeof enTranslations = {
     title: "Entregar mercancía",
     titleShort: "Entregar",
     description:
-      "Entregue todas o parte de las cantidades pendientes. La mercancía sale del almacén y se contabiliza el coste de las mercancías vendidas.",
+      "Entrega todas o parte de las cantidades pendientes. La mercancía sale del almacén y se contabiliza el costo de ventas.",
     success: {
       title: "Entrega registrada",
       description:
-        "La salida de stock y el coste de las mercancías vendidas están contabilizados.",
+        "Ya se contabilizaron la salida de existencias y el costo de ventas.",
     },
     widget: {
       open: "pendiente",
       submit: "Registrar entrega",
       nothingOpen: "Todo el pedido está entregado.",
       consequence:
-        "Los artículos inventariables salen del almacén a su coste medio. Ese coste se contabiliza como coste de las mercancías vendidas.",
+        "Los productos con control de existencias salen del almacén a su costo medio. Ese importe se registra como costo de ventas.",
     },
   },
   orderInvoice: {
     title: "Facturar pedido",
     titleShort: "Facturar",
     description:
-      "Cree un borrador de factura para cantidades entregadas, un anticipo o cantidades elegidas. Los anticipos se descuentan en la factura final.",
+      "Crea un borrador de factura para cantidades entregadas, un anticipo o las cantidades que elijas. Los anticipos se descuentan en la factura final.",
     success: {
       title: "Borrador de factura creado",
-      description: "Revíselo y envíelo desde la factura.",
+      description: "Abre la factura para revisar y enviar el borrador.",
     },
     widget: {
       submit: "Crear borrador de factura",
@@ -479,7 +482,7 @@ export const translations: typeof enTranslations = {
       downPaymentDeduction: "Anticipo descontado",
       downPaymentLine: "Anticipo",
       downPaymentHint:
-        "Indique un porcentaje o un importe neto fijo. El IVA se añade según los tipos del pedido.",
+        "Indica un porcentaje o un importe neto fijo. Se añade el IVA según los tipos del pedido.",
       nothingOpen: "No hay nada que facturar.",
     },
   },

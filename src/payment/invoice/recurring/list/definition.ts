@@ -1,81 +1,141 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import recurringGet from "../[scheduleId]/get/definition";
+import {
+  RECURRING_FREQUENCIES,
+  recurringFrequencyOptions,
+  RecurringStatus,
+  RecurringStatusDB,
+  RecurringStatusOptions,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
+import {
+  RECURRING_EXAMPLE_IDS,
+  recurringErrorTypes,
+  recurringRoles,
+} from "../shared/endpoint-basics";
 
 const RecurringListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RecurringListWidget })),
 );
 
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
+const RecurringListControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.RecurringListControls })),
+);
 
-const scheduleSummarySchema = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  title: z.string(),
-  customerName: z.string(),
-  customerEmail: z.string().nullable(),
-  frequency: z.enum(["MONTHLY", "QUARTERLY", "YEARLY"]),
-  nextRunDate: z.string(),
-  endDate: z.string().nullable(),
-  dueDays: z.number().int(),
-  currency: z.string(),
-  totalEstimate: z.number(),
-  isEnabled: z.boolean(),
-  autoIssue: z.boolean(),
-  autoSendEmail: z.boolean(),
-  lastRunAt: z.string().nullable(),
-  lastInvoiceId: z.uuid().nullable(),
+const fields = customWidgetObject({
+  render: RecurringListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.search" as const,
+      includeInCacheKey: true,
+      schema: z.string().trim().max(200).optional(),
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      includeInCacheKey: true,
+      options: RecurringStatusOptions,
+      schema: z.enum(RecurringStatusDB).optional(),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.uuid().nullable(),
+    }),
+    canManage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    companyEnabled: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyEnabled" as const,
+      schema: z.boolean(),
+    }),
+    schedules: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          customerName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.partnerId" as const,
+            schema: z.string(),
+          }),
+          title: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.title" as const,
+            schema: z.string(),
+          }),
+          frequency: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.frequency" as const,
+            options: recurringFrequencyOptions,
+            schema: z.enum(RECURRING_FREQUENCIES),
+          }),
+          nextRunDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.nextRunDate" as const,
+            schema: z.string().nullable(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency" as const,
+            schema: z.string(),
+          }),
+          total: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.total" as const,
+            schema: z.number(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.status" as const,
+            options: RecurringStatusOptions,
+            schema: z.enum(RecurringStatusDB),
+          }),
+        },
+      }),
+    }),
+  },
 });
 
 const { GET } = createEndpoint({
@@ -90,53 +150,76 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "repeat" as const,
   tags: ["tags.payment" as const, "tags.recurring" as const],
-  allowedRoles: [
-    UserRole.ADMIN,
-    UserRole.CUSTOMER,
-    UserRole.PARTNER_ADMIN,
-    UserRole.PARTNER_EMPLOYEE,
-  ] as const,
-  fields: customWidgetObject({
-    render: RecurringListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        schema: z.uuid().nullable(),
-      }),
-      companyEnabled: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyEnabled" as const,
-        schema: z.boolean(),
-      }),
-      schedules: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.schedules" as const,
-        schema: z.array(scheduleSummarySchema),
+  allowedRoles: recurringRoles,
+  ui: {
+    kind: "collection",
+    scope: "company",
+    recordOf: "recurring-invoice",
+    view: {
+      rows: "schedules",
+      identity: "id",
+      title: "customerName",
+      presentation: {
+        reference: "title",
+        priority: ["nextRunDate", "status", "total"],
+      },
+      columns: [
+        "customerName",
+        "title",
+        "frequency",
+        "nextRunDate",
+        "total",
+        "status",
+      ],
+      money: [{ field: "total", currency: "currency" }],
+      filters: ["search", "status"],
+      paging: { kind: "complete", max: 2000 },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      savable: ["status"],
+      presets: [
+        {
+          id: "active",
+          title: "enums.status.active",
+          request: { status: RecurringStatus.ACTIVE },
+        },
+        {
+          id: "paused",
+          title: "enums.status.paused",
+          request: { status: RecurringStatus.PAUSED },
+        },
+      ],
+      empty: { title: "recurring.empty", hint: "recurring.emptyHint" },
+      controls: RecurringListControls,
+      open: resourceViewRef(fields, "schedules", recurringGet.GET, {
+        urlPathParams: { scheduleId: "id" },
       }),
     },
-  }),
-  errorTypes,
+  },
+  options: {
+    formOptions: { autoSubmit: true, persistForm: false, debounceMs: 300 },
+    queryOptions: { staleTime: 0 },
+  },
+  fields,
+  errorTypes: recurringErrorTypes,
   examples: {
-    requests: {
-      default: { companyId: "00000000-0000-4000-8000-000000000001" },
-    },
+    requests: { default: { companyId: RECURRING_EXAMPLE_IDS.company } },
     responses: {
       default: {
-        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
-        companyEnabled: false,
-        schedules: [],
+        selectedCompanyId: RECURRING_EXAMPLE_IDS.company,
+        canManage: true,
+        companyEnabled: true,
+        schedules: [
+          {
+            id: RECURRING_EXAMPLE_IDS.schedule,
+            customerName: "Example Retail GmbH",
+            title: "Website care",
+            frequency: "MONTHLY",
+            nextRunDate: "2027-01-01",
+            currency: "EUR",
+            total: 178.5,
+            status: RecurringStatus.ACTIVE,
+          },
+        ],
       },
     },
   },

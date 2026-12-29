@@ -9,7 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import * as agentEnvironment from "../../../env";
-import { getEnvAvailability } from "../../../env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   ChatModelId,
@@ -19,9 +19,9 @@ import {
 import {
   clearRouteStalls,
   recordProviderModelHold,
-} from "../../providers/route-stall-breaker";
+} from "../../providers/routing/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
-import { CreditValidatorHandler } from "../core/credit-validator-handler";
+import { CreditValidatorHandler } from "../billing/credit-validator-handler";
 import { runModelCreditPhase } from "./model-credit-phase";
 
 const { t: aiStreamT } = scopedTranslation.scopedT(defaultLocale);

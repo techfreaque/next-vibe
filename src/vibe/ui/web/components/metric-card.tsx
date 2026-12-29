@@ -4,6 +4,7 @@ import type * as React from "react";
 import { cn } from "../../../unified-ui/_shared/cn";
 import {
   formatMetricValue,
+  isLongMetricValue,
   METRIC_CHEVRON_GLYPH,
   type MetricCardFormat,
 } from "../../../unified-ui/_shared/metric-value";
@@ -129,6 +130,7 @@ export function MetricCard({
   style,
 }: MetricCardProps): React.JSX.Element {
   const interactive = Boolean(onClick ?? href);
+  const formatted = formatMetricValue(value, format);
   const content = (
     <>
       <span className="flex items-center justify-between gap-2">
@@ -157,13 +159,15 @@ export function MetricCard({
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
             className={cn(
-              "min-w-0 max-w-full text-xl [overflow-wrap:anywhere] font-semibold leading-none tracking-tight tabular-nums sm:text-2xl",
+              // Before the rest: a later text size would drop leading-none.
+              isLongMetricValue(formatted) ? "text-base" : "text-xl",
+              "min-w-0 max-w-full [overflow-wrap:anywhere] font-semibold leading-none tracking-tight tabular-nums sm:text-2xl",
               value === null
                 ? "text-muted-foreground"
                 : variantClasses[variant],
             )}
           >
-            {formatMetricValue(value, format)}
+            {formatted}
           </span>
           {trend ? (
             <span

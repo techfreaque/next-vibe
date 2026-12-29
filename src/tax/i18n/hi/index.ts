@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
         labelDelete: "निष्क्रिय करें",
         anyCountry: "कोई भी देश",
         labelCompound: "कंपाउंड",
-        empty: "कोई टैक्स दर कॉन्फ़िगर नहीं। शुरू करने के लिए अपनी पहली दर जोड़ें।",
+        empty: "अभी कोई टैक्स दर नहीं",
         emptySetup: "वो टैक्स दरें सेट करें जो आपकी कंपनी इनवॉइस पर इस्तेमाल करती है।",
         columnRate: "टैक्स दर",
         columnTypeRateActions: "टाइप / दर / स्टेटस",
@@ -212,8 +212,8 @@ export const translations: typeof enTranslations = {
     },
     update: {
       title: "टैक्स दर एडिट करें",
-      titleShort: "टैक्स दर एडिट करें",
-      description: "मौजूदा टैक्स दर बदलें",
+      titleShort: "एडिट करें",
+      description: "टैक्स दर बदलें",
       widget: {
         save: "टैक्स दर सेव करें",
         backToList: "टैक्स दरों पर वापस",
@@ -288,9 +288,9 @@ export const translations: typeof enTranslations = {
       },
     },
     delete: {
-      title: "टैक्स दर निष्क्रिय करें",
-      titleShort: "दर निष्क्रिय करें",
-      description: "टैक्स दर निष्क्रिय करें",
+      title: "टैक्स दर बंद करें",
+      titleShort: "दर बंद करें",
+      description: "टैक्स दर का इस्तेमाल रोकें। पुराने दस्तावेज़ों में वह बनी रहेगी।",
       widget: {
         backToList: "टैक्स दरों पर वापस",
         warning: "इससे टैक्स दर निष्क्रिय हो जाएगी। ये कार्रवाई वापस नहीं हो सकती।",
@@ -347,6 +347,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "टैक्स के आँकड़े",
+    description:
+      "चुकाने लायक VAT, बिक्री और खरीद पर टैक्स और दर के हिसाब से टैक्स, डैशबोर्ड के लिए।",
+    only: "सिर्फ़ ये आँकड़े",
+    vatDue: {
+      label: "चुकाने लायक VAT",
+      description: "चुनी गई अवधि या पिछले महीने के VAT रिटर्न से",
+    },
+    byRate: "प्रकार और दर के हिसाब से दर्ज टैक्स",
+  },
   report: {
     title: "दर के हिसाब से टैक्स",
     titleShort: "दर के हिसाब से टैक्स",

@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Jenis" },
         excerpt: { content: "Kecocokan" },
         score: { text: "Skor" },
+        match: { text: "Kecocokan" },
         updatedAt: { content: "Diperbarui" },
       },
       total: { text: "Ditemukan" },

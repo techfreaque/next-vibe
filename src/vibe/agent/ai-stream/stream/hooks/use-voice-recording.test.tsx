@@ -7,8 +7,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { act, type JSX } from "react";
 import { createRoot } from "react-dom/client";
 
-import * as sttHooks from "../../../speech-to-text/hooks";
-import type { DirectRecordingResult } from "../../../speech-to-text/recording";
+import * as sttHooks from "../../../media/speech-to-text/hooks";
+import type { DirectRecordingResult } from "../../../media/speech-to-text/recording";
 import {
   useVoiceRecording,
   type UseVoiceRecordingReturn,

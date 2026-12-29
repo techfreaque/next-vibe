@@ -12,12 +12,15 @@ export function useCheckoutRefresh(
   refetch: (() => Promise<void>) | undefined,
   intervalMs: number | false,
   onRefetched?: () => void,
+  { pollWhenHidden = false }: { pollWhenHidden?: boolean } = {},
 ): void {
   useEffect(() => {
     if (!refetch) {
       return undefined;
     }
     const read = refetch;
+    const canRefresh = (): boolean =>
+      pollWhenHidden || getVisibilityState() === "visible";
     const state: {
       stopped: boolean;
       reading: boolean;
@@ -32,27 +35,19 @@ export function useCheckoutRefresh(
 
     async function refresh(): Promise<void> {
       clearTimer();
-      if (
-        state.stopped ||
-        state.reading ||
-        getVisibilityState() !== "visible"
-      ) {
+      if (state.stopped || state.reading || !canRefresh()) {
         return;
       }
       state.reading = true;
       state.refreshOnReturn = false;
       try {
         await read();
-        if (
-          !state.stopped &&
-          !state.refreshOnReturn &&
-          getVisibilityState() === "visible"
-        ) {
+        if (!state.stopped && !state.refreshOnReturn && canRefresh()) {
           onRefetched?.();
         }
       } finally {
         state.reading = false;
-        if (!state.stopped && getVisibilityState() === "visible") {
+        if (!state.stopped && canRefresh()) {
           if (state.refreshOnReturn) {
             tick();
           } else if (intervalMs !== false) {
@@ -78,7 +73,7 @@ export function useCheckoutRefresh(
     const removeVisibilityListener = addDocumentListener(
       "visibilitychange",
       () => {
-        if (getVisibilityState() === "visible") {
+        if (canRefresh()) {
           wake();
         } else {
           clearTimer();
@@ -96,5 +91,5 @@ export function useCheckoutRefresh(
       removePageShowListener();
       removeOnlineListener();
     };
-  }, [refetch, intervalMs, onRefetched]);
+  }, [refetch, intervalMs, onRefetched, pollWhenHidden]);
 }

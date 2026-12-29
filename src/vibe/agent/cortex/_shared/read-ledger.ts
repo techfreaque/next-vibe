@@ -38,7 +38,7 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
-import { indexPath } from "../workspace-index";
+import { indexPath } from "../store/workspace-index";
 import type { CortexCoverage } from "./coverage-schema";
 
 const COUNTED_ROOTS: readonly string[] = [

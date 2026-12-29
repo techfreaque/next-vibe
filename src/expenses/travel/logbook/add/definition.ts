@@ -14,14 +14,14 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
+import { LogbookIssueDB, TripPurposeDB, TripPurposeOptions } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
   travelAllowedRoles,
   travelErrorTypes,
-} from "../../definition-shared";
-import { LogbookIssueDB, TripPurposeDB, TripPurposeOptions } from "../../enum";
-import { scopedTranslation } from "../../i18n";
+} from "../../shared/endpoint-basics";
 
 const VehicleTripAddWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleTripAddWidget })),

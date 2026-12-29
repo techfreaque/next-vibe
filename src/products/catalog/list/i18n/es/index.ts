@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title: "Productos",
     titleShort: "Productos",
     description:
-      "Recuperar todos los productos en su catálogo. Filtrar por empresa, categoría, tipo o estado activo.",
+      "Consulta todos los productos de tu catálogo. Filtra por empresa, categoría, tipo o estado.",
     companyId: {
       label: "Empresa",
       description: "Filtrar productos pertenecientes a esta empresa",
@@ -46,15 +46,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los parámetros del filtro e inténtelo de nuevo",
+        description: "Revisa los filtros y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para ver su catálogo",
+        title: "Inicia sesión",
+        description: "Inicia sesión para ver tu catálogo",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver este catálogo",
+        description: "No tienes permiso para ver este catálogo",
       },
       conflict: {
         title: "Conflicto",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Productos Conseguidos",
-      description: "Sus productos de catálogo están listados a continuación.",
+      description: "Aquí tienes los productos de tu catálogo.",
     },
     customFilters: "Filtros de campos propios",
     response: {
@@ -106,11 +106,11 @@ export const translations: typeof enTranslations = {
     widget: {
       checkout: "Ofertas de pago de la plataforma",
       checkoutHint:
-        "Consulte los planes y paquetes y sus precios para este mercado. Para vincular la venta con la contabilidad, elija abajo un producto de empresa y configure su oferta de pago.",
+        "Consulta los planes, los paquetes y sus precios en este mercado. Para vincular la venta con la contabilidad, elige un producto de tu empresa y configura su oferta de pago.",
       checkoutReference: "Referencia de pago",
       checkoutCredits: "Créditos incluidos",
       oneTime: "Precio único",
-      searchPage: "Buscar por nombre o SKU",
+      searchPage: "Nombre, código de artículo o precio base",
       noMatches: "No hay productos que coincidan en esta página",
       retry: "Reintentar",
       previous: "Anterior",
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       active: "Activa",
       inactive: "Inactivo",
       empty:
-        "No hay productos encontrados. Ajuste los filtros o agregue un nuevo producto.",
+        "No hay productos que coincidan. Ajusta los filtros o añade un producto.",
       columnProduct: "Producto",
       columnTypePrice: "Tipo / Precio / Estado",
       filterLoad: "Carga",

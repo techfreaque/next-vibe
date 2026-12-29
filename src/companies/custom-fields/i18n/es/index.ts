@@ -25,20 +25,22 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Configuración del campo",
     companyId: "Empresa",
     entity: "Tipo de registro",
     entityHint: "Dónde aparece el campo: en contactos, productos o proyectos.",
     status: "Estado",
-    label: "Nombre",
+    label: "Nombre del campo",
     labelHint:
-      "Aparece en el registro y como columna de la lista, tal como lo escribe.",
+      "El nombre se muestra tal como lo escribas en la ficha y en la columna de la lista.",
     labelPlaceholder: "p. ej. Zona, Número de contrato, Tipo de máquina",
     fieldType: "Tipo",
     options: "Opciones",
     optionsHint: "Para una lista de opciones: una opción por línea.",
     optionsPlaceholder: "Norte\nSur\nExportación",
     required: "Obligatorio",
-    requiredHint: "El registro no se puede guardar sin un valor.",
+    requiredHint:
+      "Introduce un valor antes de guardar los campos personalizados.",
     showInList: "Mostrar como columna",
     showInListHint: "Añade una columna a la lista y un filtro a la búsqueda.",
     position: "Orden",
@@ -58,33 +60,33 @@ export const translations: typeof enTranslations = {
   },
   list: {
     title: "Campos personalizados",
-    titleShort: "Campos propios",
+    titleShort: "Campos personalizados",
     description:
-      "Campos adicionales que su empresa agrega a contactos, productos y proyectos, con columnas y filtros en las listas.",
+      "Campos que tu empresa añade a contactos, productos y proyectos. Puedes usarlos como columnas y filtros en las listas.",
     empty: "Todavía no hay campos personalizados",
     emptyHint:
-      "Agregue un campo como Zona o Número de contrato. Aparecerá en cada contacto, producto o proyecto.",
+      "Añade un campo, por ejemplo Zona o Número de contrato. Aparecerá en cada registro del tipo que elijas: contacto, producto o proyecto.",
     success: "Campos personalizados cargados",
   },
   create: {
-    title: "Agregar campo personalizado",
-    titleShort: "Agregar campo",
+    title: "Añadir campo personalizado",
+    titleShort: "Añadir campo",
     description:
-      "Agregue un campo a todos los contactos, productos o proyectos de la empresa. El nombre aparece tal como lo escribe.",
-    action: "Agregar campo",
-    success: "Campo agregado",
+      "Añade un campo a todos los contactos, productos o proyectos de la empresa. El nombre aparecerá tal como lo escribas.",
+    action: "Añadir campo",
+    success: "Campo añadido",
   },
   update: {
     title: "Editar campo personalizado",
     titleShort: "Editar campo",
     description:
-      "Cambie el nombre de un campo, sus opciones o archívelo. Los valores guardados se mantienen.",
+      "Cambia el nombre o las opciones de un campo, o archívalo. Los valores guardados se conservan.",
     action: "Guardar campo",
     success: "Campo guardado",
   },
   values: {
     title: "Valores de campos personalizados",
-    titleShort: "Campos propios",
+    titleShort: "Campos personalizados",
     description:
       "Los campos personalizados de la empresa en un contacto, producto o proyecto.",
     success: "Valores cargados",
@@ -92,7 +94,7 @@ export const translations: typeof enTranslations = {
     noFields: "Este tipo de registro aún no tiene campos personalizados.",
     manage: "Gestionar campos",
     readOnly:
-      "Puede ver estos valores. Para cambiarlos necesita permisos de miembro.",
+      "Puedes ver los valores. Para cambiarlos necesitas permisos de miembro.",
     choose: "Elegir",
     none: "Ninguno",
   },
@@ -106,15 +108,15 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise el campo",
+      title: "Revisa el campo",
       description: "Falta un valor o tiene un formato incorrecto.",
     },
     network: {
       title: "Sin conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión primero",
+      title: "Inicia sesión primero",
       description:
         "Los campos personalizados pertenecen a una cuenta de empresa.",
     },
@@ -129,15 +131,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Algo falló de nuestro lado. Inténtelo de nuevo.",
+      description: "Ha fallado algo de nuestro lado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Inténtelo de nuevo o recargue la página.",
+      description: "Inténtalo de nuevo o recarga la página.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Primero guarde o descarte sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Ese nombre ya existe",

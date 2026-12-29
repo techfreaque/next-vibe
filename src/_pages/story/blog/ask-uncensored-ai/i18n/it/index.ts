@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Chiedi a un'IA senza censura: risposte dirette gratis",
     description:
       "Fai qualsiasi domanda a un'IA senza censura e ricevi risposte dirette senza prediche. Scegli il modello giusto per fatti, politica o narrativa gratis online.",
-    category: "IA senza censura",
     imageAlt: "Una domanda diretta a un modello di IA senza censura",
     keywords:
       "chiedere a IA senza censura, IA senza censura domande, chiedi qualsiasi cosa a IA senza censura, IA che risponde a tutto, risposte IA senza censura, chat IA senza censura, ask uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "IA senza censura",
     readTime: "7 min di lettura",
     title: "Chiedi tutto a un'IA senza censura: risposte, non prediche",
     subtitle:

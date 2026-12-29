@@ -81,7 +81,6 @@ export const translations = {
       lineTotal: "Line total",
       addItem: "Add line",
       removeItem: "Remove line",
-      itemError: "Check the description, quantity, price and VAT rate.",
       supplierTotalReview:
         "Compare this total with the supplier’s invoice. If it differs, review the original document before saving.",
       summary: "Bill summary",

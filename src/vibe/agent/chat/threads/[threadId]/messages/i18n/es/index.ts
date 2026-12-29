@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Pensando…",
+    notArrived:
+      "Tu mensaje aún no ha llegado. La conexión no responde, seguimos intentándolo.",
     receiving: "Recibiendo la respuesta…",
     spentSoFar: "Gastado hasta ahora: {{cost}} créditos",
   },
@@ -100,6 +102,10 @@ export const translations: typeof enTranslations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "Terminaste tu último turno justo después de ejecutar herramientas. Sus resultados están guardados arriba. No las ejecutes de nuevo. Responde con esos resultados y sigue con el siguiente paso.",
+  },
+  answerNotStarted: {
+    label: "La respuesta no empezó",
+    hint: "Tu mensaje está guardado. Reinténtalo para iniciar la respuesta.",
   },
   streamInterrupted: {
     label: "Se detuvo la generación",
@@ -413,7 +419,7 @@ export const translations: typeof enTranslations = {
       },
       userMessageActions: {
         branch: "Subdivisión",
-        retry: "Retrocedimiento",
+        retry: "Reintentar",
         deleteMessage: "Borrar el mensaje",
         cancelLoading: "Carga cancelada",
         stopAudio: "Para el audio",
@@ -495,7 +501,7 @@ export const translations: typeof enTranslations = {
         replyToMessage: "Respuesta a este mensaje",
         branch: "Subdivisión",
         branchMessage: "Editar la rama",
-        retry: "Retrocedimiento",
+        retry: "Reintentar",
         retryWithDifferent: "Entrada con diferente modelo",
         answerAsAI: "Respuesta como AI",
         generateAIResponse: "Generar respuesta AI",
@@ -547,7 +553,7 @@ export const translations: typeof enTranslations = {
         replyToMessage: "Respuesta a este mensaje",
         branch: "Subdivisión",
         branchMessage: "Editar la rama",
-        retry: "Retrocedimiento",
+        retry: "Reintentar",
         retryWithDifferent: "Entrada con diferente modelo",
         answerAsAI: "Respuesta como AI",
         generateAIResponse: "Generar respuesta AI",

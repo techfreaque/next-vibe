@@ -61,6 +61,7 @@ export const translations = {
     billNotCreditable:
       "Only approved or paid bills of this company can be credited.",
     billLineMismatch: "This line is not on the credited bill.",
+    billLimit: "This would credit more than the bill in total.",
     lineLimit:
       "This would credit more than is left on the bill line (quantity or amount).",
     unitPriceTooHigh:
@@ -245,6 +246,8 @@ export const translations = {
     remaining: "Remaining",
     allocated: "Used",
     reason: "Reason",
+    originalBillOpen: "Still owed on this bill",
+    openAfterPosting: "Still owed after posting",
     originalBillNumber: "Credited bill",
     journalEntryNumber: "Journal entry",
     canWrite: "Can edit",
@@ -278,8 +281,8 @@ export const translations = {
       submit: "Save draft",
       openNote: "Open credit note",
       back: "Back",
-      emptyLinesHint:
-        "Enter how many units the supplier credits. Leave everything empty to credit all that is still open on the bill.",
+      emptyLinesHint: "Enter how many units the supplier credits.",
+      amountQuestion: "How much does the supplier credit?",
       more: "Currency and VAT number",
       otherRate: "Other rate",
     },

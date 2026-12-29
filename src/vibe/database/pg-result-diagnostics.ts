@@ -95,6 +95,7 @@ interface DecodeBatch {
 }
 
 interface PgDecodeState {
+  dispatchOnly: boolean;
   queries: Map<string, QueryIdentity>;
   batches: DecodeBatch[];
   largeDispatches?: {
@@ -113,8 +114,12 @@ declare global {
   var __vibePgDecodeDiagnostics: PgDecodeState | undefined;
 }
 
-export function enablePgResultDiagnostics(): void {
+export function enablePgResultDiagnostics({ dispatchOnly = false } = {}): void {
+  if (!dispatchOnly && globalThis.__vibePgDecodeDiagnostics) {
+    globalThis.__vibePgDecodeDiagnostics.dispatchOnly = false;
+  }
   globalThis.__vibePgDecodeDiagnostics ??= {
+    dispatchOnly,
     queries: new Map(),
     batches: [],
   };
@@ -165,6 +170,15 @@ export const pgDiagnosticQueryLogger = {
     if (!state) {
       return;
     }
+    const parameterCount = parameters?.length ?? 0;
+    const sizable =
+      parameterCount >= 128 ||
+      sql.length >= QUERY_LABEL_SCAN_LIMIT ||
+      (includeMidSizeDispatches &&
+        (parameterCount >= 16 || sql.length >= 2048));
+    if (state.dispatchOnly && !sizable) {
+      return;
+    }
     const id = pgStatementId(sql);
     let identity = state.queries.get(id);
     if (!identity) {
@@ -194,12 +208,7 @@ export const pgDiagnosticQueryLogger = {
     // Drizzle dispatch follows SQL compilation and precedes pg's bind encoding.
     // Keep sizable dispatches even when their write returns no rows to decode.
     // Reuse the catalog identity to correlate them with pool and decode evidence.
-    const parameterCount = parameters?.length ?? 0;
-    if (
-      parameterCount >= 128 ||
-      sql.length >= QUERY_LABEL_SCAN_LIMIT ||
-      (includeMidSizeDispatches && (parameterCount >= 16 || sql.length >= 2048))
-    ) {
+    if (sizable) {
       const dispatches = (state.largeDispatches ??= []);
       dispatches.push({
         at: Date.now(),
@@ -262,7 +271,7 @@ export function describeActivePgQuery(client: PoolClient): {
 /** Observe wire decoding without replacing pg's handlers or accessing result values. */
 export function observePgResultDecoding(client: PoolClient): void {
   const state = globalThis.__vibePgDecodeDiagnostics;
-  if (!state || observedClients.has(client)) {
+  if (!state || state.dispatchOnly || observedClients.has(client)) {
     return;
   }
   observedClients.add(client);

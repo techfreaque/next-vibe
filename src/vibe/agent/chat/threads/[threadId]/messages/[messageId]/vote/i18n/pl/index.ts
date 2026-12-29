@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
         description: "Podano nieprawidłowe dane głosowania",
       },
       network: {
-        title: "Błąd sieci",
+        title: "Ocena nie została zapisana",
         description: "Nie można połączyć się z serwerem",
       },
       unauthorized: {

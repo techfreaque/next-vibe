@@ -21,7 +21,7 @@ import {
   contractFail,
   RevisionEvent,
   writeRevision,
-} from "../../server";
+} from "../../shared/server";
 import type { ContractTermsRequest, ContractTermsResponse } from "./definition";
 
 export class ContractTermsRepository {

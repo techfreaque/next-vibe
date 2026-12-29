@@ -14,7 +14,7 @@ export const translations = {
       recurring: "Recurring",
     },
     itemStatus: {
-      submitted: "Sent to bank",
+      submitted: "Waiting for the money",
       returned: "Returned",
     },
     mandateAction: {
@@ -40,24 +40,23 @@ export const translations = {
     description:
       "Collect open invoices from customers who signed a SEPA mandate. Build the collection file here and upload it to your bank. The money is booked when the bank statement line is matched.",
     success: "Direct debit loaded",
-    show: "Show",
-    createCollection: "Create collection file",
     addMandate: "Add mandate",
-    settings: "Creditor ID",
     notAvailableTitle: "Direct debit not available",
     setupTitle: "Setup missing",
     setupMessage:
-      "Enter your SEPA creditor ID and your bank account (IBAN in the payment settings) before you can create a collection file.",
+      "The bank only takes a collection file with your creditor ID and your bank account.",
     rules:
-      "Tell customers {{notice}} days ahead, file to the bank {{lead}} business day before, mandates lapse after {{months}} months unused.",
-    change: "Change",
-    revoke: "Revoke",
+      "Tell customers {{notice}} days ahead. Business days the bank needs the file in advance: {{lead}}. A mandate lapses after {{months}} months without use.",
     markReturned: "Mark returned",
-    nextTitle: "{{count}} invoices to collect on {{date}}, {{total}}",
-    noMandates: "No mandates yet",
-    openFile: "Open file",
     enterCreditorId: "Enter creditor ID",
     enterIban: "Add your bank account",
+    empty: "No collection files yet",
+    emptyHint:
+      "A customer signs a mandate, you enter it here. Then one file collects all their due invoices.",
+    readyFor: "Ready to collect on {{date}}",
+    nothingReady: "Nothing right now",
+    setupOthers:
+      "The creditor ID or the bank account is missing. An owner or admin of the company can enter both.",
   },
   mandate: {
     title: "SEPA mandate",
@@ -86,6 +85,19 @@ export const translations = {
         "This customer already has an active mandate for this scheme. Change or revoke it instead.",
     },
     more: "Reference, account holder and note",
+    loaded: "Mandate loaded",
+    recordDescription:
+      "One mandate with its bank details, its state and everything collected with it.",
+    change: "Change",
+    changeTitle: "Change mandate",
+    signAgain: "Add new mandate",
+    lapsedTitle: "This mandate has lapsed",
+    lapsedHint:
+      "Nothing was collected with it for too long. Ask the customer to sign a new one.",
+    revokedOn: "Revoked on {{date}}",
+    nothingCollected: "Nothing collected yet",
+    nothingCollectedHint:
+      "The customer’s due invoices go into the next collection file.",
   },
   settings: {
     title: "SEPA creditor ID",
@@ -109,13 +121,13 @@ export const translations = {
       "Takes every open invoice of customers with an active mandate, due by the collection date. Preview first, then switch preview off to create the file.",
     success: "Done",
     submit: "Calculate",
-    download: "Download {{fileName}}",
+    download: "Download file",
     copy: "Copy XML",
     copied: "Copied",
     copyFailed: "Copy failed",
     created: "Collection {{number}} created",
     previewTitle: "Preview: no file created yet",
-    summary: "{{count}} invoices, {{total}}",
+    summary: "Invoices: {{count}}, {{total}}",
     errors: {
       tooEarly:
         "The bank needs the file earlier. The first possible collection date is {{date}}.",
@@ -123,23 +135,28 @@ export const translations = {
       noCompanyIban:
         "The company IBAN or BIC in the payment settings is missing or wrong.",
       nothingToCollect: "Nothing can be collected on {{date}}.",
-      notFound: "This collection file does not exist in the company.",
+      notFound: "This collection file does not exist.",
     },
     create: "Create collection file",
     uploadHint:
-      "{{count}} invoices, {{total}}. Download the file and upload it in your online banking.",
+      "Download it and upload it in your online banking. Until then no money moves.",
     nothing: "No invoice can be collected on this day",
     nothingHint:
       "An invoice needs a customer with an active mandate and must be due by the collection date.",
     leftOut: "Left out: {{count}}",
     intro:
       "Choose the day and the invoices. The file goes to your bank, which takes the money from your customers’ accounts.",
+    loaded: "Collection file loaded",
+    recordDescription:
+      "One collection file with its invoices. Download it for the bank and record what the bank sends back.",
+    uploadTitle: "This file goes to your bank",
+    moneyReceived: "Money received",
   },
   returned: {
     title: "Returned direct debit",
     titleShort: "Return",
     description:
-      "The bank sent a collection back. Enter the reason code from the bank statement: the invoice is open again, and a closed account or missing mandate ends the mandate.",
+      "The bank sent a direct debit back. Choose the reason from the bank statement.",
     success: "Return recorded",
     submit: "Record return",
     done: "Return for {{invoice}} recorded",
@@ -151,6 +168,27 @@ export const translations = {
       notFound: "This collection line does not exist.",
       alreadyReturned: "This collection is already marked as returned.",
     },
+    question: "What does the bank say?",
+    endsMandate:
+      "With this reason the mandate ends. The customer has to sign a new one.",
+    pickTitle: "Which invoice came back?",
+    pickHint:
+      "Open the collection file and press “Mark returned” next to the invoice.",
+    stillPaid:
+      "The invoice is still marked as paid. Undo the payment there, then it can be collected again.",
+    reasons: {
+      am04: "Not enough money in the account",
+      md06: "Customer asked for the money back",
+      ms02: "Customer refused the debit",
+      ac04: "Account closed",
+      md01: "No valid mandate",
+      ac01: "Wrong IBAN",
+      ac06: "Account blocked",
+      ac13: "Private account, not allowed for B2B",
+      md07: "Account holder has died",
+      ms03: "Bank gives no reason",
+      sl01: "Customer’s bank blocks direct debits from you",
+    },
   },
   fields: {
     companyId: "Company",
@@ -158,14 +196,12 @@ export const translations = {
     collectionDateHint:
       "Day the money is taken (YYYY-MM-DD). Empty means the first possible day.",
     datePlaceholder: "2026-12-31",
-    profile: "Rules",
     rules: "Rules",
     creditorId: "Creditor ID",
     creditorIdHint:
       "Country code, check digits, business code and national ID.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Collects to",
-    mandates: "Mandates",
     candidates: "Invoices for this date",
     collections: "Collection files",
     items: "Collected invoices",
@@ -205,19 +241,23 @@ export const translations = {
     itemIdHint: "The collected invoice the bank returned.",
     reasonCode: "Reason code",
     reasonCodeHint:
-      "Four characters from the bank statement, for example AM04 (no funds) or MD01 (no mandate).",
+      "Four characters from the bank statement, if it shows another reason.",
     reasonCodePlaceholder: "AM04",
     status: "Status",
     invoiceNumber: "Invoice",
-    invoiceDate: "Invoice date",
     dueDate: "Due",
     amount: "Amount",
     mandateRevoked: "Mandate revoked",
     lastCollection: "Last collection",
     sequence: "Sequence",
-    existingCollectionId: "Earlier collection",
-    existingCollectionIdHint:
-      "Returns the stored file of this collection instead of creating a new one.",
+    createdAt: "Created on",
+    currency: "Currency",
+    returnedCount: "Returned",
+    revokedOn: "Revoked on",
+    withReturns: "With returns",
+    withReturnsHint: "Only files from which the bank sent something back.",
+    collectionIdHint: "The collection file that holds the invoice.",
+    invoicePaid: "Invoice paid",
   },
   errors: {
     validation: {
@@ -259,5 +299,16 @@ export const translations = {
     },
     notAvailable:
       "SEPA direct debit is not available for companies in {{country}}. It needs a company in a SEPA country and invoices in euro.",
+    noCountry:
+      "This company has no country yet. Enter it in the company details: direct debit works in every SEPA country.",
+  },
+  mandates: {
+    title: "Mandates",
+    description:
+      "The customers who let you collect from their account, and whether their permission still holds.",
+    success: "Mandates loaded",
+    empty: "No mandates yet",
+    emptyHint:
+      "Let the customer sign the mandate form, then enter the date and the IBAN here.",
   },
 };

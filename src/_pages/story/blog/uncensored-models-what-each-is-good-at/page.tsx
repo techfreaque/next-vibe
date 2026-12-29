@@ -12,12 +12,20 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { UNCENSORED_USE_CASE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  isAvailableComparison,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -31,16 +39,8 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { UNCENSORED_USE_CASE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
-import {
-  isAvailableComparison,
-  toModelSlug,
-} from "@/_pages/models/_shared/model-facts";
-import { compareHref } from "@/_pages/models/_shared/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -55,6 +55,7 @@ import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
 import { loadUncensoredRows } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
@@ -81,7 +82,10 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/uncensored-models-what-each-is-good-at",
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(
+      "uncensored-models-what-each-is-good-at",
+      locale,
+    ),
     description: t("meta.description", { appName, uncensoredCount }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -369,7 +373,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "uncensored-models-what-each-is-good-at", locale }}
         title={t("hero.title")}

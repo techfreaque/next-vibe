@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Bez Cenzúry Zadarmo (2026): Online Chat a Lokálne",
     description:
       "Vyskúšaj AI bez cenzúry zadarmo online bez registrácie alebo lokálne cez Ollama. Porovnaj skutočné bezplatné limity, mesačné kredity a súkromie vedľa seba.",
-    category: "Návod",
     imageAlt: "Porovnanie bezplatných služieb AI bez cenzúry",
     keywords:
       "AI bez cenzúry zadarmo, AI čet bez cenzúry zadarmo, čet s AI bez cenzúry zadarmo, bezplatný čet bez filtra, čet s AI bez cenzúry, AI bez registrácie zadarmo, bezplatná AI s menšími obmedzeniami, četbot bez cenzúry zadarmo, neobmedzená AI bez cenzúry, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Návod",
     readTime: "8 min čítania",
     title:
       "AI bez cenzúry zadarmo (2026): porovnanie online chatu a lokálnych modelov",
@@ -20,7 +18,7 @@ export const translations: typeof enTranslations = {
       "{{appName}} a ďalšie bezplatné možnosti ({{count}}). Prešli sme ich ceny, filtre a zásady súkromia vrátane limitov, ktoré na úvodnej stránke nenájdeš.",
   },
   intro: {
-    lead: "Áno, s AI bez cenzúry môžeš četovať zadarmo: {{appName}} ti dáva {{guestCredits}} kreditov mesačne bez účtu, to je asi {{cheapMessages}} správ na {{cheapName}}. Zadarmo a bez cenzúry sľubuje aj množstvo iných webov. Potom príde denný limit, len základný model namiesto dobrého alebo sťahovanie 40 GB.",
+    lead: "AI bez cenzúry si môžeš vyskúšať zadarmo. Na {{appName}} dostaneš {{guestCredits}} kreditov mesačne aj bez účtu.",
     leadNone:
       "Zadarmo a bez cenzúry, sľubuje množstvo webov. Potom však príde denný limit po troch odpovediach, prístup len k základnému modelu, overenie e-mailu pred pridelením kreditov alebo sťahovanie 40 GB.",
     p2: "Toto v jednotlivých službách skutočne dostaneš zadarmo. Údaje z vlastných stránok poskytovateľov sme overili k {{date}}. Od niektorých modely kupujeme a ponúkame ich vo svojom čete. Keď zadarmo ponúkajú viac ako my, uvádzame to.",
@@ -52,12 +50,10 @@ export const translations: typeof enTranslations = {
   budget: {
     title: "Na koľko vystačia bezplatné kredity",
     intro:
-      "Tri najlacnejšie modely bez cenzúry so živými cenami. Vždy jedna referenčná správa; dlhé čety a dlhé odpovede stoja viac.",
+      "Modely bez cenzúry s najnižšou cenou za krátku odpoveď bez histórie četu. Ak je dosť údajov, počet odpovedí vychádza z priemeru používateľov.",
     colModel: "Model",
-    colPrice: "Za správu",
     colGuest: "S {{guestCredits}} kreditmi hosťa",
     colAccount: "S {{freeCredits}} kreditmi účtu",
-    messages: "asi {{count}} správ",
     footnote:
       "Bezplatné kredity sa obnovujú každý mesiac. Minul si ich v polovici mesiaca? Počkaj na obnovenie, založ si bezplatný účet alebo si vyber plán.",
     restrictionsLink: "AI bez obmedzení: čo zmizne a čo zostane",

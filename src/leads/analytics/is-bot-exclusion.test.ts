@@ -1,6 +1,5 @@
-import { leads } from "next-vibe/identity/lead/db";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -15,178 +14,29 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { BotFamily, TrafficFilter } from "./enum";
 
-const pg = new PGlite();
-void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const id = (n: number): string =>
   `00000000-0000-4000-9000-${n.toString().padStart(12, "0")}`;
 
 beforeAll(async () => {
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   await pg.exec(`
-    CREATE TABLE users (
-      id uuid PRIMARY KEY,
-      created_at timestamp NOT NULL DEFAULT now(),
-      email_verified boolean NOT NULL DEFAULT false,
-      email text,
-      creator_slug text
-    );
-    ${looseTable(leads)}
-    CREATE TABLE lead_lead_links (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id_1 uuid NOT NULL,
-      lead_id_2 uuid NOT NULL,
-      link_reason text NOT NULL,
-      linked_at timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE user_lead_links (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid NOT NULL,
-      lead_id uuid NOT NULL,
-      link_reason text NOT NULL,
-      linked_at timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE lead_engagements (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL,
-      campaign_id uuid,
-      engagement_type text NOT NULL,
-      ip_address text,
-      user_agent text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      timestamp timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE growth_journeys (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL UNIQUE,
-      user_id uuid UNIQUE,
-      first_channel text NOT NULL DEFAULT 'direct',
-      first_channel_type text NOT NULL DEFAULT 'enums.channelType.direct',
-      first_source text,
-      first_medium text,
-      first_campaign text,
-      first_content text,
-      first_term text,
-      first_referrer_host text,
-      first_landing_path text,
-      first_ref_code text,
-      first_link_id uuid,
-      first_touch_at timestamp NOT NULL DEFAULT now(),
-      last_channel text NOT NULL DEFAULT 'direct',
-      last_channel_type text NOT NULL DEFAULT 'enums.channelType.direct',
-      last_source text,
-      last_medium text,
-      last_campaign text,
-      last_content text,
-      last_term text,
-      last_referrer_host text,
-      last_landing_path text,
-      last_ref_code text,
-      last_link_id uuid,
-      last_touch_at timestamp NOT NULL DEFAULT now(),
-      first_chat_at timestamp,
-      signed_up_at timestamp,
-      newsletter_confirmed_at timestamp,
-      first_paid_at timestamp,
-      first_paid_kind text,
-      retained_at timestamp,
-      created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE growth_visits (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL,
-      visited_at timestamp NOT NULL,
-      landing_path text,
-      source text,
-      medium text,
-      campaign text,
-      content text,
-      referrer_host text,
-      ref_code text,
-      geo_country text
-    );
-    CREATE TABLE crawler_visits (
-      bucket_hour timestamp NOT NULL,
-      bot_family text NOT NULL,
-      visit_count integer NOT NULL DEFAULT 0,
-      PRIMARY KEY (bucket_hour, bot_family)
-    );
-    CREATE TABLE chat_threads (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid,
-      user_id uuid,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE chat_messages (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      thread_id uuid NOT NULL,
-      role text NOT NULL,
-      is_ai boolean NOT NULL DEFAULT false,
-      author_id text,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE payment_transactions (
-      user_id uuid,
-      amount numeric,
-      currency text,
-      status text,
-      mode text DEFAULT 'enums.checkoutMode.subscription',
-      created_at timestamp
-    );
-    CREATE TABLE referral_codes (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      code text UNIQUE,
-      owner_user_id uuid
-    );
-    CREATE TABLE lead_referrals (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL,
-      referral_code_id uuid NOT NULL,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE user_referrals (
-      referred_user_id uuid NOT NULL,
-      referral_code_id uuid NOT NULL,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE custom_skills (user_id uuid);
-    CREATE TABLE credit_wallets (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid,
-      lead_id uuid,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE credit_transactions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      wallet_id uuid NOT NULL,
-      amount numeric NOT NULL,
-      type text NOT NULL,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE free_pool_claims (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      kind text NOT NULL,
-      subnet text NOT NULL,
-      period text NOT NULL,
-      pool_key text NOT NULL,
-      granted boolean NOT NULL,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE anti_farming_events (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      kind text NOT NULL,
-      subnet text,
-      email_domain text,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
+    ALTER TABLE leads ALTER COLUMN business_name SET DEFAULT '';
+    ALTER TABLE leads ALTER COLUMN country SET DEFAULT 'US';
+    ALTER TABLE leads ALTER COLUMN language SET DEFAULT 'en';
+    ALTER TABLE leads ALTER COLUMN source SET DEFAULT 'enums.leadSource.website';
+    ALTER TABLE growth_journeys ALTER COLUMN first_channel SET DEFAULT 'direct';
+    ALTER TABLE growth_journeys ALTER COLUMN first_channel_type SET DEFAULT 'enums.channelType.direct';
+    ALTER TABLE growth_journeys ALTER COLUMN last_channel SET DEFAULT 'direct';
+    ALTER TABLE growth_journeys ALTER COLUMN last_channel_type SET DEFAULT 'enums.channelType.direct';
   `);
 
   const nowTs = new Date().toISOString().replace("T", " ").slice(0, 19);
   await pg.exec(`
+    INSERT INTO users (id, email, password, private_name, public_name, locale)
+      VALUES ('${id(901)}', 'linked@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL');
     INSERT INTO leads (id, business_name, email, status, source, ip_address, user_agent, is_bot, created_at, updated_at) VALUES
       ('${id(1)}', 'Human Lead', 'human@example.test', '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}', '198.51.100.1', 'Mozilla/5.0 Chrome/142.0 Safari/537.36', false, '${nowTs}', '${nowTs}'),
       ('${id(2)}', 'Human Linked Guest', NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}', '198.51.100.1', 'Mozilla/5.0 Chrome/142.0 Safari/537.36', false, '${nowTs}', '${nowTs}'),
@@ -216,10 +66,7 @@ beforeAll(async () => {
       ('guest', '198.51.100.0/24', '2026-11-27', 'lead:${id(1)}', true, '${nowTs}'),
       ('guest', '66.249.66.0/24', '2026-11-27', 'lead:${id(3)}', true, '${nowTs}');
   `);
-  await pg.exec(
-    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
-      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
-  );
+
 });
 
 afterAll(async () => {
@@ -286,7 +133,9 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
   expect(inContact.success).toBe(true);
   if (inContact.success) {
     expect(inContact.data.paginationInfo.totalCount).toBe(1);
-    expect(inContact.data.response.leads.map((lead) => lead.id)).toEqual([id(4)]);
+    expect(inContact.data.response.leads.map((lead) => lead.id)).toEqual([
+      id(4),
+    ]);
     expect(inContact.data.countsByStatus?.websiteUser).toBe(3);
     expect(inContact.data.countsByStatus?.inContact).toBe(1);
   }

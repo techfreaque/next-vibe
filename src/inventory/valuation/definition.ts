@@ -20,6 +20,7 @@ import {
   LOT_STATUSES,
   LOT_TRACKING_TYPES,
 } from "../lots/enum";
+import { INVENTORY_VALUATION_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const InventoryValuationWidgetLazy = lazyWidget(() =>
@@ -116,7 +117,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["inventory", "valuation"],
-  aliases: ["inventory-valuation"] as const,
+  aliases: [INVENTORY_VALUATION_ALIAS] as const,
   allowedRoles,
   title: "report.title" as const,
   titleShort: "report.titleShort" as const,

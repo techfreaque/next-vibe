@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Zugriff verweigert",
-        description: "Sie sind kein Mitglied dieses Unternehmens",
+        description: "Du bist kein Mitglied dieses Unternehmens",
       },
       conflict: {
         title: "Konflikt",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Serverfehler",
-        description: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+        description: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Unternehmen nicht gefunden",
         description:
-          "Dieses Unternehmen existiert nicht oder Sie haben keinen Zugriff mehr",
+          "Dieses Unternehmen gibt es nicht oder du hast keinen Zugriff mehr",
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
       description: "Unternehmensdetails abgerufen",
     },
     widget: {
+      nextInvoiceSequence: "Voraussichtlich nächste Rechnungsnummer",
       address: "Adresse",
       activeMembers: "Aktive Mitglieder",
       backToList: "Firmen",

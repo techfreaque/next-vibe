@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
     feedback: "Opinia",
     complaint: "Skarga",
     partnership: "Partnerstwo",
+    investment: "Inwestycja",
     other: "Inne",
   },
 

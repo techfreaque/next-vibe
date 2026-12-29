@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 
 import { z } from "zod";
 
-import { ApiProvider } from "@/vibe/agent/models/models";
 import {
   ttsFamily,
   ttsModelDefinitions,
-} from "@/vibe/agent/text-to-speech/models";
-import { VOICE_CLONE_ROUTES } from "@/vibe/agent/text-to-speech/voices/clone-models";
+} from "@/vibe/agent/media/text-to-speech/models";
+import { VOICE_CLONE_ROUTES } from "@/vibe/agent/media/text-to-speech/voices/clone-models";
+import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "./config";
 import { dayKey, startOfUtcDay } from "./logic";

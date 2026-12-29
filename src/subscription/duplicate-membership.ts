@@ -29,6 +29,7 @@ import {
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
 
@@ -97,7 +98,9 @@ export async function buildPaymentAnomalyMail(
     buttons: [
       {
         label: t("reviewMail.dossier"),
-        href: `${appUrl}/${alert.locale}/ops/payment-risk/${encodeURIComponent(alert.userId)}`,
+        href: adminToolUrl(appUrl, alert.locale, "payment-attempt-dossier", {
+          userId: alert.userId,
+        }),
       },
     ],
   });
@@ -171,7 +174,7 @@ async function recentFailedCheckouts(userId: string): Promise<number> {
 }
 
 /** Stop the extra membership from renewing; its paid period stays. */
-async function stopDuplicateRenewal(
+export async function stopDuplicateRenewal(
   membershipId: string,
   logger: EndpointLogger,
 ): Promise<boolean> {

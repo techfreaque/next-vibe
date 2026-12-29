@@ -29,13 +29,26 @@ import { scopedTranslation as overviewTranslation } from "../admin/overview/i18n
 import { queryPartnerBalances } from "../analytics/queries";
 import {
   payoutRequests,
+  REFERRAL_EARNING_CURRENCY,
   referralCodes,
   referralEarnings,
   userReferrals,
 } from "../db";
 import { PayoutCurrency, PayoutStatus, ReferralEarningStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import definitions from "./definition";
+import definitions, { type ReferralStatsResponseOutput } from "./definition";
+
+/** The number each block shows, by block id. */
+function blockValues({
+  view,
+}: ReferralStatsResponseOutput): Record<string, number | string | null> {
+  return Object.fromEntries(
+    view.blocks.map(({ id, result }) => [
+      id,
+      result?.kind === "scalar" ? result.current.value : null,
+    ]),
+  );
+}
 
 describe("Authenticated referral statistics", () => {
   const e2e = useE2E("referral-personal-stats");
@@ -108,7 +121,7 @@ describe("Authenticated referral statistics", () => {
       const standard = {
         earnerUserId: userId,
         sourceUserId: buyerId,
-        currency: PayoutCurrency.CREDITS,
+        currency: REFERRAL_EARNING_CURRENCY,
         status: ReferralEarningStatus.CONFIRMED,
         level: 0,
       };
@@ -193,23 +206,16 @@ describe("Authenticated referral statistics", () => {
           timeout: 60_000,
         });
       const response = await read();
-      if (!response?.ok()) {
-        expect.fail(
-          `Stats request returned ${response?.status() ?? "no response"}`,
-        );
-      }
+      expect(response?.status()).toBe(200);
       const schema = z.object({
         success: z.literal(true),
         data: definitions.GET.responseSchema,
       });
-      expect(schema.parse(await response.json()).data).toMatchObject({
-        totalSignupsValue: 1,
-        totalRevenueValue: 14845,
-        totalRevenueMeasuredPurchases: 2,
-        totalRevenuePurchaseCount: 3,
-        totalEarnedValue: 2300,
-        availableCreditsValue: 800,
-        availableCreditsReadyForPayout: false,
+      expect(blockValues(schema.parse(await response?.json()).data)).toEqual({
+        signups: 1,
+        purchaseValue: 14845,
+        earned: 2300,
+        available: 800,
       });
       const balances = await queryPartnerBalances([userId, buyerId]);
       expect(balances.get(userId)).toMatchObject({
@@ -236,9 +242,8 @@ describe("Authenticated referral statistics", () => {
           )
           .waitFor();
         await page
-          .getByText(t("stats.widget.walletUnits", { amount: "800" }), {
-            exact: true,
-          })
+          .locator('[data-sense-block="available"]')
+          .getByText("800", { exact: true })
           .waitFor();
         const revenue = new Intl.NumberFormat(locale, {
           style: "currency",
@@ -271,7 +276,7 @@ describe("Authenticated referral statistics", () => {
           await overview;
           const { t: overviewT } = overviewTranslation.scopedT(locale);
           await page
-            .getByText(overviewT("get.title"), { exact: true })
+            .getByText(overviewT("get.titleShort"), { exact: true })
             .filter({ visible: true })
             .last()
             .waitFor();
@@ -292,22 +297,19 @@ describe("Authenticated referral statistics", () => {
         .set({ baseAmountUsdCents: null })
         .where(eq(referralEarnings.transactionId, partialId));
       const legacy = await read();
-      if (!legacy?.ok()) {
-        expect.fail(
-          `Legacy stats request returned ${legacy?.status() ?? "no response"}`,
-        );
-      }
-      expect(schema.parse(await legacy.json()).data).toMatchObject({
-        totalRevenueValue: 0,
-        totalRevenueMeasuredPurchases: 0,
-        totalRevenuePurchaseCount: 3,
-      });
+      expect(legacy?.status()).toBe(200);
+      expect(
+        blockValues(schema.parse(await legacy?.json()).data),
+      ).toMatchObject({ purchaseValue: null });
       await page.goto(
         `${baseUrl}/en-US/tools/${endpointToUrlSegment(definitions.GET)}`,
       );
       const { t } = scopedTranslation.scopedT("en-US");
       await page
-        .getByText(t("stats.widget.revenueUnavailable"), { exact: true })
+        .getByText(
+          t("stats.widget.revenueCoverage", { measured: "0", total: "3" }),
+          { exact: true },
+        )
         .waitFor();
     },
   );
@@ -414,17 +416,9 @@ describe("Authenticated referral statistics", () => {
         );
         await retry.click();
         const data = schema.parse(await (await recovered).json()).data;
-        expect(data).toMatchObject({
-          totalSignupsValue: 0,
-          totalRevenuePurchaseCount: 0,
-          totalEarnedValue: 0,
-          availableCreditsValue: 0,
-        });
+        expect(data.view.notice?.title).toBe(t("stats.widget.emptyTitle"));
         await page
-          .getByRole("heading", {
-            name: t("stats.widget.emptyTitle"),
-            exact: true,
-          })
+          .getByText(t("stats.widget.emptyTitle"), { exact: true })
           .waitFor();
         const overview = page.getByRole("button", {
           name: t("stats.widget.openOverview"),

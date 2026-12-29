@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 
 import { expect, test } from "bun:test";
 
-import { joinInTurns } from "../../shared/join-in-turns";
+import { joinInTurns } from "../../media/shared/join-in-turns";
 import { s3BodyChunks } from "./s3-body-stream";
 
 const bytes = Buffer.from(

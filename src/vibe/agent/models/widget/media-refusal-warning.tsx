@@ -3,11 +3,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
+import { formatCreditPrice } from "@/products/credit-money";
+
 import { scopedTranslation } from "../i18n";
-import {
-  formatMediaRefusalCredits,
-  type MediaRefusalQuote,
-} from "../media-refusal";
+import { type MediaRefusalQuote } from "../pricing/media-refusal";
 
 export function MediaRefusalWarning({
   quote,
@@ -31,7 +30,7 @@ export function MediaRefusalWarning({
     >
       {t("mediaRefusal.warning", {
         provider: quote.provider,
-        credits: formatMediaRefusalCredits(quote.credits, locale),
+        credits: formatCreditPrice(quote.credits, locale),
       })}
     </Span>
   );

@@ -1,203 +1,124 @@
-/**
- * Inventory Dashboard Repository
- * Aggregates KPI counts for stock health, transfers, and warehouses
- */
-
 import "server-only";
 
-import {
-  and,
-  asc,
-  countDistinct,
-  eq,
-  inArray,
-  isNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
-import {
-  ErrorResponseTypes,
-  fail,
-  success,
-} from "next-vibe/core/route/response.schema";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { catalogProducts } from "@/products/db";
 
-import { stockLevels, warehouses, warehouseTransfers } from "../db";
-import { TransferStatus } from "../enum";
-import { scopedTranslation } from "../i18n";
+import { warehouses } from "../db";
+import { INVENTORY_STOCK_ALIAS } from "../stock/list/constants";
+import { INVENTORY_TRANSFERS_ALIAS } from "../transfer/list/constants";
+import { INVENTORY_WAREHOUSES_ALIAS } from "../warehouse/list/constants";
 import type {
   InventoryDashboardRequestOutput,
   InventoryDashboardResponseOutput,
 } from "./definition";
+import { scopedTranslation } from "./i18n";
+import { inventoryDashboard } from "./layout";
 
-const LOW_STOCK_FALLBACK_THRESHOLD = 5;
-
+/** Opens the inventory overview of a company with the buttons a role may use. */
 export class InventoryDashboardRepository {
-  static async getDashboard(
-    userId: string,
-    data: InventoryDashboardRequestOutput,
+  static async open(
+    { companyId, period, editing }: InventoryDashboardRequestOutput,
+    user: JwtPrivatePayloadType,
     logger: EndpointLogger,
-    locale: CountryLanguage = defaultLocale,
+    locale: CountryLanguage,
   ): Promise<ResponseType<InventoryDashboardResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
-
-    try {
-      let companyIds: string[];
-
-      if (data.companyId) {
-        const authResult = await CompanyAuthRepository.requireMember(
-          userId,
-          data.companyId,
-          CompanyMemberRole.VIEWER,
-          logger,
-          locale,
-        );
-        if (!authResult.success) {
-          return fail({
-            message: t("dashboard.get.errors.forbidden.title"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
-        }
-        companyIds = [data.companyId];
-      } else {
-        const memberRows = await db
-          .select({ companyId: companyMembers.companyId })
-          .from(companyMembers)
-          .where(
-            and(
-              eq(companyMembers.userId, userId),
-              eq(companyMembers.isActive, true),
-            ),
-          );
-
-        companyIds = memberRows.map((r) => r.companyId);
-        if (companyIds.length === 0) {
-          return success({
-            inStockCount: 0,
-            outOfStockCount: 0,
-            lowStockCount: 0,
-            pendingTransferCount: 0,
-            warehouseCount: 0,
-          });
-        }
-      }
-
-      // Get warehouse IDs for these companies
-      const companyWarehouses = await db
-        .select({ id: warehouses.id })
-        .from(warehouses)
-        .where(
+    const access = await CompanyAuthRepository.openCompany(
+      user.id,
+      companyId,
+      logger,
+      locale,
+    );
+    if (!access.success) {
+      return access;
+    }
+    const member = access.data;
+    const data = member ? { companyId: member.companyId } : undefined;
+    const canWrite =
+      member !== null && member.role !== CompanyMemberRole.VIEWER;
+    const warehouseCount = member
+      ? await db.$count(
+          warehouses,
           and(
-            inArray(warehouses.companyId, companyIds),
+            eq(warehouses.companyId, member.companyId),
             eq(warehouses.isActive, true),
           ),
-        );
-
-      const warehouseIds = companyWarehouses.map((w) => w.id);
-
-      if (warehouseIds.length === 0) {
-        return success({
-          inStockCount: 0,
-          outOfStockCount: 0,
-          lowStockCount: 0,
-          pendingTransferCount: 0,
-          warehouseCount: 0,
-        });
-      }
-
-      const available = sql`${stockLevels.quantityOnHand} - ${stockLevels.quantityReserved}`;
-      const products = db
-        .select({
-          productId: stockLevels.productId,
-          companyId: warehouses.companyId,
-          available: sql<string>`sum(${available})`.as("available"),
-          low: sql<boolean>`bool_or(case when ${stockLevels.reorderPoint} is not null then ${available} <= ${stockLevels.reorderPoint}
-          else ${available} < ${LOW_STOCK_FALLBACK_THRESHOLD} end)`.as("low"),
-        })
-        .from(stockLevels)
-        .innerJoin(warehouses, eq(warehouses.id, stockLevels.warehouseId))
-        .where(inArray(warehouses.id, warehouseIds))
-        .groupBy(warehouses.companyId, stockLevels.productId)
-        .as("product_totals");
-      const [[health], transferRows, attention] = await Promise.all([
-        db
-          .select({
-            inStock: sql<number>`count(*) filter (where ${products.available} > 0)::int`,
-            outOfStock: sql<number>`count(*) filter (where ${products.available} <= 0)::int`,
-            lowStock: sql<number>`count(*) filter (where ${products.available} > 0 and ${products.low})::int`,
-          })
-          .from(products),
-        db
-          .select({ count: countDistinct(warehouseTransfers.id) })
-          .from(warehouseTransfers)
-          .where(
-            and(
-              inArray(warehouseTransfers.companyId, companyIds),
-              eq(warehouseTransfers.status, TransferStatus.IN_TRANSIT),
-            ),
-          ),
-        db
-          .select({
-            id: stockLevels.id,
-            companyId: warehouses.companyId,
-            warehouseId: warehouses.id,
-            warehouseName: warehouses.name,
-            productId: stockLevels.productId,
-            productName: catalogProducts.name,
-            available: sql<number>`${available}`.mapWith(Number),
-          })
-          .from(stockLevels)
-          .innerJoin(warehouses, eq(warehouses.id, stockLevels.warehouseId))
-          .leftJoin(
-            catalogProducts,
-            and(
-              eq(catalogProducts.id, stockLevels.productId),
-              or(
-                eq(catalogProducts.companyId, warehouses.companyId),
-                and(
-                  isNull(catalogProducts.companyId),
-                  eq(catalogProducts.ownerUserId, userId),
-                ),
-              ),
-            ),
-          )
-          .where(
-            and(
-              inArray(warehouses.id, warehouseIds),
-              sql`(${available} <= 0 OR (case when ${stockLevels.reorderPoint} is null then ${available} < ${LOW_STOCK_FALLBACK_THRESHOLD} else ${available} <= ${stockLevels.reorderPoint} end))`,
-            ),
-          )
-          .orderBy(
-            asc(available),
-            asc(catalogProducts.name),
-            asc(stockLevels.id),
-          )
-          .limit(8),
-      ]);
-      return success({
-        attention,
-        inStockCount: health?.inStock ?? 0,
-        outOfStockCount: health?.outOfStock ?? 0,
-        lowStockCount: health?.lowStock ?? 0,
-        pendingTransferCount: transferRows[0]?.count ?? 0,
-        warehouseCount: warehouseIds.length,
-      });
-    } catch (error) {
-      logger.error("Failed to load inventory dashboard", parseError(error));
-      return fail({
-        message: t("dashboard.get.errors.server.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
+        )
+      : 0;
+    return SenseDashboardRepository.open({
+      shipped: inventoryDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: member?.companyId ?? null,
+      canShare:
+        member?.role === CompanyMemberRole.OWNER ||
+        member?.role === CompanyMemberRole.ADMIN,
+      period,
+      editing,
+      logger,
+      notice: !member
+        ? { title: t("get.noCompany") }
+        : warehouseCount === 0
+          ? {
+              title: t("get.noWarehouses.title"),
+              message: t("get.noWarehouses.message"),
+              action: canWrite
+                ? {
+                    tool: "inventory_warehouse_create_POST",
+                    label: t("get.actions.createWarehouse"),
+                    data,
+                    created: {
+                      tool: "inventory_warehouse_warehouseId_get_GET",
+                      param: "warehouseId",
+                      idPath: ["result", "id"],
+                    },
+                  }
+                : undefined,
+            }
+          : undefined,
+      actions: canWrite
+        ? [
+            ...(warehouseCount > 1
+              ? [
+                  {
+                    tool: "inventory_transfer_create_POST",
+                    label: t("get.actions.newTransfer"),
+                    data,
+                    created: {
+                      tool: "inventory_transfer_transferId_get_GET",
+                      param: "transferId",
+                      idPath: ["result", "id"],
+                    },
+                  },
+                ]
+              : []),
+            {
+              tool: "inventory_stock_receive_POST",
+              label: t("get.actions.receiveStock"),
+            },
+          ]
+        : [],
+      links: [
+        { tool: INVENTORY_STOCK_ALIAS, label: t("get.links.stock"), data },
+        {
+          tool: INVENTORY_TRANSFERS_ALIAS,
+          label: t("get.links.transfers"),
+          data,
+        },
+        {
+          tool: INVENTORY_WAREHOUSES_ALIAS,
+          label: t("get.links.warehouses"),
+          data,
+        },
+      ],
+    });
   }
 }

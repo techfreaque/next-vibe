@@ -1,8 +1,8 @@
 "use client";
+import type aiRunDefinitions from "next-vibe/agent/ai-stream/run/definition";
 import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/grouped-assistant-message";
 import type { MessageGroup } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/message-grouping";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
-import type codingAgentDefinitions from "next-vibe/agent/coding-agent/definition";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -27,15 +27,17 @@ import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 
 import { SITE_CONTAINER } from "../constants";
 import {
+  aiRunDemoDefaults,
   mkAssistantMsg,
   mkDemoExecuteToolMsg,
   mkDemoToolMsg,
   mkUserMsg,
 } from "./demo-messages";
+import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
+import { MockChatProvider } from "./mock-chat-provider";
 
-type CodingAgentEndpoint = typeof codingAgentDefinitions.POST;
+type AiRunEndpoint = typeof aiRunDefinitions.POST;
 type CronCreateEndpoint = typeof cronTasksDefinitions.POST;
 
 type ScopedT = ReturnType<(typeof scopedTranslation)["scopedT"]>["t"];
@@ -112,23 +114,29 @@ function buildEndpointGroup(t: ScopedT): MessageGroup {
     t("home.nextvibe.demos.endpoint.reasoning"),
   );
 
-  const codingTool = mkDemoToolMsg<CodingAgentEndpoint>({
+  const codingTool = mkDemoToolMsg<AiRunEndpoint>({
     id: "nv-scaffold",
     threadId: tid,
     sequenceId: seq,
     toolCallId: "toolu_scaffold1",
-    toolName: "coding-agent",
+    toolName: "ai-run",
     args: {
+      ...aiRunDemoDefaults,
       prompt:
         "Build the subscriptions endpoint: list active subscriptions with billing status. Three files: definition.ts (Zod schema, allowedRoles ADMIN), repository.ts (Drizzle query, returns ResponseType), route.ts (endpointsHandler). Run vibe check when done.",
       provider: "claude-code",
-      interactiveMode: false,
       taskTitle: "Build subscriptions endpoint",
     },
     result: {
-      output:
-        "Created 3 files:\n  src/app/subscriptions/definition.ts\n  src/app/subscriptions/repository.ts\n  src/app/subscriptions/route.ts\nvibe check: 0 errors.",
-      durationMs: 22400,
+      text: "Created 3 files:\n  src/app/subscriptions/definition.ts\n  src/app/subscriptions/repository.ts\n  src/app/subscriptions/route.ts\nvibe check: 0 errors.",
+      threadId: null,
+      lastAiMessageId: null,
+      threadTitle: null,
+      threadCreatedAt: null,
+      promptTokens: null,
+      completionTokens: null,
+      creditCost: null,
+      preCallResults: [],
     },
     executionTime: 22400,
   });

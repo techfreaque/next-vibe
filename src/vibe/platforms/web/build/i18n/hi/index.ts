@@ -11,6 +11,14 @@ export const translations: typeof enTranslations = {
   tags: {
     build: "बिल्ड",
   },
+  widget: {
+    complete: "बिल्ड पूरा हुआ",
+    failed: "बिल्ड विफल रहा",
+    run: "बिल्ड चलाएँ",
+    runAgain: "फिर से चलाएँ",
+    errors: "त्रुटियाँ:",
+    skipped: "छोड़ा गया",
+  },
   post: {
     title: "ऐप बिल्ड करें",
     titleShort: "ऐप बिल्ड",

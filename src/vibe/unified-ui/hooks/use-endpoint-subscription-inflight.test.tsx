@@ -2,7 +2,15 @@
 /// <reference path="./jsdom.d.ts" />
 
 import { QueryObserver } from "@tanstack/react-query";
-import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { JSDOM } from "jsdom";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -11,6 +19,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ChannelResyncRequest } from "next-vibe/realtime/client/client";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
 import type { JSX } from "react";
+
+import {
+  COALESCED_WRITE_MAX_DELAY_MS,
+  COALESCED_WRITE_MAX_REST_MS,
+} from "./coalesced-cache-writes";
 
 /**
  * Prod reports 2026-12-05 to 2026-12-07 (Android Chrome tab and installed
@@ -34,25 +47,19 @@ void mock.module("../../realtime/client/client", () => ({
     channel: string,
     _event: string,
     handler: EventHandler,
+    onGap: (request: ChannelResyncRequest) => void,
   ): (() => void) => {
     const subscription = { channel, handler };
     eventHandlers.push(subscription);
+    resyncHandlers.push(onGap);
     return (): void => {
+      resyncHandlers.splice(resyncHandlers.indexOf(onGap), 1);
       eventHandlers.splice(eventHandlers.indexOf(subscription), 1);
     };
   },
   hasChannelListener: (channel: string): boolean =>
     eventHandlers.some((subscription) => subscription.channel === channel),
   getChannelCursor: (): number | null => null,
-  onChannelResync: (
-    _channel: string,
-    handler: (request: ChannelResyncRequest) => void,
-  ): (() => void) => {
-    resyncHandlers.push(handler);
-    return (): void => {
-      resyncHandlers.splice(resyncHandlers.indexOf(handler), 1);
-    };
-  },
 }));
 void mock.module("../../realtime/core/channel", () => ({
   buildWsChannel: (): string => "ws-path-channel",
@@ -148,7 +155,14 @@ function response(
 function deliver(eventName: string, responseData: WidgetData): void {
   for (const { handler } of [...eventHandlers]) {
     handler({
-      endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
+      endpointPath: [
+        "vibe",
+        "agent",
+        "chat",
+        "threads",
+        "[threadId]",
+        "messages",
+      ],
       endpointMethod: "GET",
       eventName,
       responseData,
@@ -167,7 +181,14 @@ function deliverOnce(
   payload?: WidgetData,
 ): void {
   eventHandlers[0]?.handler({
-    endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
+    endpointPath: [
+      "vibe",
+      "agent",
+      "chat",
+      "threads",
+      "[threadId]",
+      "messages",
+    ],
     endpointMethod: "GET",
     eventName,
     responseData,
@@ -177,8 +198,13 @@ function deliverOnce(
   });
 }
 
+/** Outlasts the longest rest of the cache writes after a slow draw. */
 async function settle(): Promise<void> {
-  for (let i = 0; i < 20; i++) {
+  const until =
+    performance.now() +
+    COALESCED_WRITE_MAX_REST_MS +
+    2 * COALESCED_WRITE_MAX_DELAY_MS;
+  while (performance.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
@@ -186,12 +212,10 @@ async function settle(): Promise<void> {
 async function mountSubscription(): Promise<() => Promise<void>> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
-  const { useEndpointSubscription } = await import(
-    "./use-endpoint-subscription"
-  );
-  const { default: messagesDefinition } = await import(
-    "../../agent/chat/threads/[threadId]/messages/definition"
-  );
+  const { useEndpointSubscription } =
+    await import("./use-endpoint-subscription");
+  const { default: messagesDefinition } =
+    await import("../../agent/chat/threads/[threadId]/messages/definition");
   function Subscriber(): JSX.Element | null {
     useEndpointSubscription(
       messagesDefinition.GET,
@@ -225,7 +249,10 @@ function cachedMessages(
     return [];
   }
   return messages.flatMap((message) =>
-    message && typeof message === "object" && !Array.isArray(message) && !(message instanceof Date)
+    message &&
+    typeof message === "object" &&
+    !Array.isArray(message) &&
+    !(message instanceof Date)
       ? [{ id: message["id"], content: message["content"] }]
       : [],
   );
@@ -253,6 +280,37 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       });
       await settle();
     } finally {
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
+
+  it("draws many pieces of a running answer at once, not one by one", async () => {
+    const { queryClient } = await import("./store");
+    const unmount = await mountSubscription();
+    queryClient.setQueryData(
+      [CACHE_KEY],
+      response("streaming", [row(STEP_ONE_ID, "assistant", "", PROMPT_ID)]),
+    );
+    let writes = 0;
+    const stopCounting = queryClient.getQueryCache().subscribe((event) => {
+      writes += event.type === "updated" ? 1 : 0;
+    });
+    try {
+      for (let offset = 0; offset < 100; offset++) {
+        deliverOnce(
+          "content-delta",
+          { messages: [{ id: STEP_ONE_ID, content: "x" }] },
+          { offset },
+        );
+      }
+      await settle();
+      expect(
+        cachedMessages(queryClient.getQueryData([CACHE_KEY]))[0]?.content,
+      ).toBe("x".repeat(100));
+      expect(writes).toBeLessThan(5);
+    } finally {
+      stopCounting();
       await unmount();
       queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
     }
@@ -473,7 +531,8 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       expect(queryFn).toHaveBeenCalledTimes(1);
       expect(
         info.mock.calls.filter(
-          ([message]) => message === OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
+          ([message]) =>
+            message === OperationalOutcome.WS_DELTA_FOR_UNKNOWN_ITEM,
         ),
       ).toHaveLength(1);
       const cached = queryClient.getQueryData<{
@@ -524,7 +583,13 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       ).find(({ id }) => id === STEP_ONE_ID)?.content;
     try {
       await act();
-      return { shown: ((value) => () => value)(shown()), reads: () => reads };
+      return {
+        shown: (
+          (value) => () =>
+            value
+        )(shown()),
+        reads: () => reads,
+      };
     } finally {
       stopObserving();
       await unmount();

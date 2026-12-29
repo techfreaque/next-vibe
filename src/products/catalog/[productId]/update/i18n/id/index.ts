@@ -58,7 +58,8 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "PPN",
-      description: "Dipakai pada penawaran dan faktur baru. Dalam desimal: 0,19 untuk 19%",
+      description:
+        "Dipakai pada penawaran dan faktur baru. Dalam desimal: 0,19 untuk 19%",
       placeholder: "0.19",
     },
     categoryId: {

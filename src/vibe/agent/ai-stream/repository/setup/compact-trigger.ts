@@ -6,9 +6,12 @@
  * model's window, lower on slow single-lane routes).
  */
 
-import { getBuiltInCompactTrigger } from "../../../skills/compact-trigger";
+import { getBuiltInCompactTrigger } from "../../../skills/resolve/compact-trigger";
 import type { ChatModelOption } from "../../models";
-import { COMPACT_TRIGGER, getModelCompactTriggerCap } from "../core/constants";
+import {
+  COMPACT_TRIGGER,
+  getModelCompactTriggerCap,
+} from "../run-state/constants";
 
 export function resolveEffectiveCompactTrigger(params: {
   modelConfig: Pick<ChatModelOption, "contextWindow"> &

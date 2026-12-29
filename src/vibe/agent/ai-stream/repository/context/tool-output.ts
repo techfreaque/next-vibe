@@ -22,16 +22,19 @@ import {
   parseStorageFileRef,
 } from "../../../chat/storage/storage-url";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
-import { truncateFetchUrlContent } from "../../../fetch-url-content/content-preview";
-import { stripInlineImageData } from "../../../fetch-url-content/inline-image-data";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { AUDIO_GEN_TOOL_NAME } from "../../../media/music-generation/constants";
+import { VIDEO_GEN_TOOL_NAME } from "../../../media/video-generation/constants";
 import type { Modality } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
-import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
-import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
+import { truncateFetchUrlContent } from "../../../tools/fetch-url-content/content-preview";
+import { stripInlineImageData } from "../../../tools/fetch-url-content/inline-image-data";
 import type { ChatModelOption } from "../../models";
 import { resolveImageMediaType } from "./image-media-type";
-import { boundToolResultForModel, toolResultCharLimit } from "./tool-result-bound";
+import {
+  boundToolResultForModel,
+  toolResultCharLimit,
+} from "./tool-result-bound";
 
 // ─── Stage: shape tool results (media-aware buildToolResultOutput) ───
 

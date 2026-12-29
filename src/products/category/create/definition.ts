@@ -22,7 +22,7 @@ import { z } from "zod";
 
 import { productsAllowedRoles } from "@/products/allowed-roles";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "../i18n";
 
 const ProductCategoryCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProductCategoryCreateWidget })),
@@ -43,13 +43,9 @@ const { POST } = createEndpoint({
 
   options: {
     mutationOptions: {
-      // "View categories" after success must show the new row, not the cached list.
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, list] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-        ]);
-        await apiClient.refetchEndpoint(list.default.GET, logger);
+        const { refreshCategories } = await import("../shared/refresh");
+        await refreshCategories(logger);
       },
     },
   },
@@ -68,7 +64,6 @@ const { POST } = createEndpoint({
             type: WidgetType.FORM_FIELD,
             fieldType: FieldDataType.TEXT,
             label: "post.name.label",
-            description: "post.name.description",
             placeholder: "post.name.placeholder",
             schema: z.string().min(1).max(255),
           }),

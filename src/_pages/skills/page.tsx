@@ -28,19 +28,17 @@ import { Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
+import { getEndpointHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 import { getReferralRateParams } from "@/referral/config";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildBreadcrumbList, buildItemList } from "@/seo/page-structured-data";
 
-import {
-  buildBreadcrumbList,
-  buildItemList,
-} from "../_components/structured-data";
 import { buildBreadcrumbTrail } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
-import type { BlogPostSlug } from "../story/blog/posts-meta";
 import { TOPIC_HUB_PATHS } from "../story/blog/topics";
 import { scopedTranslation } from "./i18n";
 import { SkillsPageClient } from "./page-client";
@@ -73,6 +71,8 @@ export interface SkillsPageData {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
+  /** Where "Create a skill" leads before the list can open its form. */
+  createHref: string;
   /** Built-in skills resolved server-side so the list paints on first load. */
   initialData: SkillListResponseOutput | undefined;
   builtIn: SkillDirectoryEntry[];
@@ -126,6 +126,8 @@ export async function tanstackLoader({
   // in at page module top-level (same reason skills-content is lazy).
   const { SkillsRepository } =
     await import("next-vibe/agent/skills/repository");
+  const { default: createSkill } =
+    await import("next-vibe/agent/skills/create/definition");
   const [skills, community] = await Promise.all([
     SkillsRepository.getSkills(
       { sourceFilter: SkillSourceFilter.BUILT_IN },
@@ -141,6 +143,14 @@ export async function tanstackLoader({
     locale,
     user,
     platform: Platform.NEXT_PAGE,
+    createHref:
+      (!user.isPublic &&
+        getEndpointHref(
+          createSkill.POST,
+          {},
+          { pathname: `/${locale}/skills`, locale },
+        )) ||
+      `/${locale}/user/signup`,
     initialData: skills.success ? skills.data : undefined,
     builtIn: SkillsRepository.listPublicDefaultSkillPages(locale),
     community: community.success

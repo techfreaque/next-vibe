@@ -74,11 +74,16 @@ export const translations: typeof enTranslations = {
       pinFits: { text: "प्रॉम्प्ट में पूरा आता है" },
       nodeType: { text: "टाइप" },
       updatedAt: { content: "अपडेट हुआ" },
+      lastChange: { content: "आखिरी बदलाव किसने किया" },
       link: { content: "नोट के लिए लिंक" },
       links: { content: "जुड़ी हुई फ़ाइलें" },
       usedIn: { content: "यहाँ इस्तेमाल हुई" },
       downloadUrl: { content: "डाउनलोड लिंक" },
       note: { content: "नोट" },
+    },
+    archive: {
+      missingFile: "NOT-INCLUDED.txt",
+      missing: "ये फ़ाइलें पढ़ी नहीं जा सकीं, इसलिए इस zip में नहीं हैं:",
     },
     errors: {
       endBeforeStart:

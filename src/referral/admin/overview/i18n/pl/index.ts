@@ -184,4 +184,19 @@ export const translations: typeof enTranslations = {
     title: "Wczytano",
     description: "Przegląd poleceń wczytany",
   },
+  figures: {
+    title: "Program poleceń",
+    description:
+      "Co przynoszą i ile kosztują kody polecające, w porównaniu z poprzednim okresem.",
+    clicks: "Kliknięcia linków polecających",
+    leads: "Leady z linków polecających",
+    signups: "Rejestracje z poleceń",
+    payers: "Płacący klienci z poleceń",
+    revenue: "Przychód z poleceń",
+    commission: "Prowizja za polecenia",
+    payoutsPaid: "Wypłacone prowizje",
+    openPayouts: "Wypłaty dla partnerów w kolejce",
+    conversionsOverTime: "Rejestracje i płacący z poleceń",
+    moneyOverTime: "Przychód i prowizja z poleceń",
+  },
 };

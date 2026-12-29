@@ -5,6 +5,12 @@ export const translations: typeof enTranslations = {
     moderation: "Moderation",
   },
   get: {
+    loading: "Gemeldete Skills werden geladen",
+    retry: "Erneut versuchen",
+    previous: "Zurück",
+    next: "Weiter",
+    emptyPage: "Auf dieser Seite gibt es keine Meldungen.",
+    firstPage: "Zur ersten Seite",
     title: "Gemeldete Skills",
     titleShort: "Gemeldete Skills",
     description: "Skills mit Meldungen, sortiert nach Anzahl der Meldungen",
@@ -84,6 +90,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Aus öffentlichen Listen entfernen",
+      clear: "Meldungen löschen",
+    },
     title: "Skill moderieren",
     titleShort: "Skill moderieren",
     description: "Gemeldeten Skill verbergen oder Meldungen zurücksetzen",
@@ -95,7 +105,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Aktion",
         description:
-          "hide = Status auf UNLISTED setzen, clear = Meldungsanzahl auf 0 zurücksetzen",
+          "Wählen Sie, wie Sie die Meldungen zu diesem Skill bearbeiten möchten.",
       },
     },
     response: {

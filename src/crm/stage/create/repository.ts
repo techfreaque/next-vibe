@@ -21,8 +21,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { crmStages } from "../../db";
 import { scopedTranslation } from "../../i18n";
-import { ensureDefaultStages, resolveCrmCompany } from "../../shared/access";
-import { stageSummary } from "../summary";
+import { resolveCrmCompany } from "../../shared/access";
+import { ensureDefaultStages } from "../shared/stages";
+import { stageSummary } from "../shared/summary";
 import type {
   CrmStageCreateRequestOutput,
   CrmStageCreateResponseOutput,

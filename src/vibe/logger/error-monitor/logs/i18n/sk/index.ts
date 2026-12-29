@@ -11,6 +11,9 @@ export const translations: typeof enTranslations = {
       "Otvorené chybové záznamy: {{count}}. Celkový počet výskytov: {{total}}.",
     groups: "Najčastejšie skupiny chýb",
     report: "Správa pre správcu: {{command}}",
+    tasksSilent: "Už {{minutes}} min sa nespustila žiadna naplánovaná úloha",
+    tasksSilentSince:
+      "Posledná sa spustila {{date}} UTC. Čakajú e-maily, zúčtovanie aj odovzdané odpovede v chate. Najprv over, či nie sú oba servery v režime drain.",
     recovery: "Viac obnovení než zvyčajne",
     starting: "Hodina UTC od {{date}}",
     mean: "{{name}}: {{current}} (priemer za predchádzajúcich {{hours}} h: {{average}})",

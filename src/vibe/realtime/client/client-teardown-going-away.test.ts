@@ -2,6 +2,7 @@ import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 class GoingAwaySocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -13,7 +14,7 @@ class GoingAwaySocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    GoingAwaySocket.sockets.push(this);
+    collectPageSocket(GoingAwaySocket.sockets, this);
   }
 
   send(): void {
@@ -92,6 +93,7 @@ it("classifies a clean 1001 before pagehide while the first reconnect is pending
     subscribeToChannel<{ payload: { reply?: string } }>(
       "thread",
       "__event__",
+      () => undefined,
       () => undefined,
       "en-US",
       logger,

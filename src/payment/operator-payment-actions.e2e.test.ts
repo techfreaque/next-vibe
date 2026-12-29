@@ -232,6 +232,7 @@ describe("E2E: payment and ledger actions with provider and batch fixtures", () 
       transactionId: transaction.id,
       amount: 7.5,
       reason: "Billing adjustment",
+      confirmationId: expect.any(String),
     });
     await page
       .getByText(example.refund.stripeRefundId, { exact: true })
@@ -289,9 +290,7 @@ describe("E2E: payment and ledger actions with provider and batch fixtures", () 
       ).toBe(true);
       const [request] = await Promise.all([
         waitForReplay(fixture, purchase.POST),
-        page
-          .getByRole("button", { name: new RegExp(t("post.provider.stripe")) })
-          .click(),
+        page.getByTestId("stripe-card-option").click(),
       ]);
       expect(request.postDataJSON()).toMatchObject({
         quantity: 1,

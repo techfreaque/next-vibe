@@ -15,14 +15,18 @@ export const translations: typeof enTranslations = {
     average: "Letzter Tagesdurchschnitt",
     disputes: "Zahlungsanfechtungen",
     refunds: "Rückerstattungen",
-    cancellations: "Kündigungen",
+    cancellations: "Bezahlte Abos beendet",
     cap: "Ausgabenlimit",
     margin: "Nettomarge",
     ledger: "Kosten laut Buchung",
     unexplained: "Ungeklärte Differenz",
     unavailable: "Das Anbieterguthaben konnte nicht abgerufen werden.",
-    exhausted: "Der Anbieter lehnt Aufrufe ab, weil das Kontingent aufgebraucht ist.",
-    topUp: "Prüfe Guthaben und API-Schlüssellimit. Lade bei Bedarf auf oder erhöhe das Schlüssellimit.",
+    emptyHosts:
+      "{{provider}} hat bei seinen eigenen Hostern kein Guthaben mehr: {{hosts}}. Preis für Eingabe und Ausgabe je 1 Mio. Token jetzt: {{prices}}. Unser Guthaben ist in Ordnung, schreib {{provider}} an.",
+    exhausted:
+      "Der Anbieter lehnt Aufrufe ab, weil das Kontingent aufgebraucht ist.",
+    topUp:
+      "Prüfe Guthaben und API-Schlüssellimit. Lade bei Bedarf auf oder erhöhe das Schlüssellimit.",
   },
   action: "Was jetzt zu tun ist",
   buyers: "Käufer",
@@ -30,11 +34,14 @@ export const translations: typeof enTranslations = {
   declined: "Bankablehnungen",
   sincePaid: "Stunden seit der letzten Zahlung",
   margins: "Prüfe Preise und Anbietergebühren bei den größten Kostentreibern.",
-  spend: "Vergleiche den jüngsten Anbieterverbrauch mit den erfassten Buchungen.",
+  spend:
+    "Vergleiche den jüngsten Anbieterverbrauch mit den erfassten Buchungen.",
   refunds: "Prüfe die Erstattungsgründe auf Gemeinsamkeiten.",
   disputes: "Öffne die strittigen Zahlungen und prüfe die Antwortfristen.",
-  cancellations: "Prüfe die Kündigungsgründe auf Gemeinsamkeiten.",
+  cancellations:
+    "Prüfe, warum bezahlte Abos endeten, etwa durch fehlgeschlagene Verlängerungen oder abgelaufene Vorauszahlungen.",
   billing: "Gleiche die Anbieterrechnung mit den Verbrauchsbuchungen ab.",
   checkout: "Prüfe den Karten-Checkout und die Zahlungs-Webhooks.",
-  checkoutDeclined: "Prüfe, was die abgebrochenen Checkouts gemeinsam haben. Einige Versuche erreichten die Bank.",
+  checkoutDeclined:
+    "Prüfe, was die abgebrochenen Checkouts gemeinsam haben. Einige Versuche erreichten die Bank.",
 };

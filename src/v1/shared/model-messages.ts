@@ -14,7 +14,7 @@ import type {
 import {
   type CacheControl,
   cacheOptions,
-} from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
+} from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
 import { z } from "zod";
 
 import type { JsonValue, ReasoningReplay } from "./inference";

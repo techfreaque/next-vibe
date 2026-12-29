@@ -40,9 +40,10 @@ import {
   crmAllowedRoles,
   crmDayResponseSchema,
   crmErrorTypes,
-} from "../../shared/definition-shared";
+} from "../../shared/endpoint-basics";
 import opportunityGet from "../[opportunityId]/get/definition";
 import opportunityLost from "../[opportunityId]/lost/definition";
+import opportunityMove from "../[opportunityId]/move/definition";
 import opportunityReopen from "../[opportunityId]/reopen/definition";
 import opportunityWon from "../[opportunityId]/won/definition";
 import { CRM_PIPELINE_ALIAS } from "./constants";
@@ -339,7 +340,12 @@ const { GET } = createEndpoint({
       title: "title",
       presentation: {
         reference: "customer",
-        priority: ["expectedCloseDate", "stageName", "expectedRevenue"],
+        priority: [
+          "expectedRevenue",
+          "expectedCloseDate",
+          "stageName",
+          "nextActivityDate",
+        ],
       },
       columns: [
         "title",
@@ -365,7 +371,14 @@ const { GET } = createEndpoint({
         appliedPageSize: "pageSizeApplied",
       },
       company: { request: "companyId", response: "selectedCompanyId" },
-      group: { field: "stageName", counts: "stageCounts" },
+      group: {
+        field: "stageName",
+        counts: "stageCounts",
+        move: resourceViewRef(fields, "opportunities", opportunityMove.POST, {
+          urlPathParams: { opportunityId: "id" },
+          data: { stageId: "stageName" },
+        }),
+      },
       calendar: { field: "expectedCloseDate", basis: "date" },
       savable: ["status", "mine"],
       presets,

@@ -435,6 +435,14 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      imageDefaultCap:
+        "Domyślny model obrazu ({{model}}) przyjmuje polecenia do {{limit}} znaków.",
+      imageDefaultCapsWithEdit:
+        "Domyślny model obrazu ({{model}}) przyjmuje do {{limit}} znaków przy tworzeniu i do {{editLimit}} z obrazem referencyjnym.",
+      imageShortCaps:
+        "Limity modeli przyjmujących krótsze polecenia ({{groups}}).",
+      imageShortCapGroup: "{{limit}} znaków: {{models}}",
+      imageShortCapEditModel: "{{model}} ({{limit}} przy edycji)",
       remoteCatalogRoleRestricted:
         "Otwórz lokalny katalog narzędzi. Aby przeglądać połączoną instancję, zaloguj się jako administrator i wyjdź z podglądu roli.",
       noCapabilitySnapshot:

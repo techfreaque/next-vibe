@@ -7,6 +7,7 @@
  *   RL4  — admins get the fleet report: counts add up, problems sort first
  *   RL5  — fleetStatus filter is applied server-side; counts stay unfiltered
  *   RL6  — unknown connection audit scope never falls back to fleet-wide data
+ *   RL7  — a search with no matches leaves the stored health totals intact
  */
 
 import "server-only";
@@ -144,5 +145,26 @@ describe("Remote Connection list", () => {
     expect(result.data.fleet?.audit.peer).toBeNull();
     expect(result.data.fleet?.audit.events.value).toBe(0);
     expect(result.data.fleet?.audit.recent).toEqual([]);
+  });
+
+  it("RL7: searching changes the rows and keeps fleet totals", async () => {
+    const all = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: endpoints.GET,
+      data: {},
+    });
+    const filtered = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: endpoints.GET,
+      data: { fleetSearch: "no-connection-matches-this-search-54a9ce2d" },
+    });
+
+    expect(all.success && filtered.success).toBe(true);
+    if (!all.success || !filtered.success) {
+      return;
+    }
+    expect(filtered.data.fleet?.rows).toEqual([]);
+    expect(filtered.data.fleet?.counts).toEqual(all.data.fleet?.counts);
+    expect(filtered.data.connections).toEqual(all.data.connections);
   });
 });

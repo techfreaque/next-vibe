@@ -63,7 +63,6 @@ import {
   type ChannelResyncRequest,
   getChannelCursor,
   hasChannelListener,
-  onChannelResync,
   registerEventStreamTransport,
   registerWsTicketProvider,
   subscribeToChannel,
@@ -647,7 +646,12 @@ export function useEndpointSubscription(
           locale: localeRef.current,
         });
 
-      if (cacheKey !== undefined && declaration.onEvent) {
+      // Pieces of a running answer always wait for the next frame. A callback
+      // on them gets the piece itself and must not read the cache for it: one
+      // render per piece froze the page.
+      const writesNow =
+        declaration.onEvent !== undefined && operation !== "append";
+      if (cacheKey !== undefined && writesNow) {
         // onEvent callbacks (and the immediate write below) must see every
         // earlier event of this key: apply the queued writes first.
         flushCacheWrites(cacheKey);
@@ -718,7 +722,7 @@ export function useEndpointSubscription(
           }
           return write(existing);
         };
-        if (declaration.onEvent) {
+        if (writesNow) {
           queryClient.setQueryData([cacheKey], recordedWrite);
         } else {
           // Pure cache events (stream deltas, token counts): one cache write
@@ -773,6 +777,7 @@ export function useEndpointSubscription(
           pathChannel,
           "__event__",
           handleEvent,
+          (request) => catchUp(request),
           locale,
           logger,
           descriptor,
@@ -790,6 +795,7 @@ export function useEndpointSubscription(
           userChannel,
           "__event__",
           handleEvent,
+          (request) => catchUp(request),
           locale,
           logger,
           endpoint.channel?.scope === "resolved" ? descriptor : undefined,
@@ -1101,11 +1107,11 @@ export function useEndpointSubscription(
       // newly mounted filter/count. Its snapshot could predate the last signal.
       const channelAlreadyOpen = hasChannelListener(collectionChannel);
       unsubscribers.push(
-        onChannelResync(collectionChannel, resync, canReadServerSnapshot),
         subscribeToChannel(
           collectionChannel,
           ACCOUNT_COLLECTION_CHANGED,
           () => resync({ freshReadRequired: true }),
+          resync,
           locale,
           logger,
           resourceCollection?.channel === collectionChannel
@@ -1120,16 +1126,6 @@ export function useEndpointSubscription(
       if (channelAlreadyOpen) {
         resync({ freshReadRequired: true });
       }
-    }
-    if (pathChannelLive) {
-      unsubscribers.push(
-        onChannelResync(pathChannel, catchUp, canReadServerSnapshot),
-      );
-    }
-    if (userChannel) {
-      unsubscribers.push(
-        onChannelResync(userChannel, catchUp, canReadServerSnapshot),
-      );
     }
     // BFCache restore (pageshow with persisted=true): refetch server snapshot
     // even if WS had no replay cursor before pagehide or reconnects later.

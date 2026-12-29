@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "De bot de trading abandonado a motor de monitoramento",
     description:
       "Abandonei um bot de trading anos atrás. O pipeline DataSource, Indicator, Evaluator, Action serve para qualquer negócio. Refiz tudo no next-vibe.",
-    category: "Vibe Sense",
     imageAlt: "Pipeline de monitoramento do Vibe Sense: next-vibe",
     keywords:
       "vibe sense, monitoramento, bot de trading, endpoints, EMA, pipeline, next-vibe, TypeScript",
@@ -18,7 +17,6 @@ export const translations: typeof enTranslations = {
   },
   backToBlog: "Voltar ao blog",
   hero: {
-    eyebrow: "Vibe Sense",
     title: "Esta é a sua plataforma vigiando a si mesma.",
     subtitle:
       "Abandonei um bot de trading anos atrás. A arquitetura dele virou a parte mais interessante do next-vibe. Cada nó do grafo é um endpoint: chamável pela CLI, visível para a IA, conectado à sua plataforma.",

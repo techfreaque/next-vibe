@@ -12,7 +12,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import { estimateRequestInputTokens } from "../core/request-input";
+import { estimateRequestInputTokens } from "./request-input";
 import { buildCurrentUserChatMessage, buildMessageContext } from "./history";
 import {
   decidePreStreamCompacting,
@@ -353,6 +353,27 @@ describe("decidePreStreamCompacting", () => {
       }).shouldCompact;
     expect(decide(9_000)).toBe(true);
     expect(decide(8_000)).toBe(false);
+  });
+
+  it("can prepare a useful summary before the next message crosses the cap", () => {
+    const branch = {
+      ...base,
+      effectiveTrigger: 24_000,
+      slowRouteCapTokens: 24_000,
+      totalTokens: 23_000,
+      summarizableTokens: 16_000,
+    };
+    expect(decidePreStreamCompacting(branch).shouldCompact).toBe(false);
+    expect(
+      decidePreStreamCompacting({ ...branch, nextUserTokens: 2_000 }),
+    ).toMatchObject({ shouldCompact: true, isEmergencyCompact: false });
+    expect(
+      decidePreStreamCompacting({
+        ...branch,
+        summarizableTokens: 4_000,
+        nextUserTokens: 2_000,
+      }).shouldCompact,
+    ).toBe(false);
   });
 
   it("always compacts at 85% of the context window, never when disabled", () => {

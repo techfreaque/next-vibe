@@ -214,7 +214,7 @@ export class HealthCheckRepository {
     const start = performance.now();
     try {
       const { isDraining, activeLoopCount } =
-        await import("../../../agent/ai-stream/repository/loop/active-loops");
+        await import("../../../agent/ai-stream/repository/run-state/active-loops");
       if (isDraining()) {
         return {
           name: "drain",

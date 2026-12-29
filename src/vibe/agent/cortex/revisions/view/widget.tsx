@@ -32,6 +32,7 @@ import { type JSX, useState } from "react";
 import { CortexNav } from "../../_shared/cortex-nav";
 import { formatBytes } from "../../_shared/format-bytes";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
+import { FromTo, operationLabel } from "../from-to";
 import { RestoreVersionButton } from "../restore/widget";
 import { CORTEX_REVISION_SOURCE_LABELS } from "../source-labels";
 import type definition from "./definition";
@@ -124,10 +125,11 @@ export function CortexRevisionViewWidget({
             {value.operation ? (
               <StatusPill
                 status={value.operation}
-                label={t(value.operation)}
+                label={operationLabel(value.operation, value, t)}
                 variant="muted"
               />
             ) : null}
+            <FromTo change={value} locale={locale} />
             {value.isCurrent ? (
               <StatusPill
                 status="current"

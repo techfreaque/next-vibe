@@ -22,6 +22,7 @@ import { createEndpointLogger } from "../../logger/server";
 import { authenticateWsRequest } from "../../realtime/server/ws-channel-auth";
 import { frameExchangeTokens } from "./db";
 import {
+  applyFrameIdentity,
   FRAME_AUTH_TOKEN_COOKIE_NAME,
   FRAME_LEAD_ID_COOKIE_NAME,
 } from "./frame-identity";
@@ -31,6 +32,35 @@ const framePage = `${appUrl}/en-GLOBAL/frame/contact/POST`;
 const logger = createEndpointLogger(false, "en-GLOBAL");
 const mainLead = "0b8a4f3e-1c2d-4e5f-8a9b-7c6d5e4f3a21";
 const mainCookies = `${LEAD_ID_COOKIE_NAME}=${mainLead}; ${AUTH_TOKEN_COOKIE_NAME}=main-session`;
+
+it("uses the external HTTPS origin only for browser-proven same-origin frame calls", () => {
+  const frameCookie = [
+    `${FRAME_LEAD_ID_COOKIE_NAME}=${mainLead}`,
+    `${FRAME_AUTH_TOKEN_COOKIE_NAME}=frame-session`,
+  ].join("; ");
+  const pathname = "/api/en-GLOBAL/vibe/agent/chat/settings";
+  const headers = new Headers({
+    cookie: frameCookie,
+    host: "127.0.0.1:3100",
+    referer: "https://chat.example.test/en-GLOBAL/frame/contact/POST",
+    "x-forwarded-host": "chat.example.test",
+    "x-forwarded-proto": "https",
+    "sec-fetch-site": "cross-site",
+  });
+  expect(applyFrameIdentity(headers, pathname)).toBe(false);
+  expect(headers.get("cookie")).toBe(frameCookie);
+  headers.set("sec-fetch-site", "same-origin");
+  headers.set("x-forwarded-proto", "http");
+  expect(applyFrameIdentity(headers, pathname)).toBe(false);
+  headers.set("x-forwarded-proto", "https");
+  expect(applyFrameIdentity(headers, pathname)).toBe(true);
+  expect(headers.get("cookie")?.split("; ")).toContain(
+    `${LEAD_ID_COOKIE_NAME}=${mainLead}`,
+  );
+  expect(headers.get("cookie")?.split("; ")).toContain(
+    `${AUTH_TOKEN_COOKIE_NAME}=frame-session`,
+  );
+});
 
 /** Cookies the handlers behind the proxy receive for this request. */
 async function forwardedCookies(

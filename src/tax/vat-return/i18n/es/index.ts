@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
     DE_EUR_SMALL_BUSINESS: "Resumen anual EÜR con la declaración de renta.",
     AT_UVA: "Vence el día 15 del segundo mes siguiente mediante FinanzOnline.",
     AT_EA_SMALL_BUSINESS: "Resumen anual para pequeñas empresas.",
-    GENERIC_VAT: "Consulte el plazo oficial de su administración tributaria.",
+    GENERIC_VAT: "Consulta el plazo oficial de tu administración tributaria.",
   },
   smallBusiness: {
     title: "No se requiere declaración de IVA (régimen de pequeña empresa)",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
         "La exención del § 19 cubre tus ventas. Declara el IVA del § 13b en los periodos en que se devengue. El resumen EÜR aparece abajo.",
       AT_UVA: "No se requiere UVA periódica.",
       AT_EA_SMALL_BUSINESS:
-        "Esta empresa aplica la exención § 6 ap. 1 Z 27 UStG. Abajo tiene su resumen de ingresos y gastos.",
+        "Esta empresa aplica la exención del § 6 ap. 1 Z 27 UStG. Abajo puedes ver el resumen de ingresos y gastos.",
       GENERIC_VAT: "No se requiere declaración de IVA para este régimen.",
     },
   },
@@ -81,8 +81,8 @@ export const translations: typeof enTranslations = {
     title: "De un vistazo",
     outputVat: "IVA repercutido",
     outputVatHint: "Cobrado a clientes, con inversión del sujeto pasivo",
-    inputVat: "IVA soportado",
-    inputVatHint: "Deducible de facturas de proveedores",
+    inputVat: "IVA soportado deducible",
+    inputVatHint: "Deducible de facturas de proveedor",
     netDue: "IVA a pagar",
     refund: "IVA a devolver",
   },
@@ -90,12 +90,13 @@ export const translations: typeof enTranslations = {
     openDocument: "Abrir documento",
     hide: "Ocultar",
     show: "Mostrar",
-    uncheckedHint: "Se contabilizaron sin sus datos fiscales, por ejemplo al importarlos. Sus importes están en la declaración. Compara el IVA con el documento original.",
+    uncheckedHint:
+      "Se contabilizaron sin sus datos fiscales, por ejemplo al importarlos. Sus importes están en la declaración. Compara el IVA con el documento original.",
     unchecked: "No se pudieron comprobar solos: {{count}}",
     differences: "No cuadran: {{count}}",
     allGood: "Todos los documentos coinciden con la contabilidad.",
     title: "Comprobación antes de presentar",
-    summary: "Conviene revisar {{affected}} de {{checked}} documentos.",
+    summary: "Revisa {{affected}} de {{checked}} documentos.",
     empty:
       "No hay justificantes de facturas de venta o compra contabilizadas en este período.",
     scope: "El IVA de cada factura se compara con lo contabilizado.",
@@ -200,7 +201,7 @@ export const translations: typeof enTranslations = {
     r02a: "IVA al 5 %",
     r03: "Base imponible al 23 %",
     r04: "IVA al 23 %",
-    r09: "Inversión del sujeto pasivo, base al 19 % (usted paga el impuesto)",
+    r09: "Inversión del sujeto pasivo, base al 19 % (tú pagas el impuesto)",
     r10: "Inversión del sujeto pasivo, IVA al 19 %",
     r09a: "Inversión del sujeto pasivo, base al 5 %",
     r10a: "Inversión del sujeto pasivo, IVA al 5 %",
@@ -227,7 +228,7 @@ export const translations: typeof enTranslations = {
     count: "Filas",
     A1: "A.1 Facturas emitidas a sujetos pasivos",
     A2: "A.2 Facturas emitidas con inversión del sujeto pasivo nacional",
-    B1: "B.1 Facturas recibidas, usted paga el impuesto",
+    B1: "B.1 Facturas recibidas, tú pagas el impuesto",
     B2: "B.2 Facturas nacionales recibidas con deducción",
     B31: "B.3.1 Facturas simplificadas recibidas (total)",
     C1: "C.1 Facturas rectificativas emitidas",
@@ -240,7 +241,7 @@ export const translations: typeof enTranslations = {
       sales: "Facturas emitidas",
       posSales: "Ventas en caja",
       creditNotes: "Facturas rectificativas",
-      purchases: "Facturas de proveedores",
+      purchases: "Facturas de proveedor",
       reverseCharge: "Inversión del sujeto pasivo",
       nonDeductible: "No deducible",
     },
@@ -249,14 +250,15 @@ export const translations: typeof enTranslations = {
     unclassifiedReverseCharge:
       "Antes de declarar, comprueba la base en EUR y el país del proveedor en {{count}} apuntes de inversión del sujeto pasivo.",
     noVatId:
-      "La empresa no tiene un NIF-IVA válido configurado. Añádalo antes de presentar.",
+      "La empresa no tiene un NIF-IVA válido registrado. Añádelo antes de presentar la declaración.",
     noTaxId:
-      "La empresa no tiene un número fiscal configurado. Añádalo antes de exportar.",
+      "La empresa no tiene un número de identificación fiscal registrado. Añádelo antes de exportar.",
     customerVatIds:
       "{{count}} facturas a clientes sin NIF-IVA se declaran en D.2.",
-    unmappedRates: "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
+    unmappedRates:
+      "{{count}} importes llevan un tipo de IVA que no tiene casilla en esta declaración. Faltan en las cifras de abajo.",
     b32Required:
-      "El IVA deducido de facturas simplificadas ha llegado a 3.000 EUR. Detállelas por proveedor en B.3.2 antes de presentar.",
+      "El IVA deducido de las facturas simplificadas ha llegado a 3.000 EUR. Detállalo por proveedor en B.3.2 antes de presentar la declaración.",
   },
   actions: {
     downloadValidatedXml: "Descargar XML validado",
@@ -273,9 +275,9 @@ export const translations: typeof enTranslations = {
     hideXml: "Ocultar XML",
     copy: "Copiar",
     copied: "Copiado",
-    copyError: "No se pudo copiar. Seleccione el texto y cópielo manualmente.",
+    copyError: "No se pudo copiar. Selecciona el texto y cópialo manualmente.",
     openLedgerVat: "Abrir IVA contabilizado",
-    openJournal: "Abrir diario",
+    openJournal: "Abrir libro diario",
   },
   back: "Volver",
   loading: "Preparando borrador de IVA…",
@@ -285,15 +287,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Solicitud no válida",
-      description: "Elija una empresa y un mes o trimestre válido.",
+      description: "Elige una empresa y un mes o trimestre válido.",
     },
     unauthorized: {
       title: "Inicio de sesión necesario",
-      description: "Inicie sesión para preparar declaraciones de IVA.",
+      description: "Inicia sesión para preparar declaraciones de IVA.",
     },
     forbidden: {
       title: "Sin acceso",
-      description: "No es miembro de esta empresa.",
+      description: "No eres miembro de esta empresa.",
     },
     notFound: {
       title: "Empresa no encontrada",
@@ -302,24 +304,24 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflicto",
       description:
-        "Los datos cambiaron durante la preparación. Inténtelo de nuevo.",
+        "Los datos cambiaron durante la preparación. Inténtalo de nuevo.",
     },
     server: {
       title: "Declaración no preparada",
       description:
-        "No se pudo preparar la declaración de IVA. Inténtelo de nuevo.",
+        "No se pudo preparar la declaración de IVA. Inténtalo de nuevo.",
     },
     network: {
       title: "Error de red",
-      description: "Compruebe su conexión e inténtelo de nuevo.",
+      description: "Comprueba tu conexión e inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo salió mal. Inténtelo de nuevo.",
+      description: "Algo salió mal. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
   },
   success: {

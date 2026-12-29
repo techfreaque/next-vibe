@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -22,6 +23,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
@@ -41,7 +43,7 @@ import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import {
   CustomerPicker,
   type PickedCustomer,
-} from "@/contacts/partner/customer-picker";
+} from "@/contacts/partner/shared/customer-picker";
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentField } from "@/finance/document-form";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
@@ -51,13 +53,19 @@ import {
 } from "@/finance/document-vat-rates";
 import billGetDefinition from "@/payment/bill/[billId]/get/definition";
 import { billDateToday } from "@/payment/bill/create/dates";
+import { creditLinesForAmount } from "@/payment/credit-note/create/amount-lines";
+import { scopedTranslation as customerCreditCopy } from "@/payment/credit-note/create/i18n";
 import { BillStatus } from "@/payment/enum";
+import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import type definition from "./definition";
 
 type Line = NonNullable<
   (typeof definition.POST)["types"]["RequestOutput"]["lines"]
 >[number];
+
+const CREDIT_MODES = ["amount", "items", "full"] as const;
+type CreditMode = (typeof CREDIT_MODES)[number];
 
 /** Gross of a line as the server settles it (net and VAT rounded to cents). */
 function lineGross(
@@ -111,6 +119,14 @@ export function VendorCreditCreateWidget({
     user,
   ).read;
   const bill = billRead?.data?.id === billId ? billRead.data : undefined;
+  // Goods from an order went through stock, so their credit names the lines.
+  const [chosenMode, setChosenMode] = useState<CreditMode>();
+  const [asked, setAsked] = useState<number>();
+  const mode: CreditMode | undefined =
+    interactive && bill
+      ? (chosenMode ?? (bill.purchaseOrderId ? "items" : "amount"))
+      : undefined;
+  const { t: tCredit } = customerCreditCopy.scopedT(locale);
   const companyList = useMemo(
     () => (companyId ? { companyId } : undefined),
     [companyId],
@@ -170,20 +186,20 @@ export function VendorCreditCreateWidget({
   ) : undefined;
 
   const created = data?.note;
+  const openNote = (creditNoteId: string): void => {
+    void import("../[creditNoteId]/get/definition").then((def) =>
+      navigation.replace(def.default.GET, { urlPathParams: { creditNoteId } }),
+    );
+  };
+  useOpenSaved(created?.id, openNote);
+
   if (created) {
-    const openNote = (): void => {
-      void import("../[creditNoteId]/get/definition").then((def) =>
-        navigation.push(def.default.GET, {
-          urlPathParams: { creditNoteId: created.id },
-        }),
-      );
-    };
     return (
       <AdminForm
         title={created.creditNoteNumber}
         backButton={back}
         primaryAction={
-          <Button type="button" onClick={openNote}>
+          <Button type="button" onClick={() => openNote(created.id)}>
             {t("create.widget.openNote")}
           </Button>
         }
@@ -210,6 +226,40 @@ export function VendorCreditCreateWidget({
       sum + lineGross(line.quantity, line.unitPrice ?? 0, line.taxRate ?? 0),
     billGross,
   );
+  const creditable = bill
+    ? Math.max(0, Math.round((bill.total - bill.amountCredited) * 100) / 100)
+    : 0;
+  const switchMode = (next: CreditMode): void => {
+    setChosenMode(next);
+    setAsked(undefined);
+    setLines([]);
+  };
+  const creditAmount = (value: number | undefined): void => {
+    setAsked(value);
+    setLines(
+      bill && value !== undefined && value > 0
+        ? creditLinesForAmount(
+            value,
+            { lines: bill.lines, lineSettlement: LINE_SETTLEMENT_V1 },
+            tCredit("post.widget.amountLine", {
+              reference: bill.billNumber ?? "",
+            }),
+          ).map((line) => ({ ...line, taxRate: line.taxRate / 100 }))
+        : [],
+    );
+  };
+  const shownTotal = mode === "full" ? creditable : total;
+  // No lines means the whole bill: only the chosen "full" may send that.
+  const ready =
+    mode === undefined ||
+    mode === "full" ||
+    (lines.length > 0 && total <= creditable);
+  const overLimit =
+    mode !== undefined && mode !== "full" && total > creditable ? (
+      <Span className="text-sm text-destructive" role="alert">
+        {tCredit("post.widget.amountLimit", { amount: money(creditable) })}
+      </Span>
+    ) : undefined;
   const billCreditable =
     !bill ||
     bill.status === BillStatus.APPROVED ||
@@ -236,9 +286,15 @@ export function VendorCreditCreateWidget({
       description={t("create.description")}
       backButton={back}
       primaryAction={
-        <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "create.widget.submit" }}
-        />
+        ready ? (
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "create.widget.submit" }}
+          />
+        ) : (
+          <Button type="button" disabled>
+            {t("create.widget.submit")}
+          </Button>
+        )
       }
     >
       <AdminFormSection title={t("get.widget.document")} columns={2}>
@@ -296,7 +352,62 @@ export function VendorCreditCreateWidget({
       {bill && !billCreditable ? (
         <ResultBanner variant="warning" title={t("errors.billNotCreditable")} />
       ) : null}
-      {bill ? (
+      {bill && mode ? (
+        <Div className="flex flex-col gap-4">
+          <Span className="font-medium">
+            {tCredit("post.widget.amountLabel", {
+              label: tCredit("post.widget.available"),
+              amount: money(creditable),
+            })}
+          </Span>
+          <Div className="flex flex-wrap gap-2">
+            {CREDIT_MODES.filter(
+              (option) => option !== "full" || bill.amountCredited === 0,
+            ).map((option) => (
+              <Button
+                key={option}
+                type="button"
+                size="sm"
+                variant={mode === option ? "default" : "outline"}
+                aria-pressed={mode === option}
+                disabled={disabled}
+                onClick={() => {
+                  if (mode !== option) {
+                    switchMode(option);
+                  }
+                }}
+              >
+                {tCredit(`post.widget.modes.${option}`)}
+              </Button>
+            ))}
+          </Div>
+          {mode === "amount" ? (
+            <Div className="flex max-w-xs flex-col gap-2">
+              <Label htmlFor="supplier-credit-amount">
+                {t("create.widget.amountQuestion")}
+              </Label>
+              <DecimalInput
+                id="supplier-credit-amount"
+                value={asked}
+                locale={locale}
+                presentation="money"
+                currency={noteCurrency}
+                suffix={noteCurrency}
+                disabled={disabled}
+                aria-invalid={total > creditable}
+                onChange={(value) => creditAmount(value)}
+                onClear={() => creditAmount(undefined)}
+              />
+              {overLimit ?? (
+                <Span className="text-sm text-muted-foreground">
+                  {tCredit("post.widget.amountHint")}
+                </Span>
+              )}
+            </Div>
+          ) : null}
+        </Div>
+      ) : null}
+      {bill && (mode === "items" || !mode) ? (
         <AdminFormSection title={t("create.widget.billLines")}>
           <Span className="text-sm text-muted-foreground">
             {t("create.widget.emptyLinesHint")}
@@ -352,93 +463,95 @@ export function VendorCreditCreateWidget({
         </AdminFormSection>
       ) : null}
 
-      <AdminFormSection
-        title={t(bill ? "create.widget.free" : "fields.lines.label")}
-      >
-        <DocumentDraftLines
-          locale={locale}
-          disabled={disabled}
-          maxLines={200 - (lines.length - entered.length)}
-          framed={false}
-          labels={{
-            title: "",
-            description: t("fields.description.label"),
-            descriptionPlaceholder: t("fields.description.placeholder"),
-            quantity: t("fields.quantity.label"),
-            unitPrice: t("fields.unitPrice.label"),
-            taxRate: t("fields.taxRate.label"),
-            total: t("response.total"),
-            add: t("create.widget.addLine"),
-            remove: t("create.widget.removeLine"),
-            empty: "",
-            invalid: t("errors.invalidLine"),
-          }}
-          rows={freeLines.map((line, index) => {
-            const gross = lineGross(
-              line.quantity,
-              line.unitPrice ?? 0,
-              line.taxRate ?? 0,
-            );
-            const taxControl = (
-              <DocumentVatPicker
-                rates={vatRates}
-                value={line.taxRate ?? 0}
-                label={t("fields.taxRate.label")}
-                manualLabel={t("create.widget.otherRate")}
-                disabled={disabled}
-                invalid={showsError(index, "taxRate")}
-                onChange={(taxRate) => patchFree(index, { taxRate })}
-              />
-            );
-            return {
-              id: `${removals}-${index}`,
-              description: line.description ?? "",
-              quantity: line.quantity,
-              unitPrice: line.unitPrice ?? 0,
-              taxRate: line.taxRate ?? 0,
-              taxControl,
-              formattedTotal: Number.isFinite(gross) ? money(gross) : "",
-              errors: {
-                description: showsError(index, "description"),
-                quantity: showsError(index, "quantity"),
-                unitPrice: showsError(index, "unitPrice"),
-                taxRate: showsError(index, "taxRate"),
-              },
-            };
-          })}
-          onDescription={(index, description) =>
-            patchFree(index, { description })
-          }
-          onNumber={(index, key, value) => patchFree(index, { [key]: value })}
-          onAdd={() =>
-            setFreeLines([
-              ...freeLines,
-              { ...emptyLine, taxRate: newLineVatRate(vatRates, freeLines) },
-            ])
-          }
-          onRemove={(index) => {
-            setRemovals(removals + 1);
-            setFreeLines(freeLines.toSpliced(index, 1));
-          }}
-        />
-        {freeLines.length > 0 || !interactive ? (
-          <AccountFieldWidget
-            fieldName="accountId"
-            field={{ ...field.children.accountId, schema: z.uuid() }}
-            prefer={["EXPENSE"]}
+      {mode === undefined || mode === "items" ? (
+        <AdminFormSection
+          title={t(bill ? "create.widget.free" : "fields.lines.label")}
+        >
+          <DocumentDraftLines
+            locale={locale}
+            disabled={disabled}
+            maxLines={200 - (lines.length - entered.length)}
+            framed={false}
+            labels={{
+              title: "",
+              description: t("fields.description.label"),
+              descriptionPlaceholder: t("fields.description.placeholder"),
+              quantity: t("fields.quantity.label"),
+              unitPrice: t("fields.unitPrice.label"),
+              taxRate: t("fields.taxRate.label"),
+              total: t("response.total"),
+              add: t("create.widget.addLine"),
+              remove: t("create.widget.removeLine"),
+              empty: "",
+            }}
+            rows={freeLines.map((line, index) => {
+              const gross = lineGross(
+                line.quantity,
+                line.unitPrice ?? 0,
+                line.taxRate ?? 0,
+              );
+              const taxControl = (
+                <DocumentVatPicker
+                  rates={vatRates}
+                  value={line.taxRate ?? 0}
+                  label={t("fields.taxRate.label")}
+                  manualLabel={t("create.widget.otherRate")}
+                  disabled={disabled}
+                  invalid={showsError(index, "taxRate")}
+                  onChange={(taxRate) => patchFree(index, { taxRate })}
+                />
+              );
+              return {
+                id: `${removals}-${index}`,
+                description: line.description ?? "",
+                quantity: line.quantity,
+                unitPrice: line.unitPrice ?? 0,
+                taxRate: line.taxRate ?? 0,
+                taxControl,
+                formattedTotal: Number.isFinite(gross) ? money(gross) : "",
+                errors: {
+                  description: showsError(index, "description"),
+                  quantity: showsError(index, "quantity"),
+                  unitPrice: showsError(index, "unitPrice"),
+                  taxRate: showsError(index, "taxRate"),
+                },
+              };
+            })}
+            onDescription={(index, description) =>
+              patchFree(index, { description })
+            }
+            onNumber={(index, key, value) => patchFree(index, { [key]: value })}
+            onAdd={() =>
+              setFreeLines([
+                ...freeLines,
+                { ...emptyLine, taxRate: newLineVatRate(vatRates, freeLines) },
+              ])
+            }
+            onRemove={(index) => {
+              setRemovals(removals + 1);
+              setFreeLines(freeLines.toSpliced(index, 1));
+            }}
           />
-        ) : null}
-        {total > 0 ? (
-          <Div className="flex items-baseline justify-end gap-3 border-t pt-3">
-            <Span className="text-sm text-muted-foreground">
-              {t("response.total")}
-            </Span>
-            <Span className="text-lg font-semibold tabular-nums">
-              {money(total)}
-            </Span>
-          </Div>
-        ) : null}
-      </AdminFormSection>
+          {freeLines.length > 0 || !interactive ? (
+            <AccountFieldWidget
+              fieldName="accountId"
+              field={{ ...field.children.accountId, schema: z.uuid() }}
+              prefer={["EXPENSE"]}
+            />
+          ) : null}
+        </AdminFormSection>
+      ) : null}
+      {shownTotal > 0 ? (
+        <Div className="flex items-baseline justify-end gap-3 border-t pt-3">
+          <Span className="text-sm text-muted-foreground">
+            {t("response.total")}
+          </Span>
+          <Span className="text-lg font-semibold tabular-nums">
+            {money(shownTotal)}
+          </Span>
+        </Div>
+      ) : null}
+      {mode === "items" ? overLimit : null}
       <TextareaFieldWidget
         fieldName="reason"
         field={withValue(field.children.reason, undefined, null)}

@@ -4,7 +4,7 @@
  * /[locale]/story/blog/uncensored-ai-image-generator
  *
  * Models, labs, filter levels, inputs and prices are read from
- * src/vibe/agent/image-generation/models.ts (cheapest public route, standard
+ * src/vibe/agent/media/image-generation/models.ts (cheapest public route, standard
  * markup, same rounding as billing). Free credits, plans and packs come from
  * the products catalog. Nothing numeric is hardcoded in copy.
  */
@@ -13,16 +13,30 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "next-vibe/agent/image-generation/constants";
+} from "next-vibe/agent/availability/env-availability";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "next-vibe/agent/media/image-generation/constants";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   chargeForRouteCredits,
   isModelOptionImageBased,
 } from "next-vibe/agent/models/models";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  formatNumber,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  liveVideoIds,
+  videoCopyParams,
+} from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -50,15 +64,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
-import {
-  liveVideoIds,
-  videoCopyParams,
-} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -71,6 +76,7 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -91,6 +97,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -339,7 +346,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", {
       appName,
       modelCount,
@@ -448,7 +455,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

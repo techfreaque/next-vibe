@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "NoFilterGPT-Alternativen (2026): KI ohne Einschränkungen",
     description:
       "Vergleiche unzensierte NoFilterGPT-Alternativen: {{appName}}, Venice, Unrestricted.chat & Ollama nach echten Modellen, Gratis-Credits, Datenschutz & API.",
-    category: "Vergleich",
     imageAlt: "NoFilterGPT Alternativen im direkten Vergleich",
     keywords:
       "NoFilterGPT Alternative, NoFilterGPT Alternativen, Seiten wie NoFilterGPT, NoFilterGPT vs Venice, unzensierter KI-Chat, KI ohne Filter, ChatGPT ohne Filter, KI ohne Zensur, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "8 Min. Lesezeit",
     title:
       "NoFilterGPT-Alternativen: unzensierter KI-Chat ohne Einschränkungen",

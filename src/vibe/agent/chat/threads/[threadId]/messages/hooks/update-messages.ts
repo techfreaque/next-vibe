@@ -225,6 +225,22 @@ export function getCachedMessages(
   return data?.success ? data.data.messages : [];
 }
 
+/** The run whose answer this page shows as running, if it knows one. */
+export function getVisibleRunId(
+  threadId: string,
+  rootFolderId: DefaultFolderId,
+  logger: EndpointLogger,
+): string | undefined {
+  const cached = apiClient.getEndpointData(messagesDefinition.GET, logger, {
+    urlPathParams: { threadId },
+    requestData: { rootFolderId },
+  });
+  return cached?.success &&
+    cached.data.streamingState !== ThreadStreamingState.IDLE
+    ? (cached.data.streamingRunId ?? undefined)
+    : undefined;
+}
+
 /**
  * Undo an optimistic send that the server refused before it started (e.g. a
  * 402 credit refusal or 403 consent refusal shown outside the thread): drops

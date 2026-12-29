@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Lustify v8: ustawienia, cena, limity | {{appName}}",
     description:
       "Czym jest Lustify v8, które ustawienia działają na {{appName}}, workflow portretu, cena za obraz i kiedy lepiej sprawdzi się Chroma lub Qwen Edit Uncensored.",
-    category: "Przewodnik po modelu",
     imageAlt: "{{appName}}: przewodnik po modelu obrazów Lustify v8",
     keywords:
       "Lustify v8, Lustify, Lustify SDXL, Lustify v8 Venice, Lustify APEX, model obrazów bez cenzury, SDXL bez cenzury, Lustify vs Chroma, prompt Lustify, ustawienia Lustify, fotorealistyczny portret AI, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelu",
     readTime: "7 min czytania",
     title: "Lustify v8: czym jest i jak z niego dobrze korzystać",
     subtitle:

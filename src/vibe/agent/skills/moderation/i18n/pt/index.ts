@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     moderation: "Moderação",
   },
   get: {
+    loading: "Carregando habilidades denunciadas",
+    retry: "Tentar novamente",
+    previous: "Anterior",
+    next: "Próxima",
+    emptyPage: "Não há denúncias nesta página.",
+    firstPage: "Ir para a primeira página",
     title: "Habilidades denunciadas",
     titleShort: "Habilidades denunciadas",
     description:
@@ -87,6 +93,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Remover do catálogo público",
+      clear: "Limpar denúncias",
+    },
     title: "Moderar habilidade",
     titleShort: "Moderar habilidade",
     description: "Oculte uma habilidade denunciada ou limpe as denúncias.",
@@ -97,8 +107,7 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "Ação",
-        description:
-          "hide = muda o status para UNLISTED, clear = zera a contagem de denúncias",
+        description: "Escolha como tratar as denúncias desta habilidade.",
       },
     },
     response: {

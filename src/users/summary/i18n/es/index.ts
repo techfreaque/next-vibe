@@ -4,19 +4,20 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Solicitud de estadísticas inválidas",
-      description: "Compruebe la ventana y las fechas",
+      description: "Revisa el periodo y las fechas",
     },
     unauthorized: {
       title: "Inicia sesión para continuar",
-      description: "Iniciar sesión para ver estadísticas",
+      description: "Inicia sesión para ver las estadísticas",
     },
     forbidden: {
       title: "Admins only",
-      description: "Necesitas el papel de administrador para ver estadísticas",
+      description:
+        "Necesitas el rol de administrador para ver las estadísticas",
     },
     notFound: {
       title: "No hay datos",
-      description: "No hay nada que reportar para esta ventana",
+      description: "No hay datos para este periodo",
     },
     server: {
       title: "No podría calcular las estadísticas",
@@ -41,7 +42,7 @@ export const translations: typeof enTranslations = {
   },
   title: "Resumen de cuentas",
   description:
-    "Consulte las altas de clientes y la verificación de sus correos. Se excluyen las cuentas del personal y de prueba.",
+    "Consulta las altas de clientes y comprueba quién ha verificado su correo. Se excluyen las cuentas del personal y de prueba.",
   accounts: "Cuentas de clientes",
   signups: "Altas en 7 días",
   verified: "Correo verificado",

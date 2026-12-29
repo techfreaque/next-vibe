@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { buildFolderUrl } from "next-vibe/agent/chat/folders/navigation";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
@@ -74,15 +75,15 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
 
-import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
 import {
   type ChatModelId,
@@ -94,15 +95,16 @@ import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_MIN,
   getModelCompactTriggerCap,
-} from "../../ai-stream/repository/core/constants";
+} from "../../ai-stream/repository/run-state/constants";
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
+import cortexDreamDefinitions from "../../cortex/dream/definition";
 import { MemoryRunReceipt } from "../../cortex/dream/receipt";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { useProviderAvailability } from "../../env-availability-store";
-import { formatContextWindow } from "../../models/context-window";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { useProviderAvailability } from "../../availability/env-availability-store";
+import { formatContextWindow } from "../../models/limits/context-window";
 import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
-import { SpeechLanguageSelect } from "../../shared/speech-language-select";
-import { TurnCreditLimitInput } from "../../shared/turn-credit-limit-input";
+import { SpeechLanguageSelect } from "../../media/shared/speech-language-select";
+import { TurnCreditLimitInput } from "../../media/shared/turn-credit-limit-input";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import { useFavoriteCreate } from "../../skills/favorites/create/hooks";
@@ -111,15 +113,14 @@ import favoritesEndpoint from "../../skills/favorites/definition";
 import { FavoriteSelectProvider } from "../../skills/favorites/favorite-select-context";
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { scopedTranslation as skillsScopedTranslation } from "../../skills/i18n";
-import { pickSkillVariant } from "../../skills/pick-variant";
-import { getSkillVariantLabel } from "../../skills/variant-label";
-import { SearchProvider, SearchProviderOptions } from "../../web-search/enum";
-import { scopedTranslation as searchScopedTranslation } from "../../web-search/i18n";
+import { pickSkillVariant } from "../../skills/variants/pick-variant";
+import { getSkillVariantLabel } from "../../skills/variants/variant-label";
+import { SearchProvider, SearchProviderOptions } from "../../tools/web-search/enum";
+import { scopedTranslation as searchScopedTranslation } from "../../tools/web-search/i18n";
 import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
 import type {
   ChatSettingsUpdateRequestOutput,
-  LastMemoryRun,
   PulseSessionCost,
 } from "./definition";
 import definition from "./definition";
@@ -745,6 +746,7 @@ function FavSlotCollapsed({
                       modelId={fav.modelId}
                       user={user}
                       variant="text"
+                      perAnswer
                       className="text-xs text-muted-foreground"
                       locale={locale}
                       // Rendered inside the slot <Button>: the popover trigger
@@ -891,8 +893,7 @@ function PulseSessionCostLine({
   if (!cost) {
     return null;
   }
-  const shown = (credits: number): string =>
-    formatCreditAmount(Math.round(credits * 100) / 100, locale);
+  const shown = (credits: number): string => formatCreditPrice(credits, locale);
   const last = shown(cost.last);
   return (
     <P className="mt-1.5 text-xs text-muted-foreground">
@@ -937,18 +938,17 @@ function PulseSectionDreaming({
   threadCount,
   taskId,
   sessionCost,
-  lastRun,
   onToggle,
   onScheduleChange,
   onFavoriteChange,
   onPromptChange,
   locale,
-}: Omit<PulseSectionProps, "mode"> & {
-  lastRun: LastMemoryRun | null;
-}): JSX.Element {
+}: Omit<PulseSectionProps, "mode">): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const lastRun = useEndpoint(cortexDreamDefinitions, undefined, logger, user)
+    .read?.data?.last;
   const router = useRouter();
   const [isRunning, setIsRunning] = useState(false);
 
@@ -1002,10 +1002,7 @@ function PulseSectionDreaming({
                 ? "post.dreaming.nightCost.one"
                 : "post.dreaming.nightCost.usual",
               {
-                credits: formatCreditAmount(
-                  Math.round(sessionCost.usual * 100) / 100,
-                  locale,
-                ),
+                credits: formatCreditPrice(sessionCost.usual, locale),
                 nights: sessionCost.sessions,
               },
             )
@@ -1084,13 +1081,7 @@ function PulseSectionDreaming({
       {runError && <RunNowFailure failure={runError} locale={locale} />}
       {lastRun && (
         <Div className="mt-3">
-          <MemoryRunReceipt
-            run={lastRun.run}
-            text={lastRun.text}
-            credits={lastRun.credits}
-            at={lastRun.at}
-            canUndo
-          />
+          <MemoryRunReceipt {...lastRun} canUndo />
         </Div>
       )}
     </SettingsSection>
@@ -1721,7 +1712,6 @@ export function ChatSettingsWidget({
           threadCount={settings.dreamerThreadCount ?? 0}
           taskId={settings.dreamerTaskId ?? `dream-${user.id.slice(0, 8)}`}
           sessionCost={settings.dreamerSessionCost}
-          lastRun={settings.dreamerLastRun}
           onToggle={(val) => void handleDreamerToggle(val)}
           onScheduleChange={(val) =>
             void handleUpdate({ dreamerSchedule: val })

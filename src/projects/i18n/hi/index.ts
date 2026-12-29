@@ -590,6 +590,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "पुराने संस्करण पर आधारित बदलाव अस्वीकार करने के लिए कार्य के आखिरी अपडेट का समय दें।",
     title: "टास्क बदलें",
     titleShort: "टास्क बदलें",
     description: "टाइटल, किसे सौंपा, डेडलाइन या प्लान किए गए घंटे बदलें।",

@@ -9,7 +9,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { getStorageAdapter } from "../../../chat/storage";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
-import type { CompactingDoneParams } from "../core/db-writer/compacting";
+import type { CompactingDoneParams } from "../messages/db-writer/compacting";
 import {
   compactedAttachmentPrompt,
   MAX_COMPACTED_ATTACHMENTS,

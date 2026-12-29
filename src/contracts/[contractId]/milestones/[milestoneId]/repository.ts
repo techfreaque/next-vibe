@@ -28,7 +28,7 @@ import {
   MilestoneAction,
   MilestoneStatus,
 } from "../../../enum";
-import { contractAccess, contractFail } from "../../../server";
+import { contractAccess, contractFail } from "../../../shared/server";
 import type {
   MilestoneActionRequest,
   MilestoneActionResponse,

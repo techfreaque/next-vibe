@@ -120,9 +120,10 @@ export function TaskListWidget(): JSX.Element {
       createLabel={data?.canWrite && !onPick ? t("widget.newTask") : undefined}
       onCreate={data?.canWrite && !onPick ? create : undefined}
       search={form?.watch("search") ?? ""}
-      onSearch={(value) =>
-        form?.setValue("search", value, { shouldDirty: true })
-      }
+      onSearch={(value) => {
+        form?.setValue("page", 1, { shouldDirty: true });
+        form?.setValue("search", value, { shouldDirty: true });
+      }}
       filters={
         <ProjectsFilterChips
           values={ProjectsScopeDB}
@@ -130,12 +131,15 @@ export function TaskListWidget(): JSX.Element {
           label={(value) =>
             value === ProjectsScope.MINE ? t("widget.myTasks") : t(value)
           }
-          onSelect={(value) =>
-            form?.setValue("scope", value, { shouldDirty: true })
-          }
+          onSelect={(value) => {
+            form?.setValue("page", 1, { shouldDirty: true });
+            form?.setValue("scope", value, { shouldDirty: true });
+          }}
         />
       }
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "title", label: t("fields.title.label") },
         { id: "project", label: t("fields.projectId.label") },
@@ -189,7 +193,10 @@ function TaskQuickAdd({
   const [chosenProject, setChosenProject] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const projectId = filterProject ?? chosenProject ?? projects[0]?.id;
+  const selectedProject =
+    projects.find((project) => project.id === chosenProject) ??
+    (projects.length === 1 ? projects[0] : undefined);
+  const projectId = filterProject ?? selectedProject?.id;
   if (projects.length === 0 && !filterProject) {
     return null;
   }
@@ -223,7 +230,6 @@ function TaskQuickAdd({
     const list = await import("./definition");
     await apiClient.refetchEndpointVariants(list.default.GET, logger);
   };
-  const selected = projects.find((project) => project.id === projectId);
   return (
     <Div className="flex min-w-0 flex-col gap-1 px-3 pt-1 pb-3 @3xl/rw:px-4">
       <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
@@ -247,9 +253,9 @@ function TaskQuickAdd({
             value={projectId}
             onValueChange={(value: string) => setChosenProject(value)}
           >
-            <SelectTrigger className="h-9 w-48 max-w-full">
+            <SelectTrigger className="h-auto min-h-9 w-full min-w-0 basis-full text-left @md/rw:w-auto @md/rw:basis-auto [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:break-words">
               <SelectValue placeholder={t("fields.projectId.label")}>
-                {selected?.name}
+                {selectedProject?.name}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -258,6 +264,7 @@ function TaskQuickAdd({
                   key={project.id}
                   value={project.id}
                   label={project.name}
+                  className="[&_span]:whitespace-normal [&_span]:break-words"
                 >
                   {project.name}
                 </SelectItem>
@@ -268,7 +275,7 @@ function TaskQuickAdd({
         <Button
           type="button"
           size="sm"
-          disabled={saving || !parseQuickTask(line).title}
+          disabled={saving || !projectId || !parseQuickTask(line).title}
           onClick={() => void submit()}
         >
           <Plus className="size-4" aria-hidden="true" />
@@ -332,6 +339,8 @@ export function TaskCollectionControls({
       ? projectListData?.projects
       : undefined;
   const filterProject = form?.watch("projectId");
+  const filterStatus = form?.watch("status");
+  const filterTag = form?.watch("tag");
   const taskProject =
     filterProject ?? (projects?.length === 1 ? projects[0]?.id : undefined);
 
@@ -345,7 +354,13 @@ export function TaskCollectionControls({
   };
   const createTask = (): void => {
     void import("../create/definition").then(({ default: endpoint }) =>
-      navigation.push(endpoint.POST, { data: { projectId: taskProject } }),
+      navigation.push(endpoint.POST, {
+        data: {
+          projectId: taskProject,
+          status: filterStatus,
+          tags: filterTag ? [filterTag] : undefined,
+        },
+      }),
     );
   };
   const createAction =

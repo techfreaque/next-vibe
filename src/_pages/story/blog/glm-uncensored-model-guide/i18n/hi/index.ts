@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 अनसेंसर्ड: Flash या पूरा मॉडल? | {{appName}}",
     description:
       "GLM 5.3 Uncensored बनाम GLM 5.3 Flash Uncensored: स्पीड, प्रति मैसेज कीमत, कॉन्टेक्स्ट और इमेज इनपुट की तुलना, चैट और API के लिए जाँचे हुए मॉडल ID के साथ।",
-    category: "मॉडल गाइड",
     imageAlt:
       "GLM 5.3 Flash Uncensored और GLM 5.3 Uncensored की स्पीड, लागत और कॉन्टेक्स्ट पर तुलना",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट में पढ़ें",
     title: "GLM 5.3 अनसेंसर्ड: Flash या पूरा मॉडल?",
     subtitle:

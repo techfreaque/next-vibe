@@ -33,6 +33,7 @@ import { CortexNav } from "../_shared/cortex-nav";
 import { formatBytes } from "../_shared/format-bytes";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "./constants";
 import type definition from "./definition";
+import { FromTo, operationLabel } from "./from-to";
 import { RestoreVersionButton } from "./restore/widget";
 import { CORTEX_REVISION_SOURCE_LABELS } from "./source-labels";
 
@@ -155,7 +156,11 @@ export function CortexHistoryWidget({ field }: CustomWidgetProps): JSX.Element {
                         {revision.operation ? (
                           <StatusPill
                             status={revision.operation}
-                            label={t(revision.operation)}
+                            label={operationLabel(
+                              revision.operation,
+                              revision,
+                              t,
+                            )}
                             variant="muted"
                           />
                         ) : null}
@@ -170,6 +175,7 @@ export function CortexHistoryWidget({ field }: CustomWidgetProps): JSX.Element {
                     }
                     meta={
                       <>
+                        <FromTo change={revision} locale={locale} />
                         {revision.added !== null &&
                         revision.removed !== null ? (
                           <Span className="font-mono">

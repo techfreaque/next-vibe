@@ -21,7 +21,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Browser, BrowserContext, ConsoleMessage, Page } from "playwright";
-import { chromium } from "playwright";
+import { chromium, firefox } from "playwright";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
@@ -89,6 +89,8 @@ export interface E2ESuiteOptions {
    * allowance runs dry across suites — set this for spend-bearing guest tests.
    */
   guestCredits?: number;
+  /** Firefox with these preferences instead of Chromium. */
+  firefoxPrefs?: Record<string, string | number | boolean>;
 }
 
 export interface E2EFixtures {
@@ -163,7 +165,19 @@ function randomTestIp(): string {
 }
 
 /** Playwright launches a fresh Chromium with its own temporary user data. */
-export function launchTestBrowser(): Promise<Browser> {
+export function launchTestBrowser(
+  firefoxPrefs?: E2ESuiteOptions["firefoxPrefs"],
+): Promise<Browser> {
+  if (firefoxPrefs) {
+    return firefox.launch({
+      firefoxUserPrefs: firefoxPrefs,
+      // Everything but this machine goes to a port nobody listens on.
+      proxy: {
+        server: "http://127.0.0.1:9",
+        bypass: "localhost,127.0.0.1",
+      },
+    });
+  }
   return chromium.launch({
     args: chromiumProductionBlockArgs(),
     headless: process.env["E2E_HEADED"] !== "1",
@@ -198,7 +212,7 @@ export function useE2E(
       `[e2e] ${baseUrl} not reachable (${String(probe)}) — is the server up?`,
     ).toBe(true);
 
-    browser = await launchTestBrowser();
+    browser = await launchTestBrowser(options.firefoxPrefs);
     const probeContext = await browser.newContext();
     const probePage = await probeContext.newPage();
     // Evaluated in the browser — the real Chromium UA, suffixed per test below.
@@ -214,9 +228,12 @@ export function useE2E(
   // Explicit timeout: bun's 5s default cuts browser.close() short, and the
   // orphaned Chromium is then reaped mid-way through the NEXT suite.
   afterAll(async () => {
-    flushCoverage(suite);
-    await browser?.close();
-    browser = null;
+    try {
+      flushCoverage(suite);
+    } finally {
+      await browser?.close();
+      browser = null;
+    }
   }, E2E_TEST_TIMEOUT_MS);
 
   // Fixture folders are slugified + cut to 60 chars, so long suite ids leave
@@ -243,7 +260,7 @@ export function useE2E(
           // A test that hits bun's timeout gets its Chromium reaped as a
           // dangling process — relaunch so one hang can't fail the rest.
           if (browser && !browser.isConnected()) {
-            browser = await launchTestBrowser();
+            browser = await launchTestBrowser(options.firefoxPrefs);
           }
           if (!browser) {
             // eslint-disable-next-line restricted/restricted-syntax -- test infrastructure failure
@@ -314,7 +331,11 @@ export function useE2E(
               }
             }).observe(document, { childList: true, subtree: true });
           });
-          const page = await newTestBrowserPage(context);
+          // The page guard speaks Chromium's protocol. Firefox reaches
+          // nothing but this machine, see launchTestBrowser.
+          const page = options.firefoxPrefs
+            ? await context.newPage()
+            : await newTestBrowserPage(context);
 
           const pageErrors: string[] = [];
           const consoleLog: string[] = [];

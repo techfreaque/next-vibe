@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
@@ -67,14 +67,14 @@ export const translations: typeof enTranslations = {
     description: "Factura de proveedor que contiene la línea",
   },
   lineId: {
-    label: "Línea ID",
+    label: "ID de línea",
     description: "ID del artículo de la línea para eliminar",
-    placeholder: "Ingrese la línea ID",
+    placeholder: "Introduce el ID de la línea",
   },
   widget: {
     verifying: "Comprobando la línea seleccionada…",
     unavailable:
-      "Ya no se puede eliminar esta línea. Vuelva a abrir el borrador y revise las líneas actuales.",
+      "Ya no puedes quitar esta línea. Vuelve a abrir el borrador y revisa las líneas actuales.",
     lineGross: "Importe bruto de la línea: {{amount}}",
 
     back: "Atrás",

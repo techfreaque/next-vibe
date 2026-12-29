@@ -31,12 +31,12 @@ import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
+import ResetPasswordConfirmForm from "@/user/public/reset-password/confirm/page-form";
 import { scopedTranslation as resetPasswordScopedTranslation } from "@/user/public/reset-password/i18n";
 import { PasswordRepository } from "@/user/public/reset-password/repository";
 import type { ResetPasswordValidateGetResponseOutput } from "@/user/public/reset-password/validate/definition";
 
 import { scopedTranslation as pageT } from "../i18n";
-import ResetPasswordConfirmForm from "./_components/reset-password-confirm-form";
 
 /**
  * Generate metadata for the Reset Password Confirm page with translations

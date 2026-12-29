@@ -3,6 +3,10 @@ import { translations as modelTranslations } from "../../../../models/i18n/hi";
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "open-code": "OpenCode",
   inferenceAccess: {
     idTitle: "प्रदाता के पास अपनी पहचान सत्यापित करें",
     capTitle: "प्रदाता की क्रेडिट सीमा पूरी हो गई है",
@@ -26,11 +30,6 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   run: {
-    task: {
-      name: "AI हार्टबीट",
-      description:
-        "बैकग्राउंड AI एजेंट जो सिस्टम की सेहत जाँचता है, टास्क निपटाता है और ज़रूरत पड़ने पर इंसान से संपर्क करता है",
-    },
     post: {
       title: "AI एजेंट चलाएँ",
       titleShort: "एजेंट चलाएँ",
@@ -42,13 +41,59 @@ export const translations: typeof enTranslations = {
         description: "हेडलेस AI एक्ज़ीक्यूशन के लिए प्री-कॉल और प्रॉम्प्ट कॉन्फ़िगर करें",
       },
       fields: {
+        provider: {
+          label: "अपनी सदस्यता",
+          description:
+            "क्रेडिट की जगह उस सदस्यता पर चलता है जिसमें आप इस कंप्यूटर पर साइन इन हैं। तब मॉडल का नाम उसी सदस्यता का मॉडल होता है।",
+        },
+        cwd: {
+          missing: "{{cwd}} फ़ोल्डर मौजूद नहीं है।",
+          label: "प्रोजेक्ट फ़ोल्डर",
+          description:
+            "वह फ़ोल्डर जिसमें आपकी अपनी सदस्यता वाला एजेंट काम करता है। खाली: उसका अलग काम का फ़ोल्डर। नाम वाला एजेंट इसे याद रखता है।",
+        },
+        sandbox: {
+          label: "वह क्या कर सकता है",
+          description:
+            "आपकी अपनी सदस्यता वाला एजेंट इस कंप्यूटर पर क्या कर सकता है। नाम वाला एजेंट इसे याद रखता है।",
+          options: {
+            readOnly: "केवल पढ़ना",
+            workspaceWrite: "फ़ोल्डर की फ़ाइलें बदलना",
+            fullAccess: "इस कंप्यूटर पर सब कुछ",
+          },
+        },
+        effort: {
+          label: "सोचने की मेहनत",
+          description:
+            "काम शुरू करने से पहले मॉडल कितना सोचता है। ज़्यादा सोचने में ज़्यादा समय लगता है और सदस्यता या क्रेडिट ज़्यादा खर्च होते हैं।",
+          options: {
+            low: "कम",
+            medium: "मध्यम",
+            high: "ज़्यादा",
+            xhigh: "बहुत ज़्यादा",
+            max: "अधिकतम",
+            ultra: "अल्ट्रा",
+          },
+        },
+        promptFile: {
+          label: "फ़ाइल से काम",
+          description: "इस कंप्यूटर की वह फ़ाइल जिसमें काम लिखा है, जैसे लंबा विवरण।",
+          invalid: "काम लिखें या फ़ाइल बताएं, दोनों नहीं।",
+        },
+        interactiveMode: {
+          opened:
+            "{{cli}} टर्मिनल में खुला है। अगर कॉल के साथ कोई टास्क है, तो नतीजा अपने आप आएगा।",
+          label: "टर्मिनल में खोलें",
+          description:
+            "एजेंट को इस कंप्यूटर की टर्मिनल विंडो में खोलता है, जहां आप खुद उससे बात करते हैं।",
+        },
         sessionName: "सत्र का नाम",
         freshSession: "नया सत्र शुरू करें",
         taskTitle: "कार्य का शीर्षक",
         favoriteId: {
           label: "पसंदीदा ID",
           description:
-            "सेव किए पसंदीदा का slug (जैसे 'thea-cheap')। स्किल slug नहीं, उसके लिए skill फ़ील्ड इस्तेमाल करें। स्किल, मॉडल और टूल कॉन्फ़िग एक साथ लोड करता है। कई सेट हों तो प्राथमिकता: model > favoriteId > skill।",
+            "सेव किए गए पसंदीदा का slug (जैसे 'thea-cheap')। यह स्किल, मॉडल और टूल एक साथ लोड करता है और skill फ़ील्ड से पहले माना जाता है। स्किल का slug skill फ़ील्ड में लिखें।",
           placeholder: "thea-cheap",
         },
         model: {
@@ -66,7 +111,7 @@ export const translations: typeof enTranslations = {
         prompt: {
           label: "प्रॉम्प्ट",
           description:
-            "AI के लिए मुख्य निर्देश या सवाल। सटीक रहें: preCalls के नतीजे दिए हों तो AI उन्हें कॉन्टेक्स्ट की तरह इस्तेमाल करेगा।",
+            "AI के लिए मुख्य निर्देश या सवाल। सटीक रहें: preCalls के नतीजे दिए हों तो AI उन्हें कॉन्टेक्स्ट की तरह इस्तेमाल करेगा। ज़रूरी फ़ाइलों के लिंक इसी टेक्स्ट में डालें।",
           placeholder: "अपना प्रॉम्प्ट लिखें...",
         },
         instructions: {
@@ -133,7 +178,6 @@ export const translations: typeof enTranslations = {
           label: "स्टोरेज फ़ोल्डर",
           description:
             "थ्रेड कहाँ स्टोर हो। वैल्यू: cron (Background, डिफ़ॉल्ट) में सभी ऑटोमेटेड रन रहते हैं (Dreamer, Autopilot, शेड्यूल्ड टास्क)। private आपका फ़ोल्डर है, shared टीम का, public सार्वजनिक फ़ोल्डर, और incognito कुछ स्टोर नहीं करता।",
-          placeholder: "cron",
           options: {
             background: "बैकग्राउंड",
             private: "प्राइवेट",
@@ -155,6 +199,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "पहले ही रुक गया",
         text: "AI का जवाब (think-टैग हटाकर)। मॉडल ने कुछ न लिखा हो तो Null।",
         promptTokens: "खर्च हुए प्रॉम्प्ट टोकन (इनपुट लागत)",
         memoryRun: "मेमोरी रन",
@@ -211,8 +256,6 @@ export const translations: typeof enTranslations = {
           description: "डेटा में टकराव हुआ",
         },
       },
-      requireFavOrSkill:
-        "इनमें से कम से कम एक दें: favoriteId, skill या model (सिर्फ़ CLI)। तय हो सकने वाले मॉडल और स्किल के बिना नहीं चल सकता।",
       skillNotFound:
         "'{{skill}}' नाम का कोई स्किल नहीं है। ये इस्तेमाल कर सकते हैं: {{skills}}। पूरी सूची {{skillsTool}} टूल दिखाता है। सेव किया हुआ पसंदीदा favoriteId में दें, skill में नहीं।",
       success: {
@@ -225,20 +268,14 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI स्ट्रीम रूट: यूज़र ऑब्जेक्ट",
-      extracted: "AI स्ट्रीम रूट: निकाले गए मान",
-    },
     errors: {
       invalidJson: "रिक्वेस्ट बॉडी में JSON गलत है",
       invalidRequestData: "रिक्वेस्ट डेटा गलत है ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} सिर्फ़ इसी मशीन पर, सामान्य चैट में चलता है। इन्कॉग्निटो या रिमोट कनेक्शन से यह उपलब्ध नहीं है।",
-      noNativeQuota:
-        "इंस्टॉल किए गए किसी भी एजेंट के लिए बचे हुए कोटे की पुष्टि नहीं हो सकी। इस्तेमाल के आँकड़े रीफ़्रेश करें या कोई मॉडल चुनें।",
-      nativeAgentQuotaExhausted:
-        "{{model}} की सब्सक्रिप्शन लिमिट {{resetsAt}} तक खत्म हो चुकी है। कोई दूसरा मॉडल चुनें या रीसेट होने तक रुकें।",
       modelAdminOnly: "{{model}} आपके अकाउंट पर उपलब्ध नहीं है। कोई दूसरा मॉडल चुनें।",
+      unknownLinkedModel:
+        "“{{model}}” नाम का मॉडल नहीं मिला, इसलिए आगे बढ़ने के लिए दूसरा मॉडल चुनें।",
       modelUnavailableHere:
         "{{model}} अभी उपलब्ध नहीं है। आगे बढ़ने के लिए कोई दूसरा मॉडल चुनें।",
       threadPostForbidden:
@@ -246,19 +283,15 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "फ़ाइल का प्रकार अनुमत नहीं: {{fileType}}",
       storedAttachmentUnavailable:
         "अटैच की गई एक फ़ाइल अब उपलब्ध नहीं है। उसे फिर से अटैच करें और भेजें।",
-      uncensoredApiKeyMissing: "Uncensored.ai API key कॉन्फ़िगर नहीं है",
-      openrouterApiKeyMissing: "OpenRouter API key कॉन्फ़िगर नहीं है",
       fileNotSaved:
         "आपकी फ़ाइल सहेजी नहीं जा सकी, इसलिए कुछ भी नहीं भेजा गया। आपका टेक्स्ट अब भी मैसेज बॉक्स में है।",
       messageNotSaved:
         "आपका मैसेज सहेजा नहीं जा सका, इसलिए कुछ भी नहीं भेजा गया। आपका टेक्स्ट अब भी मैसेज बॉक्स में है। दोबारा कोशिश करें।",
       streamCreationFailed: "AI सर्विस से कनेक्ट नहीं हो सका। दोबारा कोशिश करें।",
-      unknownError: "कोई एरर हुई",
       creditValidationFailed: "क्रेडिट बैलेंस जाँचा नहीं जा सका",
       noIdentifier: "कोई यूज़र या लीड पहचान नहीं दी गई",
       insufficientCredits:
         "क्रेडिट कम हैं: इस रिक्वेस्ट की लागत {{cost}} है, आपका बैलेंस {{balance}} है। टॉप अप करें या सस्ता मॉडल चुनें।",
-      noResponseBody: "स्ट्रीम से कोई रिस्पॉन्स बॉडी नहीं मिली",
       authenticationRequired:
         "स्थायी फ़ोल्डर इस्तेमाल करने के लिए लॉग इन करें। गुमनाम चैट के लिए इनकॉग्निटो मोड इस्तेमाल करें।",
     },
@@ -296,13 +329,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "रूट फ़ोल्डर",
       description: "मैसेज का रूट फ़ोल्डर संदर्भ",
-      options: {
-        private: "प्राइवेट",
-        shared: "शेयर्ड",
-        public: "पब्लिक",
-        incognito: "इनकॉग्निटो (कोई स्टोरेज नहीं)",
-        background: "बैकग्राउंड",
-      },
     },
     subFolderId: {
       label: "सब-फ़ोल्डर",
@@ -321,6 +347,11 @@ export const translations: typeof enTranslations = {
       label: "पैरेंट मैसेज ID",
       description: "ब्रांचिंग/थ्रेडिंग के लिए पैरेंट मैसेज ID",
     },
+    replacesMessageIds: {
+      label: "बदले गए मैसेज",
+      description:
+        "जो मैसेज पहुँचे नहीं और जिनकी जगह यह मैसेज है। देर से पहुँचने पर उनका जवाब नहीं दिया जाता",
+    },
     leafMessageId: {
       label: "लीफ़ मैसेज ID",
       description:
@@ -338,38 +369,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "मैसेज हिस्ट्री",
       description: "इनकॉग्निटो मोड के लिए वैकल्पिक मैसेज हिस्ट्री",
-      item: {
-        title: "मैसेज",
-        description: "हिस्ट्री में चैट मैसेज",
-        role: {
-          label: "भूमिका",
-        },
-        content: {
-          label: "कंटेंट",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "टूल का नाम",
-            },
-            args: {
-              label: "टूल आर्ग्युमेंट",
-            },
-            result: {
-              label: "टूल का नतीजा",
-            },
-            error: {
-              label: "टूल एरर",
-            },
-            executionTime: {
-              label: "एक्ज़ीक्यूशन समय (ms)",
-            },
-            creditsUsed: {
-              label: "खर्च हुए क्रेडिट",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "मैसेज कंटेंट",
@@ -379,13 +378,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "भूमिका",
       description: "मैसेज भेजने वाले की भूमिका",
-      options: {
-        user: "यूज़र",
-        assistant: "असिस्टेंट",
-        system: "सिस्टम",
-        tool: "टूल",
-        error: "एरर",
-      },
     },
     model: {
       label: "मॉडल",
@@ -400,14 +392,6 @@ export const translations: typeof enTranslations = {
       label: "सिस्टम प्रॉम्प्ट",
       description: "वैकल्पिक सिस्टम निर्देश",
       placeholder: "सिस्टम प्रॉम्प्ट लिखें...",
-      now: "अभी",
-      minutesAgo: "{{minutes}} मिनट पहले",
-      hoursAgo: "{{hours}} घंटे पहले",
-      daysAgo: "{{days}} दिन पहले",
-    },
-    enableSearch: {
-      label: "वेब सर्च चालू करें",
-      description: "ताज़ा जानकारी के लिए AI को वेब सर्च करने दें",
     },
     timezone: {
       label: "टाइमज़ोन",
@@ -430,30 +414,12 @@ export const translations: typeof enTranslations = {
       description:
         "सक्रिय पसंदीदा का पूरा कॉन्फ़िगरेशन: मॉडल चयन, टूल कॉन्फ़िग, कॉन्टेक्स्ट सेटिंग्स। null = कोई पसंदीदा सक्रिय नहीं, स्किल/सिस्टम डिफ़ॉल्ट इस्तेमाल करें।",
     },
-    enabledToolIds: {
-      label: "चालू टूल ID",
-      description: "इस बातचीत के लिए चालू करने वाले AI टूल ID की सूची",
-    },
     toolConfirmation: {
       label: "टूल पुष्टि",
       description: "यूज़र की ओर से टूल पुष्टि का जवाब",
-      success: "टूल पुष्टि सफलतापूर्वक प्रोसेस हुई",
-      messageId: {
-        label: "मैसेज ID",
-        description: "टूल कॉल वाले मैसेज का ID",
-      },
-      confirmed: {
-        label: "पुष्टि हुई",
-        description: "क्या यूज़र ने टूल चलाने की पुष्टि की",
-      },
-      updatedArgs: {
-        label: "अपडेट किए आर्ग्युमेंट",
-        description: "टूल कॉल के लिए वैकल्पिक अपडेट किए आर्ग्युमेंट",
-      },
       errors: {
         messageNotFound: "टूल मैसेज नहीं मिला",
         toolCallMissing: "ToolCall मेटाडेटा नहीं है",
-        toolNotFound: "टूल नहीं मिला",
       },
     },
     resumeToken: {
@@ -467,13 +433,6 @@ export const translations: typeof enTranslations = {
       enabled: {
         label: "वॉइस मोड चालू करें",
         description: "टेक्स्ट-टू-स्पीच के साथ वॉइस आधारित बातचीत चालू करें",
-      },
-      voice: {
-        label: "वॉइस",
-        description:
-          'टेक्स्ट-टू-स्पीच के लिए आवाज़ का प्रकार चुनें। पुरुष आवाज़ के लिए "voices.MALE" या महिला आवाज़ (डिफ़ॉल्ट) के लिए "voices.FEMALE" दें।',
-        male: "पुरुष आवाज़",
-        female: "महिला आवाज़",
       },
     },
     audioInput: {
@@ -527,6 +486,11 @@ export const translations: typeof enTranslations = {
         title: "नेटवर्क एरर",
         description: "स्ट्रीमिंग के दौरान नेटवर्क एरर हुई",
       },
+      connectionGone: {
+        title: "कनेक्शन टूट गया",
+        description:
+          "आपका मैसेज नहीं पहुँचा: सर्वर से कनेक्शन टूट गया है। अपना इंटरनेट देखें और इसे फिर से भेजें।",
+      },
       serviceUnavailable: {
         title: "रिमोट इंस्टेंस उपलब्ध नहीं",
         description: "जिस जुड़े हुए इंस्टेंस पर यह थ्रेड निर्भर है वह नहीं मिल सका",
@@ -557,19 +521,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "यूज़र",
       assistant: "असिस्टेंट",
-      system: "सिस्टम",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "OpenAI API key नहीं है",
-          invalid: "OpenAI API key गलत है",
-        },
-        configuration: "AI स्ट्रीमिंग कॉन्फ़िगरेशन एरर",
-        processing: "AI स्ट्रीम प्रोसेस करने में एरर",
-      },
     },
   },
   debugView: {
@@ -578,9 +529,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "स्ट्रीम एरर",
-  },
-  errorThread: {
-    title: "एरर",
   },
   error: {
     title: "स्ट्रीम एरर",
@@ -597,16 +545,17 @@ export const translations: typeof enTranslations = {
       "रुका: टास्क वॉचडॉग ने इस रन को खत्म किया क्योंकि उसने समय, टर्न या टूल-कॉल की सीमा पार कर ली।",
     turnOutputLimit:
       "जवाब अपनी अधिकतम लंबाई तक पहुँच गया। बाकी जवाब पाने के लिए जारी रखें।",
-    turnStepLimit:
-      "AI {{steps}} स्टेप के बाद रुक गया। जहाँ छोड़ा था वहीं से शुरू करने के लिए “continue” लिखें।",
+    turnStepLimit: "AI {{steps}} स्टेप के बाद रुक गया। यहीं से जारी रखें।",
+    runStepLimit:
+      "AI {{steps}} स्टेप के बाद रुक गया, इस रन की सीमा इतनी ही थी। यहीं से जारी रखें या ज़्यादा सीमा के साथ इसे फिर से शुरू करें।",
     raiseTurnStepLimit: "चैट सेटिंग्स में स्टेप सीमा बढ़ाएँ",
     turnCreditLimit:
-      "AI रुक गया: इस जवाब पर {{used}} क्रेडिट खर्च हो चुके हैं (सीमा: {{limit}})। जहाँ छोड़ा था वहीं से शुरू करने के लिए “continue” लिखें।",
+      "AI रुक गया: इस जवाब पर {{used}} क्रेडिट खर्च हो चुके हैं (सीमा: {{limit}})। यहीं से जारी रखें।",
     raiseTurnCreditLimit: "चैट सेटिंग्स में क्रेडिट सीमा बदलें",
     truncatedToolCall:
-      "AI रुक गया: “{{tool}}” का कॉल लगातार दो बार मॉडल की आउटपुट सीमा पर कट गया, इसलिए कुछ भी सेव नहीं हुआ। “continue” लिखें, तो वह इसे छोटे हिस्सों में लिखेगा।",
+      "AI रुक गया: “{{tool}}” का कॉल लगातार दो बार मॉडल की आउटपुट सीमा पर कट गया, इसलिए कुछ भी सेव नहीं हुआ। जारी रखें, तो वह इसे छोटे हिस्सों में लिखेगा।",
     unavailableNextStep:
-      "AI अगले चरण से पहले रुक गया: क्रेडिट जाँच पूरी नहीं हुई। कुछ भी खोया नहीं है। जहाँ रुका था वहीं से आगे बढ़ने के लिए “जारी रखो” लिखें।",
+      "AI अगले चरण से पहले रुक गया: क्रेडिट जाँच पूरी नहीं हुई। कुछ भी खोया नहीं है। यहीं से जारी रखें।",
   },
   errors: {
     toolExecutionError: "कोई टूल ठीक से नहीं चल सका। दोबारा कोशिश करें।",
@@ -618,6 +567,9 @@ export const translations: typeof enTranslations = {
     userRefusedTool:
       "मना किया गया। कुछ भी चलाया या बदला नहीं गया। साफ़ तौर पर कहे बिना दोबारा कोशिश न करें।",
     streamError: "AI का जवाब पूरा नहीं हो सका। दोबारा कोशिश करें।",
+    agentStopped: "एजेंट काम पूरा होने से पहले रुक गया: {{cause}}",
+    answerNotSaved:
+      "डेटाबेस की गड़बड़ी के कारण पूरा जवाब सेव नहीं हो सका ({{cause}})। दोबारा कोशिश करें।",
     pendingToolCall:
       "कोई टूल अभी बैकग्राउंड में चल रहा है। आगे बढ़ने से पहले उसके पूरा होने का इंतज़ार करें।",
     streamProcessingError: "AI का जवाब प्रोसेस नहीं हो सका। दोबारा कोशिश करें।",
@@ -638,13 +590,12 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "इस जवाब को प्रोवाइडर के कंटेंट फ़िल्टर ने रोक दिया। कोई दूसरा मॉडल आज़माएँ।",
     contentFilteredByHost:
-      "{{host}} पर {{model}} चलता है, और उसने अपने कंटेंट नियमों के तहत यह रिक्वेस्ट ठुकरा दी। हम खुद कुछ भी फ़िल्टर नहीं करते। ये मॉडल दूसरे होस्ट पर चलते हैं और इसे ले सकते हैं: {{models}}।",
-    contentFilteredByHostRetry:
-      "{{host}} पर {{model}} चलता है, और उसने अपने कंटेंट नियमों के तहत यह रिक्वेस्ट ठुकरा दी। हम खुद कुछ भी फ़िल्टर नहीं करते। दोबारा कोशिश करें, रिक्वेस्ट को अलग शब्दों में लिखें या कोई दूसरा मॉडल चुनें।",
+      "{{model}} चलाने वाले प्रदाता {{host}} ने अपनी सामग्री नीति के तहत इस अनुरोध को अस्वीकार कर दिया।",
+    contentFilteredByHostFree:
+      "{{model}} चलाने वाले प्रदाता {{host}} ने अपनी सामग्री नीति के तहत इस अनुरोध को अस्वीकार कर दिया। इस अनुरोध के लिए आपके कोई क्रेडिट नहीं कटे।",
     contextTooLong:
       "इस मॉडल की कॉन्टेक्स्ट विंडो के लिए बहुत लंबा। मैसेज छोटा करें, नई चैट शुरू करें, या बड़ी कॉन्टेक्स्ट विंडो वाला मॉडल चुनें।",
-    providerRequestTextFirewall:
-      "प्रदाता के फ़ायरवॉल ने अनुरोध का टेक्स्ट रोक दिया।",
+    providerRequestTextFirewall: "प्रदाता के फ़ायरवॉल ने अनुरोध का टेक्स्ट रोक दिया।",
     providerRequestTooLarge:
       "यह अनुरोध इस प्रदाता के लिए बहुत बड़ा है। बातचीत छोटी करें, बड़ी अटैचमेंट हटाएँ या मॉडल बदलें।",
     providerInvalidImage:
@@ -675,6 +626,8 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "इस रिक्वेस्ट को पूरा करने के लिए क्रेडिट कम हैं।",
     balanceStoppedBeforeAnswer:
       "जवाब से पहले ही क्रेडिट खत्म हो गए। जवाब लिखने में {{cost}} क्रेडिट लगेंगे, आपके पास {{balance}} हैं। टॉप अप करें या सस्ता मॉडल चुनें, फिर दोबारा भेजें।",
+    balanceAnsweredEarly:
+      "आपका बैलेंस लगभग खत्म हो गया है, इसलिए AI ने और टूल चलाना बंद किया और अब तक जो मिला उसी से जवाब दिया। टॉप अप करें, फिर “continue” लिखें ताकि वह वहीं से आगे बढ़े।",
     connectionFailed:
       "AI सर्विस से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और दोबारा कोशिश करें।",
     upstreamConnectionClosed:
@@ -706,8 +659,16 @@ export const translations: typeof enTranslations = {
     "{{model}} बंद हो चुका है। उसकी जगह {{successor}} है। आपकी चैट हिस्ट्री यहीं है।",
   headless: {
     errors: {
+      providerReason: "{{message}}: {{reason}}",
+      unknownModel:
+        "इस इंस्टॉलेशन में {{model}} नाम का कोई मॉडल नहीं है। आपकी सदस्यताओं में उपलब्ध: {{models}}।",
+      noEffort: "{{model}} में effort की सेटिंग नहीं है। effort हटा दें।",
+      effortUnsupported:
+        "{{model}} में effort {{effort}} नहीं चलता। ये चलते हैं: {{efforts}}।",
+      folderNeedsSubscription:
+        "{{model}} इस कंप्यूटर के फ़ोल्डर में काम नहीं कर सकता। cwd और sandbox हटा दें, या अपनी सदस्यता इस्तेमाल करने के लिए provider चुनें।",
       missingModelOrSkill:
-        "model या skill ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
+        "model, skill या provider ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
       favoriteNotFound:
         "पसंदीदा उपलब्ध नहीं है। इस खाते का कोई पसंदीदा चुनें या favoriteId हटाकर कोई स्किल या मॉडल दें।",
       ambiguousModel: "या तो सीधा model दें या पसंदीदा/स्किल, दोनों नहीं",
@@ -811,8 +772,7 @@ export const translations: typeof enTranslations = {
     },
     noModel: {
       title: "कोई मॉडल नहीं चुना",
-      description:
-        "पहले कोई मॉडल चुनें। कोई सूची में नहीं? अपने प्रोवाइडर की API key जाँचें।",
+      description: "मैसेज बॉक्स में कोई मॉडल चुनें और फिर से कोशिश करें।",
     },
     keyboardShortcuts: {
       enter: "Enter",

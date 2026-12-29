@@ -68,6 +68,10 @@ const scoredPaymentSchema = z.object({
 export const oversightDisputeSchema = z.object({
   id: z.uuid(),
   paymentTransactionId: z.uuid().nullable(),
+  customer: z
+    .object({ id: z.uuid(), name: z.string() })
+    .nullable()
+    .default(null),
   provider: z.enum([PaymentProvider.STRIPE, PaymentProvider.WHOP]),
   status: z.enum(DisputeStatusDB).nullable(),
   amount: z.coerce.number().nullable(),
@@ -113,6 +117,13 @@ const { GET } = createEndpoint({
         options: OversightViewOptions,
         includeInCacheKey: true,
         schema: z.enum(OversightViewDB).default(OversightView.PAYMENTS),
+      }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "search",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(160).optional(),
       }),
       page: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -181,6 +192,21 @@ const { GET } = createEndpoint({
           }),
         ),
       }),
+      cryptoRefunds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "view.cryptoRefunds",
+        schema: z
+          .array(
+            z.object({
+              paymentTransactionId: z.uuid(),
+              userId: z.uuid().nullable(),
+              amount: z.coerce.number(),
+              currency: z.enum(CurrenciesArr),
+              openedAt: dateSchema,
+            }),
+          )
+          .default([]),
+      }),
     },
   }),
   errorTypes: {
@@ -228,6 +254,7 @@ const { GET } = createEndpoint({
       disputes: { view: OversightView.DISPUTES, page: 1, limit: 20 },
       idAppeals: { view: OversightView.ID_APPEALS, page: 1, limit: 20 },
       refundAppeals: { view: OversightView.REFUND_APPEALS, page: 1, limit: 20 },
+      cryptoRefunds: { view: OversightView.CRYPTO_REFUNDS, page: 1, limit: 20 },
     },
     responses: {
       default: {
@@ -239,6 +266,7 @@ const { GET } = createEndpoint({
         disputes: [],
         idAppeals: [],
         refundAppeals: [],
+        cryptoRefunds: [],
       },
     },
   },

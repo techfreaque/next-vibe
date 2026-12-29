@@ -78,3 +78,41 @@ it("renders a stored tool call as a finished log entry, not a copyable call bloc
   expect(lines).toContain("Never write a tool call or its result as text");
   expect(lines).not.toContain("**Tool**");
 });
+
+it("keeps only what was said, for a search result", async () => {
+  const { conversationText, renderThreadMessages } = await import("./threads");
+  const { ChatMessageRole } = await import("../../chat/enum");
+  const createdAt = new Date("2026-12-26T15:12:00.000Z");
+  const said = (role: "user" | "assistant", content: string) => ({
+    role:
+      role === "user" ? ChatMessageRole.USER : ChatMessageRole.ASSISTANT,
+    content,
+    model: null,
+    metadata: {},
+    createdAt,
+  });
+  const file = renderThreadMessages(
+    [
+      said("user", "Draw the flat.\n\nIn Graz, please."),
+      {
+        role: ChatMessageRole.TOOL,
+        content: null,
+        model: null,
+        metadata: {
+          toolCall: {
+            toolCallId: "call-1",
+            toolName: "generate_image",
+            args: { prompt: "A flat in Graz" },
+            result: "ok",
+          },
+        },
+        createdAt,
+      },
+      said("assistant", "Here it is."),
+    ],
+    3,
+  ).join("\n");
+  expect(conversationText(`---\ntitle: "x"\n---\n${file}`)).toBe(
+    "Draw the flat.\n\nIn Graz, please.\nHere it is.",
+  );
+});

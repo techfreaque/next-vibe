@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Nové AI modely bez cenzúry a poskytovatelia | {{appName}}",
     description:
       "Claude 5.5, GPT-6, Gemini 4, Grok a nové modely bez cenzúry cez NanoGPT a Venice, plus generovanie obrázkov bez cenzúry na {{appName}}. Kredity zadarmo.",
-    category: "Aktualizácia modelov",
     imageAlt: "Aktualizácia modelov na {{appName}} v novembri 2026",
     keywords:
       "{{appName}}, Claude Opus 5.5, GPT-6, Gemini 4 Argon, Grok 4.7, AI bez cenzúry, Venice, NanoGPT, Lustify, Chroma",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Aktualizácia modelov",
     readTime: "5 min čítania",
     title: "Dorazila nová generácia modelov. Aj bez cenzúry.",
     subtitle:

@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "मॉडरेशन",
   },
   get: {
+    loading: "रिपोर्ट की गई चैट लोड हो रही हैं",
+    retry: "फिर कोशिश करें",
+    untitled: "बिना शीर्षक की चैट",
+    publicFeed: "पब्लिक फ़ीड",
+    sharedChat: "शेयर की गई चैट",
+    cancel: "रद्द करें",
+    confirm: {
+      remove:
+        "“{{title}}” सबके लिए हट जाएगी। बाद में “खारिज करें” से इसे वापस ला सकते हैं।",
+      banAuthor:
+        "“{{title}}” सबके लिए हट जाएगी। लेखक का खाता बैन हो जाएगा और हर डिवाइस से साइन आउट हो जाएगा।",
+    },
     reportedMessage: "रिपोर्ट किया गया संदेश खोलें",
     title: "रिपोर्ट किया गया कंटेंट",
     titleShort: "मॉडरेशन कतार",

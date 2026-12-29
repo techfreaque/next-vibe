@@ -83,6 +83,11 @@ export const translations: typeof enTranslations = {
         description: "Grund für die Rückerstattung",
         placeholder: "Grund eingeben",
       },
+      confirmationId: {
+        label: "Bestätigungs-ID",
+        description:
+          "Mit derselben ID kannst du eine Anfrage ohne Antwort wiederholen: Erstattet wird nur einmal.",
+      },
       metadata: {
         label: "Metadaten",
         description: "Zusätzliche Rückerstattungsmetadaten",
@@ -109,12 +114,12 @@ export const translations: typeof enTranslations = {
     confirmAmount: "Teilrückerstattung: {{amount}} ({{currency}}).",
     title: "Stripe-Erstattung prüfen",
     amountHelp:
-      "Geben Sie für eine Teilerstattung den Betrag ein. Für den gesamten Restbetrag wählen Sie „Erstattung des Restbetrags prüfen“.",
+      "Gib für eine Teilerstattung den Betrag ein. Wenn du den ganzen Rest erstatten willst, wähle „Erstattung des Restbetrags prüfen“.",
     review: "Teilerstattung prüfen",
     reviewRemaining: "Erstattung des Restbetrags prüfen",
-    reasonRequired: "Geben Sie einen Grund für die Erstattung an.",
+    reasonRequired: "Gib einen Grund für die Erstattung an.",
     validPartialAmount:
-      "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
+      "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
     confirmTitle: "Stripe-Erstattung bestätigen",
     confirmDescription:
       "Stripe erstattet die Zahlung für {{email}}. Dabei wird Geld zurückgezahlt.",

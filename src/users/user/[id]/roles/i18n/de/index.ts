@@ -16,8 +16,7 @@ export const translations: typeof enTranslations = {
       description: "Einem bestimmten Benutzerkonto eine Rolle zuweisen",
       container: {
         title: "Rolle hinzufügen",
-        description:
-          "Wählen Sie eine Rolle aus, die diesem Benutzer gewährt werden soll",
+        description: "Wähle die Rolle, die du dem Benutzer zuweisen willst",
       },
       id: {
         label: "Benutzer",
@@ -47,12 +46,11 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Nicht autorisiert",
-          description:
-            "Sie müssen angemeldet sein, um Benutzerrollen zu verwalten",
+          description: "Melde dich an, um Benutzerrollen zu verwalten",
         },
         validation: {
           title: "Validierung fehlgeschlagen",
-          description: "Bitte geben Sie eine gültige Benutzer-ID und Rolle an",
+          description: "Gib eine gültige Benutzer-ID ein und wähle eine Rolle",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -73,8 +71,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description:
-            "Sie haben ungespeicherte Änderungen, die verloren gehen",
+          description: "Deine ungespeicherten Änderungen gehen verloren",
         },
         server: {
           title: "Serverfehler",
@@ -91,7 +88,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Rolle hinzugefügt",
-        description: "Die Rolle wurde dem Benutzer erfolgreich gewährt",
+        description: "Rolle zugewiesen",
       },
     },
     delete: {
@@ -100,8 +97,7 @@ export const translations: typeof enTranslations = {
       description: "Eine Rolle von einem bestimmten Benutzerkonto entziehen",
       container: {
         title: "Rolle entfernen",
-        description:
-          "Wählen Sie eine Rolle aus, die diesem Benutzer entzogen werden soll",
+        description: "Wähle die Rolle, die du dem Benutzer entziehen willst",
       },
       id: {
         label: "Benutzer",
@@ -125,12 +121,11 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Nicht autorisiert",
-          description:
-            "Sie müssen angemeldet sein, um Benutzerrollen zu verwalten",
+          description: "Melde dich an, um Benutzerrollen zu verwalten",
         },
         validation: {
           title: "Validierung fehlgeschlagen",
-          description: "Bitte geben Sie eine gültige Benutzer-ID und Rolle an",
+          description: "Gib eine gültige Benutzer-ID ein und wähle eine Rolle",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -152,8 +147,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description:
-            "Sie haben ungespeicherte Änderungen, die verloren gehen",
+          description: "Deine ungespeicherten Änderungen gehen verloren",
         },
         server: {
           title: "Serverfehler",
@@ -170,7 +164,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Rolle entfernt",
-        description: "Die Rolle wurde dem Benutzer erfolgreich entzogen",
+        description: "Rolle entzogen",
       },
     },
   },

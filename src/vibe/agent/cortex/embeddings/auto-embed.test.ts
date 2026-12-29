@@ -105,7 +105,7 @@ describe("queueEmbedding fires non-blocking", () => {
     // Lazy import to avoid server-only boundary issues in test runner
     const { queueEmbedding } = await import("./auto-embed");
 
-    queueEmbedding("test-id", "/memories/test.md", "test content");
+    queueEmbedding(crypto.randomUUID(), "/memories/test.md", "test content");
 
     // Should have scheduled a callback with 0 delay
     expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 0);
@@ -259,7 +259,12 @@ describe("reserveEmbeddingCredits", () => {
         text,
       );
       expect(reserveSpy.mock.calls[0]?.[0]).toEqual(
-        expect.objectContaining({ desired: required, minimum: required }),
+        expect.objectContaining({
+          model: EMBEDDING_MODEL,
+          apiProvider: ApiProvider.OPENROUTER,
+          desired: required,
+          minimum: required,
+        }),
       );
     } finally {
       capSpy.mockRestore();
@@ -340,6 +345,7 @@ describe("reserveEmbeddingCredits", () => {
       expect(reserveSpy).toHaveBeenCalledTimes(2);
       expect(reserveSpy.mock.calls[0]?.[0]).toEqual({
         user,
+        model: EMBEDDING_MODEL,
         apiProvider: ApiProvider.OPENROUTER,
         desired: MIN_EMBEDDING_CREDITS,
         minimum: MIN_EMBEDDING_CREDITS,

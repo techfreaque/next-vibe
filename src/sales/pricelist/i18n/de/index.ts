@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     },
     pricelistId: {
       label: "Preisliste",
-      description: "Die Preisliste, die Sie öffnen oder ändern möchten.",
+      description: "Die Preisliste, die du öffnen oder ändern möchtest.",
     },
     itemId: {
       label: "Preisregel",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     productId: {
       label: "Artikel",
-      description: "Leer lassen, damit die Regel für alle Artikel gilt.",
+      description: "Lass das Feld frei, damit die Regel für alle Artikel gilt.",
       placeholder: "Alle Artikel",
     },
     minQuantity: {
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     fixedPrice: {
       label: "Fester Stückpreis",
       description:
-        "Nettopreis pro Stück. Entweder diesen Preis oder einen Rabatt angeben.",
+        "Nettopreis pro Stück. Gib entweder diesen Preis oder einen Rabatt an.",
       placeholder: "80,00",
     },
     discountPercent: {
@@ -92,11 +92,23 @@ export const translations: typeof enTranslations = {
     validity: "Gültigkeit",
     always: "Unbefristet",
   },
+  prices: {
+    title: "Was ein Kunde zahlt",
+    titleShort: "Preis prüfen",
+    description:
+      "Sieh, welcher Preis auf einer Position im Angebot, Auftrag oder in der Rechnung gilt, einschließlich Preisliste und Mengenrabatt des Kunden.",
+    customer: "Kunde",
+    customerHint: "Leer = der Preis ohne Kunde.",
+    items: "Produkte",
+    itemsHint: "Produkt und Menge jeder Position.",
+    quantity: "Menge",
+    none: "Kein Preis hinterlegt",
+  },
   list: {
     title: "Preislisten",
     titleShort: "Preislisten",
     description:
-      "Kunden- und Staffelpreise. Neue Positionen in Angeboten, Aufträgen und Rechnungen übernehmen den Preis aus der Preisliste des Kunden.",
+      "Lege Kunden- und Staffelpreise fest. Neue Positionen in Angeboten, Aufträgen und Rechnungen übernehmen den Preis aus der Preisliste des Kunden.",
     success: {
       title: "Preislisten geladen",
       description: "Die Preislisten des Unternehmens werden angezeigt.",
@@ -133,11 +145,10 @@ export const translations: typeof enTranslations = {
     title: "Neue Preisliste",
     titleShort: "Neue Preisliste",
     description:
-      "Name und Währung festlegen. Die Preisregeln folgen im nächsten Schritt.",
+      "Gib der Preisliste einen Namen und wähle die Währung. Die Preisregeln legst du im nächsten Schritt fest.",
     success: {
       title: "Preisliste angelegt",
-      description:
-        "Fügen Sie Preisregeln hinzu und weisen Sie die Liste dann Kunden zu.",
+      description: "Füge Preisregeln hinzu und weise die Liste dann Kunden zu.",
     },
     widget: {
       openPricelist: "Preisliste öffnen",
@@ -146,7 +157,8 @@ export const translations: typeof enTranslations = {
   update: {
     title: "Preisliste bearbeiten",
     titleShort: "Bearbeiten",
-    description: "Umbenennen oder als Standard des Unternehmens festlegen.",
+    description:
+      "Benenne die Preisliste um oder lege sie als Standard des Unternehmens fest.",
     success: {
       title: "Preisliste gespeichert",
       description: "Neue Positionen verwenden die geänderte Preisliste.",
@@ -155,7 +167,8 @@ export const translations: typeof enTranslations = {
   archive: {
     title: "Preisliste archivieren",
     titleShort: "Archivieren",
-    description: "Diese Preisliste nicht mehr für neue Positionen verwenden.",
+    description:
+      "Archiviere die Preisliste, damit sie für neue Positionen nicht mehr gilt.",
     success: {
       title: "Preisliste archiviert",
       description:
@@ -170,7 +183,7 @@ export const translations: typeof enTranslations = {
     title: "Preisregel hinzufügen",
     titleShort: "Regel hinzufügen",
     description:
-      "Ein Festpreis oder ein Rabatt auf den Listenpreis, für einen Artikel oder alle.",
+      "Lege für einen Artikel oder für alle einen Festpreis oder einen Rabatt auf den Listenpreis fest.",
     success: {
       title: "Preisregel hinzugefügt",
       description: "Ab sofort gilt sie für neue Positionen.",
@@ -179,7 +192,7 @@ export const translations: typeof enTranslations = {
   itemRemove: {
     title: "Preisregel entfernen",
     titleShort: "Regel entfernen",
-    description: "Diese Regel aus der Preisliste löschen.",
+    description: "Lösche diese Regel aus der Preisliste.",
     success: {
       title: "Preisregel entfernt",
       description: "Bestehende Belege behalten ihre Preise.",
@@ -196,33 +209,31 @@ export const translations: typeof enTranslations = {
     save: "Speichern",
   },
   errors: {
-    noCompany: "Sie gehören noch keinem Unternehmen an.",
+    noCompany: "Du gehörst noch keinem Unternehmen an.",
     pricelistNotFound: "Diese Preisliste gibt es in diesem Unternehmen nicht.",
     itemNotFound: "Diese Preisregel gibt es in dieser Preisliste nicht.",
-    priceOrDiscount:
-      "Geben Sie entweder einen Festpreis oder einen Rabatt an, nicht beides.",
+    priceOrDiscount: "Wähle eine der beiden Angaben: Festpreis oder Rabatt.",
     validity: "Das Enddatum darf nicht vor dem Startdatum liegen.",
     productNotFound: "Diesen Artikel gibt es in diesem Unternehmen nicht.",
     archived: "Archivierte Preislisten lassen sich nicht mehr ändern.",
     invalidCurrency: "Diese Währung wird nicht unterstützt.",
     validation: {
-      title: "Bitte Eingaben prüfen",
+      title: "Prüfe deine Eingaben",
       description:
         "Einige Werte fehlen oder liegen außerhalb des zulässigen Bereichs.",
     },
     network: {
       title: "Netzwerkfehler",
-      description:
-        "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuche es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Preislisten zu verwalten.",
+      description: "Melde dich an, um Preislisten zu verwalten.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Mit Ihrer Rolle in diesem Unternehmen können Sie keine Preislisten ändern.",
+        "Mit deiner Rolle in diesem Unternehmen kannst du keine Preislisten ändern.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -234,16 +245,16 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuche es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",
       description:
-        "Die Preisliste wurde zwischenzeitlich geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+        "Jemand hat die Preisliste inzwischen geändert. Lade die Seite neu und versuche es erneut.",
     },
   },
 };

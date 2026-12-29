@@ -85,6 +85,11 @@ export const translations: typeof enTranslations = {
         description: "Alasan dana dikembalikan",
         placeholder: "Masukkan alasan",
       },
+      confirmationId: {
+        label: "ID konfirmasi",
+        description:
+          "Jika tidak ada jawaban, ulangi permintaan dengan ID yang sama: dana hanya dikembalikan sekali.",
+      },
       metadata: {
         label: "Metadata",
         description: "Metadata tambahan pengembalian dana",

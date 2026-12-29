@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Votre IA confie le travail à Claude Code | {{appName}}",
     description:
       "Avec coding-agent, votre IA délègue du code à Claude Code ou OpenCode : en fond ou dans un terminal en direct qui rend compte, même à distance.",
-    category: "Agent de code",
     imageAlt:
       "Agent de code interactif : Claude Code dans une fenêtre de terminal",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Agent de code",
     readTime: "5 min de lecture",
     title: "Votre IA ouvre un terminal et confie le travail à Claude Code.",
     subtitle:
@@ -29,7 +27,7 @@ export const translations: typeof enTranslations = {
     batch: {
       label: "Par défaut",
       title: "Batch",
-      body: "Tourne en arrière-plan. Récupère tout ce que l'agent affiche et le renvoie dans la conversation. S'arrête au bout de 30 minutes.",
+      body: "Tourne en arrière-plan. Récupère tout ce que l'agent affiche et le renvoie dans la conversation. Sans limite de temps. Donnez-lui un nom : vous pourrez lui écrire, l'arrêter ou le reprendre plus tard.",
     },
     interactive: {
       label: "Regarder et piloter",
@@ -68,7 +66,7 @@ export const translations: typeof enTranslations = {
     item4:
       "Une session lancée par la machine locale peut rendre compte de n'importe quelle tâche appartenant à sa propre instance.",
     item5:
-      "Pas de canal live pour rendre compte ? Le mode interactif bascule en batch, et l'appelant obtient quand même une réponse.",
+      "Pas de tâche à laquelle rendre compte ? L'appelant apprend que la fenêtre est ouverte, et le résultat reste dans le terminal.",
   },
   tryIt: {
     title: "Essayez",

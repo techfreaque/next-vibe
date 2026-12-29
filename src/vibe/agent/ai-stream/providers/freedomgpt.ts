@@ -10,7 +10,7 @@ import type { OpenAIChatLanguageModel } from "@ai-sdk/openai/internal";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
-import { createPromptEngineeredProvider } from "./shared/openai-compatible-provider";
+import { createPromptEngineeredProvider } from "./wire/openai-compatible-provider";
 
 /**
  * Create a FreedomGPT provider with tool calling support via prompt engineering

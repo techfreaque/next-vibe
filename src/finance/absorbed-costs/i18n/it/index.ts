@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/it";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Costi fornitori a nostro carico",
   titleShort: "A nostro carico",
   description:
@@ -17,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Al (UTC)",
     totalAbsorbedUsd: "A nostro carico",
     totalAttempts: "Tentativi non addebitati",
-    sharePct: "Quota del costo dei tentativi",
+    sharePct: "Quota non pagata dei costi di utilizzo",
     unsettledAttempts: "In attesa del controllo sul registro",
     days: "Per giorno e fornitore",
     waived: "Nessuna risposta, nessun addebito",
@@ -28,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Caricamento dei costi a nostro carico",
     window: "Dal {{from}} al {{to}} (UTC)",
     shareHint:
-      "Costi a nostro carico divisi per il costo di tutti i tentativi controllati",
+      "Quota dei tentativi non pagati sul loro costo più l’utilizzo coperto dal registro dei crediti. Gli importi scoperti e gli addebiti annullati si contano a parte.",
     unsettledHint:
       "Il task di regolazione li controlla circa 2 ore dopo la fine",
     waivedTotal: "{{amount}} · Richieste: {{charges}}",
@@ -75,5 +78,11 @@ export const translations: typeof enTranslations = {
       title: "Impossibile caricare i costi fornitori a nostro carico",
       description: "Ricarica il report.",
     },
+  },
+  figures: {
+    absorbed: "Costi dei fornitori che nessuno ha pagato",
+    share: "Quota dei costi dei fornitori che nessuno ha pagato",
+    overTime: "Costi dei fornitori non pagati nel tempo",
+    byModel: "Costi dei fornitori non pagati per modello",
   },
 };

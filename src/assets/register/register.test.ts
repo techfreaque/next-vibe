@@ -1,10 +1,11 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Fixed asset register operations on isolated PGlite with the real migration
  * SQL: low-value policy and expensing (asserting the journal rows), custody
  * transfers with history, and a physical count from start to approval.
  */
 
-import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -33,9 +34,8 @@ import {
 } from "./enum";
 import { getLowValueProfile } from "./profile";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
+let db: ReturnType<typeof drizzle>;
 
 const logger = createEndpointLogger(false, defaultLocale);
 const locale = defaultLocale;
@@ -56,15 +56,6 @@ const production = crypto.randomUUID();
 const logistics = crypto.randomUUID();
 const eva = crypto.randomUUID();
 
-async function runMigration(tag: string): Promise<void> {
-  const file = new URL(`../../../drizzle/${tag}.sql`, import.meta.url);
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    await pg.exec(statement);
-  }
-}
-
 let LowValueListRepository: (typeof import("./low-value/list/repository"))["LowValueListRepository"];
 let LowValuePolicyRepository: (typeof import("./low-value/policy/repository"))["LowValuePolicyRepository"];
 let LowValueExpenseRepository: (typeof import("./low-value/expense/repository"))["LowValueExpenseRepository"];
@@ -79,124 +70,16 @@ let AssetRepository: (typeof import("../repository"))["AssetRepository"];
 let AssetLifecyclePostRepository: (typeof import("../lifecycle/post/repository"))["AssetLifecyclePostRepository"];
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY);
-    CREATE TABLE companies (
-      id uuid PRIMARY KEY,
-      name text NOT NULL DEFAULT 'Register Fixture Co',
-      country text,
-      currency text,
-      is_active boolean NOT NULL DEFAULT true,
-      fiscal_year_start integer DEFAULT 1
-    );
-    CREATE TABLE company_members (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      user_id uuid NOT NULL,
-      role text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true,
-      invited_by_user_id uuid,
-      joined_at timestamp DEFAULT now(),
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE hr_departments (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true
-    );
-    CREATE TABLE hr_employees (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true
-    );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL DEFAULT 'FY',
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL
-    );
-    CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      code text NOT NULL,
-      name text NOT NULL,
-      type text NOT NULL,
-      subtype text NOT NULL,
-      is_active boolean NOT NULL DEFAULT true,
-      is_postable boolean NOT NULL DEFAULT true
-    );
-    CREATE TABLE journal_entries (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      period_id uuid NOT NULL REFERENCES accounting_periods(id),
-      date timestamp NOT NULL,
-      entry_number text NOT NULL,
-      description text NOT NULL,
-      status text NOT NULL,
-      source_type text NOT NULL,
-      source_id uuid,
-      reversal_of_id uuid,
-      reversed_by_id uuid,
-      posted_at timestamp,
-      posted_by_user_id uuid,
-      memo text,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
-    CREATE TABLE journal_entry_lines (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id),
-      account_id uuid NOT NULL REFERENCES account_nodes(id),
-      type text NOT NULL,
-      amount numeric(14,4) NOT NULL,
-      currency text NOT NULL,
-      functional_amount numeric(14,4),
-      functional_currency text,
-      exchange_rate numeric(16,8),
-      sort_order int NOT NULL DEFAULT 0,
-      description text,
-      created_at timestamp DEFAULT now()
-    );
-  `);
-  await runMigration("20261206223246_fixed_asset_register");
-  await runMigration("20261207002500_accounting_year_closings");
-  await pg.exec(`
-    CREATE TABLE fixed_asset_lifecycle_events (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-      asset_id uuid NOT NULL REFERENCES fixed_assets(id) ON DELETE RESTRICT,
-      event_type text NOT NULL,
-      event_date date NOT NULL,
-      currency text NOT NULL,
-      amount_cents integer NOT NULL,
-      accumulated_depreciation_cents integer NOT NULL DEFAULT 0,
-      proceeds_cents integer NOT NULL DEFAULT 0,
-      net_book_value_cents integer NOT NULL DEFAULT 0,
-      gain_or_loss_cents integer NOT NULL DEFAULT 0,
-      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id),
-      notes text,
-      idempotency_key text NOT NULL,
-      created_by_user_id uuid NOT NULL REFERENCES users(id),
-      created_at timestamp NOT NULL DEFAULT now(),
-      CONSTRAINT uq_fixed_asset_lifecycle_company_idempotency UNIQUE (company_id, idempotency_key)
-    );
-  `);
-  await runMigration("20261211160457_fixed_asset_register_ops");
-
-  await pg.query("INSERT INTO users (id) VALUES ($1), ($2), ($3), ($4)", [
-    accountant,
-    member,
-    viewer,
-    outsider,
-  ]);
+  pg = await createTestDatabase();
+  db = drizzle(pg);
+  mock.module("next-vibe/database", () => ({ db }));
   await pg.query(
-    `INSERT INTO companies (id, country, currency) VALUES ($1, 'SK', 'EUR'), ($2, 'US', 'USD')`,
-    [companyId, otherCompanyId],
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
+    [[accountant, member, viewer, outsider]],
+  );
+  await pg.query(
+    `INSERT INTO companies (id, country, currency, name, type, owner_user_id) VALUES ($1, 'SK', 'EUR', 'Fixture', 'enums.companyType.business', $3), ($2, 'US', 'USD', 'Fixture', 'enums.companyType.business', $4)`,
+    [companyId, otherCompanyId, accountant, outsider],
   );
   await pg.query(
     `INSERT INTO company_members (company_id, user_id, role) VALUES
@@ -253,18 +136,25 @@ beforeAll(async () => {
   );
 
   ({ LowValueListRepository } = await import("./low-value/list/repository"));
-  ({ LowValuePolicyRepository } = await import("./low-value/policy/repository"));
-  ({ LowValueExpenseRepository } = await import("./low-value/expense/repository"));
-  ({ AssetTransferCreateRepository } = await import("./transfers/create/repository"));
+  ({ LowValuePolicyRepository } =
+    await import("./low-value/policy/repository"));
+  ({ LowValueExpenseRepository } =
+    await import("./low-value/expense/repository"));
+  ({ AssetTransferCreateRepository } =
+    await import("./transfers/create/repository"));
   ({ AssetTransfersRepository } = await import("./transfers/list/repository"));
   ({ AssetCountCreateRepository } = await import("./counts/create/repository"));
   ({ AssetCountsRepository } = await import("./counts/list/repository"));
-  ({ AssetCountDetailRepository } = await import("./counts/[countId]/repository"));
-  ({ AssetCountRecordRepository } = await import("./counts/[countId]/record/repository"));
-  ({ AssetCountApproveRepository } = await import("./counts/[countId]/approve/repository"));
+  ({ AssetCountDetailRepository } =
+    await import("./counts/[countId]/repository"));
+  ({ AssetCountRecordRepository } =
+    await import("./counts/[countId]/record/repository"));
+  ({ AssetCountApproveRepository } =
+    await import("./counts/[countId]/approve/repository"));
   ({ AssetRepository } = await import("../repository"));
-  ({ AssetLifecyclePostRepository } = await import("../lifecycle/post/repository"));
-});
+  ({ AssetLifecyclePostRepository } =
+    await import("../lifecycle/post/repository"));
+}, 60_000);
 
 afterAll(async () => {
   await pg.close();
@@ -279,7 +169,12 @@ describe("low-value assets", () => {
   });
 
   test("lists assets at or below the country default, other currencies only counted", async () => {
-    const list = await LowValueListRepository.list({ companyId }, viewer, logger, locale);
+    const list = await LowValueListRepository.list(
+      { companyId },
+      viewer,
+      logger,
+      locale,
+    );
     expect(list.success).toBe(true);
     if (!list.success) {
       return;
@@ -288,8 +183,13 @@ describe("low-value assets", () => {
     expect(list.data.threshold).toBe("1700");
     expect(list.data.otherCurrencyCount).toBe(1);
     expect(list.data.canManage).toBe(false);
-    expect(list.data.items.map((item) => item.inventoryNumber)).toEqual(["DHM-02", "DHM-01"]);
-    expect(list.data.items.every((item) => item.state === LowValueState.CANDIDATE)).toBe(true);
+    expect(list.data.items.map((item) => item.inventoryNumber)).toEqual([
+      "DHM-02",
+      "DHM-01",
+    ]);
+    expect(
+      list.data.items.every((item) => item.state === LowValueState.CANDIDATE),
+    ).toBe(true);
   });
 
   test("a company policy overrides the default; viewers cannot set it", async () => {
@@ -307,9 +207,16 @@ describe("low-value assets", () => {
       locale,
     );
     expect(saved.success).toBe(true);
-    const list = await LowValueListRepository.list({ companyId }, accountant, logger, locale);
+    const list = await LowValueListRepository.list(
+      { companyId },
+      accountant,
+      logger,
+      locale,
+    );
     expect(list.success && list.data.thresholdSource).toBe("company");
-    expect(list.success && list.data.items.map((item) => item.inventoryNumber)).toEqual(["DHM-02"]);
+    expect(
+      list.success && list.data.items.map((item) => item.inventoryNumber),
+    ).toEqual(["DHM-02"]);
   });
 
   test("refuses an asset above the limit, then expenses one below with a balanced entry", async () => {
@@ -325,7 +232,10 @@ describe("low-value assets", () => {
       logger,
       locale,
     );
-    expect(above).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    expect(above).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
 
     await LowValuePolicyRepository.save(
       { companyId, threshold: "1700", currency: "EUR" },
@@ -392,23 +302,39 @@ describe("low-value assets", () => {
       locale,
     );
     expect(replay.success && replay.data.idempotentReplay).toBe(true);
-    expect(replay.success && replay.data.journalEntryId).toBe(booked.data.journalEntryId);
+    expect(replay.success && replay.data.journalEntryId).toBe(
+      booked.data.journalEntryId,
+    );
     const events = await db
       .select()
       .from(fixedAssetLifecycleEvents)
       .where(eq(fixedAssetLifecycleEvents.assetId, laptop));
-    expect(events.map((event) => [event.eventType, event.amountCents, event.netBookValueCents])).toEqual([
-      ["LOW_VALUE_EXPENSE", 119_900, 0],
-    ]);
+    expect(
+      events.map((event) => [
+        event.eventType,
+        event.amountCents,
+        event.netBookValueCents,
+      ]),
+    ).toEqual([["LOW_VALUE_EXPENSE", 119_900, 0]]);
 
-    const list = await LowValueListRepository.list({ companyId }, accountant, logger, locale);
-    const item = list.success ? list.data.items.find((row) => row.assetId === laptop) : undefined;
+    const list = await LowValueListRepository.list(
+      { companyId },
+      accountant,
+      logger,
+      locale,
+    );
+    const item = list.success
+      ? list.data.items.find((row) => row.assetId === laptop)
+      : undefined;
     expect(item?.state).toBe(LowValueState.EXPENSED);
     expect(item?.expensedOn).toBe("2026-03-02");
   });
 
   test("an expensed asset cannot be capitalized, commissioned or posted again", async () => {
-    const [asset] = await db.select().from(fixedAssets).where(eq(fixedAssets.id, laptop));
+    const [asset] = await db
+      .select()
+      .from(fixedAssets)
+      .where(eq(fixedAssets.id, laptop));
     const commission = await AssetRepository.change(
       laptop,
       {
@@ -424,7 +350,10 @@ describe("low-value assets", () => {
       },
       { userId: accountant, logger, locale },
     );
-    expect(commission).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(commission).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
     const post = await AssetLifecyclePostRepository.post(
       {
         companyId,
@@ -442,7 +371,10 @@ describe("low-value assets", () => {
       logger,
       locale,
     );
-    expect(post).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(post).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
   });
 });
 
@@ -464,39 +396,71 @@ describe("asset transfers", () => {
     );
     expect(moved.success).toBe(true);
     expect(moved.success && moved.data.responsiblePerson).toBe("Eva Horvath");
-    const [asset] = await db.select().from(fixedAssets).where(eq(fixedAssets.id, press));
-    expect([asset?.location, asset?.responsiblePerson, asset?.revision]).toEqual([
-      "Warehouse",
-      "Eva Horvath",
-      2,
-    ]);
+    const [asset] = await db
+      .select()
+      .from(fixedAssets)
+      .where(eq(fixedAssets.id, press));
+    expect([
+      asset?.location,
+      asset?.responsiblePerson,
+      asset?.revision,
+    ]).toEqual(["Warehouse", "Eva Horvath", 2]);
     const [assignment] = await db
       .select()
       .from(fixedAssetAssignments)
       .where(eq(fixedAssetAssignments.assetId, press));
-    expect([assignment?.departmentId, assignment?.custodianEmployeeId]).toEqual([logistics, eva]);
+    expect([assignment?.departmentId, assignment?.custodianEmployeeId]).toEqual(
+      [logistics, eva],
+    );
 
     const same = await AssetTransferCreateRepository.create(
-      { companyId, assetId: press, transferDate: "2026-04-02", toLocation: "Warehouse", reason: "again" },
+      {
+        companyId,
+        assetId: press,
+        transferDate: "2026-04-02",
+        toLocation: "Warehouse",
+        reason: "again",
+      },
       accountant,
       logger,
       locale,
     );
-    expect(same).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    expect(same).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
     const backdated = await AssetTransferCreateRepository.create(
-      { companyId, assetId: press, transferDate: "2026-03-15", toLocation: "Workshop", reason: "late entry" },
+      {
+        companyId,
+        assetId: press,
+        transferDate: "2026-03-15",
+        toLocation: "Workshop",
+        reason: "late entry",
+      },
       accountant,
       logger,
       locale,
     );
-    expect(backdated).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    expect(backdated).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
     const foreignDepartment = await AssetTransferCreateRepository.create(
-      { companyId: otherCompanyId, assetId: press, transferDate: "2026-04-03", toLocation: "X", reason: "r" },
+      {
+        companyId: otherCompanyId,
+        assetId: press,
+        transferDate: "2026-04-03",
+        toLocation: "X",
+        reason: "r",
+      },
       outsider,
       logger,
       locale,
     );
-    expect(foreignDepartment).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(foreignDepartment).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
 
     const list = await AssetTransfersRepository.list(
       { companyId, departmentId: logistics },
@@ -520,7 +484,10 @@ describe("asset transfers", () => {
   });
 
   test("editing the asset card records an edit in the history", async () => {
-    const [asset] = await db.select().from(fixedAssets).where(eq(fixedAssets.id, chair));
+    const [asset] = await db
+      .select()
+      .from(fixedAssets)
+      .where(eq(fixedAssets.id, chair));
     const edited = await AssetRepository.change(
       chair,
       {
@@ -540,10 +507,15 @@ describe("asset transfers", () => {
     const history = await db
       .select()
       .from(fixedAssetTransfers)
-      .where(and(eq(fixedAssetTransfers.assetId, chair), eq(fixedAssetTransfers.companyId, companyId)));
-    expect(history.map((row) => [row.source, row.fromLocation, row.toLocation])).toEqual([
-      [AssetTransferSource.EDIT, "Office", "Meeting room"],
-    ]);
+      .where(
+        and(
+          eq(fixedAssetTransfers.assetId, chair),
+          eq(fixedAssetTransfers.companyId, companyId),
+        ),
+      );
+    expect(
+      history.map((row) => [row.source, row.fromLocation, row.toLocation]),
+    ).toEqual([[AssetTransferSource.EDIT, "Office", "Meeting room"]]);
   });
 });
 
@@ -562,7 +534,10 @@ describe("physical asset count", () => {
       logger,
       locale,
     );
-    expect(empty).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    expect(empty).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
 
     const created = await AssetCountCreateRepository.create(
       { companyId, countDate: "2026-12-31" },
@@ -578,7 +553,12 @@ describe("physical asset count", () => {
     expect(created.data.lineCount).toBe(4);
     const countId = created.data.countId;
 
-    const detail = await AssetCountDetailRepository.get(countId, member, logger, locale);
+    const detail = await AssetCountDetailRepository.get(
+      countId,
+      member,
+      logger,
+      locale,
+    );
     expect(detail.success).toBe(true);
     if (!detail.success) {
       return;
@@ -588,8 +568,16 @@ describe("physical asset count", () => {
     const lineOf = (assetId: string): string =>
       detail.data.lines.find((line) => line.assetId === assetId)?.id ?? "";
 
-    const outsiderView = await AssetCountDetailRepository.get(countId, outsider, logger, locale);
-    expect(outsiderView).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    const outsiderView = await AssetCountDetailRepository.get(
+      countId,
+      outsider,
+      logger,
+      locale,
+    );
+    expect(outsiderView).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
     const viewerRecord = await AssetCountRecordRepository.record(
       countId,
       { lineId: lineOf(laptop), result: AssetCountResult.FOUND },
@@ -606,7 +594,10 @@ describe("physical asset count", () => {
       logger,
       locale,
     );
-    expect(movedNoPlace).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    expect(movedNoPlace).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
 
     for (const [assetId, result, observedLocation] of [
       [laptop, AssetCountResult.FOUND, undefined],
@@ -635,18 +626,37 @@ describe("physical asset count", () => {
     );
     expect(extra.success && extra.data.pending).toBe(1);
 
-    const early = await AssetCountApproveRepository.approve(countId, {}, accountant, logger, locale);
-    expect(early).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    const early = await AssetCountApproveRepository.approve(
+      countId,
+      {},
+      accountant,
+      logger,
+      locale,
+    );
+    expect(early).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
 
     // The press was transferred after the count started: its recorded move is skipped.
     await AssetCountRecordRepository.record(
       countId,
-      { lineId: lineOf(press), result: AssetCountResult.DAMAGED, note: "Cracked guard" },
+      {
+        lineId: lineOf(press),
+        result: AssetCountResult.DAMAGED,
+        note: "Cracked guard",
+      },
       member,
       logger,
       locale,
     );
-    const byMember = await AssetCountApproveRepository.approve(countId, {}, member, logger, locale);
+    const byMember = await AssetCountApproveRepository.approve(
+      countId,
+      {},
+      member,
+      logger,
+      locale,
+    );
     expect(byMember.success).toBe(false);
     const approved = await AssetCountApproveRepository.approve(
       countId,
@@ -659,21 +669,47 @@ describe("physical asset count", () => {
     if (!approved.success) {
       return;
     }
-    expect(approved.data).toMatchObject({ movedApplied: 1, movedSkipped: 0, damaged: 1, unregistered: 1 });
-    expect(approved.data.missingAssets.map((asset) => asset.inventoryNumber)).toEqual(["FA-02"]);
+    expect(approved.data).toMatchObject({
+      movedApplied: 1,
+      movedSkipped: 0,
+      damaged: 1,
+      unregistered: 1,
+    });
+    expect(
+      approved.data.missingAssets.map((asset) => asset.inventoryNumber),
+    ).toEqual(["FA-02"]);
 
-    const [chairRow] = await db.select().from(fixedAssets).where(eq(fixedAssets.id, chair));
+    const [chairRow] = await db
+      .select()
+      .from(fixedAssets)
+      .where(eq(fixedAssets.id, chair));
     expect(chairRow?.location).toBe("Reception");
     const countTransfers = await db
       .select()
       .from(fixedAssetTransfers)
       .where(eq(fixedAssetTransfers.countId, countId));
-    expect(countTransfers.map((row) => [row.source, row.transferDate, row.toLocation, row.reason])).toEqual([
+    expect(
+      countTransfers.map((row) => [
+        row.source,
+        row.transferDate,
+        row.toLocation,
+        row.reason,
+      ]),
+    ).toEqual([
       [AssetTransferSource.COUNT, "2026-12-31", "Reception", "AC-2026-001"],
     ]);
 
-    const again = await AssetCountApproveRepository.approve(countId, {}, accountant, logger, locale);
-    expect(again).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    const again = await AssetCountApproveRepository.approve(
+      countId,
+      {},
+      accountant,
+      logger,
+      locale,
+    );
+    expect(again).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
     const late = await AssetCountRecordRepository.record(
       countId,
       { lineId: lineOf(laptop), result: AssetCountResult.MISSING },
@@ -681,17 +717,36 @@ describe("physical asset count", () => {
       logger,
       locale,
     );
-    expect(late).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(late).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
 
-    const finalDetail = await AssetCountDetailRepository.get(countId, viewer, logger, locale);
+    const finalDetail = await AssetCountDetailRepository.get(
+      countId,
+      viewer,
+      logger,
+      locale,
+    );
     expect(finalDetail.success && finalDetail.data.missingCost).toEqual([
       { currency: "USD", amount: "300.0000" },
     ]);
-    const list = await AssetCountsRepository.list({ companyId }, viewer, logger, locale);
+    const list = await AssetCountsRepository.list(
+      { companyId },
+      viewer,
+      logger,
+      locale,
+    );
     expect(list.success && list.data.counts[0]).toMatchObject({
       countNumber: "AC-2026-001",
       status: AssetCountStatus.APPROVED,
-      tallies: { expected: 4, pending: 0, found: 1, moved: 1, damaged: 1, missing: 1, unregistered: 1 },
+      expected: 4,
+      pending: 0,
+      found: 1,
+      moved: 1,
+      damaged: 1,
+      missing: 1,
+      unregistered: 1,
     });
   });
 
@@ -707,7 +762,12 @@ describe("physical asset count", () => {
       return;
     }
     expect(created.data.countNumber).toBe("AC-2026-002");
-    const detail = await AssetCountDetailRepository.get(created.data.countId, accountant, logger, locale);
+    const detail = await AssetCountDetailRepository.get(
+      created.data.countId,
+      accountant,
+      logger,
+      locale,
+    );
     const lineId = detail.success ? (detail.data.lines[0]?.id ?? "") : "";
     await AssetCountRecordRepository.record(
       created.data.countId,
@@ -716,9 +776,18 @@ describe("physical asset count", () => {
       logger,
       locale,
     );
-    const approved = await AssetCountApproveRepository.approve(created.data.countId, {}, accountant, logger, locale);
+    const approved = await AssetCountApproveRepository.approve(
+      created.data.countId,
+      {},
+      accountant,
+      logger,
+      locale,
+    );
     expect(approved.success && approved.data.movedSkipped).toBe(1);
-    const [pressRow] = await db.select().from(fixedAssets).where(eq(fixedAssets.id, press));
+    const [pressRow] = await db
+      .select()
+      .from(fixedAssets)
+      .where(eq(fixedAssets.id, press));
     expect(pressRow?.location).toBe("Warehouse");
   });
 });

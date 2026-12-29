@@ -100,7 +100,6 @@ export const translations: typeof enTranslations = {
       description:
         "Activos por debajo de tu límite: a gasto en el momento y controlados para recuentos y responsables.",
       success: "Activos de bajo valor cargados",
-      show: "Mostrar",
       empty: "Sin activos de bajo valor",
       emptyMessage:
         "Ningún activo en esta moneda queda por debajo del límite. Registra un activo nuevo o sube el límite.",
@@ -139,7 +138,6 @@ export const translations: typeof enTranslations = {
       description:
         "Quién tenía cada activo, dónde y desde cuándo: cada cambio entre ubicaciones, personas y departamentos.",
       success: "Traslados cargados",
-      show: "Mostrar",
       empty: "Aún no hay traslados",
       emptyMessage: "Traslada un activo para empezar su historial.",
       newTransfer: "Trasladar un activo",
@@ -160,7 +158,6 @@ export const translations: typeof enTranslations = {
       description:
         "Recuento físico de tus activos fijos: qué apareció, qué cambió de sitio, qué falta.",
       success: "Recuentos cargados",
-      show: "Mostrar",
       empty: "Aún no hay recuentos",
       emptyMessage:
         "Empieza un recuento para cotejar el registro con lo que hay.",

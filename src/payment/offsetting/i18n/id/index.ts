@@ -9,7 +9,11 @@ export const translations: typeof enTranslations = {
     netting: "netting-bilateral",
   },
   disclaimer:
-    "Draf pemberitahuan netting bilateral - verifikasi persyaratan hukum dan tanda tangan dengan penasihat hukum atau akuntansi.",
+    "Ini masih draf. Sebelum dikirim, minta penasihat hukum atau pajak Anda memeriksa syarat dan tanda tangannya.",
+  letter: {
+    invoicesFrom: "Faktur dari {{name}}",
+    between: "Antara",
+  },
   enums: {
     offsetStatus: {
       DRAFT: "Draf",
@@ -79,7 +83,7 @@ export const translations: typeof enTranslations = {
     invalidReversalDate:
       "Tanggal pembalikan harus sama dengan atau setelah tanggal kompensasi.",
     documentUnavailable:
-      "Satu atau lebih dokumen yang dipilih tidak lagi terbuka.",
+      "Satu atau beberapa dokumen yang dipilih tidak lagi dapat dikompensasikan.",
     controlAccountMissing:
       "Akun kontrol piutang (AR) dan utang (AP) yang aktif diperlukan.",
     controlAccountInvalid:
@@ -106,6 +110,11 @@ export const translations: typeof enTranslations = {
       description: "Mitra yang memenuhi syarat dan daftar kompensasi dimuat.",
     },
     fields: {
+      search: {
+        label: "Cari",
+        description: "Nomor saling hapus, perusahaan, atau NPWP.",
+        placeholder: "Nomor, perusahaan, atau NPWP",
+      },
       companyId: {
         label: "Perusahaan",
         description: "Perusahaan untuk menampilkan mitra dan kompensasi.",
@@ -131,38 +140,29 @@ export const translations: typeof enTranslations = {
     },
     response: {
       totalCount: "Total kompensasi",
-      selectedCompanyId: "ID perusahaan",
       selectedCompanyName: "Perusahaan",
-      eligibleCounterparties: "Mitra bilateral yang memenuhi syarat",
-      offsets: "Kompensasi saling hapus",
-      offsetNumber: "Nomor kompensasi",
+      offsetNumber: "Nomor",
       counterpartyName: "Mitra",
       counterpartyTaxId: "NPWP / VAT",
       currency: "Mata uang",
-      offsetDate: "Tanggal kompensasi",
-      totalOffsetCents: "Total kompensasi (sen)",
-      totalOffsetFormatted: "Total kompensasi",
+      offsetDate: "Tanggal",
+      totalOffsetFormatted: "Jumlah",
       status: "Status",
-      writtenNoticeReference: "Referensi pemberitahuan",
       notes: "Catatan",
-      journalEntryId: "Jurnal GL utama",
-      reversalJournalEntryId: "Jurnal pembalikan GL",
-      postedAt: "Diposting pada",
-      reversedAt: "Dibalik pada",
+      postedAt: "Dibukukan pada",
+      reversedAt: "Dibatalkan pada",
       createdAt: "Dibuat pada",
       documentNumber: "Dokumen",
-      side: "Sisi",
-      allocatedCents: "Dialokasikan (sen)",
-      allocatedFormatted: "Dialokasikan",
-      openBeforeCents: "Terbuka sebelum (sen)",
-      openBeforeFormatted: "Terbuka sebelum",
+      side: "Termasuk",
+      allocatedFormatted: "Dihapus",
+      openBeforeCents: "Sisa tagihan sebelum kompensasi (sen)",
+      openBeforeFormatted: "Belum dibayar sebelumnya",
       receivableOpenCents: "AR terbuka (sen)",
       payableOpenCents: "AP terbuka (sen)",
       maxOffsettableCents: "Maks. dapat dikompensasi (sen)",
     },
     widget: {
       createOffset: "Saling hapus baru",
-      allStatuses: "Semua",
       eligibleHeading: "Saling berutang",
       eligibleSubtitle:
         "Mereka belum membayar faktur Anda dan Anda belum membayar tagihan mereka, dalam mata uang yang sama.",
@@ -171,24 +171,25 @@ export const translations: typeof enTranslations = {
         "Perusahaan muncul di sini jika ia berutang faktur kepada Anda dan Anda berutang tagihan kepadanya dalam mata uang yang sama.",
       openReceivables: "Piutang Anda",
       openPayables: "Utang Anda",
-      maxOffsettable: "Bisa saling dihapus",
-      documentsSummary: "Faktur: {{arCount}}, tagihan: {{apCount}}",
       createFromCounterparty: "Saling hapus",
-      offsetsHeading: "Saling hapus Anda",
       emptyTitle: "Belum ada saling hapus",
-      emptyMessage: "Pilih perusahaan di atas untuk membuat yang pertama.",
+      emptyMessage:
+        "Jika sebuah perusahaan berutang kepada Anda dan Anda juga berutang kepadanya, di sini keduanya diselesaikan.",
       postAction: "Bukukan",
       reverseAction: "Batalkan",
-      viewNotice: "Lihat surat",
-      hideNotice: "Sembunyikan surat",
       downloadNotice: "Unduh surat",
-      allocationsCount: "Faktur dan tagihan: {{count}}",
-      offsetDateLabel: "{{date}}",
       noticeTitle: "Draf surat untuk perusahaan lain",
-      pageInfo: "Halaman {{page}} dari {{total}}",
-      previous: "Sebelumnya",
-      next: "Berikutnya",
     },
+  },
+  record: {
+    title: "Saling hapus",
+    description:
+      "Faktur dan tagihan yang dilunasinya, serta surat untuk perusahaan lain.",
+    loaded: "Saling hapus dimuat",
+    documents: "Faktur dan tagihan",
+    copyLetter: "Salin surat",
+    letterCopied: "Surat disalin",
+    copyFailed: "Gagal menyalin",
   },
   create: {
     title: "Saling hapus baru",
@@ -268,7 +269,7 @@ export const translations: typeof enTranslations = {
       back: "Kembali",
       selectCandidate: "Saling hapus dengan siapa?",
       selectCandidateHint:
-        "Pilih mitra untuk mengisi otomatis faktur AR dan tagihan AP terbuka.",
+        "Pilih mitra usaha untuk memuat faktur yang belum mereka bayar dan tagihan yang belum kamu bayar.",
       receivablesSection: "Piutang Anda",
       payablesSection: "Utang Anda",
       openLabel: "Belum dibayar: {{amount}}",
@@ -294,7 +295,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Selesai",
       description:
-        "Jurnal buku besar dan saldo terbuka AR/AP diperbarui secara atomik.",
+        "Entri buku besar dan saldo piutang serta utang telah diperbarui.",
     },
     fields: {
       offsetId: {

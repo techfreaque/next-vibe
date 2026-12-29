@@ -5,10 +5,10 @@ export const translations: typeof enTranslations = {
     title: "Desactivar cuenta",
     titleShort: "Desactivar",
     description:
-      "Desactivar una cuenta. No puede desactivar cuentas del sistema o cuentas con las líneas de entrada de la revista publicadas.",
+      "Desactiva una cuenta. Las cuentas del sistema y las que tienen apuntes en el diario no se pueden desactivar.",
     accountId: {
       label: "Cuenta",
-      description: "La cuenta para desactivar",
+      description: "Cuenta que quieres desactivar",
       placeholder: "Selecciona una cuenta",
     },
     errors: {
@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Cuenta inválida ID",
+        description: "ID de cuenta no válido",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -33,13 +33,12 @@ export const translations: typeof enTranslations = {
         description: "Ocurrió un error inesperado",
       },
       conflict: {
-        title: "Ha habido transacciones",
-        description:
-          "No se puede desactivar una cuenta que tenga líneas de entrada de diario",
+        title: "La cuenta tiene movimientos",
+        description: "No puedes desactivar una cuenta con apuntes en el diario",
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: { title: "No encontrado", description: "Cuenta no encontrada" },
       unsavedChanges: {
@@ -49,21 +48,21 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Cuenta desactivada",
-      description: "La cuenta ahora es inactiva",
+      description: "La cuenta ya está inactiva",
     },
     widget: {
       confirmWarning:
-        "Esta cuenta será desactivada. Esta acción no puede ser aprobada para cuentas con transacciones publicadas.",
+        "Vas a desactivar esta cuenta. Si tiene apuntes en el diario, no puedes desactivarla.",
       doneLabel: "Listo",
       confirmTitle: "¿Desactivar la cuenta?",
       confirmDescription:
-        "Esta cuenta será desactivada y ya no se puede utilizar para nuevas entradas de revistas. Las entradas existentes no se ven afectadas.",
+        "Si desactivas esta cuenta, ya no podrás usarla en nuevos asientos. Los asientos existentes se conservan.",
       confirmButton: "Sí, desactivar",
       cancelButton: "Cancelar",
     },
   },
   title: "Cuenta desactivada",
-  description: "Suave desactivar una cuenta",
-  category: "Gráfico de Cuentas",
+  description: "Desactiva una cuenta sin eliminarla.",
+  category: "Plan contable",
   tag: "Cuenta",
 };

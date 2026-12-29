@@ -184,4 +184,19 @@ export const translations: typeof enTranslations = {
     title: "Dimuat",
     description: "Ringkasan referral dimuat",
   },
+  figures: {
+    title: "Program referral",
+    description:
+      "Berapa yang dihasilkan dan dihabiskan kode referral, dibandingkan dengan periode sebelumnya.",
+    clicks: "Klik tautan referral",
+    leads: "Prospek dari tautan referral",
+    signups: "Pendaftaran dari referral",
+    payers: "Pelanggan berbayar dari referral",
+    revenue: "Pendapatan dari referral",
+    commission: "Komisi referral diperoleh",
+    payoutsPaid: "Komisi yang sudah dibayar",
+    openPayouts: "Pencairan mitra yang menunggu",
+    conversionsOverTime: "Pendaftaran dan pelanggan berbayar dari referral",
+    moneyOverTime: "Pendapatan dan komisi dari referral",
+  },
 };

@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Wstecz",
   },
   deliver: {
+    notSent: "E-mail niewysłany",
+    retryAction: "Wyślij ponownie",
+    checkOriginal:
+      "Nie możemy potwierdzić, że serwer przyjął tę wiadomość. Sprawdź pierwszą próbę, zanim wyślesz kolejną kopię.",
+    retryUnavailable: "Teraz nie możesz ponownie wysłać tej wiadomości.",
     logTitle: "Dziennik wysyłki e-mail",
     logDescription:
       "Sprawdź wysłane faktury i wyślij ponownie załącznik PDF przez systemową pocztę.",

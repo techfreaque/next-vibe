@@ -1,8 +1,12 @@
+import { randomUUID } from "node:crypto";
+
 import {
   createE2EUser,
   deleteE2EUser,
 } from "next-vibe/agent/chat/testing/e2e-seed";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestSessionToken,
@@ -10,10 +14,15 @@ import {
 } from "next-vibe/tooling/testing/e2e/auth";
 import { E2E_ARTIFACTS_DIR } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import type { BrowserContext, Page } from "playwright";
 import { describe, expect } from "vitest";
 
+import record from "./[notificationId]/definition";
+import { notifications } from "./db";
 import { NotificationType } from "./enum";
+import list from "./list/definition";
+import read from "./read/definition";
 import { NotificationsRepository } from "./repository";
 
 const inbox = "/user/notifications";
@@ -145,4 +154,74 @@ describe("E2E: live notifications", () => {
       }
     },
   );
+
+  e2e.it("searches the Tools inbox, opens evidence and hides it from other users", async (fixtures) => {
+    const { cleanup, gotoReady, loginAs, page, uniqueEmail } = fixtures;
+    const owner = await createE2EUser(uniqueEmail("notifications-collection"));
+    cleanup(() => deleteE2EUser(owner));
+    const stranger = await createE2EUser(uniqueEmail("notifications-stranger"));
+    cleanup(() => deleteE2EUser(stranger));
+    const id = randomUUID();
+    await db.insert(notifications).values([
+      {
+        id,
+        userId: owner.user.id,
+        type: NotificationType.SYSTEM,
+        title: "Demo stock report",
+        body: "Counted 12 boxes in the demo warehouse.",
+        link: inbox,
+      },
+      {
+        userId: owner.user.id,
+        type: NotificationType.SYSTEM,
+        title: "Demo maintenance finished",
+        read: true,
+      },
+    ]);
+    await loginAs(owner.user);
+    const tools = page.getByRole("main");
+    const report = tools.getByRole("button", { name: "Open Demo stock report", exact: true }).first();
+    const maintenance = tools.getByRole("button", { name: "Open Demo maintenance finished", exact: true }).first();
+    await gotoReady("/tools/notifications", async () => {
+      await report.waitFor();
+      await maintenance.waitFor();
+    });
+
+    const resized = await fixtures.capture(list.GET, async () => {
+      await tools.getByRole("combobox", { name: "Items per page", exact: true }).click();
+      await page.getByRole("option", { name: "10", exact: true }).click();
+    });
+    expect(resized.response).toMatchObject({
+      success: true,
+      data: { currentPage: 1, pageSizeApplied: 10 },
+    });
+
+    const search = tools.getByPlaceholder("Search notifications");
+    await search.fill("demo warehouse");
+    await search.press("Enter");
+    await maintenance.waitFor({ state: "hidden" });
+    await report.click();
+    await tools.getByRole("heading", { name: "Demo stock report", exact: true }).waitFor();
+    await tools.getByText("Counted 12 boxes in the demo warehouse.", { exact: true }).filter({ visible: true }).waitFor();
+    await tools.getByRole("link", { name: "Open result" }).waitFor();
+    const marked = fixtures.capture(
+      read.POST,
+      async () => {
+        await tools.getByRole("button", { name: "Mark read", exact: true }).filter({ visible: true }).click();
+      },
+    );
+    expect((await marked).status).toBe(200);
+    await tools.getByRole("button", { name: "Mark read", exact: true }).filter({ visible: true }).waitFor({ state: "hidden" });
+
+    const foreign = await sendTestRequest({
+      endpoint: record.GET,
+      urlPathParams: { notificationId: id },
+      user: stranger.user,
+      toolExecutionContext: undefined,
+    });
+    expect(foreign).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+  });
 });

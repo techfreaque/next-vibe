@@ -52,6 +52,16 @@ export class RolloutLock {
     return this.command(["run", this.token, command]);
   }
 
+  /** Ends the running step if it only waits. */
+  async stop(): Promise<void> {
+    const child = this.spawnRemote(this.command(["stop", this.token]));
+    child.stdin?.end();
+    await new Promise<void>((resolve) => {
+      child.once("error", () => resolve());
+      child.once("close", () => resolve());
+    });
+  }
+
   async release(): Promise<void> {
     this.released = true;
     const { child } = this;

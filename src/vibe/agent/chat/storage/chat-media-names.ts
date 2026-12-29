@@ -178,7 +178,7 @@ export const LATEST_CHAT_MEDIA = "latest";
 /** Files named in one note; older ones stay usable by the name shown at their message. */
 const NOTE_FILES = 12;
 
-export const DIRECT_CHAT_MEDIA_GUIDANCE = `A media argument takes a file that exists: a name copied from the list "${CHAT_FILES_HEADING}" at the end of the conversation or from a tool result, "${LATEST_CHAT_MEDIA}" for the newest file of that type, or a public link the user wrote. Use the bare name, including its extension. If the list is empty and the user wrote no link, ask for the file in your reply and call no media tool that needs one. Save to Cortex when the user asks to keep a copy there. For a saved picture, copy mediaUrl into the next media call. Wait for each result before using it. In your reply, show an image with Markdown using the bare media name as the destination.`;
+export const DIRECT_CHAT_MEDIA_GUIDANCE = `A media argument takes a file that exists: a name copied from the list "${CHAT_FILES_HEADING}" at the end of the conversation or from a tool result, "${LATEST_CHAT_MEDIA}" for the newest file of that type, or a public link the user wrote. Use the bare name, including its extension. If the list is empty and the user wrote no link, ask for the file in your reply and call no media tool that needs one. Save to Cortex when the user asks to keep a copy there. For a saved picture, copy mediaUrl into the next media call. Wait for each result before using it. In your reply, show an image with Markdown using the bare media name as the destination. For a named download in your reply, use [Download](media-name.webp?download=descriptive-name) with the actual media name and URL-encode the requested filename.`;
 
 const CHAT_MEDIA_NAME = /\b[a-z]+-[a-z]+-[0-9a-f]{24}\.[a-z0-9]+\b/g;
 
@@ -309,10 +309,12 @@ export class ChatMediaNames {
     if (files.length === 0) {
       return `[${CHAT_FILES_HEADING}: none. No picture, video or audio file is stored here, so there is nothing to edit, describe or cut yet. A file the user talks about but did not attach is not here either. If the request needs one and the user wrote no public link, ask them to attach it instead of calling a tool. A new picture needs only a prompt.]`;
     }
-    const lines = files.slice(0, NOTE_FILES).map(({ name, mimeType, ...file }) => {
-      const kind = mimeType.split("/")[0];
-      return `- ${name} (${kind}${uploadedAs(file.originalName)})`;
-    });
+    const lines = files
+      .slice(0, NOTE_FILES)
+      .map(({ name, mimeType, ...file }) => {
+        const kind = mimeType.split("/")[0];
+        return `- ${name} (${kind}${uploadedAs(file.originalName)})`;
+      });
     return [
       `[${CHAT_FILES_HEADING}, newest first. A media argument takes one of these names or "${LATEST_CHAT_MEDIA}" for the newest file of its type. Files your tools return while you answer count too. A file the user talks about that is not listed was not attached: ask for it.]`,
       ...lines,
@@ -351,6 +353,17 @@ export class ChatMediaNames {
     mimeType: string;
     data?: string;
   }): Promise<ChatMediaFile | null> {
+    const file = await this.resolveAttachment(input);
+    return file && this.shareAttachment(file, input.filename);
+  }
+
+  /** Resolve the name before recording when the user shared it. */
+  async resolveAttachment(input: {
+    url: string;
+    filename: string;
+    mimeType: string;
+    data?: string;
+  }): Promise<ChatMediaFile | null> {
     const extension = attachmentExtension(input.filename, input.mimeType);
     if (!input.url || input.url.startsWith("data:")) {
       const path = input.data
@@ -360,20 +373,18 @@ export class ChatMediaNames {
       if (!inline || !/^(?:image|video|audio)\//.test(inline.mimeType)) {
         return null;
       }
-      const file = this.add(path, extension, path, inline.mimeType);
-      file.originalName ??= input.filename;
-      return this.shared(file);
+      return this.add(path, extension, path, inline.mimeType);
     }
-    const file = await this.link(
+    return this.link(
       input.url,
       input.mimeType,
       mediaExtension(input.url) ?? extension,
       "attachment",
     );
-    if (!file) {
-      return null;
-    }
-    file.originalName ??= input.filename;
+  }
+
+  shareAttachment(file: ChatMediaFile, filename: string): ChatMediaFile {
+    file.originalName ??= filename;
     return this.shared(file);
   }
 
@@ -549,7 +560,9 @@ export class ChatMediaNames {
     // delays the answer by the sum of all lookups.
     await Promise.all(
       urls.map(async (url) => {
-        const ref = documentationMediaUrl(url) ? null : parseStorageFileRef(url);
+        const ref = documentationMediaUrl(url)
+          ? null
+          : parseStorageFileRef(url);
         if (ref) {
           await this.readablePath(ref, "text");
         }
@@ -558,10 +571,12 @@ export class ChatMediaNames {
     for (const url of urls) {
       const example = documentationMediaUrl(url);
       const file = example ? null : await this.link(url);
-      rewritten = rewritten.replaceAll(
-        url,
-        example ?? file?.name ?? "[Media unavailable]",
-      );
+      if (!typed) {
+        rewritten = rewritten.replaceAll(
+          url,
+          example ?? file?.name ?? "[Media unavailable]",
+        );
+      }
     }
     return rewritten;
   }
@@ -584,7 +599,7 @@ export class ChatMediaNames {
           return cached;
         }
         const { resolveMediaReference } =
-          await import("../../shared/media-generation");
+          await import("../../media/shared/media-generation");
         const portable = await resolveMediaReference(
           file.path,
           this.user,
@@ -648,14 +663,24 @@ export class ChatMediaNames {
 
   answerText(value: string): string {
     return value.replace(
-      /(\]\(<?)([^\s<>()]+)(?=>?\))/g,
+      /(\]\()(<[^<>\r\n]+>|[^\s<>()]+)(?=\)|[ \t]+["'])/g,
       (match: string, prefix: string, destination: string) => {
-        const name = chatMediaNameFromReference(destination);
+        const enclosed = destination.startsWith("<");
+        const reference = enclosed ? destination.slice(1, -1) : destination;
+        const name = chatMediaNameFromReference(reference);
         const path = name ? this.names.get(name)?.path : undefined;
         if (!path) {
           return match;
         }
-        return `${prefix}${path}`;
+        const suffixIndex = reference.search(/[?#]/);
+        // Only stored files have an HTTP query. Adding one to inline base64
+        // would change the data URL's payload.
+        const suffix =
+          suffixIndex >= 0 && !path.startsWith("data:")
+            ? reference.slice(suffixIndex)
+            : "";
+        const target = `${path}${suffix}`;
+        return enclosed ? `${prefix}<${target}>` : `${prefix}${target}`;
       },
     );
   }

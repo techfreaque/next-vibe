@@ -280,12 +280,13 @@ export const translations: typeof enTranslations = {
     title: "Nová objednávka",
     titleShort: "Nová objednávka",
     description:
-      "Vytvorte objednávku pre odberateľa s položkami, zľavami a DPH. Začína ako koncept.",
+      "Zadajte, čo si odberateľ objednal, s cenami, zľavami a DPH. Kým ju nepotvrdíte, zostáva konceptom.",
     success: {
       title: "Objednávka vytvorená",
       description: "Koncept objednávky je uložený.",
     },
     widget: {
+      more: "Ďalšie údaje",
       addLine: "Pridať položku",
       removeLine: "Odstrániť",
       submit: "Vytvoriť objednávku",

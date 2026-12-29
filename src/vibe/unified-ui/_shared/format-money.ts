@@ -54,23 +54,37 @@ export function formatQuantity(
     : "-";
 }
 
-export function formatPercent(rate: number, locale: CountryLanguage): string {
+export function formatPercent(
+  rate: number,
+  locale: CountryLanguage,
+  maximumFractionDigits = 2,
+): string {
   return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "percent",
-    maximumFractionDigits: 2,
+    maximumFractionDigits,
   }).format(rate);
+}
+
+export function documentDateFormatter(
+  locale: string,
+  options?: { timeZone?: string; includeTime?: boolean },
+): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: options?.timeZone,
+    ...(options?.includeTime && { hour: "2-digit", minute: "2-digit" }),
+  });
 }
 
 export function formatDocDate(
   date: Date | string | number,
   locale: CountryLanguage,
 ): string {
-  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(date));
+  return documentDateFormatter(locale, { timeZone: "UTC" }).format(
+    new Date(date),
+  );
 }
 
 /** "2026-12" as "December 2026"; anything else stays as it is. */

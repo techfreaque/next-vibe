@@ -55,16 +55,16 @@ export const translations: typeof enTranslations = {
     workWeek: {
       label: "Reguläre Arbeitstage",
       description:
-        "Wählen Sie die üblichen Arbeitstage. Wenn Sie alle abwählen, zählen nur einzeln eingetragene Schichten.",
+        "Wähl die üblichen Arbeitstage. Wenn du alle abwählst, zählen nur einzeln eingetragene Schichten.",
     },
     extraWorkDays: {
       label: "Zusätzliche Schichten",
       description:
-        "Tragen Sie die Arbeitstage ein, die vom regulären Wochenplan abweichen.",
+        "Trag die Arbeitstage ein, die vom regulären Wochenplan abweichen.",
     },
     daysOff: {
       label: "Geplante freie Tage",
-      description: "Tragen Sie freie Tage ein, auch arbeitsfreie Feiertage.",
+      description: "Trag freie Tage ein, auch arbeitsfreie Feiertage.",
     },
     companyId: {
       label: "Firma",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     },
     employeeNumber: {
       label: "Personalnummer",
-      description: "Ihre interne Personalnummer. Pro Firma eindeutig.",
+      description: "Deine interne Personalnummer. Pro Firma eindeutig.",
       placeholder: "E-0001",
     },
     jobTitle: {
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Arbeitsland",
-      description: "Wählen Sie das Land, in dem die Person arbeitet.",
+      description: "Wähl das Land, in dem die Person arbeitet.",
       placeholder: "Land auswählen",
     },
     loginEmail: {
@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     createDimension: {
       label: "Kosten pro Abteilung auswerten",
       description:
-        "Legt in der Buchhaltung eine passende Kostenstelle an, auf die Sie Kosten und Auslagen buchen können.",
+        "Legt in der Buchhaltung eine passende Kostenstelle an, auf die du Kosten und Auslagen buchen kannst.",
     },
     typeName: {
       description: "Name, den Mitarbeiter sehen, z. B. Weiterbildung.",
@@ -260,7 +260,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Übertrag aus dem Vorjahr",
     },
     requestEmployee: {
-      description: "Wer abwesend ist. Ohne Adminrechte: Sie selbst.",
+      description: "Wer abwesend ist. Ohne Adminrechte: du selbst.",
     },
     requestStart: { description: "Erster freier Tag." },
     requestEnd: {
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
     },
     scope: {
       label: "Anzeigen",
-      description: "Alle Anträge, Ihre eigenen oder die, die auf Sie warten.",
+      description: "Alle Anträge, deine eigenen oder die, die auf dich warten.",
     },
     decisionNote: {
       label: "Nachricht an den Mitarbeiter",
@@ -325,22 +325,22 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     workCalendarOverlap:
-      "Ein Datum kann nicht gleichzeitig eine Schicht und ein freier Tag sein. Entfernen Sie es aus einer der Listen.",
+      "Ein Datum kann nicht gleichzeitig eine Schicht und ein freier Tag sein. Entferne es aus einer der Listen.",
     validation: {
       title: "Eingaben prüfen",
       description: "Einige Felder fehlen oder sind ungültig.",
     },
     network: {
       title: "Keine Verbindung",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Bitte anmelden",
-      description: "Melden Sie sich an, um Mitarbeiter zu verwalten.",
+      description: "Melde dich an, um Mitarbeiter zu verwalten.",
     },
     forbidden: {
       title: "Keine Berechtigung",
-      description: "Ihre Rolle in dieser Firma erlaubt das nicht.",
+      description: "Deine Rolle in dieser Firma erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -349,27 +349,27 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description: "Bei uns ist etwas schiefgelaufen. Versuchen Sie es erneut.",
+      description: "Bei uns ist etwas schiefgelaufen. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Gerade nicht möglich",
       description:
         "Der Eintrag wurde geändert oder kollidiert mit einem anderen.",
     },
-    nameRequired: "Geben Sie einen Namen ein.",
+    nameRequired: "Gib einen Namen ein.",
     invalidIban: "{{value}} ist keine gültige IBAN.",
     invalidDates: "Das Enddatum liegt vor dem Startdatum.",
-    unknownDepartment: "Wählen Sie eine Abteilung dieser Firma.",
-    unknownManager: "Wählen Sie einen Mitarbeiter dieser Firma.",
-    unknownType: "Wählen Sie eine Abwesenheitsart dieser Firma.",
+    unknownDepartment: "Wähl eine Abteilung dieser Firma.",
+    unknownManager: "Wähl einen Mitarbeiter dieser Firma.",
+    unknownType: "Wähl eine Abwesenheitsart dieser Firma.",
     managerCycle:
       "Niemand kann sich selbst unterstellt sein oder jemandem, der ihm unterstellt ist.",
     departmentCycle:
@@ -377,31 +377,31 @@ export const translations: typeof enTranslations = {
     duplicateNumber: "Die Personalnummer {{number}} hat bereits {{name}}.",
     duplicateCode: "Das Kürzel {{code}} ist bereits vergeben.",
     notAMember:
-      "{{email}} ist kein Mitglied dieser Firma. Laden Sie die Person zuerst ein und verknüpfen Sie dann den Login.",
+      "{{email}} ist kein Mitglied dieser Firma. Lade die Person zuerst ein und verknüpf dann den Login.",
     loginLinked: "Dieser Login gehört bereits zu {{name}}.",
     managesOthers:
-      "{{name}} ist noch Vorgesetzte(r) von {{names}}. Weisen Sie diesen zuerst eine neue Führungskraft zu.",
+      "{{name}} ist noch Vorgesetzte(r) von {{names}}. Weis diesen zuerst eine neue Führungskraft zu.",
     departmentInUse:
-      "{{name}} hat noch {{employees}} aktive Mitarbeiter und {{children}} aktive Unterabteilungen. Verschieben Sie diese zuerst.",
+      "{{name}} hat noch {{employees}} aktive Mitarbeiter und {{children}} aktive Unterabteilungen. Verschieb diese zuerst.",
     employeeInactive: "Dieser Mitarbeiter ist archiviert.",
     hoursExceedSpan:
       "{{hours}} Stunden passen nicht in {{days}} Tage. Trage höchstens 24 Stunden pro Tag ein.",
     crossYear:
-      "Teilen Sie den Urlaub am Jahresende: ein Antrag bis 31. Dezember {{year}}, einer ab 1. Januar. Jedes Jahr wird mit seinem eigenen Kontingent verrechnet.",
+      "Teil den Urlaub am Jahresende: ein Antrag bis 31. Dezember {{year}}, einer ab 1. Januar. Jedes Jahr wird mit seinem eigenen Kontingent verrechnet.",
     unitInUse:
-      "Diese Abwesenheitsart hat schon Kontingente oder Anträge. Die Einheit bleibt fest: legen Sie dafür eine neue Art an.",
+      "Diese Abwesenheitsart hat schon Kontingente oder Anträge. Die Einheit bleibt fest: leg dafür eine neue Art an.",
     typeInactive: "Diese Abwesenheitsart ist archiviert.",
-    hoursRequired: "Geben Sie die Stunden an: Diese Art zählt in Stunden.",
+    hoursRequired: "Gib die Stunden an: Diese Art zählt in Stunden.",
     noWorkingDays:
       "In diesem Zeitraum hat die Person keine geplanten Arbeitstage.",
-    zeroAmount: "Geben Sie einen Wert ungleich 0 ein.",
+    zeroAmount: "Gib einen Wert ungleich 0 ein.",
     overlap: "{{name}} ist vom {{start}} bis {{end}} bereits abwesend.",
     overBalance:
       "Für {{type}} {{year}} sind nur noch {{remaining}} übrig. Dieser Antrag braucht {{amount}}.",
     notSelfService:
-      "Sie können nur Ihre eigenen Abwesenheiten beantragen und ändern. Admins verwalten die aller Mitarbeiter.",
+      "Du kannst nur deine eigenen Abwesenheiten beantragen und ändern. Admins verwalten die aller Mitarbeiter.",
     selfApproval:
-      "Ihre eigenen Abwesenheiten können Sie nicht genehmigen oder ablehnen.",
+      "Deine eigenen Abwesenheiten kannst du nicht genehmigen oder ablehnen.",
     notApprover:
       "Über diesen Antrag entscheiden nur die oder der Vorgesetzte oder ein Admin der Firma.",
     wrongStatus:
@@ -411,7 +411,7 @@ export const translations: typeof enTranslations = {
     title: "Neuer Mitarbeiter",
     titleShort: "Neuer Mitarbeiter",
     description:
-      "Erfassen Sie eine Person, die für die Firma arbeitet. Ein Login ist optional.",
+      "Erfass eine Person, die für die Firma arbeitet. Ein Login ist optional.",
     success: {
       title: "Mitarbeiter angelegt",
       description: "Der Mitarbeiter steht im Verzeichnis.",
@@ -463,11 +463,10 @@ export const translations: typeof enTranslations = {
   departmentCreate: {
     title: "Neue Abteilung",
     titleShort: "Neue Abteilung",
-    description:
-      "Legen Sie eine Abteilung an, auf Wunsch innerhalb einer anderen.",
+    description: "Leg eine Abteilung an, auf Wunsch innerhalb einer anderen.",
     success: {
       title: "Abteilung angelegt",
-      description: "Sie können ihr jetzt Mitarbeiter zuordnen.",
+      description: "Du kannst ihr jetzt Mitarbeiter zuordnen.",
     },
   },
   departmentList: {
@@ -506,7 +505,7 @@ export const translations: typeof enTranslations = {
     title: "Neue Abwesenheitsart",
     titleShort: "Neue Art",
     description:
-      "Legen Sie eine Abwesenheitsart an, z. B. Weiterbildung oder Elternzeit.",
+      "Leg eine Abwesenheitsart an, z. B. Weiterbildung oder Elternzeit.",
     success: {
       title: "Abwesenheitsart angelegt",
       description: "Mitarbeiter können sie ab sofort beantragen.",
@@ -514,9 +513,9 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Abwesenheitsarten",
-    titleShort: "Arten",
+    titleShort: "Abwesenheitsarten",
     description:
-      "Welche Abwesenheiten Ihre Firma anbietet und nach welchen Regeln.",
+      "Welche Abwesenheiten deine Firma anbietet und nach welchen Regeln.",
     success: {
       title: "Abwesenheitsarten geladen",
       description: "Die Liste ist aktuell.",
@@ -535,7 +534,7 @@ export const translations: typeof enTranslations = {
     title: "Anspruch zuteilen",
     titleShort: "Zuteilen",
     description:
-      "Teilen Sie einem Mitarbeiter Tage oder Stunden einer Art für ein Jahr zu.",
+      "Teil einem Mitarbeiter Tage oder Stunden einer Art für ein Jahr zu.",
     success: {
       title: "Anspruch zugeteilt",
       description: "Er ist jetzt im Saldo enthalten.",
@@ -554,12 +553,11 @@ export const translations: typeof enTranslations = {
   requestCreate: {
     title: "Abwesenheit beantragen",
     titleShort: "Abwesenheit beantragen",
-    description:
-      "Wählen Sie Art und Zeitraum. Eingereicht wird im nächsten Schritt.",
+    description: "Wähl Art und Zeitraum. Eingereicht wird im nächsten Schritt.",
     success: {
       title: "Entwurf gespeichert",
       description:
-        "Reichen Sie ihn ein, damit er bei der oder dem Vorgesetzten landet.",
+        "Reich ihn ein, damit er bei der oder dem Vorgesetzten landet.",
     },
   },
   requestList: {
@@ -608,7 +606,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Der Mitarbeiter sieht Ihre Nachricht. Die Tage werden dem Saldo wieder gutgeschrieben.",
+        "Der Mitarbeiter sieht deine Nachricht. Die Tage werden dem Saldo wieder gutgeschrieben.",
     },
   },
   requestCancel: {
@@ -677,26 +675,26 @@ export const translations: typeof enTranslations = {
     headcount: "{{count}} Personen",
     period: "Zeitraum",
     holidaysHint:
-      "Bei Urlaub in Tagen gilt der Arbeitsplan der Person. Tragen Sie arbeitsfreie Feiertage als geplante freie Tage ein.",
+      "Bei Urlaub in Tagen gilt der Arbeitsplan der Person. Trag arbeitsfreie Feiertage als geplante freie Tage ein.",
     balanceLeft:
       "{{type}}: {{remaining}} übrig, {{pending}} warten auf Genehmigung.",
     balanceUnlimited: "{{type}}: kein Limit.",
     balanceLine:
       "{{remaining}} übrig · {{taken}} genommen · {{pending}} beantragt",
     balanceSubtitle: "Urlaubskonten {{year}}",
-    noCompany: "Sie sind noch kein Mitglied einer Firma.",
+    noCompany: "Du bist noch kein Mitglied einer Firma.",
     emptyEmployees: "Noch keine Mitarbeiter",
     emptyEmployeesHint:
-      "Erfassen Sie die Personen, die für Sie arbeiten, mit oder ohne Login.",
+      "Erfass die Personen, die für dich arbeiten, mit oder ohne Login.",
     emptyDepartments: "Noch keine Abteilungen",
     emptyDepartmentsHint:
-      "Legen Sie Abteilungen an, um Mitarbeiter und Kosten zu gruppieren.",
+      "Leg Abteilungen an, um Mitarbeiter und Kosten zu gruppieren.",
     emptyTypes: "Keine Abwesenheitsarten",
     emptyAllocations: "Noch keine Ansprüche",
     emptyAllocationsHint:
-      "Legen Sie fest, wie viel freie Zeit eine Person im Jahr nehmen kann.",
+      "Leg fest, wie viel freie Zeit eine Person im Jahr nehmen kann.",
     emptyRequests: "Keine Abwesenheitsanträge",
-    nothingToApprove: "Nichts wartet auf Ihre Genehmigung",
+    nothingToApprove: "Nichts wartet auf deine Genehmigung",
     emptyBalances: "Keine Urlaubskonten vorhanden",
   },
 };

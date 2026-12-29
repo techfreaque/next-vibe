@@ -839,6 +839,10 @@ describe("Isolated PGlite DB Integration: Bins, Lots, Serials, FIFO & Valuation"
     if (expiringList.success) {
       expect(expiringList.data.canWrite).toBe(false);
       expect(expiringList.data.lots.some((l) => l.id === lot2Id)).toBe(true);
+      expect(expiringList.data.expiringCount).toBeGreaterThan(0);
+      expect(expiringList.data.openCount).toBeGreaterThanOrEqual(
+        expiringList.data.expiringCount,
+      );
     }
 
     const valuation = await InventoryValuationRepository.getValuation(

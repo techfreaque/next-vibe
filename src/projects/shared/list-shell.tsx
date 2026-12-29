@@ -15,6 +15,10 @@ import {
   useWidgetLocale,
   useWidgetResponse,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  type ControlPanelPage,
+  ControlPanelPager,
+} from "next-vibe/unified-ui/templates/control-panel";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX, ReactNode } from "react";
 
@@ -49,6 +53,8 @@ export function ProjectsListShell({
   emptyHint,
   hint,
   body,
+  paging,
+  onPage,
 }: {
   title: string;
   subtitle?: string;
@@ -65,6 +71,8 @@ export function ProjectsListShell({
   hint?: string;
   /** Replaces the table, e.g. with a grid over the same rows. */
   body?: ReactNode;
+  paging?: ControlPanelPage;
+  onPage?: (page: number) => void;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -168,6 +176,15 @@ export function ProjectsListShell({
             onOpen: interactive ? row.onOpen : undefined,
           }))}
           compact={compact}
+        />
+      )}
+      {interactive && paging && onPage && rows.length > 0 && (
+        <ControlPanelPager
+          locale={locale}
+          paging={paging}
+          rowCount={rows.length}
+          onPage={onPage}
+          disabled={read?.isLoading}
         />
       )}
     </WidgetShell>

@@ -11,8 +11,8 @@ import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { onlyChatMediaName } from "../../../chat/storage/chat-media-names";
 import { findStorageUrls } from "../../../chat/storage/storage-url";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../../media/view-image/constants";
 import type { ModelOptionBase, RouteMediaLimits } from "../../../models/models";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../../view-image/constants";
 
 type Route = Pick<
   ModelOptionBase,
@@ -86,7 +86,10 @@ export function picturesToLeaveOut(
   let left = 0;
   let size = 0;
   const leaveOut = (maxCount: number, maxChars: number, end: number): void => {
-    while (left < end && (pictures.length - left > maxCount || size > maxChars)) {
+    while (
+      left < end &&
+      (pictures.length - left > maxCount || size > maxChars)
+    ) {
       size -= pictures[left];
       left++;
     }
@@ -114,7 +117,9 @@ export function leftOutPictureText(
   const note = canOpen
     ? `[This picture is not attached: a request to this model holds a limited number of pictures, and only the newest are in it. To see this one, call ${AGENT_VIEW_IMAGE_ALIAS} with the name above.]`
     : "[This picture is not attached: a request to this model holds a limited number of pictures, and only the newest are in it. You cannot see this one. If your answer depends on it, say so and ask for it again.]";
-  return description ? `${note}\nEarlier description of it: ${description}` : note;
+  return description
+    ? `${note}\nEarlier description of it: ${description}`
+    : note;
 }
 
 /** Whether the text in front of a picture names a file a tool can open. */

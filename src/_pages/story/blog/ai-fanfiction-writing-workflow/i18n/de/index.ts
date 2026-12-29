@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "KI-Fanfiction: von der Bibel zum Feinschliff | {{appName}}",
     description:
       "KI-Fanfiction, die im Kanon bleibt: eine Story-Bibel für jede Antwort, ein Kontinuitätscheck pro Kapitel und eine Überarbeitung. Alle Prompts zum Kopieren.",
-    category: "Schreib-Guide",
     imageAlt:
       "Story-Bibel, Kontinuitätscheck und Überarbeitung für KI-Fanfiction",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Schreib-Guide",
     readTime: "9 Min. Lesezeit",
     title: "KI-Fanfiction, die im Kanon bleibt: Bibel, Prüfung, Überarbeitung",
     subtitle:

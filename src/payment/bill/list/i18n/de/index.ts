@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
   collection: {
     dateFrom: "Rechnungsdatum ab",
     dateTo: "Rechnungsdatum bis",
+    unpaid: "Unbezahlt",
     needsReview: "Zu prüfen",
     dueWeek: "In den nächsten 7 Tagen fällig",
   },
@@ -111,9 +112,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Dokumente suchen",
-    description:
-      "Suche nach Belegnummer, Lieferant oder Rechnungs-ID. Filtere nach Unternehmen oder Status.",
-    placeholder: "Belegnummer oder Lieferant",
+    description: "Belegnummer, Lieferant oder Betrag",
+    placeholder: "Belegnummer, Lieferant oder Betrag",
   },
   status: {
     label: "Status",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Erhalten",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Angefochten",
       VOIDED: "Storniert",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     loading: "Rechnungen werden geladen...",
     empty: {
       title: "Keine Eingangsrechnungen",
-      hint: "Erfassen Sie eine Rechnung, sobald Sie eine Lieferantenrechnung erhalten.",
+      hint: "Erfasse die Rechnung, sobald du sie vom Lieferanten erhältst.",
       cta: "Rechnung erfassen",
     },
     company: {

@@ -5,14 +5,10 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Bell } from "next-vibe/ui/components/icons/Bell";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -38,6 +34,8 @@ import { type JSX, useEffect, useRef } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { ReminderStatus } from "../shared/reminder-status";
+import { ReminderTable } from "../shared/reminder-table";
 import type definition from "./definition";
 
 export function InvoiceRemindersRunWidget({
@@ -71,19 +69,21 @@ export function InvoiceRemindersRunWidget({
 
   const initialPreview = useRef(false);
   useEffect(() => {
-    if (
-      !interactive ||
-      !selection ||
-      !companyId ||
-      !onSubmit ||
-      initialPreview.current
-    ) {
+    if (!interactive || !companyId || !onSubmit || initialPreview.current) {
       return;
     }
     initialPreview.current = true;
     form.setValue("dryRun", true, { shouldDirty: false });
     onSubmit();
-  }, [companyId, form, interactive, selection, onSubmit]);
+  }, [companyId, form, interactive, onSubmit]);
+
+  // The day the messages stand for, once the server has said it.
+  const asOfDateResult = data?.asOfDateResult;
+  useEffect(() => {
+    if (interactive && asOfDateResult && !form.getValues("asOfDate")) {
+      form.setValue("asOfDate", asOfDateResult, { shouldDirty: false });
+    }
+  }, [asOfDateResult, form, interactive]);
 
   const previewMessages = data?.preview
     ? data.items.flatMap((item) =>
@@ -110,9 +110,6 @@ export function InvoiceRemindersRunWidget({
         : previewMessages.map(({ reviewToken }) => reviewToken),
       { shouldDirty: true },
     );
-    if (!dryRun && !form.getValues("asOfDate")) {
-      form.setValue("asOfDate", data?.asOfDateResult, { shouldDirty: true });
-    }
     onSubmit?.();
   };
 
@@ -123,62 +120,6 @@ export function InvoiceRemindersRunWidget({
       }),
     );
   };
-
-  const rows = (data?.items ?? []).map((item) => {
-    const statusPill = (
-      <StatusPill
-        status={item.status}
-        variant={
-          item.status === "sent"
-            ? "success"
-            : item.status === "failed"
-              ? "danger"
-              : item.status === "stopped"
-                ? "warning"
-                : "info"
-        }
-        label={t(`deliveryStatus.${item.status}`)}
-      />
-    );
-    return {
-      id: `${item.invoiceId}:${item.stage}`,
-      cells: {
-        invoiceNumber: item.invoiceNumber,
-        recipientEmail: item.recipientEmail ?? "-",
-        stage: t(`stages.${item.stage}`),
-        dueDate: formatDocDate(item.dueDate, locale),
-        openAmount: formatMoney(item.openAmount, item.currency, locale),
-        status: statusPill,
-        stopReason: item.stopReason ? t(`stopReasons.${item.stopReason}`) : "-",
-      },
-      item,
-    };
-  });
-
-  const actions = interactive ? (
-    <Div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" size="sm" onClick={openPolicy}>
-        {t("run.openPolicy")}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={isSubmitting}
-        onClick={() => trigger(true)}
-      >
-        {t("run.previewRun")}
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        disabled={isSubmitting || !previewMessages.length}
-        onClick={() => trigger(false)}
-      >
-        {t("run.applyRun")}
-      </Button>
-    </Div>
-  ) : undefined;
 
   if (invoiceId) {
     return (
@@ -191,22 +132,7 @@ export function InvoiceRemindersRunWidget({
     );
   }
 
-  const counts = data
-    ? [
-        {
-          label: t("fields.sentCount"),
-          value: data.sentCount,
-        },
-        {
-          label: t("fields.stoppedCount"),
-          value: data.stoppedCount,
-        },
-        {
-          label: t("fields.failedCount"),
-          value: data.failedCount,
-        },
-      ].filter(({ value }) => value > 0)
-    : [];
+  const canSend = interactive && previewMessages.length > 0;
 
   return (
     <WidgetShell layout="page">
@@ -227,7 +153,18 @@ export function InvoiceRemindersRunWidget({
             </Button>
           ) : undefined
         }
-        actions={actions}
+        actions={
+          canSend ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={isSubmitting}
+              onClick={() => trigger(false)}
+            >
+              {t("run.applyRun", { count: previewMessages.length })}
+            </Button>
+          ) : undefined
+        }
       />
 
       {interactive && (
@@ -249,10 +186,101 @@ export function InvoiceRemindersRunWidget({
               field={field.children.asOfDate}
             />
           </Div>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => trigger(true)}
+          >
+            {t("run.previewRun")}
+          </Button>
         </Div>
       )}
 
       <FormAlertWidget field={{}} />
+      {!data && isSubmitting && <LoadingBlock />}
+
+      {data && !data.preview && data.items.length > 0 && (
+        <ResultBanner
+          variant={
+            data.failedCount
+              ? "danger"
+              : data.stoppedCount || data.skippedCount
+                ? "warning"
+                : "success"
+          }
+          title={
+            data.failedCount
+              ? t("deliveryStatus.failed")
+              : `${t("run.success")}: ${data.sentCount}`
+          }
+          message={
+            data.skippedCount > 0 || data.stoppedCount > 0
+              ? t("run.reviewAgain")
+              : undefined
+          }
+        />
+      )}
+
+      {data && data.items.length > 0 && (
+        <ReminderTable
+          label={t("fields.items")}
+          columns={[
+            { id: "invoiceNumber", label: t("fields.invoiceNumber") },
+            { id: "recipientEmail", label: t("fields.recipientEmail") },
+            { id: "stage", label: t("fields.stage") },
+            { id: "dueDate", label: t("fields.dueDate") },
+            { id: "openAmount", label: t("fields.openAmount"), numeric: true },
+            { id: "status", label: t("fields.status") },
+          ]}
+          rows={data.items.map((item) => {
+            const money = formatMoney(item.openAmount, item.currency, locale);
+            const stage = t(`stages.${item.stage}`);
+            const status = (
+              <ReminderStatus
+                status={item.status}
+                stopReason={item.stopReason}
+              />
+            );
+            return {
+              id: `${item.invoiceId}:${item.stage}`,
+              invoiceId: item.invoiceId,
+              cells: {
+                invoiceNumber: item.invoiceNumber,
+                recipientEmail: item.recipientEmail,
+                stage,
+                dueDate: formatDocDate(item.dueDate, locale),
+                openAmount: money,
+                status,
+              },
+              title: item.invoiceNumber,
+              subtitle: [money, stage, item.recipientEmail]
+                .filter(Boolean)
+                .join(" · "),
+              badge: status,
+            };
+          })}
+        />
+      )}
+
+      {data?.items.length === 0 && (
+        <Div className="rounded-lg border bg-card">
+          <EmptyBlock
+            icon={<Bell className="h-5 w-5" />}
+            title={t("run.empty")}
+            message={t("run.emptyHint")}
+            action={
+              interactive
+                ? {
+                    label: t("run.openPolicy"),
+                    onClick: openPolicy,
+                    variant: "outline",
+                  }
+                : undefined
+            }
+          />
+        </Div>
+      )}
 
       {previewMessages.map((message) => (
         <SectionGroup title={message.subject} key={message.invoiceId}>
@@ -264,72 +292,6 @@ export function InvoiceRemindersRunWidget({
           </P>
         </SectionGroup>
       ))}
-
-      {data && (
-        <>
-          {!data.preview && (
-            <ResultBanner
-              variant={
-                data.failedCount
-                  ? "danger"
-                  : data.stoppedCount || data.skippedCount
-                    ? "warning"
-                    : "success"
-              }
-              title={t(
-                data.failedCount ? "deliveryStatus.failed" : "run.success",
-              )}
-              message={
-                data.skippedCount > 0 || data.stoppedCount > 0
-                  ? t("run.reviewAgain")
-                  : undefined
-              }
-            />
-          )}
-          {!data.preview && counts.length > 0 && (
-            <Div className="grid gap-3 @sm:grid-cols-3">
-              {counts.map(({ label, value }) => (
-                <MetricCard key={label} label={label} value={value} />
-              ))}
-            </Div>
-          )}
-          {rows.length > 0 ? (
-            <RecordTable
-              label={t("fields.items")}
-              columns={[
-                { id: "invoiceNumber", label: t("fields.invoiceNumber") },
-                { id: "recipientEmail", label: t("fields.recipientEmail") },
-                { id: "stage", label: t("fields.stage") },
-                { id: "dueDate", label: t("fields.dueDate") },
-                { id: "openAmount", label: t("fields.openAmount") },
-                { id: "status", label: t("fields.status") },
-                { id: "stopReason", label: t("fields.stopReason") },
-              ]}
-              rows={rows.map(({ id, cells }) => ({ id, cells }))}
-              compact={
-                <Div className="flex flex-col gap-2">
-                  {rows.map(({ id, item }) => (
-                    <ListItem
-                      key={id}
-                      title={`${item.invoiceNumber} · ${t(`stages.${item.stage}`)}`}
-                      subtitle={`${item.recipientEmail ?? "-"} · ${formatMoney(item.openAmount, item.currency, locale)}`}
-                      meta={t(`deliveryStatus.${item.status}`)}
-                    />
-                  ))}
-                </Div>
-              }
-            />
-          ) : (
-            <Div className="rounded-lg border border-dashed bg-card">
-              <EmptyBlock
-                size="compact"
-                icon={<Bell className="h-5 w-5" />}
-                title={t("run.empty")}
-              />
-            </Div>
-          )}
-        </>
-      )}
     </WidgetShell>
   );
 }

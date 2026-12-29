@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     title: "Anzahlung beim Lieferanten",
     titleShort: "Anzahlung",
     description:
-      "Offener Betrag dieser Rechnung und das Guthaben, das der Lieferant noch für Sie hält.",
+      "Offener Rechnungsbetrag und das Guthaben, das du noch beim Lieferanten hast.",
     success: {
       title: "Anzahlung geladen",
       description: "Anzahlung beim Lieferanten geladen",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     title: "Lieferantenanzahlung verrechnen",
     titleShort: "Anzahlung verrechnen",
     description:
-      "Diese Rechnung mit Geld begleichen, das Sie dem Lieferanten vorab gezahlt oder bei einer früheren Rechnung zu viel überwiesen haben.",
+      "Begleiche diese Rechnung mit Geld, das du dem Lieferanten vorab gezahlt oder bei einer früheren Rechnung zu viel überwiesen hast.",
     success: {
       title: "Anzahlung verrechnet",
       description:
@@ -57,16 +57,16 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Prüfen Sie Ihre Verbindung",
+      description: "Prüfe deine Verbindung",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um Rechnungen zu bearbeiten",
+      description: "Melde dich an, um Rechnungen zu bearbeiten",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Zum Begleichen von Rechnungen brauchen Sie die Rolle Buchhaltung",
+        "Zum Begleichen von Rechnungen brauchst du die Rolle Buchhaltung",
     },
     notFound: {
       title: "Rechnung nicht gefunden",
@@ -82,29 +82,30 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen",
+      description: "Du hast deine Änderungen noch nicht gespeichert",
     },
     conflict: {
       title: "Rechnung nicht ausgleichbar",
       description:
-        "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
+        "Nur freigegebene Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
     },
     amountPrecision:
-      "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
+      "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
     notOpen:
-      "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
+      "Nur freigegebene Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
     noSupplier:
-      "Diese Rechnung nennt keinen Lieferanten. Tragen Sie ihn zuerst ein.",
+      "Auf dieser Rechnung fehlt der Lieferant. Trage ihn zuerst ein.",
     noAdvance:
-      "Dieser Lieferant hält in dieser Währung keine Anzahlung von Ihnen.",
+      "Du hast bei diesem Lieferanten keine Anzahlung in dieser Währung.",
     moreThanOpen: "Der Betrag übersteigt den offenen Betrag der Rechnung.",
     moreThanAdvance:
       "Der Betrag übersteigt die Anzahlung, die der Lieferant noch hält.",
     advanceAccount:
-      "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Legen Sie eines mit dem Typ Geleistete Anzahlungen an.",
+      "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Lege ein Konto vom Typ „Geleistete Anzahlungen“ an.",
     approvalPosting:
       "Die Rechnung braucht eine gebuchte Verbindlichkeit, bevor eine Anzahlung verrechnet werden kann.",
-    posting: "Prüfen Sie Datum, offene Buchungsperiode und Buchungskonten.",
+    posting:
+      "Prüfe das Datum, die offene Buchungsperiode und die Buchungskonten.",
   },
   widget: {
     loading: "Rechnung wird geladen…",
@@ -117,7 +118,7 @@ export const translations: typeof enTranslations = {
     available: "Restliche Anzahlung: {{amount}}",
     noAdvanceTitle: "Keine Anzahlung zum Verrechnen",
     noAdvanceMessage:
-      "Zahlen Sie einem Lieferanten mehr als die Rechnung, erfassen Sie die Zahlung mit der Option, den Überschuss als Anzahlung zu behalten.",
+      "Hast du einem Lieferanten zu viel überwiesen, erfasse die Zahlung und wähle die Option, den Überschuss als Anzahlung zu behalten.",
     apply: "Anzahlung verrechnen",
     viewBill: "Rechnung ansehen",
     retry: "Erneut versuchen",
@@ -126,7 +127,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
       VOIDED: "Storniert",
@@ -135,6 +136,6 @@ export const translations: typeof enTranslations = {
   requestKey: {
     label: "Anfrageschlüssel",
     description:
-      "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
+      "Wenn du die Anfrage wiederholst, verwende denselben Schlüssel. So wird nur einmal gebucht. Nimm für die nächste Buchung einen neuen Schlüssel.",
   },
 };

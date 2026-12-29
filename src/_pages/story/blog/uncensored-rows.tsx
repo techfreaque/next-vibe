@@ -12,7 +12,14 @@
  */
 
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  formatNumber,
+  modelHref,
+  type UncensoredKind,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
@@ -26,14 +33,6 @@ import {
   TableRow,
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
-
-import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "@/_pages/models/_shared/model-facts";
-import {
-  formatNumber,
-  modelHref,
-  type UncensoredKind,
-} from "@/_pages/models/_shared/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 
 import { ArticleScroll, InlineCode } from "../_shared/article";
 

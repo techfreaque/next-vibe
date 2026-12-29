@@ -101,10 +101,10 @@ export const translations: typeof enTranslations = {
       "Vacío significa hoy. Debe caer en un periodo abierto en ambas empresas.",
     entryDescription: "Anulación: {{text}}",
     which: "Asiento",
-    choose: "Elija un asiento",
+    choose: "Elige un asiento",
     noneTitle: "No hay nada que anular",
     noneBody:
-      "Esta empresa no tiene ningún asiento abierto con otra de sus empresas.",
+      "Esta empresa no tiene ningún asiento abierto con otra de tus empresas.",
   },
   elimination: {
     title: "Eliminación intragrupo",

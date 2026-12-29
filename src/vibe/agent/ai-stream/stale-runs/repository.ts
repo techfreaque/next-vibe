@@ -59,15 +59,15 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../chat/threads/[threadId]/messages/repository";
-import { StreamErrorType } from "../repository/core/constants";
-import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
-import { nativeClaimFields } from "../repository/core/native-chat-lifecycle/claim";
+import { nativeClaimFields } from "../providers/native-agent/chat-lifecycle/claim";
 import {
   attachNativeChat,
   recoverNativeChatsAtBoot,
-} from "../repository/core/native-chat-lifecycle/recovery";
-import { clearStreamingState } from "../repository/core/stream";
+} from "../providers/native-agent/chat-lifecycle/recovery";
 import { requeueDeadStart } from "../repository/intake/queued-start";
+import { buildSseMessageRow } from "../repository/messages/db-writer/sse-row";
+import { StreamErrorType } from "../repository/run-state/constants";
+import { clearStreamingState } from "../repository/run-state/stream";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
   STALE_RUN_QUEUED_MAX_AGE_MS,
@@ -579,14 +579,22 @@ export class StaleRunReaperRepository {
       let interruptionRow: ReturnType<typeof buildSseMessageRow> | null = null;
       if (!requeuedId && leaf && leaf.role !== ChatMessageRole.ERROR) {
         const { t } = scopedTranslation.scopedT(identity.locale);
-        const content = t("interrupted.content");
+        const errorType =
+          leaf.role === ChatMessageRole.USER
+            ? StreamErrorType.ANSWER_NOT_STARTED
+            : StreamErrorType.STREAM_INTERRUPTED;
+        const content = t(
+          errorType === StreamErrorType.ANSWER_NOT_STARTED
+            ? "interrupted.notStarted"
+            : "interrupted.content",
+        );
         const messageId = crypto.randomUUID();
         const createdAt = new Date();
         await MessagesRepository.createErrorMessage({
           messageId,
           threadId,
           content,
-          errorType: StreamErrorType.STREAM_INTERRUPTED,
+          errorType,
           parentId: leaf.id,
           sequenceId: leaf.sequenceId,
           user,
@@ -600,7 +608,7 @@ export class StaleRunReaperRepository {
           parentId: leaf.id,
           sequenceId: leaf.sequenceId,
           authorId: user.id ?? null,
-          errorType: StreamErrorType.STREAM_INTERRUPTED,
+          errorType,
           createdAt,
           updatedAt: createdAt,
         });

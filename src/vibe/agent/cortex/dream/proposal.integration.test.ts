@@ -14,7 +14,7 @@ import {
 
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexRevisionSource } from "../revisions/enum";
-import type { CortexCaller } from "../store";
+import type { CortexCaller } from "../store/store";
 import {
   commitPiece,
   type DreamProposal,
@@ -53,6 +53,7 @@ const caller = (): CortexCaller => ({
   confirmed: false,
   skillRules: [],
   requestId: null,
+  taskId: null,
 });
 
 function apply(

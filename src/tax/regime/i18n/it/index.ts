@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Errore di convalida",
       description:
-        "Verifichi il paese dell’azienda, il regime IVA e la data di decorrenza.",
+        "Verifica il Paese dell’azienda, il regime IVA e la data di decorrenza.",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
@@ -85,8 +85,8 @@ export const translations: typeof enTranslations = {
       "Fatture senza IVA, con la dicitura del regime austriaco per piccole imprese.",
     slovak: "Fatture senza IVA, perché l’impresa non è registrata ai fini IVA.",
     slovakSection7:
-      "Fatture nazionali senza IVA. Gli acquisti di beni UE oltre la soglia li tassate voi con la partita IVA SK.",
+      "Le fatture nazionali sono senza IVA. Se superi la soglia per gli acquisti di beni nell’UE, versa l’IVA con la tua partita IVA SK.",
     slovakSection7a:
-      "Fatture nazionali senza IVA. I servizi alle imprese UE seguono l’inversione contabile con la partita IVA SK.",
+      "Le fatture nazionali sono senza IVA. Applica l’inversione contabile con la tua partita IVA SK per i servizi alle imprese dell’UE.",
   },
 };

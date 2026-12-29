@@ -27,7 +27,7 @@ import {
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import { nextEstimateNumber, refreshEstimateTotals } from "../../draft";
+import { nextEstimateNumber, refreshEstimateTotals } from "../../shared/draft";
 import type {
   EstimateDuplicateResponseOutput,
   EstimateDuplicateUrlPathParams,

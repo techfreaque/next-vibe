@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Ollama में अनसेंसर्ड मॉडल: सही टैग चुनें | {{appName}}",
     description:
       "Ollama में ऐसा अनसेंसर्ड मॉडल जो आपकी मेमोरी में आए: डाउनलोड से पहले टैग साइज़ पढ़ें, कॉन्टेक्स्ट सेट करें और ऑफ़िशियल कमांड से टेस्ट करें।",
-    category: "लोकल गाइड",
     imageAlt: "साइज़ देखकर Ollama में अनसेंसर्ड मॉडल का टैग चुनना",
     keywords:
       "best uncensored ollama model, Ollama अनसेंसर्ड मॉडल, Ollama abliterated मॉडल, Ollama टैग साइज़, dolphin-mistral ollama, ollama run hf.co gguf, Ollama कॉन्टेक्स्ट, ollama ps gpu, Modelfile सिस्टम प्रॉम्प्ट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "लोकल गाइड",
     readTime: "9 मिनट में पढ़ें",
     title: "Ollama में अनसेंसर्ड मॉडल। वो टैग जो आपकी मशीन संभाल सके।",
     subtitle:

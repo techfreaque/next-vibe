@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Venice या NanoGPT: कीमत, प्राइवेसी और API (दिसंबर 2026)",
     description:
       "Venice अपना प्राइवेट चैट और API चलाता है। NanoGPT 600+ मॉडल देता है, इस्तेमाल पर भुगतान, बिना अकाउंट। प्लान, पेमेंट, प्राइवेसी और GLM 5.3 की कीमतों की तुलना।",
-    category: "तुलना",
     imageAlt:
       "Venice या NanoGPT: इस्तेमाल के हिसाब से भुगतान वाले दो प्रोवाइडर आमने-सामने",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "8 मिनट का पढ़ना",
     title: "Venice या NanoGPT: टोकन का पैसा किसे दें",
     subtitle:

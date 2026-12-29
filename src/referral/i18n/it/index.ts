@@ -161,10 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Statistiche degli inviti",
       titleShort: "Programma referral",
       description: "Ricevi le statistiche del programma di riferimento",
-      form: {
-        title: "Le tue statistiche sugli inviti",
-        description: "Visualizza le metriche delle prestazioni di riferimento",
-      },
+      period: "Periodo",
     },
     success: {
       title: "Stats recuperato",
@@ -173,20 +170,19 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Apri la panoramica per vedere le attività di tutto il programma.",
-      loading: "Caricamento delle statistiche referral",
-      loadError: "Impossibile caricare le statistiche referral",
-      retry: "Riprova",
       emptyTitle: "Nessuna attività referral",
       openCodes: "Apri i codici referral",
       revenueCoverage:
         "Importo iniziale registrato per {{measured}} acquisti su {{total}}.",
-      revenueUnavailable: "Non disponibile",
-      walletUnits: "{{amount}} crediti",
-      adminNotice:
-        "Questi dati riguardano i tuoi referral. La panoramica mostra l’intero programma.",
       openOverview: "Apri la panoramica inviti",
       emptyMessage:
         "Condividi un codice per iniziare a monitorare iscrizioni e commissioni.",
+    },
+    figures: {
+      title: "Dati degli inviti",
+      description:
+        "Le tue iscrizioni, gli acquisti, le commissioni e il saldo, come dati per le dashboard.",
+      only: "Solo questi dati",
     },
     fields: {
       totalSignups: "Registrazioni totali",

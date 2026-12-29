@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readTestMigration } from "next-vibe/tooling/testing/testing-suite/test-database";
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
@@ -7,7 +7,7 @@ import {
   ChatModelId,
   getChatModelById,
 } from "next-vibe/agent/ai-stream/models";
-import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timing";
+import { TurnTiming } from "next-vibe/agent/ai-stream/repository/timing/turn-timing";
 import * as intake from "next-vibe/agent/ai-stream/repository/intake/messages";
 import * as creditPhase from "next-vibe/agent/ai-stream/repository/setup/model-credit-phase";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
@@ -36,7 +36,7 @@ beforeAll(async () => {
       cap_amount numeric default 2400, per_lead_cap numeric default 100,
       per_ip_cap numeric default 100, last_reset_at timestamp default now(),
       created_at timestamp default now(), updated_at timestamp default now());
-    ${readFileSync("drizzle/20261216131604_black_starhawk.sql", "utf8").replaceAll("--> statement-breakpoint", "")}
+    ${await readTestMigration("20261216131604_black_starhawk")}
     INSERT INTO public_free_tier_daily_cap DEFAULT VALUES;
     CREATE TABLE public_cap_spenders (day text, kind text, key text, spend numeric, updated_at timestamp);
     CREATE TABLE public_cap_reservations (

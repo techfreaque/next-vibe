@@ -1,0 +1,137 @@
+{
+  "payments": {
+    "data": [
+      {
+        "id": "pay_fixture_1",
+        "account_id": "biz_fixture",
+        "status": "paid",
+        "substatus": "succeeded",
+        "billing_reason": "subscription_create",
+        "currency": "usd",
+        "subtotal": {
+          "currency": "usd",
+          "amount": "8.00",
+          "decimals": 2,
+          "display_decimals": 2
+        },
+        "total": {
+          "currency": "usd",
+          "amount": "8.00",
+          "decimals": 2,
+          "display_decimals": 2
+        },
+        "checkout_configuration_id": "ch_fixture_1",
+        "membership_id": "mem_fixture_1",
+        "metadata": {
+          "userId": "fixture-user",
+          "type": "subscription"
+        },
+        "created_at": "2026-12-28T10:00:00Z",
+        "paid_at": "2026-12-28T10:00:00Z",
+        "updated_at": "2026-12-28T10:00:00Z",
+        "decline_code": null
+      },
+      {
+        "id": "pay_fixture_3",
+        "account_id": "biz_fixture",
+        "status": "open",
+        "substatus": "failed",
+        "billing_reason": "subscription_create",
+        "currency": "usd",
+        "subtotal": {
+          "currency": "usd",
+          "amount": "8.00",
+          "decimals": 2,
+          "display_decimals": 2
+        },
+        "total": {
+          "currency": "usd",
+          "amount": "8.00",
+          "decimals": 2,
+          "display_decimals": 2
+        },
+        "checkout_configuration_id": "ch_fixture_3",
+        "membership_id": "mem_fixture_3",
+        "metadata": {
+          "userId": "fixture-user",
+          "type": "subscription"
+        },
+        "created_at": "2026-12-28T10:00:00Z",
+        "paid_at": null,
+        "updated_at": "2026-12-28T10:00:00Z",
+        "decline_code": "generic_decline"
+      }
+    ],
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false
+    }
+  },
+  "memberships": {
+    "data": [
+      {
+        "id": "mem_fixture_1",
+        "status": "active",
+        "cancel_at_period_end": true,
+        "created_at": "2026-12-28T10:00:00Z",
+        "updated_at": "2026-12-28T10:05:00Z"
+      }
+    ],
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false
+    }
+  },
+  "deliveries": {
+    "data": [
+      {
+        "id": "whdel_fixture",
+        "event": "payment.succeeded",
+        "resource_id": "pay_fixture_1",
+        "sent_at": "2026-12-28T10:00:00Z",
+        "request_body": {
+          "api_version": "v1",
+          "api_version_date": "2026-11-25",
+          "account_id": "biz_fixture",
+          "id": "msg_fixture",
+          "type": "payment.succeeded",
+          "timestamp": "2026-12-28T10:00:00Z",
+          "data": {
+            "id": "pay_fixture_1",
+            "account_id": "biz_fixture",
+            "status": "paid",
+            "substatus": "succeeded",
+            "billing_reason": "subscription_create",
+            "currency": "usd",
+            "subtotal": {
+              "currency": "usd",
+              "amount": "8.00",
+              "decimals": 2,
+              "display_decimals": 2
+            },
+            "total": {
+              "currency": "usd",
+              "amount": "8.00",
+              "decimals": 2,
+              "display_decimals": 2
+            },
+            "checkout_configuration_id": "ch_fixture_1",
+            "membership_id": "mem_fixture_1",
+            "metadata": {
+              "userId": "fixture-user",
+              "type": "subscription"
+            },
+            "created_at": "2026-12-28T10:00:00Z",
+            "paid_at": "2026-12-28T10:00:00Z",
+            "updated_at": "2026-12-28T10:00:00Z",
+            "decline_code": null
+          }
+        }
+      }
+    ],
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false
+    }
+  }
+}

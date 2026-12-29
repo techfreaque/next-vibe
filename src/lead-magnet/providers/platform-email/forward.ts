@@ -41,11 +41,11 @@ export const forwardLead: ForwardLeadFn = async (
     await import("next-vibe/core/i18n/core/language-utils");
   const now = new Date();
   const capturedAt = internal
-    ? now.toLocaleString(stableIntlLocale(mailLocale), {
+    ? `${now.toLocaleString(stableIntlLocale(mailLocale), {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "UTC",
-      }) + " UTC"
+      })} UTC`
     : now.toISOString();
   const skillId = lead.listId ?? "unknown";
 

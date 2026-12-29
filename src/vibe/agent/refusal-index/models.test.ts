@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { ChatModelId } from "../ai-stream/models";
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { ApiProvider } from "../models/models";
 import { listBenchmarkModels } from "./models";
 

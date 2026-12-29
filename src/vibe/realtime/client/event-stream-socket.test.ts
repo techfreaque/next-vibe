@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, jest, spyOn } from "bun:test";
 
 import {
   browserRequestAbortEvidence,
+  ownRequestAbort,
   browserRequestFailureEvidence,
 } from "../../logger/browser-transport-evidence";
 import { encodeEventStreamOpen } from "../core/event-stream";
@@ -31,6 +32,47 @@ const flush = (): Promise<void> =>
     setTimeout(resolve, 0);
   });
 
+it("gives each follow-up poll a separate edge trace ID", async () => {
+  const requests: URL[] = [];
+  const streamId = "fixture-stream-id";
+  const fetch = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      (input: RequestInfo | URL): Promise<Response> => {
+        requests.push(new URL(String(input)));
+        return Promise.resolve(
+          Response.json({
+            streamId,
+            frames: requests.length === 1 ? [{ seq: 1, data: "frame" }] : [],
+            close: requests.length === 3 ? { code: 1000, reason: "done" } : null,
+          }),
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  try {
+    const socket = new LongPollEventStreamSocket(URL_BASE);
+    await new Promise((resolve) => socket.addEventListener("close", resolve));
+    expect(requests.map((url) => url.searchParams.get("streamId"))).toEqual([
+      null,
+      streamId,
+      streamId,
+    ]);
+    expect(requests.slice(1).map((url) => url.searchParams.get("ack"))).toEqual([
+      "1",
+      "1",
+    ]);
+    const traceIds = requests.map((url) => url.searchParams.get("requestId"));
+    expect(traceIds[0]).toBe("mode-test-000001");
+    const edgeTraceId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+    expect(traceIds[1]).toMatch(edgeTraceId);
+    expect(traceIds[2]).toMatch(edgeTraceId);
+    expect(new Set(traceIds).size).toBe(3);
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
 describe("long poll admission failures", () => {
   it("ends admission at the request limit even if fetch never settles on abort", async () => {
     jest.useFakeTimers();
@@ -48,7 +90,9 @@ describe("long poll admission failures", () => {
     );
     try {
       const socket = new LongPollEventStreamSocket(URL_BASE);
-      const closed = new Promise((resolve) => socket.addEventListener("close", resolve));
+      const closed = new Promise((resolve) =>
+        socket.addEventListener("close", resolve),
+      );
       await Promise.resolve();
       jest.advanceTimersByTime(25_000);
       expect(await closed).toMatchObject({
@@ -73,30 +117,42 @@ describe("long poll admission failures", () => {
     ["before-headers", () => Promise.reject(new TypeError("disconnected"))],
     [
       "response-body",
-      () => Promise.resolve(new Response(new ReadableStream({
-        start(controller) {
-          controller.error(new TypeError("disconnected"));
-        },
-      }))),
+      () =>
+        Promise.resolve(
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new TypeError("disconnected"));
+              },
+            }),
+          ),
+        ),
     ],
     ["invalid-json", () => Promise.resolve(new Response("{"))],
     ["invalid-body", () => Promise.resolve(Response.json({ unrelated: true }))],
   ];
 
-  it.each(scenarios)("reports %s on the failed opening poll", async (phase, fetchResult) => {
-    const original = globalThis.fetch;
-    globalThis.fetch = Object.assign(fetchResult, { preconnect: original.preconnect });
-    try {
-      const socket = new LongPollEventStreamSocket(URL_BASE);
-      const closed = new Promise((resolve) => socket.addEventListener("close", resolve));
-      expect(await closed).toMatchObject({
-        reason: `long-poll-network:${phase}`,
-        wasClean: false,
+  it.each(scenarios)(
+    "reports %s on the failed opening poll",
+    async (phase, fetchResult) => {
+      const original = globalThis.fetch;
+      globalThis.fetch = Object.assign(fetchResult, {
+        preconnect: original.preconnect,
       });
-    } finally {
-      globalThis.fetch = original;
-    }
-  });
+      try {
+        const socket = new LongPollEventStreamSocket(URL_BASE);
+        const closed = new Promise((resolve) =>
+          socket.addEventListener("close", resolve),
+        );
+        expect(await closed).toMatchObject({
+          reason: `long-poll-network:${phase}`,
+          wasClean: false,
+        });
+      } finally {
+        globalThis.fetch = original;
+      }
+    },
+  );
 });
 
 describe("event stream mode", () => {
@@ -130,7 +186,9 @@ describe("event stream mode", () => {
     const abortable: typeof fetch = Object.assign(
       (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
         new Promise((_, reject) => {
-          init?.signal?.addEventListener("abort", () => reject(new Error("fixture abort")));
+          init?.signal?.addEventListener("abort", () =>
+            reject(new Error("fixture abort")),
+          );
         }),
       { preconnect: original.preconnect },
     );
@@ -141,11 +199,17 @@ describe("event stream mode", () => {
       const candidate = createEventStreamSocket(URL_BASE);
       const error = spyOn({ onError: () => undefined }, "onError");
       candidate.addEventListener("error", error);
-      const closed = new Promise((resolve) => candidate.addEventListener("close", resolve));
+      const closed = new Promise((resolve) =>
+        candidate.addEventListener("close", resolve),
+      );
       await flush();
       clock.mockReturnValue(started + 10_000);
       candidate.close(1000, TRANSPORT_RACE_CLOSE_REASON);
-      expect(await closed).toMatchObject({ code: 1000, reason: TRANSPORT_RACE_CLOSE_REASON, wasClean: true });
+      expect(await closed).toMatchObject({
+        code: 1000,
+        reason: TRANSPORT_RACE_CLOSE_REASON,
+        wasClean: true,
+      });
       expect(error).not.toHaveBeenCalled();
       expect(describeEventStreamMode()).toBe("stream");
     } finally {
@@ -197,6 +261,68 @@ describe("event stream mode", () => {
           },
         ]);
       }
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("knows the abort of a frame POST that a renewal or a close stops (prod jHyDMS_UfjU2GcXq)", async () => {
+    const original = globalThis.fetch;
+    const posts: AbortSignal[] = [];
+    globalThis.fetch = Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const signal = init?.signal;
+        if (init?.method !== "POST" || !signal) {
+          return Promise.resolve(
+            new Response(
+              new ReadableStream<Uint8Array>({
+                start(controller) {
+                  controller.enqueue(
+                    new TextEncoder().encode(
+                      'event: open\ndata: {"streamId":"frame-post-test-stream"}\n\n',
+                    ),
+                  );
+                },
+              }),
+              { headers: { "content-type": "text/event-stream" } },
+            ),
+          );
+        }
+        posts.push(signal);
+        return new Promise<Response>((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason));
+        });
+      },
+      { preconnect: original.preconnect },
+    );
+    const cancelOf = (
+      signal: AbortSignal | undefined,
+    ): ReturnType<typeof ownRequestAbort> =>
+      signal?.reason instanceof Error ? ownRequestAbort(signal.reason) : null;
+    try {
+      const socket = createEventStreamSocket(URL_BASE);
+      const opened = new Promise<void>((resolve) => {
+        socket.addEventListener("open", resolve);
+      });
+      await opened;
+      socket.send("{}");
+      await flush();
+      socket.renewPendingSend?.();
+      await flush();
+      expect(cancelOf(posts[0])).toMatchObject({
+        endpoint: "/ws/events/POST",
+        phase: "frame-post-renewed",
+      });
+      expect(posts).toHaveLength(2);
+      socket.close(1000, "pagehide");
+      await flush();
+      expect(cancelOf(posts[1])).toMatchObject({
+        endpoint: "/ws/events/POST",
+        phase: "frame-post-stream-ended",
+      });
+      expect(cancelOf(posts[1])?.requestId).not.toBe(
+        cancelOf(posts[0])?.requestId,
+      );
     } finally {
       globalThis.fetch = original;
     }
@@ -265,8 +391,12 @@ describe("event stream mode", () => {
     }
 
     const originalFetch = globalThis.fetch;
-    const originalException = Object.getOwnPropertyDescriptor(globalThis, "DOMException");
-    const body = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+    const originalException = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "DOMException",
+    );
+    const body =
+      Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
     const error = new WebKitDOMException();
     Object.defineProperty(globalThis, "DOMException", {
       configurable: true,
@@ -317,7 +447,14 @@ describe("event stream mode", () => {
   it("repeats a frame POST lost on the network once and replaces one that hangs", async () => {
     const original = globalThis.fetch;
     const posts: { body: string; requestId: string | null }[] = [];
-    const answers: ("lost" | "hang" | "ok")[] = ["lost", "ok", "hang", "ok", "lost", "lost"];
+    const answers: ("lost" | "hang" | "ok")[] = [
+      "lost",
+      "ok",
+      "hang",
+      "ok",
+      "lost",
+      "lost",
+    ];
     const fakeFetch: typeof fetch = Object.assign(
       (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         if (init?.method !== "POST") {
@@ -468,7 +605,9 @@ describe("event stream mode", () => {
               new Response(
                 new ReadableStream<Uint8Array>({
                   start(controller) {
-                    controller.error(new DOMException("body lost", "AbortError"));
+                    controller.error(
+                      new DOMException("body lost", "AbortError"),
+                    );
                   },
                 }),
                 { headers: { "content-type": "text/event-stream" } },
@@ -493,7 +632,11 @@ describe("event stream mode", () => {
         const closed = new Promise<{ reason: string }>((resolve) =>
           socket.addEventListener("close", resolve),
         );
-        expect(await closed).toMatchObject({ code: 1006, reason, wasClean: false });
+        expect(await closed).toMatchObject({
+          code: 1006,
+          reason,
+          wasClean: false,
+        });
       }
       expect(browserRequestFailureEvidence(fetchError)).toEqual({
         endpoint: "/ws/events/GET",

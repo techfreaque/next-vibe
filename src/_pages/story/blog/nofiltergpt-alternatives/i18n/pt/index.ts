@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas ao NoFilterGPT (2026): IA Sem Filtros",
     description:
       "Compare alternativas sem filtros ao NoFilterGPT: {{appName}}, Venice, Unrestricted.chat e Ollama. Modelos nomeados, créditos grátis mensais, privacidade e API.",
-    category: "Comparativo",
     imageAlt: "Alternativas ao NoFilterGPT, comparadas lado a lado",
     keywords:
       "alternativas ao NoFilterGPT, alternativa ao NoFilterGPT, sites como NoFilterGPT, NoFilterGPT vs Venice, chat de IA sem censura, ChatGPT sem censura, chatbot sem censura, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparativo",
     readTime: "8 min de leitura",
     title:
       "Alternativas ao NoFilterGPT: chat de IA sem filtros e com modelos reais",

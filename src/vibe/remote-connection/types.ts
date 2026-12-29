@@ -92,10 +92,11 @@ export interface RemoteCallParams {
   /** Base URL of the remote instance (e.g. https://thea.example). */
   remoteUrl: string;
   /**
-   * Path AFTER `/api/` including locale, e.g. `en-US/user/public/login`. Omit
+   * Absolute path on the remote instance. Omit
    * to hit `remoteUrl` directly (leadId-bootstrap ping against the locale page).
    */
-  apiPath?: string;
+  path?: string;
+  textResponse?: boolean;
   method: Methods;
   /** Request data. Serialized as query parameters for GET and JSON otherwise. */
   body?: Record<string, WidgetData>;

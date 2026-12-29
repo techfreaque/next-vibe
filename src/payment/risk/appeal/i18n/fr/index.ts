@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "Contestations de remboursements de sécurité",
   customer: {
     title: "Contestations de paiements",
+    refundedTitle: "Nous vous avons remboursé {{amount}}",
+    voidedTitle: "Nous avons annulé un paiement de {{amount}}",
+    paidOn: "Paiement par carte du {{date}}",
     description:
       "Retrouvez les paiements par carte que nous avons remboursés ou annulés par mesure de sécurité et suivez vos contestations.",
     appeal: "Demander un réexamen avec une pièce d’identité",

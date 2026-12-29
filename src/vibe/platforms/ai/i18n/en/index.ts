@@ -30,7 +30,7 @@ export const translations = {
         callbackMode: {
           label: "Callback Mode",
           description:
-            '"wait": execute synchronously, return result inline (default). "detach": fire-and-forget, returns {taskId} immediately - use await-task later if needed. "wakeUp": fire-and-forget, result is automatically injected into the thread when ready - do NOT call await-task. "endLoop": execute normally and return the result, but stop the tool loop after this batch - no further tool calls this turn (parallel sibling calls in the same batch still run). "approve": require user confirmation before executing.',
+            "OMIT for normal tool calls - result is returned synchronously, loop continues. Only set when you need async: 'wait' - wait synchronously for the result. 'detach' - fire-and-forget, returns {taskId}, use await-task later. 'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task. 'endLoop' - ends your turn with this call: you never see the result and cannot write anything after it. 'approve' - requires user confirmation before executing.",
         },
       },
       response: {

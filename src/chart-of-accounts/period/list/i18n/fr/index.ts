@@ -57,18 +57,9 @@ export const translations: typeof enTranslations = {
       description: "Périodes comptables récupérées",
     },
     widget: {
-      back: "Retour",
-      loadFailed: "Impossible de charger les périodes comptables",
-      retry: "Réessayer",
-      loading: "Chargement des périodes…",
       empty: "Aucune période comptable",
       emptyHint:
         "Ouvrez une période avant de comptabiliser des écritures ou de clôturer un mois.",
-      emptyFiltered: "Aucune période pour ce filtre",
-      emptyFilteredHint:
-        "Réinitialisez le filtre de statut ou d'entreprise pour afficher toutes les périodes.",
-      clearFilters: "Afficher toutes les périodes",
-      allStatuses: "Toutes",
       createButton: "Créer une période",
     },
   },

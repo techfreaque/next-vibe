@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   tags: {
     pos: "Kasse",
     terminal: "Terminal",
-    session: "Sitzung",
+    session: "Schicht",
     order: "Bestellung",
     payment: "Zahlung",
     create: "Erstellen",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   endpointCategories: {
     pos: "Kassensystem",
     terminals: "Terminals",
-    sessions: "Sitzungen",
+    sessions: "Schichten",
     orders: "Bestellungen",
   },
   enums: {
@@ -44,143 +44,36 @@ export const translations: typeof enTranslations = {
   },
 
   workflow: {
-    backToSessionOrders: "Zurück zu den Kassenbestellungen",
-    receiptTitle: "Beleg",
     amountDue: "Offener Betrag",
     ledgerCurrencyMismatch:
-      "Diese Bestellung verwendet eine andere Währung als die Buchhaltung. Verwenden Sie vor der Zahlung ein Terminal oder eine Bestellung in der Buchhaltungswährung.",
+      "Die Währung dieser Bestellung weicht von der Buchhaltungswährung ab. Wähle vor dem Bezahlen ein Terminal oder eine Bestellung in der Buchhaltungswährung.",
     postingUnavailable:
-      "Der Verkauf konnte nicht gebucht werden. Prüfen Sie Firmenwährung, offene Buchungsperiode und Konten.",
+      "Der Verkauf konnte nicht gebucht werden. Prüfe die Firmenwährung, die offene Buchungsperiode und die Konten.",
     cashCurrencyMismatch:
-      "Barzahlungen müssen in der Kassenwährung erfolgen. Wählen Sie für diese Bestellung eine andere Zahlungsart.",
-    tenderMinorUnits: "Geben Sie Bargeld und Zahlungen in ganzen Cent an.",
+      "Du kannst nur in der Kassenwährung bar bezahlen. Wähle für diese Bestellung eine andere Zahlungsart.",
+    tenderMinorUnits: "Gib Bargeld und Zahlungen in ganzen Cent an.",
     legacyTenderReview:
-      "Für diese Bestellung wurde bereits eine Zahlung mit Bruchteilen eines Cents erfasst. Prüfen Sie die Zahlung vor dem nächsten Einzug.",
+      "Eine Zahlung zu dieser Bestellung enthält bereits Bruchteile eines Cents. Prüfe sie, bevor du die nächste Zahlung einziehst.",
     legacyTenderRecorded:
       "Die ursprünglichen Beträge dieser Bestellung haben vier Nachkommastellen.",
     legacyPostingReview:
-      "Die erfassten Beträge mit Bruchteilen eines Cents können nicht gebucht werden. Prüfen Sie die ursprüngliche Zahlung vor dem Verkaufsabschluss.",
+      "Beträge mit Bruchteilen eines Cents lassen sich nicht buchen. Prüfe die ursprüngliche Zahlung, bevor du den Verkauf abschließt.",
     viewReceipt: "Beleg anzeigen",
     openDrawer: "Kasse öffnen",
     warehouse: "Verkaufslager",
     noWarehouse: "Kein Lager zugewiesen",
-    chooseCompanyFirst: "Wählen Sie zuerst eine Firma.",
-    warehouseInstruction:
-      "Wählen Sie ein aktives Lager der ausgewählten Firma.",
+    chooseCompanyFirst: "Wähle zuerst eine Firma.",
+    warehouseInstruction: "Wähle ein aktives Lager der ausgewählten Firma.",
     stockUnavailable:
-      "Im Kassenlager fehlt verfügbarer Bestand. Prüfen Sie die Mengen vor dem Verkaufsabschluss.",
+      "Im Kassenlager ist zu wenig auf Lager. Prüfe die Mengen, bevor du den Verkauf abschließt.",
   },
-  dashboard: {
-    get: {
-      title: "Kassen und Tagesumsatz",
-      titleShort: "Übersicht",
-      description:
-        "Kassen öffnen und schließen, Schichten prüfen und Verkäufe sowie Erstattungen je Währung ansehen.",
-      widget: {
-        title: "Kassen und Tagesumsatz",
-        subtitle:
-          "Kasse öffnen, Verkäufe erfassen, Schicht mit Kassensturz abschließen.",
-        salesHistory: "Verkäufe und Kassenbelege",
-        newTill: "Neue Kasse",
-        kpiSalesToday: "Verkäufe vor Erstattungen",
-        kpiSalesCount: "Verkäufe: {{count}}",
-        kpiOpenTills: "Offene Kassen",
-        kpiTillsTotal: "{{active}} von {{total}} aktiv",
-        kpiRefunds: "Erstattungen heute",
-        kpiRefundsCount: "Erstattungen: {{count}}",
-        netUnavailable: "Nicht verfügbar",
-        kpiNet: "Verkäufe nach Erstattungen",
-        kpiNetHint:
-          "Abgeschlossene Verkäufe abzüglich der Erstattungen dieses Tages.",
-        salesDayLabel: "Verkaufstag",
-        salesDay: "Verkäufe am {{date}} (UTC)",
-        viewDaySales: "Tagesverkäufe ansehen",
-        tillsTitle: "Kassen",
-        manageTills: "Kassen verwalten",
-        emptyTitle: "Noch keine Kasse",
-        emptyMessage: "Legen Sie eine Kasse an, um am Tresen zu verkaufen.",
-        createTill: "Kasse anlegen",
-        tillSelling: "Verkauft",
-        tillReady: "Bereit",
-        tillInactive: "Inaktiv",
-        openRegister: "Zur Kasse",
-        openTill: "Kasse öffnen",
-        closeTill: "Kasse schließen",
-        loading: "Dashboard wird geladen...",
-        loadingHint: "Kassendaten werden abgerufen.",
-        kpiTerminals: "Terminals (aktiv / gesamt)",
-        kpiOpenSessions: "Offene Sitzungen",
-        kpiTodayOrders: "Heutige Bestellungen",
-        kpiTodaySales: "Tagesumsatz",
-        terminalsHeading: "Terminals",
-        refresh: "Aktualisieren",
-        openSession: "Sitzung öffnen",
-        viewOrders: "Bestellungen",
-        viewSession: "Schicht prüfen",
-        allTerminals: "Alle Terminals",
-        statusActive: "Aktiv",
-        statusInactive: "Inaktiv",
-        statusSessionOpen: "Sitzung offen",
-        emptyTerminals: "Keine Terminals konfiguriert.",
-        emptyTerminalsHint:
-          "Wenden Sie sich an Ihren Administrator, um Kasseterminals einzurichten.",
-      },
-      errors: {
-        validation: {
-          title: "Validierungsfehler",
-          description: "Pflichtfelder prüfen",
-        },
-        unauthorized: {
-          title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um das Kassendashboard zu öffnen",
-        },
-        forbidden: {
-          title: "Zugriff verweigert",
-          description: "Kein Zugriff auf Kassendaten",
-        },
-        conflict: { title: "Konflikt", description: "Datenkonflikt" },
-        server: {
-          title: "Serverfehler",
-          description: "Dashboard konnte nicht geladen werden",
-        },
-        unknown: {
-          title: "Unbekannter Fehler",
-          description: "Ein unerwarteter Fehler ist aufgetreten",
-        },
-        network: {
-          title: "Netzwerkfehler",
-          description: "Verbindung prüfen und erneut versuchen",
-        },
-        notFound: {
-          title: "Nicht gefunden",
-          description: "Keine Kassendaten gefunden",
-        },
-        unsavedChanges: {
-          title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
-        },
-      },
-      success: {
-        title: "Dashboard geladen",
-        description: "Kassenübersicht abgerufen",
-      },
-      response: {
-        terminalsTotal: "Terminals gesamt",
-        terminalsActive: "Aktive Terminals",
-        openSessionsCount: "Offene Sitzungen",
-        todayOrderCount: "Heutige Bestellungen",
-        todaySalesTotal: "Tagesumsatz",
-        refundsToday: "Erstattungen heute",
-        currency: "Währung",
-        terminalId: "Terminal-ID",
-        terminalName: "Terminalname",
-        terminalLocation: "Standort",
-        terminalCurrency: "Währung",
-        terminalIsActive: "Aktiv",
-        terminalHasOpenSession: "Sitzung offen",
-        terminalOpenSessionId: "Offene Sitzungs-ID",
-      },
-    },
+  shared: {
+    currency: "Währung",
+    salesDate: "Verkaufstag",
+    salesOfDay: "Verkäufe am {{date}} (UTC)",
+    openTill: "Kasse öffnen",
+    openRegister: "Zur Kasse",
+    reviewShift: "Schicht prüfen",
   },
 
   terminalCreate: {
@@ -309,7 +202,7 @@ export const translations: typeof enTranslations = {
         createTill: "Kasse anlegen",
         emptyTitle: "Noch keine Kassen",
         emptyMessage: "Lege eine Kasse an, um an der Theke zu verkaufen.",
-        selling: "Verkauft",
+        selling: "Verkauf läuft",
         ready: "Bereit",
         inactive: "Inaktiv",
         openRegister: "Zur Kasse",
@@ -381,6 +274,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Kasse bearbeiten",
+    description:
+      "Name, Standort, Kassenkonto oder Lager ändern oder die Kasse stilllegen.",
+    active: "In Betrieb",
+    activeHint:
+      "Eine stillgelegte Kasse kann niemand mehr öffnen. Ihre Verkäufe und Schichten bleiben erhalten.",
+    save: "Kasse speichern",
+    saved: "Kasse gespeichert",
+    openShift: "Schließe zuerst die offene Schicht dieser Kasse.",
+    switchedOff: "Diese Kasse ist stillgelegt.",
+    notSaved: "Kasse nicht gespeichert",
+    adminsOnly: "Nur Administratoren des Unternehmens können Kassen ändern.",
+  },
+
+  shiftList: {
+    title: "Schichten",
+    description:
+      "Jede Schicht einer Kasse: wer verkauft hat, wie viel und ob das Bargeld gestimmt hat.",
+    salesTotal: "Umsatz",
+    difference: "Kassendifferenz",
+    empty: "Noch keine Schichten",
+    emptyHint: "Öffne eine Kasse. Dann siehst du die Schicht hier.",
+  },
+
   sessionOpen: {
     post: {
       title: "Kasse öffnen",
@@ -393,7 +311,7 @@ export const translations: typeof enTranslations = {
         back: "Zurück",
         cancel: "Abbrechen",
         loadingTill: "Kasse wird geladen",
-        selling: "Verkauft",
+        selling: "Verkauf läuft",
         ready: "Bereit",
         inactive: "Inaktiv",
         alreadyOpen:
@@ -474,20 +392,20 @@ export const translations: typeof enTranslations = {
         "Die Kassendifferenz konnte nicht gebucht werden. Prüfe die offene Buchungsperiode, das Kassenkonto der Kasse und je ein Aufwands- und Ertragskonto für Kassendifferenzen.",
       mixedCash:
         "Barzahlungen in einer anderen Währung müssen vor dem Kassenabschluss abgestimmt werden.",
-      title: "Sitzung schließen",
-      titleShort: "Sitzung schließen",
-      description: "Kassensitzung schließen und Abschlussbestand erfassen.",
+      title: "Kasse schließen",
+      titleShort: "Kasse schließen",
+      description: "Kassenschicht schließen und Abschlussbestand erfassen.",
       widget: {
         openCashDifference: "Buchung der Kassendifferenz öffnen",
         backToTerminals: "Zurück",
-        sessionSummary: "Sitzungsübersicht",
+        sessionSummary: "Schichtübersicht",
         terminal: "Terminal",
         openedAt: "Geöffnet um",
         orderCount: "Bestellungen: {{count}}",
         sessionRevenue: "Umsatz",
-        floatHint: "Zählen Sie alle Scheine und Münzen in der Kasse.",
+        floatHint: "Zähle alle Scheine und Münzen in der Kasse.",
         reconciliation: "Tagesabschluss",
-        sessionReady: "Sitzung",
+        sessionReady: "Schicht",
         active: "Aktiv",
         openingFloat: "Anfangsbestand",
         cashSales: "Barverkäufe",
@@ -502,12 +420,13 @@ export const translations: typeof enTranslations = {
         over: "{{amount}} zu viel",
         short: "{{amount}} zu wenig",
         openSaleBlocks:
-          "An dieser Kasse ist noch ein Verkauf offen. Schließen Sie ihn in der Kasse ab oder stornieren Sie ihn, dann die Kasse schließen.",
+          "An dieser Kasse ist noch ein Verkauf offen. Schließe den Verkauf ab oder storniere ihn, bevor du die Kasse schließt.",
+        noOpenTills: "Alle Kassen sind geschlossen",
         backToPos: "Zurück zur Kasse",
       },
       sessionId: {
-        label: "Sitzungs-ID",
-        description: "Zu schließende Sitzung",
+        label: "Schicht",
+        description: "Zu schließende Schicht",
       },
       closingFloat: {
         label: "Gezähltes Bargeld",
@@ -521,19 +440,19 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um eine Sitzung zu schließen",
+          description: "Melde dich an, um eine Schicht zu schließen",
         },
         forbidden: {
           title: "Zugriff verweigert",
-          description: "Sie können nur Ihre eigene Sitzung schließen",
+          description: "Du kannst nur deine eigene Schicht schließen",
         },
         conflict: {
-          title: "Sitzung bereits geschlossen",
-          description: "Diese Sitzung ist bereits geschlossen",
+          title: "Schicht bereits geschlossen",
+          description: "Diese Schicht ist bereits geschlossen",
         },
         server: {
           title: "Serverfehler",
-          description: "Sitzung konnte nicht geschlossen werden",
+          description: "Schicht konnte nicht geschlossen werden",
         },
         unknown: {
           title: "Unbekannter Fehler",
@@ -544,21 +463,21 @@ export const translations: typeof enTranslations = {
           description: "Verbindung prüfen und erneut versuchen",
         },
         notFound: {
-          title: "Sitzung nicht gefunden",
-          description: "Sitzung existiert nicht",
+          title: "Schicht nicht gefunden",
+          description: "Schicht existiert nicht",
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
-        title: "Sitzung geschlossen",
-        description: "Sitzung erfolgreich geschlossen",
+        title: "Schicht geschlossen",
+        description: "Schicht erfolgreich geschlossen",
       },
       response: {
         cashDifferenceEntry: "Buchung Kassendifferenz",
-        id: "Sitzungs-ID",
+        id: "Schicht",
         status: "Status",
         closedAt: "Geschlossen am",
         closingFloat: "Abschlussbestand",
@@ -582,7 +501,7 @@ export const translations: typeof enTranslations = {
         title: "Schicht",
         back: "Zurück",
         loading: "Schicht wird geladen",
-        selling: "Verkauft",
+        selling: "Verkauf läuft",
         closed: "Geschlossen",
         subtitleOpen: "Offen seit {{time}}",
         subtitleClosed: "Geschlossen am {{time}}",
@@ -675,12 +594,12 @@ export const translations: typeof enTranslations = {
         chooseTill: "Kasse wählen",
         noTillTitle: "Keine Kasse ist geöffnet",
         noTillBody:
-          "Öffnen Sie zuerst eine Kasse. Jede Bestellung gehört zu ihrer Schicht.",
+          "Öffne zuerst eine Kasse. Jede Bestellung gehört zu ihrer Schicht.",
         goToTills: "Zu den Kassen",
       },
       sessionId: {
         label: "Kasse",
-        description: "Sitzung, in der die Bestellung erstellt wird",
+        description: "Schicht, in der die Bestellung erstellt wird",
       },
       customerId: {
         label: "Kunde",
@@ -698,16 +617,16 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Bestellungen zu erstellen",
+          description: "Melde dich an, um Bestellungen zu erstellen",
         },
         forbidden: {
           title: "Zugriff verweigert",
-          description: "Kein Zugriff auf diese Sitzung",
+          description: "Kein Zugriff auf diese Schicht",
         },
         conflict: {
-          title: "Sitzung geschlossen",
+          title: "Schicht geschlossen",
           description:
-            "In geschlossener Sitzung können keine Bestellungen erstellt werden",
+            "In geschlossener Schicht können keine Bestellungen erstellt werden",
         },
         server: {
           title: "Serverfehler",
@@ -722,12 +641,12 @@ export const translations: typeof enTranslations = {
           description: "Verbindung prüfen und erneut versuchen",
         },
         notFound: {
-          title: "Sitzung nicht gefunden",
-          description: "Sitzung existiert nicht",
+          title: "Schicht nicht gefunden",
+          description: "Schicht existiert nicht",
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -737,7 +656,7 @@ export const translations: typeof enTranslations = {
       response: {
         id: "Bestellungs-ID",
         orderNumber: "Bestellnummer",
-        sessionId: "Sitzungs-ID",
+        sessionId: "Schicht",
         status: "Status",
         currency: "Währung",
         total: "Gesamt",
@@ -762,8 +681,7 @@ export const translations: typeof enTranslations = {
         selectedProduct: "Ausgewähltes Produkt",
         clearProduct: "Löschen",
         searchButton: "Suchen",
-        noProductResults:
-          "Keine Treffer. Geben Sie die Artikeldaten unten ein.",
+        noProductResults: "Keine Treffer. Gib die Artikeldaten unten ein.",
       },
       orderId: {
         label: "Bestellungs-ID",
@@ -801,7 +719,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Artikel hinzuzufügen",
+          description: "Melde dich an, um Artikel hinzuzufügen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -830,7 +748,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -874,7 +792,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Artikel zu entfernen",
+          description: "Melde dich an, um Artikel zu entfernen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -903,7 +821,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -942,7 +860,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Bestellungen abzuschließen",
+          description: "Melde dich an, um Bestellungen abzuschließen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -970,7 +888,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -1008,7 +926,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Bestellungen zu stornieren",
+          description: "Melde dich an, um Bestellungen zu stornieren",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -1036,7 +954,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -1066,7 +984,7 @@ export const translations: typeof enTranslations = {
         fullyPaid: "Vollständig bezahlt",
         qtyTimesPrice: "×",
         loading: "Auftrag wird geladen...",
-        noItems: "Fügen Sie den ersten Artikel hinzu.",
+        noItems: "Füge den ersten Artikel hinzu.",
         viewJournalEntry: "Buchungssatz ansehen",
         voidedStamp: "STORNIERT",
         completedReadOnly:
@@ -1116,7 +1034,7 @@ export const translations: typeof enTranslations = {
       response: {
         id: "Auftrags-ID",
         orderNumber: "Auftragsnummer",
-        sessionId: "Sitzungs-ID",
+        sessionId: "Schicht",
         customerId: "Kunden-ID",
         status: "Status",
         currency: "Währung",
@@ -1175,9 +1093,9 @@ export const translations: typeof enTranslations = {
           "An der Kasse erfasste Verkäufe erscheinen hier mit ihrem Beleg.",
         back: "Zurück",
         backToTerminals: "Zurück zu Terminals",
-        selectSession: "Sitzung auswählen",
-        selectSessionHint: "Sitzungs-ID eingeben, um Bestellungen anzuzeigen.",
-        sessionTotal: "Sitzungsgesamtbetrag",
+        selectSession: "Schicht auswählen",
+        selectSessionHint: "Schicht eingeben, um Bestellungen anzuzeigen.",
+        sessionTotal: "Schichtsumme",
         filterAll: "Alle",
         loading: "Bestellungen werden geladen...",
         ordersTotal: "Bestellungen",
@@ -1188,8 +1106,8 @@ export const translations: typeof enTranslations = {
         description: "Unternehmen, dessen Kassenverkäufe angezeigt werden",
       },
       sessionId: {
-        label: "Sitzungs-ID",
-        description: "Sitzung, deren Aufträge aufgelistet werden",
+        label: "Schicht",
+        description: "Schicht, deren Aufträge aufgelistet werden",
       },
       status: {
         label: "Status",
@@ -1212,7 +1130,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Kein Zugriff",
-          description: "Kein Zugriff auf diese Sitzung",
+          description: "Kein Zugriff auf diese Schicht",
         },
         conflict: { title: "Konflikt", description: "Datenkonflikt" },
         server: {
@@ -1228,8 +1146,8 @@ export const translations: typeof enTranslations = {
           description: "Verbindung prüfen und erneut versuchen",
         },
         notFound: {
-          title: "Sitzung nicht gefunden",
-          description: "Sitzung existiert nicht",
+          title: "Schicht nicht gefunden",
+          description: "Schicht existiert nicht",
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
@@ -1245,7 +1163,7 @@ export const translations: typeof enTranslations = {
         count: "Gesamt",
         id: "Auftrags-ID",
         orderNumber: "Beleg",
-        sessionId: "Sitzungs-ID",
+        sessionId: "Schicht",
         status: "Status",
         currency: "Währung",
         total: "Gesamtbetrag",
@@ -1399,7 +1317,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Zahlungen hinzuzufügen",
+          description: "Melde dich an, um Zahlungen hinzuzufügen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -1428,7 +1346,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {

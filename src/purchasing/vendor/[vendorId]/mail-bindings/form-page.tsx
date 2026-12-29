@@ -2,7 +2,6 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
@@ -13,14 +12,44 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
-import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import type { JSX, ReactNode } from "react";
+import {
+  useWidgetDisabled,
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLogger,
+  useWidgetNavigation,
+  useWidgetTranslation,
+  useWidgetUser,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import {
+  AdminForm,
+  AdminFormSection,
+} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
+import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { type JSX, type ReactNode, useId } from "react";
+import { z } from "zod";
 
-/**
- * The form page of every vendor mail sender write: back, title, fields, the server
- * error and submit; after success a confirmation.
- */
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+
+import type bindingActions from "./[bindingId]/definition";
+import definition from "./definition";
+import {
+  allowAiReviewField,
+  autoDraftField,
+  costDocumentField,
+  nativeCurrencyField,
+  providerSenderField,
+  providerSubjectPrefixField,
+  recipientField,
+} from "./fields";
+
 export function VendorMailBindingFormPage({
   title,
   description,
@@ -29,133 +58,186 @@ export function VendorMailBindingFormPage({
   done,
   doneTitle,
   doneMessage,
-  labels,
   children,
 }: {
   title: string;
-  description?: string;
-  /** What happens when the user confirms, shown above the fields. */
+  description: string;
   consequence?: string;
   submit: ReactNode;
   done: boolean;
   doneTitle: string;
   doneMessage: string;
-  labels: { back: string; cancel: string };
   children?: ReactNode;
 }): JSX.Element {
-  const navigation = useWidgetNavigation();
-  const backButton = navigation.canGoBack ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => navigation.pop()}
-      className="-ml-1 gap-1.5 self-start"
-    >
-      <ChevronLeft className="h-4 w-4" />
-      {labels.back}
-    </Button>
-  ) : undefined;
-
-  if (done) {
-    return (
-      <AdminForm title={title} backButton={backButton}>
-        <ResultBanner
-          variant="success"
-          title={doneTitle}
-          message={doneMessage}
-        />
-      </AdminForm>
-    );
-  }
-
+  const { canGoBack, pop } = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.POST>();
   return (
     <AdminForm
       title={title}
       description={description}
-      backButton={backButton}
-      secondaryActions={
-        navigation.canGoBack ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigation.pop()}
-          >
-            {labels.cancel}
-          </Button>
-        ) : undefined
-      }
+      saved={done}
       primaryAction={submit}
+      secondaryActions={
+        canGoBack && (
+          <Button type="button" variant="outline" onClick={() => pop()}>
+            {t("widget.cancel")}
+          </Button>
+        )
+      }
+      result={
+        done && (
+          <ResultBanner
+            variant="success"
+            title={doneTitle}
+            message={doneMessage}
+          />
+        )
+      }
     >
-      {consequence && (
-        <Span className="text-sm text-muted-foreground">{consequence}</Span>
-      )}
+      {consequence && <Span className="text-sm">{consequence}</Span>}
       {children}
     </AdminForm>
   );
 }
 
-/** Two-column field grid on wide screens, one column on narrow ones. */
 export function VendorMailBindingFields({
-  children,
+  sender,
+  account,
+  active,
 }: {
-  children: ReactNode;
+  sender: ReactNode;
+  account: ReactNode;
+  active?: ReactNode;
 }): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
   return (
-    <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
-      {children}
-    </Div>
+    <>
+      <AdminFormSection title={t("widget.matchingSection")} columns={2}>
+        {sender}
+        <EmailFieldWidget fieldName="recipient" field={recipientField} />
+        <EmailFieldWidget
+          fieldName="providerSender"
+          field={providerSenderField}
+        />
+        <TextFieldWidget
+          fieldName="providerSubjectPrefix"
+          field={providerSubjectPrefixField}
+        />
+      </AdminFormSection>
+      <AdminFormSection title={t("widget.bookingSection")} columns={2}>
+        {account}
+        <CurrencySelectFieldWidget
+          fieldName="nativeCurrency"
+          field={nativeCurrencyField}
+        />
+        <SelectFieldWidget fieldName="costDocument" field={costDocumentField} />
+      </AdminFormSection>
+      <AdminFormSection title={t("widget.mode")}>
+        <BooleanFieldWidget fieldName="autoDraft" field={autoDraftField} />
+        <BooleanFieldWidget
+          fieldName="allowAiReview"
+          field={allowAiReviewField}
+        />
+        {active}
+      </AdminFormSection>
+    </>
   );
 }
 
-/**
- * What the record page knows when it opens the add or edit form: the accounts
- * of the vendor's company a sender may book to. Forms opened elsewhere (a
- * link, the AI) find it empty and fall back to the account picker.
- */
-export const bindingFormContext: {
-  accounts: readonly BindingAccountOption[];
-} = { accounts: [] };
-
-export interface BindingAccountOption {
-  id: string;
-  label: string;
-  prepaid: boolean;
-}
-
-/** The account choice as a plain dropdown of the company's usable accounts. */
-export function BindingAccountSelect({
-  value,
-  onChange,
-  accounts,
-  label,
-  description,
-  placeholder,
+export function BindingAccountField({
+  fallback,
 }: {
-  value: string | undefined;
-  onChange: (id: string) => void;
-  accounts: readonly BindingAccountOption[];
-  label: string;
-  description: string;
-  placeholder: string;
+  fallback: ReactNode;
 }): JSX.Element {
-  const selected = accounts.find((account) => account.id === value);
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof bindingActions.PATCH>();
+  const { current } = useWidgetNavigation();
+  const vendorId = z.uuid().safeParse(current?.params.urlPathParams?.vendorId);
+  const interactive = useWidgetIsInteractive();
+  const disabled = useWidgetDisabled();
+  const id = useId();
+  const { data } = useApiQuery({
+    endpoint: definition.GET,
+    urlPathParams: { vendorId: vendorId.success ? vendorId.data : "" },
+    options: { enabled: interactive && vendorId.success },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  });
+  const value = form?.watch("debitAccountId");
+  if (!data?.accounts.length) {
+    return <>{fallback}</>;
+  }
   return (
     <Div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor="vendor-mail-binding-account">{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id="vendor-mail-binding-account" className="min-h-10">
-          <SelectValue placeholder={placeholder}>{selected?.label}</SelectValue>
+      <Label htmlFor={id}>{t("fields.debitAccountId.label")}</Label>
+      <Select
+        value={value}
+        disabled={disabled}
+        onValueChange={(accountId) =>
+          form.setValue("debitAccountId", accountId, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+      >
+        <SelectTrigger id={id} className="min-h-10">
+          <SelectValue placeholder={t("fields.debitAccountId.placeholder")}>
+            {data.accounts.find((account) => account.id === value)?.label}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {accounts.map((account) => (
+          {data.accounts.map((account) => (
             <SelectItem key={account.id} value={account.id}>
               {account.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      <Span className="text-xs text-muted-foreground">{description}</Span>
+      <Span className="text-xs text-muted-foreground">
+        {t("fields.debitAccountId.description")}
+      </Span>
     </Div>
+  );
+}
+
+export function VendorMailBindingAddWidget({
+  field,
+}: {
+  field: (typeof definition.POST)["fields"];
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.POST>();
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const companyId = useWidgetForm<typeof definition.POST>()?.watch("companyId");
+  return (
+    <VendorMailBindingFormPage
+      title={t("add.title")}
+      description={t("add.description")}
+      submit={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "widget.save" }}
+        />
+      }
+      done={data?.binding !== undefined}
+      doneTitle={t("add.success.title")}
+      doneMessage={t("add.success.description")}
+    >
+      <VendorMailBindingFields
+        sender={
+          <EmailFieldWidget fieldName="sender" field={field.children.sender} />
+        }
+        account={
+          <BindingAccountField
+            fallback={
+              <AccountFieldWidget
+                fieldName="debitAccountId"
+                field={field.children.debitAccountId}
+                prefer={["EXPENSE"]}
+                companyId={companyId}
+              />
+            }
+          />
+        }
+      />
+    </VendorMailBindingFormPage>
   );
 }

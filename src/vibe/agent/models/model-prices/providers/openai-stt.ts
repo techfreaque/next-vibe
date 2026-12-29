@@ -6,7 +6,7 @@ import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { sttModelDefinitions } from "../../../speech-to-text/models";
+import { sttModelDefinitions } from "../../../media/speech-to-text/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";

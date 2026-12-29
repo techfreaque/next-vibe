@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gemini 4 czy GPT-6.2? Hydrogen, Argon, Carbon, Sol",
     description:
       "Gemini 4 Hydrogen, Argon i Carbon kontra GPT-6.2 Sol i Astra: ceny za milion tokenów na żywo, typy wejścia, kontekst i który model do jakiego zadania.",
-    category: "Porównanie",
     imageAlt: "Modele Gemini 4 i GPT-6.2 porównane pod kątem ceny i wejścia",
     keywords:
       "Gemini 4 vs GPT-6.2, Gemini 4 Hydrogen vs GPT-6.2 Sol, Gemini 4 Argon vs Carbon, Gemini 4 Argon cena, Gemini 4 Argon koszt, GPT-6.2 Astra cena, GPT-6.2 Sol vs Astra, Gemini 4 Hydrogen vs Argon, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "8 min czytania",
     title: "Gemini 4 czy GPT-6.2: który model do jakiej roboty",
     subtitle:

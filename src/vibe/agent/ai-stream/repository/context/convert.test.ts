@@ -9,7 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { encodeReasoningDelta } from "../../../chat/reasoning-content";
+import { encodeReasoningDelta } from "../../../chat/threads/[threadId]/messages/reasoning-content";
 import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
@@ -17,13 +17,13 @@ import {
 import { ChatMediaNames } from "../../../chat/storage/chat-media-names";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatFileRepository } from "../../../chat/threads/files/[threadId]/[filename]/repository";
-import type { FfmpegWorkspace } from "../../../shared/ffmpeg";
+import type { FfmpegWorkspace } from "../../../media/shared/ffmpeg";
 import {
   ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
 } from "../../models";
-import { estimateModelMessageTokens } from "../core/token-estimator";
+import { estimateModelMessageTokens } from "../billing/token-estimator";
 import {
   type MediaPreparation,
   toAiSdkMessage,
@@ -330,6 +330,79 @@ function chatMessage(
   const base = toolMessage(call(`unused-${String(seq)}`, {}));
   return { ...base, role, content, sequenceId, metadata: {} };
 }
+
+it("loads stored files concurrently once for estimation and prompt conversion", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { getStorageAdapter } = await import("../../../chat/storage");
+  const storage = getStorageAdapter();
+  const ids = [crypto.randomUUID(), crypto.randomUUID()];
+  const attachments = ids.map((id, index) => {
+    const filename = `${id}.txt`;
+    return {
+      id,
+      url: buildStorageFilePath(threadId, filename),
+      filename: `file-${index}.txt`,
+      mimeType: "text/plain",
+      size: 1,
+    };
+  });
+  let readsInFlight = 0;
+  let peakReads = 0;
+  const read = spyOn(storage, "readFileBytes").mockImplementation(
+    async (id, storedThreadId) => {
+      readsInFlight++;
+      peakReads = Math.max(peakReads, readsInFlight);
+      await Bun.sleep(0);
+      readsInFlight--;
+      return {
+        bytes: Buffer.from(id === ids[0] ? "a" : "b"),
+        metadata: {
+          id,
+          filename: `${id}.txt`,
+          originalFilename: `${id}.txt`,
+          mimeType: "text/plain",
+          size: 1,
+          uploadedAt: new Date(),
+          threadId: storedThreadId,
+        },
+      };
+    },
+  );
+  try {
+    const message = {
+      ...chatMessage(ChatMessageRole.USER, "Read both files"),
+      metadata: { attachments },
+    };
+    const context = rootlessToolExecutionContext();
+    const convert = (mode: "estimate" | "inline") =>
+      toAiSdkMessages(
+        [message],
+        logger,
+        "UTC",
+        DefaultFolderId.PRIVATE,
+        undefined,
+        undefined,
+        context,
+        defaultLocale,
+        mode,
+      );
+    await convert("estimate");
+    const prompt = await convert("inline");
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(peakReads).toBe(2);
+    const user = prompt.find((entry) => entry.role === "user");
+    const parts = Array.isArray(user?.content) ? user.content : [];
+    expect(
+      parts.flatMap((part) => (part.type === "text" ? [part.text] : [])),
+    ).toEqual([
+      "Read both files",
+      "\n\n[File: file-0.txt]\na\n[End of file]",
+      "\n\n[File: file-1.txt]\nb\n[End of file]",
+    ]);
+  } finally {
+    read.mockRestore();
+  }
+});
 
 /** OpenAI-compatible routes send an assistant message without text or tool
  * calls as content null; strict upstreams reject the request. */
@@ -821,7 +894,7 @@ it("counts stored media for a token estimate without reading it", async () => {
   const urlUtils = await import("../../../chat/storage/url-utils");
   const storageUrl = await import("../../../chat/storage/storage-url");
   const readSpy = spyOn(urlUtils, "fetchStorageFileAsBase64");
-  const compactVideo = await import("../../../describe-video/compact-video");
+  const compactVideo = await import("../../../media/describe-video/compact-video");
   const encodeSpy = spyOn(compactVideo, "compactVideoForVision");
   const logger = createEndpointLogger(false, defaultLocale);
   const userMsg: ChatMessage = {
@@ -900,7 +973,7 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
     );
 
   it("encodes them side by side, keeps their order and stops with the turn", async () => {
-    const compactVideo = await import("../../../describe-video/compact-video");
+    const compactVideo = await import("../../../media/describe-video/compact-video");
     const bothStarted = Promise.withResolvers<void>();
     const signals: Array<AbortSignal | undefined> = [];
     const encodeSpy = spyOn(
@@ -959,7 +1032,7 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
   });
 
   it("six videos and a second user's one stay within the server's encoder limit", async () => {
-    const ffmpeg = await import("../../../shared/ffmpeg");
+    const ffmpeg = await import("../../../media/shared/ffmpeg");
     const logger = createEndpointLogger(false, defaultLocale);
     const clip = await ffmpeg.withFfmpegWorkspace(logger, async (workspace) => {
       const target = workspace.file("clip.mp4");
@@ -1066,7 +1139,7 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
   });
 
   it("leaves a video the model cannot watch to the bridge", async () => {
-    const compactVideo = await import("../../../describe-video/compact-video");
+    const compactVideo = await import("../../../media/describe-video/compact-video");
     const encodeSpy = spyOn(compactVideo, "compactVideoForVision");
     const messages = await toAiSdkMessages(
       [withVideos()],

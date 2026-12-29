@@ -6,9 +6,9 @@ import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]
 import type { MessageGroup } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/message-grouping";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
 import type cortexSearchDefinitions from "next-vibe/agent/cortex/search/definition";
-import type fetchUrlDefinitions from "next-vibe/agent/fetch-url-content/definition";
 import type { ModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
-import type braveSearchDefinitions from "next-vibe/agent/web-search/brave/definition";
+import type fetchUrlDefinitions from "next-vibe/agent/tools/fetch-url-content/definition";
+import type braveSearchDefinitions from "next-vibe/agent/tools/web-search/brave/definition";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -33,8 +33,9 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import { DeferredVisual } from "./deferred-visual";
 import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
+import { STORY_DEMO_VISITOR } from "./demo-visitor";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
+import { MockChatProvider } from "./mock-chat-provider";
 
 type CortexSearchEndpoint = typeof cortexSearchDefinitions.GET;
 type BraveSearchEndpoint = typeof braveSearchDefinitions.GET;
@@ -163,6 +164,7 @@ function mkMemorySearchMsg(params: {
           resultPath: params.memoryPath,
           excerpt: params.excerpt,
           score: params.score,
+          match: "words",
           updatedAt: new Date(params.updatedAt),
         },
       ],

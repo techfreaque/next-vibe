@@ -38,13 +38,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Akcia",
     modeDescription:
-      "Overte živé nasadenie, skontrolujte alebo nasaďte commit, pokračujte v prerušenom nasadení či návrate alebo sa vráťte k uloženému predchádzajúcemu obrazu. Návrat vyprázdni a obnoví uzly po jednom a potom overí oba.",
+      "Overte živé nasadenie, skontrolujte alebo nasaďte commit, pokračujte v prerušenom nasadení či návrate alebo sa vráťte k uloženému predchádzajúcemu obrazu. Návrat vyprázdni a obnoví uzly po jednom a potom overí oba. browserTests spustí testy v prehliadači, ktoré nespúšťa žiadne vydanie.",
     commitDescription:
       "Commit na kontrolu, nasadenie alebo overenie. Pri návrate nechajte HEAD, použije sa uložený obraz, alebo zadajte verziu, ku ktorej sa chcete vrátiť.",
     checked: "Commit prešiel kontrolou nasadenia",
     verified: "Oba uzly aj vstupné body boli overené",
     complete: "Nasadenie je hotové",
     blocked: "Nasadenie vyžaduje pozornosť",
+    includes: "Musí obsahovať",
+    includesDescription:
+      "Commity, ktoré musia byť v tomto nasadení, oddelené čiarkami. Ak niektorý chýba alebo bol vrátený, nasadenie sa zastaví.",
+    excludes: "Nesmie obsahovať",
+    excludesDescription:
+      "Pozdržané commity, oddelené čiarkami. Ak niektorý obsahuje a nebol vrátený, nasadenie sa zastaví.",
+    newMigrations: "Nové migrácie",
+    newMigrationsDescription:
+      "Koľko migrácií toto nasadenie pridá do živej databázy. Ak počet nesedí, zastaví sa a vymenuje ich.",
+    held: "Nasadenia sú pozastavené.",
+    commitMissing:
+      "V commite chýbajú zmeny, ktoré toto nasadenie musí obsahovať:",
+    heldCommitPresent: "Commit obsahuje pozdržané zmeny:",
+    migrationsMissing:
+      "Živá databáza má migrácie, ktoré v tomto commite chýbajú, použité:",
+    migrationsUnexpected:
+      "Počet nových migrácií sa líši od očakávaného. Skontrolujte ich a zadajte ich počet cez --newMigrations:",
     nodeMismatch: "Spustené uzly nezodpovedajú cieľovému commitu.",
     browserFailed:
       "Kontrola v prehliadači zlyhala na aspoň jednom vstupnom bode.",

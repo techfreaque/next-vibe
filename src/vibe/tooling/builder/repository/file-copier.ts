@@ -4,9 +4,8 @@
  */
 
 import { existsSync, mkdirSync } from "node:fs";
+import { cp } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-
-import { z } from "zod";
 
 import type { EndpointLogger } from "../../../logger/types";
 import type { scopedTranslation } from "../i18n";
@@ -33,11 +32,6 @@ interface IFileCopier {
     t: ModuleT,
     dryRun?: boolean,
   ): Promise<void>;
-
-  /**
-   * Check if source path exists
-   */
-  sourceExists(input: string): boolean;
 }
 
 // ============================================================================
@@ -63,16 +57,6 @@ class FileCopier implements IFileCopier {
       const destPath = resolve(ROOT_DIR, fileData.output);
       const destDir = dirname(destPath);
 
-      if (!existsSync(srcPath)) {
-        output.push(
-          outputFormatter.formatWarning(
-            `${fileData.input} → skipped (not found)`,
-          ),
-        );
-        logger.warn("Source file not found, skipping", { src: srcPath });
-        continue;
-      }
-
       output.push(
         outputFormatter.formatItem(fileData.input, `→ ${fileData.output}`),
       );
@@ -81,27 +65,11 @@ class FileCopier implements IFileCopier {
         if (!existsSync(destDir)) {
           mkdirSync(destDir, { recursive: true });
         }
-        const fsExtraPkg = "fs-extra";
-        const fsExtraSchema = z.object({
-          copy: z.custom<(src: string, dest: string) => Promise<void>>(
-            (val) => typeof val === "function",
-          ),
-        });
-        const fsExtra = fsExtraSchema.safeParse(
-          await import(/* webpackIgnore: true */ fsExtraPkg),
-        );
-        if (fsExtra.success) {
-          await fsExtra.data.copy(srcPath, destPath);
-        }
+        await cp(srcPath, destPath, { recursive: true });
       }
 
       filesCopied.push(fileData.output);
     }
-  }
-
-  sourceExists(input: string): boolean {
-    const srcPath = resolve(ROOT_DIR, input);
-    return existsSync(srcPath);
   }
 }
 

@@ -20,14 +20,14 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../shared/definition-shared";
+} from "../../shared/endpoint-basics";
 import {
   stageFoldedField,
   stageNameField,
   stageProbabilityField,
   stageSummaryResponse,
   stageWonField,
-} from "../fields";
+} from "../shared/fields";
 
 const StageCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmStageCreateWidget })),
@@ -57,7 +57,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshCrm } = await import("../../shared/cache");
+        const { refreshCrm } = await import("../../shared/refresh");
         await refreshCrm(data.logger);
       },
     },

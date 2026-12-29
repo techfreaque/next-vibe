@@ -22,10 +22,11 @@ import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { CallbackMode } from "../constants";
 import { pendingCallResults } from "../db";
 import type executeDefinition from "../definition";
-import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
+import { TaskCompletion } from "./completion";
 import { pendingResultKey } from "./inbound-guards";
 import { PendingCalls } from "./pending-calls";
 import { ResultSignals } from "./result-signals";
+import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 
 /**
  * Restart-safe revival fallback: when no in-memory pending call exists (the

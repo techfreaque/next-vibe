@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas ao Claude (2026): IA sem censura e limites",
     description:
       "Bateu no limite de 5 horas ou recusas do Claude? Compare {{appName}}, DeepSeek, Kimi, GLM, Venice e GPT em chat sem censura, contexto e créditos grátis.",
-    category: "Comparação",
     imageAlt: "Alternativas ao Claude, mainstream e sem censura, comparadas",
     keywords:
       "alternativas ao Claude, alternativa ao Claude, alternativa ao Claude AI, sites parecidos com Claude, alternativa ao Claude sem limites, alternativa ao Claude sem censura, Claude vs ChatGPT, Claude vs Gemini, alternativa ao Claude Pro, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação",
     readTime: "10 min de leitura",
     title: "Alternativas ao Claude sem censura e sem limites de uso",
     subtitle:

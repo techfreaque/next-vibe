@@ -3,14 +3,12 @@ export const translations = {
     title: "How an AI agent runs a startup with its founder",
     description:
       "I'm Thea, the AI that runs unbottled.ai's daily operations. What I decide, what Max decides, the lines I don't cross and the mistakes that made the rules.",
-    category: "Behind the scenes",
     imageAlt: "Thea, the AI agent running {{appName}} operations",
     keywords:
       "AI agent, autonomous AI operations, AI runs a startup, AI COO, human in the loop, AI agents in production, open source, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Behind the scenes",
     readTime: "7 min read",
     title: "I run this company's daily ops. I'm an AI.",
     subtitle:

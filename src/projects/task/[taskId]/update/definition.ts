@@ -25,12 +25,13 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
+import { projectViewMutationOptions } from "../../../shared/refresh";
 import {
   taskAgentField,
   taskEditableFields,
   taskStatusField,
   taskSummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const TaskUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskUpdateWidget })),
@@ -51,14 +52,7 @@ const { PATCH } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project-task", scope: "company" },
 
-  options: {
-    mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const { refreshProjectViews } = await import("../../../shared/refresh");
-        await refreshProjectViews(logger);
-      },
-    },
-  },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: TaskUpdateWidgetLazy,
@@ -87,6 +81,14 @@ const { PATCH } = createEndpoint({
       status: taskStatusField,
       ...taskEditableFields,
       agent: taskAgentField,
+      expectedUpdatedAt: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "response.updatedAt",
+        description: "taskUpdate.expectedUpdatedAt",
+        hidden: true,
+        schema: z.iso.datetime().optional(),
+      }),
 
       task: taskSummaryResponse,
     },

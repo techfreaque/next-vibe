@@ -80,7 +80,7 @@ describe("E2E: credit history CSV export", () => {
       const lines = csv.replace(CSV_BOM, "").split("\r\n");
       expect(lines[0]).toBe(
         [
-          t("get.csv.date"),
+          t("get.csv.date", { zone: "UTC" }),
           t("get.csv.type"),
           t("get.csv.detail"),
           t("get.csv.amount"),

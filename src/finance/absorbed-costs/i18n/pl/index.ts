@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/pl";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Koszty dostawców pokryte przez nas",
   titleShort: "Pokryte przez nas",
   description:
@@ -17,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Do (UTC)",
     totalAbsorbedUsd: "Pokryte przez nas",
     totalAttempts: "Nieobciążone próby",
-    sharePct: "Udział w koszcie prób",
+    sharePct: "Nieopłacony udział w kosztach użycia",
     unsettledAttempts: "Czekają na sprawdzenie w rejestrze",
     days: "Na dobę i dostawcę",
     waived: "Brak odpowiedzi, bez opłaty",
@@ -28,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Wczytuję koszty pokryte przez nas",
     window: "Od {{from}} do {{to}} (UTC)",
     shareHint:
-      "Koszty pokryte przez nas podzielone przez koszt wszystkich sprawdzonych prób",
+      "Udział nieopłaconych prób w sumie ich kosztów i kosztów użycia pokrytych w rejestrze kredytów. Niedobory salda i umorzone opłaty liczymy osobno.",
     unsettledHint: "Zadanie rozliczeń sprawdza je ok. 2 godziny po zakończeniu",
     waivedTotal: "{{amount}} · Zapytania: {{charges}}",
     waiver: {
@@ -73,5 +76,11 @@ export const translations: typeof enTranslations = {
       title: "Nie udało się wczytać kosztów dostawców pokrytych przez nas",
       description: "Wczytaj raport ponownie.",
     },
+  },
+  figures: {
+    absorbed: "Koszty dostawców, za które nikt nie zapłacił",
+    share: "Udział kosztów dostawców, za które nikt nie zapłacił",
+    overTime: "Nieopłacone koszty dostawców w czasie",
+    byModel: "Nieopłacone koszty dostawców według modelu",
   },
 };

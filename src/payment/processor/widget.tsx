@@ -6,17 +6,12 @@ import {
   formatCurrency,
   formatDate,
 } from "next-vibe/core/i18n/core/localization-utils";
-import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "next-vibe/ui/components/status-pill";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -27,18 +22,13 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetOnSubmit,
-  useWidgetPlatform,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
-import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
-import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
-import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
-import { currentCollectionExport } from "next-vibe/unified-ui/templates/collection/model";
-import { CollectionWorkspace } from "next-vibe/unified-ui/templates/collection/workspace";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useState } from "react";
@@ -49,13 +39,9 @@ import {
   PaymentStatus,
   type PaymentStatusValue,
 } from "../enum";
+import type definitions from "./definition";
 import {
-  paymentCollectionDestination,
-  paymentCollectionRow,
-  paymentCollectionScope,
-} from "./collection-model";
-import definitions from "./definition";
-import {
+  paymentStatusVariants,
   ProcessorKind,
   type ProcessorKindValue,
   ProcessorView,
@@ -70,19 +56,6 @@ import {
   formatUtc,
   SegmentGroup,
 } from "./list-controls";
-
-const paymentStatusVariants: Record<
-  typeof PaymentStatusValue,
-  StatusPillVariant
-> = {
-  [PaymentStatus.PENDING]: "warning",
-  [PaymentStatus.PROCESSING]: "info",
-  [PaymentStatus.SUCCEEDED]: "success",
-  [PaymentStatus.FAILED]: "danger",
-  [PaymentStatus.CANCELED]: "muted",
-  [PaymentStatus.REFUNDED]: "muted",
-  [PaymentStatus.EXPIRED]: "muted",
-};
 
 const STATUSES = [
   PaymentStatus.SUCCEEDED,
@@ -106,7 +79,7 @@ const PROCESSING = [
 
 const shortId = (id: string): string => id.slice(0, 8);
 
-export function PaymentProcessorWidget({
+export function ProcessorInteractiveWidget({
   field: { children },
 }: {
   field: typeof definitions.GET.fields;
@@ -117,8 +90,7 @@ export function PaymentProcessorWidget({
   const onSubmit = useWidgetOnSubmit();
   const data = useWidgetValue<typeof definitions.GET>();
   const response = useWidgetResponse();
-  const responseOnly = useWidgetResponseOnly();
-  const isInteractive = useWidgetIsInteractive() && !responseOnly;
+  const isInteractive = useWidgetIsInteractive();
   const { endpointMutations } = useWidgetContext();
   const navigate = useRelatedEntityNavigation();
   const rememberFilters = useDirectoryHistory("payment-processor", () => {
@@ -131,14 +103,7 @@ export function PaymentProcessorWidget({
       },
     };
   });
-  const [expandedId, setExpandedId] = useState<string | null>(
-    () => form.getValues("transactionId") ?? null,
-  );
-  const collectionPage = useCollectionPage();
-  const collection = form.watch("collection");
   const [phoneFilters, setPhoneFilters] = useState(false);
-  const platform = useWidgetPlatform();
-  const isText = isCliPlatform(platform) || platform === Platform.MCP;
 
   const userId = form.watch("userId");
   const transactionId = form.watch("transactionId");
@@ -156,10 +121,7 @@ export function PaymentProcessorWidget({
   const isFetching = endpointMutations?.read?.isFetching ?? false;
   const canFilter = isInteractive && Boolean(onSubmit);
 
-  const submitPage = (page: number, exporting = false): void => {
-    if (!exporting && form.getValues("collection.export")) {
-      form.setValue("collection.export", undefined, { shouldDirty: true });
-    }
+  const submitPage = (page: number): void => {
     form.setValue("page", page, { shouldDirty: true });
     onSubmit?.();
   };
@@ -331,13 +293,6 @@ export function PaymentProcessorWidget({
   const statusCounts = data?.statusCounts ?? [];
   const numbers = new Intl.NumberFormat(toIntlLocale(locale));
 
-  const parsedInput = definitions.GET.requestSchema.safeParse(form.getValues());
-  const workspace =
-    collectionPage &&
-    !isWebhooks &&
-    formView !== ProcessorView.WEBHOOKS &&
-    !transactionId &&
-    !isText;
   const modeBar = (
     <Div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       <Button
@@ -382,48 +337,42 @@ export function PaymentProcessorWidget({
   );
   const filters = (
     <Div className="flex min-w-0 flex-col gap-3">
-      {!workspace && modeBar}
-      {!workspace && (
-        <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:items-end">
-          <Div className="min-w-0 flex-1">
-            <TextFieldWidget
-              fieldName="query"
-              field={{
-                ...children.query,
-                placeholder: isWebhooks
-                  ? "widget.webhookSearch"
-                  : "widget.transactionSearch",
-              }}
-            />
-          </Div>
-          <Button
-            type="submit"
-            disabled={isFetching}
-            size="sm"
-            onClick={() => form.setValue("page", 1, { shouldDirty: true })}
-          >
-            {t("widget.search")}
-          </Button>
+      {modeBar}
+      <Div className="flex min-w-0 flex-col gap-2 @md:flex-row @md:items-end">
+        <Div className="min-w-0 flex-1">
+          <TextFieldWidget
+            fieldName="query"
+            field={{
+              ...children.query,
+              placeholder: isWebhooks
+                ? "widget.webhookSearch"
+                : "widget.transactionSearch",
+            }}
+          />
         </Div>
-      )}
-      {!workspace && (
         <Button
-          type="button"
-          variant="outline"
+          type="submit"
+          disabled={isFetching}
           size="sm"
-          className="self-start @3xl:hidden"
-          onClick={() => setPhoneFilters((open) => !open)}
+          onClick={() => form.setValue("page", 1, { shouldDirty: true })}
         >
-          {phoneFilters
-            ? t("widget.hideFiltersPhone")
-            : t("widget.showFilters")}
+          {t("widget.search")}
         </Button>
-      )}
+      </Div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="self-start @3xl:hidden"
+        onClick={() => setPhoneFilters((open) => !open)}
+      >
+        {phoneFilters ? t("widget.hideFiltersPhone") : t("widget.showFilters")}
+      </Button>
       {
         <Div
           className={cn(
             "min-w-0 grid-cols-1 gap-x-6 gap-y-3 @3xl:grid @3xl:grid-cols-2",
-            workspace || phoneFilters ? "grid" : "hidden",
+            phoneFilters ? "grid" : "hidden",
           )}
         >
           {isWebhooks ? (
@@ -518,207 +467,6 @@ export function PaymentProcessorWidget({
       />
     </Div>
   );
-  if (workspace && canFilter && data && parsedInput.success) {
-    const { t: copy } = collectionTranslation.scopedT(locale);
-    const input = parsedInput.data;
-    const scopeKey = paymentCollectionScope(input);
-    const dateLabel = (day: string): string =>
-      formatUtc(new Date(`${day}T00:00:00Z`), locale, "PP");
-    const period =
-      from && to
-        ? `${dateLabel(from)} → ${dateLabel(to)}`
-        : from
-          ? copy("since", { date: dateLabel(from) })
-          : to
-            ? copy("until", { date: dateLabel(to) })
-            : copy("allDates");
-    const columns = [
-      { id: "customer", label: t("response.userEmail") },
-      { id: "amount", label: t("response.amount"), numeric: true },
-      {
-        id: "refunded",
-        label: t("response.refundedAmount"),
-        numeric: true,
-      },
-      { id: "currency", label: t("response.currency"), defaultHidden: true },
-      { id: "status", label: t("response.status"), nowrap: true },
-      { id: "provider", label: t("response.provider"), nowrap: true },
-      { id: "created", label: t("response.createdAt"), nowrap: true },
-      { id: "id", label: t("response.id"), defaultHidden: true },
-    ];
-    return (
-      <CollectionWorkspace
-        viewId="payment-processor"
-        scopeKey={scopeKey}
-        locale={locale}
-        question={copy("paymentsQuestion")}
-        summary={copy("paymentsCount", { count: numbers.format(data.total) })}
-        scope={[copy("platformScope"), period, "UTC", currency ?? ""]}
-        totals={
-          data.collectionTotals && {
-            label: copy("charges"),
-            values: data.collectionTotals,
-          }
-        }
-        views={(definitions.GET.ui?.savedViews ?? []).map((preset) => {
-          const filter = preset.filters[0];
-          const value =
-            filter?.operator === "equals" ? filter.value : undefined;
-          const state = STATUSES.find((candidate) => candidate === value);
-          return {
-            id: preset.id,
-            label: t(preset.title),
-            active: state === status,
-            count:
-              data.statusCounts &&
-              (state
-                ? (statusCounts.find((row) => row.status === state)?.count ?? 0)
-                : statusCounts.reduce((sum, row) => sum + row.count, 0)),
-            apply: () => setStatus(state),
-          };
-        })}
-        rows={data.transactions.map((row) => {
-          const amount = {
-            amount: row.amount.toFixed(2),
-            currency: row.currency,
-          };
-          const table = paymentCollectionRow(row);
-          const time = formatUtc(row.createdAt, locale, "PPpp");
-          const statusLabel = t(row.status);
-          const providerLabel = t(row.provider);
-          const refunded =
-            row.refundedAmount === null
-              ? null
-              : formatCollectionAmount(
-                  {
-                    amount: row.refundedAmount.toFixed(2),
-                    currency: row.currency,
-                  },
-                  locale,
-                );
-          const refundedLine =
-            refunded === null
-              ? null
-              : row.refundedAt
-                ? t("widget.refundedOn", {
-                    amount: refunded,
-                    date: formatUtc(row.refundedAt, locale, "PP"),
-                  })
-                : `${t("response.refundedAmount")} ${refunded}`;
-          const actions = (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => openCustomer(row.userId)}
-              >
-                {t("widget.customer")}
-              </Button>
-              {row.refundEligible && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => openRefund(row.id)}
-                >
-                  {t("widget.refund")}
-                </Button>
-              )}
-            </>
-          );
-          return {
-            record: { recordOf: "payment", id: row.id },
-            title: row.userEmail,
-            detail: [
-              formatCollectionAmount(amount, locale),
-              statusLabel,
-              ...(refundedLine ? [refundedLine] : []),
-            ].join(" · "),
-            amount,
-            table: {
-              ...table,
-              cells: {
-                ...table.cells,
-                amount: formatCollectionAmount(amount, locale),
-                refunded: refunded ?? "",
-                status: statusLabel,
-                provider: providerLabel,
-                created: time,
-              },
-            },
-            facts: [
-              { label: t("response.id"), value: row.id },
-              { label: t("response.userId"), value: row.userId },
-              { label: t("response.provider"), value: providerLabel },
-              { label: t("response.createdAt"), value: time },
-              ...(refunded !== null
-                ? [
-                    { label: t("response.refundedAmount"), value: refunded },
-                    ...(row.refundedAt
-                      ? [
-                          {
-                            label: t("response.refundedAt"),
-                            value: formatUtc(row.refundedAt, locale, "PPpp"),
-                          },
-                        ]
-                      : []),
-                  ]
-                : []),
-              ...(row.refundBlock
-                ? [
-                    {
-                      label: t("response.refundEligible"),
-                      value: t(row.refundBlock),
-                    },
-                  ]
-                : []),
-            ],
-            open: () => {
-              rememberFilters();
-              navigate(async () => definitions.GET, {
-                data: paymentCollectionDestination(input, row),
-              });
-            },
-            actions,
-          };
-        })}
-        columns={columns}
-        result={{
-          total: data.total,
-          ...currentCollectionExport(
-            data.collectionExport,
-            collection,
-            scopeKey,
-          ),
-        }}
-        pageSize={data.pageSize}
-        query={{ ...collection, search: query ?? "", page: data.currentPage }}
-        onQueryChange={(next) => {
-          form.setValue("query", next.search || undefined, {
-            shouldDirty: true,
-          });
-          form.setValue(
-            "collection",
-            { sort: next.sort, columns: next.columns, export: next.export },
-            { shouldDirty: true },
-          );
-          submitPage(next.page ?? 1, Boolean(next.export));
-        }}
-        searchField={{
-          label: t("search.query"),
-          placeholder: t("widget.transactionSearch"),
-          maxLength: 200,
-        }}
-        loading={
-          isFetching ||
-          Boolean(data.collectionScope && data.collectionScope !== scopeKey)
-        }
-        exportError={response?.success === false}
-        toolbarLeading={modeBar}
-        filters={filters}
-        selectionMode="multiple"
-      />
-    );
-  }
 
   return (
     <WidgetShell className="min-w-0">
@@ -789,7 +537,7 @@ export function PaymentProcessorWidget({
       {!data && response?.success !== false && (
         <LoadingBlock message={t("widget.loading")} />
       )}
-      {data && !isWebhooks && !isText && data.total > 0 && (
+      {data && !isWebhooks && data.total > 0 && (
         <Div className="flex min-w-0 flex-col gap-2">
           {status && (
             <Span className="text-xs text-muted-foreground">
@@ -840,28 +588,6 @@ export function PaymentProcessorWidget({
             )}
         </Div>
       )}
-      {data && !isWebhooks && isText && (
-        <Div className="flex flex-col">
-          <Span>
-            {t("widget.matching")} {numbers.format(data.total)}
-          </Span>
-          {data.totals.map((total) => (
-            <Span key={total.currency}>
-              {[
-                `${t("widget.collected", { currency: total.currency })} ${formatCurrency(total.gross, total.currency, locale)}`,
-                t("widget.netLine", {
-                  refunded: formatCurrency(
-                    total.refundedAmount,
-                    total.currency,
-                    locale,
-                  ),
-                  net: formatCurrency(total.collected, total.currency, locale),
-                }),
-              ].join(" · ")}
-            </Span>
-          ))}
-        </Div>
-      )}
       {data && rows.length === 0 && (
         <EmptyBlock
           className="rounded-xl border"
@@ -880,68 +606,7 @@ export function PaymentProcessorWidget({
           }
         />
       )}
-      {data && isText && rows.length > 0 && (
-        <Div className="flex flex-col">
-          {isWebhooks
-            ? data.webhooks.map((event) => (
-                <Span key={event.id}>
-                  {[
-                    t(
-                      event.processed
-                        ? WebhookProcessing.PROCESSED
-                        : WebhookProcessing.UNPROCESSED,
-                    ),
-                    event.eventType,
-                    event.provider
-                      ? t(event.provider)
-                      : t("widget.unknownProvider"),
-                    event.providerEventId,
-                    formatUtc(event.createdAt, locale),
-                  ].join(" · ")}
-                </Span>
-              ))
-            : data.transactions.map((transaction) => (
-                <Span key={transaction.id}>
-                  {[
-                    formatCurrency(
-                      transaction.amount,
-                      transaction.currency,
-                      locale,
-                    ),
-                    t(transaction.status),
-                    ...(transaction.refundedAmount === null
-                      ? []
-                      : [
-                          transaction.refundedAt
-                            ? t("widget.refundedOn", {
-                                amount: formatCurrency(
-                                  transaction.refundedAmount,
-                                  transaction.currency,
-                                  locale,
-                                ),
-                                date: formatUtc(
-                                  transaction.refundedAt,
-                                  locale,
-                                  "PP",
-                                ),
-                              })
-                            : `${t("response.refundedAmount")} ${formatCurrency(
-                                transaction.refundedAmount,
-                                transaction.currency,
-                                locale,
-                              )}`,
-                        ]),
-                    transaction.userEmail,
-                    transaction.kind ? t(transaction.kind) : t("widget.setup"),
-                    t(transaction.provider),
-                    formatUtc(transaction.createdAt, locale),
-                    transaction.id,
-                  ].join(" · ")}
-                </Span>
-              ))}
-        </Div>
-      )}
-      {data && !isText && !isWebhooks && data.transactions.length > 0 && (
+      {data && !isWebhooks && data.transactions.length > 0 && (
         <Div
           className={cn(
             "min-w-0 divide-y divide-border overflow-hidden rounded-xl border bg-card",
@@ -1013,15 +678,21 @@ export function PaymentProcessorWidget({
                         variant="outline"
                         size="sm"
                         className="h-7 px-2 text-xs"
-                        onClick={() =>
-                          setExpandedId((current) =>
-                            current === transaction.id ? null : transaction.id,
-                          )
-                        }
+                        onClick={() => {
+                          rememberFilters();
+                          navigate(
+                            () =>
+                              import("./[transactionId]/definition").then(
+                                (module) => module.default.GET,
+                              ),
+                            {
+                              urlPathParams: { transactionId: transaction.id },
+                              data: { customerId: transaction.userId },
+                            },
+                          );
+                        }}
                       >
-                        {expandedId === transaction.id
-                          ? t("widget.hideDetails")
-                          : t("widget.details")}
+                        {t("widget.details")}
                       </Button>
                     )}
                     {isInteractive && (
@@ -1055,74 +726,12 @@ export function PaymentProcessorWidget({
                     })}
                   </Span>
                 )}
-                {expandedId === transaction.id && (
-                  <DetailGrid
-                    columns={3}
-                    className="border-t bg-muted/20 px-3 py-3 @md:px-4"
-                  >
-                    <DetailField
-                      label={t("response.id")}
-                      value={transaction.id}
-                      mono
-                      copyable
-                    />
-                    <DetailField
-                      label={t("response.userId")}
-                      value={transaction.userId}
-                      mono
-                      copyable
-                    />
-                    <DetailField
-                      label={t("response.providerInvoiceId")}
-                      value={
-                        transaction.providerInvoiceId ?? t("widget.notRecorded")
-                      }
-                      mono
-                    />
-                    <DetailField
-                      label={t("response.createdAt")}
-                      value={formatUtc(transaction.createdAt, locale, "PPpp")}
-                    />
-                    <DetailField
-                      label={t("response.updatedAt")}
-                      value={formatUtc(transaction.updatedAt, locale, "PPpp")}
-                    />
-                    {transaction.refundedAmount !== null && (
-                      <DetailField
-                        label={t("response.refundedAmount")}
-                        value={formatCurrency(
-                          transaction.refundedAmount,
-                          transaction.currency,
-                          locale,
-                        )}
-                      />
-                    )}
-                    {transaction.refundedAt && (
-                      <DetailField
-                        label={t("response.refundedAt")}
-                        value={formatUtc(
-                          transaction.refundedAt,
-                          locale,
-                          "PPpp",
-                        )}
-                      />
-                    )}
-                    <DetailField
-                      label={t("response.refundEligible")}
-                      value={
-                        transaction.refundEligible
-                          ? t("widget.refundYes")
-                          : t("widget.refundNo")
-                      }
-                    />
-                  </DetailGrid>
-                )}
               </Div>
             );
           })}
         </Div>
       )}
-      {data && !isText && isWebhooks && data.webhooks.length > 0 && (
+      {data && isWebhooks && data.webhooks.length > 0 && (
         <Div
           className={cn(
             "min-w-0 divide-y divide-border overflow-hidden rounded-xl border bg-card",
@@ -1200,5 +809,100 @@ export function PaymentProcessorWidget({
         </Div>
       )}
     </WidgetShell>
+  );
+}
+
+/** Chat and text results use a compact summary of the processor response. */
+export function PaymentProcessorWidget({
+  field,
+}: {
+  field: typeof definitions.GET.fields;
+}): JSX.Element {
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive();
+  const data = useWidgetValue<typeof definitions.GET>();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const locale = useWidgetLocale();
+  if (interactive && !responseOnly) {
+    return <ProcessorInteractiveWidget field={field} />;
+  }
+  const webhooks = data?.resultView === ProcessorView.WEBHOOKS;
+  return (
+    <CollectionResult
+      title={t(webhooks ? ProcessorView.WEBHOOKS : "short")}
+      description={[
+        t("widget.pagination", {
+          page: data?.currentPage ?? 1,
+          pages: Math.max(data?.pageCount ?? 0, 1),
+          total: data?.total ?? 0,
+        }),
+        ...(data?.totals ?? []).map((total) =>
+          [
+            t("widget.collected", { currency: total.currency }),
+            formatCurrency(total.gross, total.currency, locale),
+            t("widget.netLine", {
+              refunded: formatCurrency(
+                total.refundedAmount,
+                total.currency,
+                locale,
+              ),
+              net: formatCurrency(total.collected, total.currency, locale),
+            }),
+          ].join(" · "),
+        ),
+      ].join(" • ")}
+      empty={t(webhooks ? "widget.emptyWebhooks" : "widget.emptyTransactions")}
+      emptyHint={t("widget.emptyFiltered")}
+      rows={
+        webhooks
+          ? (data?.webhooks ?? []).map((row) => {
+              const badges = (
+                <StatusPill
+                  status={t(
+                    row.processed
+                      ? WebhookProcessing.PROCESSED
+                      : WebhookProcessing.UNPROCESSED,
+                  )}
+                  variant={row.processed ? "success" : "warning"}
+                />
+              );
+              return {
+                id: row.id,
+                title: row.eventType,
+                facts: [
+                  row.providerEventId,
+                  row.provider ? t(row.provider) : t("widget.unknownProvider"),
+                  formatUtc(row.createdAt, locale),
+                  row.processedAt && formatUtc(row.processedAt, locale),
+                ],
+                badges,
+              };
+            })
+          : (data?.transactions ?? []).map((row) => {
+              const badges = (
+                <StatusPill
+                  status={t(row.status)}
+                  variant={paymentStatusVariants[row.status]}
+                />
+              );
+              return {
+                id: row.id,
+                title: row.userEmail,
+                facts: [
+                  formatCurrency(row.amount, row.currency, locale),
+                  row.kind ? t(row.kind) : t("widget.setup"),
+                  t(row.provider),
+                  formatUtc(row.createdAt, locale),
+                  row.refundedAmount !== null
+                    ? `${t("response.refundedAmount")} ${formatCurrency(row.refundedAmount, row.currency, locale)}`
+                    : null,
+                  row.refundedAt && formatUtc(row.refundedAt, locale, "PP"),
+                  row.id,
+                ],
+                badges,
+              };
+            })
+      }
+    />
   );
 }

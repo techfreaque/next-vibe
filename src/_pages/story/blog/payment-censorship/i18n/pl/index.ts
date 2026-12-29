@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cenzura płatności: odcięli nam karty, nie ugięliśmy się",
     description:
       "Nasz operator kart uznał AI wolnego słowa za treści dla dorosłych i odciął płatności. Nie okroiliśmy modeli. Karty wróciły po około {{hours}} godzin.",
-    category: "Za kulisami",
     imageAlt:
       "Cenzura płatności: jak {{appName}} zachowało modele bez cenzury po odcięciu płatności kartą",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Za kulisami",
     readTime: "5 min czytania",
     title: "Nie potrzebowali ustawy. Po prostu odcięli nam płatności kartą.",
     subtitle:

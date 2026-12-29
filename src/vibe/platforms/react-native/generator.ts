@@ -1,6 +1,12 @@
 import "server-only";
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative } from "node:path";
 
 import { getSrcDir, getUiDir, VIBE_IMPORT_ALIAS } from "@/env/paths";
@@ -11,6 +17,13 @@ import { parseError } from "../../core/utils/parse-error";
 
 const SOURCE_DIR = getUiDir();
 const TARGET_DIR = join(getSrcDir(), "generated/app-native/[locale]");
+const ROUTE_FILES: ReadonlyArray<{
+  source: "page" | "layout";
+  target: "index.tsx" | "_layout.tsx";
+}> = [
+  { source: "page", target: "index.tsx" },
+  { source: "layout", target: "_layout.tsx" },
+];
 
 function hasCustomDirective(filePath: string): boolean {
   if (!existsSync(filePath)) {
@@ -70,77 +83,73 @@ export const generator: GeneratorDefinition = {
   cacheKey: "native-indexes",
   findInputs(live) {
     const pagesDir = getUiDir();
-    if (live) {
-      return [
-        ...live.routeFiles,
-        ...findFilesByName(pagesDir, "page.tsx").map(
-          (r: { fullPath: string }) => r.fullPath,
-        ),
-        ...findFilesByName(pagesDir, "layout.tsx").map(
-          (r: { fullPath: string }) => r.fullPath,
-        ),
-      ].toSorted();
-    }
     return [
-      ...findFilesByName(pagesDir, "page.tsx").map(
-        (r: { fullPath: string }) => r.fullPath,
-      ),
-      ...findFilesByName(pagesDir, "layout.tsx").map(
-        (r: { fullPath: string }) => r.fullPath,
+      import.meta.path,
+      ...(live?.routeFiles ?? []),
+      ...ROUTE_FILES.flatMap(({ source }) =>
+        findFilesByName(pagesDir, `${source}.tsx`).map(
+          ({ fullPath }) => fullPath,
+        ),
       ),
     ].toSorted();
   },
   async generate() {
     const created: string[] = [];
     const skipped: string[] = [];
+    const removed: string[] = [];
     const errors: { file: string; error: string }[] = [];
 
     if (!existsSync(SOURCE_DIR)) {
       return {
         summary: "native indexes (source dir missing)",
-        counts: { created: 0, skipped: 0 },
+        counts: { created: 0, skipped: 0, removed: 0 },
       };
     }
 
     mkdirSync(TARGET_DIR, { recursive: true });
 
-    for (const pageFile of findFiles(SOURCE_DIR, "page.tsx")) {
-      const rel = toPosix(dirname(pageFile));
-      const targetPath = join(TARGET_DIR, rel, "index.tsx");
-      try {
-        if (hasCustomDirective(targetPath)) {
-          skipped.push(rel);
-          continue;
+    for (const { source, target } of ROUTE_FILES) {
+      const sourceDirs = new Set(
+        findFiles(SOURCE_DIR, `${source}.tsx`).map((file) =>
+          toPosix(dirname(file)),
+        ),
+      );
+      for (const rel of sourceDirs) {
+        const targetPath = join(TARGET_DIR, rel, target);
+        try {
+          if (hasCustomDirective(targetPath)) {
+            skipped.push(rel);
+            continue;
+          }
+          mkdirSync(dirname(targetPath), { recursive: true });
+          writeFileSync(
+            targetPath,
+            pageContent(rel === "." ? "" : rel, source),
+            "utf-8",
+          );
+          created.push(rel);
+        } catch (error) {
+          errors.push({ file: rel, error: parseError(error).message });
         }
-        mkdirSync(dirname(targetPath), { recursive: true });
-        writeFileSync(
-          targetPath,
-          pageContent(rel === "." ? "" : rel, "page"),
-          "utf-8",
-        );
-        created.push(rel);
-      } catch (error) {
-        errors.push({ file: rel, error: parseError(error).message });
       }
-    }
 
-    for (const layoutFile of findFiles(SOURCE_DIR, "layout.tsx")) {
-      const rel = toPosix(dirname(layoutFile));
-      const targetPath = join(TARGET_DIR, rel, "_layout.tsx");
-      try {
-        if (hasCustomDirective(targetPath)) {
-          skipped.push(rel);
+      for (const file of findFiles(TARGET_DIR, target)) {
+        const rel = toPosix(dirname(file));
+        if (sourceDirs.has(rel)) {
           continue;
         }
-        mkdirSync(dirname(targetPath), { recursive: true });
-        writeFileSync(
-          targetPath,
-          pageContent(rel === "." ? "" : rel, "layout"),
-          "utf-8",
-        );
-        created.push(rel);
-      } catch (error) {
-        errors.push({ file: rel, error: parseError(error).message });
+        const targetPath = join(TARGET_DIR, file);
+        try {
+          if (
+            readFileSync(targetPath, "utf-8") ===
+            pageContent(rel === "." ? "" : rel, source)
+          ) {
+            unlinkSync(targetPath);
+            removed.push(file);
+          }
+        } catch (error) {
+          errors.push({ file, error: parseError(error).message });
+        }
       }
     }
 
@@ -151,8 +160,12 @@ export const generator: GeneratorDefinition = {
       };
     }
     return {
-      summary: `native indexes (${String(created.length)} created, ${String(skipped.length)} skipped)`,
-      counts: { created: created.length, skipped: skipped.length },
+      summary: `native indexes (${String(created.length)} created, ${String(skipped.length)} skipped, ${String(removed.length)} removed)`,
+      counts: {
+        created: created.length,
+        skipped: skipped.length,
+        removed: removed.length,
+      },
     };
   },
 };

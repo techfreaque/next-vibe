@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte LLM-API: OpenAI & Anthropic SDK | {{appName}}",
     description:
       "Unzensierte KI-API mit OpenAI- und Anthropic-Endpunkten: Live-Modell-IDs, abliterierte Modelle, UncensoredLM, klare Token-Preise und fertiger SDK-Code.",
-    category: "Entwickler-Guide",
     imageAlt:
       "Unzensierte KI-API mit OpenAI- und Anthropic-kompatiblen Endpunkten",
     keywords:
@@ -13,14 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Entwickler-Guide",
     readTime: "12 Min. Lesezeit",
     title: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
     subtitle:
       "{{count}} unzensierte Modelle hinter einem OpenAI- und Anthropic-kompatiblen Schlüssel. Modell-IDs, Tarife, Kontext und Preise live aus unserer Konfiguration.",
   },
   intro: {
-    lead: "{{appName}} betreibt eine unzensierte KI-API: {{count}} unzensierte Chatmodelle über OpenAI- und Anthropic-kompatible /v1-Endpunkte, dazu Bild-, Video- und Audiomodelle auf demselben Schlüssel. Jeder Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{subPrice}} im Monat. Gratis-Credits gelten in der App, nie für die API. Unzensiert gibt es hier in zwei Formen: abliterierte Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    lead: "Du kannst das SDK von OpenAI oder Anthropic behalten. Trag den kompatiblen Endpunkt unten als Basis-URL ein und wähle die ID eines unzensierten Modells mit API-Zugang. Du brauchst einen API-Schlüssel und Credits, die für die API freigegeben sind. Unzensiert gibt es hier in zwei Formen: abliterierte Modelle, denen die Verweigerungen herausgeschnitten wurden, und {{ownModel}}, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
     p2: "Base-URL ändern, OpenAI- oder Anthropic-SDK behalten, unzensierte Modell-ID wählen. Weiter unten: Abos und API-Zugang live, alle per API aufrufbaren unzensierten Modelle, lauffähiger curl- und Python-Code, Preise neben anderen Hosts, was die großen Clouds erlauben und die ehrlichen Grenzen.",
     access:
       "Vorab: Die API braucht einen Kauf. Jedes Abo ab {{subPrice}} im Monat schaltet sie frei. Gratis- und Bonus-Credits nicht.",

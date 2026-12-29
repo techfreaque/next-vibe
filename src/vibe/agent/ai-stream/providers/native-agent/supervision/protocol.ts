@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { jsonObjectSchema } from "../../../../coding-agent/providers/codex/protocol";
-import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
+import { jsonObjectSchema } from "../codex/protocol";
+import type { NativeEvent } from "../native-events";
 import {
   nativeReasoningEffortSchema,
   nativeSandboxModeSchema,
@@ -186,6 +186,9 @@ export const nativeLaunchSchema = z.discriminatedUnion("cli", [
     budgetUsd: z.number().nullable(),
     scratch: z.boolean(),
     args: z.array(z.string()).optional(),
+    account: z.string().optional(),
+    /** `CLAUDE_CONFIG_DIR` of the account. Absent for the CLI's default. */
+    configDir: z.string().optional(),
   }),
   launchBase.extend({
     cli: z.enum(["codex", "agy"]),

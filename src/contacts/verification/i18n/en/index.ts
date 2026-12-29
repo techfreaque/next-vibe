@@ -64,6 +64,7 @@ export const translations = {
     total: "Total",
     items: "Verification results",
     warnings: "Warnings",
+    finding: "Finding",
   },
   placeholders: {
     olderThanDays: "30",
@@ -121,13 +122,17 @@ export const translations = {
     description:
       "Latest public register results for your customers and suppliers, with warnings first.",
     success: "Results loaded",
-    empty:
-      "No contact has been verified yet. Open a contact and run the checks.",
-    pickCompany: "Pick a company to see its verification results.",
+    empty: "No contact checked yet",
+    emptyHint:
+      "Check a customer or supplier in the public registers of their country.",
     recheckAction: "Recheck suppliers",
     verifyAction: "Verify a contact",
-    allStatuses: "All results",
-    allKinds: "All checks",
+  },
+  record: {
+    title: "Register checks of a contact",
+    description: "The latest answer of each public register.",
+    openContact: "Open contact",
+    checkAgain: "Check again",
   },
   recheck: {
     title: "Recheck suppliers in public registers",

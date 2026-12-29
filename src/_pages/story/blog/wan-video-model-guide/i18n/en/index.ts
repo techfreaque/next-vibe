@@ -3,14 +3,12 @@ export const translations = {
     title: "Wan 3.0 Video Guide: Inputs, Cost, Limits | {{appName}}",
     description:
       "Wan 3.0 on {{appName}}: storyboard to clip, the inputs that work, cost per second and per clip, and why its filter depends on the provider serving it.",
-    category: "Model Guide",
     imageAlt: "{{appName}}: Wan 3.0 video model guide",
     keywords:
       "Wan 3.0, Wan 3.0 uncensored, Wan 3 uncensored, Wan video, Alibaba Wan 3.0, Wan 3.0 image to video, Wan 3.0 price, Wan 3.0 length, Wan 3.0 first last frame, AI storyboard to video, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "8 min read",
     title: "Wan 3.0: from storyboard to video",
     subtitle:
@@ -33,8 +31,7 @@ export const translations = {
       "Venice.ai: its public model list flags its own Wan 3.0 variants as uncensored. {{appName}} offers that version as {{wan30Uncensored}}, next to the standard one.",
     takeaway:
       "So “Wan 3.0 uncensored” is a property of a service, not of the model name. Check who actually runs your job.",
-    uncensoredHere:
-      "{{videoTiers}} {{wanSpecs}}",
+    uncensoredHere: "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Lustify v8 guide: uncensored photoreal images",
   },
   inputs: {

@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Voltar aos pedidos do turno",
-    receiptTitle: "Recibo",
     amountDue: "Valor a pagar",
     ledgerCurrencyMismatch:
       "Este pedido usa uma moeda diferente da contabilidade da empresa. Antes de receber o pagamento, use um terminal ou pedido na moeda da contabilidade.",
@@ -71,116 +69,13 @@ export const translations: typeof enTranslations = {
     stockUnavailable:
       "Não há estoque disponível no depósito deste terminal. Confira as quantidades disponíveis antes de concluir a venda.",
   },
-  dashboard: {
-    get: {
-      title: "Caixas e vendas do dia",
-      titleShort: "Visão geral",
-      description:
-        "Abra ou feche um caixa, confira um turno e veja vendas e reembolsos por moeda.",
-      widget: {
-        title: "Caixas e vendas do dia",
-        subtitle:
-          "Abra o caixa, registre as vendas e conte o dinheiro na hora de fechar o turno.",
-        salesHistory: "Vendas e recibos",
-        newTill: "Novo caixa",
-        kpiSalesToday: "Vendas brutas",
-        kpiSalesCount: "Vendas: {{count}}",
-        kpiOpenTills: "Caixas abertos",
-        kpiTillsTotal: "{{active}} de {{total}} ativos",
-        kpiRefunds: "Reembolsos de hoje",
-        kpiRefundsCount: "Reembolsos: {{count}}",
-        netUnavailable: "Indisponível",
-        kpiNet: "Vendas após reembolsos",
-        kpiNetHint: "Vendas concluídas menos os reembolsos registrados no dia.",
-        salesDayLabel: "Data da venda",
-        salesDay: "Vendas de {{date}} (UTC)",
-        viewDaySales: "Ver vendas do dia",
-        tillsTitle: "Caixas",
-        manageTills: "Gerenciar caixas",
-        emptyTitle: "Nenhum caixa cadastrado",
-        emptyMessage: "Adicione um caixa para começar a vender no balcão.",
-        createTill: "Adicionar caixa",
-        tillSelling: "Em operação",
-        tillReady: "Pronto",
-        tillInactive: "Inativo",
-        openRegister: "Acessar caixa",
-        openTill: "Abrir caixa",
-        closeTill: "Fechar caixa",
-        loading: "Carregando painel...",
-        loadingHint: "Buscando os dados do PDV.",
-        kpiTerminals: "Terminais (ativos / total)",
-        kpiOpenSessions: "Turnos abertos",
-        kpiTodayOrders: "Pedidos de hoje",
-        kpiTodaySales: "Receita de hoje",
-        terminalsHeading: "Terminais",
-        refresh: "Atualizar",
-        openSession: "Abrir turno",
-        viewOrders: "Ver pedidos",
-        viewSession: "Conferir turno",
-        allTerminals: "Todos os terminais",
-        statusActive: "Ativo",
-        statusInactive: "Inativo",
-        statusSessionOpen: "Turno aberto",
-        emptyTerminals: "Nenhum terminal configurado.",
-        emptyTerminalsHint:
-          "Peça ao administrador para configurar os terminais do PDV.",
-      },
-      errors: {
-        validation: {
-          title: "Erro de validação",
-          description: "Confira os campos obrigatórios",
-        },
-        unauthorized: {
-          title: "Entre para continuar",
-          description: "Entre para ver o painel do PDV.",
-        },
-        forbidden: {
-          title: "Acesso negado",
-          description: "Você não tem acesso aos dados do PDV.",
-        },
-        conflict: { title: "Conflito", description: "Conflito de dados" },
-        server: {
-          title: "Erro no servidor",
-          description: "Não foi possível carregar o painel.",
-        },
-        unknown: {
-          title: "Erro desconhecido",
-          description: "Ocorreu um erro inesperado.",
-        },
-        network: {
-          title: "Erro de rede",
-          description: "Confira sua conexão e tente de novo.",
-        },
-        notFound: {
-          title: "Não encontrado",
-          description: "Nenhum dado do PDV encontrado.",
-        },
-        unsavedChanges: {
-          title: "Alterações não salvas",
-          description: "Você tem alterações não salvas.",
-        },
-      },
-      success: {
-        title: "Painel carregado",
-        description: "Visão geral do PDV disponível.",
-      },
-      response: {
-        terminalsTotal: "Total de terminais",
-        terminalsActive: "Terminais ativos",
-        openSessionsCount: "Turnos abertos",
-        todayOrderCount: "Pedidos de hoje",
-        todaySalesTotal: "Receita de hoje",
-        refundsToday: "Reembolsos de hoje",
-        currency: "Moeda",
-        terminalId: "ID do terminal",
-        terminalName: "Nome do terminal",
-        terminalLocation: "Local",
-        terminalCurrency: "Moeda",
-        terminalIsActive: "Ativo",
-        terminalHasOpenSession: "Turno aberto",
-        terminalOpenSessionId: "ID do turno aberto",
-      },
-    },
+  shared: {
+    currency: "Moeda",
+    salesDate: "Data da venda",
+    salesOfDay: "Vendas de {{date}} (UTC)",
+    openTill: "Abrir caixa",
+    openRegister: "Acessar caixa",
+    reviewShift: "Conferir turno",
   },
 
   // Terminal create
@@ -383,6 +278,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Editar caixa",
+    description:
+      "Mude o nome, o local, a conta de caixa ou o depósito, ou desative o caixa.",
+    active: "Em uso",
+    activeHint:
+      "Ninguém pode abrir um caixa desativado. As vendas e os turnos ficam guardados.",
+    save: "Salvar caixa",
+    saved: "Caixa salvo",
+    openShift: "Feche primeiro o turno aberto deste caixa.",
+    switchedOff: "Este caixa está desativado.",
+    notSaved: "Caixa não salvo",
+    adminsOnly: "Só administradores da empresa podem alterar os caixas.",
+  },
+
+  shiftList: {
+    title: "Turnos",
+    description:
+      "Cada turno de caixa: quem vendeu, quanto e se o dinheiro bateu.",
+    salesTotal: "Vendas",
+    difference: "Diferença de caixa",
+    empty: "Nenhum turno ainda",
+    emptyHint: "Abra um caixa e o turno aparece aqui.",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -506,6 +426,7 @@ export const translations: typeof enTranslations = {
         short: "Falta de {{amount}}",
         openSaleBlocks:
           "Ainda há uma venda aberta neste caixa. Conclua ou cancele a venda no PDV e feche o caixa.",
+        noOpenTills: "Todos os caixas estão fechados",
         backToPos: "Voltar ao PDV",
       },
       sessionId: {

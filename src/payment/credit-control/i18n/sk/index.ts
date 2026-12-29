@@ -92,7 +92,8 @@ export const translations: typeof enTranslations = {
       "Vyberte existujúci splátkový plán patriaci tejto spoločnosti.",
     invoiceNotFound: "Faktúra nebola vo vybranej spoločnosti nájdená.",
     planNotFound: "Splátkový plán nebol vo vybranej spoločnosti nájdený.",
-    invoiceNotOpen: "Splátkové dohody možno vytvoriť iba pre OTVORENÉ faktúry.",
+    invoiceNotOpen:
+      "Splátkový kalendár môžete vytvoriť len pre faktúry, ktoré ešte nie sú uhradené.",
     invoiceAlreadySettled: "Faktúra nemá žiadny otvorený zostatok.",
     duplicateActivePlan: "Táto faktúra už má aktívnu splátkovú dohodu.",
     amountExceedsOpenBalance:
@@ -166,7 +167,8 @@ export const translations: typeof enTranslations = {
     summaryApproved: "Skontrolované",
     summaryWaived: "Neúčtované",
     summaryOverdueInvoices: "Faktúry po splatnosti",
-    invoiceNotOpen: "Úroky z omeškania možno počítať iba pre OTVORENÉ faktúry.",
+    invoiceNotOpen:
+      "Úroky z omeškania možno vypočítať len pre neuhradené faktúry.",
     invoiceNotOverdue:
       "Faktúra k zvolenému dátumu ešte nie je po splatnosti (alebo nemá dátum splatnosti).",
     invoiceAlreadySettled:

@@ -35,7 +35,7 @@ import {
 import type { JSX } from "react";
 
 import { PosPaymentMethod } from "@/pos/enum";
-import { formatPosSettlement } from "@/pos/order/format-settlement";
+import { formatPosSettlement } from "@/pos/order/shared/format-settlement";
 
 import type definition from "../definition";
 import {

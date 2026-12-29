@@ -42,6 +42,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { shareLostWriteHold } from "next-vibe/unified-ui/hooks/lost-write-report";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useCallback, useMemo } from "react";
@@ -51,6 +52,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import { useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import threadDefinitions from "../../../chat/threads/[threadId]/definition";
 import { messagesUseResourceChannel } from "../../../chat/threads/[threadId]/messages/constants";
@@ -58,7 +60,10 @@ import messagesDefinitions from "../../../chat/threads/[threadId]/messages/defin
 import {
   addErrorMessageToChat,
   discardOptimisticTurn,
+  getCachedMessages,
+  getVisibleRunId,
   removeAllOptimistic,
+  removeMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { isUncensoredContent } from "../../../models/uncensored-consent/constants";
 import {
@@ -73,14 +78,19 @@ import type { AiStreamPostRequestOutput } from "../definition";
 import definitions from "../definition";
 import { scopedTranslation } from "../i18n";
 import { getAudioQueue } from "./audio-queue";
+import { cancelUntilAnswered } from "./cancel-until-answered";
 import {
+  canResendUnadmittedSend,
   confirmSendAdmitted,
   followAdmittedSend,
+  hasCachedAdmission,
   isResendableApproval,
   type SendAttempt,
-  sendWithOneResend,
+  sendUntilAnswered,
 } from "./confirm-admitted-send";
+import { sendGivenBackAgain, watchGivenBack } from "./given-back";
 import { useAIStreamStore } from "./store";
+import { watchUnconfirmedSend } from "./unconfirmed-send";
 import {
   fitIncognitoMessageHistoryToBodyLimit,
   getStreamBodyLimitFailure,
@@ -105,6 +115,22 @@ const streamPostsInFlight = new Map<
     hasMultipartUpload: boolean;
   }
 >();
+
+/**
+ * How long a message may go without any sign that it got through before the
+ * person has it back. Firefox needs about 70 s to notice a dead connection by
+ * itself; a slow upload that blocks the question gets time for its size.
+ */
+const GIVE_UP_AFTER_MS = 120_000;
+const SLOWEST_UPLOAD_BYTES_PER_MS = 25;
+
+function giveUpAfterMs(data: AiStreamPostRequestOutput): number {
+  const bytes = [...(data.attachments ?? []), data.audioInput?.file].reduce(
+    (sum, file) => sum + (file?.size ?? 0),
+    0,
+  );
+  return GIVE_UP_AFTER_MS + bytes / SLOWEST_UPLOAD_BYTES_PER_MS;
+}
 
 /**
  * Hook return type
@@ -181,12 +207,15 @@ export function isStreamTransportAlreadyReported(
  * jQbvbk8S_xl76JAP / 7mQjHuOLKyynwx73), aborting the upload frees the shared
  * HTTP/2 connection so `POST /cancel` is not queued behind the upload for tens
  * of seconds. Small JSON POSTs keep waiting for `postAtCancel.accepted` so the
- * follow-up resend cancel handles any server-side registration race.
+ * follow-up resend cancel handles any server-side registration race. A send
+ * that does not get through (dead line) goes out again and again: Stop ends
+ * that and gives the text back.
  */
 export function shouldAbortInFlightStreamPost(params: {
   hasMultipartUpload: boolean;
+  undelivered?: boolean;
 }): boolean {
-  return params.hasMultipartUpload;
+  return params.hasMultipartUpload || params.undelivered === true;
 }
 
 export const CANCEL_STREAM_FINISHED_SAFETY_MS = 15_000;
@@ -207,7 +236,12 @@ export interface ExecuteCancelStreamParams {
   logger: EndpointLogger;
   postAtCancel: CancelStreamInFlightPost | null;
   sendCancel: (params: {
-    requestData: { threadId: string; messageId?: string };
+    requestData: {
+      threadId: string;
+      messageId?: string;
+      runId?: string;
+      withdraw?: boolean;
+    };
     onRequestId: (id: string) => void;
     /**
      * A cancel is safe to send twice: the server answers a repeat with
@@ -224,6 +258,10 @@ export interface ExecuteCancelStreamParams {
   isAborting: (threadId: string) => boolean;
   isPending: (threadId: string) => boolean;
   isIncognito: (threadId: string) => boolean;
+  /** The thread's message did not get through yet (dead line). */
+  isUndelivered?: (threadId: string) => boolean;
+  /** The run whose answer this page shows: Stop ends no later one. */
+  visibleRunId?: (threadId: string) => string | undefined;
   stopAudio: () => void;
   getOnline?: () => boolean;
   getVisibility?: () => string;
@@ -262,6 +300,13 @@ export function missedFinishVerdict(
 }
 
 /**
+ * The latest Stop of each thread. Its own wait decides when the button is free
+ * again: the timer of an earlier Stop, whose answer had long ended, cut the
+ * wait of the next one short (prod 0MRyEZtzAHWSElAZ, 9qxI9-qMYSUZPQjI).
+ */
+const latestStops = new Map<string, symbol>();
+
+/**
  * Execute the full client-side cancel lifecycle for a thread.
  *
  * The 15 s safety timeout bounds ONLY the post-ACK wait for the server's
@@ -281,6 +326,8 @@ export async function executeCancelStream({
   isAborting,
   isPending,
   isIncognito,
+  isUndelivered = (): boolean => false,
+  visibleRunId = (): string | undefined => undefined,
   stopAudio,
   getOnline = isOnline,
   getVisibility = getVisibilityState,
@@ -293,6 +340,12 @@ export async function executeCancelStream({
   logger.info("Cancel stream requested by user", { threadId });
   const pendingAtStart = isPending(threadId);
   const incognitoAtStart = isIncognito(threadId);
+  const undelivered = isUndelivered(threadId);
+  const named = {
+    threadId,
+    messageId: postAtCancel?.messageId,
+    runId: visibleRunId(threadId),
+  };
 
   // Abort an in-flight multipart upload immediately so it stops saturating
   // the shared HTTP/2 connection while POST /cancel is dispatched.
@@ -300,6 +353,7 @@ export async function executeCancelStream({
     postAtCancel &&
     shouldAbortInFlightStreamPost({
       hasMultipartUpload: postAtCancel.hasMultipartUpload,
+      undelivered,
     })
   ) {
     postAtCancel.cancelledByUser = true;
@@ -310,6 +364,16 @@ export async function executeCancelStream({
   stopAudio();
 
   // Set aborting - shows spinner on stop button until stream-finished arrives
+  const thisStop = Symbol(threadId);
+  latestStops.set(threadId, thisStop);
+  const isWaiting = (): boolean =>
+    latestStops.get(threadId) === thisStop && isAborting(threadId);
+  const settle = (): void => {
+    if (latestStops.get(threadId) === thisStop) {
+      latestStops.delete(threadId);
+      clearThread(threadId);
+    }
+  };
   setAborting(threadId, true);
 
   const cancelStartedAt = Date.now();
@@ -341,7 +405,7 @@ export async function executeCancelStream({
   };
   const onSafetyTimeout = (): void => {
     safetyTimeout = null;
-    if (!isAborting(threadId)) {
+    if (!isWaiting()) {
       return;
     }
     // A hidden tab suspends its WebSocket, so the courtesy stream-finished
@@ -354,7 +418,7 @@ export async function executeCancelStream({
           return;
         }
         stopWatching();
-        if (!isAborting(threadId)) {
+        if (!isWaiting()) {
           return;
         }
         logger.info("Cancel settled from the acknowledged cancel on resume", {
@@ -364,7 +428,7 @@ export async function executeCancelStream({
             : attempt.requestId,
           elapsedMs: Date.now() - cancelStartedAt,
         });
-        clearThread(threadId);
+        settle();
       });
       return;
     }
@@ -387,7 +451,7 @@ export async function executeCancelStream({
           elapsedMs: Date.now() - cancelStartedAt,
         },
       );
-      clearThread(threadId);
+      settle();
       return;
     }
     const resend = attempt.resend;
@@ -418,7 +482,7 @@ export async function executeCancelStream({
       visibilityState: getVisibility(),
       channelDelivery: describeThreadDelivery(threadId),
     };
-    clearThread(threadId);
+    settle();
     // Cause still open (prod Ba6Kg9la / eFUn1RZc: cancel acknowledged
     // "cancelled" in 0.3 s on a visible page with the thread open, no
     // stream-finished in 15 s). The socket and channel state above and the
@@ -447,7 +511,7 @@ export async function executeCancelStream({
     clearSafetyTimeout();
     // If stream-finished already arrived over WS before the HTTP 200 body
     // finished reading, aborting is already cleared and no timer is needed.
-    if (!isAborting(threadId)) {
+    if (!isWaiting()) {
       return;
     }
     safetyTimeout = setTimeout(
@@ -457,7 +521,7 @@ export async function executeCancelStream({
   };
   const finish = (): void => {
     clearSafetyTimeout();
-    clearThread(threadId);
+    settle();
   };
 
   // Placeholder ids (e.g. "new" before the thread exists) have nothing to
@@ -470,8 +534,23 @@ export async function executeCancelStream({
 
   // Call server-side cancel endpoint via typesafe mutation
   try {
+    // The message never arrived and no answer is on the page: there is nothing
+    // to end here, only this message to take back.
+    if (undelivered && named.messageId && !named.runId) {
+      const takenBack = await sendCancel({
+        requestData: { ...named, withdraw: true },
+        retryPreRequestTransport: { idempotent: true },
+        onRequestId: (id) => {
+          attempt.requestId = id;
+        },
+      });
+      if (takenBack.success && takenBack.data.cancelled) {
+        finish();
+        return;
+      }
+    }
     const result = await sendCancel({
-      requestData: { threadId, messageId: postAtCancel?.messageId },
+      requestData: named,
       // Prod 338415f6: Android cut a Stop POST 20 s after the tab hid,
       // before it left the browser; the run went on until its own end.
       retryPreRequestTransport: { idempotent: true },
@@ -556,7 +635,7 @@ export async function executeCancelStream({
   const resendStartedAt = Date.now();
   try {
     const second = await sendCancel({
-      requestData: { threadId, messageId: postAtCancel?.messageId },
+      requestData: named,
       retryPreRequestTransport: { idempotent: true },
       onRequestId: (id) => {
         resend.requestId = id;
@@ -605,6 +684,24 @@ export async function executeCancelStream({
   }
 }
 
+/** Stops the server has not answered yet, by thread. */
+const unansweredStops = new Map<string, Promise<void>>();
+
+function trackStop<R>(threadId: string, answer: Promise<R>): Promise<R> {
+  const settled = answer.then(
+    () => undefined,
+    () => undefined,
+  );
+  unansweredStops.set(threadId, settled);
+  void settled.then(() => {
+    if (unansweredStops.get(threadId) === settled) {
+      unansweredStops.delete(threadId);
+    }
+    return undefined;
+  });
+  return answer;
+}
+
 /** The thread's messages channel a mounted view listens on, if any. */
 function listeningThreadChannel(
   threadId: string,
@@ -636,6 +733,32 @@ export function useAIStream(): UseAIStreamReturn {
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const { t } = useMemo(() => scopedTranslation.scopedT(locale), [locale]);
+  const navigation = useChatNavigationStoreApi();
+  /**
+   * Says that a send failed, unless its card in the open chat says it already.
+   * Returns how to take it back.
+   */
+  const toastFailedSend = useCallback(
+    (
+      cardThreadId: string | null,
+      message: string,
+      duration?: number,
+    ): (() => void) => {
+      if (
+        cardThreadId &&
+        navigation.getState().activeThreadId === cardThreadId
+      ) {
+        return () => undefined;
+      }
+      return toast({
+        title: t("error.title"),
+        description: message,
+        variant: "destructive",
+        duration,
+      }).dismiss;
+    },
+    [navigation, t],
+  );
   const storeSetAborting = useAIStreamStore((s) => s.setAborting);
   const storeClearThread = useAIStreamStore((s) => s.clearThread);
   const storeSetPending = useAIStreamStore((s) => s.setPending);
@@ -779,11 +902,10 @@ export function useAIStream(): UseAIStreamReturn {
           contentBytes: bodyLimitFailure.contentBytes,
           historySizeDetail: bodyLimitFailure.historySizeDetail,
         });
-        toast({
-          title: t("error.title"),
-          description: bodyLimitFailure.message,
-          variant: "destructive",
-        });
+        toastFailedSend(
+          errorMessageId ? (requestData.threadId ?? null) : null,
+          bodyLimitFailure.message,
+        );
         return false;
       }
 
@@ -851,12 +973,28 @@ export function useAIStream(): UseAIStreamReturn {
       const hasMultipartUpload =
         (requestData.attachments?.length ?? 0) > 0 ||
         Boolean(requestData.audioInput?.file);
-      const sendPost = (): ReturnType<typeof streamMutation.mutateAsync> =>
-        streamMutation.mutateAsync({
+      const wasGivenBack =
+        !!data.userMessageId && sendGivenBackAgain(data.userMessageId);
+      const giveUp = new AbortController();
+      const copies: AbortController[] = [];
+      const sendPost = async (): ReturnType<
+        typeof streamMutation.mutateAsync
+      > => {
+        const { signal } = abortController;
+        const copy = new AbortController();
+        const stop = (): void => copy.abort(signal.reason);
+        if (signal.aborted) {
+          stop();
+        } else {
+          signal.addEventListener("abort", stop, { once: true });
+        }
+        shareLostWriteHold(signal, copy.signal);
+        copies.push(copy);
+        const result = await streamMutation.mutateAsync({
           requestData,
           // An approval lost while the page was hidden is sent again on return.
           retryIdempotentTransport: isResendableApproval(requestData),
-          signal: abortController.signal,
+          signal: copy.signal,
           onRequestId: (id) => {
             attempt.requestId = id;
           },
@@ -871,6 +1009,7 @@ export function useAIStream(): UseAIStreamReturn {
             attempt.lostResponseAdmitted =
               accepted ||
               (await confirmSendAdmitted({
+                signal: copy.signal,
                 data: requestData,
                 logger,
                 user,
@@ -882,13 +1021,90 @@ export function useAIStream(): UseAIStreamReturn {
             return attempt.lostResponseAdmitted;
           },
         });
-      const post = sendWithOneResend({
+        signal.removeEventListener("abort", stop);
+        if (!copy.signal.aborted || result.success || signal.aborted) {
+          return result;
+        }
+        // Lost, and the server says so: sendUntilAnswered sends the next copy.
+        attempt.lostResponseAdmitted = false;
+        return { ...result, noHttpResponse: true };
+      };
+      const sentMessageId = requestData.userMessageId ?? null;
+      const sayNotArrived = (): void => {
+        if (threadId) {
+          useAIStreamStore
+            .getState()
+            .updateSend(threadId, sentMessageId, { notArrived: true });
+        }
+      };
+      if (threadId) {
+        useAIStreamStore.getState().beginSend(
+          threadId,
+          sentMessageId,
+          getCachedMessages(threadId, data.rootFolderId, logger).filter(
+            (row) =>
+              sentMessageId !== null &&
+              (row.id === sentMessageId ||
+                (row.parentId === sentMessageId && row.metadata?.isOptimistic)),
+          ),
+        );
+      }
+      const endWatch = watchUnconfirmedSend({
+        onLineDead: sayNotArrived,
+        requestId: () =>
+          canResendUnadmittedSend(requestData)
+            ? (attempt.requestId ?? null)
+            : null,
+        onRequestLost: (lostRequestId) => {
+          logger.info("Stream send never reached the server, dropping it", {
+            threadId,
+            userMessageId: sentMessageId,
+            lostRequestId,
+          });
+          sayNotArrived();
+          copies.at(-1)?.abort();
+        },
+        giveUpAfterMs: canResendUnadmittedSend(requestData)
+          ? giveUpAfterMs(requestData)
+          : Infinity,
+        onStuck: () => {
+          sayNotArrived();
+          if (threadId) {
+            useAIStreamStore.getState().updateSend(threadId, sentMessageId, {
+              // The next copy has the same id, text and files: a server that
+              // has the message answers it without a second run.
+              sendAgain: () => copies.at(-1)?.abort(),
+            });
+          }
+        },
+        isConfirmed: () => hasCachedAdmission(requestData, logger),
+        onGiveUp: () => {
+          logger.error("Message given back, the connection did not carry it", {
+            threadId,
+            userMessageId: sentMessageId,
+            requestId: attempt.requestId,
+            operation: requestData.operation,
+            waitedMs: Math.round(performance.now() - requestStartedAt),
+            online: isOnline(),
+          });
+          giveUp.abort();
+          abortController.abort();
+        },
+      });
+      // The Stop goes first: the server must know that this message was written
+      // after it, or it counts as one of those the person stopped.
+      const earlierStop = threadId ? unansweredStops.get(threadId) : undefined;
+      const post = sendUntilAnswered({
         data: requestData,
         attempt,
         signal: abortController.signal,
-        sendPost,
+        sendPost: async () => {
+          await earlierStop;
+          return sendPost();
+        },
         logger,
         locale,
+        onUndelivered: sayNotArrived,
       });
       const postStarted = post.then(
         (response) => response.success,
@@ -906,7 +1122,14 @@ export function useAIStream(): UseAIStreamReturn {
       if (threadId) {
         streamPostsInFlight.set(threadId, inFlight);
       }
+      const meanwhile = { answerFinished: false };
       const received = await post.finally(() => {
+        endWatch();
+        if (threadId) {
+          meanwhile.answerFinished =
+            useAIStreamStore.getState().endSend(threadId, sentMessageId)
+              ?.sawFinish === true;
+        }
         if (streamPostsInFlight.get(threadId) === inFlight) {
           streamPostsInFlight.delete(threadId);
         }
@@ -1001,7 +1224,8 @@ export function useAIStream(): UseAIStreamReturn {
         // to fetch" on Chrome, Firefox's NetworkError) is most likely the
         // user's network (a server outage looks the same) - warn. Anything
         // else (timeout, malformed response, server rejection) stays an error.
-        const isBrowserNetworkLoss = isBrowserNetworkLossMessage(failMessage);
+        const isBrowserNetworkLoss =
+          giveUp.signal.aborted || isBrowserNetworkLossMessage(failMessage);
         if (
           errorType.errorKey ===
           ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
@@ -1036,9 +1260,11 @@ export function useAIStream(): UseAIStreamReturn {
           attempt.requestId,
           attempt.transportFailureReportedId,
         );
-        const userFailMessage = isBrowserNetworkLoss
-          ? t("post.errors.network.description")
-          : failMessage;
+        const userFailMessage = giveUp.signal.aborted
+          ? t("post.errors.connectionGone.description")
+          : isBrowserNetworkLoss
+            ? t("post.errors.network.description")
+            : failMessage;
         // Only a request that never got a response is a "network error"; a
         // server answer (4xx/5xx) is labelled as such with its status.
         const label = isBrowserNetworkLoss
@@ -1184,12 +1410,24 @@ export function useAIStream(): UseAIStreamReturn {
             );
           return false;
         }
-        toast({
-          title: t("error.title"),
-          description: userFailMessage,
-          variant: "destructive",
-          duration: Infinity,
-        });
+        const dismissToast = toastFailedSend(
+          errorMessageId ? (activeThreadId ?? null) : null,
+          userFailMessage,
+          Infinity,
+        );
+        if (isBrowserNetworkLoss) {
+          watchGivenBack(data, logger, () => {
+            dismissToast();
+            if (activeThreadId && errorMessageId) {
+              removeMessage(
+                activeThreadId,
+                data.rootFolderId,
+                logger,
+                errorMessageId,
+              );
+            }
+          });
+        }
 
         return false;
       }
@@ -1200,9 +1438,25 @@ export function useAIStream(): UseAIStreamReturn {
       logger.debug("Stream triggered successfully (fire-and-forget)", {
         threadId,
       });
+      if ((meanwhile.answerFinished || wasGivenBack) && threadId) {
+        // That can have been this message's own answer, its events lost with
+        // the line, or an earlier copy got it: read the thread instead of
+        // waiting for them.
+        storeSetPending(threadId, false);
+        followAdmittedSend(threadId, data.rootFolderId, logger);
+      }
       return true;
     },
-    [logger, t, streamMutation, locale, storeSetPending, holdForConsent, user],
+    [
+      logger,
+      t,
+      streamMutation,
+      locale,
+      storeSetPending,
+      holdForConsent,
+      user,
+      toastFailedSend,
+    ],
   );
 
   /**
@@ -1222,13 +1476,29 @@ export function useAIStream(): UseAIStreamReturn {
         threadId,
         logger,
         postAtCancel: streamPostsInFlight.get(threadId) ?? null,
-        sendCancel: (params) => cancelMutation.mutateAsync(params),
+        sendCancel: (params) =>
+          trackStop(
+            threadId,
+            cancelUntilAnswered(
+              () => cancelMutation.mutateAsync(params),
+              () => useAIStreamStore.getState().isAborting(threadId),
+            ),
+          ),
         setAborting: storeSetAborting,
         clearThread: storeClearThread,
         isAborting: (id) => useAIStreamStore.getState().isAborting(id),
         isPending: (id) => useAIStreamStore.getState().isPending(id),
         isIncognito: (id) =>
           useAIStreamStore.getState().incognitoStreams.has(id),
+        isUndelivered: (id) =>
+          useAIStreamStore.getState().unconfirmedSends.get(id)?.notArrived ===
+          true,
+        visibleRunId: (id) => {
+          const listening = listeningThreadChannel(id, user, logger);
+          return listening
+            ? getVisibleRunId(id, listening.rootFolderId, logger)
+            : undefined;
+        },
         stopAudio: () => getAudioQueue(logger).stop(),
         hasThreadListener: (id) => {
           // Same channel the messages view subscribes and the emitter uses.

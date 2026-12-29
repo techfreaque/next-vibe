@@ -3,14 +3,12 @@ export const translations = {
     title: "Best Uncensored AI in 2026: Picks for Chat and Images",
     description:
       "The best uncensored AI for each job: chat, coding, roleplay, images and video. Picks from a live catalog with real prices. Try them free, no account.",
-    category: "Uncensored AI",
     imageAlt: "The best uncensored AI models, one pick per job",
     keywords:
       "best uncensored AI, best uncensored AI 2026, top uncensored AI, best uncensored AI chat, best uncensored image generator, best uncensored AI model, uncensored AI tools, best NSFW AI, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Uncensored AI",
     readTime: "7 min read",
     title: "The best uncensored AI, picked by what you make",
     subtitle:

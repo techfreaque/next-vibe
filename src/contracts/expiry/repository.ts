@@ -18,8 +18,8 @@ import { NotificationsRepository } from "@/notifications/repository";
 
 import { type Contract, contracts } from "../db";
 import { ContractStatus } from "../enum";
-import { expiryStep, isoToday } from "../logic";
-import { contractFail, RevisionEvent, writeRevision } from "../server";
+import { expiryStep, isoToday } from "../shared/logic";
+import { contractFail, RevisionEvent, writeRevision } from "../shared/server";
 import type { ExpiryRunRequest, ExpiryRunResponse } from "./definition";
 
 /** Contract owner plus the company's active owners and admins. */

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       number: "Numero",
       date: "Data",
       boolean: "Sì o no",
-      choice: "Elenco di scelte",
+      choice: "Elenco di opzioni",
     },
     status: {
       active: "Attivo",
@@ -25,21 +25,23 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Impostazioni del campo",
     companyId: "Azienda",
     entity: "Tipo di scheda",
     entityHint:
       "Dove compare il campo: nei contatti, nei prodotti o nei progetti.",
     status: "Stato",
-    label: "Nome",
+    label: "Nome del campo",
     labelHint:
       "Compare nella scheda e come colonna dell'elenco, esattamente come lo scrivi.",
     labelPlaceholder: "es. Zona, Numero contratto, Tipo di macchina",
     fieldType: "Tipo",
-    options: "Scelte",
-    optionsHint: "Per un elenco di scelte: una scelta per riga.",
+    options: "Opzioni",
+    optionsHint: "Per un elenco di opzioni, inserisci un'opzione per riga.",
     optionsPlaceholder: "Nord\nSud\nEstero",
     required: "Obbligatorio",
-    requiredHint: "Senza un valore la scheda non si può salvare.",
+    requiredHint:
+      "Inserisci un valore prima di salvare i campi personalizzati.",
     showInList: "Mostra come colonna",
     showInListHint: "Aggiunge una colonna all'elenco e un filtro alla ricerca.",
     position: "Ordine",
@@ -63,7 +65,7 @@ export const translations: typeof enTranslations = {
       "Campi in più che la tua azienda aggiunge a contatti, prodotti e progetti, con colonne e filtri negli elenchi.",
     empty: "Ancora nessun campo personalizzato",
     emptyHint:
-      "Aggiungi un campo come Zona o Numero contratto. Comparirà in ogni contatto, prodotto o progetto.",
+      "Aggiungi un campo, ad esempio «Zona» o «Numero contratto». Comparirà su tutte le schede del tipo che scegli: contatti, prodotti o progetti.",
     success: "Campi personalizzati caricati",
   },
   create: {
@@ -78,7 +80,7 @@ export const translations: typeof enTranslations = {
     title: "Modifica campo personalizzato",
     titleShort: "Modifica campo",
     description:
-      "Rinomina un campo, cambia le sue scelte o archivialo. I valori salvati restano.",
+      "Rinomina il campo, modificane le opzioni oppure archivialo. I valori già inseriti restano disponibili.",
     action: "Salva campo",
     success: "Campo salvato",
   },
@@ -143,7 +145,7 @@ export const translations: typeof enTranslations = {
       title: "Nome già in uso",
       description: "Un altro campo di questo tipo di scheda ha lo stesso nome.",
     },
-    optionsRequired: "Un elenco di scelte deve avere almeno una scelta.",
+    optionsRequired: "Inserisci almeno un'opzione nell'elenco.",
     tooManyFields:
       "Ogni tipo di scheda può avere al massimo {{max}} campi personalizzati.",
     invalidValue: "{{field}}: il valore non è adatto a questo campo.",

@@ -5,6 +5,10 @@ export const translations: typeof enTranslations = {
   short: "Transazioni",
   description:
     "Cerca per e-mail, ID della transazione o riferimento del gestore. Controlla lo stato del pagamento e i rimborsi Stripe disponibili.",
+  record: {
+    description:
+      "Controlla la transazione, il riferimento del fornitore e se è possibile rimborsarla.",
+  },
   search: {
     kind: "Pagato per",
     currency: "Valuta",
@@ -27,28 +31,19 @@ export const translations: typeof enTranslations = {
     refundBlocked: "Rimborso non disponibile qui: {{reason}}",
     refundedOn: "{{amount}} rimborsati il {{date}}",
     netLine: "Rimborsato {{refunded}} · Netto {{net}}",
-    refundRule:
-      "I pagamenti Stripe saldati con riferimento aprono la verifica del rimborso. Le altre righe pagate mostrano un pulsante disattivato con il motivo.",
     showFilters: "Mostra filtri",
     hideFiltersPhone: "Nascondi filtri",
     search: "Cerca",
-    matchingStatus: "Solo {{status}}",
     details: "Dettagli",
-    hideDetails: "Nascondi dettagli",
     notRecorded: "Non registrato",
     refundYes: "Sì, verifica possibile",
     refundNo: "No",
     retry: "Riprova",
-    filters: "Filtri",
-    hideFilters: "Nascondi filtri",
     all: "Tutti",
     activeFilters: "Filtrato per",
     removeFilter: "Rimuovi filtro",
     matching: "Transazioni trovate",
-    matchingHint: "Tutti gli stati, nessun filtro",
     collected: "Incassato {{currency}}, lordo",
-    collectedHint:
-      "{{succeeded}} pagate · {{failed}} fallite · {{refunded}} rimborsate",
     emptyFiltered:
       "Nessun risultato con questi filtri. Rimuovine uno per allargare.",
     emptyAll: "Nessun pagamento registrato finora.",
@@ -56,31 +51,19 @@ export const translations: typeof enTranslations = {
     transactionSearch: "E-mail, ID transazione o riferimento del gestore",
     webhookSearch:
       "Tipo di evento di ricerca o riferimento dell'evento del fornitore.",
-    processingDetail:
-      "Il marcatore del trattamento mostra se l'applicazione ha segnato la manifestazione completa.",
     commercial: "Documenti commerciali",
     customer: "Aprire il cliente",
     refund: "Rimborso",
     emptyTransactions: "Nessuna corrispondenza delle transazioni",
     emptyWebhooks: "Nessuna corrispondenza webhooks",
-    apply: "Applicare i filtri",
     previous: "Precedente",
     next: "Avanti",
     pagination: "Pagina {{page}} di {{pages}} · record {{total}}",
     loading: "Registrazioni del processore di carico",
     unknownProvider: "Fornitore non registrato",
-    reference: "Riferimento",
     received: "Ricevuto.",
     processedAt: "Elaborazione a",
-    updated: "Aggiornato",
-    oneTime: "Checkout di una volta",
-    subscription: "Pagamento abbonamento",
-    renewal: "Pagamento del rinnovo",
     setup: "Configurazione dei pagamenti",
-    openSubscriptions: "Abbonamenti aperti",
-    clearScope: "Campo di applicazione chiaro",
-    customerScope: "Cliente {{id}}",
-    transactionScope: "Transazione {{id}}",
   },
   enums: {
     refundBlock: {
@@ -129,14 +112,16 @@ export const translations: typeof enTranslations = {
     notFound: "Registrazione non trovata",
     unsavedChanges: "Modifiche non salvate",
   },
-  successDescription: "I registri dei processori corrispondenti sono pronti.",
+  successDescription:
+    "I registri dei gestori di pagamento che corrispondono alla ricerca sono pronti.",
   errors: {
     dateRange:
       "Il giorno di inizio deve precedere o coincidere con quello di fine.",
     unauthorized: "Accedi per visualizzare i record del processore.",
     validation: "Controllare i filtri e il numero di pagina.",
     forbidden: "È richiesto un ruolo di amministratore.",
-    server: "I registri del processore non potrebbero essere caricati.",
+    server:
+      "Non è stato possibile caricare i registri del gestore dei pagamenti.",
     unknown: "La richiesta non poteva essere completata.",
     conflict: "I dati sono cambiati durante la richiesta.",
     network: "Il server non poteva essere raggiunto.",
@@ -163,7 +148,7 @@ export const translations: typeof enTranslations = {
     status: "Stato di pagamento",
     provider: "Fornitore",
     mode: "Modalità di pagamento",
-    renewal: "Rinnovamento",
+    renewal: "Pagamento del rinnovo",
     providerInvoiceId: "Riferimento della fattura del fornitore",
     refundEligible: "Rimborso ammissibili",
     createdAt: "Registrato a",

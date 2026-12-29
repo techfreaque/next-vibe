@@ -76,8 +76,6 @@ mock.module("../../database", () => ({
   jsonbBool: (): SQL => sql.raw("false"),
   pgliteClient: pg,
   rawPool: undefined,
-  retryPgliteOperation: <T>(operation: () => PromiseLike<T>): PromiseLike<T> =>
-    operation(),
   supportsAdvancedSql: false,
   trackPendingDbWork: (): void => undefined,
 }));
@@ -265,6 +263,11 @@ describe("isLeadlessAppPageUpgrade", () => {
   it("names our page rendered without a lead", () => {
     expect(isLeadlessAppPageUpgrade(leadless)).toBe(true);
   });
+  it("names it in Chrome too, which sends no fetch metadata here", () => {
+    expect(isLeadlessAppPageUpgrade({ ...leadless, fetchSite: null })).toBe(
+      true,
+    );
+  });
   it("keeps sessions, empty lead cookies and foreign pages warnings", () => {
     expect(
       isLeadlessAppPageUpgrade({ ...leadless, sessionCookieState: "present" }),
@@ -305,6 +308,23 @@ describe("isAppUpgradeWithoutCookies", () => {
     expect(isAppUpgradeWithoutCookies({ ...appUpgrade, fetchSite: null })).toBe(
       true,
     );
+  });
+  // Prod Kbwum2eucekbh8pJ (2026-12-28 16:30): the page had just set the probe
+  // to ask for a new identity, and nothing else was left.
+  it("names a page whose only cookie is our probe", () => {
+    expect(
+      isAppUpgradeWithoutCookies({
+        ...appUpgrade,
+        cookieHeader: "vibe_cookie_probe=1",
+        fetchSite: null,
+      }),
+    ).toBe(true);
+    expect(
+      isAppUpgradeWithoutCookies({
+        ...appUpgrade,
+        cookieHeader: "vibe_cookie_probe=1; theme=dark",
+      }),
+    ).toBe(false);
   });
   it("keeps every other refused upgrade a warning", () => {
     expect(

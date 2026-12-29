@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chub AI ou Character.AI : qui laisse partir vos persos ?",
     description:
       "Chub suit les champs ouverts des cartes Tavern et accepte le NSFW. Character.AI interdit le porno, sans export de carte. Formats, publication, vie privée.",
-    category: "Comparatif",
     imageAlt:
       "Chub AI ou Character.AI : portabilité des personnages, publication et vie privée",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "8 min de lecture",
     title: "Chub AI ou Character.AI : qui laisse partir vos personnages",
     subtitle:

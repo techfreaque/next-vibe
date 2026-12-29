@@ -7,6 +7,7 @@ import {
   useContext,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
 
@@ -14,6 +15,9 @@ import type { NavigationStackEntry } from "../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { platform as envPlatform } from "../../core/env-client";
 import type { WidgetData } from "../../core/utils/json";
+import { parseError } from "../../core/utils/parse-error";
+import type { DeepPartial } from "../../core/utils/type-utils";
+import { isUrlNavigable } from "./navigation-url-state";
 import {
   NavigationUrlSync,
   type NavigationUrlSyncOptions,
@@ -26,7 +30,8 @@ export { preloadEndpointWidget } from "./preload-endpoint-widget";
  * Navigation options
  */
 interface NavigationOptionsBase<TEndpoint extends CreateApiEndpointAny> {
-  data?: Partial<TEndpoint["types"]["RequestOutput"]>;
+  /** Prefill, also of single fields inside a group. */
+  data?: DeepPartial<TEndpoint["types"]["RequestOutput"]>;
   prefillFromGet?: boolean;
   renderInModal?: boolean;
   popNavigationOnSuccess?: number;
@@ -67,6 +72,15 @@ export type NavigationOptions<TEndpoint extends CreateApiEndpointAny> =
         }
     );
 
+/** A view whose code could not be loaded. The view below it stays. */
+export interface NavigationOpenFailure {
+  endpoint: CreateApiEndpointAny;
+  error: Error;
+  retry: () => void;
+  /** Put the view into the URL, so that a page reload opens it. */
+  keepInUrl: () => void;
+}
+
 /**
  * Navigation stack store interface
  */
@@ -81,6 +95,9 @@ export interface NavigationStackStore {
    * The base layer stays visible during this time.
    */
   isPushPending: boolean;
+
+  /** The last view that could not be loaded, until another one opens. */
+  openFailure: NavigationOpenFailure | null;
 
   /**
    * Navigate to a new endpoint with type-safe parameters.
@@ -136,14 +153,56 @@ export interface NavigationHistorySyncRef {
 function createNavigationStackStore(
   syncRef: NavigationHistorySyncRef,
 ): StoreApi<NavigationStackStore> {
-  return createStore<NavigationStackStore>((set, get) => ({
+  /** The old view stays until the new one's code is here: no blank frame. */
+  const open = async (
+    entry: NavigationStackEntry,
+    place: (stack: NavigationStackEntry[]) => NavigationStackEntry[],
+    record: (
+      stack: NavigationStackEntry[],
+      previous: NavigationStackEntry[],
+    ) => void,
+  ): Promise<void> => {
+    store.setState({ isPushPending: true, openFailure: null });
+    try {
+      await preloadEndpointWidget(entry.endpoint);
+    } catch (error) {
+      store.setState({
+        isPushPending: false,
+        openFailure: {
+          endpoint: entry.endpoint,
+          error: parseError(error),
+          retry: (): void => {
+            void open(entry, place, record);
+          },
+          keepInUrl: (): void => {
+            if (isUrlNavigable(entry)) {
+              const previous = store.getState().stack;
+              record(place(previous), previous);
+            }
+          },
+        },
+      });
+      return;
+    }
+    const previous = store.getState().stack;
+    const stack = place(previous);
+    store.setState({ stack, isPushPending: false });
+    record(stack, previous);
+  };
+
+  const store = createStore<NavigationStackStore>((set, get) => ({
     stack: [],
     isPushPending: false,
+    openFailure: null,
 
     push: <TEndpoint extends CreateApiEndpointAny>(
       endpoint: TEndpoint,
       options: NavigationOptions<TEndpoint> = {},
     ): void => {
+      // A second click while a view is on its way must not open another one.
+      if (get().isPushPending) {
+        return;
+      }
       const {
         urlPathParams,
         data,
@@ -177,15 +236,11 @@ function createNavigationStackStore(
         return;
       }
 
-      // Preload the widget before showing the new view so the old view stays
-      // visible until the new one is fully ready (no flash / blank frame).
-      set({ isPushPending: true });
-      void preloadEndpointWidget(endpoint).then(() => {
-        const stack = [...get().stack, entry as NavigationStackEntry];
-        set({ stack, isPushPending: false });
-        syncRef.current?.pushed(stack);
-        return undefined;
-      });
+      void open(
+        entry as NavigationStackEntry,
+        (stack) => [...stack, entry as NavigationStackEntry],
+        (stack) => syncRef.current?.pushed(stack),
+      );
     },
 
     replace: <TEndpoint extends CreateApiEndpointAny>(
@@ -221,18 +276,17 @@ function createNavigationStackStore(
         modalPosition,
       };
 
-      set({ isPushPending: true });
-      void preloadEndpointWidget(endpoint).then(() => {
-        const current = get().stack;
-        const stack = [...current.slice(0, -1), entry as NavigationStackEntry];
-        set({ stack, isPushPending: false });
-        if (current.length === 0) {
-          syncRef.current?.pushed(stack);
-        } else {
-          syncRef.current?.replaced(stack);
-        }
-        return undefined;
-      });
+      void open(
+        entry as NavigationStackEntry,
+        (stack) => [...stack.slice(0, -1), entry as NavigationStackEntry],
+        (stack, previous) => {
+          if (previous.length === 0) {
+            syncRef.current?.pushed(stack);
+          } else {
+            syncRef.current?.replaced(stack);
+          }
+        },
+      );
     },
 
     pop: (count = 1): void => {
@@ -248,6 +302,7 @@ function createNavigationStackStore(
       syncRef.current?.popped(popped, stack);
     },
   }));
+  return store;
 }
 
 /**
@@ -389,6 +444,18 @@ export function useNavigationStack(): {
       isPushPending,
     }),
     [push, replace, pop, stack, isPushPending],
+  );
+}
+
+const subscribeNever = (): (() => void) => () => undefined;
+
+/** Why the last view did not open, for the page that shows the stack. */
+export function useNavigationOpenFailure(): NavigationOpenFailure | null {
+  const store = useContext(NavigationStackContext);
+  return useSyncExternalStore(
+    store?.subscribe ?? subscribeNever,
+    () => store?.getState().openFailure ?? null,
+    () => null,
   );
 }
 

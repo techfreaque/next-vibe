@@ -5,7 +5,7 @@ import {
   calculateSttCharge,
   SttModelId,
   sttModelOptions,
-} from "../../../speech-to-text/models";
+} from "../../../media/speech-to-text/models";
 import { CommercialUse } from "../../commercial-use/enum";
 import { ApiProvider, routeRetailCredits } from "../../models";
 import { NanoGptPriceFetcher } from "./nano-gpt";

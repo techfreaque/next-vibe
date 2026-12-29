@@ -40,13 +40,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Działanie",
     modeDescription:
-      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit, wznów przerwane wdrożenie albo wycofanie lub wróć do zapisanego poprzedniego obrazu. Wycofanie opróżnia i przywraca węzły po kolei, a potem sprawdza oba.",
+      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit, wznów przerwane wdrożenie albo wycofanie lub wróć do zapisanego poprzedniego obrazu. Wycofanie opróżnia i przywraca węzły po kolei, a potem sprawdza oba. browserTests uruchamia testy w przeglądarce, których nie uruchamia żadne wydanie.",
     commitDescription:
       "Commit do sprawdzenia, wdrożenia lub weryfikacji. Przy wycofaniu zostaw HEAD, aby użyć zapisanego obrazu, albo podaj wersję, do której chcesz wrócić.",
     checked: "Commit przeszedł kontrolę wdrożeniową",
     verified: "Zweryfikowano oba węzły i punkty brzegowe",
     complete: "Wdrożenie zakończone",
     blocked: "Wdrożenie wymaga uwagi",
+    includes: "Musi zawierać",
+    includesDescription:
+      "Commity, które muszą być w tym wdrożeniu, oddzielone przecinkami. Gdy któregoś brakuje lub został cofnięty, wdrożenie się zatrzyma.",
+    excludes: "Nie może zawierać",
+    excludesDescription:
+      "Wstrzymane commity, oddzielone przecinkami. Gdy któryś jest w środku i nie został cofnięty, wdrożenie się zatrzyma.",
+    newMigrations: "Nowe migracje",
+    newMigrationsDescription:
+      "Ile migracji to wdrożenie dodaje do bazy produkcyjnej. Gdy liczba się nie zgadza, wdrożenie się zatrzyma i je wymieni.",
+    held: "Wdrożenia są wstrzymane.",
+    commitMissing:
+      "W commicie brakuje zmian, które to wdrożenie musi zawierać:",
+    heldCommitPresent: "Commit zawiera wstrzymane zmiany:",
+    migrationsMissing:
+      "Baza produkcyjna ma migracje, których nie ma w tym commicie, zastosowane:",
+    migrationsUnexpected:
+      "Liczba nowych migracji różni się od oczekiwanej. Sprawdź je i podaj ich liczbę w --newMigrations:",
     nodeMismatch: "Węzły nie działają na docelowym commicie.",
     browserFailed:
       "Test w przeglądarce nie powiódł się na co najmniej jednym punkcie brzegowym.",

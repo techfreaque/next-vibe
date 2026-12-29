@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Allgemeine Unternehmensdatei",
+      privateCompany: "Private Firmendatei",
       invoice: "Rechnung",
       estimate: "Angebot",
       bill: "Eingangsrechnung",
@@ -23,18 +24,18 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    recordRequired: "Wählen Sie den Datensatz, zu dem die Datei gehört.",
+    recordRequired: "Wähl den Datensatz, zu dem die Datei gehört.",
     validation: {
       title: "Dateiangaben prüfen",
       description: "Einige Felder fehlen oder haben das falsche Format.",
     },
     unauthorized: {
       title: "Bitte zuerst anmelden",
-      description: "Melden Sie sich an, um mit Firmendateien zu arbeiten.",
+      description: "Melde dich an, um mit Firmendateien zu arbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in dieser Firma erlaubt das nicht.",
+      description: "Deine Rolle in dieser Firma erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -51,7 +52,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Keine Verbindung",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüf deine Verbindung und versuch es erneut.",
     },
     unknown: {
       title: "Etwas ist schiefgelaufen",
@@ -60,8 +61,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Nicht gespeicherte Änderungen",
-      description:
-        "Laden Sie die gewählte Datei erst hoch oder verwerfen Sie sie.",
+      description: "Lade die gewählte Datei erst hoch oder verwirf sie.",
     },
     tooLarge: "Die Datei ist größer als {{size}}.",
     badType:
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     duplicate:
       "Genau diese Datei ist bereits als {{filename}} angehängt (Datei-ID {{id}}).",
     evidence:
-      "Diese Datei unterliegt als Beleg der Aufbewahrungspflicht und kann nicht gelöscht werden. Laden Sie stattdessen eine neuere Fassung hoch.",
+      "Diese Datei unterliegt als Beleg der Aufbewahrungspflicht und kann nicht gelöscht werden. Lade stattdessen eine neuere Fassung hoch.",
     recordClosed:
       "Diese Spesenabrechnung ist gebucht, bezahlt oder storniert. Neue Dateien sind nicht mehr möglich.",
     deleteRole:
@@ -119,7 +119,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Suche",
-      description: "Dateiname oder Notiz.",
+      description:
+        "Dateien nach Dateiname, Notiz, Name oder Nummer des verknüpften Eintrags suchen.",
       placeholder: "Dateien durchsuchen",
     },
     includeDeleted: {
@@ -161,14 +162,17 @@ export const translations: typeof enTranslations = {
   upload: {
     title: "Datei hochladen",
     description:
-      "Laden Sie eine Unternehmensdatei hoch oder hängen Sie sie an einen Datensatz an.",
+      "Lade eine Unternehmensdatei hoch oder häng sie an einen Datensatz an.",
     success: {
       title: "Datei angehängt",
       description: "Die Datei ist am Datensatz gespeichert.",
     },
     widget: {
+      destination: "Datei zuordnen",
+      privateFileHint:
+        "Nur Inhaber und Admins der Firma können diese Datei öffnen.",
       chooseTypeHint:
-        "Laden Sie eine allgemeine Unternehmensdatei hoch oder wählen Sie den zugehörigen Datensatz.",
+        "Lade eine allgemeine Unternehmensdatei hoch oder wähl den zugehörigen Datensatz.",
       pick: "Datei auswählen",
       reading: "Datei wird gelesen...",
       submit: "Anhängen",
@@ -189,7 +193,7 @@ export const translations: typeof enTranslations = {
       upload: "Datei hochladen",
       empty: "Noch keine Dateien.",
       emptyHint:
-        "Laden Sie eine allgemeine Unternehmensdatei hoch oder wählen Sie den zugehörigen Datensatz.",
+        "Lade eine allgemeine Unternehmensdatei hoch oder wähl den zugehörigen Datensatz.",
       emptyRecord: "An diesem Datensatz hängen noch keine Dateien.",
       count: "{{count}} Dateien",
       countOne: "1 Datei",
@@ -205,7 +209,7 @@ export const translations: typeof enTranslations = {
       evidence: "Beleg",
       by: "von {{name}}",
       noCompany:
-        "Treten Sie einer Firma bei oder legen Sie eine an, um Dateien abzulegen.",
+        "Tritt einer Firma bei oder leg eine an, um Dateien abzulegen.",
       panelTitle: "Dateien",
       attach: "Datei anhängen",
       allTypes: "Alle Arten",
@@ -228,16 +232,17 @@ export const translations: typeof enTranslations = {
       description: "Die Datei steht zum Download bereit.",
     },
     agentNote:
-      "Der Dateiinhalt wird nicht an KI- oder MCP-Aufrufer übertragen. Öffnen Sie den Datensatz in der Web-App, um die Datei herunterzuladen oder anzusehen.",
+      "Der Dateiinhalt wird nicht an KI- oder MCP-Aufrufer übertragen. Öffne den Datensatz in der Web-App, um die Datei herunterzuladen oder anzusehen.",
     widget: {
       download: "Herunterladen",
       noPreview:
-        "Für diesen Dateityp gibt es keine Vorschau. Laden Sie die Datei herunter, um sie zu öffnen.",
-      webOnly: "Öffnen Sie die Web-App, um diese Datei herunterzuladen.",
+        "Für diesen Dateityp gibt es keine Vorschau. Lade die Datei herunter, um sie zu öffnen.",
+      webOnly: "Öffne die Web-App, um diese Datei herunterzuladen.",
       back: "Zurück",
       openPdf: "PDF öffnen",
       details: "Dateidetails",
-      previewExcerpt: "Die Vorschau zeigt den Anfang. Lade die Datei herunter, um den Rest zu lesen.",
+      previewExcerpt:
+        "Die Vorschau zeigt den Anfang. Lade die Datei herunter, um den Rest zu lesen.",
       previewAlt: "Vorschau von {{filename}}",
     },
   },

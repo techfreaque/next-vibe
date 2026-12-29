@@ -5,13 +5,11 @@ export const translations: typeof enTranslations = {
     title: "Wie mein Type-Checker KI am Lügen hindert | next-vibe",
     description:
       "KI nutzt `any`, um Typfehlern auszuweichen. Sie fügt eslint-disable hinzu. Sie lügt dich an. So haben wir die Feedbackschleife mit @next-vibe/checker repariert.",
-    category: "TypeScript",
     imageAlt: "Type-Checker, der die KI vom Lügen abgehalten hat",
     keywords:
       "TypeScript, Type-Checker, KI-Coding, ESLint, Oxlint, any-Typ, Typsicherheit, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 Min. Lesezeit",
     title: "Wie mein Type-Checker die KI vom Lügen abgehalten hat",
     subtitle:

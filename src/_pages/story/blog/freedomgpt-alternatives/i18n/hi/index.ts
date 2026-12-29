@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "FreedomGPT के विकल्प (2026): अनसेंसर्ड AI चैट व API",
     description:
       "अनसेंसर्ड ब्राउज़र चैट, API और ऑफ़लाइन AI के लिए FreedomGPT के विकल्पों की तुलना करें: {{appName}}, Venice और Ollama की कीमत, गोपनीयता और फ्री एक्सेस।",
-    category: "तुलना",
     imageAlt: "FreedomGPT के विकल्प, आमने-सामने तुलना",
     keywords:
       "FreedomGPT के विकल्प, FreedomGPT alternative, sites like FreedomGPT, apps like FreedomGPT, FreedomGPT vs Venice, FreedomGPT Liberty, FreedomGPT desktop alternative, अनसेंसर्ड AI ऐप, अनसेंसर्ड AI चैट, बिना सेंसर AI, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
     title: "FreedomGPT के विकल्प (2026): अनसेंसर्ड चैट, API और ऑफ़लाइन AI",
     subtitle:

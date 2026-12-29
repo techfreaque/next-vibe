@@ -43,6 +43,7 @@ export function canBook(role: string): boolean {
 
 export interface GroupCompany {
   id: string;
+  country: string | null;
   name: string;
   currency: string;
   role: string;
@@ -68,6 +69,7 @@ export async function loadGroup(
     .select({
       id: companies.id,
       name: companies.name,
+      country: companies.country,
       currency: companies.currency,
       role: companyMembers.role,
       memberActive: companyMembers.isActive,
@@ -94,6 +96,7 @@ export async function loadGroup(
       members.push({
         id: row.id,
         name: row.name,
+        country: row.country,
         currency: (row.currency ?? "EUR").toUpperCase(),
         role: row.role,
       });

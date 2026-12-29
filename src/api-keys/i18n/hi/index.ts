@@ -8,7 +8,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "आपकी API कीज़ लोड नहीं हो सकीं",
     retry: "दोबारा कोशिश करें",
     revokeNamed: "{{name}} रिवोक करें",
-    revokeConfirm: "इस की का इस्तेमाल करने वाले ऐप्स का एक्सेस तुरंत बंद हो जाएगा।",
+    revokeConfirm:
+      "इस कुंजी का इस्तेमाल करने वाले ऐप तुरंत पहुँच खो देंगे। यह कार्रवाई वापस नहीं ली जा सकती।",
+    close: "बंद करें",
     cancel: "रद्द करें",
     upgradeTitle: "API एक्सेस हर प्लान के साथ मिलता है, महीने के {{subPrice}} से शुरू",
     upgradeBody:
@@ -16,10 +18,11 @@ export const translations: typeof enTranslations = {
     upgradeCta: "API एक्सेस चालू करें",
     createInactiveHint: "की बनाने के लिए प्लान चुनें।",
     docsLink: "API डॉक्स पढ़ें",
+    codingGuideLink: "कोडिंग टूल की गाइड",
     back: "वापस",
     loading: "API कीज़ लोड हो रही हैं…",
     intro:
-      "अपने कोड और कोडिंग एजेंट से {{modelCount}} मॉडल कॉल करें। OpenAI और Anthropic फ़ॉर्मैट। चैट वाली कीमत पर आपके क्रेडिट से बिल होता है।",
+      "अपने कोड और कोडिंग एजेंट से {{modelCount}} चैट मॉडल कॉल करें। OpenAI और Anthropic फ़ॉर्मैट। चैट वाली कीमत पर आपके क्रेडिट से बिल होता है।",
     baseUrlTitle: "बेस URL",
     baseUrlHint: "OpenAI SDKs, Codex, OpenCode, Continue, Aider, Cline।",
     anthropicBaseUrlTitle: "Anthropic बेस URL",
@@ -36,6 +39,7 @@ export const translations: typeof enTranslations = {
     empty: "अभी कोई API की नहीं",
     emptyHint: "API कॉल शुरू करने के लिए एक बनाएँ।",
     nameLabel: "की का नाम",
+    nameHint: "उस ऐप या डिवाइस का नाम लिखें जो इस कुंजी का इस्तेमाल करेगा।",
     namePlaceholder: "जैसे Claude Code लैपटॉप",
     create: "की बनाएँ",
     creating: "बन रहा है…",
@@ -88,6 +92,7 @@ export const translations: typeof enTranslations = {
       config: "स्थायी सेटअप",
       run: "फिर इसे शुरू करें",
       fields: "सेटिंग्स",
+      credentials: "API कुंजी की फ़ाइल",
       check: "अपनी की जाँचें",
       request: "पहली रिक्वेस्ट",
     },
@@ -105,13 +110,13 @@ export const translations: typeof enTranslations = {
         hint: "अपने प्रोजेक्ट में opencode.json के नाम से सेव करें, या हर प्रोजेक्ट के लिए ~/.config/opencode/opencode.json में। models मैप में कोई भी मॉडल ID जोड़ें।",
       },
       continue: {
-        hint: "Continue CLI चलाता है। IDE एक्सटेंशन ~/.continue/config.yaml पढ़ता है: वहाँ वही मॉडल एंट्री जोड़ें।",
+        hint: "Continue की स्थानीय कॉन्फ़िगरेशन में मॉडल और उसकी .env फ़ाइल में कुंजी सहेजें। VS Code एक्सटेंशन में मॉडल चुनें। नीचे दिया गया कमांड CLI के लिए है।",
       },
       aider: {
         hint: "एक कमांड। Aider को मॉडल ID के आगे openai/ चाहिए। कमांड के बाद एडिट करने वाली फ़ाइलों के नाम दें, हमेशा की तरह।",
       },
       cline: {
-        hint: "Cline CLI के साथ दो कमांड: पहले प्रोवाइडर एक बार सेव करें, फिर cline चलाएँ।",
+        hint: "VS Code में Cline की सेटिंग खोलें, OpenAI Compatible चुनें और नीचे दिए गए मान पेस्ट करें। कमांड Cline CLI के लिए हैं।",
       },
       openaiCompatible: {
         hint: "कोई भी टूल या SDK जिसमें base URL फ़ील्ड हो। OpenAI-स्टाइल टूल /v1 वाला URL लेते हैं। Anthropic-स्टाइल टूल बिना /v1 वाला URL लेते हैं। की वही, मॉडल वही।",

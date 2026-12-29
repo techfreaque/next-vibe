@@ -24,13 +24,13 @@ export const translations: typeof enTranslations = {
   },
   title: "Scontrini fiscali",
   description:
-    "Verifichi se il suo paese richiede scontrini fiscali online e quale registratore registra le sue vendite.",
+    "Verifica se il tuo paese richiede scontrini fiscali online e quale registratore trasmette le tue vendite.",
   saveTitle: "Registratore fiscale",
   saveDescription:
     "Colleghi il registratore che trasmette le vendite della cassa all'amministrazione fiscale.",
   company: "Azienda",
   adapter: "Fornitore",
-  adapterPlaceholder: "Scelga un fornitore",
+  adapterPlaceholder: "Scegli un fornitore",
   adapterDescription:
     "Solo i fornitori certificati registrano vendite reali. La sandbox serve ai test e non sblocca mai la vendita.",
   deviceKind: "Tipo di registratore",
@@ -71,14 +71,14 @@ export const translations: typeof enTranslations = {
       "La nostra libreria non prevede un sistema fiscale online per il paese di questa azienda. Le vendite in cassa funzionano come sempre.",
     blockedTitle: "Le vendite in cassa sono bloccate",
     blockedMessage:
-      "Colleghi e attivi un registratore eKasa certificato. Fino ad allora la cassa non può concludere vendite.",
+      "Collega e attiva un registratore eKasa certificato. Fino ad allora non puoi concludere vendite.",
     readyTitle: "Le vendite vengono registrate",
     readyMessage:
       "Le vendite concluse vengono messe in coda e registrate dal registratore collegato.",
     noCertifiedProvider:
       "In questa installazione non è ancora disponibile alcun fornitore eKasa certificato.",
     noProvider: "Nessun registratore collegato",
-    configure: "Colleghi un registratore",
+    configure: "Collega un registratore",
     edit: "Modifichi il registratore",
     certified: "Certificato",
     notCertified: "Non certificato",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     queueHint: "Scontrini non ancora confermati dall'amministrazione fiscale.",
     disclaimer: "Forniamo strumenti, non consulenza fiscale.",
     pickCompany: {
-      title: "Scelga un'azienda",
+      title: "Scegli un'azienda",
       message: "Le regole fiscali dipendono dal paese dell'azienda.",
     },
     savedTitle: "Registratore salvato",
@@ -101,18 +101,18 @@ export const translations: typeof enTranslations = {
     savedReady:
       "Le vendite concluse saranno registrate da questo registratore.",
     back: "Indietro",
-    save: "Salvi il registratore",
+    save: "Salva il registratore",
     sectionProvider: "Fornitore",
     sectionDevice: "Registratore",
   },
   errors: {
     validation: {
-      title: "Controlli i dati del registratore",
+      title: "Controlla i dati del registratore",
       description: "Alcuni valori mancano o non sono validi.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire gli scontrini fiscali.",
+      description: "Accedi per gestire gli scontrini fiscali.",
     },
     forbidden: {
       title: "Accesso negato",
@@ -125,29 +125,29 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Impostazioni modificate",
-      description: "Ricarichi la pagina e riprovi.",
+      description: "Ricarica la pagina e riprova.",
     },
     server: {
       title: "Impostazioni fiscali non disponibili",
-      description: "Riprovi tra un momento.",
+      description: "Riprova tra poco.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Controlli la connessione e riprovi.",
+      description: "Controlla la connessione e riprova.",
     },
     unknown: {
       title: "Qualcosa è andato storto",
-      description: "Riprovi tra un momento.",
+      description: "Riprova tra poco.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     deviceKindUnsupported:
       "Questo fornitore non supporta il tipo di registratore scelto.",
     adapterUnknown: "Questo fornitore non esiste.",
     sandboxProduction:
-      "La sandbox non è ammessa in produzione. Scelga un fornitore certificato.",
+      "L'ambiente di prova non è ammesso in produzione. Scegli un fornitore certificato.",
   },
   success: {
     title: "Impostazioni fiscali caricate",

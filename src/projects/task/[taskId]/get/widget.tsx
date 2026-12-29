@@ -16,6 +16,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
@@ -48,7 +49,7 @@ import {
   TaskStatusPill,
   useHoursLabel,
 } from "../../../shared/widget-parts";
-import { formatTaskLink } from "../../links";
+import { formatTaskLink } from "../../shared/links";
 import type definition from "./definition";
 import type { TaskGetResponseOutput } from "./definition";
 
@@ -80,12 +81,18 @@ export function TaskGetWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
 
-  if (!data) {
+  const response = useWidgetResponse();
+
+  if (!data || response?.success === false) {
     return (
       <AdminRecordDetail
         title={t("taskGet.title")}
         backButton={<ProjectsBackButton />}
-        state={{ kind: "loading", label: t("widget.loading") }}
+        state={
+          response?.success === false
+            ? { kind: "error", title: response.message }
+            : { kind: "loading", label: t("widget.loading") }
+        }
       />
     );
   }

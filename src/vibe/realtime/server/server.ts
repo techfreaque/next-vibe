@@ -25,7 +25,7 @@
 // module, which is the point: no bridge, no DB, relay simply off.
 import "../remote-event-bridge/repository";
 
-import type { ServerWebSocket } from "bun";
+import type { Server, ServerWebSocket } from "bun";
 import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
@@ -36,13 +36,13 @@ import {
   compactionHubRequestSchema,
   compactionNoticeChannel,
   isCompactionNoticeChannel,
-} from "../../agent/ai-stream/compaction-notice";
-import { isIncognitoPageContactChannel } from "../../agent/ai-stream/incognito-page-contact";
+} from "../../agent/ai-stream/compaction/compaction-notice";
 import {
   DRAIN_HANDOFF_CHANNEL,
   DRAIN_HANDOFF_EVENT,
   drainHandoffSignalSchema,
 } from "../../agent/ai-stream/repository/revival/drain-handoff-signal";
+import { isIncognitoPageContactChannel } from "../../agent/ai-stream/stream/incognito-page-contact";
 import {
   PUBLIC_BAN_REVOCATION_CHANNEL,
   PUBLIC_BAN_REVOCATION_EVENT,
@@ -70,7 +70,10 @@ import {
 } from "../../logger/security-event";
 import { readServerBuildId } from "../../logger/server-build";
 import type { EndpointLogger } from "../../logger/types";
-import { isWebSocketDrainActive } from "../../platforms/web/drain";
+import {
+  isDrainRequested,
+  isWebSocketDrainActive,
+} from "../../platforms/web/drain";
 import {
   recordPeerSocketClose,
   recordPeerSocketOpen,
@@ -84,6 +87,7 @@ import {
   EVENT_STREAM_UNKNOWN,
   isEventStreamBodyReadAbort,
   LINE_CHECK_CONNECTION_PARAM,
+  LINE_CHECK_REQUEST_PARAM,
   LINE_CHECK_STREAM_ID,
   type LineCheckAnswer,
   LONG_POLL_HOLD_MS,
@@ -118,9 +122,11 @@ import {
 import {
   recordWsBroadcast,
   recordWsBroadcastPost,
+  recordWsNativeUpgrade,
   recordWsOpen,
   recordWsSubscribe,
 } from "./activity";
+import { sendArrival } from "./arrived-requests";
 import { ChatCompaction, COMPACTION_CONTROL_CHANNEL } from "./chat-compaction";
 import {
   acceptsCompactionRequest,
@@ -136,6 +142,7 @@ import {
   startSubscribe,
 } from "./pending-subscribes";
 import { getPubSubAdapter } from "./pubsub/index";
+import type { PubSubUnsubscribe } from "./pubsub/types";
 import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
   answerPageRead,
@@ -193,6 +200,7 @@ import { writeSubscriptionReplay } from "./ws-replay-write";
 
 /** All active /ws connections, keyed by channel → set of sockets */
 const channels = new Map<string, Set<RealtimePeer>>();
+const socketRelays = new Map<string, PubSubUnsubscribe>();
 let chatCompaction: ChatCompaction | undefined;
 
 /**
@@ -551,8 +559,11 @@ async function syncSubscription(
   const isCurrent = (): boolean => queues.get(channel) === queue;
 
   const adapter = getPubSubAdapter();
+  // Older pages sent replay cursors for presence channels that carry no events.
+  const presenceOnly = isIncognitoPageContactChannel(channel);
+  const replayAfter = presenceOnly ? undefined : since;
   const readSeq =
-    since === undefined
+    !presenceOnly && since === undefined
       ? seqOfPageRead(subscribeFrame.pageRead, subscribeFrame.frameReceivedAt)
       : undefined;
   let result: ReplayPrepareResult;
@@ -571,7 +582,10 @@ async function syncSubscription(
       const relayStartedAt = Date.now();
       await adapter.whenSubscribed(channel);
       relaySubscribeMs = Date.now() - relayStartedAt;
-      const prepared = await adapter.prepareReplay(channel, since ?? readSeq);
+      const prepared = await adapter.prepareReplay(
+        channel,
+        replayAfter ?? readSeq,
+      );
       const buffered =
         readSeq === undefined ? prepared : answerPageRead(prepared);
       replayReadMs = Date.now() - relayStartedAt - relaySubscribeMs;
@@ -586,7 +600,7 @@ async function syncSubscription(
       });
       result = {
         cursor: 0,
-        complete: since === undefined && readSeq === undefined,
+        complete: replayAfter === undefined && readSeq === undefined,
         events: [],
       };
     }
@@ -596,7 +610,7 @@ async function syncSubscription(
       return; // unsubscribed (or closed) while the replay was read
     }
 
-    let last = since ?? 0;
+    let last = replayAfter ?? 0;
     const out: WsWireMessage[] = [];
     for (const entry of result.events) {
       if (entry.seq > last) {
@@ -743,9 +757,10 @@ function subscribeToChannel(
   // would deliver every published event twice to every socket.
   const adapter = getPubSubAdapter();
   if (isNewChannel && !adapter.deliversToLocalSockets) {
-    adapter.subscribe(channel, (event, data, seq) => {
+    const unsubscribe = adapter.subscribe(channel, (event, data, seq) => {
       broadcastLocalToAll(channel, event, data, seq);
     });
+    socketRelays.set(channel, unsubscribe);
   }
 }
 
@@ -769,17 +784,15 @@ function unsubscribeFromChannel(
       // Keep the replay state alive from the moment the last socket left: a
       // client mid-reconnect resubscribes within the state TTL.
       getPubSubAdapter().touchReplay([channel]);
-      // Symmetric to subscribeToChannel: no relay subscription was registered
-      // for a locally-delivering adapter, so don't tear one down either (it
-      // could remove an unrelated server-side handler on the same channel).
-      const adapter = getPubSubAdapter();
       const onUnsubscribed = isCompactionNoticeChannel(channel)
         ? (): void => chatCompaction?.left(channel)
         : undefined;
-      if (adapter.deliversToLocalSockets) {
-        onUnsubscribed?.();
+      const unsubscribe = socketRelays.get(channel);
+      socketRelays.delete(channel);
+      if (unsubscribe) {
+        unsubscribe(onUnsubscribed);
       } else {
-        adapter.unsubscribe(channel, onUnsubscribed);
+        onUnsubscribed?.();
       }
     }
   }
@@ -1086,6 +1099,23 @@ function connectionHeardMsAgo(requestId: string | null): number | undefined {
   return undefined;
 }
 
+async function answerLineCheck(
+  req: Request,
+  url: URL,
+): Promise<LineCheckAnswer> {
+  const requestId = url.searchParams.get(LINE_CHECK_REQUEST_PARAM);
+  return {
+    error: EVENT_STREAM_UNKNOWN,
+    heardMsAgo: connectionHeardMsAgo(
+      url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
+    ),
+    ...(requestId !== null &&
+      WS_REQUEST_ID.test(requestId) && {
+        requestArrived: await sendArrival(req, requestId),
+      }),
+  };
+}
+
 /** One poll of an open long-poll stream (`lp=1&streamId=…&ack=N`). */
 async function pollLongPollStream(
   req: Request,
@@ -1097,12 +1127,7 @@ async function pollLongPollStream(
   }
   const streamId = url.searchParams.get(EVENT_STREAM_ID_PARAM) ?? "";
   if (streamId === LINE_CHECK_STREAM_ID) {
-    const answer: LineCheckAnswer = {
-      error: EVENT_STREAM_UNKNOWN,
-      heardMsAgo: connectionHeardMsAgo(
-        url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
-      ),
-    };
+    const answer = await answerLineCheck(req, url);
     // The reserved reachability check answered successfully. Keep the
     // legacy JSON shape for clients that recognize it during rollout.
     return Response.json(answer, {
@@ -1240,8 +1265,33 @@ async function openEventStream(
     clientRetry && suppliedDropId && WS_REQUEST_ID.test(suppliedDropId)
       ? suppliedDropId
       : null;
+  // An attempt that got this far reached us, whatever we answered: an outage
+  // report must not read it as a request the visitor's network lost.
+  const recordNotOpened = (status: number | null): void => {
+    if (!requestId) {
+      return;
+    }
+    void recordRequestReceipt(
+      requestId,
+      {
+        outcome:
+          status === null
+            ? "websocket-upgrade-aborted"
+            : "websocket-upgrade-refused",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: Date.now() - receivedAt,
+        at: Date.now(),
+        responseStatus: status,
+        ...(ingressRequestId ? { ingressRequestId } : {}),
+      },
+      undefined,
+      "websocket",
+    );
+  };
   const auth = await authenticateWsRequest(req, logger);
   if (!auth) {
+    recordNotOpened(401);
     const cookieHeader = req.headers.get("cookie") ?? "";
     logger.info("[WS] Event stream refused - no lead id (cookie or ticket)", {
       requestId,
@@ -1261,11 +1311,13 @@ async function openEventStream(
     });
   }
   if (req.signal.aborted) {
+    recordNotOpened(null);
     return new Response(null, { status: 204 });
   }
   // A draining node takes no new connections: the edge or the client's
   // retry lands the stream on the serving peer (same as a new upgrade).
   if (isWebSocketDrainActive()) {
+    recordNotOpened(503);
     return new Response("Server draining", {
       status: 503,
       headers: { "Retry-After": "1", "Cache-Control": "no-store" },
@@ -1508,6 +1560,19 @@ async function postEventStreamFrames(
  */
 export const NEXT_PORT_OFFSET = 100;
 
+function upgradeWebSocket(
+  server: Server<WsConnectionDataWithProxy>,
+  request: Request,
+  options: Parameters<Server<WsConnectionDataWithProxy>["upgrade"]>[1],
+): boolean {
+  const startedAt = Date.now();
+  try {
+    return server.upgrade(request, options);
+  } finally {
+    recordWsNativeUpgrade(startedAt, Date.now());
+  }
+}
+
 interface WebSocketServerOptions {
   /** Main public-facing port */
   port: number;
@@ -1566,10 +1631,12 @@ export function startWebSocketServer(
           ),
     (channel, event, data) => adapter.publish(channel, event, data),
     logger,
+    isDrainRequested,
   );
   chatCompaction = compaction;
-  adapter.subscribe(COMPACTION_CONTROL_CHANNEL, (event, data) =>
-    compaction.receive(event, data),
+  const unsubscribeCompaction = adapter.subscribe(
+    COMPACTION_CONTROL_CHANNEL,
+    (event, data) => compaction.receive(event, data),
   );
 
   const server = Bun.serve<WsConnectionDataWithProxy>({
@@ -1702,6 +1769,34 @@ export function startWebSocketServer(
         }
       }
 
+      // ── Line check over a socket: answered on open, the page closes ──────
+      if (
+        url.pathname === EVENT_STREAM_PATH &&
+        req.headers.get("upgrade")?.toLowerCase() === "websocket" &&
+        url.searchParams.get(EVENT_STREAM_ID_PARAM) === LINE_CHECK_STREAM_ID
+      ) {
+        if (isCrossSiteStreamRequest(req, url)) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        const upgraded = upgradeWebSocket(bunServer, req, {
+          data: {
+            user: {
+              isPublic: true,
+              leadId: LINE_CHECK_STREAM_ID,
+              roles: [UserPermissionRole.PUBLIC],
+            } satisfies JwtPayloadType,
+            channels: new Set<string>(),
+            connectedAt: Date.now(),
+            lastInboundAt: Date.now(),
+            pongCount: 0,
+            lineCheckAnswer: await answerLineCheck(req, url),
+          } satisfies WsConnectionDataWithProxy,
+        });
+        return upgraded
+          ? new Response(null, { status: 101 })
+          : new Response("WebSocket upgrade failed", { status: 426 });
+      }
+
       // ── HTTP event stream: the fallback when the upgrade cannot pass ─────
       if (
         url.pathname === EVENT_STREAM_PATH &&
@@ -1768,7 +1863,7 @@ export function startWebSocketServer(
           targetUrl,
           subprotocol ? [subprotocol] : undefined,
         );
-        const upgraded = bunServer.upgrade(req, {
+        const upgraded = upgradeWebSocket(bunServer, req, {
           data: {
             user: {
               isPublic: true,
@@ -2156,7 +2251,7 @@ export function startWebSocketServer(
 
         const connectedAt = Date.now();
         const abortedBeforeUpgrade = req.signal.aborted;
-        const upgraded = bunServer.upgrade(req, {
+        const upgraded = upgradeWebSocket(bunServer, req, {
           data: {
             user,
             socketAuthSource,
@@ -2407,6 +2502,12 @@ export function startWebSocketServer(
       },
 
       open(ws): void {
+        if (ws.data.lineCheckAnswer) {
+          // The page closes once it has read this. Closed from here, the close
+          // could arrive with the handshake, and Firefox then drops the answer.
+          ws.send(JSON.stringify(ws.data.lineCheckAnswer));
+          return;
+        }
         heartbeatSockets.add(ws);
         // Proxy connection - wire up upstream → browser bridging
         if (ws.data.proxyWs) {
@@ -2487,6 +2588,9 @@ export function startWebSocketServer(
       },
 
       async message(ws, raw): Promise<void> {
+        if (ws.data.lineCheckAnswer) {
+          return;
+        }
         ws.data.lastInboundAt = Date.now();
         // Proxy connection - forward browser → upstream
         if (ws.data.proxyWs) {
@@ -2508,6 +2612,9 @@ export function startWebSocketServer(
       },
 
       close(ws, code, reason): void {
+        if (ws.data.lineCheckAnswer) {
+          return;
+        }
         heartbeatSockets.delete(ws);
         // Proxy connection - close upstream
         if (ws.data.proxyWs) {
@@ -2624,58 +2731,64 @@ export function startWebSocketServer(
     closeConnectorSocket,
   });
 
-  adapter.subscribe(PUBLIC_BAN_REVOCATION_CHANNEL, (event, data) => {
-    if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
-      return;
-    }
-    const revocation = publicBanRevocationSchema.safeParse(data.payload);
-    if (!revocation.success) {
-      logger.error(
-        "Invalid public-folder revocation event",
-        parseError(revocation.error),
-      );
-      return;
-    }
-    const ids = new Set(revocation.data.accountIds);
-    for (const ws of wsClients) {
-      if (ws.data.user.isPublic || !ids.has(ws.data.user.id)) {
-        continue;
+  const unsubscribePublicBan = adapter.subscribe(
+    PUBLIC_BAN_REVOCATION_CHANNEL,
+    (event, data) => {
+      if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
+        return;
       }
-      publicFolderRevocations.set(
-        ws.data,
-        (publicFolderRevocations.get(ws.data) ?? 0) + 1,
-      );
-      const restricted = publicFolderChannels.get(ws.data);
-      if (restricted?.size) {
-        for (const channel of restricted) {
-          unsubscribeFromChannel(ws, channel, logger);
+      const revocation = publicBanRevocationSchema.safeParse(data.payload);
+      if (!revocation.success) {
+        logger.error(
+          "Invalid public-folder revocation event",
+          parseError(revocation.error),
+        );
+        return;
+      }
+      const ids = new Set(revocation.data.accountIds);
+      for (const ws of wsClients) {
+        if (ws.data.user.isPublic || !ids.has(ws.data.user.id)) {
+          continue;
         }
-        ws.close(1012, "Public-folder access changed");
+        publicFolderRevocations.set(
+          ws.data,
+          (publicFolderRevocations.get(ws.data) ?? 0) + 1,
+        );
+        const restricted = publicFolderChannels.get(ws.data);
+        if (restricted?.size) {
+          for (const channel of restricted) {
+            unsubscribeFromChannel(ws, channel, logger);
+          }
+          ws.close(1012, "Public-folder access changed");
+        }
       }
-    }
-  });
+    },
+  );
 
-  adapter.subscribe(DRAIN_HANDOFF_CHANNEL, (event, data) => {
-    if (event !== DRAIN_HANDOFF_EVENT) {
-      return;
-    }
-    const signal = drainHandoffSignalSchema.safeParse(data.payload);
-    if (!signal.success) {
-      logger.error("Invalid drain handoff event", parseError(signal.error));
-      return;
-    }
-    const { taskId } = signal.data;
-    void import("../../execute-tool/revival/repository")
-      .then(({ RevivalRepository }) =>
-        RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger),
-      )
-      .catch((error: Error) => {
-        logger.error("Announced drain handoff could not be resumed", {
-          taskId,
-          error: parseError(error).message,
+  const unsubscribeDrainHandoff = adapter.subscribe(
+    DRAIN_HANDOFF_CHANNEL,
+    (event, data) => {
+      if (event !== DRAIN_HANDOFF_EVENT) {
+        return;
+      }
+      const signal = drainHandoffSignalSchema.safeParse(data.payload);
+      if (!signal.success) {
+        logger.error("Invalid drain handoff event", parseError(signal.error));
+        return;
+      }
+      const { taskId } = signal.data;
+      void import("../../execute-tool/revival/repository")
+        .then(({ RevivalRepository }) =>
+          RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger),
+        )
+        .catch((error: Error) => {
+          logger.error("Announced drain handoff could not be resumed", {
+            taskId,
+            error: parseError(error).message,
+          });
         });
-      });
-  });
+    },
+  );
 
   // Replay state of channels that still have subscribers must not expire
   // (Redis TTL / in-memory sweep); the last unsubscribe touches it once more.
@@ -2776,10 +2889,11 @@ export function startWebSocketServer(
       clearInterval(heartbeatTimer);
       compaction.close();
       chatCompaction = undefined;
-      adapter.unsubscribe(COMPACTION_CONTROL_CHANNEL);
-      adapter.unsubscribe(PUBLIC_BAN_REVOCATION_CHANNEL);
-      adapter.unsubscribe(DRAIN_HANDOFF_CHANNEL);
+      unsubscribeCompaction();
+      unsubscribePublicBan();
+      unsubscribeDrainHandoff();
       clearLocalBroadcast();
+      adapter.endReplayHistory?.();
       // Close every client socket with 1012 "Service Restart" + a reason
       // first, so the browser's "[WS Client] Connection lost" row says the
       // server restarted (deploy/restart) instead of an anonymous 1006.

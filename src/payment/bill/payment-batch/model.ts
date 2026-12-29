@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import { companyPaymentSettings, paymentBills } from "@/payment/db";
 import type { BillStatusDBType } from "@/payment/enum";
@@ -68,6 +69,50 @@ export function extractBillBankDetails(
     bic,
     remittanceInfo: rawRemit.length > 0 ? rawRemit : null,
   };
+}
+
+type ContactBank = Pick<ExtractedBillBankDetails, "iban" | "bic">;
+
+/** The account printed on the bill wins; without one the supplier's contact answers. */
+export function withContactBank(
+  bill: ExtractedBillBankDetails,
+  contact: ContactBank | undefined,
+): ExtractedBillBankDetails {
+  return bill.iban || !contact?.iban
+    ? bill
+    : { ...bill, iban: contact.iban, bic: contact.bic };
+}
+
+async function loadContactBankDetails(
+  tx: LedgerTransaction,
+  companyId: string,
+  vendorIds: readonly string[],
+): Promise<Map<string, ContactBank>> {
+  if (vendorIds.length === 0) {
+    return new Map();
+  }
+  const contacts = await tx
+    .select({
+      id: contactPartners.id,
+      iban: contactPartners.iban,
+      bic: contactPartners.bic,
+    })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.companyId, companyId),
+        inArray(contactPartners.id, [...new Set(vendorIds)]),
+      ),
+    );
+  return new Map(
+    contacts.map(({ id, iban, bic }) => [
+      id,
+      {
+        iban: iban?.trim() ? normalizeIban(iban) : null,
+        bic: normalizeBic(bic),
+      },
+    ]),
+  );
 }
 
 export interface CompanyDebtorBank {
@@ -145,6 +190,7 @@ export async function loadBillOpenSnapshots(
       id: paymentBills.id,
       companyId: paymentBills.companyId,
       supplierName: paymentBills.supplierName,
+      vendorId: paymentBills.vendorId,
       billNumber: paymentBills.billNumber,
       currency: paymentBills.currency,
       status: paymentBills.status,
@@ -160,6 +206,12 @@ export async function loadBillOpenSnapshots(
       ),
     )
     .for("share");
+
+  const contactBank = await loadContactBankDetails(
+    tx,
+    companyId,
+    billRows.flatMap(({ vendorId }) => (vendorId ? [vendorId] : [])),
+  );
 
   // Everything that already settled the bill: AP payments, bank-split
   // allocations and supplier credit notes (same source as the bill list).
@@ -201,7 +253,10 @@ export async function loadBillOpenSnapshots(
       paidCents,
       openCents,
       paidAt: bill.paidAt,
-      bankDetails: extractBillBankDetails(bill.metadata),
+      bankDetails: withContactBank(
+        extractBillBankDetails(bill.metadata),
+        bill.vendorId ? contactBank.get(bill.vendorId) : undefined,
+      ),
     });
   }
 

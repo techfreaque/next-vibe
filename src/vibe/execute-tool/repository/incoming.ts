@@ -154,7 +154,8 @@ export async function handleIncomingToolRequest(
   );
   // Dynamic: the skills resolver pulls the model catalog; keep it off this
   // module's static graph (same reason as the i18n import below).
-  const { isSkillVisibleToUser } = await import("../../agent/skills/resolver");
+  const { isSkillVisibleToUser } =
+    await import("../../agent/skills/resolve/resolver");
   const claimedSkillId = roundtrip.callerSkillId;
   const callerSkillId =
     claimedSkillId &&
@@ -212,7 +213,7 @@ export async function handleIncomingToolRequest(
   const { scopedTranslation } = await import("../../platforms/ai/i18n");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const abortController = new AbortController();
-  // An interactive terminal session (coding-agent interactiveMode) outlives any
+  // An interactive terminal session (ai-run interactiveMode) outlives any
   // inline call: it must run as a tracked async task even when the requester
   // blocks in WAIT — its result still rides back as the tool-execute-result
   // event once the session reports through complete-task.

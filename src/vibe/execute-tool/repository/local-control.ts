@@ -36,7 +36,7 @@ import type {
   ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
-import { snapshotMediaToolTiming } from "../../agent/shared/media-tool-timing";
+import { snapshotMediaToolTiming } from "../../agent/media/shared/media-tool-timing";
 import type { ResponseType } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";

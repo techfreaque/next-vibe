@@ -22,7 +22,7 @@ import {
 } from "../db";
 import { ExpensePaidBy } from "../enum";
 import type { ExpensesReader, ReportRights } from "./access";
-import { RECEIPT_REQUIRED_ABOVE } from "./definition-shared";
+import { RECEIPT_REQUIRED_ABOVE } from "./endpoint-basics";
 
 export type ExpensesTransaction = LedgerTransaction;
 

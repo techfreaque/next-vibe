@@ -584,9 +584,7 @@ export function YearEndPreviewWidget({
       }
       inlineAction={
         summary &&
-        !data?.blockers.includes("empty") && (
-          <CloseSnapshot summary={summary} />
-        )
+        !data?.blockers.includes("empty") && <CloseSnapshot summary={summary} />
       }
       nextAction={
         showForm && token && data

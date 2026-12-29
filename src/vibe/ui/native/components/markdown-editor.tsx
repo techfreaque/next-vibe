@@ -84,10 +84,13 @@ export function MarkdownEditor({
   maxLength,
   disabled = false,
   minRows = 4,
-  toolbar = DEFAULT_TOOLBAR,
+  toolbar: always = DEFAULT_TOOLBAR,
+  more,
   className,
   style,
 }: MarkdownEditorProps): React.JSX.Element {
+  // The row scrolls sideways: everything has its place in it.
+  const toolbar = more ? [...always, ...more.actions] : always;
   const inputRef = useRef<TextInputInstance>(null);
   const [selection, setSelection] = useState<{ start: number; end: number }>({
     start: 0,

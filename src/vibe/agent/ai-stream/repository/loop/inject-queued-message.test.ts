@@ -4,7 +4,7 @@ import { db as realDb } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
-import { QueueRegistry } from "../core/stream";
+import { QueueRegistry } from "../run-state/stream";
 import type { QueuedInjectState } from "./steps";
 
 const returning =
@@ -39,6 +39,7 @@ function makeState(params: {
         sequenceId: params.sequenceId,
         queueInjectedInStream: false,
         dbWriter: {
+          runMessages: new Map(),
           wsEmit: params.wsEmit,
         },
       },
@@ -167,6 +168,9 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
     expect(state.p.ctx.lastParentId).toBe(liveId);
     expect(state.p.ctx.sequenceId).not.toBe(originalSequence);
     expect(state.p.ctx.queueInjectedInStream).toBe(true);
+    expect([...state.p.ctx.dbWriter.runMessages]).toEqual([
+      [liveId, { kind: "queued-user", parentId: committedTip, landed: true }],
+    ]);
   });
 });
 

@@ -35,13 +35,13 @@ import {
   parseSkillId,
 } from "../../../chat/slugify";
 import { CortexRevisionSource } from "../../../cortex/revisions/enum";
-import { cortexActor, type CortexOrigin } from "../../../cortex/store";
-import { refuseLoosenedGuardrails } from "../../guardrail-changes";
+import { cortexActor, type CortexOrigin } from "../../../cortex/store/store";
+import { refuseLoosenedGuardrails } from "../../[id]/guardrail-changes";
 import { scopedTranslation as charactersScopedTranslation } from "../../i18n";
-import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
-import { resolveSkillGuardrails } from "../../resolver";
-import { storedTools } from "../../stored-tools";
+import { resolveSkillGuardrails } from "../../resolve/resolver";
+import { storedTools } from "../../resolve/stored-tools";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
 import { publishFavoritesListChange } from "../list-invalidation";

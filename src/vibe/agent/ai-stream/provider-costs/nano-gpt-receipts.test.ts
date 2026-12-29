@@ -1,8 +1,12 @@
-import { afterAll, describe, expect, it, mock } from "bun:test";
+import { afterAll, describe, expect, it, mock, spyOn } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { eq, inArray } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { db } from "next-vibe/database";
+import { db, rawPool } from "next-vibe/database";
+import { replayKeptWrites } from "next-vibe/database/kept-writes";
 import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -29,36 +33,49 @@ const receipt = {
 };
 
 function fakeFetch(response: Response): typeof globalThis.fetch {
-  return Object.assign(mock(async () => response), { preconnect: fetch.preconnect });
+  return Object.assign(
+    mock(async () => response),
+    { preconnect: fetch.preconnect },
+  );
 }
 
 describe("NanoGPT receipt lookup", () => {
   it("uses the provider's recorded USD charge and accounting time", async () => {
-    expect(await lookupNanoGptReceipt(requestId, {
-      apiKey: "test-key",
-      fetchImpl: fakeFetch(Response.json(receipt)),
-    })).toEqual({ kind: "receipt", usd: 0.235344, accountedAt: new Date(createdAt) });
+    expect(
+      await lookupNanoGptReceipt(requestId, {
+        apiKey: "test-key",
+        fetchImpl: fakeFetch(Response.json(receipt)),
+      }),
+    ).toEqual({
+      kind: "receipt",
+      usd: 0.235344,
+      accountedAt: new Date(createdAt),
+    });
   });
 
   it("leaves a 404 unpriced and honors Retry-After within the receipt window", async () => {
     const now = new Date();
     const result = await lookupNanoGptReceipt(requestId, {
       apiKey: "test-key",
-      fetchImpl: fakeFetch(new Response(null, {
-        status: 404,
-        headers: {
-          "Retry-After": "7200",
-          "X-Request-Id": "fixture-lookup-receipt",
-          "CF-Ray": "fixture-edge",
-          Date: "Wed, 16 Dec 2026 22:55:27 GMT",
-        },
-      })),
+      fetchImpl: fakeFetch(
+        new Response(null, {
+          status: 404,
+          headers: {
+            "Retry-After": "7200",
+            "X-Request-Id": "fixture-lookup-receipt",
+            "CF-Ray": "fixture-edge",
+            Date: "Wed, 16 Dec 2026 22:55:27 GMT",
+          },
+        }),
+      ),
     });
     expect(result.kind).toBe("retry");
     if (result.kind !== "retry") {
       return;
     }
-    expect(result.lookupReceipt?.lookupStartedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(result.lookupReceipt?.lookupStartedAt).toMatch(
+      /^\d{4}-\d{2}-\d{2}T/,
+    );
     expect(result.lookupReceipt).toMatchObject({
       elapsedMs: expect.any(Number),
       retryAfterAt: new Date(result.retryAt).toISOString(),
@@ -67,21 +84,26 @@ describe("NanoGPT receipt lookup", () => {
       edgeRequestId: "fixture-edge",
       providerResponseDate: "2026-12-16T22:55:27.000Z",
     });
-    expect(nextNanoGptLookup(now, now, result.retryAt, 1, () => 0)?.getTime()).toBe(result.retryAt);
+    expect(
+      nextNanoGptLookup(now, now, result.retryAt, 1, () => 0)?.getTime(),
+    ).toBe(result.retryAt);
     const old = new Date(now.getTime() - 23 * 60 * 60_000);
     expect(nextNanoGptLookup(old, now, result.retryAt, 1, () => 0)).toBeNull();
   });
 
   it("keeps the HTTP lookup receipt when discarding the error body fails", async () => {
     const body = new ReadableStream({
-      cancel: (): Promise<void> => Promise.reject(new Error("Fixture transport reset")),
+      cancel: (): Promise<void> =>
+        Promise.reject(new Error("Fixture transport reset")),
     });
     const result = await lookupNanoGptReceipt(requestId, {
       apiKey: "test-key",
-      fetchImpl: fakeFetch(new Response(body, {
-        status: 404,
-        headers: { "X-Request-Id": "fixture-interrupted-lookup" },
-      })),
+      fetchImpl: fakeFetch(
+        new Response(body, {
+          status: 404,
+          headers: { "X-Request-Id": "fixture-interrupted-lookup" },
+        }),
+      ),
     });
     expect(result).toMatchObject({
       kind: "retry",
@@ -96,9 +118,12 @@ describe("NanoGPT receipt lookup", () => {
     });
     const rejected = await lookupNanoGptReceipt(requestId, {
       apiKey: "test-key",
-      fetchImpl: Object.assign(mock(() => Promise.reject(reset)), {
-        preconnect: fetch.preconnect,
-      }),
+      fetchImpl: Object.assign(
+        mock(() => Promise.reject(reset)),
+        {
+          preconnect: fetch.preconnect,
+        },
+      ),
     });
     expect(rejected).toMatchObject({
       kind: "retry",
@@ -109,12 +134,16 @@ describe("NanoGPT receipt lookup", () => {
         nativeErrorCode: "ECONNRESET",
       },
     });
-    expect(JSON.stringify(rejected)).not.toContain("fixture private diagnostic");
+    expect(JSON.stringify(rejected)).not.toContain(
+      "fixture private diagnostic",
+    );
     const unreadable = await lookupNanoGptReceipt(requestId, {
       apiKey: "test-key",
-      fetchImpl: fakeFetch(new Response("fixture invalid JSON", {
-        headers: { "X-Request-Id": "fixture-unreadable-receipt" },
-      })),
+      fetchImpl: fakeFetch(
+        new Response("fixture invalid JSON", {
+          headers: { "X-Request-Id": "fixture-unreadable-receipt" },
+        }),
+      ),
     });
     expect(unreadable).toMatchObject({
       kind: "retry",
@@ -133,14 +162,19 @@ describe("NanoGPT receipt lookup", () => {
     { ...receipt, request_id: "another-receipt" },
     { ...receipt, currency: "XNO" },
   ])("rejects a receipt outside the requested USD charge", async (reported) => {
-    expect(await lookupNanoGptReceipt(requestId, {
-      apiKey: "test-key",
-      fetchImpl: fakeFetch(Response.json(reported)),
-    })).toMatchObject({ kind: "failed" });
+    expect(
+      await lookupNanoGptReceipt(requestId, {
+        apiKey: "test-key",
+        fetchImpl: fakeFetch(Response.json(reported)),
+      }),
+    ).toMatchObject({ kind: "failed" });
   });
 });
 
-function chunked(parts: string[], failAfter?: Error): ReadableStream<Uint8Array> {
+function chunked(
+  parts: string[],
+  failAfter?: Error,
+): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let index = 0;
   return new ReadableStream<Uint8Array>({
@@ -178,7 +212,10 @@ describe("NanoGPT request end", () => {
   it("reports a cancelled body once, without a finish", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const body = observeNanoGptBodyEnd(
-      chunked(['data: {"choices":[{"delta":{"content":"Hi"}}]}\n\n', "data: more"]),
+      chunked([
+        'data: {"choices":[{"delta":{"content":"Hi"}}]}\n\n',
+        "data: more",
+      ]),
       undefined,
       (end) => ends.push(end),
     );
@@ -242,10 +279,8 @@ describe("NanoGPT request end", () => {
       '\ndata: {"code":"malformed_',
       'tool_call"},"usage":{"cost":0.007}}\r\n\r\n',
     ];
-    const body = observeNanoGptBodyEnd(
-      chunked(frames),
-      undefined,
-      (end) => ends.push(end),
+    const body = observeNanoGptBodyEnd(chunked(frames), undefined, (end) =>
+      ends.push(end),
     );
     const reader = body.getReader();
     const decoder = new TextDecoder();
@@ -259,47 +294,61 @@ describe("NanoGPT request end", () => {
   });
 
   it("reports the charge a billed error frame carries, and none for a finished stream", async () => {
-    const pricing = { x_nanogpt_pricing: { costUsd: 0.00714665, currency: "USD", requestId: "req_fixture" } };
+    const pricing = {
+      x_nanogpt_pricing: {
+        costUsd: 0.00714665,
+        currency: "USD",
+        requestId: "req_fixture",
+      },
+    };
     const billedError: NanoGptRequestEnd[] = [];
-    await new Response(observeNanoGptBodyEnd(
-      chunked([
-        'data: {"choices":[{"delta":{"content":"Partial"}}]}\n\n',
-        `data: ${JSON.stringify({ error: { message: "Upstream busy" }, ...pricing })}\n\n`,
-      ]),
-      undefined,
-      (end) => billedError.push(end),
-    )).text();
+    await new Response(
+      observeNanoGptBodyEnd(
+        chunked([
+          'data: {"choices":[{"delta":{"content":"Partial"}}]}\n\n',
+          `data: ${JSON.stringify({ error: { message: "Upstream busy" }, ...pricing })}\n\n`,
+        ]),
+        undefined,
+        (end) => billedError.push(end),
+      ),
+    ).text();
     expect(billedError).toEqual([
       { endedBy: "body", finishReason: "error", reportedCostUsd: 0.00714665 },
     ]);
 
     const unbilledError: NanoGptRequestEnd[] = [];
-    await new Response(observeNanoGptBodyEnd(
-      chunked(['data: {"error":{"message":"Upstream busy"}}\n\n']),
-      undefined,
-      (end) => unbilledError.push(end),
-    )).text();
+    await new Response(
+      observeNanoGptBodyEnd(
+        chunked(['data: {"error":{"message":"Upstream busy"}}\n\n']),
+        undefined,
+        (end) => unbilledError.push(end),
+      ),
+    ).text();
     expect(unbilledError).toEqual([{ endedBy: "body", finishReason: "error" }]);
 
     const finished: NanoGptRequestEnd[] = [];
-    await new Response(observeNanoGptBodyEnd(
-      chunked([
-        `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }], ...pricing })}\n\n`,
-        "data: [DONE]\n\n",
-      ]),
-      undefined,
-      (end) => finished.push(end),
-    )).text();
+    await new Response(
+      observeNanoGptBodyEnd(
+        chunked([
+          `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }], ...pricing })}\n\n`,
+          "data: [DONE]\n\n",
+        ]),
+        undefined,
+        (end) => finished.push(end),
+      ),
+    ).text();
     expect(finished).toEqual([{ endedBy: "body", finishReason: "stop" }]);
   });
 
   it("keeps a content-filter finish and model text mentioning the code outside the refund rule", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const frame = {
-      choices: [{
-        delta: { content: '{"error":{"code":"malformed_tool_call"}}' },
-        finish_reason: "content_filter",
-      }],
+      choices: [
+        {
+          delta: { content: '{"error":{"code":"malformed_tool_call"}}' },
+          finish_reason: "content_filter",
+        },
+      ],
     };
     const body = observeNanoGptBodyEnd(
       chunked([`data: ${JSON.stringify(frame)}\n\n`]),
@@ -342,7 +391,7 @@ describe("NanoGPT request end", () => {
 
   it("stores the end on the receipt row and keeps an accounting time already set", async () => {
     const startedAt = new Date(Date.now() - 60_000);
-    await db.insert(providerGenerationAttempts).values({
+    const attempt = {
       id: rowId,
       apiProvider: ApiProvider.NANO_GPT,
       generationId,
@@ -350,11 +399,12 @@ describe("NanoGPT request end", () => {
       httpStatus: 200,
       startedAt,
       nextLookupAt: new Date(Date.now() + 60 * 60_000),
-    });
+    };
+    await db.insert(providerGenerationAttempts).values(attempt);
     const logger = createEndpointLogger(false, defaultLocale);
     const endedAt = new Date(Date.now() - 30_000);
     await recordNanoGptRequestEnd(
-      generationId,
+      attempt,
       { endedBy: "cancelled", finishReason: null },
       endedAt,
       logger,
@@ -368,7 +418,7 @@ describe("NanoGPT request end", () => {
     expect(first?.endedAt?.getTime()).toBe(endedAt.getTime());
 
     await recordNanoGptRequestEnd(
-      generationId,
+      attempt,
       { endedBy: "body", finishReason: "stop" },
       new Date(),
       logger,
@@ -409,16 +459,23 @@ describe("NanoGPT request end", () => {
     ]);
     try {
       const logger = createEndpointLogger(false, defaultLocale);
-      for (const id of [billedReceipt, receiptId]) {
+      for (const { id, generationId } of [
+        { id: billedRowId, generationId: billedReceipt },
+        { id: receiptRowId, generationId: receiptId },
+      ]) {
         await recordNanoGptRequestEnd(
-          id,
+          { id, apiProvider: ApiProvider.NANO_GPT, generationId, startedAt },
           { endedBy: "body", finishReason: "error", reportedCostUsd: 0.007 },
           startedAt,
           logger,
         );
       }
-      const rows = await db.select().from(providerGenerationAttempts)
-        .where(inArray(providerGenerationAttempts.id, [billedRowId, receiptRowId]));
+      const rows = await db
+        .select()
+        .from(providerGenerationAttempts)
+        .where(
+          inArray(providerGenerationAttempts.id, [billedRowId, receiptRowId]),
+        );
       expect(rows.find((row) => row.id === billedRowId)).toMatchObject({
         reportedCostUsd: 0.007,
         providerCostUsd: 0.007,
@@ -430,8 +487,11 @@ describe("NanoGPT request end", () => {
         costSource: "generation-lookup",
       });
     } finally {
-      await db.delete(providerGenerationAttempts)
-        .where(inArray(providerGenerationAttempts.id, [billedRowId, receiptRowId]));
+      await db
+        .delete(providerGenerationAttempts)
+        .where(
+          inArray(providerGenerationAttempts.id, [billedRowId, receiptRowId]),
+        );
     }
   });
 
@@ -451,12 +511,19 @@ describe("NanoGPT request end", () => {
     });
     try {
       await recordNanoGptRequestEnd(
-        refundReceipt,
+        {
+          id: refundRowId,
+          apiProvider: ApiProvider.NANO_GPT,
+          generationId: refundReceipt,
+          startedAt: endedAt,
+        },
         { endedBy: "cancelled", finishReason: "error", fullyRefunded: true },
         endedAt,
         createEndpointLogger(false, defaultLocale),
       );
-      const [row] = await db.select().from(providerGenerationAttempts)
+      const [row] = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, refundRowId));
       expect(row).toMatchObject({
         endedBy: "cancelled",
@@ -467,8 +534,105 @@ describe("NanoGPT request end", () => {
         ledgered: false,
       });
     } finally {
-      await db.delete(providerGenerationAttempts)
+      await db
+        .delete(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, refundRowId));
+    }
+  });
+
+  it("replays kept terminal records without losing a concurrent receipt or refund", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "nano-gpt-kept-"));
+    const previousDirectory = process.env["VIBE_ERROR_SPOOL_DIR"];
+    process.env["VIBE_ERROR_SPOOL_DIR"] = directory;
+    const timestamp = new Date();
+    const fixture = (kind: string) => ({
+      id: crypto.randomUUID(),
+      apiProvider: ApiProvider.NANO_GPT,
+      generationId: `req_${kind}-${crypto.randomUUID()}`,
+      startedAt: timestamp,
+      nextLookupAt: timestamp,
+    });
+    const missing = fixture("missing");
+    const receipt = fixture("receipt");
+    const refund = fixture("refund");
+    const attempts = [missing, receipt, refund];
+    const ids = attempts.map(({ id }) => id);
+    const logger = createEndpointLogger(false, defaultLocale);
+    const query = spyOn(rawPool, "query");
+    try {
+      for (const attempt of attempts) {
+        query.mockRejectedValueOnce(new Error("database write timed out"));
+        await recordNanoGptRequestEnd(
+          attempt,
+          { endedBy: "body", finishReason: "error", reportedCostUsd: 0.007 },
+          timestamp,
+          logger,
+        );
+      }
+      query.mockRestore();
+
+      await db.insert(providerGenerationAttempts).values([
+        {
+          ...receipt,
+          providerCostUsd: 0.004,
+          costSource: "generation-lookup",
+          lookupState: "settled",
+          lookupAttempts: 1,
+          ledgered: true,
+          endedAt: timestamp,
+          settledAt: timestamp,
+        },
+        {
+          ...refund,
+          providerCostUsd: 0,
+          costSource: "provider-refund",
+          lookupState: "settled",
+          ledgered: false,
+          endedBy: "cancelled",
+          finishReason: "error",
+        },
+      ]);
+      await replayKeptWrites(logger);
+
+      const rows = await db
+        .select()
+        .from(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, ids));
+      expect(rows.find(({ id }) => id === missing.id)).toMatchObject({
+        endedBy: "body",
+        finishReason: "error",
+        providerCostUsd: 0.007,
+        costSource: "stream-usage",
+      });
+      expect(rows.find(({ id }) => id === receipt.id)).toMatchObject({
+        endedBy: "body",
+        finishReason: "error",
+        providerCostUsd: 0.004,
+        costSource: "generation-lookup",
+        lookupState: "settled",
+        lookupAttempts: 1,
+        ledgered: true,
+        endedAt: timestamp,
+        settledAt: timestamp,
+      });
+      expect(rows.find(({ id }) => id === refund.id)).toMatchObject({
+        endedBy: "cancelled",
+        finishReason: "error",
+        providerCostUsd: 0,
+        costSource: "provider-refund",
+        ledgered: false,
+      });
+    } finally {
+      query.mockRestore();
+      await db
+        .delete(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, ids));
+      if (previousDirectory === undefined) {
+        delete process.env["VIBE_ERROR_SPOOL_DIR"];
+      } else {
+        process.env["VIBE_ERROR_SPOOL_DIR"] = previousDirectory;
+      }
+      rmSync(directory, { recursive: true, force: true });
     }
   });
 
@@ -494,7 +658,9 @@ describe("NanoGPT request end", () => {
         finishReason: "error",
         fullyRefunded: true,
       });
-      const rows = await db.select().from(providerGenerationAttempts)
+      const rows = await db
+        .select()
+        .from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.providerModel, providerModel));
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({
@@ -506,7 +672,8 @@ describe("NanoGPT request end", () => {
       });
     } finally {
       coreEnv.NODE_ENV = environment;
-      await db.delete(providerGenerationAttempts)
+      await db
+        .delete(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.providerModel, providerModel));
     }
   });
@@ -529,11 +696,19 @@ it("keeps checking a missing NanoGPT receipt while the provider can still serve 
     }
   }
   const recoveredLookup = new Date("2026-12-17T21:15:00Z");
-  expect(nextNanoGptLookup(started, recoveredLookup, NaN, 5, () => 0)?.toISOString())
-    .toBe("2026-12-17T23:30:00.000Z");
+  expect(
+    nextNanoGptLookup(started, recoveredLookup, NaN, 5, () => 0)?.toISOString(),
+  ).toBe("2026-12-17T23:30:00.000Z");
   const retryAfter = Date.parse("2026-12-17T23:42:00Z");
-  expect(nextNanoGptLookup(started, recoveredLookup, retryAfter, 5, () => 0)?.getTime())
-    .toBe(retryAfter);
+  expect(
+    nextNanoGptLookup(
+      started,
+      recoveredLookup,
+      retryAfter,
+      5,
+      () => 0,
+    )?.getTime(),
+  ).toBe(retryAfter);
   expect(
     nextNanoGptLookup(
       started,

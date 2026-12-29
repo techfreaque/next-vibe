@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     container: {
       title: "Pengingat verifikasi email",
       description:
-        "Akun yang dibuat 24–25 jam lalu dan belum mengonfirmasi email",
+        "Akun yang dibuat 24–48 jam lalu dan belum mengonfirmasi email",
     },
     fields: {
       batchSize: {

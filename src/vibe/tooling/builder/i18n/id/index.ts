@@ -67,7 +67,6 @@ export const translations: typeof enTranslations = {
   warnings: {
     outputIsDirectory:
       "Jalur keluaran harus mengarah ke berkas: {{path}} mengarah ke direktori",
-    sourceNotFound: "Berkas sumber tidak ditemukan: {{path}}",
   },
   suggestions: {
     checkFilePaths: "Periksa jalur berkas dan pastikan semua berkasnya ada",

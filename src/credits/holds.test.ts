@@ -16,13 +16,10 @@ import "server-only";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-} from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -48,7 +45,9 @@ import { type CreditHoldGrant, CreditRepository } from "./repository";
 
 // These cases count whole credits; free credits keeping the price from before
 // the paid price ramp has its own test (free-tier-ramp.test.ts).
-const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+const listedPrice = vi
+  .spyOn(models, "getFreeTierCreditRatio")
+  .mockReturnValue(1);
 afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -261,9 +260,17 @@ describe("per-request credit holds", () => {
         defaultLocale,
       );
       const debit = await CreditRepository.deductCreditsForModelUsage(
-        user, 1, model, logger, creditsT, defaultLocale,
+        user,
+        1,
+        model,
+        logger,
+        creditsT,
+        defaultLocale,
       );
-      const missingOwner = { success: false, errorType: ErrorResponseTypes.NOT_FOUND };
+      const missingOwner = {
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      };
       expect(hold).toMatchObject(missingOwner);
       expect(debit).toMatchObject(missingOwner);
       expect(error).not.toHaveBeenCalled();
@@ -385,7 +392,10 @@ describe("per-request credit holds", () => {
     ]);
     expect(chargeA.partial).toBe(false);
     expect(chargeB.partial).toBe(false);
-    expect(await debitedFor(chargeA.messageId)).toBeCloseTo(round6(first.granted * 0.95), 5);
+    expect(await debitedFor(chargeA.messageId)).toBeCloseTo(
+      round6(first.granted * 0.95),
+      5,
+    );
     expect(await debitedFor(chargeB.messageId)).toBeCloseTo(second.granted, 5);
     expect(await unheld()).toBeGreaterThanOrEqual(0);
   });
@@ -470,7 +480,10 @@ describe("per-request credit holds", () => {
       );
     const directCharge = await billSpeech(speechQuote);
     expect(directCharge.success).toBe(false);
-    const oversizedCharge = await billSpeech(0.2, speechHold.holdId ?? undefined);
+    const oversizedCharge = await billSpeech(
+      0.2,
+      speechHold.holdId ?? undefined,
+    );
     expect(oversizedCharge).toMatchObject({
       success: false,
       errorType: { errorCode: 402 },
@@ -487,9 +500,15 @@ describe("per-request credit holds", () => {
       data: { partialDeduction: false },
     });
     if (speechCharge.success && speechCharge.data.messageId) {
-      expect(await debitedFor(speechCharge.data.messageId)).toBeCloseTo(speechQuote, 5);
+      expect(await debitedFor(speechCharge.data.messageId)).toBeCloseTo(
+        speechQuote,
+        5,
+      );
     }
-    const modelCharge = await settle(modelQuote, modelHold.holdId ? [modelHold.holdId] : []);
+    const modelCharge = await settle(
+      modelQuote,
+      modelHold.holdId ? [modelHold.holdId] : [],
+    );
     expect(modelCharge.partial).toBe(false);
     expect(await debitedFor(modelCharge.messageId)).toBeCloseTo(modelQuote, 5);
   });
@@ -544,7 +563,10 @@ describe("per-request credit holds", () => {
       data: { deducted: featureQuote },
     });
     if (featureCharge.success && featureCharge.data.messageId) {
-      expect(await debitedFor(featureCharge.data.messageId)).toBeCloseTo(featureQuote, 5);
+      expect(await debitedFor(featureCharge.data.messageId)).toBeCloseTo(
+        featureQuote,
+        5,
+      );
     }
     expect(await liveHolds(retryHolds)).toBe(0);
 
@@ -597,9 +619,77 @@ describe("per-request credit holds", () => {
       data: { deducted: memoryCost },
     });
     if (memoryCharge.success && memoryCharge.data.messageId) {
-      expect(await debitedFor(memoryCharge.data.messageId)).toBeCloseTo(memoryCost, 5);
+      expect(await debitedFor(memoryCharge.data.messageId)).toBeCloseTo(
+        memoryCost,
+        5,
+      );
     }
     expect(await liveHolds(memoryHolds)).toBe(0);
+  });
+
+  it("records why a covered feature debit could not settle after a pack expired", async () => {
+    const topUp = await CreditRepository.addUserCredits(
+      spender.user.id,
+      1,
+      "subscription",
+      logger,
+      creditsT,
+      new Date(Date.now() + 60_000),
+      `credit-holds-expired-before-settlement-${stamp}`,
+    );
+    if (!topUp.success || !topUp.data.packId) {
+      return expect.unreachable("Expected a subscription pack");
+    }
+
+    const total = await unheld();
+    const cost = 0.008582;
+    const memory = await reserve(0.01, 0.01);
+    const other = await reserve(round6(total - 0.01), round6(total - 0.01));
+    if (!memory.holdId || !other.holdId) {
+      return expect.unreachable("Expected both holds");
+    }
+
+    await db
+      .update(creditPacks)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(creditPacks.id, topUp.data.packId));
+    const warn = vi.spyOn(logger, "warn");
+    try {
+      const charge = await CreditRepository.deductCreditsForFeature(
+        spender.user,
+        cost,
+        CreditFeature.MEMORY_WRITE,
+        logger,
+        creditsT,
+        defaultLocale,
+        undefined,
+        undefined,
+        [memory.holdId],
+      );
+      expect(charge).toMatchObject({
+        success: false,
+        cause: { errorType: { errorCode: 402 } },
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "Insufficient credits for tool/endpoint",
+        expect.objectContaining({
+          available: 0,
+          requested: cost,
+          refusalDetail: expect.objectContaining({
+            phase: "hold-check",
+            holds: expect.objectContaining({
+              settling: 0.01,
+              other: other.granted,
+            }),
+          }),
+        }),
+      );
+      expect(await liveHolds([memory.holdId])).toBe(0);
+      expect(await liveHolds([other.holdId])).toBe(1);
+    } finally {
+      warn.mockRestore();
+      await CreditRepository.releaseCreditHolds([other.holdId], logger);
+    }
   });
 
   it("settles a pre-reserved free-tier feature debit without re-gating the daily cap", async () => {

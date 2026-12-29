@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     moderation: "Modération",
   },
   get: {
+    loading: "Chargement des compétences signalées",
+    retry: "Réessayer",
+    previous: "Précédent",
+    next: "Suivant",
+    emptyPage: "Cette page ne contient aucun signalement.",
+    firstPage: "Aller à la première page",
     title: "Compétences signalées",
     titleShort: "Compétences signalées",
     description:
@@ -83,6 +89,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    actions: {
+      hide: "Retirer du catalogue public",
+      clear: "Effacer les signalements",
+    },
     title: "Modérer la compétence",
     titleShort: "Modérer la compétence",
     description: "Masquer une compétence signalé ou effacer ses signalements",
@@ -94,7 +104,7 @@ export const translations: typeof enTranslations = {
       action: {
         label: "Action",
         description:
-          "hide = passe le statut à UNLISTED, clear = remet le nombre de signalements à 0",
+          "Choisissez comment traiter les signalements de cette compétence.",
       },
     },
     response: {

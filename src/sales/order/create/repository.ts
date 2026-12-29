@@ -21,15 +21,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { resolveDocumentCustomer } from "@/contacts/document-partner";
+import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
 
 import { scopedTranslation } from "../../i18n";
-import { resolveOrderLineUnitPrice } from "../../pricing";
+import { resolveOrderLineUnitPrice } from "../../pricelist/shared/pricing";
 import {
   insertSalesOrder,
   isSalesCurrency,
   validSalesReferences,
-} from "../shared";
+} from "../shared/orders";
 import type {
   SalesOrderCreateRequestOutput,
   SalesOrderCreateResponseOutput,

@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     title: "Wechselkurse",
     titleShort: "Wechselkurse",
     description:
-      "Kurse, mit denen fremde Währungen in Ihre umgerechnet werden. Die Europäische Zentralbank veröffentlicht sie an jedem Arbeitstag.",
+      "Rechne Fremdwährungen in deine Buchungswährung um. Die Europäische Zentralbank veröffentlicht an jedem Arbeitstag neue Kurse.",
     syncEcbAction: "Heutige Kurse holen",
     setManualAction: "Kurs eingeben",
     revalueAction: "Offene Beträge zum Stichtag bewerten",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Wechselkurs eingeben",
     description:
-      "Ihr Kurs gilt für diese Firma an diesem Tag, vor dem Kurs der Europäischen Zentralbank.",
+      "Dein Kurs gilt für dieses Unternehmen am gewählten Tag und hat Vorrang vor dem Kurs der Europäischen Zentralbank.",
     action: "Kurs speichern",
     success: "Wechselkurs gespeichert",
     reads: "1 {{base}} = {{rate}} {{quote}}",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     postAction: "Differenz buchen",
     success: "Fremdwährungsbewertung abgeschlossen",
     noAdjustments: "In Fremdwährung ist nichts offen.",
-    functionalCurrency: "Ihre Währung",
+    functionalCurrency: "Deine Währung",
     totalUnrealized: "Kursgewinn oder Kursverlust",
     journalEntryId: "Bewertungsbuchung",
     reversalEntryId: "Stornobuchung Folgetag",

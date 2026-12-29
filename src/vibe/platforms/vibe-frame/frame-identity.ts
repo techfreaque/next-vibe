@@ -104,14 +104,23 @@ function comesFromFrame(headers: Headers, pathname: string): boolean {
   if (isFramePath(pathname)) {
     return true;
   }
-  // Only our own documents send a full same-origin Referer. Another site's
-  // page may have any path, so its host must be ours.
+  // Only our own documents send a same-origin frame Referer.
   const referer = URL.parse(headers.get("referer") ?? "");
   if (referer) {
+    const fetchSite = headers.get("sec-fetch-site");
+    const forwardedHost = headers.get("x-forwarded-host");
+    const forwardedProto = headers.get("x-forwarded-proto") ?? "http";
+    const forwardedOrigin = forwardedHost
+      ? URL.parse(`${forwardedProto}://${forwardedHost}`)?.origin
+      : undefined;
     return (
       isFramePath(referer.pathname) &&
+      (fetchSite === null || fetchSite === "same-origin") &&
       (referer.host === headers.get("host") ||
-        referer.host === URL.parse(coreClientEnv.NEXT_PUBLIC_APP_URL)?.host)
+        referer.origin ===
+          URL.parse(coreClientEnv.NEXT_PUBLIC_APP_URL)?.origin ||
+        // The proxy rewrites Host; forwarded headers alone cannot prove origin.
+        (fetchSite === "same-origin" && referer.origin === forwardedOrigin))
     );
   }
   // Some browsers and extensions drop the Referer. A document of ours always

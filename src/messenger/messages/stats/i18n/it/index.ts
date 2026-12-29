@@ -273,10 +273,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Non misurato",
     title: "Statistiche email",
     total: "Totale",
     sent: "Inviate",
-    delivered: "Consegnate",
+    delivered: "Consegna confermata",
     opened: "Aperte",
     clicked: "Clic",
     bounced: "Respinte",
@@ -334,5 +335,16 @@ export const translations: typeof enTranslations = {
       asc: "Crescente",
       desc: "Decrescente",
     },
+  },
+  figures: {
+    title: "Invio delle email",
+    description:
+      "Email inviate, respinte e non riuscite, a confronto con il periodo precedente.",
+    sent: "Email inviate",
+    bounced: "Email respinte",
+    bounceRate: "Quota di email respinte",
+    failed: "Email non inviate per errore",
+    overTime: "Email nel tempo",
+    byType: "Email per tipo",
   },
 };

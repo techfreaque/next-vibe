@@ -6,6 +6,18 @@
  */
 
 "use client";
+import {
+  clearLegacyLibraryLink,
+  clearToolsPalette,
+  copyToolDestinationSearchParams,
+  parseLegacyLibraryLink,
+  parseToolsPageState,
+  parseToolsShellState,
+  readEndpointSearchParams,
+  toolAliasFromPathname,
+  withEndpointSearchParams,
+  writeCatalogFilter,
+} from "next-vibe/help-tool/shell/initial-state";
 import { Badge } from "next-vibe/ui/components/badge";
 import type { ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Button } from "next-vibe/ui/components/button";
@@ -92,21 +104,6 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
-import { getLocaleLabel } from "@/_pages/_components/locale-picker/model";
-import { ThemeToggleDropdown } from "@/_pages/_components/theme-toggle";
-import {
-  clearLegacyLibraryLink,
-  clearToolsPalette,
-  copyToolDestinationSearchParams,
-  parseLegacyLibraryLink,
-  parseToolsPageState,
-  parseToolsShellState,
-  readEndpointSearchParams,
-  toolAliasFromPathname,
-  withEndpointSearchParams,
-  writeCatalogFilter,
-} from "@/_pages/tools/initial-state";
 import {
   ToolCompanyContext,
   useWorkspaceCompany,
@@ -116,6 +113,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { scopedTranslation as companyTranslation } from "@/companies/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
+import { LocalePickerDialog } from "@/vibe/ui/locale-picker";
+import { getLocaleLabel } from "@/vibe/ui/locale-picker/model";
+import { ThemeToggleDropdown } from "@/vibe/ui/theme-toggle";
 
 import {
   getDefaultToolIdsForUser,
@@ -163,17 +163,17 @@ import {
   useWidgetValue,
 } from "../unified-ui/_shared/use-widget-context";
 import {
+  deserializeNavigationData,
+  serializeNavigationData,
+} from "../unified-ui/hooks/navigation-data";
+import {
   resolveEndpoint,
   withRecordPrefill,
 } from "../unified-ui/hooks/resolve-endpoint";
 import { apiClient } from "../unified-ui/hooks/store";
 import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
 import type { NavigationOptions } from "../unified-ui/hooks/use-navigation-stack";
-import {
-  deserializeNavigationData,
-  serializeNavigationData,
-  useUrlNavStack,
-} from "../unified-ui/hooks/use-url-nav-stack";
+import { useUrlNavStack } from "../unified-ui/hooks/use-url-nav-stack";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { expandResourcePreset } from "../unified-ui/templates/collection/resource-request";
 import { ControlPanel } from "../unified-ui/templates/control-panel";
@@ -182,7 +182,6 @@ import {
   useToolPageFrame,
   useToolPageNested,
 } from "../unified-ui/templates/control-panel/context";
-import { scopedTranslation as scopedTranslationForControls } from "../unified-ui/templates/control-panel/i18n";
 import { humanCategoryName, recentToolIds } from "./admin-catalog-model";
 import { getAdminTaskInputs } from "./admin-task-inputs";
 import type { AdminTask } from "./admin-task-types";
@@ -3379,6 +3378,27 @@ export function HelpToolsWidget(): JSX.Element {
       scope === "company" && libraryCatalog?.companyId
         ? { companyId: libraryCatalog.companyId }
         : undefined;
+    // The address openShellTool writes. The page adds the current company.
+    const toolHref = (
+      route: string,
+      args: Readonly<Record<string, string>> = {},
+      app?: string,
+    ): string => {
+      const search = withEndpointSearchParams(
+        new URLSearchParams(routerSearch),
+        args,
+        true,
+      );
+      if (app) {
+        search.set("app", app);
+      }
+      const query = search.toString();
+      return `/${locale}/${ADMIN_ENDPOINTS_PATH}/${route}${query && `?${query}`}`;
+    };
+    const appHref = (app: ToolsApp): string =>
+      app.link
+        ? `/${locale}${app.link}`
+        : toolHref(app.defaultRoute, undefined, app.key);
     const openApp = (app: ToolsApp): void => {
       if (app.link) {
         router.push(`/${locale}${app.link}`);
@@ -3427,6 +3447,7 @@ export function HelpToolsWidget(): JSX.Element {
       key: currentApp.key,
       label: currentApp.label,
       icon: currentApp.icon,
+      href: appHref(currentApp),
       onOpen: (): void => openApp(currentApp),
       menus: currentApp.sections.map((section) => ({
         id: section.id,
@@ -3439,6 +3460,9 @@ export function HelpToolsWidget(): JSX.Element {
           label: entry.title,
           active: entry.href === undefined && entry.route === baseRoute,
           group: entry.group,
+          href: entry.href
+            ? `/${locale}${entry.href}`
+            : toolHref(entry.route, entry.args, currentApp.key),
           onSelect: (): void =>
             entry.href
               ? router.push(`/${locale}${entry.href}`)
@@ -3452,15 +3476,23 @@ export function HelpToolsWidget(): JSX.Element {
         })),
       })),
     };
-    // Breadcrumb ancestors: the list a record was opened from pops back to it.
-    const baseTitle =
-      selectedAdminEndpoint &&
-      (formPageTitle(selectedAdminEndpoint, locale) ??
-        libraryCatalog?.entries.find(({ route }) => route === baseRoute)
+    // Breadcrumb ancestor: names the page that going back really opens, which
+    // is the first page only while a single page lies on top of it.
+    const previousPage = urlNavStack?.stack.findLast(
+      (entry) => !entry.renderInModal && entry !== recordNavigationEntry,
+    );
+    const previousEndpoint = previousPage?.endpoint ?? selectedAdminEndpoint;
+    const previousRoute = previousPage
+      ? endpointToUrlSegment(previousPage.endpoint)
+      : baseRoute;
+    const previousTitle =
+      previousEndpoint &&
+      (formPageTitle(previousEndpoint, locale) ??
+        libraryCatalog?.entries.find(({ route }) => route === previousRoute)
           ?.title ??
-        selectedAdminEndpoint.scopedTranslation
+        previousEndpoint.scopedTranslation
           .scopedT(locale)
-          .t(selectedAdminEndpoint.titleShort ?? selectedAdminEndpoint.title));
+          .t(previousEndpoint.titleShort ?? previousEndpoint.title));
     const { t: roleT } = roleTranslation.scopedT(locale);
     const { t: companyT } = companyTranslation.scopedT(locale);
     const workspaceRole = shellUser.isPublic
@@ -3523,53 +3555,35 @@ export function HelpToolsWidget(): JSX.Element {
     // The pin rides in the trail so whichever control panel heads the page
     // (this shell row or a template's own) shows it beside the breadcrumbs.
     const pinAction =
-      canPinPage && pagePinId ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={savingToolPreference || !settingsLoaded}
-              aria-label={scopedTranslationForControls
-                .scopedT(locale)
-                .t("actions")}
-            >
-              <MoreHorizontal className="size-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() => {
+      canPinPage && pagePinId
+        ? [
+            {
+              id: "pin-tool",
+              label: shellT(pinned ? "unpin" : "pin"),
+              disabled: savingToolPreference || !settingsLoaded,
+              run: (): void => {
                 void saveToolPreference({
                   key: "webPins",
                   toolId: pagePinId,
                   value: !pinned,
                 });
-              }}
-            >
-              {pinned ? (
-                <PinOff className="size-4" aria-hidden="true" />
-              ) : (
-                <Pin className="size-4" aria-hidden="true" />
-              )}
-              {shellT(pinned ? "unpin" : "pin")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : undefined;
+              },
+            },
+          ]
+        : undefined;
     const toolTrail = {
       actions: pinAction,
       items:
         pageEndpoint &&
         selectedAdminEndpoint &&
-        baseTitle &&
+        previousTitle &&
         recordNavigationEntry &&
-        recordNavigationEntry.endpoint !== selectedAdminEndpoint
+        (previousPage ||
+          recordNavigationEntry.endpoint !== selectedAdminEndpoint)
           ? [
               {
-                id: baseRoute ?? "base",
-                label: baseTitle,
+                id: previousRoute ?? "base",
+                label: previousTitle,
                 onClick: (): void => urlNavStack?.pop(),
               },
             ]
@@ -3657,6 +3671,7 @@ export function HelpToolsWidget(): JSX.Element {
               title={
                 (pageEndpoint ? toolTitle : undefined) ?? trailCategoryLabel
               }
+              titleBelow={!pageEndpoint}
             />
           </Div>
         )}
@@ -3772,6 +3787,7 @@ export function HelpToolsWidget(): JSX.Element {
             <ToolsAppLauncher
               locale={locale}
               apps={apps}
+              hrefOf={appHref}
               onOpen={openApp}
               attention={
                 user.isPublic ? undefined : (
@@ -4014,6 +4030,7 @@ export function HelpToolsWidget(): JSX.Element {
       <ToolsShell
         locale={locale}
         home={onLauncher}
+        homeHref={`/${locale}/${ADMIN_ENDPOINTS_PATH}`}
         onHome={activeInstanceId ? undefined : goHome}
         app={shellApp}
         title={

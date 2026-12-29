@@ -1,45 +1,33 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * A tracked engagement resent with the same client request id (the first
  * delivery lost its response in transit) leaves one row and moves nothing twice.
  */
 
-import { leads } from "next-vibe/identity/lead/db";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { PGlite } from "@electric-sql/pglite";
-import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as database from "next-vibe/database";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-const pg = new PGlite();
-void mock.module("next-vibe/database", () => ({ ...database, db: drizzle(pg) }));
-void mock.module("../../database", () => ({ ...database, db: drizzle(pg) }));
+let pg: PGlite;
 
 const leadId = "00000000-0000-4000-9000-000000000001";
 const otherLeadId = "00000000-0000-4000-9000-000000000002";
 
 beforeAll(async () => {
-  await pg.exec(`
-    ${looseTable(leads)}
-    CREATE TABLE lead_engagements (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL REFERENCES leads(id),
-      campaign_id uuid,
-      engagement_type text NOT NULL,
-      ip_address text,
-      user_agent text,
-      metadata jsonb NOT NULL DEFAULT '{}',
-      client_request_id text,
-      timestamp timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE UNIQUE INDEX uq_lead_engagements_client_request
-      ON lead_engagements (lead_id, client_request_id) WHERE client_request_id IS NOT NULL;
-    INSERT INTO leads (id) VALUES ('${leadId}'), ('${otherLeadId}');
-  `);
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ ...database, db: drizzle(pg) }));
+  void mock.module("../../database", () => ({ ...database, db: drizzle(pg) }));
+  await pg.query(
+    "INSERT INTO leads (id, business_name, country, language, source) SELECT id, 'Fixture', 'US', 'en', 'enums.leadSource.website' FROM unnest($1::uuid[]) AS l(id)",
+    [[leadId, otherLeadId]],
+  );
 });
+
+afterAll(() => pg.close());
 
 async function record(
   lead: string,

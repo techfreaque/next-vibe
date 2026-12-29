@@ -102,6 +102,13 @@ function OverflowChildItem({
   );
 }
 
+/** An overview stands for its section: its sibling pages light the item too. */
+function isInSection(pathname: string, href: string): boolean {
+  return href.endsWith("/overview")
+    ? pathname.includes(href.slice(0, -"overview".length))
+    : pathname.endsWith(href);
+}
+
 // Renders a top-level nav item inline (visible items)
 function InlineNavItem({
   item,
@@ -308,7 +315,7 @@ export function OverflowNav({
             isActive={
               !item.children &&
               !!item.href &&
-              pathname.endsWith(`/${locale}${item.href}`)
+              isInSection(pathname, `/${locale}${item.href}`)
             }
           />
         </Div>

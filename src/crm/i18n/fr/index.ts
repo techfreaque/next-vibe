@@ -108,8 +108,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Recherche",
-      description: "Titre, client, contact ou e-mail.",
-      placeholder: "Rechercher une opportunité",
+      description: "Opportunité, client ou montant",
+      placeholder: "Opportunité, client ou montant",
+    },
+    activitySearch: {
+      description:
+        "Recherchez une activité par son objet, son opportunité ou sa note.",
+      placeholder: "Activité, opportunité ou note",
     },
     stageId: {
       first: "Première étape",
@@ -197,7 +202,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Clôture prévue",
       description: "Date à laquelle vous attendez la décision.",
-      placeholder: "2026-12-31",
+      placeholder: "Choisir une date",
     },
     source: {
       label: "Origine",
@@ -266,7 +271,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Échéance",
       description: "Date à laquelle c'est dû.",
-      placeholder: "2026-12-10",
+      placeholder: "Choisir une date",
     },
     assignedUserId: {
       self: "M’attribuer l’activité",
@@ -288,13 +293,13 @@ export const translations: typeof enTranslations = {
       label: "Du",
       description:
         "Premier jour de la période pour les affaires gagnées et perdues.",
-      placeholder: "2026-01-01",
+      placeholder: "Choisir une date",
     },
     to: {
       label: "Au",
       description:
         "Dernier jour de la période pour les affaires gagnées et perdues.",
-      placeholder: "2026-12-31",
+      placeholder: "Choisir une date",
     },
   },
   response: {
@@ -604,6 +609,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicateurs du suivi commercial",
+    period: "Période du rapport",
+    allSalespeople: "Toute l’équipe commerciale",
     title: "Analyse du pipeline",
     titleShort: "Analyse",
     description:

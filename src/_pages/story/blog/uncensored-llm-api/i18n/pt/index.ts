@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API LLM sem censura: OpenAI e Anthropic | {{appName}}",
     description:
       "API de IA sem censura compatível com OpenAI e Anthropic: IDs reais de modelos abliterados, UncensoredLM, preços claros por token e código SDK pronto.",
-    category: "Guia para devs",
     imageAlt:
       "API de IA sem censura com endpoints compatíveis com OpenAI e Anthropic",
     keywords:
@@ -13,14 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia para devs",
     readTime: "12 min de leitura",
     title: "API de IA sem censura: compatível com OpenAI e Anthropic",
     subtitle:
       "{{count}} modelos sem censura atrás de uma chave compatível com OpenAI e Anthropic. IDs de modelo, planos, contexto e preços lidos ao vivo da nossa configuração.",
   },
   intro: {
-    lead: "O {{appName}} tem uma API de IA sem censura: {{count}} modelos de chat sem censura em endpoints /v1 compatíveis com OpenAI e Anthropic, com modelos de imagem, vídeo e áudio na mesma chave. Qualquer compra libera as chaves de API, com planos a partir de {{subPrice}} por mês. Créditos grátis funcionam no app, nunca na API. Existem dois tipos de IA sem censura: modelos abliterados com as recusas removidas e o UncensoredLM, treinado com livros e documentos banidos da internet mainstream.",
+    lead: "Continue usando o SDK da OpenAI ou da Anthropic. Configure a URL base indicada abaixo e escolha o ID de um modelo sem censura disponível via API. Você precisa de uma chave e de créditos que possam ser usados na API. Existem dois tipos de IA sem censura: modelos abliterados com as recusas removidas e o {{ownModel}}, treinado com livros e documentos banidos da internet mainstream.",
     p2: "Troque a base URL, mantenha o SDK da OpenAI ou da Anthropic e escolha um ID de modelo sem censura. A seguir: planos e níveis de acesso à API ao vivo, todos os modelos sem censura disponíveis na API, trechos de curl e Python que funcionam, preços comparados com outros hosts, o que as grandes nuvens permitem e os limites, sem enrolação.",
     access:
       "Já avisando: a API exige uma compra. Qualquer plano, a partir de {{subPrice}} por mês, libera o acesso. Créditos grátis e bônus não liberam.",

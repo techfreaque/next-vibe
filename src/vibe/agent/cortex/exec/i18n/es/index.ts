@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Ejecutar el Comando",
     titleShort: "Corre el mando.",
     description:
-      "Ejecute un comando de shell en una máquina. Sólo funciona en /ssh/ caminos. Terminal persistente. cwd lleva a cabo entre llamadas. Las nuevas sesiones comienzan en el directorio de montaje predeterminado si están configuradas.",
+      "Ejecute un comando de shell en una máquina. Sólo funciona en /ssh/ caminos. Terminal persistente. cwd lleva a cabo entre llamadas. Las nuevas sesiones comienzan en el directorio de montaje predeterminado si están configuradas. Usa la ruta /ssh/ completa que devuelve cortex-list. Para retomar una terminal, copia terminalId de cortex-exec o cortex-terminals. Si omites terminalId, se usa la terminal predeterminada.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
       loading: "Ejecutando...",

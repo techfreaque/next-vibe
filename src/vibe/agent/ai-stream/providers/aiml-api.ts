@@ -40,16 +40,16 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { aimlapiEndUserBlocks } from "../../image-generation/providers/aimlapi-end-user-block";
-import { ApiProvider } from "../../models/models";
-import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
+import { aimlapiEndUserBlocks } from "../../media/image-generation/providers/aimlapi-end-user-block";
+import { parseAimlApiFamilyRestriction } from "../../media/shared/aimlapi-family-restriction";
 import {
   aimlapiGuard,
   parseAimlapiEndUserBlockUntil,
-} from "../../shared/aimlapi-guard";
+} from "../../media/shared/aimlapi-guard";
+import { ApiProvider } from "../../models/models";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
-import type { RouteRefusalKind } from "./content-refusal-failover";
 import { parseJsonValue } from "./openrouter/routing";
+import type { RouteRefusalKind } from "./routing/content-refusal-failover";
 import {
   activeProviderFamilyHold,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -58,20 +58,17 @@ import {
   recordProviderFamilyHold,
   recordRouteStall,
   routeStallRequester,
-} from "./route-stall-breaker";
-import { logProviderRequest } from "./shared/debug-file-logger";
-import { withGeminiThoughtSignatures } from "./shared/gemini-thought-signature";
-import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
-import { surfaceRefusalField } from "./shared/refusal-field";
-import { wireMediaChars } from "./shared/request-media";
-import {
-  aimlApiCostExtractor,
-  readAimlApiCostUsd,
-} from "./shared/upstream-cost";
+} from "./routing/route-stall-breaker";
+import { logProviderRequest } from "./wire/debug-file-logger";
+import { withGeminiThoughtSignatures } from "./wire/gemini-thought-signature";
+import { markResponseFailureLogged } from "./wire/provider-failure-receipt";
+import { surfaceRefusalField } from "./wire/refusal-field";
+import { wireMediaChars } from "./wire/request-media";
+import { aimlApiCostExtractor, readAimlApiCostUsd } from "./wire/upstream-cost";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
-} from "./shared/upstream-error";
+} from "./wire/upstream-error";
 
 export const AIML_API_BASE_URL = "https://api.aimlapi.com/v1";
 

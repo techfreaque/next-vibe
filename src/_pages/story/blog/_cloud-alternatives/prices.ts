@@ -5,9 +5,9 @@
  */
 
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 
-import { getModelFacts } from "@/_pages/models/_shared/model-facts";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { PRICE_GROUPS } from "./data";

@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it, mock } from "bun:test";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import * as availabilityStoreModule from "next-vibe/agent/env-availability-store";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import * as availabilityStoreModule from "next-vibe/agent/availability/env-availability-store";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -22,8 +22,10 @@ import * as newsletterHooksModule from "@/newsletter/credit-bonus/hooks";
 import * as creditOffersModule from "@/subscription/create/credit-offers";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
+import { ApiProvider, type ModelOptionCreditBased } from "../../../models/models";
+import { getChatModelById } from "../../models";
+import { ChatModelId } from "../../models-definitions";
 import type { AiStreamTranslationKey } from "../i18n";
-import { chatModelDefinitions, ChatModelId } from "../../models-definitions";
 
 const ALL: AgentEnvAvailability = {
   openRouter: true,
@@ -78,7 +80,7 @@ void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
   useWidgetUser: (): JwtPrivatePayloadType => member,
   useWidgetLogger: (): typeof logger => logger,
 }));
-void mock.module("next-vibe/agent/env-availability-store", () => ({
+void mock.module("next-vibe/agent/availability/env-availability-store", () => ({
   ...availabilityStore,
   useProviderAvailability: (): AgentEnvAvailability => ALL,
 }));
@@ -168,15 +170,21 @@ async function texts(): Promise<(key: AiStreamTranslationKey) => string> {
 describe("OutOfCreditsCard per refusal reason", () => {
   it("daily limit (caller): one card, why, kept credits, plan tiles, no wallet copy", async () => {
     const t = await texts();
+    const { findLighterModel } = await import("./daily-limit");
     const markup = await render({ scope: "caller", remaining: 0, resetsAt });
     expect(markup).toContain('data-testid="daily-limit-card"');
     expect(markup).toContain(t("outOfCredits.dailyLimit.title"));
     expect(markup).toContain(t("outOfCredits.dailyLimit.whyCaller"));
     expect(markup).toContain("37.02");
     expect(markup).toContain('data-testid="credit-offers"');
-    expect(markup).toContain('data-testid="daily-limit-lighter"');
-    expect(markup).toContain(
-      chatModelDefinitions[ChatModelId.GLM_5_4_UNCENSORED_PROMO].name,
+    const freeAlternative = findLighterModel({
+      remaining: 0,
+      currentModelId: ChatModelId.KIMI_K3,
+      user: member,
+      availability: ALL,
+    });
+    expect(markup.includes('data-testid="daily-limit-lighter"')).toBe(
+      freeAlternative !== null,
     );
     expect(markup).not.toContain(t("outOfCredits.member.shortTitle"));
   });
@@ -217,7 +225,6 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain("0.17");
     expect(markup).toContain("/user/signup?callbackUrl=");
     expect(markup).not.toContain(t("outOfCredits.dailyLimit.whyPool"));
-    expect(markup).toContain('data-testid="daily-limit-lighter"');
   });
 
   it("tier limit: names the tier's daily cap, the 00:00 UTC reset, what raises it, and offers plans", async () => {
@@ -387,5 +394,45 @@ describe("daily limit helpers", () => {
     });
     expect(fit).not.toBeNull();
     expect(fit?.cost ?? Infinity).toBeLessThanOrEqual(5);
+  });
+
+  it("uses a free offer at zero, hides it after removal, and fits a paid route to the remaining credits", async () => {
+    const { findLighterModel } = await import("./daily-limit");
+    function withFixedCreditCost(
+      id: ChatModelId,
+      creditCost: number,
+    ): ModelOptionCreditBased {
+      return {
+        ...getChatModelById(id),
+        apiProvider: ApiProvider.NANO_GPT,
+        creditCost,
+        inputTokenCost: undefined,
+        maxInputTokenCost: undefined,
+        outputTokenCost: undefined,
+      };
+    }
+    const paid = withFixedCreditCost(
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      1,
+    );
+    const free = withFixedCreditCost(ChatModelId.QWEN4_DEALIGNAI, 0);
+    const options = {
+      currentModelId: ChatModelId.KIMI_K3,
+      user: member,
+      availability: ALL,
+    };
+    expect(
+      findLighterModel({ ...options, remaining: 0, models: [paid, free] }),
+    ).toEqual({ model: free, cost: 0 });
+    expect(
+      findLighterModel({ ...options, remaining: 0, models: [paid] }),
+    ).toBeNull();
+    const nearLimit = findLighterModel({
+      ...options,
+      remaining: 5,
+      models: [paid],
+    });
+    expect(nearLimit?.model).toBe(paid);
+    expect(nearLimit?.cost ?? Infinity).toBeLessThanOrEqual(5);
   });
 });

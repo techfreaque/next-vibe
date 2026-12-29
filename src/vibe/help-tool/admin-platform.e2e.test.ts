@@ -17,6 +17,7 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 import { scopedTranslation as streamTranslation } from "../agent/ai-stream/stream/i18n";
 import { createE2ECreditUser } from "../agent/ai-stream/testing/e2e-credit-user";
 import settings from "../agent/chat/settings/definition";
+import { scopedTranslation as consentTranslation } from "../agent/models/uncensored-consent/i18n";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { scopedTranslation as widgetTranslation } from "../unified-ui/hooks/i18n";
 import { scopedTranslation as controlPanelTranslation } from "../unified-ui/templates/control-panel/i18n";
@@ -69,6 +70,8 @@ async function searchWorkspace(
 ): Promise<E2ESubmitSent<typeof helpEndpoints.GET>> {
   const { page, capture } = fixtures;
   await waitForToolsShell(page);
+  // The answer to the search before must not be taken for this one's.
+  await page.waitForLoadState("networkidle");
   let result = await capture(helpEndpoints.GET, () =>
     catalogSearch(page).fill(term),
   );
@@ -97,7 +100,7 @@ describe("E2E: whole-platform administration", () => {
       await nav.waitFor();
       expect(
         await nav
-          .getByRole("button", { name: shellT("apps"), exact: true })
+          .getByRole("link", { name: shellT("apps"), exact: true })
           .getAttribute("aria-current"),
       ).toBe("page");
       await launcherTiles(page).first().waitFor();
@@ -174,7 +177,7 @@ describe("E2E: whole-platform administration", () => {
       await page.waitForURL((url) => url.searchParams.get("catalog") === "all");
       expect(new URL(page.url()).searchParams.has("q")).toBe(false);
       await nav
-        .getByRole("button", { name: shellT("apps"), exact: true })
+        .getByRole("link", { name: shellT("apps"), exact: true })
         .click();
       await page.waitForURL((url) => url.pathname.endsWith("/tools"));
       await launcherTiles(page).first().waitFor();
@@ -248,6 +251,12 @@ describe("E2E: whole-platform administration", () => {
         .locator(`[title="${streamT("toolsButton.title")}"]`)
         .filter({ visible: true })
         .first();
+      // The shared account may be asked for its age; close that, never answer it.
+      const { t: consentT } = consentTranslation.scopedT(E2E_LOCALE);
+      await page.addLocatorHandler(
+        page.getByRole("heading", { name: consentT("dialog.title") }),
+        () => page.keyboard.press("Escape"),
+      );
       await gotoReady("/threads/private", () => composerToolButton.waitFor());
       await composerToolButton.getByText(/^\d+$/).waitFor();
       const pickerRead = await capture(helpEndpoints.GET, () =>
@@ -420,11 +429,15 @@ describe("E2E: whole-platform administration", () => {
           await catalogSearchReady(page)();
           await catalog.getByRole("button").first().waitFor();
         });
-      const unpin = page.getByRole("button", {
+      const menu = page.getByRole("button", {
+        name: controlPanelT("actions"),
+        exact: true,
+      });
+      const unpin = page.getByRole("menuitem", {
         name: shellT("unpin"),
         exact: true,
       });
-      const pin = page.getByRole("button", {
+      const pin = page.getByRole("menuitem", {
         name: shellT("pin"),
         exact: true,
       });
@@ -433,7 +446,11 @@ describe("E2E: whole-platform administration", () => {
       const current = trail.locator('[aria-current="page"]');
       await current.waitFor();
       const toolTitle = await current.innerText();
-      await unpin.waitFor();
+      // A row's name also holds its description.
+      const favorite = catalog
+        .getByRole("button")
+        .filter({ has: page.getByText(toolTitle, { exact: true }) });
+      await menu.click();
       const unpinned = await capture(settings.POST, () => unpin.click());
       expect(unpinned.response.success).toBe(true);
       const unpinnedInput = settings.POST.requestSchema.safeParse(
@@ -446,13 +463,12 @@ describe("E2E: whole-platform administration", () => {
         toolId: toolRoute,
         value: false,
       });
+      await menu.click();
       await pin.waitFor();
       await goToFavorites();
-      expect(
-        await catalog.getByRole("button", { name: toolTitle, exact: true }).count(),
-      ).toBe(0);
+      expect(await favorite.count()).toBe(0);
       await openProfile();
-      await pin.waitFor();
+      await menu.click();
       const pinned = await capture(settings.POST, () => pin.click());
       expect(pinned.response.success).toBe(true);
       const pinnedInput = settings.POST.requestSchema.safeParse(
@@ -463,12 +479,10 @@ describe("E2E: whole-platform administration", () => {
         toolId: toolRoute,
         value: true,
       });
+      await menu.click();
       await unpin.waitFor();
       await goToFavorites();
-      await catalog
-        .getByRole("button", { name: toolTitle, exact: true })
-        .first()
-        .waitFor();
+      await favorite.first().waitFor();
     },
     90_000,
   );
@@ -494,7 +508,7 @@ describe("E2E: whole-platform administration", () => {
       .waitFor();
     expect(
       await adminNav(page)
-        .getByRole("button", { name: shellT("apps"), exact: true })
+        .getByRole("link", { name: shellT("apps"), exact: true })
         .getAttribute("aria-current"),
     ).not.toBe("page");
     await page

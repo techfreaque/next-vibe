@@ -19,7 +19,7 @@ import {
 import { companies } from "@/companies/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 
-import { bankStatementFormats } from "./statement-format";
+import { bankStatementFormats } from "./statement/format";
 
 export const bankStatements = pgTable(
   "bank_statements",

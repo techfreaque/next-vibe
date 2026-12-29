@@ -14,13 +14,21 @@ import type {
   ConstrainedChildUsage,
   FieldUsageConfig,
 } from "../../unified-ui/_shared/types";
-import { objectField, requestUrlPathParamsField } from "../../unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestUrlPathParamsField,
+} from "../../unified-ui/_shared/utils-i18n";
 import type {
   ApiEndpoint,
   CreateApiEndpoint,
   EndpointReadOptions,
 } from "../definition/create";
-import type { ExamplesList, ExtractInput, ExtractOutput, InferSchemaFromField } from "../definition/endpoint";
+import type {
+  ExamplesList,
+  ExtractInput,
+  ExtractOutput,
+  InferSchemaFromField,
+} from "../definition/endpoint";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type {
   EndpointErrorTypes,
@@ -1326,8 +1334,7 @@ type Test10_9o = [ActualEndpoint["dynamicIcon"]] extends [
 const test10_9o: Test10_9o = "FAIL";
 
 // 10.10: Assignability of entire ApiEndpoint base portion
-// Note: tsgo is stricter about covariant TFields — this check is skipped
-// (ActualEndpoint IS assignable via CreateApiEndpointAny in test10_1).
+// test10_1 checks assignability through CreateApiEndpointAny.
 type Test10_10a =
   ActualEndpoint extends ApiEndpoint<
     Methods,

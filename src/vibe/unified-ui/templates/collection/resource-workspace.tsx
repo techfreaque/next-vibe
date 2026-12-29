@@ -2,7 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivKeyboardEvent } from "next-vibe/ui/components/div";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -15,6 +15,7 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Columns3 } from "next-vibe/ui/components/icons/Columns3";
 import { Eye } from "next-vibe/ui/components/icons/Eye";
 import { X } from "next-vibe/ui/components/icons/X";
+import { Section } from "next-vibe/ui/components/section";
 import {
   Sheet,
   SheetContent,
@@ -79,6 +80,8 @@ export interface ResourceColumnView {
   id: string;
   label: string;
   align: "start" | "end";
+  /** "20" or "Yes" alone says nothing: a phone row has no header, so it adds the label. */
+  labelled?: boolean;
   /** Enum badges: cards show them as an unlabeled tag row, like Odoo. */
   tag?: boolean;
   custom?: boolean;
@@ -258,12 +261,23 @@ function LoadingRows(): JSX.Element {
   );
 }
 
+/** The focusable buttons of one row, once in the table and once on phones. */
+const ROW_BUTTONS = [
+  "open-table",
+  "open-phone",
+  "preview-table",
+  "preview-phone",
+] as const;
+type RowButton = (typeof ROW_BUTTONS)[number];
+
 /** Title link that keeps keyboard access to the record form. */
 function RowTitle({
+  id,
   row,
   locale,
   className,
 }: {
+  id?: string;
   row: ResourceRowView;
   locale: CountryLanguage;
   className?: string;
@@ -282,6 +296,7 @@ function RowTitle({
   }
   return (
     <Button
+      id={id}
       type="button"
       variant="ghost"
       size="unset"
@@ -387,7 +402,7 @@ export function ResourceRecordCard({
             row={row}
             locale={locale}
             className={cn(
-              "text-sm wrap-anywhere whitespace-normal",
+              "text-sm wrap-anywhere hyphens-auto whitespace-normal",
               showAllFields ? "overflow-visible" : "line-clamp-2",
             )}
           />
@@ -399,7 +414,9 @@ export function ResourceRecordCard({
           )}
         </Div>
         {(row.reference ?? row.summary) && (
-          <P className="break-words text-xs text-muted-foreground">{row.reference ?? row.summary}</P>
+          <P className="break-words text-xs text-muted-foreground">
+            {row.reference ?? row.summary}
+          </P>
         )}
         {visibleTags.length > 0 && (
           <Div
@@ -539,7 +556,7 @@ function Kanban({
   return (
     <KanbanDragContext.Provider value={onMove !== undefined}>
       <Div
-        className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pb-2"
+        className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pt-3 pb-2"
         data-resource-kanban=""
       >
         {ordered.map((group) => {
@@ -737,7 +754,9 @@ export function ResourceWorkspace({
     key: string;
     sheet: boolean;
   }>();
-  const previewId = useId();
+  const listId = useId();
+  const rowButtonId = (key: string, button: RowButton): string =>
+    `${listId}-${button}-${key}`;
   const previewTrigger = useRef<string | undefined>(undefined);
   const previewRow =
     mode === "list" && rows.find(({ key }) => key === previewState?.key);
@@ -761,18 +780,32 @@ export function ResourceWorkspace({
   const toggleAll = (): void =>
     setSelected(allSelected ? new Set() : new Set(rowKeys));
   const visibleColumns = columns.filter(
-    ({ id }) => id !== referenceColumn && (id === titleColumn || !hidden.has(id)),
+    ({ id }) =>
+      id !== referenceColumn && (id === titleColumn || !hidden.has(id)),
   );
-  const secondaryColumns = visibleColumns.filter(({ id }) => id !== titleColumn);
-  const preferred = priorityColumns?.flatMap((key) => secondaryColumns.filter(({ id }) => id === key));
-  const compactColumns = preferred?.length ? preferred : [
-    ...secondaryColumns.filter(({ tag }) => tag),
-    ...secondaryColumns.filter(({ tag, align }) => !tag && align === "end"),
-    ...secondaryColumns.filter(({ tag, align }) => !tag && align !== "end"),
-  ].slice(0, 3);
-  const tableColumns = previewRow && !previewState?.sheet
-    ? visibleColumns.filter(({ id }) => id === titleColumn || compactColumns.some((item) => item.id === id))
-    : visibleColumns;
+  const secondaryColumns = visibleColumns.filter(
+    ({ id }) => id !== titleColumn,
+  );
+  const preferred = priorityColumns?.flatMap((key) =>
+    secondaryColumns.filter(({ id }) => id === key),
+  );
+  const compactColumns = preferred?.length
+    ? preferred
+    : [
+        ...secondaryColumns.filter(({ tag }) => tag),
+        ...secondaryColumns.filter(({ tag, align }) => !tag && align === "end"),
+        ...secondaryColumns.filter(({ tag, align }) => !tag && align !== "end"),
+      ].slice(0, 3);
+  // A board card shows what the view calls important; everything else is one
+  // click away in the record.
+  const boardColumns = preferred?.length ? preferred : visibleColumns;
+  const tableColumns =
+    previewRow && !previewState?.sheet
+      ? visibleColumns.filter(
+          ({ id }) =>
+            id === titleColumn || compactColumns.some((item) => item.id === id),
+        )
+      : visibleColumns;
   const [bulkRun, setBulkRun] = useState<{
     action: ResourceBulkAction<ResourceRowView>;
     selectedCount: number;
@@ -940,13 +973,13 @@ export function ResourceWorkspace({
   );
 
   const previewButton = (row: ResourceRowView, sheet: boolean): ReactNode =>
-    row.open && (
+    (row.open || (sheet && Boolean(row.actions?.length))) && (
       <Button
         type="button"
         variant="ghost"
         size="unset"
         className="relative z-10 size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
-        id={`${previewId}-${row.key}-${sheet}`}
+        id={rowButtonId(row.key, sheet ? "preview-phone" : "preview-table")}
         aria-label={collectionT("previewRecord", { name: row.title })}
         aria-expanded={previewRow === row}
         onClick={(event) => {
@@ -959,8 +992,53 @@ export function ResourceWorkspace({
     );
 
   const openPreview = (row: ResourceRowView, sheet: boolean): void => {
-    previewTrigger.current = `${previewId}-${row.key}-${sheet}`;
-    setPreviewState((previous) => previous?.key === row.key ? undefined : { key: row.key, sheet });
+    previewTrigger.current = rowButtonId(
+      row.key,
+      sheet ? "preview-phone" : "preview-table",
+    );
+    setPreviewState((previous) =>
+      previous?.key === row.key ? undefined : { key: row.key, sheet },
+    );
+  };
+
+  const closePreview = (): void => {
+    setPreviewState(undefined);
+    if (previewTrigger.current) {
+      getElementById(previewTrigger.current)?.focus();
+    }
+  };
+
+  /** J and K move between rows, Escape closes the preview beside the list. */
+  const handleRowKeys = (event: DivKeyboardEvent): void => {
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    if (event.key === "Escape" && previewRow && !previewState?.sheet) {
+      event.preventDefault();
+      closePreview();
+      return;
+    }
+    const pressed = event.key.toLowerCase();
+    const step = pressed === "j" ? 1 : pressed === "k" ? -1 : 0;
+    const focused = event.target.closest?.("button")?.id;
+    const button = ROW_BUTTONS.find((name) =>
+      focused?.startsWith(rowButtonId("", name)),
+    );
+    if (!step || !button) {
+      return;
+    }
+    const at = rowKeys.findIndex((key) => rowButtonId(key, button) === focused);
+    const next = rowKeys[at + step];
+    if (at >= 0 && next) {
+      event.preventDefault();
+      getElementById(rowButtonId(next, button))?.focus();
+    }
   };
 
   const runFromPreview = (action: () => void): void => {
@@ -969,6 +1047,20 @@ export function ResourceWorkspace({
       setPreviewState(undefined);
     }
     action();
+  };
+
+  /** The right side of a phone row. Two figures only make sense with a name. */
+  const phoneAmounts = (row: ResourceRowView): ResourceColumnView[] => {
+    const shown = compactColumns
+      .filter(
+        ({ tag, align, id }) =>
+          (tag || align === "end") && !row.empty?.includes(id),
+      )
+      .slice(0, 2);
+    const figures = shown.filter(({ tag }) => !tag);
+    return figures.length < 2
+      ? shown
+      : shown.map((column) => ({ ...column, labelled: !column.tag }));
   };
 
   const previewBody = (row: ResourceRowView): ReactNode => {
@@ -1092,7 +1184,12 @@ export function ResourceWorkspace({
           >
             {column.id === titleColumn ? (
               <Div className="min-w-0">
-                <RowTitle row={row} locale={locale} className="font-semibold" />
+                <RowTitle
+                  id={rowButtonId(row.key, "open-table")}
+                  row={row}
+                  locale={locale}
+                  className="font-semibold"
+                />
                 {(row.reference ?? row.summary) && (
                   <Span className="block break-words text-xs text-muted-foreground">
                     {row.reference ?? row.summary}
@@ -1178,26 +1275,81 @@ export function ResourceWorkspace({
       </Button>
     );
   };
+  // Two plain facts under the title: a due date or a warehouse decides what to
+  // do as often as the customer does.
+  const phoneFacts = (row: ResourceRowView): typeof secondaryColumns =>
+    (preferred?.length ? preferred : secondaryColumns)
+      .filter(
+        ({ tag, align, id }) =>
+          !tag && align === "start" && !row.empty?.includes(id),
+      )
+      .slice(0, 2);
+  const phoneReference = (row: ResourceRowView): JSX.Element | null =>
+    row.reference ? (
+      <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">
+        {row.reference}
+      </Span>
+    ) : null;
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
-    <Div key={row.key} className="relative flex min-w-0 items-center gap-1 px-2 py-1 first:rounded-t-xl last:rounded-b-xl" data-resource-card="">
-      <SelectBox checked={selected.has(row.key)} label={t("selectRow", { name: row.title })} onChange={() => toggle(row.key)} className="relative z-10" />
-      <Div className="min-w-0 flex-1">
+    <Div
+      key={row.key}
+      className="relative flex min-w-0 items-center gap-1 px-2 py-1 first:rounded-t-xl last:rounded-b-xl"
+      data-resource-card=""
+    >
+      <SelectBox
+        checked={selected.has(row.key)}
+        label={t("selectRow", { name: row.title })}
+        onChange={() => toggle(row.key)}
+        className="relative z-10"
+      />
+      <Div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
         {row.open ? (
-          <Button type="button" variant="ghost" size="unset"
+          <Button
+            id={rowButtonId(row.key, "open-phone")}
+            type="button"
+            variant="ghost"
+            size="unset"
             aria-label={t("open", { name: row.title })}
-            className="flex h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
-            onClick={row.open}>
-            <Span className="max-w-full font-semibold wrap-anywhere">{row.title}</Span>
-            {row.reference && <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">{row.reference}</Span>}
-            {(preferred?.length ? preferred : secondaryColumns).filter(({ tag, align, id }) => !tag && align === "start" && !row.empty?.includes(id)).slice(0, 1).map(({ id }) => (
-              <Span key={id} className="text-xs text-muted-foreground [&_*]:text-xs">{row.cells[id]}</Span>
-            ))}
+            className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
+            onClick={row.open}
+          >
+            <Span className="max-w-full font-semibold wrap-anywhere hyphens-auto">
+              {row.title}
+            </Span>
+            {phoneReference(row)}
           </Button>
-        ) : <RowTitle row={row} locale={locale} />}
+        ) : (
+          <>
+            <RowTitle
+              row={row}
+              locale={locale}
+              className="text-sm font-semibold whitespace-normal wrap-anywhere hyphens-auto"
+            />
+            {phoneReference(row)}
+          </>
+        )}
+        {phoneFacts(row).length > 0 && (
+          <Div className="flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
+            {phoneFacts(row).map(({ id, label, labelled }) => (
+              <Div key={id} className="min-w-0 wrap-anywhere">
+                {labelled && <Span>{`${label}: `}</Span>}
+                {row.cells[id]}
+              </Div>
+            ))}
+          </Div>
+        )}
       </Div>
-      <Div className="flex min-w-0 shrink-0 flex-col items-end gap-0.5">
-        {compactColumns.filter(({ tag, align, id }) => (tag || align === "end") && !row.empty?.includes(id)).slice(0, 2).map(({ id }) => (
-          <Div key={id} className="text-xs tabular-nums">{row.cells[id]}</Div>
+      <Div className="flex min-w-0 max-w-[45%] shrink-0 flex-col items-end gap-0.5">
+        {phoneAmounts(row).map(({ id, label, labelled }) => (
+          <Div
+            key={id}
+            className="min-w-0 max-w-full text-end text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
+          >
+            {labelled && (
+              <Span className="text-muted-foreground">{`${label} `}</Span>
+            )}
+            {row.cells[id]}
+          </Div>
         ))}
       </Div>
       {previewButton(row, true)}
@@ -1377,7 +1529,7 @@ export function ResourceWorkspace({
       locale={locale}
       groups={groups}
       rows={[]}
-      columns={visibleColumns}
+      columns={boardColumns}
       titleColumn={titleColumn}
       groupColumn={groupColumn}
       columnBody={columnBody}
@@ -1390,7 +1542,7 @@ export function ResourceWorkspace({
       locale={locale}
       groups={groups}
       rows={rows}
-      columns={visibleColumns}
+      columns={boardColumns}
       titleColumn={titleColumn}
       groupColumn={groupColumn}
       columnBody={columnBody}
@@ -1452,12 +1604,13 @@ export function ResourceWorkspace({
               !previewState?.sheet &&
               "grid items-start gap-4 @4xl/rw:grid-cols-[minmax(0,1fr)_19rem]",
           )}
+          onKeyDown={handleRowKeys}
         >
           {content}
           {previewRow && !previewState?.sheet && (
-            <Div
+            <Section
               className="min-w-0 overflow-hidden rounded-xl border bg-card @4xl/rw:sticky @4xl/rw:top-2"
-              data-resource-preview=""
+              ariaLabel={previewRow.title}
             >
               <Div className="flex items-center justify-between gap-2 border-b px-4 py-2">
                 <Div className="min-w-0">
@@ -1474,18 +1627,13 @@ export function ResourceWorkspace({
                   variant="ghost"
                   size="icon"
                   aria-label={collectionT("closePreview")}
-                  onClick={() => {
-                    setPreviewState(undefined);
-                    if (previewTrigger.current) {
-                      getElementById(previewTrigger.current)?.focus();
-                    }
-                  }}
+                  onClick={closePreview}
                 >
                   <X className="size-4" />
                 </Button>
               </Div>
               {previewBody(previewRow)}
-            </Div>
+            </Section>
           )}
         </Div>
         {mode === "list" && pager && (

@@ -45,6 +45,7 @@ import { leadReferrals, referralCodes, userReferrals } from "@/referral/db";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 
+import { accountSearchSql } from "../account-search-sql";
 import { humanUserSql } from "../audience-sql";
 import { usdAmountSql } from "../money-sql";
 import { USERS_CHANNEL_NONE } from "./constants";
@@ -400,15 +401,20 @@ export function usageInWindowSql(
   }
   const timeBounds =
     bounds.length > 0 ? sql` AND ${sql.join(bounds, sql` AND `)}` : sql``;
-  // Uncorrelated: the active-owner set is computed once, then probed.
+  const used = sql`EXISTS (
+    SELECT 1 FROM credit_transactions t
+    WHERE t.wallet_id = w.id AND t.type = ${CreditTransactionType.USAGE}
+      AND ${sql.raw(notSignupCarryoverRaw("t"))}${timeBounds}
+  )`;
+  // The set of active accounts is read once, then probed. One row per account,
+  // not per transaction: Postgres only hashes a list it expects to fit into
+  // memory, and compared every account with 250,000 transactions (160 s).
   return sql`${userId} IN (
-    SELECT coalesce(w.user_id, ul.user_id)
-    FROM credit_transactions t
-    JOIN credit_wallets w ON w.id = t.wallet_id
-    LEFT JOIN user_lead_links ul ON w.user_id IS NULL AND ul.lead_id = w.lead_id
-    WHERE t.type = ${CreditTransactionType.USAGE}
-      AND ${sql.raw(notSignupCarryoverRaw("t"))}
-      AND coalesce(w.user_id, ul.user_id) IS NOT NULL${timeBounds}
+    SELECT w.user_id FROM credit_wallets w WHERE w.user_id IS NOT NULL AND ${used}
+    UNION
+    SELECT ul.user_id FROM user_lead_links ul
+      JOIN credit_wallets w ON w.lead_id = ul.lead_id
+      WHERE w.user_id IS NULL AND ul.user_id IS NOT NULL AND ${used}
   )`;
 }
 
@@ -420,20 +426,9 @@ export function buildUserFilterConditions(
   const conditions: SQL[] = [];
   const now = Date.now();
 
-  // Search treats punctuation in email addresses and names literally.
-  const search = data.search?.trim();
+  const search = accountSearchSql(e, data.search);
   if (search) {
-    const literal = search.replaceAll(/[\\%_]/g, (char) => `\\${char}`);
-    const pattern = `%${literal}%`;
-    const searchCondition = or(
-      ilike(e.email, pattern),
-      ilike(e.privateName, pattern),
-      ilike(e.publicName, pattern),
-      sql`${e.id}::text ilike ${`${literal}%`}`,
-    );
-    if (searchCondition) {
-      conditions.push(searchCondition);
-    }
+    conditions.push(search);
   }
 
   if (data.audience === UsersAudience.HUMANS) {

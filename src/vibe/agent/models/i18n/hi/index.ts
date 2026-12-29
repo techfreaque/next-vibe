@@ -1,7 +1,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "{{model}} का मुफ़्त ऑफ़र समाप्त हो गया है।",
   retiredModel: "{{model}} अब उपलब्ध नहीं है। जारी रखने के लिए {{successor}} चुनें।",
+  unavailableModel: {
+    notChosen: "कोई मॉडल चुना नहीं गया है। {{next}}",
+    nothingOffered: "इसके लिए अभी यहाँ कोई मॉडल उपलब्ध नहीं है।",
+    unknown: "{{model}} यहाँ मौजूद नहीं है। {{next}}",
+    unknownUnnamed: "यह मॉडल मौजूद नहीं है। {{next}}",
+    notOffered: "{{model}} यहाँ अभी उपलब्ध नहीं है। {{next}}",
+    pick: "अभी उपलब्ध: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
+    none: "इसके लिए अभी कोई और विकल्प भी उपलब्ध नहीं है।",
+    forAdmin: "{{message}} यह सिर्फ़ एडमिन को दिखता है: {{reason}}",
+    switchedOff: "यह मॉडल, मॉडल सूची में बंद है।",
+    providersMissing: "इस सर्वर पर सेट अप नहीं है: {{providers}}।",
+    providersDown: "इसके प्रोवाइडर सेट अप हैं, लेकिन अभी जवाब नहीं दे रहे।",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} जनरेशन से इनकार करने पर भी कोशिश का शुल्क ले सकता है। ऐसी कोशिश में करीब {{credits}} क्रेडिट लगते हैं।",
@@ -213,6 +227,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "लगभग {{cost}} क्रेडिट प्रति मैसेज",
       shortReplyEstimate: "लगभग {{cost}} क्रेडिट · छोटा जवाब",
       chatReplyEstimate: "लगभग {{cost}} क्रेडिट · यह चैट",
+      perAnswer: {
+        one: "लगभग {{count}} क्रेडिट प्रति जवाब",
+        few: "लगभग {{count}} क्रेडिट प्रति जवाब",
+        other: "लगभग {{count}} क्रेडिट प्रति जवाब",
+        underOne: "1 क्रेडिट से कम",
+      },
       exactPerMsg: "{{cost}} क्रेडिट/रिक्वेस्ट",
       perImg: "{{cost}} क्रेडिट/इमेज",
       perClip: "{{cost}} क्रेडिट/क्लिप",
@@ -223,6 +243,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0.1",
     },
     tokenBased: {
+      comparison:
+        "छोटे जवाब के लिए अनुमानित क्रेडिट: करीब {{input}} इनपुट और {{output}} आउटपुट टोकन। बातचीत का संदर्भ और टूल इस्तेमाल करने से खर्च बढ़ सकता है।",
+      comparisonInChat:
+        "इस चैट के अगले जवाब के लिए अनुमानित क्रेडिट। लंबे संदेश और टूल का इस्तेमाल खर्च बढ़ा सकते हैं।",
       listedRates:
         "हर {{tokens}} टोकन की दर: इनपुट के लिए {{input}} क्रेडिट, टेक्स्ट आउटपुट के लिए {{output}}।",
       chatBasis:
@@ -254,7 +278,8 @@ export const translations: typeof enTranslations = {
       freeExplanation: "यह फ़्री मॉडल है। इस्तेमाल की कोई सीमा नहीं।",
       freeHighlight: "टेस्टिंग और प्रयोग के लिए एकदम सही।",
       simpleLabel: "तय कीमत:",
-      simpleExplanation: " सीधे जवाब में एक रिक्वेस्ट लगती है। मॉडल कोई टूल इस्तेमाल करे, जैसे तस्वीर बनाने के लिए, तो हर स्टेप पर एक रिक्वेस्ट और लगती है।",
+      simpleExplanation:
+        " सीधे जवाब में एक रिक्वेस्ट लगती है। मॉडल कोई टूल इस्तेमाल करे, जैसे तस्वीर बनाने के लिए, तो हर स्टेप पर एक रिक्वेस्ट और लगती है।",
     },
     media: {
       sttVariablePrice:
@@ -299,7 +324,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "स्पीच-टू-टेक्स्ट का खर्च",
     },
     creditValue: "1 क्रेडिट = {{value}}",
-    freePlanMessages: "फ़्री प्लान ({{credits}} क्रेडिट/महीना): लगभग {{count}} मैसेज",
+    freePlanAnswers:
+      "मुफ़्त प्लान (हर महीने {{credits}} क्रेडिट): सदस्यों के औसत के हिसाब से करीब {{count}} जवाब।",
   },
   modelUtilities: {
     adultExplicit: "एडल्ट/एक्सप्लिसिट कंटेंट",
@@ -410,6 +436,8 @@ export const translations: typeof enTranslations = {
     NATIVE_CLAUDE_SONNET: "Claude Sonnet 5.5 (नेटिव एजेंट)",
     NATIVE_CLAUDE_OPUS: "Claude Opus 5.5 (नेटिव एजेंट)",
     NATIVE_CLAUDE_FABLE: "Claude Fable 5.2 (नेटिव एजेंट)",
+    NATIVE_CLAUDE_OPUS_56: "Claude Opus 5.6 (नेटिव एजेंट)",
+    NATIVE_CLAUDE_SONNET_56: "Claude Sonnet 5.6 (नेटिव एजेंट)",
     NATIVE_CODEX_SOL: "GPT-6.2 Sol (Codex)",
     NATIVE_CODEX_ASTRA: "GPT-6.2 Astra (Codex)",
     NATIVE_AGY_NEON: "Gemini 4 Neon (Antigravity)",

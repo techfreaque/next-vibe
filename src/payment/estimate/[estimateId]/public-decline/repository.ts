@@ -22,8 +22,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import { type PortalDecline, readPortalState } from "../../portal-state";
-import { verifyEstimateViewToken } from "../../token";
+import { type PortalDecline, readPortalState } from "../../shared/portal-state";
+import { verifyEstimateViewToken } from "../../shared/token";
 import { isEstimateExpired } from "../public-view/repository";
 import type { EstimatePublicDeclineResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";

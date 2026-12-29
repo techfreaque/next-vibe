@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "File umum perusahaan",
+      privateCompany: "File privat perusahaan",
       invoice: "Faktur",
       estimate: "Penawaran",
       bill: "Tagihan pemasok",
@@ -116,7 +117,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Cari",
-      description: "Nama file atau catatan.",
+      description:
+        "Cari berkas berdasarkan nama, catatan, atau nama maupun nomor catatan yang ditautkan.",
       placeholder: "Cari file",
     },
     includeDeleted: {
@@ -162,6 +164,9 @@ export const translations: typeof enTranslations = {
       description: "File sudah tersimpan di data ini.",
     },
     widget: {
+      destination: "Lampirkan ke",
+      privateFileHint:
+        "Hanya pemilik dan admin perusahaan yang bisa membuka file ini.",
       chooseTypeHint:
         "Unggah file umum perusahaan atau pilih data yang terkait dengan file tersebut.",
       pick: "Pilih file",
@@ -231,7 +236,8 @@ export const translations: typeof enTranslations = {
       back: "Kembali",
       openPdf: "Buka PDF",
       details: "Detail file",
-      previewExcerpt: "Pratinjau ini menampilkan bagian awal. Unduh file untuk membaca sisanya.",
+      previewExcerpt:
+        "Pratinjau ini menampilkan bagian awal. Unduh file untuk membaca sisanya.",
       previewAlt: "Pratinjau {{filename}}",
     },
   },

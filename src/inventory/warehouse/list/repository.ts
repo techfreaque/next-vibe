@@ -2,7 +2,9 @@
  * Inventory Warehouse List Repository
  */
 
-import { and, eq, inArray } from "drizzle-orm";
+import "server-only";
+
+import { and, asc, eq, ilike, inArray, ne, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -18,9 +20,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { documentSearchPattern } from "@/finance/document-list";
 
 import { warehouses } from "../../db";
 import { scopedTranslation } from "../../i18n";
+import { WAREHOUSE_LIST_MAX } from "./constants";
 import type { InventoryWarehouseListGetRequestOutput } from "./definition";
 
 export class InventoryWarehouseListRepository {
@@ -45,9 +49,21 @@ export class InventoryWarehouseListRepository {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      if (!data.companyId) {
-        // Return warehouses for all companies the user is a member of
-        const memberRows = await db
+      let companyIds: string[];
+      if (data.companyId) {
+        const authResult = await CompanyAuthRepository.requireMember(
+          userId,
+          data.companyId,
+          CompanyMemberRole.VIEWER,
+          logger,
+          locale,
+        );
+        if (!authResult.success) {
+          return authResult;
+        }
+        companyIds = [data.companyId];
+      } else {
+        const members = await db
           .select({ companyId: companyMembers.companyId })
           .from(companyMembers)
           .where(
@@ -56,39 +72,13 @@ export class InventoryWarehouseListRepository {
               eq(companyMembers.isActive, true),
             ),
           );
-
-        const companyIds = memberRows.map((r) => r.companyId);
-        if (companyIds.length === 0) {
-          return success({ warehouses: [] });
-        }
-
-        const rows = await db
-          .select({
-            id: warehouses.id,
-            name: warehouses.name,
-            code: warehouses.code,
-            address: warehouses.address,
-            isActive: warehouses.isActive,
-            isDefault: warehouses.isDefault,
-            createdAt: warehouses.createdAt,
-          })
-          .from(warehouses)
-          .where(inArray(warehouses.companyId, companyIds));
-
-        return success({ warehouses: rows });
+        companyIds = members.map(({ companyId }) => companyId);
       }
-
-      const authResult = await CompanyAuthRepository.requireMember(
-        userId,
-        data.companyId,
-        CompanyMemberRole.VIEWER,
-        logger,
-        locale,
-      );
-      if (!authResult.success) {
-        return authResult;
+      if (!companyIds.length) {
+        return success({ warehouses: [] });
       }
-
+      const search = data.search?.trim();
+      const term = search ? documentSearchPattern(search) : undefined;
       const rows = await db
         .select({
           id: warehouses.id,
@@ -100,7 +90,24 @@ export class InventoryWarehouseListRepository {
           createdAt: warehouses.createdAt,
         })
         .from(warehouses)
-        .where(eq(warehouses.companyId, data.companyId));
+        .where(
+          and(
+            inArray(warehouses.companyId, companyIds),
+            data.activeOnly ? eq(warehouses.isActive, true) : undefined,
+            data.excludeWarehouseId
+              ? ne(warehouses.id, data.excludeWarehouseId)
+              : undefined,
+            term
+              ? or(
+                  ilike(warehouses.name, term),
+                  ilike(warehouses.code, term),
+                  ilike(warehouses.address, term),
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(asc(warehouses.name), asc(warehouses.code), asc(warehouses.id))
+        .limit(WAREHOUSE_LIST_MAX);
 
       return success({ warehouses: rows });
     } catch (error) {

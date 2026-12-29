@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
       SK: "Słowacja (SK)",
     },
   },
-  tags: { companies: "firmy", onboard: "konfiguracja", setup: "setup" },
+  tags: { companies: "firmy", onboard: "konfiguracja", setup: "ustawienia" },
   post: {
     title: "Skonfiguruj księgowość",
     titleShort: "Skonfiguruj księgowość",

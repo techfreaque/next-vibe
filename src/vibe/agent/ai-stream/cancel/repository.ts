@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -25,25 +25,26 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 
 import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
-import { ThreadStreamingState } from "../../chat/enum";
+import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
-import { stopMessage } from "../repository/core/early-stop";
-import {
-  type LocalCancelResult,
-  LocalStreamRuns,
-} from "../repository/core/local-stream-runs";
-import { cancelNativeChat } from "../repository/core/native-chat-lifecycle/cancel";
+import { cancelNativeChat } from "../providers/native-agent/chat-lifecycle/cancel";
 import {
   nativeChatFence,
   nativeChatTargets,
   nativeClaimFields,
-} from "../repository/core/native-chat-lifecycle/claim";
-import { scopedTranslation as nativeLifecycleTranslation } from "../repository/core/native-chat-lifecycle/i18n";
-import { attachNativeChat } from "../repository/core/native-chat-lifecycle/recovery";
+} from "../providers/native-agent/chat-lifecycle/claim";
+import { scopedTranslation as nativeLifecycleTranslation } from "../providers/native-agent/chat-lifecycle/i18n";
+import { attachNativeChat } from "../providers/native-agent/chat-lifecycle/recovery";
+import {
+  type LocalCancelResult,
+  LocalStreamRuns,
+} from "../repository/run-state/local-stream-runs";
 import {
   clearStreamingState,
   setStreamingStateAborting,
-} from "../repository/core/stream";
+} from "../repository/run-state/stream";
+import { stopMessage, turnStoppedAt } from "../repository/setup/early-stop";
+import { withdrawMessage } from "../stream/withdraw-message";
 import {
   cancelRowlessStream,
   deliverStreamCancel,
@@ -76,6 +77,45 @@ export class cancelRepository {
       return user.leadId === thread.leadId;
     }
     return false;
+  }
+
+  /**
+   * Whether the answer a Stop names is over (or never began) and the thread is
+   * writing another one. A Stop can arrive minutes late over a bad line: it
+   * ends the answer the person saw, never one that was started since.
+   */
+  private static async meansAnotherAnswer(
+    user: JwtPayloadType,
+    threadId: string,
+    currentRunId: string | null,
+    { runId, messageId }: { runId?: string; messageId?: string },
+  ): Promise<boolean> {
+    if (!currentRunId || (!runId && !messageId) || runId === currentRunId) {
+      return false;
+    }
+    if (!messageId) {
+      return true;
+    }
+    // A message is dated when its turn starts, also one that waited.
+    const [newest] = await db
+      .select({ id: chatMessages.id, createdAt: chatMessages.createdAt })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, threadId),
+          eq(chatMessages.role, ChatMessageRole.USER),
+          sql`${chatMessages.metadata}->>'isQueued' IS DISTINCT FROM 'true'`,
+        ),
+      )
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(1);
+    if (newest?.id !== messageId) {
+      return true;
+    }
+    // Stopped before it was stored: it never got an answer, so the one that
+    // runs is not its own. The page sends such a Stop again.
+    const stoppedAt = await turnStoppedAt(user, [messageId]);
+    return stoppedAt !== null && stoppedAt < newest.createdAt;
   }
 
   /**
@@ -187,7 +227,16 @@ export class cancelRepository {
     let markAbortingMs: number | null = null;
     let initialState: ThreadStreamingState | "rowless" | null = null;
     try {
-      const { threadId, messageId } = data;
+      const { threadId, messageId, runId } = data;
+      if (messageId && data.withdraw) {
+        return success({
+          cancelled: await withdrawMessage(
+            user,
+            { threadId, messageId },
+            logger,
+          ),
+        });
+      }
       if (messageId) {
         // Before the lookup: a run that is not found yet finds this (early-stop).
         await stopMessage(user, messageId);
@@ -251,6 +300,23 @@ export class cancelRepository {
         });
       }
 
+      if (
+        await cancelRepository.meansAnotherAnswer(
+          user,
+          threadId,
+          thread.streamingRunId,
+          { runId, messageId },
+        )
+      ) {
+        logger.info("[Cancel] The answer this Stop means is already over", {
+          threadId,
+          runId,
+          messageId,
+          currentRunId: thread.streamingRunId,
+        });
+        return success({ cancelled: false });
+      }
+
       // STREAMING: deliver abort signal immediately — before any DB writes — so
       // the stream loop stops as fast as possible. DB bookkeeping follows.
       // ABORTING = an earlier cancel is still being finalized by the run (or
@@ -307,7 +373,9 @@ export class cancelRepository {
           await stopMessage(user, thread.streamingRunId);
         }
         cancelledAt = Date.now();
-        localCancel = deliverStreamCancel(threadId, user, logger);
+        localCancel = deliverStreamCancel(threadId, user, logger, {
+          runId: thread.streamingRunId ?? undefined,
+        });
       }
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)

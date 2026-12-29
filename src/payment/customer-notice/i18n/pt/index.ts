@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Pagamentos",
     preview: {
       kind: {
+        planChangeScheduled: "Mudança de plano agendada",
+        planChangeReminder: "Sua mudança de plano está próxima",
         partialCryptoCredit: "Pagamento em criptomoeda creditado",
         label: "Tipo",
         description: "De qual evento de pagamento o e-mail trata",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Mudança de assinatura planejada",
+      subject: "Mudança de plano agendada",
+      headline: "Mudança de plano agendada",
+      previewText:
+        "Seu plano muda para {{itemName}} em {{date}}. Você vai pagar {{amount}} nesse dia.",
+      body: "Seu plano muda para {{itemName}} em {{date}}. Você vai pagar {{amount}} nesse dia.",
+      next: "Hoje não há cobrança. Você mantém seu plano e seus créditos atuais até a mudança. Você pode cancelar a mudança na página da sua assinatura antes que ela entre em vigor.",
+      cta: "Gerenciar assinatura",
+    },
+    planChangeReminder: {
+      subject: "Sua mudança de plano está próxima",
+      headline: "Sua mudança de plano está próxima",
+      previewText:
+        "Seu plano muda para {{itemName}} em {{date}}. Você vai pagar {{amount}} nesse dia.",
+      body: "Seu plano muda para {{itemName}} em {{date}}. Você vai pagar {{amount}} nesse dia.",
+      next: "Você pode cancelar a mudança na página da sua assinatura antes que ela entre em vigor.",
+      cta: "Gerenciar assinatura",
+    },
     partialCryptoCredit: {
       reference: "Referência da NOWPayments {{itemName}}.",
       details:
@@ -122,6 +143,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} renova em {{date}}. Para continuar, você não precisa fazer nada.",
       headline: "Seu plano renova em breve",
       body: "{{itemName}} renova em {{date}}. Nesse dia cobramos seu cartão de novo e seus créditos mensais são recarregados.",
+      bodyWithAmount:
+        "{{itemName}} renova em {{date}}. Nesse dia cobramos {{amount}} no seu cartão e seus créditos mensais são recarregados.",
       next: "Vai continuar? Não precisa fazer nada. Para interromper a renovação, abra sua página de assinatura antes de {{date}}.",
       cta: "Abrir minha assinatura",
     },

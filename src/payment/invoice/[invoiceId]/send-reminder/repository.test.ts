@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, afterAll, expect, test, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -50,9 +51,7 @@ beforeAll(async () => {
  insert into journal_entry_lines values ('${entry}','${account}','${LineType.CREDIT}','EUR',25.75);
  `);
   // Applied from the same additive migration used on Atlas.
-  await pg.exec(
-    await Bun.file("drizzle/20261125203808_moaning_quentin_quire.sql").text(),
-  );
+  await applyTestMigrations(pg, "20261125203808_moaning_quentin_quire");
 }, 30_000);
 afterAll(() => pg.close());
 async function prepare(userId: string, id: string, note?: string) {

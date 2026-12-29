@@ -3,8 +3,8 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
-import { cacheOptions } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
-import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
+import { cacheOptions } from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
+import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/model-choice/infra";
 import * as fixtureTransport from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { agentEnv } from "next-vibe/agent/env";
 import { ApiProvider } from "next-vibe/agent/models/models";

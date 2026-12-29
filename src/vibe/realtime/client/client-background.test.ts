@@ -2,6 +2,7 @@ import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * A WebSocket stand-in WITHOUT the static readyState constants, like the
@@ -16,7 +17,7 @@ class WrappedSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    WrappedSocket.sockets.push(this);
+    collectPageSocket(WrappedSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -132,8 +133,13 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
           displayedReplies.push(payload.reply);
         }
       },
+      () => undefined,
       "en-US",
       logger,
+      undefined,
+      false,
+      undefined,
+      () => false,
     );
     expect(WrappedSocket.sockets).toHaveLength(1);
     const first = WrappedSocket.sockets[0];
@@ -160,7 +166,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(WrappedSocket.sockets).toHaveLength(1);
 
     // Back in view after background park: wait the 200ms network-wake settle
-    // beat before opening /ws, then resubscribe from the cursor.
+    // beat before opening /ws, then replay for this channel without an HTTP snapshot.
     show();
     expect(WrappedSocket.sockets).toHaveLength(1);
     jest.advanceTimersByTime(200);
@@ -768,7 +774,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     );
     expect(errors).not.toContainEqual(
       expect.objectContaining({
-        message: "[WS Client] Connection did not recover by the outage deadline",
+        message:
+          "[WS Client] Connection did not recover by the outage deadline",
         context: expect.objectContaining({ deadlineClock: "wall" }),
       }),
     );

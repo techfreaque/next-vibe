@@ -17,6 +17,7 @@ import { BEARER_LEAD_ID_SEPARATOR, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import { Methods } from "../core/definition/enums";
+import { endpointHttpPath } from "../core/definition/http-address";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { ResponseType } from "../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../core/route/response.schema";
@@ -66,7 +67,8 @@ export class RemoteTransport {
   ): Promise<RemoteCallResult> {
     const {
       remoteUrl,
-      apiPath,
+      path,
+      textResponse,
       method,
       body,
       token,
@@ -74,7 +76,7 @@ export class RemoteTransport {
       redirect = "follow",
       timeoutMs = 30_000,
     } = params;
-    const fullUrl = apiPath ? `${remoteUrl}/api/${apiPath}` : remoteUrl;
+    const fullUrl = path ? remoteUrl + path : remoteUrl;
     const sendsBody = method !== Methods.GET && body !== undefined;
     const headers: Record<string, string> = {};
     if (sendsBody) {
@@ -129,7 +131,11 @@ export class RemoteTransport {
       try {
         const jsonResult = z
           .record(z.string(), WidgetDataSchema)
-          .safeParse(await response.json());
+          .safeParse(
+            textResponse && response.ok
+              ? { success: true, data: { body: await response.text() } }
+              : await response.json(),
+          );
         parsed = jsonResult.success ? jsonResult.data : null;
       } catch {
         parsed = null;
@@ -222,16 +228,15 @@ export class RemoteTransport {
     const parsedPathParams = parsedPathParamsResult?.success
       ? parsedPathParamsResult.data
       : undefined;
-    const resolvedPath = [...definition.path]
-      .map((segment) =>
-        parsedPathParams && segment.startsWith("[") && segment.endsWith("]")
-          ? (parsedPathParams[segment.slice(1, -1)] ?? segment)
-          : segment,
-      )
-      .join("/");
+    const path = endpointHttpPath(definition, locale, (segment) =>
+      parsedPathParams && segment.startsWith("[") && segment.endsWith("]")
+        ? (parsedPathParams[segment.slice(1, -1)] ?? segment)
+        : segment,
+    );
     const raw = await RemoteTransport.callRaw({
       remoteUrl: connection.remoteUrl,
-      apiPath: `${locale}/${resolvedPath}`,
+      path,
+      textResponse: definition.http?.text !== undefined,
       method: definition.method,
       token: connection.token,
       leadId: connection.leadId,
@@ -239,11 +244,11 @@ export class RemoteTransport {
       timeoutMs,
     });
     if (raw.networkError) {
-      const { scopedTranslation } = await import("@/_pages/shared/i18n");
+      const { scopedTranslation } = await import("next-vibe/core/i18n/shared");
       const { t } = scopedTranslation.scopedT(locale);
       return {
         response: fail({
-          message: t("error.message"),
+          message: t("errorTypes.external_service_error"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
         status: 0,
@@ -266,11 +271,11 @@ export class RemoteTransport {
         };
       }
     }
-    const { scopedTranslation } = await import("@/_pages/shared/i18n");
+    const { scopedTranslation } = await import("next-vibe/core/i18n/shared");
     const { t } = scopedTranslation.scopedT(locale);
     return {
       response: fail({
-        message: t("error.message"),
+        message: t("errorTypes.external_service_error"),
         errorType:
           raw.status === 401
             ? ErrorResponseTypes.UNAUTHORIZED

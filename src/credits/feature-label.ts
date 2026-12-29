@@ -14,11 +14,11 @@
 
 import "server-only";
 
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { loadEndpointsMeta } from "next-vibe/help-tool/repository/meta-loader";

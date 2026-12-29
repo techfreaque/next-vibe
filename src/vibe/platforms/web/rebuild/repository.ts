@@ -29,6 +29,11 @@ import { SeedRepository } from "../../../database/seed/repository";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { VibeCheckRepository } from "../../../tooling/check/repository/repository";
+import {
+  NEXT_PREVIOUS_DIR,
+  NEXT_PROD_DIST_DIR,
+  NEXT_REBUILD_DIR,
+} from "../../../working-paths";
 import { Platform } from "../../platforms";
 import { resolveBuildNodeOptions } from "../node-options";
 import { readPidFilePort, VIBE_START_PID_FILE } from "../pid";
@@ -113,12 +118,15 @@ export class RebuildRepository {
         }
       });
       if (!codegenOk) {
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // Step 2: Vibe check (code quality gate)
@@ -130,33 +138,36 @@ export class RebuildRepository {
           user,
           signal,
         );
-        if (checkResult.success) {
-          const { totalIssues, totalErrors } = checkResult.data;
-          const errCount = totalErrors ?? totalIssues;
-          const warnCount = totalIssues - errCount;
-          if (errCount > 0) {
-            return t("post.steps.vibeCheckFailed", {
+        if (!checkResult.success) {
+          return checkResult.message;
+        }
+        const { totalIssues, totalErrors } = checkResult.data;
+        const errCount = totalErrors ?? totalIssues;
+        const warnCount = totalIssues - errCount;
+        return errCount > 0
+          ? t("post.steps.vibeCheckFailed", {
               errors: String(errCount),
               warnings: String(warnCount),
-            });
-          }
-        }
-        return null;
+            })
+          : null;
       });
       if (!vibeOk) {
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // Step 3: Next.js build to staging dir, then atomic swap
       const cwd = process.cwd();
-      const stagingDir = ".next-rebuild";
-      const prodDir = ".next-prod";
-      const oldDir = ".next-old";
+      const stagingDir = NEXT_REBUILD_DIR;
+      const prodDir = NEXT_PROD_DIST_DIR;
+      const oldDir = NEXT_PREVIOUS_DIR;
 
       const buildOk = await runStep(t("post.steps.nextBuild"), () => {
         const stagingPath = `${cwd}/${stagingDir}`;
@@ -201,7 +212,7 @@ export class RebuildRepository {
           return t("post.steps.buildFailed", { error: detail });
         }
 
-        // Atomic swap: .next-prod → .next-old, .next-rebuild → .next-prod
+        // Swap the staged build into place, retaining the previous build for rollback
         const prodPath = `${cwd}/${prodDir}`;
         const oldPath = `${cwd}/${oldDir}`;
 
@@ -272,12 +283,15 @@ export class RebuildRepository {
         }
       });
       if (!seedOk) {
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // Step 6: Signal vibe start to restart Next.js
@@ -292,12 +306,15 @@ export class RebuildRepository {
         errors.push(
           t("post.steps.restartFailed", { error: restartResult.message }),
         );
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       return success({

@@ -8,6 +8,7 @@
 import { addWindowListener, querySelector } from "next-vibe/ui/lib/dom";
 import { getCurrentOrigin } from "next-vibe/ui/lib/location";
 
+import { SCRIPT_COMPARE_LIMIT } from "./received-scripts";
 import { isApplicationBundlePath } from "./resource-diagnostics";
 
 // ---------------------------------------------------------------------------
@@ -158,19 +159,27 @@ export function stackOverflowEvidence(): {
 // Cached and fresh script responses
 // ---------------------------------------------------------------------------
 
-const SCRIPT_COMPARE_LIMIT = 4;
 const SCRIPT_COMPARE_DEADLINE_MS = 5_000;
 
 export interface ScriptCopyEvidence {
   asset: string;
   /** "same" | "different" | "unread" */
   result: string;
-  cachedLength: number | null;
-  servedLength: number | null;
+  /** Bytes, as the resource timing and the release's own file count them. */
+  cachedBytes: number | null;
+  servedBytes: number | null;
+  cachedSha256?: string | null;
+  servedSha256?: string | null;
   /** First character that differs, null when the copies are equal. */
   differsAt: number | null;
   cachedLineLength?: number | null;
   servedLineLength?: number | null;
+}
+
+interface ScriptCopy {
+  text: string;
+  bytes: number;
+  sha256: string | null;
 }
 
 interface ScriptErrorPosition {
@@ -240,11 +249,22 @@ export function scriptElementRequestEvidence(request: string): {
   return evidence;
 }
 
+/** Null where the page has no Web Crypto (plain http). */
+async function sha256Of(body: ArrayBuffer): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) {
+    return null;
+  }
+  const hash = await globalThis.crypto.subtle.digest("SHA-256", body);
+  return [...new Uint8Array(hash)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 async function readScript(
   path: string,
   cache: RequestCache,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<ScriptCopy | null> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- static script file, not an endpoint
     const response = await fetch(path, {
@@ -253,7 +273,15 @@ async function readScript(
       mode: "same-origin",
       signal,
     });
-    return response.ok ? await response.text() : null;
+    if (!response.ok) {
+      return null;
+    }
+    const body = await response.arrayBuffer();
+    return {
+      text: new TextDecoder().decode(body),
+      bytes: body.byteLength,
+      sha256: await sha256Of(body),
+    };
   } catch {
     return null;
   }
@@ -261,10 +289,12 @@ async function readScript(
 
 function compareCopies(
   asset: string,
-  cached: string | null,
-  served: string | null,
+  cachedCopy: ScriptCopy | null,
+  servedCopy: ScriptCopy | null,
   position: ScriptErrorPosition | undefined,
 ): ScriptCopyEvidence {
+  const cached = cachedCopy?.text ?? null;
+  const served = servedCopy?.text ?? null;
   const lineLength = (script: string | null): number | null =>
     position && script !== null
       ? (script.split(/\r\n|[\r\n\u2028\u2029]/u)[position.line - 1]?.length ??
@@ -272,8 +302,10 @@ function compareCopies(
       : null;
   const lengths = {
     asset,
-    cachedLength: cached?.length ?? null,
-    servedLength: served?.length ?? null,
+    cachedBytes: cachedCopy?.bytes ?? null,
+    servedBytes: servedCopy?.bytes ?? null,
+    cachedSha256: cachedCopy?.sha256 ?? null,
+    servedSha256: servedCopy?.sha256 ?? null,
     ...(position && {
       cachedLineLength: lineLength(cached),
       servedLineLength: lineLength(served),
@@ -388,7 +420,7 @@ export function scriptCopyFacts(
     : copies
         .map(
           (copy) =>
-            `${copy.asset.split("?")[0]?.split("/").at(-1)}:${copy.result}:${copy.cachedLength ?? "?"}/${copy.servedLength ?? "?"}${copy.differsAt === null ? "" : `@${copy.differsAt}`}${
+            `${copy.asset.split("?")[0]?.split("/").at(-1)}:${copy.result}:${copy.cachedBytes ?? "?"}/${copy.servedBytes ?? "?"}${copy.differsAt === null ? "" : `@${copy.differsAt}`}${
               position
                 ? ` line=${position.line} column=${position.column} line-lengths=${copy.cachedLineLength ?? "?"}/${copy.servedLineLength ?? "?"}`
                 : ""

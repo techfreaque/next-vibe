@@ -162,13 +162,14 @@ export const category: CategoryDefinition = {
   },
   description: {
     "en-US": "Review journals, outstanding balances and open periods.",
-    "de-DE": "Prüfen Sie Buchungen, offene Posten und Perioden.",
+    "de-DE":
+      "Prüfe deine Buchungen und sieh nach, welche Posten und Buchungsperioden offen sind.",
     "pl-PL": "Sprawdź zapisy księgowe, rozrachunki i otwarte okresy.",
     "fr-FR": "Consultez les écritures, les soldes et les périodes ouvertes.",
     "it-IT":
-      "Consulti le registrazioni, le partite aperte e i periodi contabili.",
+      "Consulta le scritture, le partite aperte e i periodi contabili aperti.",
     "es-ES":
-      "Revise los asientos, los saldos pendientes y los períodos abiertos.",
+      "Revisa los asientos, los saldos pendientes y los períodos abiertos.",
     "sk-SK":
       "Skontrolujte účtovné zápisy, neuhradené položky a otvorené obdobia.",
     "hi-IN": "जर्नल, बकाया बैलेंस और खुली अवधियाँ देखें।",
@@ -212,11 +213,11 @@ export const category: CategoryDefinition = {
       "coa-account-list": {
         "en-US": "Your full chart of accounts with live balances.",
         "en-GLOBAL": "Your full chart of accounts with live balances.",
-        "de-DE": "Ihr vollständiger Kontenplan mit aktuellen Salden.",
+        "de-DE": "Dein vollständiger Kontenplan mit aktuellen Salden.",
         "pl-PL": "Pełny plan kont z aktualnymi saldami.",
         "fr-FR": "Votre plan comptable complet avec les soldes en cours.",
-        "it-IT": "Il piano dei conti completo con i saldi aggiornati.",
-        "es-ES": "Su plan de cuentas completo con saldos actuales.",
+        "it-IT": "Il tuo piano dei conti completo con i saldi aggiornati.",
+        "es-ES": "Tu plan de cuentas completo con los saldos actualizados.",
         "sk-SK": "Váš úplný účtový rozvrh s aktuálnymi zostatkami.",
         "hi-IN": "लाइव बैलेंस के साथ आपका पूरा चार्ट ऑफ़ अकाउंट्स।",
         "pt-BR": "Seu plano de contas completo com saldos em tempo real.",
@@ -251,9 +252,9 @@ export const category: CategoryDefinition = {
         "fr-FR":
           "Vérifiez les écritures comptabilisées et les liens de factures avant clôture.",
         "it-IT":
-          "Verifichi le scritture contabili e i collegamenti a fatture prima della chiusura.",
+          "Prima della chiusura, verifica le scritture contabilizzate e i collegamenti alle fatture.",
         "es-ES":
-          "Revise los asientos contabilizados y los vínculos con facturas antes del cierre.",
+          "Antes del cierre, revisa los asientos contabilizados y su vínculo con las facturas.",
         "sk-SK":
           "Skontrolujte zaúčtované zápisy a väzby na faktúry pred uzávierkou.",
         "hi-IN": "क्लोज़ से पहले पोस्ट किए जर्नल और इनवॉइस या बिल लिंक जांचें।",
@@ -268,7 +269,7 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Balance sheet and P&L draft in your country's reporting layout.",
         "de-DE":
-          "Entwurf für Bilanz und GuV im Gliederungsschema Ihres Landes.",
+          "Entwurf für Bilanz und GuV nach dem Gliederungsschema deines Landes.",
         "pl-PL":
           "Roboczy bilans i rachunek zysków i strat w układzie dla Twojego kraju.",
         "fr-FR":
@@ -294,8 +295,10 @@ export const category: CategoryDefinition = {
         "pl-PL": "Eksportuj zaksięgowane zapisy do CSV dla biura rachunkowego.",
         "fr-FR":
           "Exportez les écritures comptables en CSV pour votre comptable.",
-        "it-IT": "Esporti le registrazioni in CSV per il commercialista.",
-        "es-ES": "Exporte los asientos contabilizados a CSV para su asesor.",
+        "it-IT":
+          "Esporta le scritture contabilizzate in CSV per il tuo commercialista.",
+        "es-ES":
+          "Exporta los asientos contabilizados en CSV para tu asesor fiscal.",
         "sk-SK": "Exportujte zaúčtované zápisy do CSV pre účtovníka.",
         "hi-IN": "अपने टैक्स सलाहकार के लिए पोस्ट की गई जर्नल एंट्री CSV में एक्सपोर्ट करें।",
         "pt-BR":
@@ -402,8 +405,8 @@ export const category: CategoryDefinition = {
         "de-DE": "Buchungsperioden öffnen und abschließen.",
         "pl-PL": "Otwieraj i zamykaj okresy księgowe.",
         "fr-FR": "Ouvrez et clôturez les périodes comptables.",
-        "it-IT": "Apra e chiuda i periodi contabili.",
-        "es-ES": "Abra y cierre periodos contables.",
+        "it-IT": "Apri e chiudi i periodi contabili.",
+        "es-ES": "Abre y cierra períodos contables.",
         "sk-SK": "Otvárajte a uzatvárajte účtovné obdobia.",
         "hi-IN": "अकाउंटिंग अवधियाँ खोलें और बंद करें।",
         "pt-BR": "Abra e feche períodos contábeis.",
@@ -1007,7 +1010,7 @@ export const category: CategoryDefinition = {
         "de-DE": "Konten",
         "pl-PL": "Konta",
         "fr-FR": "Comptes",
-        "it-IT": "Account",
+        "it-IT": "Conti",
         "es-ES": "Cuentas",
         "sk-SK": "Účty",
         "hi-IN": "अकाउंट",

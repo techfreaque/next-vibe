@@ -6,7 +6,7 @@ import { getCurrentOrigin } from "next-vibe/ui/lib/location";
 import { z } from "zod";
 
 import { defineEnvClient } from "../env/define-env-client";
-import { isHermesDev, isPreviewMode } from "../env/detect";
+import { isPreviewMode, localPreviewPort } from "../env/detect";
 import { Environment, VibeMode, VibeModeValues } from "../env/env-util";
 
 const isServer = typeof window === "undefined";
@@ -16,13 +16,9 @@ export const platform = { isServer, isReactNative: false, isBrowser };
 
 /**
  * Rewrite a localhost app URL's port to match the local instance this process
- * actually targets, server-side only. `--hermes`/`--preview` tool commands run
- * against the Hermes instance, NOT Atlas (:3000) — and this URL seeds the
- * realtime hub address (localHubWsUrl in keyed-signal.ts). Getting it wrong
- * means a cross-process WS subscription (e.g. a remote one-shot `ai-run` waiting
- * for Thea's result) joins the WRONG hub and hangs forever. Hermes dev is :3002;
- * Hermes prod (`vibe --hermes start/build`) honours PREVIEW_PORT, default :3001.
- * Mirrors the same rewrite in core/env.ts. Non-localhost hosts are left as-is.
+ * targets, server-side only. Direct HTTP CLI results come from the peer.
+ * Reverse-WebSocket dispatch and other local realtime consumers use this URL
+ * to find the local hub. Non-localhost hosts keep their configured URL.
  */
 function applyLocalInstancePort(raw: string): string {
   if (!isPreviewMode) {
@@ -33,9 +29,7 @@ function applyLocalInstancePort(raw: string): string {
     if (parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
       return raw;
     }
-    parsed.port = isHermesDev
-      ? "3002"
-      : (process.env["PREVIEW_PORT"] ?? "3001");
+    parsed.port = localPreviewPort();
     return parsed.toString().replace(/\/$/, "");
   } catch {
     return raw;

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedream 4.5 a NSFW: čo dovolí a čo použiť namiesto",
     description:
       "Je Seedream bez cenzúry? Ako Seedream 4.5 a 5.5 zvládajú NSFW prompty, prečo ich vedieme ako Otvorené a ktoré obrazové modely bez cenzúry na explicitnú tvorbu.",
-    category: "Obrazové modely",
     imageAlt: "Obrazové modely Seedream vedľa obrazových modelov bez cenzúry",
     keywords:
       "Seedream 4.5 NSFW, Seedream bez cenzúry, necenzurovaný Seedream, Seedream 5.5, Seedream v4.5, Seedream NSFW, alternatíva k Seedream NSFW, generátor obrázkov bez cenzúry, Lustify v8, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Obrazové modely",
     readTime: "6 min čítania",
     title: "Seedream bez cenzúry? Čo dovolí 4.5 a 5.5 a čo použiť namiesto",
     subtitle:

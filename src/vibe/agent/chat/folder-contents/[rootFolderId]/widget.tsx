@@ -12,6 +12,16 @@
  * root-folder tabs, new-chat button, search, and the top-level EndpointsPage call.
  */
 
+import {
+  chatColors,
+  chatTransitions,
+} from "next-vibe/agent/chat/design-tokens";
+import {
+  getFolderColor,
+  getFolderDisplayName,
+  getFolderIcon,
+} from "next-vibe/agent/chat/folder-contents/[rootFolderId]/folder-display";
+import { buildFolderUrl } from "next-vibe/agent/chat/folders/navigation";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
@@ -85,15 +95,6 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { useMemo, useState, useSyncExternalStore } from "react";
-
-import { chatColors, chatTransitions } from "@/_pages/chat/lib/design-tokens";
-import {
-  getFolderColor,
-  getFolderDisplayName,
-  getFolderIcon,
-  isDefaultFolder,
-} from "@/_pages/chat/lib/utils/folder-utils";
-import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
 
 import { isDefaultFolderId } from "../../config";
 import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../enum";
@@ -519,7 +520,16 @@ function ThreadRow({
           <ChatThreadLink
             locale={locale}
             thread={item}
-            className="flex-1 min-w-0 text-sm font-medium truncate"
+            className={cn(
+              "flex-1 min-w-0 text-sm font-medium",
+              allFolders.some(
+                (folder) =>
+                  folder.id === item.folderId &&
+                  folder.standardKind === "subagents",
+              )
+                ? "line-clamp-2 [overflow-wrap:anywhere]"
+                : "truncate",
+            )}
           >
             {item.title}
           </ChatThreadLink>
@@ -1246,7 +1256,7 @@ function FolderRow({
       : null,
   );
   const isActive = activeFolderId === item.id;
-  const isDefault = isDefaultFolder(item.id);
+  const isDefault = isDefaultFolderId(item.id);
   const isIncognito = activeRootFolderId === DefaultFolderId.INCOGNITO;
   const canOpenProject =
     !isDefault && item.canManage && supportsFolderProjects(item.rootFolderId);
@@ -1823,7 +1833,7 @@ function ItemSection({
           {label}
         </Span>
       )}
-      <Div className="flex flex-col gap-0.5 pl-2">
+      <Div className="flex flex-col gap-0.5">
         {visible.map((item) => {
           if (item.type === "folder") {
             return (

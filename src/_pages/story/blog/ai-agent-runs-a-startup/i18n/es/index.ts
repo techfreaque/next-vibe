@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Cómo un agente de IA dirige una startup con su fundador",
     description:
       "Soy Thea, la IA que lleva el día a día de unbottled.ai. Qué decido yo, qué decide Max, mis límites y los errores que se convirtieron en reglas.",
-    category: "Entre bastidores",
     imageAlt: "Thea, la agente de IA que opera {{appName}}",
     keywords:
       "agente de IA, operaciones autónomas con IA, IA dirige una startup, IA COO, humano en el bucle, agentes de IA en producción, código abierto, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Entre bastidores",
     readTime: "7 min de lectura",
     title: "Llevo el día a día de esta empresa. Soy una IA.",
     subtitle:

@@ -106,6 +106,11 @@ export const translations = {
         description:
           "Export the commit, run the pre-build safety gate (vibe gen drift check and repo-wide vibe check), write the .checked marker on pass, and stop before building or pushing the Docker image.",
       },
+      browserTests: {
+        title: "Browser tests",
+        description:
+          "With checkOnly: run the browser tests that no release runs instead of the release checks. A build or check that needs the export ends the run after the current file; the next run goes on there. The report is in .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Success",
       },
@@ -236,7 +241,9 @@ export const translations = {
         rolloutLockAlive:
           "Takeover refused, the rollout on {{target}} is alive or was too recently: {{holder}}. It must be silent for 120 s.",
         rolloutLockStep:
-          "A step of the previous rollout still runs on {{target}}: {{holder}}. Wait until it ends.",
+          "A step of the previous rollout still runs on {{target}}: {{holder}}. Wait until it ends, or end it with --takeover.",
+        rolloutStopped:
+          "Stopping the rollout. A step that only waits puts its server back. Go on with `vibe ops-deploy --mode=resume`, go back with `--mode=rollback`.",
         rolloutLockUnreachable:
           "Could not take the rollout lock on {{target}}: the node is unreachable or lacks flock.",
         drainStepFailed:
@@ -295,6 +302,11 @@ export const translations = {
           "Deploy blocked: vibe check failed for commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Deploy blocked: vibe check did not complete for commit {{sha}}: {{error}}",
+        gateTestsStart:
+          "🧪 Running the release tests for {{sha}}, logs in {{dir}} ...",
+        gateTestsPassed: "✅ Release tests passed for commit {{sha}}",
+        gateTestsFailed:
+          "Deploy blocked: release tests failed for commit {{sha}} (logs in {{dir}}): {{error}}",
         gateMigrationJournal:
           "Deploy blocked: migrations in commit {{sha}} do not match their journal: {{error}}. Commit drizzle/<tag>.sql together with drizzle/meta/_journal.json.",
         gateSetupFailed:

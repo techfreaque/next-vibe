@@ -49,14 +49,14 @@ import {
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
 } from "../../../ai-stream/vision-models";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
+import { getClientAvailability } from "../../../availability/env-availability-state";
 import { parseSkillId } from "../../../chat/slugify";
-import type { AgentEnvAvailability } from "../../../env-availability";
-import { getClientAvailability } from "../../../env-availability-store";
-import { imageGenModelSelectionSchema } from "../../../image-generation/models";
-import { musicGenModelSelectionSchema } from "../../../music-generation/models";
-import { sttModelSelectionSchema } from "../../../speech-to-text/models";
-import { voiceModelSelectionSchema } from "../../../text-to-speech/models";
-import { videoGenModelSelectionSchema } from "../../../video-generation/models";
+import { imageGenModelSelectionSchema } from "../../../media/image-generation/models";
+import { musicGenModelSelectionSchema } from "../../../media/music-generation/models";
+import { sttModelSelectionSchema } from "../../../media/speech-to-text/models";
+import { voiceModelSelectionSchema } from "../../../media/text-to-speech/models";
+import { videoGenModelSelectionSchema } from "../../../media/video-generation/models";
 import type {
   FiltersModelSelection,
   ManualModelSelection,
@@ -67,7 +67,7 @@ import {
   ModelSelectionType,
   PriceLevel,
 } from "../../enum";
-import { pickSkillVariant } from "../../pick-variant";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_GET_ALIAS,
@@ -404,6 +404,10 @@ const { PATCH } = createEndpoint({
               };
             },
           );
+
+          const { useModelSelectorState } =
+            await import("../../../chat/hooks/model-selector-state");
+          useModelSelectorState.getState().notePick();
 
           // Persist the settings update to the database
           try {

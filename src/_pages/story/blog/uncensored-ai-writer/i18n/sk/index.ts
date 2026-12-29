@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Spisovateľ Príbehov Bez Cenzúry (2026): Romány & Fikcia",
     description:
       "Píš romány, temnú fikciu a dospelé scény bez zjemňovania. Porovnaj 1M modely GLM 5.3, Kimi K3.1 Pro a DeepSeek s bezplatnými kreditmi v prehliadači.",
-    category: "Sprievodca písaním",
     imageAlt: "AI bez cenzúry píše scénu do temného príbehu",
     keywords:
       "AI na písanie bez cenzúry, AI generátor príbehov bez cenzúry, generátor príbehov bez cenzúry, písanie s AI bez obmedzení, AI na príbehy pre dospelých, AI na temnú beletriu, písanie románu s AI, tvorivé písanie bez cenzúry, beletria pre dospelých, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca písaním",
     readTime: "8 min čítania",
     title: "AI spisovateľ príbehov bez cenzúry: tvoj dej bez zjemňovania.",
     subtitle:

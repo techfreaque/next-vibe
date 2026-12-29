@@ -97,7 +97,9 @@ export function withoutAttachmentBytes(
 }
 
 /** The base64 bytes an attachment carries itself instead of a link. */
-export function attachedBytes(attachment: StoredAttachment): string | undefined {
+export function attachedBytes(
+  attachment: StoredAttachment,
+): string | undefined {
   const url = attachment.url ?? "";
   if (/^data:/i.test(url)) {
     return attachment.data || url.slice(url.indexOf(",") + 1);

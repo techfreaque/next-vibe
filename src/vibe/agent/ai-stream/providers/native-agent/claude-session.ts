@@ -23,6 +23,7 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "../../stream/i18n";
+import { claudeAccountDir, MAIN_CLAUDE_ACCOUNT } from "./claude/accounts";
 
 export {
   buildClaudeCliArgs,
@@ -55,6 +56,7 @@ const cursorSchema = z.object({
 export function resolveClaudeTranscriptPath(
   workspace: string,
   sessionId: string,
+  configDir: string | undefined = claudeAccountDir(MAIN_CLAUDE_ACCOUNT),
 ): string | null {
   if (!z.uuid().safeParse(sessionId).success) {
     return null;
@@ -65,8 +67,6 @@ export function resolveClaudeTranscriptPath(
   } catch {
     return null;
   }
-  const configDir =
-    process.env["CLAUDE_CONFIG_DIR"] || join(homedir(), ".claude");
   const project = canonicalWorkspace.replace(/[^a-zA-Z0-9]/g, "-");
   // Claude truncates long project paths and appends its portable DJB2 hash.
   let hash = 5381;
@@ -77,7 +77,11 @@ export function resolveClaudeTranscriptPath(
     project.length <= 200
       ? project
       : `${project.slice(0, 200)}-${(hash >>> 0).toString(36)}`;
-  const projectDir = resolve(configDir, "projects", key);
+  const projectDir = resolve(
+    configDir || join(homedir(), ".claude"),
+    "projects",
+    key,
+  );
   const filePath = resolve(projectDir, `${sessionId}.jsonl`);
   return dirname(filePath) === projectDir ? filePath : null;
 }
@@ -87,11 +91,12 @@ export function claudeTranscriptMatches(
   workspace: string,
   sessionId: string,
   cursor: string | null,
+  configDir?: string,
 ): boolean {
   if (!cursor) {
     return false;
   }
-  const path = resolveClaudeTranscriptPath(workspace, sessionId);
+  const path = resolveClaudeTranscriptPath(workspace, sessionId, configDir);
   if (!path) {
     return false;
   }
@@ -209,11 +214,16 @@ export function appendClaudeHistory(params: {
   cursor: string | null;
   model: string;
   history: readonly ClaudeHistoryEntry[];
+  configDir?: string | undefined;
 }): void {
   if (params.history.length === 0) {
     return;
   }
-  const path = resolveClaudeTranscriptPath(params.workspace, params.sessionId);
+  const path = resolveClaudeTranscriptPath(
+    params.workspace,
+    params.sessionId,
+    params.configDir,
+  );
   if (!path) {
     return;
   }

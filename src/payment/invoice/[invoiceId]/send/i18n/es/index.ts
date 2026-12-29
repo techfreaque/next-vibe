@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "ID de la factura para enviar",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   delivery: {
     share: "Compartir factura",

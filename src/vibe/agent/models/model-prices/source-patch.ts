@@ -11,7 +11,7 @@
 
 import { z } from "zod";
 
-import type { TokenTariff } from "../token-tariffs";
+import type { TokenTariff } from "../pricing/token-tariffs";
 import type { ProviderEntryOperation } from "./providers/base";
 import { tariffLiteral } from "./providers/base";
 

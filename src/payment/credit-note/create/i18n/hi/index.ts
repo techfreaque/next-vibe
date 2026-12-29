@@ -36,8 +36,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       creditLines: "मूल इनवॉइस से धनात्मक मात्रा और VAT दरों के साथ क्रेडिट लाइनें डालें।",
-      creditLimit:
-        "यह क्रेडिट मूल इनवॉइस की बची हुई नेट राशि, VAT या कुल से ज़्यादा होगा।",
+      creditLimit: "इस इनवॉइस पर अब इतना क्रेडिट नहीं दिया जा सकता।",
       originalPosting: "क्रेडिट जारी करने से पहले मूल इनवॉइस की पोस्टिंग का मिलान करें।",
       posting: "कंपनी की मुद्रा, खुली अकाउंटिंग अवधि और मूल पोस्टिंग अकाउंट जाँचें।",
       unauthorized: {
@@ -70,7 +69,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "क्रेडिट नहीं दिया जा सकता",
-        description: "सिर्फ़ OPEN या PAID इनवॉइस पर क्रेडिट नोट बन सकते हैं",
+        description:
+          "क्रेडिट नोट केवल उन चालानों के लिए जारी कर सकते हैं जिनका भुगतान लंबित है या हो चुका है",
       },
       unsavedChanges: {
         title: "बिना सेव किए बदलाव",
@@ -93,13 +93,22 @@ export const translations: typeof enTranslations = {
       changeInvoice: "इनवॉइस बदलें",
       openNamedNote: "क्रेडिट नोट {{reference}} खोलें",
       openNote: "क्रेडिट नोट खोलें",
+      itemsHint:
+        "जितना क्रेडिट देना है, उतनी मात्रा या कीमत डालें। जारी करने से पहले आप सब कुछ जाँचेंगे।",
+      remainsAfter: "इसके बाद इनवॉइस के {{amount}} बचेंगे।",
+      settleCredit: "लौटाएँ या रखें",
       reviewCredit: "क्रेडिट देखें",
       backToItems: "आइटम पर वापस",
       reviewStep: "क्रेडिट होने वाले आइटम",
       openNamedSource: "इनवॉइस {{reference}} खोलें",
       openSource: "स्रोत इनवॉइस खोलें",
       chooseInvoice: "जारी किया हुआ इनवॉइस चुनें",
-      full: "पूरा इनवॉइस",
+      modes: { amount: "एक रकम", items: "चुने हुए आइटम", full: "पूरा इनवॉइस" },
+      amountQuestion: "कितना ज़्यादा लिया गया?",
+      amountHint: "VAT के साथ। VAT भी साथ में ठीक हो जाता है।",
+      amountLimit:
+        "ज़्यादा से ज़्यादा {{amount}} का क्रेडिट हो सकता है। इससे कम राशि डालें।",
+      amountLine: "{{reference}} की कीमत में सुधार",
       partial: "चुने हुए आइटम",
       creditTotal: "जारी होने वाला क्रेडिट",
       unavailable: "इस इनवॉइस में क्रेडिट देने लायक कोई राशि नहीं बची।",

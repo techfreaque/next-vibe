@@ -23,7 +23,9 @@ const IMPORT_LINE =
   /^const (__vite_ssr_import_\d+__) = await __vite_ssr_import__\((.*)\);$/;
 
 export function batchSsrImports(code: string): string {
-  if (code.split("= await __vite_ssr_import__(").length <= SSR_IMPORT_BATCH_MIN) {
+  if (
+    code.split("= await __vite_ssr_import__(").length <= SSR_IMPORT_BATCH_MIN
+  ) {
     return code;
   }
   const lines = code.split("\n");

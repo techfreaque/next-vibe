@@ -11,6 +11,7 @@ const StyledView = styledNative(View);
 
 export function WidgetHeader({
   title,
+  about,
   titleAccessory,
   size = "section",
   subtitle,
@@ -36,7 +37,7 @@ export function WidgetHeader({
           {breadcrumb}
           <StyledView className="flex-row flex-wrap items-center gap-2">
             <Text accessibilityRole="header" className="text-2xl font-semibold">
-              {title}
+              {about ?? title}
             </Text>
             {titleAccessory}
           </StyledView>

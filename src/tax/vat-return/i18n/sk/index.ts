@@ -56,10 +56,10 @@ export const translations: typeof enTranslations = {
   xmlSection: {
     SK_DPH: "Kontrolný výkaz (KV DPH)",
     DE_USTVA: "ELSTER UStVA XML",
-    DE_EUR_SMALL_BUSINESS: "XML export",
+    DE_EUR_SMALL_BUSINESS: "Export do XML",
     AT_UVA: "FinanzOnline UVA XML (U30)",
-    AT_EA_SMALL_BUSINESS: "XML export",
-    GENERIC_VAT: "XML export",
+    AT_EA_SMALL_BUSINESS: "Export do XML",
+    GENERIC_VAT: "Export do XML",
   },
   enums: {
     vatXmlValidation: {
@@ -90,7 +90,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Otvoriť doklad",
     hide: "Skryť",
     show: "Zobraziť",
-    uncheckedHint: "Boli zaúčtované bez daňových údajov, napríklad pri importe. Ich sumy sú v priznaní. Porovnajte DPH s pôvodným dokladom.",
+    uncheckedHint:
+      "Boli zaúčtované bez daňových údajov, napríklad pri importe. Ich sumy sú v priznaní. Porovnajte DPH s pôvodným dokladom.",
     unchecked: "Nedalo sa skontrolovať automaticky: {{count}}",
     differences: "Nesedí: {{count}}",
     allGood: "Všetky doklady súhlasia s účtovníctvom.",
@@ -248,7 +249,8 @@ export const translations: typeof enTranslations = {
       "Firma nemá vyplnené daňové číslo. Doplňte ho v nastaveniach firmy pred exportom.",
     customerVatIds:
       "{{count}} faktúr pre odberateľov bez IČ DPH sa uvádza v časti D.2.",
-    unmappedRates: "{{count}} súm má sadzbu DPH, pre ktorú v tomto priznaní nie je riadok. V číslach nižšie chýbajú.",
+    unmappedRates:
+      "{{count}} súm má sadzbu DPH, pre ktorú v tomto priznaní nie je riadok. V číslach nižšie chýbajú.",
     b32Required:
       "Odpočítaná daň zo zjednodušených faktúr dosiahla 3 000 EUR. Pred podaním ich uveďte v časti B.3.2 podľa dodávateľov.",
   },

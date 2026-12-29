@@ -94,20 +94,24 @@ export function EmployeeListWidget(): JSX.Element {
       }
       onCreate={data?.canWrite && !onPick ? create : undefined}
       search={form?.watch("search") ?? ""}
-      onSearch={(value) =>
-        form?.setValue("search", value, { shouldDirty: true })
-      }
+      onSearch={(value) => {
+        form?.setValue("page", 1, { shouldDirty: true });
+        form?.setValue("search", value, { shouldDirty: true });
+      }}
       filters={
         <HrFilterChips
           values={HrStatusFilterDB}
           current={status}
           label={(value) => t(value)}
-          onSelect={(value) =>
-            form?.setValue("status", value, { shouldDirty: true })
-          }
+          onSelect={(value) => {
+            form?.setValue("page", 1, { shouldDirty: true });
+            form?.setValue("status", value, { shouldDirty: true });
+          }}
         />
       }
       loaded={data !== undefined}
+      paging={data}
+      onPage={(page) => form?.setValue("page", page, { shouldDirty: true })}
       columns={[
         { id: "name", label: t("fields.name.label") },
         { id: "job", label: t("fields.jobTitle.label") },

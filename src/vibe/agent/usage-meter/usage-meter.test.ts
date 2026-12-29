@@ -38,14 +38,15 @@ import {
   chatModelOptionsPool,
   getChatModelById,
 } from "../ai-stream/models";
+import { QuotaProvider } from "../ai-stream/providers/native-agent/quota/schema";
 import { replayOnRecordedModel } from "../ai-stream/providers/native-agent/tests/recorded-model.fixture";
 import stream from "../ai-stream/stream/definition";
 import { scopedTranslation as streamTranslation } from "../ai-stream/stream/i18n";
 import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../chat/enum";
-import { QuotaProvider } from "../coding-agent/usage/schema";
 import {
   ApiProvider,
+  calculateCreditCost,
   calculateTokenCostUsd,
   getFreeTierCreditRatio,
   listedCostToCredits,
@@ -147,8 +148,7 @@ async function wallet(user: JwtPrivatePayloadType) {
 }
 
 const subscriptionRecording = "native-subscription-smoke";
-const apiRecording =
-  "e2e-agent-guest-chat-uncensored-variant-picked-in-the-compos";
+const apiRecording = "api-key-charge-billing";
 const apiRecordedUsd = 0.001198284;
 
 async function withOfflineStreamReplay(
@@ -158,7 +158,7 @@ async function withOfflineStreamReplay(
     await import("../ai-stream/testing/fetch-cache");
   const pubsub = await import("next-vibe/realtime/server/pubsub");
   const messageIndex = await import("../cortex/embeddings/message-embed");
-  const desktop = await import("../desktop/shared/repository");
+  const desktop = await import("../tools/desktop/shared/repository");
   const replayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const instanceMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
   const { agentEnv } = await import("../env");
@@ -214,7 +214,7 @@ async function replayOwnerBillingTurn(params: {
     await import("../chat/testing/e2e-seed");
   const { CreditRepository } = await import("@/credits/repository");
   const { activeRunCount } =
-    await import("../ai-stream/repository/loop/active-loops");
+    await import("../ai-stream/repository/run-state/active-loops");
   const { seedFixtureThread } =
     await import("../ai-stream/testing/fixture-seed");
   const { fixtures } = await import("../ai-stream/testing/fixtures.db");
@@ -251,11 +251,6 @@ async function replayOwnerBillingTurn(params: {
   });
   // Each test owns its thread and counter. The public provider recordings are read-only.
   await seedFixtureThread(threadId, params.prefix, false);
-  const ordinal = params.prefix === apiRecording ? 2 : 1;
-  await db
-    .update(fixtures)
-    .set({ counter: ordinal - 1 })
-    .where(eq(fixtures.threadId, threadId));
   const started = await sendTestRequest({
     endpoint: stream.POST,
     data: stream.POST.requestSchema.parse({
@@ -295,7 +290,7 @@ async function replayOwnerBillingTurn(params: {
     .select()
     .from(fixtures)
     .where(eq(fixtures.threadId, threadId));
-  expect(played?.counter).toBe(ordinal);
+  expect(played?.counter).toBe(1);
   const messages = await db
     .select()
     .from(chatMessages)
@@ -372,7 +367,8 @@ it(
   "replays native subscriptions through ai-stream with an empty self-hosted owner wallet",
   () =>
     withOfflineStreamReplay(async () => {
-      const usage = await import("../coding-agent/usage/repository");
+      const usage =
+        await import("../ai-stream/providers/native-agent/quota/repository");
       const replay =
         await import("../ai-stream/testing/claude-code-fixture-store");
       const play = replay.withPartsFixture;
@@ -590,9 +586,9 @@ it(
             usageMeter: row ? { [row.id]: row.entry } : {},
           });
         } else {
-          const debit = upstreamCostToCredits(
-            reportedUsd,
-            ApiProvider.OPENROUTER,
+          const debit = Math.min(
+            upstreamCostToCredits(reportedUsd, ApiProvider.OPENROUTER),
+            calculateCreditCost(getChatModelById(model), 3159, 34),
           );
           expect(settled.rows).toEqual([]);
           expect(settled.reply?.metadata?.usageMeter).toBeUndefined();
@@ -622,11 +618,11 @@ it("settles the three sources against disposable wallets across local, hosted an
   const { createE2EUser } = await import("../chat/testing/e2e-seed");
   const { CreditRepository } = await import("@/credits/repository");
   const { CreditValidatorHandler } =
-    await import("../ai-stream/repository/core/credit-validator-handler");
+    await import("../ai-stream/repository/billing/credit-validator-handler");
   const { NativeRunMeter } =
-    await import("../ai-stream/repository/core/native-run-meter");
+    await import("../ai-stream/providers/native-agent/billing/native-run-meter");
   const { MessageDbWriter } =
-    await import("../ai-stream/repository/core/message-db-writer");
+    await import("../ai-stream/repository/messages/message-db-writer");
   const { bindOwnerUsageRun } = await import("./stream-meter");
   const { recordOwnerRemoteUsage } = await import("./remote");
   const { getOwnerNestedMeter, settleOwnerNestedUsage } =
@@ -817,7 +813,13 @@ it("settles the three sources against disposable wallets across local, hosted an
         writer.lastAssistantMessageId = messageId;
         if (!cell.owner) {
           const hold = await CreditRepository.reserveModelRequest(
-            { user, apiProvider: undefined, model: model.id, desired: 3, minimum: 3 },
+            {
+              user,
+              apiProvider: undefined,
+              model: model.id,
+              desired: 3,
+              minimum: 3,
+            },
             logger,
             creditsT,
             defaultLocale,
@@ -967,7 +969,7 @@ it("settles the three sources against disposable wallets across local, hosted an
 
 it("bounds the native model's live list value independently of the wallet", async () => {
   const { NativeRunMeter } =
-    await import("../ai-stream/repository/core/native-run-meter");
+    await import("../ai-stream/providers/native-agent/billing/native-run-meter");
   const meter = new NativeRunMeter(nativeModel);
   const stop = mock(() => undefined);
   meter.enforceListValueLimit(0.01, stop);
@@ -993,7 +995,8 @@ it("meters shared feature, speech, and model settlement for a hosted admin", asy
   const { CreditRepository } = await import("@/credits/repository");
   const { CreditFeature } = await import("@/credits/enum");
   const { CreditUsageChannel } = await import("@/credits/usage-channel");
-  const { runWithCreditUsageChannel } = await import("@/credits/usage-channel-context");
+  const { runWithCreditUsageChannel } =
+    await import("@/credits/usage-channel-context");
   const account = await createE2EUser(
     `shared-meter-${crypto.randomUUID()}@example.invalid`,
   );
@@ -1008,35 +1011,67 @@ it("meters shared feature, speech, and model settlement for a hosted admin", asy
     billingBasis: "upstream_cost" as const,
   };
   const attribution = {
-    modelId: ChatModelId.KIMI_K3, apiProvider: provider, providerJobId: "standalone-receipt" };
+    modelId: ChatModelId.KIMI_K3,
+    apiProvider: provider,
+    providerJobId: "standalone-receipt",
+  };
   try {
     const before = await wallet(user);
     for (const result of [
       await CreditRepository.deductCreditsForFeature(
-        user, 3, CreditFeature.MEMORY_WRITE, logger, creditsT, defaultLocale,
-        attribution, receipt,
+        user,
+        3,
+        CreditFeature.MEMORY_WRITE,
+        logger,
+        creditsT,
+        defaultLocale,
+        attribution,
+        receipt,
       ),
       await CreditRepository.deductCreditsForTTS(
-        user, 3, logger, defaultLocale, creditsT, attribution, receipt,
+        user,
+        3,
+        logger,
+        defaultLocale,
+        creditsT,
+        attribution,
+        receipt,
       ),
       await CreditRepository.deductCreditsForSTT(
-        user, 3, logger, creditsT, defaultLocale, attribution, receipt,
+        user,
+        3,
+        logger,
+        creditsT,
+        defaultLocale,
+        attribution,
+        receipt,
       ),
       await CreditRepository.deductCreditsForModelUsage(
-        user, 3, ChatModelId.KIMI_K3, logger, creditsT, defaultLocale, receipt, provider,
+        user,
+        3,
+        ChatModelId.KIMI_K3,
+        logger,
+        creditsT,
+        defaultLocale,
+        receipt,
+        provider,
       ),
     ]) {
       expect(result.success).toBe(true);
     }
     expect(await wallet(user)).toEqual(before);
-    const rows = await db.select().from(agentUsageLedger)
+    const rows = await db
+      .select()
+      .from(agentUsageLedger)
       .where(eq(agentUsageLedger.actorId, user.id));
-    expect(rows.map((row) => row.feature).sort()).toEqual([
-      CreditFeature.MEMORY_WRITE,
-      CreditFeature.TEXT_TO_SPEECH,
-      CreditFeature.SPEECH_TO_TEXT,
-      ChatModelId.KIMI_K3,
-    ].sort());
+    expect(rows.map((row) => row.feature).sort()).toEqual(
+      [
+        CreditFeature.MEMORY_WRITE,
+        CreditFeature.TEXT_TO_SPEECH,
+        CreditFeature.SPEECH_TO_TEXT,
+        ChatModelId.KIMI_K3,
+      ].sort(),
+    );
     for (const row of rows) {
       expect(row).toMatchObject({
         source: `api-key:${provider}`,
@@ -1045,19 +1080,36 @@ it("meters shared feature, speech, and model settlement for a hosted admin", asy
         remoteCredits: null,
       });
     }
-    const remote = await runWithCreditUsageChannel({
-      channel: CreditUsageChannel.REMOTE,
-      remoteConnectionId: crypto.randomUUID(),
-      remoteInstanceLabel: "test-peer",
-    }, () => CreditRepository.deductCreditsForModelUsage(
-      user, 3, ChatModelId.KIMI_K3, logger, creditsT, defaultLocale, receipt, provider,
-    ));
+    const remote = await runWithCreditUsageChannel(
+      {
+        channel: CreditUsageChannel.REMOTE,
+        remoteConnectionId: crypto.randomUUID(),
+        remoteInstanceLabel: "test-peer",
+      },
+      () =>
+        CreditRepository.deductCreditsForModelUsage(
+          user,
+          3,
+          ChatModelId.KIMI_K3,
+          logger,
+          creditsT,
+          defaultLocale,
+          receipt,
+          provider,
+        ),
+    );
     expect(remote.success).toBe(true);
     expect((await wallet(user)).debits).toHaveLength(1);
-    expect(await db.select().from(agentUsageLedger)
-      .where(eq(agentUsageLedger.actorId, user.id))).toHaveLength(4);
+    expect(
+      await db
+        .select()
+        .from(agentUsageLedger)
+        .where(eq(agentUsageLedger.actorId, user.id)),
+    ).toHaveLength(4);
   } finally {
-    await db.delete(agentUsageLedger).where(eq(agentUsageLedger.actorId, user.id));
+    await db
+      .delete(agentUsageLedger)
+      .where(eq(agentUsageLedger.actorId, user.id));
   }
 });
 
@@ -1069,10 +1121,10 @@ it("runs a priced nested endpoint through the generic handler for local owners i
   const { Platform } = await import("next-vibe/platforms/platforms");
   const { bindOwnerUsageRun } = await import("./stream-meter");
   const { FetchUrlContentRepository } =
-    await import("../fetch-url-content/repository");
-  const definition = (await import("../fetch-url-content/definition")).default
+    await import("../tools/fetch-url-content/repository");
+  const definition = (await import("../tools/fetch-url-content/definition")).default
     .GET;
-  const { tools } = await import("../fetch-url-content/route");
+  const { tools } = await import("../tools/fetch-url-content/route");
   const { success } = await import("next-vibe/core/route/response.schema");
   const { spyOn } = await import("bun:test");
   const fetch = spyOn(FetchUrlContentRepository, "fetchUrl").mockResolvedValue(
@@ -1241,10 +1293,6 @@ it(
         title: "Synthetic relay",
       });
       await seedFixtureThread(threadId, apiRecording, false);
-      await db
-        .update(fixtures)
-        .set({ counter: 1 })
-        .where(eq(fixtures.threadId, threadId));
       const target = spyOn(
         ExecuteToolRouting,
         "resolveTarget",
@@ -1284,9 +1332,9 @@ it(
         ...(await import("next-vibe/execute-tool/repository/run-endpoint-remote")),
       };
       const model = ChatModelId.KIMI_K3;
-      const debit = upstreamCostToCredits(
-        apiRecordedUsd,
-        ApiProvider.OPENROUTER,
+      const debit = Math.min(
+        upstreamCostToCredits(apiRecordedUsd, ApiProvider.OPENROUTER),
+        calculateCreditCost(getChatModelById(model), 3159, 34),
       );
       const deliver = mock(meteredPeerReply({ peer, owner, threadId }));
       void mock.module(
@@ -1324,7 +1372,7 @@ it(
           .select()
           .from(fixtures)
           .where(eq(fixtures.threadId, threadId));
-        expect(played?.counter).toBe(2);
+        expect(played?.counter).toBe(1);
         expect(await wallet(owner)).toEqual({ total: 0, debits: [] });
         const remoteAfter = await wallet(peer);
         expect(remoteAfter.total).toBeCloseTo(remoteBefore.total - debit, 6);
@@ -1408,18 +1456,34 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
   await db
     .insert(userRoles)
     .values({ userId: user.id, role: UserPermissionRole.ADMIN });
-  const { remoteConnections, SyncScopeSchema } = await import("next-vibe/remote-connection/db");
-  const { REMOTE_ORIGIN_INSTANCE_HEADER } = await import("next-vibe/execute-tool/constants");
+  const { remoteConnections, SyncScopeSchema } =
+    await import("next-vibe/remote-connection/db");
+  const { REMOTE_ORIGIN_INSTANCE_HEADER } =
+    await import("next-vibe/execute-tool/constants");
   const peer = "owner-meter-fixture";
   await db.insert(remoteConnections).values({
-    userId:user.id, instanceId:peer, remoteUrl:"https://example.invalid", token:"synthetic",
-    leadId:user.leadId, isActive:true, isReverseEntry:false, syncScope:SyncScopeSchema.parse({}),
+    userId: user.id,
+    instanceId: peer,
+    remoteUrl: "https://example.invalid",
+    token: "synthetic",
+    leadId: user.leadId,
+    isActive: true,
+    isReverseEntry: false,
+    syncScope: SyncScopeSchema.parse({}),
   });
   const otherPeer = "separately-owned-fixture";
-  const other = (await createE2EUser(`http-peer-${crypto.randomUUID()}@example.invalid`)).user;
+  const other = (
+    await createE2EUser(`http-peer-${crypto.randomUUID()}@example.invalid`)
+  ).user;
   await db.insert(remoteConnections).values({
-    userId:other.id, instanceId:otherPeer, remoteUrl:"https://other.example.invalid", token:"synthetic",
-    leadId:other.leadId, isActive:true, isReverseEntry:false, syncScope:SyncScopeSchema.parse({}),
+    userId: other.id,
+    instanceId: otherPeer,
+    remoteUrl: "https://other.example.invalid",
+    token: "synthetic",
+    leadId: other.leadId,
+    isActive: true,
+    isReverseEntry: false,
+    syncScope: SyncScopeSchema.parse({}),
   });
   const localContext = rootlessToolExecutionContext();
   const remoteContext = await withDirectDispatchContext(
@@ -1470,14 +1534,19 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
       const mobileBearer = `${token.data}${BEARER_LEAD_ID_SEPARATOR}${user.leadId}`;
       const sent = crypto.randomUUID();
       for (const requestCase of [
-        { bearer:token.data, status:200, id:sent },
-        { bearer:mobileBearer, status:200 },
-        { bearer:mobileBearer, origin:peer, status:200 },
-        { bearer:mobileBearer, origin:"absent-fixture", status:403 },
+        { bearer: token.data, status: 200, id: sent },
+        { bearer: mobileBearer, status: 200 },
+        { bearer: mobileBearer, origin: peer, status: 200 },
+        { bearer: mobileBearer, origin: "absent-fixture", status: 403 },
         // A message that was answered before: still no answer for this caller.
-        { bearer:mobileBearer, origin:"absent-fixture", status:403, id:sent },
-        { bearer:mobileBearer, origin:otherPeer, status:403 },
-        { bearer:token.data, origin:peer, status:403 },
+        {
+          bearer: mobileBearer,
+          origin: "absent-fixture",
+          status: 403,
+          id: sent,
+        },
+        { bearer: mobileBearer, origin: otherPeer, status: 403 },
+        { bearer: token.data, origin: peer, status: 403 },
       ]) {
         const request = new NextRequest(
           "http://localhost:3000/api/en-US/vibe/agent/ai-stream/stream",
@@ -1485,7 +1554,9 @@ it("carries authenticated HTTP dispatch provenance through the stream adapter", 
             method: "POST",
             headers: {
               authorization: `Bearer ${requestCase.bearer}`,
-              ...(requestCase.origin ? {[REMOTE_ORIGIN_INSTANCE_HEADER]:requestCase.origin} : {}),
+              ...(requestCase.origin
+                ? { [REMOTE_ORIGIN_INSTANCE_HEADER]: requestCase.origin }
+                : {}),
               "content-type": "application/json",
             },
             body: JSON.stringify({

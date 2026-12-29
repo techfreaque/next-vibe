@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Čím sa líšia provízie z predplatného AI?",
     description:
       "Pre skúsených affiliate partnerov: prečo opakované odmeny z predplatného AI vychádzajú dlhodobo lepšie než väčšina jednorazových partnerských programov.",
-    category: "Partnerský program",
     imageAlt: "Graf rastu opakovaného príjmu v čase",
     keywords:
       "affiliate marketing s AI, opakovaná provízia, partnerský program SaaS, odporúčanie unbottled.ai",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre skúsených partnerov",
     readTime: "6 min čítania",
     title: "Robím affiliate marketing. Čím sa líši predplatné AI?",
     subtitle:

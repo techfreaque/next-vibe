@@ -55,7 +55,7 @@ const { GET } = createEndpoint({
   icon: "file-text",
   tags: ["tag"],
   allowedRoles: adminRoles,
-  options: { formOptions: { autoSubmit: true } },
+  options: { formOptions: { autoSubmit: true, debounceMs: 300 } },
   fields: customWidgetObject({
     usage: { request: "data", response: true },
     render: ReviewList,
@@ -64,10 +64,35 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "company",
+        includeInCacheKey: true,
         schema: z.uuid().optional(),
         labelField: "name",
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
+      }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "search",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(200).optional(),
+      }),
+      page: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "page",
+        includeInCacheKey: true,
+        schema: z.coerce.number().int().min(1).default(1),
+      }),
+      total: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "title",
+        schema: z.number().optional(),
+      }),
+      currentPage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "page",
+        schema: z.number().optional(),
       }),
       canScanMailbox: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -28,8 +28,8 @@ import {
   notFound,
   recordAccess,
   serverError,
-} from "../../access";
-import { recordResolvers } from "../../record-resolver";
+} from "../../shared/access";
+import { recordResolvers } from "../../shared/record-resolver";
 import type {
   AttachmentDeleteRequestOutput,
   AttachmentDeleteResponseOutput,
@@ -63,6 +63,7 @@ export class AttachmentDeleteRepository {
       const record = await recordAccess(
         userId,
         attachment.companyId,
+        role,
         attachment.recordType,
         attachment.recordId,
         logger,

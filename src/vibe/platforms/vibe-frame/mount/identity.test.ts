@@ -27,7 +27,7 @@ describe("vibe-frame mount carries only proven identity", () => {
   it("refuses a junk authToken without minting", async () => {
     const result = await VibeFrameConfigRepository.config({
       data: {
-        integrations: [{ id: "contact_POST" }],
+        integrations: [{ id: "contact_POST", theme: "system" }],
         leadId: foreignLeadId,
         authToken: "not-a-jwt-token",
       },

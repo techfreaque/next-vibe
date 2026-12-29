@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 /**
  * Auto-Embed Hook
  * Fire-and-forget embedding after cortex write/edit operations.
@@ -15,6 +15,7 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -22,8 +23,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { cortexNodes } from "../db";
 import type { CortexCreditFeatureValue } from "../enum";
 import { CORTEX_CREDIT_FEATURE, CortexCreditFeature } from "../enum";
+import { embedsPath } from "./chat-embedding";
 import {
   computeEmbeddingHash,
+  EMBEDDING_MODEL,
   embeddingAttribution,
   embeddingCreditsForCost,
   type EmbeddingResult,
@@ -122,6 +125,7 @@ export async function reserveEmbeddingCredits(
   const reservation = await CreditRepository.reserveModelRequest(
     {
       user: options.user,
+      model: EMBEDDING_MODEL,
       apiProvider: ApiProvider.OPENROUTER,
       desired: required,
       minimum: required,
@@ -245,6 +249,9 @@ export function queueEmbedding(
     }, 0);
   });
   pendingEmbeddings.add(pending);
+  // The search rows of a chat queue this while the process already waits for
+  // its background work, so it has to be on the same list.
+  trackBackgroundWork(pending);
   void pending.finally(() => pendingEmbeddings.delete(pending));
 }
 
@@ -308,6 +315,22 @@ async function embedNode(
     // Re-embedding on rename/move is now meaningful since path changes the text.
     const textToEmbed = `${path}\n\n${content}`;
     const newHash = computeEmbeddingHash(path, content);
+
+    if (!embedsPath(path)) {
+      // The vector of an earlier text goes, so that it is computed again once
+      // chats are embedded.
+      await db
+        .update(cortexNodes)
+        .set({ embedding: null, contentHash: null })
+        .where(
+          and(
+            eq(cortexNodes.id, nodeId),
+            isNotNull(cortexNodes.embedding),
+            sql`${cortexNodes.contentHash} IS DISTINCT FROM ${newHash}`,
+          ),
+        );
+      return;
+    }
 
     // Check if content hash matches - skip redundant API call
     const [existing] = await db

@@ -64,8 +64,8 @@ import {
   type ModelPickerSortValue,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
-import type { MediaRefusalQuote } from "../media-refusal";
 import { modelProviders } from "../models";
+import type { MediaRefusalQuote } from "../pricing/media-refusal";
 import { MediaRefusalWarning } from "./media-refusal-warning";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
 import { CONTENT_GROUP_ORDER } from "./model-sort";
@@ -226,18 +226,15 @@ function addedLabel(date: string, locale: CountryLanguage): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-/** Maker, sort detail and note; on phones the price moves here too. */
-function subtitle(item: ModelPickerItem, extra: string | null): JSX.Element {
-  return (
-    <>
-      <Span className="font-medium text-foreground/80 sm:hidden">
-        {`${item.priceLabel} · `}
-      </Span>
-      {[modelProviders[item.provider]?.name ?? item.provider, extra, item.note]
-        .filter((part) => part)
-        .join(" · ")}
-    </>
-  );
+/** Maker, sort detail and note. */
+function subtitle(item: ModelPickerItem, extra: string | null): string {
+  return [
+    modelProviders[item.provider]?.name ?? item.provider,
+    extra,
+    item.note,
+  ]
+    .filter((part) => part)
+    .join(" · ");
 }
 
 /** Groupings this list has data for (two or more distinct groups). */
@@ -632,7 +629,14 @@ export function ModelPicker({
                   icon={selected.icon}
                   name={selected.name}
                   badges={badges(selected, false)}
-                  subtitle={subtitle(selected, null)}
+                  subtitle={
+                    <>
+                      <Span className="font-medium text-foreground/80 sm:hidden">
+                        {`${selected.priceLabel} · `}
+                      </Span>
+                      {subtitle(selected, null)}
+                    </>
+                  }
                   trailing={
                     <>
                       <Span className="hidden text-xs font-medium tabular-nums text-foreground sm:inline">
@@ -879,6 +883,9 @@ export function ModelPicker({
                                 subtitle={
                                   <>
                                     {subtitle(item, detail(item))}
+                                    <Span className="block tabular-nums sm:hidden">
+                                      {item.priceLabel}
+                                    </Span>
                                     <MediaRefusalWarning
                                       quote={item.refusalQuote}
                                       locale={locale}

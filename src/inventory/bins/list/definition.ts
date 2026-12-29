@@ -2,22 +2,31 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import lotsList from "../../lots/list/definition";
 import { scopedTranslation } from "../i18n";
 
 const InventoryBinsListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InventoryBinsListWidget })),
+);
+
+const InventoryBinsControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.InventoryBinsControls })),
 );
 
 const allowedRoles = [
@@ -27,24 +36,141 @@ const allowedRoles = [
   UserRole.PARTNER_EMPLOYEE,
 ] as const;
 
-const binItemSchema = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  warehouseId: z.uuid(),
-  warehouseName: z.string(),
-  warehouseCode: z.string(),
-  code: z.string(),
-  zone: z.string().nullable(),
-  aisle: z.string().nullable(),
-  shelf: z.string().nullable(),
-  isActive: z.boolean(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_WAREHOUSE_ID = "00000000-0000-4000-8000-000000000010";
 const EXAMPLE_BIN_ID = "00000000-0000-4000-8000-000000000020";
+
+const fields = customWidgetObject({
+  render: InventoryBinsListWidgetLazy,
+  usage: { request: "data", response: true } as const,
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.search" as const,
+      includeInCacheKey: true,
+      schema: z.string().trim().max(100).optional(),
+    }),
+    warehouseId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.warehouseId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/inventory/warehouse/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    isActive: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "fields.isActive" as const,
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
+    scopeCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      hidden: true,
+      schema: z.uuid().nullable(),
+    }),
+    canWrite: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.total" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    bins: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.id" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          companyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.companyId" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          warehouseId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.warehouseId" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          code: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.code" as const,
+            schema: z.string(),
+          }),
+          warehouseName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.warehouseName" as const,
+            schema: z.string(),
+          }),
+          warehouseCode: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.warehouseCode" as const,
+            schema: z.string(),
+          }),
+          zone: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.zone" as const,
+            schema: z.string().nullable(),
+          }),
+          aisle: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.aisle" as const,
+            schema: z.string().nullable(),
+          }),
+          shelf: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.shelf" as const,
+            schema: z.string().nullable(),
+          }),
+          isActive: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.isActive" as const,
+            schema: z.boolean(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.createdAt" as const,
+            hidden: true,
+            schema: z.string(),
+          }),
+          updatedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.updatedAt" as const,
+            hidden: true,
+            schema: z.string(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -63,70 +189,41 @@ const { GET } = createEndpoint({
     "tags.warehouse" as const,
     "tags.bins" as const,
   ],
-  ui: { kind: "collection", recordOf: "warehouse-bin", scope: "company" },
+  ui: {
+    kind: "collection",
+    recordOf: "warehouse-bin",
+    scope: "company",
+    view: {
+      rows: "bins",
+      identity: "id",
+      title: "code",
+      presentation: {
+        reference: "warehouseName",
+        priority: ["zone"],
+      },
+      columns: ["code", "warehouseName", "zone", "aisle", "shelf", "isActive"],
+      filters: ["search", "warehouseId", "isActive"],
+      paging: { kind: "complete", max: 5000 },
+      company: { request: "companyId", response: "scopeCompanyId" },
+      savable: ["warehouseId", "isActive"],
+      empty: { title: "list.empty", hint: "list.emptyHint" },
+      controls: InventoryBinsControls,
+      related: [
+        resourceViewRef(fields, "bins", lotsList.GET, {
+          data: {
+            companyId: "companyId",
+            warehouseId: "warehouseId",
+            binId: "id",
+          },
+        }),
+      ],
+    },
+  },
   options: {
     formOptions: { autoSubmit: true, persistForm: false },
     queryOptions: { staleTime: 0 },
   },
-  fields: customWidgetObject({
-    render: InventoryBinsListWidgetLazy,
-    usage: { request: "data", response: true } as const,
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      warehouseId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.warehouseId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/inventory/warehouse/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      isActive: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "fields.isActive" as const,
-        includeInCacheKey: true,
-        schema: z
-          .union([z.boolean(), z.enum(["true", "false"])])
-          .transform((value) =>
-            typeof value === "boolean" ? value : value === "true",
-          )
-          .optional(),
-      }),
-      scopeCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        hidden: true,
-        schema: z.uuid().nullable(),
-      }),
-      canWrite: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.total" as const,
-        schema: z.number().int().nonnegative(),
-      }),
-      bins: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.bins" as const,
-        schema: z.array(binItemSchema),
-      }),
-    },
-  }),
+  fields,
   errorTypes: {
     [EndpointErrorTypes.VALIDATION_FAILED]: {
       title: "errors.validation.title" as const,

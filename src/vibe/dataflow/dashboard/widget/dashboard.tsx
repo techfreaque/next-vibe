@@ -1,0 +1,612 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SlotPortal } from "next-vibe/ui/components/slot-portal";
+import { P } from "next-vibe/ui/components/typography";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { type JSX, useContext, useRef, useState } from "react";
+import { z } from "zod";
+
+import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { formatTimestamp } from "../../../core/i18n/core/localization-utils";
+import type { WidgetData } from "../../../core/utils/json";
+import { LandingSlotContext } from "../../../unified-ui/_shared/landing-slot";
+import {
+  useWidgetContext,
+  useWidgetEndpointMutations,
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
+  useWidgetNavigation,
+  useWidgetOnSubmit,
+  useWidgetResponse,
+  useWidgetResponseOnly,
+  useWidgetSelector,
+  useWidgetUser,
+} from "../../../unified-ui/_shared/use-widget-context";
+import { resolveEndpoint } from "../../../unified-ui/hooks/resolve-endpoint";
+import { apiClient } from "../../../unified-ui/hooks/store";
+import { ControlPanel } from "../../../unified-ui/templates/control-panel";
+import type { SenseLink } from "../../views/contracts/schema";
+import { scopedTranslation } from "../i18n";
+import saveDefinition from "../save/definition";
+import {
+  dashboardAnswerSchema,
+  type DashboardNotice,
+  type DashboardView,
+  displaysFor,
+  SENSE_PERIODS,
+  type SenseBlock,
+  senseBlockSchema,
+  type SenseFigure,
+  type SenseWidth,
+  type ShownBlock,
+} from "../schema";
+import { BlockEditor, Choice } from "./block-editor";
+import { FigurePicker } from "./figure-picker";
+import { DashboardLinks } from "./links";
+import { BlockResult } from "./results";
+
+const OWN_PERIODS = "own";
+
+/** Phones show numbers two per row and everything else in full width. */
+const SPAN: Record<SenseWidth, string> = {
+  3: "@3xl:col-span-3",
+  4: "@3xl:col-span-4",
+  6: "@3xl:col-span-6",
+  8: "@3xl:col-span-8",
+  12: "@3xl:col-span-12",
+};
+
+/** Blocks that share a row on a phone; a number without a partner fills it. */
+function pairedOnPhone(blocks: readonly ShownBlock[]): Set<string> {
+  const paired = new Set<string>();
+  let waiting: string | undefined;
+  for (const { id, display, width } of blocks) {
+    if (display !== "tile" || width === 12) {
+      waiting = undefined;
+    } else if (waiting) {
+      paired.add(waiting).add(id);
+      waiting = undefined;
+    } else {
+      waiting = id;
+    }
+  }
+  return paired;
+}
+
+/** A notice shows itself only while its limit is crossed. */
+function isSilent({ display, result, alert }: ShownBlock): boolean {
+  return display === "alert" && result?.kind === "scalar" && !alert;
+}
+
+/** Only what is stored: results and headings come back from the server. */
+function storedBlock(block: ShownBlock): SenseBlock {
+  return senseBlockSchema.parse(block);
+}
+
+/** The id of a new record in the answer of its create form. */
+function createdId(
+  answer: WidgetData,
+  [first = "", second]: readonly string[],
+): string | undefined {
+  if (second === undefined) {
+    return z.object({ [first]: z.string() }).safeParse(answer).data?.[first];
+  }
+  return z
+    .object({ [first]: z.object({ [second]: z.string() }) })
+    .safeParse(answer).data?.[first]?.[second];
+}
+
+function readView(answer: WidgetData | undefined): DashboardView | undefined {
+  return dashboardAnswerSchema.safeParse(answer).data?.view;
+}
+
+/** The screen of every dashboard endpoint: shows its blocks and changes them. */
+export function SenseDashboardWidget({
+  filters,
+}: {
+  filters?: JSX.Element;
+} = {}): JSX.Element {
+  const { endpoint, t: translate } = useWidgetContext();
+  const view = useWidgetSelector<CreateApiEndpointAny>()(readView);
+  const response = useWidgetResponse();
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const interactive = useWidgetIsInteractive();
+  const embedded = useWidgetResponseOnly() === true && interactive;
+  const below = useContext(LandingSlotContext);
+  const mutations = useWidgetEndpointMutations();
+  const open = useOpenLink();
+  const [editing, setEditing] = useState(false);
+
+  const shown = view?.blocks.filter((block) => !isSilent(block)) ?? [];
+  // A start page on a phone keeps the numbers a dashboard opens with above its
+  // links; the rest follows below them.
+  const firstOther = shown.findIndex(({ display }) => display !== "tile");
+  const lead = firstOther > 0 ? shown.slice(0, firstOther) : shown.slice(0, 1);
+  const layout = embedded ? "compact" : "page";
+  if (response?.success === false) {
+    return (
+      <WidgetShell layout={layout} padding={embedded ? "none" : "md"}>
+        <EmptyBlock
+          title={translate(endpoint.title)}
+          message={response.message}
+        />
+        {interactive && !embedded && filters}
+      </WidgetShell>
+    );
+  }
+  if (!view) {
+    return <LoadingBlock />;
+  }
+  const canOpen = interactive ? open : undefined;
+  const grid = { period: view.period, locale, onOpen: canOpen };
+  return (
+    <WidgetShell layout={layout} padding={embedded ? "none" : "md"}>
+      {!embedded && (
+        <ControlPanel
+          locale={locale}
+          title={view.title}
+          caption={
+            <>
+              <P>{translate(endpoint.description)}</P>
+              {view.readAt && (
+                <P>
+                  {t("view.readAt", {
+                    time: formatTimestamp(view.readAt, locale),
+                  })}
+                </P>
+              )}
+            </>
+          }
+          actions={
+            interactive &&
+            !view.notice && (
+              <Div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={editing ? "secondary" : "ghost"}
+                  onClick={() => setEditing(!editing)}
+                >
+                  {editing ? t("edit.done") : t("edit.start")}
+                </Button>
+                {view.actions.map((link, index) => (
+                  <Button
+                    key={link.tool}
+                    type="button"
+                    size="sm"
+                    variant={
+                      index === view.actions.length - 1 ? "default" : "outline"
+                    }
+                    onClick={() => open(link)}
+                  >
+                    {link.label}
+                  </Button>
+                ))}
+              </Div>
+            )
+          }
+        />
+      )}
+      {view.notice ? (
+        <Notice notice={view.notice} onOpen={canOpen} />
+      ) : (
+        <>
+          {interactive &&
+            !embedded &&
+            (filters ?? <PeriodChoice view={view} />)}
+          {editing ? (
+            <EditableBlocks
+              view={view}
+              endpoint={endpoint}
+              reload={async (): Promise<void> => {
+                await mutations?.read?.refetch();
+              }}
+            />
+          ) : view.blocks.length === 0 ? (
+            <EmptyBlock
+              title={t("view.noBlocks")}
+              message={t("view.noBlocksHint")}
+              action={
+                interactive
+                  ? { label: t("edit.start"), onClick: () => setEditing(true) }
+                  : undefined
+              }
+            />
+          ) : (
+            <>
+              <BlockGrid {...grid} blocks={below ? lead : shown} />
+              {below && (
+                <SlotPortal target={below}>
+                  <BlockGrid {...grid} blocks={shown.slice(lead.length)} />
+                </SlotPortal>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {interactive && !embedded && (!view.notice || view.companyId) && (
+        <DashboardLinks links={view.links} onOpen={open} />
+      )}
+    </WidgetShell>
+  );
+}
+
+function BlockGrid({
+  blocks,
+  period,
+  locale,
+  onOpen,
+}: {
+  blocks: readonly ShownBlock[];
+  period: DashboardView["period"];
+  locale: CountryLanguage;
+  onOpen?: (link: SenseLink) => void;
+}): JSX.Element {
+  const paired = pairedOnPhone(blocks);
+  return (
+    <Div className="grid min-w-0 grid-cols-12 gap-3">
+      {blocks.map((block) => (
+        <Div
+          key={block.id}
+          data-sense-block={block.id}
+          className={`min-w-0 ${paired.has(block.id) ? "col-span-6" : "col-span-12"} ${SPAN[block.width]}`}
+        >
+          <BlockResult
+            block={block}
+            period={period}
+            locale={locale}
+            onOpen={onOpen}
+          />
+        </Div>
+      ))}
+    </Div>
+  );
+}
+
+function Notice({
+  notice: { title, message, action },
+  onOpen,
+}: {
+  notice: DashboardNotice;
+  onOpen?: (link: SenseLink) => void;
+}): JSX.Element {
+  return (
+    <EmptyBlock
+      title={title}
+      message={message}
+      action={
+        action?.label && onOpen
+          ? { label: action.label, onClick: () => onOpen(action) }
+          : undefined
+      }
+    />
+  );
+}
+
+function useOpenLink(): (link: SenseLink) => void {
+  const { push } = useWidgetNavigation();
+  return ({ tool, data, urlPathParams, created, overlay }) => {
+    void Promise.all([
+      resolveEndpoint(tool),
+      created ? resolveEndpoint(created.tool) : null,
+    ]).then(([endpoint, record]) => {
+      if (endpoint) {
+        push(endpoint, {
+          data,
+          urlPathParams,
+          renderInModal: overlay,
+          replaceOnSuccess:
+            created && record
+              ? {
+                  endpoint: record,
+                  getUrlPathParams: (
+                    answer: WidgetData,
+                  ): Record<string, string> | undefined => {
+                    const id = createdId(answer, created.idPath);
+                    return id ? { [created.param]: id } : undefined;
+                  },
+                }
+              : undefined,
+        });
+      }
+      return undefined;
+    });
+  };
+}
+
+function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const form = useWidgetForm<CreateApiEndpointAny>();
+  const submit = useWidgetOnSubmit();
+  if (!form || !view.blocks.some(({ result }) => result?.range)) {
+    return null;
+  }
+  return (
+    <Div className="w-full @md:w-64">
+      <Choice
+        label={t("view.period")}
+        value={view.period ?? OWN_PERIODS}
+        options={[
+          { value: OWN_PERIODS, label: t("view.periodOwn") },
+          ...SENSE_PERIODS.map((period) => ({
+            value: period,
+            label: t(`view.periods.${period}`),
+          })),
+        ]}
+        onSelect={(period) => {
+          form.setValue("period", period === OWN_PERIODS ? undefined : period, {
+            shouldDirty: true,
+          });
+          submit?.();
+        }}
+      />
+    </Div>
+  );
+}
+
+/** A layout before a change, and whether it was the viewer's own. */
+interface LayoutStep {
+  blocks: ShownBlock[];
+  own: boolean;
+}
+
+/** Every change is stored at once; undo and reset lead back. */
+function EditableBlocks({
+  view,
+  endpoint,
+  reload,
+}: {
+  view: DashboardView;
+  endpoint: CreateApiEndpointAny;
+  reload: () => Promise<void>;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { t } = scopedTranslation.scopedT(locale);
+  const [draft, setDraft] = useState<LayoutStep>();
+  const [history, setHistory] = useState<LayoutStep[]>([]);
+  const [message, setMessage] = useState<string>();
+  const [figures, setFigures] = useState<SenseFigure[]>();
+  const [picking, setPicking] = useState(false);
+  const [dragged, setDragged] = useState<string>();
+  // Saves run one after the other; only the last one reads the result.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
+  const current: LayoutStep = draft ?? {
+    blocks: view.blocks,
+    own: view.origin === "own",
+  };
+  const { blocks } = current;
+
+  const save = async (
+    next: SenseBlock[] | null,
+    forCompany = false,
+  ): Promise<void> => {
+    const result = await apiClient.mutate(
+      saveDefinition.PUT,
+      logger,
+      user,
+      {
+        dashboard: view.dashboard,
+        companyId: view.companyId ?? undefined,
+        forCompany,
+        blocks: next,
+      },
+      undefined,
+      locale,
+    );
+    setMessage(
+      result.success
+        ? forCompany && next
+          ? t("edit.shared")
+          : undefined
+        : result.message,
+    );
+    waiting.current -= 1;
+    if (waiting.current === 0) {
+      await reload();
+      if (waiting.current === 0) {
+        setDraft(undefined);
+      }
+    }
+  };
+  const store = (next: SenseBlock[] | null, forCompany = false): void => {
+    waiting.current += 1;
+    const before = queue.current;
+    queue.current = (async (): Promise<void> => {
+      await before;
+      await save(next, forCompany);
+    })();
+  };
+  const change = (next: ShownBlock[]): void => {
+    setHistory([...history, current]);
+    setDraft({ blocks: next, own: true });
+    store(next.map(storedBlock));
+  };
+  const move = (from: number, to: number): void => {
+    const next = [...blocks];
+    const [block] = next.splice(from, 1);
+    if (block && to >= 0) {
+      next.splice(to, 0, block);
+      change(next);
+    }
+  };
+  const pick = async (): Promise<void> => {
+    setPicking(true);
+    const answer = await apiClient.fetch(
+      endpoint,
+      logger,
+      user,
+      {
+        editing: true,
+        ...(view.companyId ? { companyId: view.companyId } : {}),
+      },
+      undefined,
+      locale,
+    );
+    const parsed = dashboardAnswerSchema.safeParse(
+      answer.success ? answer.data : undefined,
+    );
+    setFigures(parsed.data?.view.figures ?? []);
+  };
+  const add = (figure: SenseFigure): void => {
+    const [display = "table"] = displaysFor(figure.shape);
+    setPicking(false);
+    change([
+      ...blocks,
+      {
+        id: crypto.randomUUID(),
+        source: { tool: figure.tool, figure: figure.figure },
+        display,
+        width: display === "tile" ? 3 : 6,
+        heading: figure.label,
+        result: null,
+      },
+    ]);
+  };
+  const origin = {
+    own: t("edit.ownLayout"),
+    company: t("edit.companyLayout"),
+    default: t("edit.defaultLayout"),
+  }[view.origin];
+
+  return (
+    <Div className="flex min-w-0 flex-col gap-3">
+      <Div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-2">
+        <Button type="button" size="sm" onClick={() => void pick()}>
+          {t("edit.add")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={history.length === 0}
+          onClick={() => {
+            const previous = history.at(-1);
+            if (previous) {
+              setHistory(history.slice(0, -1));
+              setDraft(previous);
+              store(previous.own ? previous.blocks.map(storedBlock) : null);
+            }
+          }}
+        >
+          {t("edit.undo")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          title={t("edit.resetHint")}
+          disabled={view.origin !== "own"}
+          onClick={() => {
+            setHistory([...history, current]);
+            store(null);
+          }}
+        >
+          {t("edit.reset")}
+        </Button>
+        {view.canShare && view.origin === "company" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setHistory([]);
+              store(null, true);
+            }}
+          >
+            {t("edit.resetCompany")}
+          </Button>
+        )}
+        {view.canShare && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={view.origin !== "own"}
+            onClick={() => {
+              setHistory([]);
+              store(blocks.map(storedBlock), true);
+            }}
+          >
+            {t("edit.share")}
+          </Button>
+        )}
+        <P aria-live="polite" className="text-xs text-muted-foreground">
+          {message ?? origin}
+        </P>
+      </Div>
+      {picking && (
+        <FigurePicker
+          figures={figures}
+          locale={locale}
+          onPick={add}
+          onClose={() => setPicking(false)}
+        />
+      )}
+      <Div
+        aria-busy={draft !== undefined}
+        className="grid min-w-0 grid-cols-12 gap-3"
+      >
+        {blocks.map((block, index) => (
+          <Div
+            key={block.id}
+            className={`col-span-12 min-w-0 ${SPAN[block.width]}`}
+          >
+            <BlockEditor
+              block={block}
+              locale={locale}
+              first={index === 0}
+              last={index === blocks.length - 1}
+              onChange={(patch) =>
+                change(
+                  blocks.map((item) =>
+                    item.id === block.id ? { ...item, ...patch } : item,
+                  ),
+                )
+              }
+              onMove={(by) => move(index, index + by)}
+              onRemove={() =>
+                change(blocks.filter(({ id }) => id !== block.id))
+              }
+              onDragStart={() => setDragged(block.id)}
+              onDropHere={() => {
+                const from = blocks.findIndex(({ id }) => id === dragged);
+                setDragged(undefined);
+                if (from >= 0 && from !== index) {
+                  move(from, index);
+                }
+              }}
+            >
+              {draft &&
+              !block.result &&
+              !view.blocks.some(({ id }) => id === block.id) ? (
+                <LoadingBlock announce size="sm" />
+              ) : isSilent(block) ? (
+                <P className="px-2 text-xs text-muted-foreground">
+                  {t("view.empty")}
+                </P>
+              ) : (
+                <BlockResult
+                  block={block}
+                  period={view.period}
+                  locale={locale}
+                />
+              )}
+            </BlockEditor>
+          </Div>
+        ))}
+      </Div>
+    </Div>
+  );
+}

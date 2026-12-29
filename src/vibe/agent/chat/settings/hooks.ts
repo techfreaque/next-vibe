@@ -24,6 +24,7 @@ import {
 import type { ChatModelId } from "../../ai-stream/models";
 import { getAudioQueue } from "../../ai-stream/stream/hooks/audio-queue";
 import type { ViewModeValue } from "../enum";
+import { useModelSelectorState } from "../hooks/model-selector-state";
 import type {
   ChatSettingsGetResponseOutput,
   ChatSettingsUpdateRequestOutput,
@@ -34,6 +35,12 @@ import type { ComposerSelectionScope } from "./use-thread-selection";
 export const ComposerSelectionContext = createContext<
   (ComposerSelectionScope & { account: ChatSettingsGetResponseOutput }) | null
 >(null);
+
+/**
+ * Why the composer has no model, as one sentence for the picker; null while it
+ * has one. Its value comes from `useModelChoice`.
+ */
+export const ModelChoiceContext = createContext<string | null>(null);
 
 interface UseChatSettingsReturn {
   settings: ChatSettingsGetResponseOutput | null;
@@ -66,6 +73,7 @@ export function useChatSettings(
 ): UseChatSettingsReturn {
   const { locale } = useTranslation();
   const composer = useContext(ComposerSelectionContext);
+  const modelChoice = useContext(ModelChoiceContext);
   const isAuthenticated = useMemo(
     () => user !== undefined && !user.isPublic,
     [user],
@@ -104,9 +112,13 @@ export function useChatSettings(
   const accountSettings =
     !hydrated && initialData ? initialData : (endpoint.read?.data ?? null);
 
-  const settings = composer
+  const selected = composer
     ? { ...(accountSettings ?? composer.account), ...composer.selection }
     : accountSettings;
+  const settings =
+    selected && modelChoice !== null
+      ? { ...selected, selectedModel: null }
+      : selected;
 
   // Update settings handler - goes through endpoint (API or localStorage)
   // Wrapped in useCallback to provide stable reference for dependent hooks
@@ -153,6 +165,9 @@ export function useChatSettings(
           };
         },
       );
+      if (updates.selectedModel) {
+        useModelSelectorState.getState().notePick();
+      }
 
       // Send ONLY the changed fields, straight to the endpoint. Submitting
       // the shared create form sent every field it held, so a stale value

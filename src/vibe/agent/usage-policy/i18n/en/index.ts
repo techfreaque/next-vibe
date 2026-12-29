@@ -69,7 +69,7 @@ export const translations = {
         ownerRecommendedLabel: "Owner recommendation",
         unavailable: "Unavailable",
         usedTargetSummary: "{{used}}% used / target {{target}}%",
-        usedNoTargetSummary: "{{used}}% used (target unavailable)",
+        usedNoTargetSummary: "{{used}}% used",
         ceilingSummary: "Autonomous ceiling {{ceiling}}%",
         reserveValue: "{{percent}}% reserve",
         resetDayReserveValue: "{{percent}}% reset-day reserve",
@@ -318,11 +318,7 @@ export const translations = {
         "{{model}} ({{source}}) {{window}} quota is exhausted ({{used}}% used, resets {{resetsAt}}). {{details}}",
       reserve:
         "{{model}} ({{source}}) {{window}} quota reached the owner reserve ({{used}}% used, {{reserve}}% reserve, target {{target}}, resets {{resetsAt}}). Direct owner interactive requests may still use the reserve. {{details}}",
-      pace: "{{model}} ({{source}}) {{window}} quota is ahead of pace ({{used}}% used vs {{target}} target, {{reserve}}% reserve, resets {{resetsAt}}). {{details}}",
-      unknown:
-        "{{model}} ({{source}}) has no current quota reset snapshot for autonomous pacing ({{reserve}}% reserve). Refresh usage or run interactively as owner. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) has no current quota measurement for autonomous pacing ({{reserve}}% reserve): the live quota check failed with {{error}}. Run interactively as owner or fix the CLI. {{details}}",
+      pace: "{{model}} ({{source}}) {{window}} quota is ahead of pace ({{used}}% used vs {{target}} target, {{reserve}}% reserve, resets {{resetsAt}}). Autonomous runs can start again from {{resumesAt}}. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) reached its weekly budget ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

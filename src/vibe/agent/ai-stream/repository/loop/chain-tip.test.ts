@@ -27,8 +27,8 @@ import { ChatModelId, getChatModelById } from "../../models";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { scopedTranslation } from "../../stream/i18n";
 import * as compactingCore from "../compacting/core";
-import { COMPACT_TRIGGER } from "../core/constants";
-import * as stream from "../core/stream";
+import { COMPACT_TRIGGER } from "../run-state/constants";
+import * as stream from "../run-state/stream";
 import { StreamLoop } from "./loop";
 
 afterEach(() => mock.restore());

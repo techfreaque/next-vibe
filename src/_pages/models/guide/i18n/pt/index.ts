@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
       "Comece pela tarefa que você quer concluir, não por uma lista gigante de modelos. Cada indicação abaixo vem do nosso catálogo ativo com o preço atual em créditos e link direto.",
   },
   tip: {
-    title: "Como testar modelos sem desperdiçar créditos",
-    body: "Comece com um modelo mais barato para testar o prompt e o enquadramento antes de rodar um modelo mais caro. No chat, você também pode descrever seu objetivo e perguntar qual modelo combina melhor e quanto custa antes de gerar.",
+    title: "Como comparar modelos",
+    body: "O chat hospedado e as instalações próprias que usam um provedor remoto aproveitam a memória do provedor. Teste primeiro uma tarefa típica em um modelo mais barato. Se você roda os modelos localmente, escolha versões que deixem memória para o contexto e compare a qualidade e a velocidade das respostas usando a mesma tarefa.",
   },
   roles: {
     budget: "Mais barato para testar",

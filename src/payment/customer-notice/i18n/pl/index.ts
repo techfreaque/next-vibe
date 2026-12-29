@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Płatności",
     preview: {
       kind: {
+        planChangeScheduled: "Zaplanowano zmianę planu",
+        planChangeReminder: "Zbliża się zmiana planu",
         partialCryptoCredit: "Rozliczenie płatności kryptowalutą",
         label: "Rodzaj",
         description: "Którego zdarzenia płatniczego dotyczy mail",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Zaplanowana zmiana subskrypcji",
+      subject: "Zaplanowano zmianę planu",
+      headline: "Zaplanowano zmianę planu",
+      previewText:
+        "W dniu {{date}} przejdziesz na plan {{itemName}}. Tego dnia pobierzemy {{amount}}.",
+      body: "W dniu {{date}} przejdziesz na plan {{itemName}}. Tego dnia pobierzemy {{amount}}.",
+      next: "Dziś nic nie płacisz. Do czasu zmiany zachowasz obecny plan i kredyty. Możesz odwołać zmianę na stronie subskrypcji, zanim wejdzie w życie.",
+      cta: "Zarządzaj subskrypcją",
+    },
+    planChangeReminder: {
+      subject: "Zbliża się zmiana planu",
+      headline: "Zbliża się zmiana planu",
+      previewText:
+        "W dniu {{date}} przejdziesz na plan {{itemName}}. Tego dnia pobierzemy {{amount}}.",
+      body: "W dniu {{date}} przejdziesz na plan {{itemName}}. Tego dnia pobierzemy {{amount}}.",
+      next: "Możesz odwołać zmianę na stronie subskrypcji, zanim wejdzie w życie.",
+      cta: "Zarządzaj subskrypcją",
+    },
     partialCryptoCredit: {
       reference: "Numer referencyjny NOWPayments {{itemName}}.",
       details:
@@ -121,6 +142,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} odnowi się {{date}}. Jeśli chcesz go zachować, nic nie musisz robić.",
       headline: "Twój plan wkrótce się odnowi",
       body: "{{itemName}} odnowi się {{date}}. Tego dnia ponownie obciążymy Twoją kartę, a miesięczne kredyty zostaną uzupełnione.",
+      bodyWithAmount:
+        "{{itemName}} odnowi się {{date}}. Tego dnia obciążymy Twoją kartę kwotą {{amount}}, a miesięczne kredyty zostaną uzupełnione.",
       next: "Zostajesz? Nic nie musisz robić. Jeśli chcesz zatrzymać odnowienie, otwórz stronę subskrypcji przed {{date}}.",
       cta: "Otwórz subskrypcję",
     },

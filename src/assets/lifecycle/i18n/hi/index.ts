@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     eventType: "क्या हुआ",
     eventDate: "तारीख",
     currency: "मुद्रा",
+    inventoryNumber: "इन्वेंटरी नं.",
+    amount: "राशि",
     amountCents: "सकल राशि (सेंट्स)",
     accumulatedDepreciationCents: "संचित मूल्यह्रास (सेंट्स)",
     proceedsCents: "बिक्री आय (सेंट्स)",
@@ -60,34 +62,21 @@ export const translations: typeof enTranslations = {
     selectAsset: "स्थायी परिसंपत्ति चुनें",
   },
   list: {
-    title: "परिसंपत्ति जीवनचक्र जीएल प्रविष्टियाँ",
-    titleShort: "जीवनचक्र जीएल",
+    title: "परिसंपत्तियाँ: खरीद और निपटान",
+    titleShort: "परिसंपत्ति प्रविष्टियाँ",
     description:
-      "लिंक की गई सामान्य बही जर्नल प्रविष्टियों के साथ अधिग्रहण, तकनीकी सुधार और निपटान की समीक्षा करें।",
-    success: "जीवनचक्र घटनाएँ लोड हुईं",
-    back: "वापस",
-    postAction: "घटना पोस्ट करें",
+      "खरीदी, सुधारी, बेची या स्क्रैप की गई हर परिसंपत्ति, उसकी बही प्रविष्टि के साथ।",
+    success: "परिसंपत्ति प्रविष्टियाँ लोड हुईं",
+    postAction: "परिसंपत्ति दर्ज करें",
     taxPlanAction: "कर मूल्यह्रास अनुसूची",
-    allEvents: "सभी घटना प्रकार",
-    emptyTitle: "अभी कोई जीवनचक्र प्रविष्टि नहीं",
+    emptyTitle: "अभी कोई परिसंपत्ति प्रविष्टि नहीं",
     emptyDescription:
-      "संतुलित जीएल प्रविष्टियाँ बनाने के लिए अधिग्रहण, सुधार, बिक्री या स्क्रैप पोस्ट करें।",
-    metrics: {
-      totalEvents: "पोस्ट की गई घटनाएँ",
-      capitalizedTotal: "पूंजीकृत वृद्धि",
-      disposalNetGainLoss: "शुद्ध निपटान लाभ / हानि",
-    },
-    columns: {
-      eventDate: "तिथि",
-      asset: "परिसंपत्ति",
-      eventType: "घटना",
-      amount: "सकल राशि",
-      nbv: "शुद्ध मूल्य",
-      gainLoss: "लाभ / हानि",
-      journalEntry: "जर्नल प्रविष्टि",
-    },
+      "परिसंपत्ति की खरीद, सुधार, बिक्री या स्क्रैप यहाँ दर्ज करें। बही प्रविष्टि अपने आप बन जाती है।",
   },
   post: {
+    back: "वापस",
+    noAccounts:
+      "लेखा प्रविष्टि के लिए कोई खाता उपलब्ध नहीं है। खाता सूची में एक सक्रिय खाता जोड़ें।",
     title: "संपत्ति की खरीद, बिक्री या निपटान दर्ज करें",
     titleShort: "संपत्ति दर्ज करें",
     description:

@@ -2,10 +2,7 @@ import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
 import { LineFrameBuffer } from "next-vibe/core/utils/line-frame-buffer";
 
-import type {
-  Json,
-  JsonObject,
-} from "../../../../coding-agent/providers/codex/protocol";
+import type { Json, JsonObject } from "../codex/protocol";
 import { openCodeFrameSchema } from "./types";
 
 const MAX_FRAME_BYTES = 256 * 1024;

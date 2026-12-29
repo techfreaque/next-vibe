@@ -89,6 +89,7 @@ import { useResourceRead } from "../../templates/collection/resource-request";
 import { ToolTrailContext } from "../../templates/control-panel/context";
 import { ToolPageFrameReset } from "../../templates/control-panel/frame-reset";
 import { scopedTranslation as statesTranslation } from "../../templates/states/i18n";
+import { OpenFailureNotice } from "../../templates/states/open-failure-notice";
 import { EndpointRenderer, type SubmitButtonConfig } from "./EndpointRenderer";
 import type { ToolEndpointTemplateProps } from "./ToolEndpointTemplate";
 
@@ -519,7 +520,9 @@ function EndpointsPageBody<
     );
     const specialRequest = extractAllFields(activeEndpoint.fields).some(
       ([key, field]) => {
+        // A filter the view names is shown as a chip on the shared list.
         if (
+          view.filters?.includes(key) ||
           !("includeInCacheKey" in field) ||
           field.includeInCacheKey !== true ||
           !readFieldVisibility(field).hidden
@@ -539,6 +542,15 @@ function EndpointsPageBody<
       undefined,
       filterUserPermissionRoles(user.roles),
     );
+    if (!resolved.ok) {
+      // Falling back to the endpoint's own widget must not pass unnoticed.
+      logger.error("List view declaration is invalid, showing the widget", {
+        endpoint: activeEndpoint.path.join("/"),
+        issues: resolved.issues
+          .map(({ path, message }) => `${path}: ${message}`)
+          .join("; "),
+      });
+    }
     return resolved.ok && resolved.plan.columns.length
       ? resolved.plan
       : undefined;
@@ -548,6 +560,7 @@ function EndpointsPageBody<
     disabled,
     endpointOptions?.read?.initialState,
     isGetEndpoint,
+    logger,
     pickerMode,
     platform,
     providedEndpointInstance,
@@ -1132,14 +1145,12 @@ function EndpointsPageBody<
   // - Disabled (read-only display mode), OR
   // - Stack is disabled, OR
   // - Stack is empty, OR
-  // - Stack has ONLY modals (base is the background for them), OR
-  // - A push/replace is pending (widget preloading — keep old view while loading)
+  // - Stack has ONLY modals (base is the background for them)
   const isBaseVisible =
     disabled ||
     _disableNavigationStack ||
     finalNavigation.stack.length === 0 ||
-    onlyModals ||
-    navigationIsPushPending;
+    onlyModals;
 
   // The base layer mounts the first time it is visible and then stays mounted
   // (hidden) to preserve its state under stacked entries. A page that opens
@@ -1215,6 +1226,9 @@ function EndpointsPageBody<
 
   return (
     <>
+      {!_disableNavigationStack && (
+        <OpenFailureNotice locale={locale} logger={logger} />
+      )}
       {/* Base endpoint layer - mounted once shown, kept to preserve state */}
       <Div
         className={cn(
@@ -1495,8 +1509,9 @@ function StackEntryRenderer({
       {/* Dialogs share the z-[500] overlay layer with popovers/selects/menus:
           DOM (open) order stacks them, so a modal opened from the model
           selector popover covers it, and a select opened inside the modal
-          covers the modal */}
-      <DialogContent className="sm:max-w-[600px] max-w-[90vw] max-h-[min(80dvh,calc(100dvh-80px))] overflow-y-auto">
+          covers the modal. Only the dialog scrolls: a second scroller inside
+          it would keep a sticky submit button out of view. */}
+      <DialogContent className="sm:max-w-[600px] max-w-[90vw] max-h-[min(80dvh,calc(100dvh-80px))] overflow-y-auto [&_[data-tool-page-content]]:overflow-visible [&_[data-form-footer]]:-bottom-6">
         {!isCliPlatform(platform) && (
           <>
             <DialogTitle className="sr-only">

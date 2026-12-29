@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "कंपनी की सामान्य फ़ाइल",
+      privateCompany: "कंपनी की निजी फ़ाइल",
       invoice: "इनवॉइस",
       estimate: "कोटेशन",
       bill: "विक्रेता बिल",
@@ -112,7 +113,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "खोजें",
-      description: "फ़ाइल का नाम या नोट।",
+      description: "फ़ाइल का नाम, नोट या उससे जुड़े रिकॉर्ड का नाम या नंबर डालकर खोजें।",
       placeholder: "फ़ाइलें खोजें",
     },
     includeDeleted: {
@@ -158,6 +159,8 @@ export const translations: typeof enTranslations = {
       description: "फ़ाइल रिकॉर्ड के साथ सेव हो गई है।",
     },
     widget: {
+      destination: "किससे जोड़ें",
+      privateFileHint: "यह फ़ाइल सिर्फ़ कंपनी के मालिक और एडमिन खोल सकते हैं।",
       chooseTypeHint: "कंपनी की सामान्य फ़ाइल अपलोड करें या उससे जुड़ा रिकॉर्ड चुनें।",
       pick: "फ़ाइल चुनें",
       reading: "फ़ाइल पढ़ी जा रही है...",
@@ -224,7 +227,8 @@ export const translations: typeof enTranslations = {
       back: "वापस",
       openPdf: "PDF खोलें",
       details: "फ़ाइल का विवरण",
-      previewExcerpt: "यहाँ फ़ाइल का शुरुआती हिस्सा दिख रहा है। बाकी पढ़ने के लिए फ़ाइल डाउनलोड करें।",
+      previewExcerpt:
+        "यहाँ फ़ाइल का शुरुआती हिस्सा दिख रहा है। बाकी पढ़ने के लिए फ़ाइल डाउनलोड करें।",
       previewAlt: "{{filename}} का प्रीव्यू",
     },
   },

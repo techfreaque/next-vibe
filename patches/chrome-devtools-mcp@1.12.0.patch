@@ -1,3 +1,15 @@
+diff --git a/build/src/McpResponse.js b/build/src/McpResponse.js
+--- a/build/src/McpResponse.js
++++ b/build/src/McpResponse.js
+@@ -1249,6 +1249,8 @@
+     const title = truncateTitle(rawTitle);
+     const entry = {
+         id: mcpPage.id,
++        // The id Chrome gave the tab: page ids differ in every process.
++        targetId: mcpPage.targetId,
+         url: mcpPage.url(),
+         title,
+         selected: context.isPageSelected(mcpPage),
 diff --git a/build/src/third_party/index.js b/build/src/third_party/index.js
 --- a/build/src/third_party/index.js
 +++ b/build/src/third_party/index.js

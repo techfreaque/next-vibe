@@ -3,14 +3,12 @@ export const translations = {
     title: "Ask Uncensored AI Anything: Free Instant Answers",
     description:
       "Ask uncensored AI any question and get a direct answer without lectures. Pick the right model for facts, politics or fiction and start with free guest credits.",
-    category: "Uncensored AI",
     imageAlt: "Asking an uncensored AI model a direct question",
     keywords:
       "ask uncensored AI, uncensored ask AI, ask AI uncensored, uncensored AI ask anything, ask uncensored AI anything, uncensored AI answer, AI that answers any question, uncensored AI questions, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Uncensored AI",
     readTime: "7 min read",
     title: "Ask uncensored AI anything: get the answer, not the lecture",
     subtitle:

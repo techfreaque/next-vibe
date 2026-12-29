@@ -103,8 +103,13 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Cari",
-      description: "Judul, pelanggan, kontak, atau email.",
-      placeholder: "Cari peluang",
+      description: "Peluang, pelanggan, atau nilai",
+      placeholder: "Peluang, pelanggan, atau nilai",
+    },
+    activitySearch: {
+      description:
+        "Cari aktivitas berdasarkan ringkasan, nama peluang, atau catatan.",
+      placeholder: "Aktivitas, peluang, atau catatan",
     },
     stageId: {
       first: "Tahap pertama",
@@ -191,7 +196,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Perkiraan closing",
       description: "Kapan Anda perkirakan keputusannya keluar.",
-      placeholder: "2026-12-31",
+      placeholder: "Pilih tanggal",
     },
     source: {
       label: "Sumber",
@@ -259,7 +264,7 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Tenggat",
       description: "Kapan harus selesai.",
-      placeholder: "2026-12-10",
+      placeholder: "Pilih tanggal",
     },
     assignedUserId: {
       self: "Tugaskan kepada saya",
@@ -281,12 +286,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Dari",
       description: "Hari pertama periode untuk deal yang menang dan kalah.",
-      placeholder: "2026-01-01",
+      placeholder: "Pilih tanggal",
     },
     to: {
       label: "Sampai",
       description: "Hari terakhir periode untuk deal yang menang dan kalah.",
-      placeholder: "2026-12-31",
+      placeholder: "Pilih tanggal",
     },
   },
   response: {
@@ -593,6 +598,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Metrik alur penjualan",
+    period: "Periode laporan",
+    allSalespeople: "Semua staf penjualan",
     title: "Analisis pipeline",
     titleShort: "Analisis",
     description:

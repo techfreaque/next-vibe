@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -23,6 +23,11 @@ import {
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import {
+  documentAmountMatch,
+  documentPage,
+  documentSearchPattern,
+} from "@/finance/document-list";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import type { SupplierEvidenceOutput } from "@/finance/supplier-evidence/definition";
 import { SupplierEvidenceRepository } from "@/finance/supplier-evidence/repository";
@@ -35,7 +40,7 @@ import {
   parkMailboxTaxPending,
 } from "@/finance/supplier-evidence/tax-pending";
 import { MailParseError } from "@/messenger/mail-parser/parse-mail";
-import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
+import { linkEvidenceBillsToBankBookings } from "@/payment/bill/shared/existing-booking-link";
 import { paymentBills } from "@/payment/db";
 
 import { resolveSystemMailboxConfig } from "../config";
@@ -59,6 +64,7 @@ import {
   type BillMailboxFailure,
   openBillMailbox,
 } from "./imap";
+import { BILL_MAILBOX_PAGE_SIZE } from "./limits";
 import {
   extractSupplierDocument,
   type SupplierDocument,
@@ -964,7 +970,7 @@ export class BillMailboxRepository {
   }
 
   static async list(
-    companyId: string | undefined,
+    { companyId, search, page }: typeof definitions.GET.types.RequestOutput,
     userId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
@@ -983,6 +989,30 @@ export class BillMailboxRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
+      const pattern = search ? documentSearchPattern(search) : undefined;
+      const where = and(
+        eq(billMailboxReview.companyId, companyId),
+        pattern
+          ? or(
+              ilike(contactPartners.name, pattern),
+              ilike(contactPartners.email, pattern),
+              ilike(billMailboxReview.reference, pattern),
+              documentAmountMatch(
+                sql`case when ${billMailboxReview.grossAmount} ~ '^[0-9]+([.][0-9]+)?$' then ${billMailboxReview.grossAmount}::numeric end`,
+                search,
+                locale,
+              ),
+            )
+          : undefined,
+      );
+      const vendorJoin = eq(billMailboxReview.vendorId, contactPartners.id);
+      const [totals] = await db
+        .select({ value: count() })
+        .from(billMailboxReview)
+        .innerJoin(contactPartners, vendorJoin)
+        .where(where);
+      const total = totals?.value ?? 0;
+      const { currentPage } = documentPage(total, page, BILL_MAILBOX_PAGE_SIZE);
       const reviews = await db
         .select({
           id: billMailboxReview.id,
@@ -1007,15 +1037,15 @@ export class BillMailboxRepository {
             eq(paymentBills.companyId, billMailboxReview.companyId),
           ),
         )
-        .innerJoin(
-          contactPartners,
-          eq(billMailboxReview.vendorId, contactPartners.id),
-        )
-        .where(eq(billMailboxReview.companyId, companyId))
-        .orderBy(desc(billMailboxReview.createdAt))
-        .limit(100);
+        .innerJoin(contactPartners, vendorJoin)
+        .where(where)
+        .orderBy(desc(billMailboxReview.createdAt), desc(billMailboxReview.id))
+        .limit(BILL_MAILBOX_PAGE_SIZE)
+        .offset((currentPage - 1) * BILL_MAILBOX_PAGE_SIZE);
       return success({
         canScanMailbox,
+        total,
+        currentPage,
         reviews: reviews.map(({ billMetadata, ...row }) => ({
           ...row,
           taxPending: Boolean(mailboxTaxPending(billMetadata)),

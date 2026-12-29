@@ -94,6 +94,16 @@ test("a filename never reaches into another thread's folder", async () => {
   ).toBeNull();
 });
 
+test("a dot folder in the storage root is never read as a chat", async () => {
+  const { LocalStorageAdapter } = await import("./local-adapter");
+  const folder = path.join(fixtureEnv.CHAT_STORAGE_PATH, ".secrets");
+  await fs.mkdir(folder);
+  await fs.writeFile(path.join(folder, "KEY"), "secret");
+  const storage = new LocalStorageAdapter();
+  expect(await storage.getFileSize(".secrets", "KEY")).toBeNull();
+  expect(await storage.readFileContent(".secrets", "KEY")).toBeNull();
+});
+
 test("isSinglePathSegment accepts plain names only", async () => {
   const { isSinglePathSegment } = await import("./local-adapter");
   expect(isSinglePathSegment("a1b2.png")).toBe(true);
@@ -122,7 +132,9 @@ test("metadata, byte reads, listings, and parseStorageUrl refuse traversal segme
       ownThread,
     ),
   ).toBeNull();
-  expect(await storage.readFileBytes(otherFileId, `../${otherThread}`)).toBeNull();
+  expect(
+    await storage.readFileBytes(otherFileId, `../${otherThread}`),
+  ).toBeNull();
   expect(await storage.listFilesByThread(`../${otherThread}`)).toEqual([]);
   expect(
     parseStorageUrl("/api/en-US/vibe/agent/chat/threads/files/../secret.txt"),

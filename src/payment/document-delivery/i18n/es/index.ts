@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Volver",
   },
   deliver: {
+    notSent: "Correo sin enviar",
+    retryAction: "Enviar de nuevo",
+    checkOriginal:
+      "No podemos confirmar que el servidor aceptara este correo. Comprueba el envío original antes de mandar otra copia.",
+    retryUnavailable: "Ahora mismo no puedes volver a enviar este correo.",
     logTitle: "Registro de envíos por correo",
     logDescription:
       "Consulta los correos enviados y reenvía el PDF adjunto desde el correo del sistema.",

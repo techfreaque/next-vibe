@@ -25,7 +25,7 @@ import type {
 } from "ai";
 
 import { attemptReplacedMarkerSchema } from "../../providers/openrouter/replacement-attempts";
-import type { StepRequestSettings } from "../core/turn-timing-schema";
+import type { StepRequestSettings } from "../timing/turn-timing-schema";
 
 /** Size of the earlier reasoning a request sends back to the model. */
 export function replayedReasoningChars(

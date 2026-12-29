@@ -23,7 +23,11 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../shared/definition-shared";
-import { projectEditableFields, projectSummaryResponse } from "../fields";
+import { projectViewMutationOptions } from "../../shared/refresh";
+import {
+  projectEditableFields,
+  projectSummaryResponse,
+} from "../shared/fields";
 
 const ProjectCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectCreateWidget })),
@@ -44,14 +48,7 @@ const { POST } = createEndpoint({
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project", scope: "company" },
 
-  options: {
-    mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const { refreshProjectViews } = await import("../../shared/refresh");
-        await refreshProjectViews(logger);
-      },
-    },
-  },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: ProjectCreateWidgetLazy,

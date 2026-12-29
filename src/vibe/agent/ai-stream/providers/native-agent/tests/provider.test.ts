@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, it } from "bun:test";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -20,9 +21,14 @@ import type {
   LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { rootlessToolExecutionContext } from "../../../../../core/execution-context";
+import {
+  evaluateNativeRunPolicy,
+  type ResolvedNativeRunPolicy,
+} from "../options/policy";
 import { createNativeAgent, parseNativeModel } from "../provider";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
@@ -73,7 +79,12 @@ async function collect(
   return parts;
 }
 
-function model(budgetUsd: number | null, workspaceRoot: string) {
+function model(
+  budgetUsd: number | null,
+  workspaceRoot: string,
+  repository?: string,
+  policy?: ResolvedNativeRunPolicy,
+) {
   return createNativeAgent(
     logger,
     rootlessToolExecutionContext(),
@@ -85,6 +96,8 @@ function model(budgetUsd: number | null, workspaceRoot: string) {
         noteSeedChars: () => undefined,
       },
       workspaceRoot,
+      repository,
+      policy,
     },
     { claudeBin: fakeBin() },
   ).chat("claude:claude-sonnet-5-5");
@@ -205,6 +218,35 @@ describe.skipIf(process.platform === "win32")("native agent provider", () => {
         },
       },
     });
+  });
+
+  it("gives a run in a repository the project's rules, and a scratch run none", async () => {
+    const repository = join(base, "repo-rules");
+    mkdirSync(join(repository, ".git"), { recursive: true });
+    writeFileSync(join(repository, "AGENTS.md"), "Shared rule.");
+    writeFileSync(join(repository, "AGENTS.local.md"), "Local rule.");
+    const systemOf = async (inRepository: boolean): Promise<string> => {
+      const argsOut = join(base, `args-rules-${inRepository}.json`);
+      process.env.FAKE_CLAUDE_ARGS_OUT = argsOut;
+      const { stream } = await model(
+        null,
+        join(base, `ws-rules-${inRepository}`),
+        inRepository ? repository : undefined,
+      ).doStream(
+        callOptions([
+          { role: "user", content: [{ type: "text", text: "List files" }] },
+        ]),
+      );
+      await collect(stream);
+      const seen: SeenCall = JSON.parse(readFileSync(argsOut, "utf-8"));
+      return seen.system;
+    };
+    const system = await systemOf(true);
+    expect(system).toContain("Shared rule.");
+    expect(system.indexOf("Local rule.")).toBeGreaterThan(
+      system.indexOf("Shared rule."),
+    );
+    expect(await systemOf(false)).not.toMatch(/Shared rule|Local rule/);
   });
 
   it("reports a failed turn as an error and closes open work", async () => {

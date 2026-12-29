@@ -15,7 +15,7 @@ import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
+import { AbortReason } from "../../agent/ai-stream/repository/run-state/constants";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole } from "../../agent/chat/enum";
 import { DefaultFolderId } from "../../core/execution-context";

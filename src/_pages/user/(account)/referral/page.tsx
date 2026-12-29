@@ -17,10 +17,9 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { JSX } from "react";
 
 import { translations as configTranslations } from "@/env/i18n/en";
-
-import { scopedTranslation as pageT } from "./i18n";
-import { getReferralParams } from "./i18n/utils";
-import { ReferralPageClient } from "./page-client";
+import { getReferralParams } from "@/referral/dashboard/commission";
+import { ReferralPageClient } from "@/referral/dashboard/dashboard";
+import { scopedTranslation as pageT } from "@/referral/dashboard/i18n";
 
 interface ReferralPageProps {
   params: Promise<{

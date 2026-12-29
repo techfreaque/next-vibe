@@ -16,6 +16,7 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
+import { GUARD_WORK_DIR } from "../../../working-paths";
 import type {
   GuardStartRequestOutput,
   GuardStartResponseOutput,
@@ -187,7 +188,7 @@ export class GuardStartRepository {
         allowLocalhost: true,
       },
       filesystem: {
-        jailRoot: ".vibe-guard-instance/guard-jail",
+        jailRoot: `${GUARD_WORK_DIR}/guard-jail`,
         mountPoints: [
           { source: "src", target: "/jail/project/src", readonly: false },
           { source: "public", target: "/jail/project/public", readonly: false },
@@ -202,7 +203,7 @@ export class GuardStartRepository {
             readonly: true,
           },
         ],
-        tempDirectory: ".vibe-guard-instance/guard-temp",
+        tempDirectory: `${GUARD_WORK_DIR}/guard-temp`,
       },
     };
     /* eslint-enable i18next/no-literal-string */
@@ -319,7 +320,7 @@ export class GuardStartRepository {
           ...existingProfiles,
           "Vibe Guard": {
             // eslint-disable-next-line i18next/no-literal-string, eslint/no-template-curly-in-string
-            path: "${workspaceFolder}/.vibe-guard-instance/.guard.sh",
+            path: `\${workspaceFolder}/${GUARD_WORK_DIR}/.guard.sh`,
           },
         },
         "terminal.integrated.defaultProfile.linux": "Vibe Guard",
@@ -335,8 +336,8 @@ export class GuardStartRepository {
         `⚙️ Updated VSCode settings with guard integration: ${settingsPath}`,
       );
 
-      // Create guard script in .vibe-guard-instance
-      const guardInstancePath = path.join(projectPath, ".vibe-guard-instance");
+      // Write the guard launcher beside the disposable jail.
+      const guardInstancePath = path.join(projectPath, GUARD_WORK_DIR);
       if (!fs.existsSync(guardInstancePath)) {
         fs.mkdirSync(guardInstancePath, { recursive: true });
         logger.info(
@@ -371,14 +372,14 @@ export class GuardStartRepository {
 # Vibe Guard - Environment-Based Security
 set -e
 
-PROJECT_ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$PROJECT_ROOT"
 
 # Capture the original user home directory before it gets changed
 ORIGINAL_USER_HOME="$HOME"
 
 # Check if guard jail is set up
-GUARD_JAIL_ROOT="$PROJECT_ROOT/.vibe-guard-instance/guard-jail"
+GUARD_JAIL_ROOT="$PROJECT_ROOT/${GUARD_WORK_DIR}/guard-jail"
 if [ ! -f "$GUARD_JAIL_ROOT/whitelist.txt" ]; then
     echo "❌ Guard environment not set up. Run 'vibe guard' first."
     exit 1

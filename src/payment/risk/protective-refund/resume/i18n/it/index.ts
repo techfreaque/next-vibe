@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Rimborsi di protezione automatici",
     titleShort: "Rimborsi automatici",
     description:
-      "Controlla i pacchetti di crediti acquistati con un nuovo abbonamento 24 ore dopo l’acquisto: sotto il 10% dei crediti di abbonamento e pacchetto usati parte un rimborso di protezione. Reinvia anche i rimborsi rifiutati per saldo insufficiente. I crediti restano fino alla conferma; il cliente riceve l’avviso a rimborso completato.",
+      "Controlla i pacchetti di crediti acquistati con un nuovo abbonamento 24 ore dopo l’acquisto: sotto il 10% dei crediti di abbonamento e pacchetto usati parte un rimborso di protezione. Reinvia anche i rimborsi rifiutati per saldo insufficiente e porta a termine quelli interrotti. I crediti restano fino alla conferma; il cliente riceve l’avviso a rimborso completato.",
     tag: "Pagamenti",
     submit: "Esegui ora",
     fields: {
@@ -53,6 +53,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Rimborsi di protezione automatici",
     description:
-      "Ogni 30 minuti: decide sui pacchetti con abbonamento inutilizzato 24 ore dopo l’acquisto e reinvia i rimborsi rifiutati per saldo insufficiente",
+      "Ogni 30 minuti: decide sui pacchetti con abbonamento inutilizzato 24 ore dopo l’acquisto e reinvia i rimborsi interrotti o rifiutati per saldo insufficiente",
   },
 };

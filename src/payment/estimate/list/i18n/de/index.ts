@@ -87,9 +87,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Dokumente suchen",
-    description:
-      "Suche nach Angebotsnummer, Kundenname, E-Mail, Titel oder Angebots-ID. Filtere nach Unternehmen oder Status.",
-    placeholder: "Angebotsnummer, Kunde oder Titel",
+    description: "Angebotsnummer, Kunde, Titel oder Betrag",
+    placeholder: "Angebotsnummer, Kunde, Titel oder Betrag",
   },
   status: {
     label: "Status",
@@ -123,7 +122,7 @@ export const translations: typeof enTranslations = {
     newEstimate: "Neues Angebot",
     loading: "Angebote werden geladen...",
     noEstimates: "Noch keine Angebote.",
-    noEstimatesHint: "Erstellen Sie Ihr erstes Angebot.",
+    noEstimatesHint: "Erstelle dein erstes Angebot.",
     empty: {
       title: "Noch keine Angebote.",
       hint: "Erstes Angebot erstellen und loslegen.",

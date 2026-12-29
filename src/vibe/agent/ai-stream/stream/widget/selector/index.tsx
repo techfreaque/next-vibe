@@ -28,17 +28,13 @@ import {
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
 import { useChatBootContext } from "../../../../chat/hooks/context";
-import { useModelSelectorState } from "../../../../chat/model-selector-state";
-import { ComposerSelectionContext } from "../../../../chat/settings/hooks";
+import { useModelSelectorState } from "../../../../chat/hooks/model-selector-state";
+import { scopedTranslation as chatScopedTranslation } from "../../../../chat/i18n";
+import {
+  ComposerSelectionContext,
+  ModelChoiceContext,
+} from "../../../../chat/settings/hooks";
 import { isValidSkillLookupId } from "../../../../chat/slugify";
-import {
-  isOwnerViewer,
-} from "../../../../models/models";
-import {
-  ModelCreditDisplay,
-  type ModelCreditDisplayProps,
-  ViewerModelCreditDisplay,
-} from "../../../../models/widget/model-credit-display";
 import type { SkillGetResponseOutput } from "../../../../skills/[id]/definition";
 import { useSkill } from "../../../../skills/[id]/hooks";
 import { NO_SKILL_ID } from "../../../../skills/constants";
@@ -64,17 +60,7 @@ interface SelectorProps {
   skipSkillLookup?: boolean;
 }
 
-export function Selector(props: SelectorProps): JSX.Element {
-  // Controlled selectors can act on a different message, so only the composer
-  // is priced by the open chat.
-  return (
-    <ChatPriceProvider enabled={!props.onOpenChange}>
-      <SelectorButton {...props} />
-    </ChatPriceProvider>
-  );
-}
-
-function SelectorButton({
+export function Selector({
   skillId,
   modelId,
   locale,
@@ -87,6 +73,10 @@ function SelectorButton({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const composer = useContext(ComposerSelectionContext);
+  const chooseModel =
+    useContext(ModelChoiceContext) !== null
+      ? chatScopedTranslation.scopedT(locale).t("selector.chooseModel")
+      : null;
   const existingOverride = useFavoriteSelectOverride();
 
   const sharedOpen = useModelSelectorState((s) => s.modelSelectorOpen);
@@ -118,19 +108,11 @@ function SelectorButton({
   );
   const currentSkill = isClient ? (skill.read?.data ?? bootSkill) : bootSkill;
   const currentModel = useMemo(() => getChatModelById(modelId), [modelId]);
+  const modelName = chooseModel ?? currentModel?.name;
   const displaySkillName = !isModelOnly
     ? (currentSkill?.name ??
       (!shouldLookupSkill && skillId.trim() ? skillId : null))
     : null;
-
-  const priceProps: Omit<ModelCreditDisplayProps, "modelId"> = {
-    locale,
-    variant: "text",
-    interactive: false,
-    showMoney: false,
-    className:
-      "shrink-0 text-[11px] leading-5 text-muted-foreground tabular-nums",
-  };
 
   return (
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
@@ -155,43 +137,25 @@ function SelectorButton({
             ) : null}
           </Span>
 
-          {/* Who + which brain - truncates, never disappears */}
-          <Span className="flex min-w-0 items-center gap-2">
+          <Span className="flex min-w-0 items-center gap-2 overflow-hidden">
             {displaySkillName ? (
               <>
-                <Span className="truncate font-medium leading-5">
+                <Span className="max-w-full shrink-0 truncate font-medium leading-5">
                   {displaySkillName}
                 </Span>
-                {currentModel?.name && (
-                  <Span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
-                    {currentModel.icon ? (
-                      <Icon
-                        icon={currentModel.icon}
-                        className="h-3.5 w-3.5 shrink-0 opacity-80"
-                      />
-                    ) : null}
-                    <Span className="truncate">{currentModel.name}</Span>
+                {modelName && (
+                  <Span className="min-w-0 truncate text-xs leading-5 text-muted-foreground">
+                    {modelName}
                   </Span>
                 )}
               </>
             ) : (
               <Span className="truncate font-medium leading-5">
-                {currentModel?.name}
+                {modelName}
               </Span>
             )}
           </Span>
 
-          {modelId &&
-            currentModel &&
-            (user && isOwnerViewer(user) ? (
-              <ViewerModelCreditDisplay
-                {...priceProps}
-                modelId={modelId}
-                user={user}
-              />
-            ) : (
-              <ModelCreditDisplay {...priceProps} modelId={modelId} />
-            ))}
           <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -205,21 +169,24 @@ function SelectorButton({
         collisionPadding={8}
       >
         {/* Only render content when popover is open - so we don't fetch data until needed */}
-        {popoverOpen &&
-          (composer && !existingOverride ? (
-            <FavoriteSelectProvider
-              activeSkillId={modelId ? skillId : null}
-              activeModelId={modelId ?? null}
-              activeFavoriteId={composer.selection.activeFavoriteId}
-              onSelectFavorite={(item) => {
-                void composer.selectFavorite(item);
-              }}
-            >
+        {popoverOpen && (
+          <ChatPriceProvider enabled={!controlledOnOpenChange}>
+            {composer && !existingOverride ? (
+              <FavoriteSelectProvider
+                activeSkillId={modelId ? skillId : null}
+                activeModelId={modelId ?? null}
+                activeFavoriteId={composer.selection.activeFavoriteId}
+                onSelectFavorite={(item) => {
+                  void composer.selectFavorite(item);
+                }}
+              >
+                <SelectorContent locale={locale} />
+              </FavoriteSelectProvider>
+            ) : (
               <SelectorContent locale={locale} />
-            </FavoriteSelectProvider>
-          ) : (
-            <SelectorContent locale={locale} />
-          ))}
+            )}
+          </ChatPriceProvider>
+        )}
       </PopoverContent>
     </Popover>
   );

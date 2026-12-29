@@ -8,31 +8,26 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Borrador",
-    COUNTING: "En recuento",
-    POSTED: "Contabilizado",
+    COUNTING: "Contado",
+    POSTED: "Corregido",
     CANCELLED: "Anulado",
   },
   list: {
     title: "Inventarios",
     titleShort: "Inventarios",
     description:
-      "Cuente lo que hay de verdad en el almacén y corrija las existencias y la contabilidad.",
-    success: "Sesiones de inventario cargadas",
-    empty: "Todavía no hay inventarios.",
-    pickCompany: "Seleccione una empresa para ver las sesiones de inventario.",
+      "Cuenta lo que hay en el almacén y ajusta las existencias y la contabilidad.",
+    success: "Inventarios cargados",
+    empty: "Todavía no hay inventarios",
     createAction: "Nuevo inventario",
-    postAction: "Corregir existencias y contabilidad",
-    openJournal: "Abrir asiento",
-    allStatuses: "Todos los estados",
     back: "Atrás",
-    totalLabel: "Inventarios",
-    postedLabel: "Sesiones contabilizadas",
-    openLabel: "Sesiones abiertas",
+    openLabel: "Contados, existencias sin corregir",
   },
   create: {
     title: "Nuevo inventario",
     titleShort: "Nuevo inventario",
-    description: "Cuente un almacén. Los productos que deje vacíos no cambian.",
+    description:
+      "Cuenta la mercancía de un almacén. Si dejas un producto en blanco, sus existencias no cambian.",
     success: "Recuento guardado",
     createdNotice:
       "{{sessionNumber}}: {{lineCount}} producto(s) contados, valor de la diferencia {{netVariance}}. Las existencias cambian al corregirlas.",
@@ -42,13 +37,16 @@ export const translations: typeof enTranslations = {
     accountsSection: "Fecha, cuentas y notas",
     addLine: "Añadir otro producto",
     removeLine: "Eliminar",
-    countHint: "Escriba lo que ha contado. Deje vacío lo que no haya contado.",
+    countHint:
+      "Introduce la cantidad que has contado. Deja en blanco los productos que no hayas contado.",
     allMatch: "Todo coincide",
     summary: "{{count}} de {{total}} productos contados, diferencia {{value}}",
-    pickWarehouse: "Elija un almacén para ver sus productos.",
+    pickWarehouse: "Elige un almacén para ver sus productos.",
     noStock:
-      "Este almacén aún no tiene existencias. Añada los productos que haya encontrado.",
+      "Este almacén aún no tiene existencias. Añade los productos que hayas encontrado.",
     defaultAccount: "Cuenta estándar",
+    uncountedOnly: "Solo productos pendientes de contar",
+    noMatchingRows: "Ningún producto coincide con estos filtros.",
     searchProducts: "Buscar producto o referencia",
   },
   post: {
@@ -102,7 +100,7 @@ export const translations: typeof enTranslations = {
     idempotentReplay: "Repetición idempotente",
     postedAt: "Contabilizado el",
     createdAt: "Creado el",
-    sessions: "Sesiones",
+    sessions: "Inventarios",
     total: "Total",
     actions: "Acciones",
   },
@@ -116,17 +114,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para acceder a las sesiones de inventario.",
+      description: "Inicia sesión para acceder a las sesiones de inventario.",
     },
     validation: {
       title: "Datos de inventario no válidos",
       description:
-        "Revise el almacén, la fecha de corte, las cantidades contadas y las cuentas contables.",
+        "Revisa el almacén, la fecha de corte, las cantidades contadas y las cuentas contables.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para gestionar inventarios físicos de esta empresa.",
+        "No tienes permiso para gestionar inventarios físicos de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -151,13 +149,13 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
-    invalidDate: "Introduzca una fecha de calendario válida (AAAA-MM-DD).",
+    invalidDate: "Introduce una fecha válida (AAAA-MM-DD).",
     invalidAccount:
       "Las cuentas de activo y variación deben ser cuentas activas y contabilizables de esta empresa.",
     missingAccounts:
-      "La empresa no tiene cuenta de existencias o de coste de ventas. Elija ambas cuentas o créelas en el plan contable.",
+      "La empresa no tiene cuenta de existencias o de coste de ventas. Elige las dos cuentas o créalas en el plan contable.",
     periodClosed:
       "Ningún periodo contable abierto cubre la fecha del inventario.",
     alreadyPosted: "Esta sesión de inventario ya fue contabilizada.",

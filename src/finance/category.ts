@@ -30,14 +30,15 @@ export const category: CategoryDefinition = {
   },
   description: {
     "en-US": "Review monthly profit, provider costs and bank transactions.",
-    "de-DE": "Prüfen Sie Monatsergebnis, Anbieterkosten und Bankumsätze.",
+    "de-DE":
+      "Prüfe das Monatsergebnis, die Anbieterkosten und die Bankumsätze.",
     "pl-PL": "Sprawdź miesięczny wynik, koszty dostawców i transakcje bankowe.",
     "fr-FR":
       "Consultez le résultat mensuel, les coûts des prestataires et les opérations bancaires.",
     "it-IT":
-      "Consulti il risultato mensile, i costi dei fornitori e i movimenti bancari.",
+      "Consulta il risultato del mese, i costi dei fornitori e i movimenti bancari.",
     "es-ES":
-      "Revise el resultado mensual, los costes de los proveedores y los movimientos bancarios.",
+      "Consulta el resultado del mes, los costes de los proveedores y los movimientos bancarios.",
     "sk-SK":
       "Skontrolujte mesačný výsledok, náklady na poskytovateľov a bankové pohyby.",
     "hi-IN": "मासिक मुनाफ़ा, प्रोवाइडर खर्च और बैंक ट्रांज़ैक्शन देखें।",
@@ -131,8 +132,8 @@ export const category: CategoryDefinition = {
         "de-DE": "Umsätze aus einem verbundenen Bankkonto importieren.",
         "pl-PL": "Importuj transakcje z połączonego konta bankowego.",
         "fr-FR": "Importez les opérations d’un compte bancaire connecté.",
-        "it-IT": "Importi i movimenti da un conto bancario collegato.",
-        "es-ES": "Importe movimientos de una cuenta bancaria conectada.",
+        "it-IT": "Importa i movimenti da un conto bancario collegato.",
+        "es-ES": "Importa movimientos de una cuenta bancaria conectada.",
         "sk-SK": "Importujte transakcie z pripojeného bankového účtu.",
         "hi-IN": "कनेक्टेड बैंक अकाउंट से ट्रांज़ैक्शन इंपोर्ट करें।",
         "pt-BR": "Importe movimentações de uma conta bancária conectada.",

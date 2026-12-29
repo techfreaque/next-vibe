@@ -29,12 +29,20 @@ import { splitPreUploadedAttachments } from "../../../chat/uploads/constants";
 import { scopedTranslation as uploadsTranslation } from "../../../chat/uploads/i18n";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
-import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
+import { DEFAULT_TTS_VOICE_ID } from "../../../media/text-to-speech/constants";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
 import { downscaleAttachmentsForUpload } from "./attachment-downscale";
 import { isBackingFileGone } from "./attachment-readability";
+import { hasCachedAdmission } from "./confirm-admitted-send";
 import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
+import {
+  noteUndeliveredTurn,
+  sendGivenBackAgain,
+  takeUndeliveredTurn,
+  whenGivenBackArrives,
+} from "./given-back";
+import { rememberReplacedBranch } from "./replaced-branch";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure, UseAIStreamReturn } from "./use-ai-stream";
 
@@ -44,6 +52,10 @@ export interface CreateMessageParams {
   content: string;
   parentMessageId: string | null; // Caller must determine correct parent based on operation
   threadId: string;
+  /** Set by a caller that keeps the message until the server has it. */
+  userMessageId?: string;
+  /** Lost messages this one takes the place of. */
+  replacesMessageIds?: string[];
   audioInput?: { file: File };
   attachments?: File[];
   operation: "send" | "retry" | "edit";
@@ -76,6 +88,8 @@ export interface MessageOperationDeps {
   favoriteConfig: FavoriteConfig | null;
   /** Called immediately after the optimistic user message is added - switches the visible branch */
   setLeafMessageId?: (messageId: string) => void;
+  /** The leaf shown now: an edit or retry that fails goes back to it. */
+  getLeafMessageId?: () => string | null;
   locale: CountryLanguage;
   /**
    * Why the send stopped before or around the stream request, for the
@@ -122,6 +136,7 @@ export async function createAndSendUserMessage(
     settings,
     favoriteConfig,
     setLeafMessageId,
+    getLeafMessageId,
   } = deps;
 
   const { content, parentMessageId, threadId, audioInput, operation } = params;
@@ -144,12 +159,58 @@ export async function createAndSendUserMessage(
   let phase = "prepare-message";
   // Settles this send's userSendsInFlight entry exactly once, on every exit.
   let settleOwnSend = settledAlready;
+  const backToReplacedBranch =
+    operation !== "send" && setLeafMessageId && getLeafMessageId
+      ? rememberReplacedBranch({
+          threadId,
+          rootFolderId: currentRootFolderId,
+          logger,
+          shown: { getLeafMessageId, setLeafMessageId },
+        })
+      : null;
   try {
     // For tool confirmations, we don't create a new user message
     // We're just confirming existing tool calls
     const hasToolConfirmations =
       params.toolConfirmations && params.toolConfirmations.length > 0;
-    const newMessageId = hasToolConfirmations ? null : crypto.randomUUID();
+    const sameMessage = JSON.stringify([
+      operation,
+      threadId,
+      parentMessageId,
+      content,
+      attachments?.map(({ name, size }) => [name, size]),
+      audioInput?.file.size,
+    ]);
+    const lost =
+      hasToolConfirmations || params.userMessageId
+        ? {
+            messageId: params.userMessageId,
+            replacesMessageIds: params.replacesMessageIds ?? [],
+          }
+        : takeUndeliveredTurn(threadId, parentMessageId, sameMessage);
+    const { replacesMessageIds } = lost;
+    const newMessageId = hasToolConfirmations
+      ? null
+      : (lost.messageId ?? crypto.randomUUID());
+    replacesMessageIds.forEach(sendGivenBackAgain);
+
+    // It was given back and arrived after all: show it, there is nothing to send.
+    if (
+      newMessageId &&
+      hasCachedAdmission(
+        {
+          operation,
+          threadId,
+          rootFolderId: currentRootFolderId,
+          userMessageId: newMessageId,
+        },
+        logger,
+      )
+    ) {
+      sendGivenBackAgain(newMessageId);
+      setLeafMessageId?.(newMessageId);
+      return true;
+    }
 
     // Build message history (incognito only - server fetches from DB for server threads)
     // Use provided messageHistory if available (e.g., pre-filtered from send operation)
@@ -513,6 +574,7 @@ export async function createAndSendUserMessage(
         subFolderId: currentSubFolderId ?? null,
         threadId: threadId ?? null,
         userMessageId: newMessageId,
+        ...(replacesMessageIds.length > 0 && { replacesMessageIds }),
         parentMessageId: effectiveParentId ?? null,
         content,
         role: ChatMessageRole.USER,
@@ -544,6 +606,16 @@ export async function createAndSendUserMessage(
     settleOwnSend(streamStarted);
 
     if (!streamStarted) {
+      if (
+        newMessageId &&
+        !params.userMessageId &&
+        refusal?.stage === "transport"
+      ) {
+        noteUndeliveredTurn(threadId, parentMessageId, sameMessage, [
+          ...replacesMessageIds,
+          newMessageId,
+        ]);
+      }
       // addErrorMessageToChat (called inside startStream on failure) already
       // reverts the optimistic user message and adds an error message in its place.
       // Incognito saved that user message before the request: a send the
@@ -554,6 +626,22 @@ export async function createAndSendUserMessage(
         refusal?.stage === "server-rejection"
       ) {
         await forgetRefusedIncognitoSend(threadId, newMessageId, logger);
+      }
+      if (newMessageId) {
+        backToReplacedBranch?.({
+          id: newMessageId,
+          parentId: effectiveParentId ?? null,
+        });
+        if (setLeafMessageId && getLeafMessageId) {
+          const arrivedId = newMessageId;
+          const shown = getLeafMessageId();
+          whenGivenBackArrives(arrivedId, () => {
+            // Unless the person has gone to another branch or chat meanwhile.
+            if (getLeafMessageId() === shown) {
+              setLeafMessageId(arrivedId);
+            }
+          });
+        }
       }
       return false;
     }

@@ -3,6 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Esta parte no se ha cargado",
+      notLoadedOffline: "No tienes conexión. Se cargará en cuanto vuelva.",
+      notLoadedOnline: "Inténtalo de nuevo. Si sigue igual, recarga la página.",
+      retry: "Reintentar",
       title: "Algo salió mal",
       defaultMessage: "Ocurrió un error inesperado",
       errorDetails: "Detalles del error",
@@ -49,9 +53,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Ver primero",
     },
     toolUnavailable: {
-      permissionTitle: "No tienes acceso a esta herramienta",
+      permissionTitle: "No tienes acceso a esto",
       permissionMessage:
-        "Tu rol no puede abrirla. Pide acceso a un propietario del espacio.",
+        "Pertenece a otra empresa o tu rol no puede abrirlo. Pide acceso al propietario.",
       instanceTitle: "Esta herramienta no está en esta instancia",
       instanceMessage:
         "Funciona en otra instancia conectada. Cambia de instancia en la barra lateral para abrirla.",
@@ -134,6 +138,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Elegir archivo",
         enterPhoneNumber: "Ingresa el número de teléfono",
         required: "Obligatorio",
         selectDate: "Selecciona una fecha",
@@ -211,15 +216,17 @@ export const translations: typeof enTranslations = {
         "La respuesta del servidor no superó la validación: {{error}}",
       malformedResponse: "Respuesta de {{url}} con formato no válido",
       recordTimeout:
-        "Este registro tarda demasiado en cargarse. Vuelva a intentarlo.",
-      creditRefusalUnread: "Necesita más créditos para enviar esto.",
+        "Este registro tarda demasiado en cargarse. Vuelve a intentarlo.",
+      creditRefusalUnread: "Necesitas más créditos para enviar esto.",
       appUpdated:
         "El sitio se actualizó mientras tenías la página abierta. Recárgala para seguir.",
       signedOut:
         "Tu sesión ya no está abierta en esta página. Recárgala y vuelve a entrar.",
       cookiesBlocked:
         "Tu navegador o una de sus extensiones bloquea las cookies de este sitio. Sin ellas no se puede enviar nada. Permítelas y recarga la página.",
-      connectionLost: "Se cortó la conexión. Revísela y vuelva a intentarlo.",
+      frameCookiesBlocked:
+        "El chat no ha podido conservar la sesión. Abre el chat directamente en otra pestaña o permite las cookies del sitio del chat y recarga esta página.",
+      connectionLost: "Se cortó la conexión. Revísala y vuelve a intentarlo.",
       requestFailed: "Falló la solicitud a {{path}}: {{error}}",
       /**
        * `reason` is the endpoint's own declared error-type description, already

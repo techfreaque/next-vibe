@@ -4,8 +4,9 @@ import "server-only";
  * Threads Virtual Mount
  * Renders chat threads as markdown files at /threads/<rootFolder>/<folder>/<thread>.md
  */
-import { and, count as drizzleCount, desc, eq } from "drizzle-orm";
+import { and, count as drizzleCount, desc, eq, ne, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 
 import {
@@ -14,9 +15,12 @@ import {
   type ChatMessage,
   chatMessages,
   chatThreads,
+  threadSearchVector,
 } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { standardFolderName } from "../../chat/folders/standard-name";
 import type { LiveMountIndex, VirtualReadResult } from "./resolver";
+import type { VirtualSearchHit } from "./tasks";
 
 const ROOT_FOLDERS: readonly DefaultFolderId[] = [
   DefaultFolderId.PRIVATE,
@@ -106,6 +110,17 @@ export function renderThreadMessages(
     }
   }
   return messageLines;
+}
+
+const NEXT_ENTRY = /\n(?=\*\*(?:User|Assistant)\*\*[^\n]* \(\d{4}-|\*\[)/;
+const TURN = /^\*\*(?:User|Assistant)\*\*[^\n]*:\n([\s\S]*)$/;
+
+/** What the two said to each other in a thread file: no headers, no tool log. */
+export function conversationText(file: string): string {
+  return file
+    .split(NEXT_ENTRY)
+    .flatMap((entry) => TURN.exec(entry)?.[1]?.trim() ?? [])
+    .join("\n");
 }
 
 /**
@@ -215,13 +230,52 @@ export function threadFileName(thread: {
   return `${slugify(thread.title ?? "untitled")}-${thread.id}.md`;
 }
 
+/**
+ * What the search row of a thread is embedded from: title, tags and preview.
+ * The messages have vectors of their own.
+ */
+export function buildThinThreadContent(thread: {
+  title: string | null;
+  rootFolderId: string;
+  tags: string[] | null;
+  description: string | null;
+}): string {
+  return [
+    `# ${thread.title ?? "Untitled"}`,
+    `Folder: ${thread.rootFolderId}`,
+    thread.tags?.length ? `Tags: ${thread.tags.join(", ")}` : "",
+    thread.description
+      ? `Description: ${thread.description.slice(0, 300)}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The chat something in another folder comes from. Its id is what finds it. */
+export function originChat(thread: {
+  id: string;
+  title: string | null;
+  rootFolderId: string;
+}): { path: string; title: string } {
+  return {
+    path: `/threads/${thread.rootFolderId}/${threadFileName(thread)}`,
+    title: thread.title ?? "",
+  };
+}
+
 /** Every chat folder and thread of the user, folders nested as in the sidebar. */
-export async function indexThreads(userId: string): Promise<LiveMountIndex> {
+export async function indexThreads(
+  userId: string,
+  locale: CountryLanguage,
+): Promise<LiveMountIndex> {
   const [folders, threads] = await Promise.all([
     db
       .select({
         id: chatFolders.id,
         name: chatFolders.name,
+        standardKind: chatFolders.standardKind,
+        useStandardName: chatFolders.useStandardName,
         parentId: chatFolders.parentId,
         rootFolderId: chatFolders.rootFolderId,
         updatedAt: chatFolders.updatedAt,
@@ -270,7 +324,7 @@ export async function indexThreads(userId: string): Promise<LiveMountIndex> {
         updatedAt: now,
       })),
       ...folders.map((folder) => ({
-        name: folder.name,
+        name: standardFolderName(folder, locale),
         path: folderPath(folder.rootFolderId, folder.id),
         nodeType: "dir" as const,
         size: null,
@@ -280,6 +334,7 @@ export async function indexThreads(userId: string): Promise<LiveMountIndex> {
         const name = threadFileName(thread);
         return {
           name,
+          title: thread.title ?? undefined,
           path: `${folderPath(thread.rootFolderId, thread.folderId)}/${name}`,
           nodeType: "file" as const,
           size: null,
@@ -314,4 +369,46 @@ export async function getThreadCounts(
   }
 
   return { total, byRoot };
+}
+
+/** Threads by the words of their title and description, best first. */
+export async function searchThreads(
+  userId: string,
+  query: string,
+  /** "/", "/threads" or one of its root folders. */
+  path: string,
+  limit: number,
+): Promise<VirtualSearchHit[]> {
+  const vector = threadSearchVector(chatThreads);
+  const words = sql`plainto_tsquery('english', ${query})`;
+  const [folder, ...below] = path.split("/").slice(2);
+  if (below.length > 0) {
+    return [];
+  }
+  const threads = await db
+    .select({
+      id: chatThreads.id,
+      title: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
+      updatedAt: chatThreads.updatedAt,
+    })
+    .from(chatThreads)
+    .where(
+      and(
+        eq(chatThreads.userId, userId),
+        ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
+        folder ? sql`${chatThreads.rootFolderId} = ${folder}` : undefined,
+        sql`${vector} @@ ${words}`,
+      ),
+    )
+    .orderBy(
+      sql`ts_rank(${vector}, ${words}) DESC`,
+      desc(chatThreads.updatedAt),
+    )
+    .limit(limit);
+  return threads.map((thread) => ({
+    path: originChat(thread).path,
+    excerpt: "",
+    updatedAt: thread.updatedAt,
+  }));
 }

@@ -119,11 +119,11 @@ export const translations: typeof enTranslations = {
         labelDefault: "Bawaan",
         labelActive: "Aktif",
         labelInactive: "Nonaktif",
-        labelEdit: "Edit",
+        labelEdit: "Ubah",
         labelDelete: "Nonaktifkan",
         anyCountry: "Semua negara",
         labelCompound: "Majemuk",
-        empty: "Belum ada tarif pajak. Tambahkan tarif pertama untuk mulai.",
+        empty: "Belum ada tarif pajak",
         emptySetup:
           "Atur tarif pajak yang dipakai perusahaan Anda pada faktur.",
         columnRate: "Tarif pajak",
@@ -221,8 +221,8 @@ export const translations: typeof enTranslations = {
     },
     update: {
       title: "Edit tarif pajak",
-      titleShort: "Edit tarif pajak",
-      description: "Ubah tarif pajak yang ada",
+      titleShort: "Edit tarif",
+      description: "Ubah tarif pajak",
       widget: {
         save: "Simpan tarif pajak",
         backToList: "Kembali ke daftar tarif pajak",
@@ -302,7 +302,8 @@ export const translations: typeof enTranslations = {
     delete: {
       title: "Nonaktifkan tarif pajak",
       titleShort: "Nonaktifkan tarif",
-      description: "Nonaktifkan satu tarif pajak",
+      description:
+        "Berhenti memakai tarif ini. Dokumen yang sudah ada tetap menyimpannya.",
       widget: {
         backToList: "Kembali ke daftar tarif pajak",
         warning:
@@ -363,6 +364,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Angka pajak",
+    description:
+      "PPN kurang bayar, pajak penjualan dan pembelian, serta pajak menurut tarif sebagai angka untuk dasbor.",
+    only: "Hanya angka ini",
+    vatDue: {
+      label: "PPN kurang bayar",
+      description: "Dari SPT Masa PPN periode terpilih atau bulan lalu",
+    },
+    byRate: "Pajak tercatat per jenis dan tarif",
+  },
   report: {
     title: "Pajak menurut tarif",
     titleShort: "Pajak menurut tarif",
@@ -479,7 +491,7 @@ export const translations: typeof enTranslations = {
   enums: {
     reportDirection: {
       nonDeductible: "VAT pemasok yang tidak dapat dikreditkan",
-      reverseCharge: "VAT terutang dengan mekanisme reverse charge",
+      reverseCharge: "PPN yang wajib disetor penerima",
       posSales: "Penjualan kasir",
       sales: "Faktur penjualan",
       creditNotes: "Nota kredit penjualan",

@@ -539,7 +539,7 @@ it("does not list a tool the user's role may not call", async () => {
       permissions: {
         availableTools: [
           { toolId: "web-search", requiresConfirmation: false },
-          { toolId: "coding-agent", requiresConfirmation: false },
+          { toolId: "sql", requiresConfirmation: false },
           { toolId: "cortex-read", requiresConfirmation: false },
         ],
         deniedToolIds: new Set(["cortex-read"]),

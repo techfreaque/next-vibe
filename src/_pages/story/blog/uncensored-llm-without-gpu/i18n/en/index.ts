@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored LLM Online: No GPU, No Install | {{appName}}",
     description:
       "Uncensored LLM online, no GPU. The VRAM local models really need, which abliterated and uncensored models run in your browser, and what each message costs.",
-    category: "Model Guide",
     imageAlt: "An uncensored LLM running online, no GPU needed",
     keywords:
       "uncensored LLM online, run uncensored LLM without GPU, online alternative to local LLM, local LLM alternative online, uncensored AI no GPU, abliterated model online, uncensored model in browser, VRAM for local LLM, Ollama alternative online, LM Studio alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "8 min read",
     title: "Uncensored LLM online. No GPU. No install.",
     subtitle:

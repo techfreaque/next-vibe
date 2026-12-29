@@ -1,6 +1,5 @@
+import { scopedTranslation as sharedScopedTranslation } from "next-vibe/core/i18n/shared";
 import { z } from "zod";
-
-import { scopedTranslation as sharedScopedTranslation } from "@/_pages/shared/i18n";
 
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { EndpointErrorTypes } from "../../core/definition/enums";
@@ -158,6 +157,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
   user,
   signal,
   refetchesOnReconnect = false,
+  asksAboutLostWrite = false,
   options = {},
 }: {
   endpoint: TEndpoint;
@@ -180,6 +180,8 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
    * is a `noHttpResponse` failure (see callApi).
    */
   refetchesOnReconnect?: boolean;
+  /** Checks for `confirmLostWrite` whether a write arrived (see callApi). */
+  asksAboutLostWrite?: boolean;
   options?: QueryExecutorOptions<
     TEndpoint["types"]["RequestOutput"],
     TEndpoint["types"]["ResponseOutput"],
@@ -282,7 +284,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
       requestData,
       pathParams,
       undefined,
-      { signal, refetchesOnReconnect },
+      { signal, refetchesOnReconnect, asksAboutLostWrite },
     );
 
     if (!response.success) {

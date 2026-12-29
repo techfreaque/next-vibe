@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflito",
         description:
-          "Só é possível converter um orçamento com status SENT ou ACCEPTED",
+          "Só é possível gerar uma fatura de um orçamento enviado ou aceito.",
       },
       unsavedChanges: {
         title: "Alterações não salvas",

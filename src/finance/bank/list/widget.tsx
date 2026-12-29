@@ -63,14 +63,14 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import bankConnectionsDefinition from "../../bank-connections/definition";
 import { scopedTranslation as privacyTranslation } from "../../bank-connections/privacy/i18n";
-import { BankAccountPicker } from "../account-picker";
 import autoMatchDefinition from "../auto-match/definition";
 import { scopedTranslation } from "../i18n";
-import { BankPageHeader } from "../page-header";
+import { BankAccountPicker } from "../shared/account-picker";
+import { BankPageHeader } from "../shared/page-header";
 import {
   formatStatementMoney,
   formatStatementPeriod,
-} from "../statement-display";
+} from "../statement/display";
 import type definition from "./definition";
 
 type BankLine = (typeof definition.GET.types.ResponseOutput)["lines"][number];
@@ -278,7 +278,7 @@ export function BankListWidget(): JSX.Element {
     line.isMatched ?? Boolean(line.matchedAt || line.matchKind);
   const statusLabel = (line: (typeof lines)[number]): string =>
     isMatchedLine(line)
-      ? t(line.matchKind === "split" ? "ui.splitMatched" : "ui.matched")
+      ? t((line.splitCount ?? 0) > 1 ? "ui.splitMatched" : "ui.matched")
       : t("ui.unmatched");
   const exportPage = (): void => {
     const dateColumn = t("fields.bookedDate");
@@ -475,30 +475,42 @@ export function BankListWidget(): JSX.Element {
     ) : (
       <Span className="text-muted-foreground">{t("workList.none")}</Span>
     );
-    const action =
-      !open || isMatched ? undefined : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (suggestion?.canAccept) {
-              beginAccept([suggestion]);
-            } else {
-              open();
-            }
-          }}
-        >
-          {t(
-            suggestion?.canAccept
-              ? "workList.accept"
-              : suggestion
-                ? "workList.check"
-                : "ui.matchRow",
-          )}
-        </Button>
-      );
+    const action = !open ? undefined : isMatched ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        aria-label={`${t("reconcile.open")}: ${lineLabel(line)}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          open();
+        }}
+      >
+        {t("reconcile.open")}
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (suggestion?.canAccept) {
+            beginAccept([suggestion]);
+          } else {
+            open();
+          }
+        }}
+      >
+        {t(
+          suggestion?.canAccept
+            ? "workList.accept"
+            : suggestion
+              ? "workList.check"
+              : "ui.matchRow",
+        )}
+      </Button>
+    );
     const day = <Span className="whitespace-nowrap">{date}</Span>;
     const step = action && <Div className="flex justify-end">{action}</Div>;
     return {
@@ -563,44 +575,58 @@ export function BankListWidget(): JSX.Element {
       <BankPageHeader
         title={t("list.title")}
         subtitle={
-          (companyWide
-            ? data?.selectedCompanyName
-            : data?.selectedAccountName) ?? t("list.description")
+          companyWide || !interactive
+            ? ((companyWide
+                ? data?.selectedCompanyName
+                : data?.selectedAccountName) ?? t("list.description"))
+            : undefined
         }
         actions={
-          interactive && !companyWide ? (
-            <Div className="flex flex-wrap items-center gap-2">
-              {data?.canManage && !isEmptyAccount && !noBankAccounts && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={acceptAll || startMatching ? "outline" : "default"}
-                  onClick={openImport}
-                >
-                  {t("ui.importAction")}
-                </Button>
-              )}
-              {acceptAll ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => beginAccept(acceptable)}
-                >
-                  {t("workList.acceptMany", { count: acceptable.length })}
-                </Button>
-              ) : startMatching ? (
-                <Button type="button" size="sm" onClick={startMatching.run}>
-                  {startMatching.label}
-                </Button>
-              ) : null}
+          interactive ? (
+            <Div className="contents">
+              {!companyWide &&
+                data?.canManage &&
+                !isEmptyAccount &&
+                !noBankAccounts && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={acceptAll || startMatching ? "outline" : "default"}
+                    onClick={openImport}
+                  >
+                    {t("ui.importAction")}
+                  </Button>
+                )}
+              {!companyWide &&
+                (acceptAll ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => beginAccept(acceptable)}
+                  >
+                    {t("workList.acceptMany", { count: acceptable.length })}
+                  </Button>
+                ) : startMatching ? (
+                  <Button type="button" size="sm" onClick={startMatching.run}>
+                    {startMatching.label}
+                  </Button>
+                ) : null)}
               <ControlPanelActionsMenu
                 locale={locale}
-                labelled
                 actions={[
-                  ...(acceptAll && startMatching
+                  ...(lines.length > 0
+                    ? [
+                        {
+                          id: "download",
+                          label: t("ui.downloadPage"),
+                          run: exportPage,
+                        },
+                      ]
+                    : []),
+                  ...(!companyWide && acceptAll && startMatching
                     ? [{ id: "start", ...startMatching }]
                     : []),
-                  ...(platformAdmin && data?.selectedCompanyId
+                  ...(!companyWide && platformAdmin && data?.selectedCompanyId
                     ? [
                         {
                           id: "private",
@@ -609,7 +635,7 @@ export function BankListWidget(): JSX.Element {
                         },
                       ]
                     : []),
-                  ...(canConnectBank && !noBankAccounts
+                  ...(!companyWide && canConnectBank && !noBankAccounts
                     ? [
                         {
                           id: "connections",
@@ -618,7 +644,7 @@ export function BankListWidget(): JSX.Element {
                         },
                       ]
                     : []),
-                  ...(platformAdmin && data?.canManage
+                  ...(!companyWide && platformAdmin && data?.canManage
                     ? [
                         {
                           id: "settings",
@@ -627,7 +653,10 @@ export function BankListWidget(): JSX.Element {
                         },
                       ]
                     : []),
-                  ...(data?.canManage && accountId && !isEmptyAccount
+                  ...(!companyWide &&
+                  data?.canManage &&
+                  accountId &&
+                  !isEmptyAccount
                     ? [
                         {
                           id: "auto-match",
@@ -675,6 +704,39 @@ export function BankListWidget(): JSX.Element {
             }
             onSelect={selectAccount}
           />
+          {interactive &&
+            !companyWide &&
+            Boolean(data?.statementPeriods?.length) && (
+              <Select
+                value={statement?.id ?? "all"}
+                onValueChange={(id) => {
+                  if (
+                    id === "all" ||
+                    data?.statementPeriods?.some((period) => period.id === id)
+                  ) {
+                    form.setValue("statementId", id, { shouldDirty: true });
+                    submitPage(1);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t("balances.period")}
+                  className="w-fit"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {t("balances.allImports")}
+                  </SelectItem>
+                  {data?.statementPeriods?.map((period) => (
+                    <SelectItem key={period.id} value={period.id}>
+                      {formatStatementPeriod(period, locale)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           {recon && hasBankActivity && (
             <Span className="text-sm text-muted-foreground tabular-nums">
               {t("workList.overview", {
@@ -710,36 +772,11 @@ export function BankListWidget(): JSX.Element {
           </DetailGrid>
         </SectionGroup>
       )}
-      {interactive &&
-        !companyWide &&
-        Boolean(data?.statementPeriods?.length) && (
-          <Select
-            value={statement?.id ?? "all"}
-            onValueChange={(id) => {
-              if (
-                id === "all" ||
-                data?.statementPeriods?.some((period) => period.id === id)
-              ) {
-                form.setValue("statementId", id, { shouldDirty: true });
-                submitPage(1);
-              }
-            }}
-          >
-            <SelectTrigger aria-label={t("balances.period")} className="w-fit">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("balances.allImports")}</SelectItem>
-              {data?.statementPeriods?.map((period) => (
-                <SelectItem key={period.id} value={period.id}>
-                  {formatStatementPeriod(period, locale)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
       {statement ? (
-        <SectionGroup title={t("balances.title")}>
+        <SectionGroup
+          title={t("balances.title")}
+          className="order-last @2xl:order-none"
+        >
           <P className="text-sm text-muted-foreground">
             {formatStatementPeriod(statement, locale)}
           </P>
@@ -894,7 +931,7 @@ export function BankListWidget(): JSX.Element {
       )}
       {interactive &&
         (companyWide || (data?.selectedAccountId && !isEmptyAccount)) && (
-          <Div className="flex flex-wrap items-center gap-2">
+          <Div className="flex flex-wrap items-center gap-1 @2xl:gap-2">
             {!companyWide && (
               <Div className="flex flex-wrap gap-1">
                 {(["open", "matched", "all"] as const).map((status) => (
@@ -918,24 +955,14 @@ export function BankListWidget(): JSX.Element {
                   searchable
                   placeholder={t("ui.searchPlaceholder")}
                   value={search}
-                  onValueChange={(value) =>
-                    form.setValue("search", value.slice(0, 120), {
+                  maxLength={120}
+                  onSearch={(value) => {
+                    form.setValue("search", value || undefined, {
                       shouldDirty: true,
-                    })
-                  }
-                  onSubmit={() => submitPage(1)}
-                  facets={
-                    data?.appliedSearch
-                      ? [
-                          {
-                            id: "bank-search",
-                            kind: "search",
-                            label: data.appliedSearch,
-                            onRemove: clearSearch,
-                          },
-                        ]
-                      : []
-                  }
+                    });
+                    submitPage(1);
+                  }}
+                  facets={[]}
                   favorites={
                     preference.saved
                       ? [
@@ -963,16 +990,6 @@ export function BankListWidget(): JSX.Element {
                   }
                 />
               </Div>
-            )}
-            {lines.length > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={exportPage}
-              >
-                {t("ui.downloadPage")}
-              </Button>
             )}
           </Div>
         )}
@@ -1025,6 +1042,21 @@ export function BankListWidget(): JSX.Element {
               </Div>
             }
           />
+        ) : data?.appliedSearch ? (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border bg-card"
+            title={t("ui.noSearchResults")}
+            message={panelT("noRecordsHint")}
+            action={
+              interactive
+                ? {
+                    label: t("ui.clearSearch"),
+                    onClick: clearSearch,
+                  }
+                : undefined
+            }
+          />
         ) : companyWide ? (
           <EmptyBlock
             size="compact"
@@ -1033,20 +1065,6 @@ export function BankListWidget(): JSX.Element {
               activeStatus === "open"
                 ? t("ui.empty")
                 : frameworkT("widgets.chart.noDataAvailable")
-            }
-          />
-        ) : data?.appliedSearch ? (
-          <EmptyBlock
-            size="compact"
-            className="rounded-lg border bg-card"
-            title={t("ui.noSearchResults")}
-            action={
-              interactive
-                ? {
-                    label: t("ui.clearSearch"),
-                    onClick: clearSearch,
-                  }
-                : undefined
             }
           />
         ) : activeStatus === "open" && count > 0 ? (

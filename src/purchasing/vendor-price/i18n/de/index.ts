@@ -8,17 +8,17 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: {
       label: "Unternehmen",
-      description: "Das Unternehmen, dessen Lieferantenpreise Sie pflegen.",
+      description: "Die Firma, deren Lieferantenpreise du pflegst.",
       placeholder: "Unternehmen wählen",
     },
     vendorId: {
       label: "Lieferant",
-      description: "Der Lieferant, bei dem Sie dieses Produkt beziehen.",
+      description: "Der Lieferant, bei dem du dieses Produkt kaufst.",
       placeholder: "Lieferant wählen",
     },
     productId: {
       label: "Produkt",
-      description: "Das Produkt, das Sie bei diesem Lieferanten einkaufen.",
+      description: "Das Produkt, das du bei diesem Lieferanten kaufst.",
       placeholder: "Produkt wählen",
     },
     vendorProductCode: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     priceId: {
       label: "Lieferantenpreis",
-      description: "Der Lieferantenpreis, den Sie ändern.",
+      description: "Der Lieferantenpreis, den du änderst.",
     },
   },
   response: {
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
       edit: "Bearbeiten",
       archive: "Archivieren",
       empty:
-        "Noch keine Lieferantenpreise. Legen Sie einen an, damit Bestellungen und Disposition wissen, was sie zahlen.",
+        "Noch keine Lieferantenpreise. Lege einen an, dann füllen Bestellungen und Nachbestellungen den Preis selbst aus.",
       preferred: "Bevorzugt",
       archived: "Archiviert",
       expired: "Abgelaufen",
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       validFromOnly: "ab {{from}}",
       validToOnly: "bis {{to}}",
       always: "Unbefristet",
-      noCompany: "Sie sind noch keinem Unternehmen zugeordnet.",
+      noCompany: "Du gehörst noch zu keiner Firma.",
       panelTitle: "Lieferantenpreise",
     },
   },
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
     title: "Lieferantenpreis hinzufügen",
     titleShort: "Neuer Lieferantenpreis",
     description:
-      "Erfassen Sie, was ein Lieferant für ein Produkt verlangt. Bestellpositionen und Disposition greifen darauf zu.",
+      "Trage ein, was ein Lieferant für ein Produkt verlangt. Bestellungen und Nachbestellungen rechnen damit.",
     success: {
       title: "Lieferantenpreis gespeichert",
       description:
@@ -164,16 +164,15 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Verbindungsproblem",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuche es noch einmal.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Lieferantenpreise zu pflegen.",
+      description: "Melde dich an, um Lieferantenpreise zu pflegen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description:
-        "Dafür brauchen Sie Schreibrechte im Einkauf dieses Unternehmens.",
+      description: "Dafür brauchst du Schreibrechte im Einkauf dieser Firma.",
     },
     notFound: {
       title: "Lieferantenpreis nicht gefunden",
@@ -183,26 +182,26 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Serverfehler",
       description:
-        "Der Lieferantenpreis konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+        "Der Lieferantenpreis wurde nicht gespeichert. Versuche es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuche es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",
       description:
-        "Der Lieferantenpreis wurde inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
+        "Jemand hat den Lieferantenpreis inzwischen geändert. Lade neu und versuche es noch einmal.",
     },
     vendorNotFound:
       "Diesen Lieferanten gibt es nicht, er ist inaktiv oder gehört zu einem anderen Unternehmen.",
     productNotFound:
       "Dieses Produkt gibt es nicht, oder es gehört zu einem anderen Unternehmen.",
     invalidValidity: "Das Enddatum darf nicht vor dem Startdatum liegen.",
-    noCompany: "Sie sind noch keinem Unternehmen zugeordnet.",
+    noCompany: "Du gehörst noch zu keiner Firma.",
   },
 };

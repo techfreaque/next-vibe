@@ -240,4 +240,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "Öffnungs- und Klickrate zählen im Zeitraum gesendete E-Mails, die irgendwann geöffnet oder geklickt wurden. Fällig = ausstehend und in der Vergangenheit geplant: nur der email-campaigns-Dispatcher verschickt sie. Sprache = gerenderte Locale, sonst Sprache und Land des Leads.",
   },
+  figures: {
+    title: "Kampagnenmails",
+    description:
+      "Verschickte, geöffnete und liegengebliebene Kampagnenmails im Vergleich zum Zeitraum davor.",
+    sent: "Verschickte Kampagnenmails",
+    openRate: "Geöffnete Kampagnenmails",
+    clickRate: "Angeklickte Kampagnenmails",
+    unsubscribed: "Abmeldungen von Kampagnenmails",
+    bounced: "Unzustellbare Kampagnenmails",
+    failed: "Fehlgeschlagene Kampagnenmails",
+    due: "Überfällige Kampagnenmails",
+    overTime: "Kampagnenmails im Zeitverlauf",
+    byJourney: "Kampagnenmails nach Strecke",
+  },
 };

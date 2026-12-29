@@ -22,6 +22,23 @@ describe("single-recipient SMTP evidence", () => {
     expect(classifySmtpSubmissionError(error).kind).toBe("unknown");
   });
 
+  it("allows retry after the transport times out waiting for the initial greeting", () => {
+    const error = Object.assign(new Error("Greeting never received"), {
+      code: "ETIMEDOUT",
+      command: "CONN",
+      timeoutType: "GREETING_TIMEOUT",
+    });
+    expect(classifySmtpSubmissionError(error)).toEqual({
+      kind: "definite",
+      phase: "pre-submit",
+      retryable: true,
+      command: "CONN",
+    });
+    expect(
+      classifySmtpSubmissionError(Object.assign(error, { timeoutType: "SOCKET_TIMEOUT" })),
+    ).toEqual({ kind: "unknown", phase: "smtp", command: "CONN" });
+  });
+
   it("requires the terminating line of a multiline reply", () => {
     const failure = (response: string) => classifySmtpSubmissionError(Object.assign(
       new Error("SMTP fixture refused"),

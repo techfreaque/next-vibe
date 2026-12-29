@@ -452,7 +452,14 @@ export function wrapErrorResponse(
     // httpFailureDetail.
     logger.warn(
       `API Error: external service error [${error.errorType.errorKey} / ${String(errorCode)}]`,
-      logMeta,
+      {
+        ...logMeta,
+        // Different upstream failures can share this group and overwrite its latest sample.
+        occurrenceEvidence: {
+          stage: source?.stage ?? null,
+          denialCode: source?.denialCode ?? null,
+        },
+      },
     );
   } else if (errorCode >= 500) {
     logger.error(`API Error: ${logChain.join("\n")}`, logMeta);

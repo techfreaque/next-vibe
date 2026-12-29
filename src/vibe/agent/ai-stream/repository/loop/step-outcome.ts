@@ -14,8 +14,6 @@ import { type ProviderCutStep, recordsOwnAttempts } from "./provider-cut";
 export type StepOutcome =
   /** Delivered something, or continued a paid tool turn: the user pays. */
   | { kind: "billed" }
-  /** Refused by a provider that states a price for its refusals (Gab). */
-  | { kind: "refusal-receipt" }
   | { kind: "waived"; reason: "nothing-delivered" }
   /** The provider cut, refused or left it empty and still charged: our cost. */
   | {
@@ -95,6 +93,8 @@ export function classifyStep(step: {
   toolStepDelivery?: Delivery;
   /** Tool results were answered with nothing at all, not even hidden text. */
   emptyContinuation: boolean;
+  /** This request delivered only a sidebar title and preview. */
+  onlyThreadNaming?: boolean;
   /** The step answered tool results of a turn that already has a paid step. */
   continuesPaidTurn: boolean;
   metered: boolean;
@@ -107,7 +107,10 @@ export function classifyStep(step: {
   const { apiProvider } = model;
   const refused = finishReason === "content-filter";
   if (refused && apiProvider === ApiProvider.GAB_AI && !emptyContinuation) {
-    return { kind: "refusal-receipt" };
+    // Its refusal text is no answer. Without a receipt the plan fee covers it.
+    return step.reportedCostUsd
+      ? { kind: "absorbed", cause: "content-filter" }
+      : { kind: "empty" };
   }
   if (
     !step.native &&
@@ -156,6 +159,9 @@ export function classifyStep(step: {
     // completion event: the user pays nothing, last step or not.
     if (finishReason === "error") {
       return { kind: "absorbed", cause: "finish-error" };
+    }
+    if (step.onlyThreadNaming && !refused) {
+      return { kind: "absorbed", cause: "thread-naming" };
     }
   }
   return billable ? { kind: "billed" } : { kind: "empty" };

@@ -246,6 +246,13 @@ sweeps 3; expect "failed S1 removed once S2 requalifies" "$S2 "
 echo "== S: steal shed: a passing edge asks to leave while the peer serves"
 setup $S1; sweeps 2; expect "baseline" "$S2 $S1 "
 printf '200\nnext-vibe-app:3000\n%s\n\n\nX-HA-Shed: host-cpu-steal\n' "$good" > "$SCEN/$S1"
+(
+  mv() { return 1; }
+  sweep
+) >> "$W/run/log" 2>&1 && bad "failed zone write reported success" || ok "failed zone write reported failure"
+expect "failed write keeps previously rendered addresses" "$S2 $S1 "
+grep -q 'SHED from rotation' "$W/run/log" && bad "failed write logged a withdrawal" || ok "failed write logged no withdrawal"
+[ -f "$STATE_DIR/s1.shedding" ] && bad "failed write recorded a withdrawal" || ok "failed write recorded no withdrawal"
 sweeps 1; expect "shed s1" "$S2 "
 grep -q "node s1 (203.0.113.10) SHED from rotation at its edge's request (host-cpu-steal)" $W/run/log && ok "shed logged" || bad "shed not logged"
 sweeps 3; [ "$(grep -c 'SHED from rotation' $W/run/log)" = 1 ] && ok "shed logged once" || bad "shed logged repeatedly"

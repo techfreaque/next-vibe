@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Diretórios montados",
     titleShort: "Montagens",
     description:
-      "Atalhos nomeados de diretório para esta conexão. Cada montagem aparece como /ssh/<connection>/<name>/ no Cortex. Os terminais abrem no diretório da montagem padrão.",
+      "Atalhos nomeados de diretório para esta conexão. Cada montagem aparece como /ssh/<connection>/<name>/ no Cortex. Os terminais abrem no diretório da montagem padrão. Informe o UUID da conexão em id.",
     fields: {
       connectionId: {
         label: "Conexão",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Adicionar montagem",
     titleShort: "Adicionar montagem",
     description:
-      "Adicione um atalho nomeado de diretório. O nome vira um segmento de caminho: /ssh/<connection>/<name>/",
+      "Crie um atalho para uma pasta. Informe o UUID da conexão em id e o caminho absoluto da pasta remota em path. O atalho recebe o nome da última pasta do caminho.",
     fields: {
       connectionId: {
         label: "ID da conexão",

@@ -30,17 +30,18 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
-import { PartnerIdPicker } from "@/contacts/partner/customer-picker";
+import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
+import { useListPrices } from "@/finance/list-prices";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 
 import { SalesOrderStatus } from "../../../enum";
-import { useSalesOrder } from "../../action-confirm";
+import { useSalesOrder } from "../../shared/action-confirm";
 import {
   salesLine,
   salesLinePreview,
   SalesLinesTotalBar,
-} from "../../lines-total";
+} from "../../shared/lines-total";
 import type definition from "./definition";
 
 export function SalesOrderUpdateWidget({
@@ -120,6 +121,15 @@ export function SalesOrderUpdateWidget({
     ? [order.orderNumber, order.partnerName].filter(Boolean).join(" · ")
     : undefined;
 
+  const lines = form?.watch("lines") ?? [];
+  const currency = order?.currency;
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: form?.watch("partnerId"),
+    currency: currency,
+    lines,
+  });
+
   if (data?.order !== undefined) {
     const openOrder = (): void => {
       if (navigation.canGoBack) {
@@ -173,8 +183,6 @@ export function SalesOrderUpdateWidget({
   }
 
   const errors = form?.formState.errors;
-  const lines = form?.watch("lines") ?? [];
-  const currency = order?.currency;
   const money = (amount: number): string =>
     currency
       ? formatMoney(amount, currency, locale)
@@ -248,6 +256,7 @@ export function SalesOrderUpdateWidget({
           errors={Array.isArray(errors?.lines) ? errors.lines : undefined}
           companyId={companyId}
           disabled={disabled}
+          listPrice={listPrice}
           money={money}
           lineTotal={(line) => salesLinePreview(line, currency).lineTotal}
           onChange={(next, typed) =>
@@ -261,7 +270,11 @@ export function SalesOrderUpdateWidget({
           fieldName="notes"
           field={withValue(field.children.notes, undefined, null)}
         />
-        <SalesLinesTotalBar lines={lines} currency={currency}>
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={currency}
+          listPrice={listPrice}
+        >
           <SubmitButtonWidget<typeof definition.PATCH>
             field={{ text: "orderUpdate.widget.submit" }}
           />

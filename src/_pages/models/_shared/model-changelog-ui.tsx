@@ -5,6 +5,14 @@
  * resolved in the page loader (model-changelog.ts) and passed in as data.
  */
 
+import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
+import type {
+  ChangelogEntryView,
+  ChangelogMonthView,
+  ModelHistoryView,
+} from "next-vibe/agent/models/public-catalog/model-changelog";
+import { MODEL_CHANGELOG_PATH } from "next-vibe/agent/models/public-catalog/model-changelog-paths";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { Li } from "next-vibe/ui/components/li";
@@ -20,14 +28,6 @@ import {
   CONTAINER,
   PageSection,
 } from "../../story/_shared/marketing";
-import { scopedTranslation as changelogTranslation } from "../changelog/i18n";
-import type {
-  ChangelogEntryView,
-  ChangelogMonthView,
-  ModelHistoryView,
-} from "./model-changelog";
-import { MODEL_CHANGELOG_PATH } from "./model-changelog-paths";
-import { TierBadge } from "./model-ui";
 
 const BADGE_TONES: Record<ChangelogEntryView["type"], string> = {
   added: "border-success/30 bg-success/10 text-success",

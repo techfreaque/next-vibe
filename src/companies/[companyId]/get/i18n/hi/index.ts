@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
       description: "कंपनी का ब्योरा मिल गया",
     },
     widget: {
+      nextInvoiceSequence: "अगली इनवॉइस का अनुमानित नंबर",
       address: "पता",
       activeMembers: "सक्रिय सदस्य",
       backToList: "कंपनियाँ",
@@ -108,7 +109,7 @@ export const translations: typeof enTranslations = {
           label: "एस्टिमेट",
         },
         bills: {
-          label: "बिल",
+          label: "आपूर्तिकर्ताओं के बिल",
         },
         pos: {
           label: "पॉइंट ऑफ़ सेल",

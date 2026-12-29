@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek Tanpa Sensor Online: V4.1 Abliterated, Tanpa GPU",
     description:
       "Chat dengan DeepSeek tanpa sensor di browser, tanpa GPU atau akun. Bandingkan build abliterated DeepSeek V4.1 Flash, konteks, dan kredit gratis bulanan.",
-    category: "Panduan model",
     imageAlt:
       "DeepSeek tanpa sensor: DeepSeek standar di samping build abliterated-nya",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan model",
     readTime: "7 menit baca",
     title: "DeepSeek tanpa sensor: build V4 mana yang melepas filternya",
     subtitle:

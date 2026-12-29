@@ -8,7 +8,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX, ReactNode } from "react";
 
-import { CopyButton } from "../../../docs/api/_components/code-tabs";
+import { CopyButton } from "@/v1/reference/_components/code-tabs";
 
 export interface TerminalRow {
   /** Short explanation shown as a shell comment above the command. */

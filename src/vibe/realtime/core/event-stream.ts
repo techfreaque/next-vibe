@@ -28,10 +28,17 @@ export const EVENT_STREAM_ID_PARAM = "streamId";
  */
 export const LINE_CHECK_STREAM_ID = "line-check";
 export const LINE_CHECK_CONNECTION_PARAM = "connection";
+/** Id of a request of the page: the hub says whether it reached this node. */
+export const LINE_CHECK_REQUEST_PARAM = "request";
+
+/** "begun": its headers are here, the rest of its upload is not yet. */
+export const RequestArrival = z.enum(["no", "begun", "whole"]);
+export type RequestArrival = z.infer<typeof RequestArrival>;
 
 export const lineCheckAnswerSchema = z.object({
   error: z.literal("unknown-stream"),
   heardMsAgo: z.number().nonnegative().optional(),
+  requestArrived: RequestArrival.optional(),
 });
 export type LineCheckAnswer = z.infer<typeof lineCheckAnswerSchema>;
 

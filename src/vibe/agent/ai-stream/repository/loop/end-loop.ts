@@ -25,6 +25,9 @@
 
 import "server-only";
 
+import { CallbackMode } from "next-vibe/execute-tool/constants";
+
+import type { ToolCall } from "../../../chat/db";
 import {
   endLoopNeedsAnswerStep,
   isAnswerHousekeepingCall,
@@ -212,4 +215,11 @@ export function consumerEndLoopStops(state: StreamLoopState): boolean {
   const { consumerEndLoop, stepHasAnswerText } = state.p.ctx;
   consumerEndLoop.recordText(stepHasAnswerText);
   return endLoopVerdict(state, consumerEndLoop) === "stop";
+}
+
+/** The input was accepted: an endLoop on it now counts (rule in end-loop.ts). */
+export function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
+  if (call.callbackMode === CallbackMode.END_LOOP) {
+    state.p.ctx.consumerEndLoop.requestEndLoop(call.toolCallId);
+  }
 }

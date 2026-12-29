@@ -107,6 +107,11 @@ export const translations: typeof enTranslations = {
         description:
           "कमिट एक्सपोर्ट करें, बिल्ड से पहले का सेफ़्टी गेट (vibe gen ड्रिफ़्ट जाँच और पूरे रेपो का vibe check) चलाएँ, पास होने पर .checked मार्कर लिखें, और Docker इमेज बिल्ड या पुश करने से पहले रुक जाएँ।",
       },
+      browserTests: {
+        title: "ब्राउज़र टेस्ट",
+        description:
+          "checkOnly के साथ: रिलीज़ की जाँचों की जगह वे ब्राउज़र टेस्ट चलाता है जिन्हें कोई रिलीज़ नहीं चलाती। किसी बिल्ड या जाँच को एक्सपोर्ट चाहिए तो रन मौजूदा फ़ाइल के बाद रुकता है और अगला रन वहीं से आगे बढ़ता है। रिपोर्ट .tmp/image-build/browser-tests/report.md में है।",
+      },
       success: {
         title: "सफल",
       },
@@ -238,7 +243,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "लॉक नहीं लिया गया, {{target}} का रोलआउट चालू है या अभी-अभी चालू था: {{holder}}। उसे 120 सेकंड तक शांत रहना होगा।",
         rolloutLockStep:
-          "{{target}} पर पिछले रोलआउट का एक चरण अब भी चल रहा है: {{holder}}। उसके खत्म होने तक रुकें।",
+          "{{target}} पर पिछले रोलआउट का एक चरण अब भी चल रहा है: {{holder}}। उसके खत्म होने तक रुकें या --takeover से उसे रोक दें।",
+        rolloutStopped:
+          "रोलआउट रोका जा रहा है। जो चरण सिर्फ़ इंतज़ार कर रहा है, वह अपने सर्वर को फिर चालू कर देगा। आगे बढ़ने के लिए `vibe ops-deploy --mode=resume`, वापस जाने के लिए `--mode=rollback` चलाएँ।",
         rolloutLockUnreachable:
           "{{target}} पर रोलआउट लॉक नहीं मिला: नोड तक पहुँच नहीं है या flock मौजूद नहीं है।",
         drainStepFailed:
@@ -297,6 +304,10 @@ export const translations: typeof enTranslations = {
           "डिप्लॉय रुका: कमिट {{sha}} के लिए vibe check फ़ेल हुआ: {{error}}",
         gateCheckIncomplete:
           "डिप्लॉय रुका: कमिट {{sha}} के लिए vibe check पूरा नहीं हुआ: {{error}}",
+        gateTestsStart: "🧪 {{sha}} के रिलीज़ टेस्ट चल रहे हैं, लॉग {{dir}} में ...",
+        gateTestsPassed: "✅ कमिट {{sha}} के रिलीज़ टेस्ट पास हुए",
+        gateTestsFailed:
+          "डिप्लॉय रोका गया: कमिट {{sha}} के रिलीज़ टेस्ट विफल हुए (लॉग {{dir}} में): {{error}}",
         gateMigrationJournal:
           "डिप्लॉय रुका: कमिट {{sha}} के माइग्रेशन उनके जर्नल से मेल नहीं खाते: {{error}}। drizzle/<tag>.sql को drizzle/meta/_journal.json के साथ एक ही कमिट में रखें।",
         gateSetupFailed:

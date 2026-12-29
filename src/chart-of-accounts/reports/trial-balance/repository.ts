@@ -28,6 +28,7 @@ import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { labelTemplateAccounts } from "../../templates/labels";
 import {
   annualOpeningBoundary,
   excludeAnnualClosingJournals,
@@ -220,7 +221,11 @@ export class TrialBalanceRepository {
 
       let totalDebitUnits = BigInt(0);
       let totalCreditUnits = BigInt(0);
-      const accounts: AccountRow[] = rows.map((r) => {
+      const accounts: AccountRow[] = labelTemplateAccounts(
+        company,
+        rows,
+        locale,
+      ).map((r) => {
         const debitUnits = BigInt(r.debitUnits);
         const creditUnits = BigInt(r.creditUnits);
         totalDebitUnits += debitUnits;

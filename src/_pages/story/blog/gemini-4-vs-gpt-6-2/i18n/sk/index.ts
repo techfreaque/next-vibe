@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gemini 4 vs GPT-6.2: Hydrogen, Argon, Carbon a Sol",
     description:
       "Gemini 4 Hydrogen, Argon a Carbon proti GPT-6.2 Sol a Astra: živé ceny za milión tokenov, vstupy, kontext a ktorý model sa hodí na akú prácu.",
-    category: "Porovnanie",
     imageAlt: "Modely Gemini 4 a GPT-6.2 v porovnaní cien a vstupov",
     keywords:
       "Gemini 4 vs GPT-6.2, Gemini 4 Hydrogen vs GPT-6.2 Sol, Gemini 4 Argon vs Carbon, Gemini 4 Argon cena, koľko stojí Gemini 4 Argon, GPT-6.2 Astra cena, GPT-6.2 Sol vs Astra, Gemini 4 Hydrogen vs Argon, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "8 min čítania",
     title: "Gemini 4 vs GPT-6.2: ktorý model na akú prácu",
     subtitle:

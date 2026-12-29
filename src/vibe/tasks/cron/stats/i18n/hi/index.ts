@@ -292,4 +292,16 @@ export const translations: typeof enTranslations = {
       days: "{{n}}d",
     },
   },
+  figures: {
+    title: "शेड्यूल किए गए टास्क",
+    description: "शेड्यूल किए गए टास्क कैसे चले, पिछली अवधि की तुलना में।",
+    runs: "टास्क रन",
+    failedRuns: "फ़ेल हुए टास्क रन",
+    timedOut: "टाइमआउट हुए टास्क रन",
+    successRate: "सफल टास्क रन",
+    slowRuns: "95% टास्क रन इतने समय में पूरे",
+    runsOverTime: "समय के साथ टास्क रन",
+    failuresByTask: "टास्क के हिसाब से फ़ेल रन",
+    enabledOnly: "सिर्फ़ चालू टास्क",
+  },
 };

@@ -22,13 +22,13 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { salesPricelists } from "../../db";
-import { isSalesCurrency } from "../../order/shared";
+import { isSalesCurrency } from "../../order/shared/orders";
 import { scopedTranslation } from "../i18n";
 import {
   authorizePricelistCompany,
   clearOtherDefaults,
   pricelistSummary,
-} from "../shared";
+} from "../shared/access";
 import type {
   PricelistCreateRequestOutput,
   PricelistCreateResponseOutput,

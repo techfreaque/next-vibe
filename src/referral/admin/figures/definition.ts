@@ -1,0 +1,137 @@
+/**
+ * What all referral codes bring in and cost. Dashboards pick from these
+ * figures; the referral overview shows them per code.
+ */
+
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  EndpointErrorTypes,
+  LayoutType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
+import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+
+import { scopedTranslation } from "../overview/i18n";
+import { REFERRAL_PROGRAM_FIGURES_ALIAS } from "./constants";
+
+const { GET } = createEndpoint({
+  scopedTranslation,
+  method: Methods.GET,
+  path: ["referral", "admin", "figures"],
+  aliases: [REFERRAL_PROGRAM_FIGURES_ALIAS],
+  title: "figures.title",
+  titleShort: "figures.title",
+  description: "figures.description",
+  icon: "trending-up",
+  category: "referral",
+  subCategory: "Program",
+  tags: ["tags.referral", "tags.analytics"],
+  allowedRoles: [UserRole.ADMIN],
+  ui: { scope: "platform" },
+
+  fields: objectField(scopedTranslation, {
+    type: WidgetType.CONTAINER,
+    layoutType: LayoutType.STACKED,
+    usage: { request: "data", response: true },
+    children: {
+      ...analyticsSourceFields,
+      clicks: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.clicks",
+      }),
+      leads: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.leads",
+      }),
+      signups: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.signups",
+      }),
+      payers: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.payers",
+      }),
+      revenue: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.revenue",
+      }),
+      commission: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.commission",
+      }),
+      payoutsPaid: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.payoutsPaid",
+      }),
+      openPayouts: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.openPayouts",
+      }),
+      conversionsOverTime: senseFigureField(scopedTranslation, "series", {
+        label: "figures.conversionsOverTime",
+      }),
+      moneyOverTime: senseFigureField(scopedTranslation, "series", {
+        label: "figures.moneyOverTime",
+      }),
+    },
+  }),
+
+  errorTypes: {
+    [EndpointErrorTypes.VALIDATION_FAILED]: {
+      title: "errors.validation.title",
+      description: "errors.validation.description",
+    },
+    [EndpointErrorTypes.UNAUTHORIZED]: {
+      title: "errors.unauthorized.title",
+      description: "errors.unauthorized.description",
+    },
+    [EndpointErrorTypes.FORBIDDEN]: {
+      title: "errors.forbidden.title",
+      description: "errors.forbidden.description",
+    },
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "errors.notFound.title",
+      description: "errors.notFound.description",
+    },
+    [EndpointErrorTypes.SERVER_ERROR]: {
+      title: "errors.server.title",
+      description: "errors.server.description",
+    },
+    [EndpointErrorTypes.UNKNOWN_ERROR]: {
+      title: "errors.unknown.title",
+      description: "errors.unknown.description",
+    },
+    [EndpointErrorTypes.NETWORK_ERROR]: {
+      title: "errors.network.title",
+      description: "errors.network.description",
+    },
+    [EndpointErrorTypes.UNSAVED_CHANGES]: {
+      title: "errors.unsavedChanges.title",
+      description: "errors.unsavedChanges.description",
+    },
+    [EndpointErrorTypes.CONFLICT]: {
+      title: "errors.conflict.title",
+      description: "errors.conflict.description",
+    },
+  },
+  successTypes: {
+    title: "success.title",
+    description: "success.description",
+  },
+  examples: {
+    requests: { default: { figures: ["signups"] } },
+    responses: {
+      default: {
+        signups: {
+          kind: "scalar",
+          current: { value: 33, state: "ready" },
+          baseline: { value: 25, state: "ready" },
+        },
+      },
+    },
+  },
+});
+
+export type ReferralProgramFiguresRequestOutput =
+  typeof GET.types.RequestOutput;
+export type ReferralProgramFiguresResponseOutput =
+  typeof GET.types.ResponseOutput;
+
+const definitions = { GET } as const;
+export default definitions;

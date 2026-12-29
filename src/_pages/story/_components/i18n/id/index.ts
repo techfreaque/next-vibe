@@ -735,7 +735,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Chat, berkarya, terhubung. Teks, gambar, video, dan musik.",
     privacyTagline:
-      "AI yang mengutamakan privasi dengan {{modelCount}} model untuk chat, gambar, video, dan musik.",
+      "AI yang mengutamakan privasi: {{modelCount}} model chat, plus gambar, video, dan musik.",
     platform: {
       title: "Platform",
       features: "Fitur",

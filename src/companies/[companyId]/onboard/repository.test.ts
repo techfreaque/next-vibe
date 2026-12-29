@@ -1,3 +1,4 @@
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -40,12 +41,7 @@ beforeAll(async () => {
       invited_by_user_id uuid, joined_at timestamp, created_at timestamp, updated_at timestamp,
       UNIQUE (company_id, user_id)
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
-      name text NOT NULL, start_date timestamp NOT NULL, end_date timestamp NOT NULL,
-      status text NOT NULL DEFAULT '${PeriodStatus.OPEN}', closed_at timestamp,
-      closed_by_user_id uuid, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE coa_templates (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), country text NOT NULL, is_default boolean NOT NULL
     );

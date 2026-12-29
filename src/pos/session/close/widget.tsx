@@ -3,9 +3,18 @@
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -16,18 +25,20 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
-import { useMemo } from "react";
+import { type JSX, useId } from "react";
 
-import { formatPosSettlement } from "../../order/format-settlement";
+import { PosSessionStatus } from "../../enum";
+import { formatPosSettlement } from "../../order/shared/format-settlement";
+import terminalListDefinition from "../../terminal/list/definition";
 import sessionGetDefinition from "../[sessionId]/get/definition";
 import type definition from "./definition";
 
@@ -83,27 +94,30 @@ export function PosSessionCloseWidget({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const sessionPickerId = useId();
   const result = data?.result;
   const sessionId = form?.watch("details.sessionId") ?? "";
 
-  const sessionOptions = useMemo(
-    () => ({
-      read: {
-        urlPathParams: { sessionId },
-        queryOptions: {
-          enabled: interactive && sessionId.length > 0 && !result,
-          staleTime: 0,
-        },
-      },
-    }),
-    [sessionId, interactive, result],
-  );
-  const session = useEndpoint(
-    sessionGetDefinition,
-    sessionOptions,
+  const editing = interactive && !responseOnly && !result;
+  const tills = useApiQuery({
+    endpoint: terminalListDefinition.GET,
+    requestData: {},
+    options: { enabled: editing },
     logger,
     user,
-  ).read?.data?.result;
+  });
+  const sessionQuery = useApiQuery({
+    endpoint: sessionGetDefinition.GET,
+    urlPathParams: { sessionId },
+    options: { enabled: editing && Boolean(sessionId) },
+    logger,
+    user,
+  });
+  const openTills = (tills.data?.terminals ?? []).flatMap((till) =>
+    till.openSessionId ? [{ ...till, sessionId: till.openSessionId }] : [],
+  );
+  const session = sessionQuery.data?.result;
 
   const currency = result?.currency ?? session?.currency;
   const fmt = (n: number): string => formatPosSettlement(n, currency, locale);
@@ -140,7 +154,7 @@ export function PosSessionCloseWidget({
   if (result?.id) {
     const tone = varianceTone(result.variance);
     return (
-      <WidgetShell layout="page" className="mx-auto max-w-2xl">
+      <WidgetShell layout="page">
         <WidgetHeader
           title={t("sessionClose.post.success.title")}
           subtitle={[result.terminalName, result.companyName]
@@ -255,7 +269,7 @@ export function PosSessionCloseWidget({
       : null;
 
   return (
-    <WidgetShell layout="page" className="mx-auto max-w-2xl">
+    <WidgetShell layout="page">
       <WidgetHeader
         title={t("sessionClose.post.widget.title")}
         subtitle={
@@ -278,6 +292,59 @@ export function PosSessionCloseWidget({
         backButton={back}
       />
       <FormAlertWidget field={{}} />
+
+      {editing && tills.error ? (
+        <ResultBanner
+          variant="danger"
+          title={t("terminalList.get.errors.server.title")}
+          message={tills.error.message}
+        />
+      ) : editing && !tills.data ? (
+        <LoadingBlock message={t("terminalList.get.widget.loading")} />
+      ) : editing && openTills.length === 0 && !sessionId ? (
+        <EmptyBlock
+          title={t("sessionClose.post.widget.noOpenTills")}
+          action={{
+            label: t("sessionClose.post.widget.backToPos"),
+            onClick: openDashboard,
+          }}
+        />
+      ) : editing && openTills.length > 0 ? (
+        <Div className="flex flex-col gap-2">
+          <Label htmlFor={sessionPickerId}>
+            {t("sessionOpen.post.terminalId.label")}
+          </Label>
+          <Select
+            value={
+              openTills.some((till) => till.sessionId === sessionId)
+                ? sessionId
+                : ""
+            }
+            onValueChange={(id) => {
+              form.resetField("details.closingFloat");
+              form.setValue("details.sessionId", id, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }}
+          >
+            <SelectTrigger id={sessionPickerId} className="w-full">
+              <SelectValue
+                placeholder={t("terminalList.get.widget.pickTitle")}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {openTills.map((till) => (
+                <SelectItem key={till.sessionId} value={till.sessionId}>
+                  {[till.name, till.location, till.companyName]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Div>
+      ) : null}
 
       {session ? (
         <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
@@ -304,51 +371,70 @@ export function PosSessionCloseWidget({
             strong
           />
         </Div>
-      ) : sessionId ? (
+      ) : editing && sessionQuery.error ? (
+        <ResultBanner
+          variant="danger"
+          title={t("sessionGet.get.errors.server.title")}
+          message={sessionQuery.error.message}
+        />
+      ) : sessionQuery.isLoading ? (
         <LoadingBlock />
       ) : null}
 
-      <Div className="flex flex-col gap-1.5 rounded-xl border bg-card p-4">
-        <NumberFieldWidget
-          fieldName="details.closingFloat"
-          presentation="money"
-          field={withValue(
-            field.children.details.children.closingFloat,
-            undefined,
-            null,
-          )}
+      {session && session.status !== PosSessionStatus.OPEN && (
+        <ResultBanner
+          variant="info"
+          title={t("sessionClose.post.errors.conflict.title")}
+          message={t("sessionClose.post.errors.conflict.description")}
         />
-        <Span className="text-xs text-muted-foreground">
-          {t("sessionClose.post.widget.floatHint")}
-        </Span>
-        {liveVariance !== null ? (
-          <Span
-            className={`text-sm font-medium tabular-nums ${
-              varianceTone(liveVariance) === "success"
-                ? "text-success"
-                : varianceTone(liveVariance) === "warning"
-                  ? "text-warning"
-                  : "text-destructive"
-            }`}
-          >
-            {liveVariance === 0
-              ? t("sessionClose.post.widget.balanced")
-              : liveVariance > 0
-                ? t("sessionClose.post.widget.over", {
-                    amount: fmt(liveVariance),
-                  })
-                : t("sessionClose.post.widget.short", {
-                    amount: fmt(Math.abs(liveVariance)),
-                  })}
-          </Span>
-        ) : null}
-      </Div>
+      )}
 
-      <Div className="flex justify-end">
-        <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "sessionGet.get.widget.closeSession" }}
-        />
-      </Div>
+      {(!interactive || session?.status === PosSessionStatus.OPEN) && (
+        <>
+          <Div className="flex flex-col gap-1.5 rounded-xl border bg-card p-4">
+            <NumberFieldWidget
+              fieldName="details.closingFloat"
+              presentation="money"
+              currency={currency}
+              field={withValue(
+                field.children.details.children.closingFloat,
+                undefined,
+                null,
+              )}
+            />
+            <Span className="text-xs text-muted-foreground">
+              {t("sessionClose.post.widget.floatHint")}
+            </Span>
+            {liveVariance !== null ? (
+              <Span
+                className={`text-sm font-medium tabular-nums ${
+                  varianceTone(liveVariance) === "success"
+                    ? "text-success"
+                    : varianceTone(liveVariance) === "warning"
+                      ? "text-warning"
+                      : "text-destructive"
+                }`}
+              >
+                {liveVariance === 0
+                  ? t("sessionClose.post.widget.balanced")
+                  : liveVariance > 0
+                    ? t("sessionClose.post.widget.over", {
+                        amount: fmt(liveVariance),
+                      })
+                    : t("sessionClose.post.widget.short", {
+                        amount: fmt(Math.abs(liveVariance)),
+                      })}
+              </Span>
+            ) : null}
+          </Div>
+
+          <Div className="flex justify-end">
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "sessionGet.get.widget.closeSession" }}
+            />
+          </Div>
+        </>
+      )}
     </WidgetShell>
   );
 }

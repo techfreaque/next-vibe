@@ -1,10 +1,6 @@
-import { closeSync, mkdirSync, openSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type * as NodeSqlite from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
-
-import type * as BunSqlite from "bun:sqlite";
 
 import {
   ErrorResponseTypes,
@@ -12,32 +8,22 @@ import {
   type ResponseType,
   success,
 } from "../../../../core/route/response.schema";
+import {
+  type LocalSqlite,
+  openLocalSqlite,
+} from "../../../../core/utils/local-sqlite";
 import { parseError } from "../../../../core/utils/parse-error";
-
-interface LoadSqliteBuiltin {
-  (name: "bun:sqlite"): typeof BunSqlite;
-  (name: "node:sqlite"): typeof NodeSqlite;
-}
 
 interface TypedLintSlot {
   release(): void;
 }
 
-function openSlot(): NodeSqlite.DatabaseSync | BunSqlite.Database {
+function openSlot(): LocalSqlite {
   // All checkouts for this user share the slot, including callers with different TMPDIRs.
-  const dir = join(homedir(), ".cache", "next-vibe", "typed-lint");
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = join(dir, "slot.sqlite");
-  closeSync(openSync(file, "a", 0o600));
-  const loadBuiltin: LoadSqliteBuiltin = process
-    .getBuiltinModule("node:module")
-    .createRequire(join(process.cwd(), "package.json"));
-  if (process.versions.bun) {
-    const { Database } = loadBuiltin("bun:sqlite");
-    return new Database(file);
-  }
-  const { DatabaseSync } = loadBuiltin("node:sqlite");
-  return new DatabaseSync(file);
+  return openLocalSqlite(
+    join(homedir(), ".cache", "next-vibe", "typed-lint"),
+    "slot.sqlite",
+  );
 }
 
 function isBusy(error: Error): boolean {
@@ -54,7 +40,7 @@ export async function acquireTypedLintSlot(
   onWait: () => void,
 ): Promise<ResponseType<TypedLintSlot>> {
   const deadline = performance.now() + timeout * 1000;
-  let connection: NodeSqlite.DatabaseSync | BunSqlite.Database | undefined;
+  let connection: LocalSqlite | undefined;
   let acquired = false;
   let reportedWait = false;
   try {

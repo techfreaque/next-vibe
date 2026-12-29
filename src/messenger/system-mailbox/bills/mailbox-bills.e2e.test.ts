@@ -12,7 +12,7 @@ import {
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import { accountNodes } from "@/chart-of-accounts/db";
+import { accountingPeriods, accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import {
@@ -27,6 +27,8 @@ import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { SupplierEvidenceRepository } from "@/finance/supplier-evidence/repository";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { parkMailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
+import billApprove from "@/payment/bill/[billId]/approve/definition";
+import { scopedTranslation as billApprovalTranslation } from "@/payment/bill/[billId]/approve/i18n";
 import billGet from "@/payment/bill/[billId]/get/definition";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
 import billCreate from "@/payment/bill/create/definition";
@@ -67,11 +69,37 @@ describe("E2E: email supplier bill review", () => {
   const e2e = useE2E("mail-bill-review");
 
   e2e.it(
-    "opens a synthetic receipt, reads protected evidence, and requests missing facts before posting",
+    "finds an older synthetic receipt, books it and opens the booked bill again",
     async (fixtures) => {
       const { page, goto, capture, cleanup, uniqueEmail } = fixtures;
       const { companyId, accountId, headers } =
         await prepareMailboxCompany(fixtures);
+      await db
+        .update(companies)
+        .set({ currency: "USD" })
+        .where(eq(companies.id, companyId));
+      await db.insert(accountNodes).values([
+        {
+          companyId,
+          code: "2000",
+          name: "Fixture payables",
+          type: AccountType.LIABILITY,
+          subtype: AccountSubtype.ACCOUNTS_PAYABLE,
+        },
+        {
+          companyId,
+          code: "1300",
+          name: "Fixture input tax",
+          type: AccountType.ASSET,
+          subtype: AccountSubtype.VAT_RECEIVABLE,
+        },
+      ]);
+      await db.insert(accountingPeriods).values({
+        companyId,
+        name: "Receipt fixture period",
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-12-31"),
+      });
       const synthetic = uniqueEmail("supplier-receipt");
       const vendorId = randomUUID();
       const namespace = synthetic;
@@ -132,7 +160,42 @@ describe("E2E: email supplier bill review", () => {
         success: true,
         data: { reviews: [{ id: record.id, status: "review" }] },
       });
-      const listPath = `/tools/mail-bill-reviews?arg.companyId=${companyId}`;
+      const otherVendorId = randomUUID();
+      cleanup(async () => {
+        await db
+          .delete(billMailboxReview)
+          .where(eq(billMailboxReview.vendorId, otherVendorId));
+        await db
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, otherVendorId));
+      });
+      await db.insert(contactPartners).values({
+        id: otherVendorId,
+        companyId,
+        name: "Synthetic supply office",
+        isVendor: true,
+      });
+      await db.insert(billMailboxReview).values(
+        Array.from({ length: 600 }, (_, index) => {
+          const nextUid = String(Number(uid) + index + 1);
+          return {
+            namespace,
+            uidValidity,
+            uid: nextUid,
+            companyId,
+            vendorId: otherVendorId,
+            debitAccountId: accountId,
+            status: "review" as const,
+            fileCount: 1,
+            evidence: encryptEvidence(
+              [{ kind: "text", data: contents }],
+              JSON.stringify([namespace, uidValidity, nextUid, companyId]),
+            ),
+          };
+        }),
+      );
+      const unfilteredPath = `/tools/mail-bill-reviews?arg.companyId=${companyId}`;
+      const listPath = `${unfilteredPath}&arg.search=${encodeURIComponent(synthetic)}`;
       const receipt = page.getByText(synthetic, { exact: true }).last();
       const unavailable = page
         .getByText("Database error", { exact: true })
@@ -147,6 +210,19 @@ describe("E2E: email supplier bill review", () => {
           await receipt.waitFor();
         }
       };
+      await goto(unfilteredPath, "en-US");
+      const search = page.getByRole("textbox", {
+        name: String(t("search")),
+        exact: true,
+      });
+      await search.fill(synthetic);
+      await receipt.waitFor();
+      await saveAdminReviewScreenshots(
+        page,
+        "mail-bill-review-search",
+        "en-US",
+      );
+
       await openReviewList();
       await page
         .getByText(String(t("missingFields")), { exact: true })
@@ -250,10 +326,57 @@ describe("E2E: email supplier bill review", () => {
         // Purchasing reads the supplier from the column, not the metadata.
         vendorId,
       });
+      const openBill = page
+        .getByRole("button", { name: t("openBill"), exact: true })
+        .last();
+      await openBill.click();
+      const { t: tBill } = billDetailTranslation.scopedT("en-US");
+      const { t: tApproval } = billApprovalTranslation.scopedT("en-US");
+      const approveStep = async (
+        label: string,
+        confirmation: string,
+      ): Promise<void> => {
+        await page
+          .getByRole("button", { name: label, exact: true })
+          .last()
+          .click();
+        const result = await capture(billApprove.POST, () =>
+          page
+            .getByRole("dialog")
+            .last()
+            .getByRole("button", {
+              name: confirmation,
+              exact: true,
+            })
+            .click(),
+        );
+        expect(result.response.success).toBe(true);
+      };
+      await approveStep(tBill("widget.approveBill"), tApproval("receiveOnly"));
+      await approveStep(
+        tBill("widget.approveBill"),
+        tApproval("post.widget.submit"),
+      );
+      const [booked] = await db
+        .select({
+          status: paymentBills.status,
+          journalEntryId: paymentBills.journalEntryId,
+        })
+        .from(paymentBills)
+        .where(eq(paymentBills.id, billId));
+      expect(booked?.status).toBe(BillStatus.APPROVED);
+      expect(booked?.journalEntryId).toBeTruthy();
+
+      await openReviewList();
       await page
-        .getByRole("button", { name: String(t("openBill")), exact: true })
-        .last()
-        .waitFor();
+        .getByRole("textbox", { name: t("search"), exact: true })
+        .fill(reference);
+      await page.getByText(reference, { exact: true }).last().waitFor();
+      const found = await capture(billGet.GET, () => openBill.click());
+      expect(found.response.success && found.response.data.id).toBe(billId);
+      expect(found.response.success && found.response.data.status).toBe(
+        BillStatus.APPROVED,
+      );
     },
   );
   e2e.it(
@@ -653,9 +776,12 @@ describe("E2E: email supplier bill review", () => {
       expect((await createManual(`${reference}-7`, vendorId)).status).toBe(409);
 
       const otherVendorId = randomUUID();
-      await db
-        .insert(contactPartners)
-        .values({ isVendor: true, id: otherVendorId, companyId, name: `${vendor} alternate` });
+      await db.insert(contactPartners).values({
+        isVendor: true,
+        id: otherVendorId,
+        companyId,
+        name: `${vendor} alternate`,
+      });
       expect((await createManual(`${reference}-4`, otherVendorId)).ok).toBe(
         true,
       );
@@ -913,10 +1039,10 @@ describe("E2E: email supplier bill review", () => {
         })
         .click();
       const { t: billT } = billDetailTranslation.scopedT(E2E_LOCALE);
-      const grossTotal = page.getByText(String(billT("widget.grossTotal")), {
+      const openAmount = page.getByText(String(billT("get.response.openAmount")), {
         exact: true,
       });
-      await grossTotal.waitFor();
+      await openAmount.filter({ visible: true }).waitFor();
       await page.setViewportSize({ width: 1440, height: 900 });
       await saveWorkflowScreenshots({ page }, "mail-bill-tax-pending-detail");
       await page
@@ -1088,9 +1214,18 @@ describe("E2E: email supplier bill review", () => {
         debitAccountId: accountId,
       });
       const mails: Record<number, Buffer> = {
-        1: renewal("renewals@abroad.example.test", "Mon, 16 Nov 2026 12:02:44 +0000"),
-        2: renewal("renewals@abroad.example.test", "Wed, 16 Dec 2026 12:02:44 +0000"),
-        3: renewal("renewals@home.example.test", "Mon, 16 Nov 2026 12:02:44 +0000"),
+        1: renewal(
+          "renewals@abroad.example.test",
+          "Mon, 16 Nov 2026 12:02:44 +0000",
+        ),
+        2: renewal(
+          "renewals@abroad.example.test",
+          "Wed, 16 Dec 2026 12:02:44 +0000",
+        ),
+        3: renewal(
+          "renewals@home.example.test",
+          "Mon, 16 Nov 2026 12:02:44 +0000",
+        ),
       };
       const mailbox: BillMailbox = {
         namespace,

@@ -24,37 +24,37 @@ import {
   type VideoVisionModelSelection,
   videoVisionModelSelectionSchema,
 } from "../../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../image-generation/constants";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../media/image-generation/constants";
 import {
   getBestImageGenModel,
   type ImageGenModelSelection,
   imageGenModelSelectionSchema,
-} from "../../image-generation/models";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../music-generation/constants";
+} from "../../media/image-generation/models";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../media/music-generation/constants";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
   musicGenModelSelectionSchema,
-} from "../../music-generation/models";
-import { DEFAULT_STT_MODEL_SELECTION } from "../../speech-to-text/constants";
+} from "../../media/music-generation/models";
+import { DEFAULT_STT_MODEL_SELECTION } from "../../media/speech-to-text/constants";
 import {
   getBestSttModel,
   type SttModelSelection,
   sttModelSelectionSchema,
-} from "../../speech-to-text/models";
-import { DEFAULT_TTS_MODEL_SELECTION } from "../../text-to-speech/constants";
+} from "../../media/speech-to-text/models";
+import { DEFAULT_TTS_MODEL_SELECTION } from "../../media/text-to-speech/constants";
 import {
   getBestTtsModel,
   type VoiceModelSelection,
   voiceModelSelectionSchema,
-} from "../../text-to-speech/models";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../video-generation/constants";
+} from "../../media/text-to-speech/models";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../media/video-generation/constants";
 import {
   getBestVideoGenModel,
   type VideoGenModelSelection,
   videoGenModelSelectionSchema,
-} from "../../video-generation/models";
+} from "../../media/video-generation/models";
 import { ModelSelectionType } from "../enum";
 
 /**

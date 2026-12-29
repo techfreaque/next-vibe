@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Stwórz skill. Udostępnij link. Zarabiaj co miesiąc.",
     description:
       "Skille {{appName}} tworzysz raz i udostępniasz wszędzie. Twój link daje {{directPct}} od każdej płatności poleconego użytkownika plus {{skillBonusPct}}, gdy inni go udostępniają.",
-    category: "Ekonomia Skilli",
     imageAlt: "Osoba tworząca skille AI i zarabiająca cyklicznie co miesiąc",
     keywords:
       "skille AI, dochód pasywny, program polecający, {{appName}}, własne AI, udostępnianie skilli, ekonomia skilli",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Ekonomia Skilli",
     readTime: "7 min czytania",
     title: "Stwórz skill. Udostępnij link. Zarabiaj co miesiąc.",
     subtitle:

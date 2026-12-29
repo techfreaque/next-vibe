@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { chatModelOptions } from "../../ai-stream/models";
-import { imageGenModelOptions } from "../../image-generation/models";
+import { imageGenModelOptions } from "../../media/image-generation/models";
 import { ModelSortDirection, ModelSortField } from "../../skills/enum";
-import { ttsModelOptions } from "../../text-to-speech/models";
+import { ttsModelOptions } from "../../media/text-to-speech/models";
 import {
   MODEL_KIND_PROFILES,
   MODEL_KINDS,

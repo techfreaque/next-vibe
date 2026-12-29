@@ -28,6 +28,8 @@ export const translations = {
     eventType: "What happened",
     eventDate: "Date",
     currency: "Currency",
+    inventoryNumber: "Inventory no.",
+    amount: "Amount",
     amountCents: "Gross amount (cents)",
     accumulatedDepreciationCents: "Accumulated depreciation (cents)",
     proceedsCents: "Sale proceeds (cents)",
@@ -58,34 +60,21 @@ export const translations = {
     selectAsset: "Select fixed asset",
   },
   list: {
-    title: "Asset Lifecycle GL Postings",
-    titleShort: "Lifecycle GL",
+    title: "Asset purchases and disposals",
+    titleShort: "Asset bookings",
     description:
-      "Review posted acquisitions, technical improvements, and disposals with linked general ledger journal entries.",
-    success: "Lifecycle events loaded",
-    back: "Back",
-    postAction: "Post lifecycle event",
+      "Every fixed asset you bought, improved, sold or scrapped, with its booking.",
+    success: "Asset bookings loaded",
+    postAction: "Book asset",
     taxPlanAction: "Tax depreciation schedule",
-    allEvents: "All event types",
-    emptyTitle: "No asset lifecycle postings yet",
+    emptyTitle: "No asset bookings yet",
     emptyDescription:
-      "Post an acquisition, technical improvement, sale, or scrap event to generate balanced GL entries.",
-    metrics: {
-      totalEvents: "Posted events",
-      capitalizedTotal: "Capitalized additions",
-      disposalNetGainLoss: "Net disposal gain / loss",
-    },
-    columns: {
-      eventDate: "Date",
-      asset: "Asset",
-      eventType: "Event",
-      amount: "Gross amount",
-      nbv: "Net book value",
-      gainLoss: "Gain / loss",
-      journalEntry: "Journal entry",
-    },
+      "Buy, improve, sell or scrap an asset and book it here. The entry in your books is made for you.",
   },
   post: {
+    back: "Back",
+    noAccounts:
+      "No posting accounts are available. Add an active posting account in the chart of accounts.",
     title: "Book an asset purchase, sale or disposal",
     titleShort: "Book asset",
     description:

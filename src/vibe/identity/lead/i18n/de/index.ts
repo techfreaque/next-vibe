@@ -115,6 +115,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "Der Widerspruch konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
     cannotLinkLeadToItself: "Lead kann nicht mit sich selbst verknüpft werden",
     linkFailed: "Fehler beim Verknüpfen der Leads",
   },

@@ -7,7 +7,7 @@ import { cortexAttachmentDisposition } from "next-vibe/agent/cortex/_shared/docu
 import { cortexNodes } from "next-vibe/agent/cortex/db";
 import { CortexNodeType } from "next-vibe/agent/cortex/enum";
 import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
-import { commitCortex, cortexCaller } from "next-vibe/agent/cortex/store";
+import { commitCortex, cortexCaller } from "next-vibe/agent/cortex/store/store";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -240,9 +240,7 @@ export class ProjectStoryImportRepository {
         const source = await commitCortex(
           caller,
           async (store) => {
-            const add = (
-              path: string,
-            ): ReturnType<typeof store.put> =>
+            const add = (path: string): ReturnType<typeof store.put> =>
               store.put(path, CortexRevisionOperation.CREATE, (existing) =>
                 existing
                   ? this.problem(locale, "changed")
@@ -253,7 +251,10 @@ export class ProjectStoryImportRepository {
               .select({ id: cortexNodes.id })
               .from(cortexNodes)
               .where(
-                and(eq(cortexNodes.userId, ownerId), eq(cortexNodes.path, path)),
+                and(
+                  eq(cortexNodes.userId, ownerId),
+                  eq(cortexNodes.path, path),
+                ),
               );
             return await add(
               taken ? `${directory}/${randomUUID()}-${name}` : path,

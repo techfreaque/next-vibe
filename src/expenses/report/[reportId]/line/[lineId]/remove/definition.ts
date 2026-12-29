@@ -19,7 +19,7 @@ import {
   EXPENSES_EXAMPLE_IDS,
   expensesAllowedRoles,
   expensesErrorTypes,
-} from "../../../../../shared/definition-shared";
+} from "../../../../../shared/endpoint-basics";
 import {
   expenseReportSummaryExample,
   expenseReportSummaryResponse,
@@ -47,7 +47,8 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshExpenseReports } = await import("../../../../../cache");
+        const { refreshExpenseReports } =
+          await import("../../../../../shared/refresh");
         await refreshExpenseReports(data.logger, data.responseData.report.id);
       },
     },

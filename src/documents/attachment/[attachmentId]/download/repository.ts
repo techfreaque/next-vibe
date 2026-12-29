@@ -26,8 +26,8 @@ import {
   notFound,
   recordAccess,
   serverError,
-} from "../../access";
-import { recordResolvers } from "../../record-resolver";
+} from "../../shared/access";
+import { recordResolvers } from "../../shared/record-resolver";
 import type { AttachmentDownloadResponseOutput } from "./definition";
 
 export class AttachmentDownloadRepository {
@@ -58,6 +58,7 @@ export class AttachmentDownloadRepository {
       const record = await recordAccess(
         userId,
         attachment.companyId,
+        role,
         attachment.recordType,
         attachment.recordId,
         logger,

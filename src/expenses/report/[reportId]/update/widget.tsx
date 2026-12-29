@@ -12,7 +12,10 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
-import { ExpenseActionPage, useExpenseReport } from "../../../shared/widget-parts";
+import {
+  ExpenseActionPage,
+  useExpenseReport,
+} from "../../../shared/widget-parts";
 import type definition from "./definition";
 
 export function ExpenseReportUpdateWidget({

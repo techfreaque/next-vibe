@@ -16,7 +16,32 @@ export const translations: typeof enTranslations = {
   mailSent: "Kundenmail versendet",
   mailPending: "Kundenmail steht noch aus",
   mailUnconfirmed: "Zustellung der Kundenmail unbestätigt",
+  byHand: {
+    title: "Von Hand erstattet",
+    description:
+      "Trage eine Krypto-Erstattung ein, die du schon aus dem Wallet geschickt hast. Sie wird gebucht, die Credits werden entfernt und der Fall geschlossen. Hier wird kein Geld verschickt.",
+    payment: "Zahlungs-ID",
+    amount: "Zurückgeschickter Betrag",
+    amountHint: "In der Währung der Zahlung.",
+    reference: "Transaktions-ID",
+    referenceHint: "Die ID deiner Überweisung auf der Blockchain.",
+    submit: "Erstattung eintragen",
+    saved: "Erstattung eingetragen",
+    recordedBy: "Eingetragen von",
+    errorTitle: "Erstattung nicht eingetragen",
+    notOpen:
+      "Zu dieser ID gibt es keine offene Krypto-Zahlung in einer vorsorglichen Erstattung.",
+    tooMuch: "Der Betrag ist höher als die Zahlung.",
+    referenceUsed:
+      "Diese Transaktions-ID gehört schon zu einer anderen Erstattung.",
+    notSaved:
+      "Die Erstattung konnte nicht eingetragen werden. Versuche es mit derselben Transaktions-ID noch einmal.",
+  },
   email: {
+    paymentSubject: "Wir haben deine Zahlung erstattet",
+    paymentRefunded: "Wir haben dir {{amount}} zurückgeschickt.",
+    paymentRefundedAndEnded:
+      "Wir haben dir {{amount}} zurückgeschickt und das damit bezahlte Abo beendet.",
     subject: "Wir haben deine Kartenzahlung erstattet",
     refunded:
       "Zum Schutz vor Kartenbetrug prüfen wir jede Kartenzahlung. Bei dieser Zahlung konnten wir nicht bestätigen, dass sie von der Person stammt, der die Karte gehört. Deshalb haben wir dir den vollen Betrag von {{amount}} erstattet.",

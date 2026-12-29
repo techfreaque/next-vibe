@@ -19,8 +19,8 @@ import { CreditRepository } from "@/credits/repository";
 import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
-import { AbortReason, StreamAbortError } from "../core/constants";
-import { ToolExecutionContextImpl } from "../core/stream";
+import { AbortReason, StreamAbortError } from "../run-state/constants";
+import { ToolExecutionContextImpl } from "../run-state/stream";
 import { CompactingHandler } from "./pre-stream";
 
 function createAbortedModel(

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Tanya AI Tanpa Sensor Apa Saja: Jawaban Langsung Gratis",
     description:
       "Tanya AI tanpa sensor soal apa pun dan dapatkan jawaban lugas tanpa ceramah. Pilih model tepat untuk fakta, politik, atau fiksi dengan kredit tamu gratis.",
-    category: "AI tanpa sensor",
     imageAlt: "Mengajukan pertanyaan langsung ke model AI tanpa sensor",
     keywords:
       "tanya AI tanpa sensor, AI tanpa sensor, AI yang menjawab semua pertanyaan, tanya AI apa saja, chat AI tanpa sensor, ask uncensored AI, uncensored AI ask anything, pertanyaan AI tanpa sensor, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "AI tanpa sensor",
     readTime: "7 menit baca",
     title: "Tanya apa saja ke AI tanpa sensor: dapat jawaban, bukan ceramah",
     subtitle:

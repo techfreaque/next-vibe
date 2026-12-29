@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes e Thea: threads remotas de mão dupla ({{appName}})",
     description:
       "Sua IA local e sua IA na nuvem agora rodam threads uma para a outra. Falta a chave de API onde o turno roda? Quem chamou assume o loop e termina.",
-    category: "Hermes & Thea",
     imageAlt: "Hermes e Thea: duas instâncias next-vibe conectadas",
     keywords:
       "Hermes, Thea, next-vibe, threads remotas, IA auto-hospedada, websocket reverso, fallback de chave de API, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Hermes & Thea",
     readTime: "6 min de leitura",
     title: "Duas IAs. Uma conversa. Nos dois sentidos.",
     subtitle:

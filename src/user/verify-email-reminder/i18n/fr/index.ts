@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     container: {
       title: "Rappel de vérification d'e-mail",
       description:
-        "Comptes créés il y a 24 à 25 heures et toujours non vérifiés",
+        "Comptes créés il y a 24 à 48 heures et toujours non vérifiés",
     },
     fields: {
       batchSize: {

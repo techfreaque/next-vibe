@@ -18,13 +18,20 @@ import {
 } from "next-vibe/ui/components/popover";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useState,
+} from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { cn } from "../../_shared/cn";
 import { scopedTranslation } from "./i18n";
 
-export type SearchFacetKind = "filter" | "group" | "favorite" | "search";
+export type SearchFacetKind = "filter" | "group" | "favorite";
 
 export interface SearchFacet {
   id: string;
@@ -44,7 +51,6 @@ const facetIcons = {
   filter: Filter,
   group: Layers,
   favorite: Star,
-  search: Search,
 } satisfies Record<SearchFacetKind, typeof Filter>;
 
 function OptionList({
@@ -113,8 +119,9 @@ function PanelColumn({
 export function ControlPanelSearch({
   locale,
   value,
-  onValueChange,
-  onSubmit,
+  onSearch,
+  maxLength = 200,
+  busy,
   searchable,
   placeholder,
   facets,
@@ -127,8 +134,9 @@ export function ControlPanelSearch({
 }: {
   locale: CountryLanguage;
   value: string;
-  onValueChange: (value: string) => void;
-  onSubmit: () => void;
+  onSearch: (value: string) => void;
+  maxLength?: number;
+  busy?: boolean;
   /** False when the definition has no free-text field: the box shows facets only. */
   searchable: boolean;
   placeholder?: string;
@@ -143,6 +151,35 @@ export function ControlPanelSearch({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<{
+    base: string;
+    text: string;
+    requested?: string;
+  }>();
+  const currentDraft =
+    draft && (draft.base === value || draft.requested === value)
+      ? draft
+      : undefined;
+  const text = currentDraft?.text ?? value;
+  const query = text.trim();
+  const requested = currentDraft?.requested;
+  const applySearch = useEffectEvent(onSearch);
+  useEffect(() => {
+    if (
+      !searchable ||
+      disabled ||
+      busy ||
+      value === query ||
+      requested === query
+    ) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setDraft((current) => current && { ...current, requested: query });
+      applySearch(query);
+    }, 300);
+    return (): void => clearTimeout(timer);
+  }, [busy, disabled, query, requested, searchable, value]);
   const inputId = useId();
   const panelId = useId();
   const hasFilters = filters.length > 0 || Boolean(filterFields);
@@ -162,64 +199,79 @@ export function ControlPanelSearch({
       <PopoverAnchor asChild>
         <Div
           className={cn(
-            "flex min-h-9 min-w-0 flex-row flex-wrap items-center gap-1 rounded-md border bg-background focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/30 @max-lg/cp:min-h-11",
-            compact ? "w-fit" : "ps-2",
+            "flex min-h-9 min-w-0 flex-row items-stretch rounded-md border bg-background focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/30 @max-lg/cp:min-h-11",
+            compact && "w-fit",
           )}
           data-control-panel-search=""
         >
           {!compact && (
-            <Search
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-          )}
-          {facets.map((facet) => {
-            const Icon = facetIcons[facet.kind];
-            return (
-              <Span
-                key={facet.id}
-                className="inline-flex h-6 max-w-full min-w-0 flex-row items-center gap-1 rounded bg-muted ps-1.5 text-xs font-medium text-foreground"
-              >
-                <Icon
-                  className="size-3 shrink-0 text-primary"
-                  aria-hidden="true"
+            // Chips wrap in here; the panel button keeps its place beside them.
+            <Div className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1 ps-2">
+              <Search
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              {facets.map((facet) => {
+                const Icon = facetIcons[facet.kind];
+                return (
+                  <Span
+                    key={facet.id}
+                    className="inline-flex h-6 max-w-full min-w-0 flex-row items-center gap-1 rounded bg-muted ps-1.5 text-xs font-medium text-foreground"
+                  >
+                    <Icon
+                      className="size-3 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <Span className="min-w-0 truncate">{facet.label}</Span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="unset"
+                      className="size-6 shrink-0 rounded p-0 hover:bg-foreground/10"
+                      aria-label={t("removeFacet", { label: facet.label })}
+                      onClick={facet.onRemove}
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                    </Button>
+                  </Span>
+                );
+              })}
+              {searchable ? (
+                <Input
+                  id={inputId}
+                  type="text"
+                  value={text}
+                  disabled={disabled}
+                  placeholder={placeholder ?? t("search")}
+                  aria-label={t("searchLabel")}
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={maxLength}
+                  className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  onChangeText={(next) =>
+                    setDraft({ base: value, text: next, requested })
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                    }
+                  }}
                 />
-                <Span className="min-w-0 truncate">{facet.label}</Span>
+              ) : null}
+              {searchable && text && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="unset"
-                  className="size-6 shrink-0 rounded p-0 hover:bg-foreground/10"
-                  aria-label={t("removeFacet", { label: facet.label })}
-                  onClick={facet.onRemove}
+                  className="me-1 size-7 shrink-0 rounded p-0"
+                  aria-label={t("removeFacet", { label: text })}
+                  disabled={disabled}
+                  onClick={() => setDraft({ base: value, text: "", requested })}
                 >
-                  <X className="size-3" aria-hidden="true" />
+                  <X className="size-4" aria-hidden="true" />
                 </Button>
-              </Span>
-            );
-          })}
-          {searchable ? (
-            <Input
-              id={inputId}
-              type="text"
-              value={value}
-              disabled={disabled}
-              placeholder={placeholder ?? t("search")}
-              aria-label={t("searchLabel")}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={200}
-              className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-              onChangeText={onValueChange}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  onSubmit();
-                }
-              }}
-            />
-          ) : compact ? null : (
-            <Span className="min-w-0 flex-1" />
+              )}
+            </Div>
           )}
           {hasPanel && (
             <PopoverTrigger asChild>
@@ -228,7 +280,7 @@ export function ControlPanelSearch({
                 variant="ghost"
                 size="unset"
                 className={cn(
-                  "h-8 shrink-0 @max-lg/cp:h-11",
+                  "h-auto min-h-8 shrink-0 @max-lg/cp:min-h-11",
                   compact
                     ? "gap-1.5 rounded-md px-3 text-sm"
                     : "w-9 rounded-none rounded-e-md border-s p-0 @max-lg/cp:w-11",

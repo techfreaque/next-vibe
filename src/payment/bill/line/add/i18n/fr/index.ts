@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Facture non modifiable",
         description:
-          "Seules les factures en DRAFT peuvent recevoir de nouvelles lignes",
+          "Tu peux ajouter des lignes uniquement aux factures en brouillon.",
       },
       server: {
         title: "Erreur serveur",

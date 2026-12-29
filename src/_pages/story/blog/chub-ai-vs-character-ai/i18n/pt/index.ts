@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chub AI vs Character.AI: onde seu personagem é seu?",
     description:
       "O Chub usa os campos abertos do card Tavern e permite NSFW. O Character.AI proíbe pornografia e não exporta cards. Formatos, publicação, privacidade e migração.",
-    category: "Comparação",
     imageAlt:
       "Chub AI vs Character.AI: portabilidade de personagens, publicação e privacidade",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação",
     readTime: "8 min de leitura",
     title:
       "Chub AI vs Character.AI: onde seus personagens podem ir embora com você",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/provider-margin";
+import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/pricing/provider-margin";
 
 import {
   evaluateMargins,
@@ -65,6 +65,31 @@ describe("margin guard evaluation", () => {
       "ledgerMargin",
       "unsettled",
     ]);
+  });
+
+  it("attributes a paid loss to the shown price only when the carried cost crosses the floor", () => {
+    const { below } = evaluateMargins({
+      providers: [],
+      models: [0.05, 0.01].map((shownPriceCarriedUsd) => ({
+        apiProvider: "nano-gpt",
+        modelId: "chat",
+        credits: 0,
+        jobs: 0,
+        ledgerCostUsd: 0,
+        absorbedCostUsd: 0,
+        absorbedAttempts: 0,
+        costCashFactor: 1.02,
+        paidUsage: {
+          credits: 10,
+          ledgerCostUsd: 0.1,
+          jobs: 1,
+          shownPriceCarriedUsd,
+        },
+      })),
+    });
+    expect(below.map(marginBreachCause)).toEqual(["shownPrice", "paidPrice"]);
+    expect(below[0]?.cashUsd).toBeCloseTo(0.102);
+    expect(below[0]?.shownPriceCarriedCashUsd).toBeCloseTo(0.051);
   });
 
   it("judges window totals only: one costly hour inside a matching day passes", () => {

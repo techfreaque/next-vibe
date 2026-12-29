@@ -21,11 +21,11 @@ export const translations: typeof enTranslations = {
     title: "Tutte le vendite",
     titleShort: "Tutte le vendite",
     description:
-      "Ogni vendita e ogni rimborso in un'unica lista: pagamenti sul sito, fatture e cassa, con la data dell'incasso.",
+      "Consulta tutte le vendite e tutti i rimborsi in un unico elenco. I pagamenti sul sito, tramite fattura e alla cassa riportano la data dell'incasso.",
     fields: {
       companyId: {
         label: "Azienda",
-        description: "L'azienda di cui vuole vedere le vendite.",
+        description: "Scegli l'azienda di cui vuoi vedere le vendite.",
       },
       search: {
         label: "Cerca",
@@ -84,33 +84,33 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       validation: {
-        title: "Controlli i dati",
+        title: "Controlla i dati",
         description: "Un valore del filtro non è valido.",
       },
       unauthorized: {
-        title: "Prima acceda",
-        description: "Acceda per vedere le sue vendite.",
+        title: "Accedi prima",
+        description: "Accedi per vedere le tue vendite.",
       },
       forbidden: {
         title: "Nessun accesso a questa azienda",
-        description: "Non è membro di questa azienda.",
+        description: "Non fai parte di questa azienda.",
       },
       conflict: {
         title: "Dati cambiati",
         description:
-          "Qualcosa è cambiato durante il caricamento. Ricarichi la lista.",
+          "I dati sono cambiati durante il caricamento. Ricarica l'elenco.",
       },
       server: {
         title: "Vendite non caricate",
-        description: "Il server non ha caricato le vendite. Riprovi.",
+        description: "Il server non è riuscito a caricare le vendite. Riprova.",
       },
       unknown: {
         title: "Qualcosa è andato storto",
-        description: "Non è stato possibile caricare le vendite. Riprovi.",
+        description: "Non siamo riusciti a caricare le vendite. Riprova.",
       },
       network: {
         title: "Nessuna connessione",
-        description: "Controlli la connessione internet e riprovi.",
+        description: "Controlla la connessione a internet e riprova.",
       },
       notFound: {
         title: "Azienda non trovata",
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Salvi o annulli prima le modifiche.",
+        description: "Prima salva o scarta le tue modifiche.",
       },
     },
     success: {

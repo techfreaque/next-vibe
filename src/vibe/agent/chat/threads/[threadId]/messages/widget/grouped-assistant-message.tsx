@@ -1,5 +1,6 @@
 "use client";
-import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
+import { chatProse } from "next-vibe/agent/chat/design-tokens";
+import { getMediaModelName } from "next-vibe/agent/media/media-studio/model-name";
 import {
   formatOwnerUsage,
   OwnerUsageFooter,
@@ -18,7 +19,7 @@ import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { Markdown } from "next-vibe/ui/components/markdown";
+import { ChatAnswerFiles, Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { Video } from "next-vibe/ui/components/video";
@@ -40,20 +41,18 @@ import {
 } from "react";
 import type { FieldValues } from "react-hook-form";
 
-import { chatProse } from "@/_pages/chat/lib/design-tokens";
-
 import { getChatModelById } from "../../../../../ai-stream/models";
 import type {
   SendMessageParams,
   SendMessageResult,
 } from "../../../../../ai-stream/stream/hooks/send-message";
-import { calculateCreditCost } from "../../../../../models/models";
-import { useSkill } from "../../../../../skills/[id]/hooks";
 import {
   processMessageGroupForCopy,
   processMessageGroupForTTS,
-} from "../../../../../text-to-speech/content-processing";
-import type { TtsModelId } from "../../../../../text-to-speech/models";
+} from "../../../../../media/text-to-speech/content-processing";
+import type { TtsModelId } from "../../../../../media/text-to-speech/models";
+import { calculateCreditCost } from "../../../../../models/models";
+import { useSkill } from "../../../../../skills/[id]/hooks";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
@@ -70,7 +69,6 @@ import { CompactingMessage } from "./compacting-message";
 import {
   buildTurnSegments,
   isCompactDisplay,
-  isToolRunning,
   showsToolInAnswersOnly,
   type StepFile,
   type StepImage,
@@ -83,6 +81,7 @@ import { LoadingIndicator } from "./loading-indicator";
 import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
+import { getTurnIndicator } from "./stream-progress";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
 import { useImageLoadRetry } from "./use-image-load-retry";
 
@@ -879,6 +878,29 @@ const MessagesList = memo(function MessagesList({
     );
   };
 
+  // The same run state that keeps the stop button up: between two steps no
+  // row is streaming, and the steps row must not read "Done" (prod
+  // 2026-12-19 T-159: 370 s waiting on the next step showed "Done" next to
+  // an active stop button).
+  const isWriting = allMessages.some((msg) => msg.metadata?.isStreaming);
+  const isTurnStreaming = turnInProgress || isWriting;
+  const { stepsRunning, thinkingLine } = getTurnIndicator({
+    // Answers only leaves the steps row out.
+    segments: answersOnly ? [] : segments,
+    inProgress: turnInProgress,
+    isWriting,
+  });
+  // As high as the steps row that takes its place.
+  const thinking = thinkingLine && (
+    <Div className="flex min-h-8 items-center">
+      <LoadingIndicator
+        label={scopedTranslation
+          .scopedT(locale)
+          .t("generationProgress.thinking")}
+      />
+    </Div>
+  );
+
   if (!compact) {
     return (
       <>
@@ -923,16 +945,11 @@ const MessagesList = memo(function MessagesList({
 
           return null;
         })}
+        {thinking}
       </>
     );
   }
 
-  // The same run state that keeps the stop button up: between two steps no
-  // row is streaming, and the steps row must not read "Done" (prod
-  // 2026-12-19 T-159: 370 s waiting on the next step showed "Done" next to
-  // an active stop button).
-  const isTurnStreaming =
-    turnInProgress || allMessages.some((msg) => msg.metadata?.isStreaming);
   const firstPendingSegmentKey = segments.find(
     (segment) => segment.kind === "pendingTool",
   )?.key;
@@ -943,12 +960,6 @@ const MessagesList = memo(function MessagesList({
         const isLast = index === segments.length - 1;
 
         if (segment.kind === "steps") {
-          const lastStep = segment.steps.at(-1);
-          const active =
-            isLast &&
-            (isTurnStreaming ||
-              (lastStep?.kind === "thinking" && lastStep.isOpen) ||
-              (lastStep?.kind === "tool" && isToolRunning(lastStep.toolCall)));
           if (answersOnly) {
             const tools = segment.steps.filter(
               (step) =>
@@ -979,7 +990,7 @@ const MessagesList = memo(function MessagesList({
             <Div key={segment.key} className="mb-3 last:mb-0">
               <StepsGroup
                 segment={segment}
-                active={active}
+                active={isLast && stepsRunning}
                 streaming={isTurnStreaming}
                 locale={locale}
                 user={user}
@@ -1038,6 +1049,7 @@ const MessagesList = memo(function MessagesList({
           />
         );
       })}
+      {thinking}
     </>
   );
 });
@@ -1468,26 +1480,21 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         )}
 
         <Div className={cn(chatProse.all, "pl-2 py-2.5 sm:py-3")}>
-          <MessagesList
-            allMessages={allMessages}
-            primaryId={primary.id}
-            primaryThreadId={primary.threadId}
-            locale={locale}
-            user={user}
-            logger={logger}
-            collapseState={collapseState}
-            sendMessage={sendMessage}
-            platformOverride={platformOverride}
-            rootFolderId={rootFolderId}
-            turnInProgress={showStreamProgress === true}
-          />
-          {showStreamProgress && (
-            <LoadingIndicator
-              label={scopedTranslation
-                .scopedT(locale)
-                .t("generationProgress.thinking")}
+          <ChatAnswerFiles enabled={!isGroupStreaming && !hideActions}>
+            <MessagesList
+              allMessages={allMessages}
+              primaryId={primary.id}
+              primaryThreadId={primary.threadId}
+              locale={locale}
+              user={user}
+              logger={logger}
+              collapseState={collapseState}
+              sendMessage={sendMessage}
+              platformOverride={platformOverride}
+              rootFolderId={rootFolderId}
+              turnInProgress={showStreamProgress === true}
             />
-          )}
+          </ChatAnswerFiles>
         </Div>
 
         {/* Read-only demos render no action row, so the receipt stands

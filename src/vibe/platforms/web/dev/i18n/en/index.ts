@@ -9,7 +9,8 @@ export const translations = {
   post: {
     title: "Dev",
     titleShort: "Dev Server",
-    description: "Dev endpoint",
+    description:
+      "Start the development server. Each folder has one Atlas and one Hermes server: a new start replaces it. Servers of other folders keep running.",
     form: {
       title: "Dev Configuration",
       description: "Configure dev parameters",
@@ -38,7 +39,8 @@ export const translations = {
 
       port: {
         title: "Port",
-        description: "Port number for the development server",
+        description:
+          "Wanted port. If it is taken, the server uses the next free one.",
       },
       skipGeneratorWatcher: {
         title: "Skip Generator Watcher",

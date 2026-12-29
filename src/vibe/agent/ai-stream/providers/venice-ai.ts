@@ -17,27 +17,27 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../env";
+import { parseRetryAfterMs } from "../../media/shared/retry-after";
 import { ApiProvider } from "../../models/models";
-import { parseRetryAfterMs } from "../../shared/retry-after";
 import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-attempts";
 import { parseJsonValue } from "./openrouter/routing";
-import type { RouteChatRequest } from "./route-failover";
+import type { RouteChatRequest } from "./routing/route-failover";
 import {
   activeProviderModelHold,
   providerAccountHoldRetryAfterSeconds,
   recordProviderModelHold,
-} from "./route-stall-breaker";
+} from "./routing/route-stall-breaker";
 import {
   claude55ReasoningFields,
   isVeniceClaude55,
-} from "./shared/claude-55-reasoning";
+} from "./wire/claude-55-reasoning";
 import {
   createPromptEngineeredProvider,
   type JSONValue,
-} from "./shared/openai-compatible-provider";
-import type { ClientPromptCache } from "./shared/prompt-cache";
-import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
-import { veniceCostExtractor } from "./shared/upstream-cost";
+} from "./wire/openai-compatible-provider";
+import type { ClientPromptCache } from "./wire/prompt-cache";
+import { markResponseFailureLogged } from "./wire/provider-failure-receipt";
+import { veniceCostExtractor } from "./wire/upstream-cost";
 
 /**
  * Venice models that take tool definitions natively. Venice lists function

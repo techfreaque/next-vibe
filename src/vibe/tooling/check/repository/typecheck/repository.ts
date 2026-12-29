@@ -15,7 +15,14 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
@@ -370,6 +377,9 @@ function findSharedOwningTsconfig(targets: string[]): string | null {
   return only === "" ? null : only;
 }
 
+/** Codes of the parser: TS1xxx, and the JSX ones about unclosed tags. */
+const SYNTAX_ERROR = /^TS(1\d{3}|17002|17008|17014|17015)$/;
+
 /**
  * Run TypeScript type checking Repository
  */
@@ -579,6 +589,20 @@ export class TypecheckRepository {
   }
 
   /**
+   * The compiler checks no types at all while any file of the program has a
+   * syntax error: it reports the syntax errors and stops. A half edit in an
+   * imported file must not turn into "0 issues" for the requested ones.
+   */
+  private static findBlockingSyntaxError(
+    issues: readonly TypecheckIssue[],
+  ): TypecheckIssue | undefined {
+    const errors = issues.filter((issue) => issue.severity === "error");
+    return errors.every(({ rule }) => SYNTAX_ERROR.test(rule ?? ""))
+      ? errors[0]
+      : undefined;
+  }
+
+  /**
    * Parse typecheck output into structured issues.
    */
   static parseTypecheckOutput(
@@ -602,6 +626,7 @@ export class TypecheckRepository {
      * is what keeps them apart.
      */
     defaultOwner?: string,
+    outsideScope?: TypecheckIssue[],
   ): { errors: TypecheckIssue[]; warnings: TypecheckIssue[] } {
     const errors: TypecheckIssue[] = [];
     const warnings: TypecheckIssue[] = [];
@@ -621,26 +646,22 @@ export class TypecheckRepository {
           severity: category === "error" ? "error" : "warning",
           message: message.trim(),
         };
-        // Apply filtering based on target path and disableFilter setting
-        const included = Array.isArray(targetPath)
-          ? targetPath.some((p) =>
-              shouldIncludeFile(issue.file, p, disableFilter),
-            )
-          : shouldIncludeFile(issue.file, targetPath, disableFilter);
+        const owner = TypecheckRepository.rewriteTempConfigFile(
+          issue.file,
+          tempConfigOwners,
+        );
+        const included =
+          owner !== issue.file ||
+          (Array.isArray(targetPath)
+            ? targetPath.some((path) =>
+                shouldIncludeFile(issue.file, path, disableFilter),
+              )
+            : shouldIncludeFile(issue.file, targetPath, disableFilter));
+        issue.file = getDisplayPath(owner);
         if (!included) {
+          outsideScope?.push(issue);
           continue;
         }
-
-        // A config-level diagnostic (bad/removed option) is reported against
-        // whatever file was passed via `--project` — always one of OUR
-        // generated temp configs, never the real project tsconfig the user
-        // would need to go fix. Swap it back before formatting for display.
-        issue.file = getDisplayPath(
-          TypecheckRepository.rewriteTempConfigFile(
-            issue.file,
-            tempConfigOwners,
-          ),
-        );
 
         if (issue.severity === "error") {
           errors.push(issue);
@@ -996,8 +1017,8 @@ export class TypecheckRepository {
   private static readonly HEAVY_DECLARATION_FILES = new Set(["next-env.d.ts"]);
 
   /**
-   * The declaration-only entries of a base config's `include`, to be carried
-   * into a scoped config's own `include`.
+   * The declaration files a base config's `include` names, to be carried into a
+   * scoped config's own `files`.
    *
    * Setting `include` overrides the base's rather than merging with it, which
    * also discards the ambient declarations the base listed there — and those are
@@ -1008,20 +1029,33 @@ export class TypecheckRepository {
    * cover this: it is skipped when the owning config IS the root, precisely the
    * case here.
    *
+   * They come before the targets, as they do in the full program: when two
+   * packages declare the same global, the one loaded first wins, and the
+   * targets' own imports must not decide which one that is.
+   *
    * Kept: `*.d.ts` globs and exact `.d.ts` filenames. Dropped: source sweeps
    * (the whole point of scoping) and heavy generated declarations that pull the
    * entire project back in.
    */
-  private static declarationOnlyIncludes(
+  private static includedDeclarations(
     includes: string[] | undefined,
+    ownerRoot: string,
   ): string[] {
-    return (includes ?? []).filter((pattern) => {
-      const normalized = pattern.replaceAll("\\", "/");
-      const basename = normalized.split("/").at(-1) ?? normalized;
-      if (TypecheckRepository.HEAVY_DECLARATION_FILES.has(basename)) {
-        return false;
+    return (includes ?? []).flatMap((pattern) => {
+      if (!pattern.endsWith(".d.ts")) {
+        return [];
       }
-      return normalized.endsWith(".d.ts");
+      if (TypecheckRepository.isGlobPattern(pattern)) {
+        return TypecheckRepository.collectAmbientDeclarations(
+          join(ownerRoot, globToDir(pattern)),
+          ownerRoot,
+        ).toSorted();
+      }
+      return !TypecheckRepository.HEAVY_DECLARATION_FILES.has(
+        basename(pattern),
+      ) && existsSync(join(ownerRoot, pattern))
+        ? [pattern]
+        : [];
     });
   }
 
@@ -1594,6 +1628,11 @@ export class TypecheckRepository {
     // rootPrefix, not prefix: targets are already relative to the project root.
     const scopedFiles = hasExplicitTargets
       ? [
+          // Owner-relative, so `prefix` rather than `rootPrefix`.
+          ...TypecheckRepository.includedDeclarations(
+            mainTsConfig.include,
+            dirname(owningTsconfig),
+          ).map((p) => TypecheckRepository.adjustPath(p, prefix)),
           ...exactFileTargets.map((p) =>
             TypecheckRepository.adjustPath(p, rootPrefix),
           ),
@@ -1609,18 +1648,11 @@ export class TypecheckRepository {
     // never has. The intersection keeps the
     // narrower of the two, so a sub-folder stays scoped and the project root
     // expands to the project's own include.
-    const scopedIncludes = [
-      ...TypecheckRepository.clampGlobsToIncludes(
-        globTargets,
-        mainTsConfig.include,
-        ownerDir,
-      ).map((p) => TypecheckRepository.adjustPath(p, rootPrefix)),
-      // The base's own ambient declarations, which overriding `include` would
-      // otherwise drop. Owner-relative, so `prefix` rather than `rootPrefix`.
-      ...TypecheckRepository.declarationOnlyIncludes(mainTsConfig.include).map(
-        (p) => TypecheckRepository.adjustPath(p, prefix),
-      ),
-    ];
+    const scopedIncludes = TypecheckRepository.clampGlobsToIncludes(
+      globTargets,
+      mainTsConfig.include,
+      ownerDir,
+    ).map((p) => TypecheckRepository.adjustPath(p, rootPrefix));
 
     // An empty program is not a clean program.
     //
@@ -1844,8 +1876,13 @@ export class TypecheckRepository {
           TypecheckRepository.buildResponse([], effectiveData, isMCP),
         );
       }
-      const compilerPath =
-        compilerPaths?.length === 1 ? compilerPaths[0] : compilerPaths;
+      // No path means the whole project: an empty list would filter out every
+      // diagnostic and report a clean check.
+      const compilerPath = compilerPaths?.length
+        ? compilerPaths.length === 1
+          ? compilerPaths[0]
+          : compilerPaths
+        : undefined;
 
       // ── LSP daemon fast-path ─────────────────────────────────────────
       if (typecheckConfig.useLspDaemon) {
@@ -1934,9 +1971,9 @@ export class TypecheckRepository {
         : [buildResult.data];
       // For multiple paths use targetPaths array for filtering, otherwise single targetPath
       const filterTarget = config.targetPaths ?? config.targetPath;
-      let combinedExitCode = 0;
       const allErrors: TypecheckIssue[] = [];
       const allWarnings: TypecheckIssue[] = [];
+      const outsideScope: TypecheckIssue[] = [];
       const concurrency = 4;
       for (let offset = 0; offset < commands.length; offset += concurrency) {
         const batch = commands.slice(offset, offset + concurrency);
@@ -1973,112 +2010,54 @@ export class TypecheckRepository {
               projectPath,
               tempConfigOwners,
             );
+          const commandOutsideScope: TypecheckIssue[] = [];
           const parsed = TypecheckRepository.parseTypecheckOutput(
             execResult.data.output,
             filterTarget,
             effectiveData.disableFilter,
             tempConfigOwners,
             owner || undefined,
+            commandOutsideScope,
           );
-          allErrors.push(...parsed.errors);
-          allWarnings.push(...parsed.warnings);
-          output += `${execResult.data.output}\n`;
-          if (execResult.data.exitCode !== 0) {
-            combinedExitCode = execResult.data.exitCode ?? 1;
-          }
-        }
-      }
-
-      const errors = allErrors;
-      const warnings = allWarnings;
-
-      // Files excluded via tsconfig (extra excludes are handled at compiler level in buildCommand)
-      const allIssues = [...errors, ...warnings];
-
-      if (allIssues.length === 0) {
-        // The compiler always sees more than the requested path: transitive
-        // imports get compiled too, so a dependency's own errors exit non-zero
-        // while the target itself is clean.
-        //
-        // Neither obvious answer is right. Adopting those diagnostics blames
-        // this path for code it does not own and makes a scoped check unusable;
-        // dropping them turns a failed compile into a green "0 issues". So do
-        // neither — fail the run explicitly, and name the files that actually
-        // hold the errors so the next check can be aimed at them.
-        //
-        // Keyed on the DIAGNOSTICS, not on the exit code: tsgo was observed
-        // emitting hundreds of errors and still exiting 0. Gating this on a
-        // non-zero exit meant a compile full of errors, every one of them
-        // outside the target, was filtered down to "0 issues" and printed as a
-        // green pass. Silence is only a pass when the compiler was actually
-        // silent.
-        const unfiltered = TypecheckRepository.parseTypecheckOutput(
-          output,
-          undefined,
-          true,
-          tempConfigOwners,
-        );
-        const outOfScope = [...unfiltered.errors, ...unfiltered.warnings];
-        if (outOfScope.length > 0) {
-          // Global/config diagnostics (bad tsconfig, unresolvable "types"
-          // entry, missing project file, ...) are parsed with a placeholder
-          // file of "tsconfig.json" — they do not belong to any real
-          // dependency, so "re-run against these files" is nonsense for them.
-          // Their MESSAGE is the only useful thing to show.
-          const globalDiagnostics = outOfScope.filter(
-            (issue) => issue.file === "tsconfig.json",
-          );
-          const fileDiagnostics = outOfScope.filter(
-            (issue) => issue.file !== "tsconfig.json",
-          );
-
-          const files = [
-            ...new Set(fileDiagnostics.map((issue) => issue.file)),
-          ];
-          // Cap the list: a broken shared dependency can implicate hundreds of
-          // files, and the first few already identify where to look.
-          const shown = files.slice(0, 10);
-          const remainder =
-            files.length > shown.length
-              ? ` and ${files.length - shown.length} more`
-              : "";
-
-          logger.error(
-            `[TYPESCRIPT] ${outOfScope.length} diagnostic(s) outside the requested path: ${outOfScope.map((issue) => issue.message).join(" | ")}`,
-          );
-
-          if (fileDiagnostics.length === 0) {
-            // Nothing but config-level diagnostics — show their actual text.
-            const messages = globalDiagnostics.map((issue) => issue.message);
+          if (
+            execResult.data.exitCode !== 0 &&
+            parsed.errors.length === 0 &&
+            !commandOutsideScope.some((issue) => issue.severity === "error")
+          ) {
+            const commandError =
+              execResult.data.output.trim().split("\n")[0] ||
+              "TypeScript exited without diagnostics";
+            logger.error(`[TYPESCRIPT] Compiler failed: ${commandError}`);
             return failInline({
-              message: `TypeScript failed to compile the project: ${messages.join(" | ")}`,
+              message: `TypeScript exited ${execResult.data.exitCode ?? "without a status"} without any error diagnostics, so nothing was verified: ${commandError}`,
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
             });
           }
-
-          const globalNote =
-            globalDiagnostics.length > 0
-              ? ` Additionally: ${globalDiagnostics.map((issue) => issue.message).join(" | ")}`
-              : "";
-          return failInline({
-            message: `TypeScript compilation failed outside the checked path. The requested path is clean, but ${fileDiagnostics.length} diagnostic(s) in its dependencies stopped the compile — they belong to those files, not this one. Re-run the check against: ${shown.join(", ")}${remainder}${globalNote}`,
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
+          const blocker =
+            parsed.errors.length === 0
+              ? TypecheckRepository.findBlockingSyntaxError(commandOutsideScope)
+              : undefined;
+          if (blocker) {
+            return failInline({
+              message: `No types were checked: ${blocker.file}:${blocker.line ?? 1} has a syntax error (${blocker.message}) and the requested files import it. Run the check again once that file is whole.`,
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          allErrors.push(...parsed.errors);
+          allWarnings.push(...parsed.warnings);
+          outsideScope.push(...commandOutsideScope);
+          output += `${execResult.data.output}\n`;
         }
+      }
 
-        // No diagnostics anywhere. Only a non-zero exit still means failure —
-        // the compiler died without saying why. A zero exit here is the one
-        // genuine clean pass, and falls through to the normal empty result.
-        if (combinedExitCode !== 0) {
-          const commandError =
-            output.trim().split("\n")[0] ||
-            "TypeScript exited without diagnostics";
-          logger.error(`[TYPESCRIPT] Compiler failed: ${commandError}`);
-          return failInline({
-            message: `TypeScript exited ${combinedExitCode} without any diagnostics, so nothing was verified: ${commandError}`,
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
-        }
+      const allIssues = [...allErrors, ...allWarnings];
+      if (outsideScope.length > 0) {
+        const files = [
+          ...new Set(outsideScope.map((issue) => issue.file)),
+        ].toSorted();
+        logger.info(
+          `[TYPESCRIPT] ${outsideScope.length} diagnostic(s) outside the requested paths in ${files.join(", ")}`,
+        );
       }
 
       // Skip sorting if requested (when vibe-check already sorted)

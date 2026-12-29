@@ -11,6 +11,14 @@ export const translations: typeof enTranslations = {
   tags: {
     build: "Build",
   },
+  widget: {
+    complete: "Build selesai",
+    failed: "Build gagal",
+    run: "Jalankan build",
+    runAgain: "Jalankan lagi",
+    errors: "Kesalahan:",
+    skipped: "dilewati",
+  },
   post: {
     title: "Build aplikasi",
     titleShort: "Build aplikasi",

@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "भुगतान",
     preview: {
       kind: {
+        planChangeScheduled: "प्लान में बदलाव तय हो गया है",
+        planChangeReminder: "आपका प्लान जल्द बदलने वाला है",
         partialCryptoCredit: "क्रिप्टो भुगतान के लिए क्रेडिट जोड़े गए",
         label: "प्रकार",
         description: "ईमेल किस भुगतान घटना के बारे में है",
@@ -52,6 +54,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "सब्सक्रिप्शन में तय बदलाव",
+      subject: "प्लान में बदलाव तय हो गया है",
+      headline: "प्लान में बदलाव तय हो गया है",
+      previewText:
+        "{{date}} को आपका प्लान बदलकर {{itemName}} हो जाएगा। उसी दिन {{amount}} का भुगतान होगा।",
+      body: "{{date}} को आपका प्लान बदलकर {{itemName}} हो जाएगा। उसी दिन {{amount}} का भुगतान होगा।",
+      next: "आज कोई भुगतान नहीं होगा। बदलाव तक आपका मौजूदा प्लान और क्रेडिट बने रहेंगे। बदलाव लागू होने से पहले आप उसे अपने सब्सक्रिप्शन पेज पर रद्द कर सकते हैं।",
+      cta: "सब्सक्रिप्शन प्रबंधित करें",
+    },
+    planChangeReminder: {
+      subject: "आपका प्लान जल्द बदलने वाला है",
+      headline: "आपका प्लान जल्द बदलने वाला है",
+      previewText:
+        "{{date}} को आपका प्लान बदलकर {{itemName}} हो जाएगा। उसी दिन {{amount}} का भुगतान होगा।",
+      body: "{{date}} को आपका प्लान बदलकर {{itemName}} हो जाएगा। उसी दिन {{amount}} का भुगतान होगा।",
+      next: "बदलाव लागू होने से पहले आप उसे अपने सब्सक्रिप्शन पेज पर रद्द कर सकते हैं।",
+      cta: "सब्सक्रिप्शन प्रबंधित करें",
+    },
     partialCryptoCredit: {
       reference: "NOWPayments संदर्भ {{itemName}}।",
       details:
@@ -120,6 +141,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} {{date}} को रिन्यू होगा। इसे जारी रखना है तो कुछ करने की ज़रूरत नहीं।",
       headline: "आपका प्लान जल्द रिन्यू होगा",
       body: "{{itemName}} {{date}} को रिन्यू होगा। उसी दिन आपके कार्ड से फिर से पेमेंट कटेगा और आपके मंथली क्रेडिट फिर से भर जाएंगे।",
+      bodyWithAmount:
+        "{{itemName}} {{date}} को रिन्यू होगा। उसी दिन आपके कार्ड से {{amount}} कटेंगे और आपके मंथली क्रेडिट फिर से भर जाएंगे।",
       next: "प्लान जारी रखना है? कुछ नहीं करना है। रिन्यूअल रोकना हो तो {{date}} से पहले अपना सब्सक्रिप्शन पेज खोलें।",
       cta: "सब्सक्रिप्शन खोलें",
     },

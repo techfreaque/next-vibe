@@ -70,7 +70,10 @@ export interface UnpaidCheckout {
 type CheckoutRow = Pick<
   typeof paymentTransactions.$inferSelect,
   "status" | "provider" | "metadata" | "failureCode" | "createdAt"
-> & Partial<Pick<typeof paymentTransactions.$inferSelect, "providerPaymentIntentId">>;
+> &
+  Partial<
+    Pick<typeof paymentTransactions.$inferSelect, "providerPaymentIntentId">
+  >;
 
 /** The checkout metadata fields the retry screen needs. */
 const checkoutMetadataSchema = z.object({
@@ -117,7 +120,7 @@ export function toUnpaidCheckout(
     confirming ? "confirming" : failed ? "failed" : "pending",
     metadata[RISK_HOLD_PAYMENT_ID_KEY] ??
       (row.provider === PaymentProvider.WHOP
-        ? row.providerPaymentIntentId ?? undefined
+        ? (row.providerPaymentIntentId ?? undefined)
         : undefined),
   );
 }

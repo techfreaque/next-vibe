@@ -4,8 +4,8 @@
  * key only. The declared response is nominal.
  */
 
-import { ttsLanguageSchema } from "next-vibe/agent/shared/speech-language";
-import { TTS_OUTPUT_FORMATS } from "next-vibe/agent/text-to-speech/constants";
+import { ttsLanguageSchema } from "next-vibe/agent/media/shared/speech-language";
+import { TTS_OUTPUT_FORMATS } from "next-vibe/agent/media/text-to-speech/constants";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,

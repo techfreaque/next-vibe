@@ -2,6 +2,9 @@ export const translations = {
   tag: "Protective refund appeals",
   customer: {
     title: "Card payment appeals",
+    refundedTitle: "We refunded {{amount}}",
+    voidedTitle: "We cancelled a payment of {{amount}}",
+    paidOn: "Card payment of {{date}}",
     description:
       "See card payments we refunded or cancelled for security reasons and track your appeals.",
     appeal: "Appeal with ID check",

@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflito",
         description:
-          "Só é possível adicionar itens a um orçamento no status DRAFT",
+          "Só é possível adicionar itens a um rascunho de orçamento.",
       },
       unsavedChanges: {
         title: "Alterações não salvas",

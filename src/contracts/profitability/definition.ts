@@ -13,13 +13,6 @@ import {
 import { z } from "zod";
 
 import {
-  companyPickerEndpoint,
-  contractErrorTypes,
-  contractRoles,
-  EXAMPLE_COMPANY_ID,
-  EXAMPLE_CONTRACT_ID,
-} from "../definition-shared";
-import {
   ContractKind,
   ContractKindDB,
   ContractKindOptions,
@@ -27,8 +20,15 @@ import {
   ContractStatusDB,
   ContractStatusOptions,
 } from "../enum";
-import { profitabilitySchema } from "../fields";
 import { scopedTranslation } from "../i18n";
+import {
+  companyPickerEndpoint,
+  contractErrorTypes,
+  contractRoles,
+  EXAMPLE_COMPANY_ID,
+  EXAMPLE_CONTRACT_ID,
+} from "../shared/endpoint-basics";
+import { profitabilitySchema } from "../shared/fields";
 
 const ContractProfitabilityWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({

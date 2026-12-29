@@ -8,8 +8,42 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import {
+  chatModelDefinitions,
+  ChatModelId,
+  isChatModelId,
+} from "next-vibe/agent/ai-stream/models";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "next-vibe/agent/i18n";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { ModelHistoryView } from "next-vibe/agent/models/public-catalog/model-changelog";
+import {
+  buildPickerModels,
+  type ModelFacts,
+  type PickerModel,
+  toModelSlug,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  modelHref,
+  tierName,
+} from "next-vibe/agent/models/public-catalog/model-format";
+import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
+import {
+  buildChatModelPageSeo,
+  buildMediaModelPageSeo,
+  isMediaApiCallable,
+  type ModelSeoContent,
+  resolveMediaModelFacts,
+  resolveModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import {
+  chatModelMeta,
+  mediaModelMeta,
+} from "next-vibe/agent/models/public-catalog/model-seo";
+import {
+  freeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "next-vibe/agent/models/selection/model-retirement";
 import type { ModelStatsResponseOutput } from "next-vibe/agent/refusal-index/model/[modelId]/definition";
 import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -20,38 +54,19 @@ import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import type { JSX } from "react";
 
-import { ModelSearchTopics } from "@/_pages/story/_shared/search-topics/content";
-import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
-import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
+import { Cta, PageHero } from "@/_pages/story/_shared/marketing";
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
 import { configScopedTranslation } from "@/env/i18n";
+import { ModelSearchTopics } from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
+import { isSearchTopicPath } from "@/seo/search-topics/paths";
 
-import type { ModelHistoryView } from "../_shared/model-changelog";
 import { ModelHistorySection } from "../_shared/model-changelog-ui";
 import { ModelCompareLinks } from "../_shared/model-compare-links";
-import {
-  buildPickerModels,
-  type ModelFacts,
-  type PickerModel,
-} from "../_shared/model-facts";
-import { tierName } from "../_shared/model-format";
-import type { MediaModelFacts } from "../_shared/model-media-facts";
-import {
-  buildChatModelPageSeo,
-  buildMediaModelPageSeo,
-  isMediaApiCallable,
-  resolveMediaModelFacts,
-  resolveModelFacts,
-} from "../_shared/model-page-loaders";
-import { chatModelMeta, mediaModelMeta } from "../_shared/model-seo";
-import {
-  type ModelSeoContent,
-  ModelSeoSections,
-} from "../_shared/model-seo-sections";
-import { scopedTranslation } from "../i18n";
+import { ModelSeoSections } from "../_shared/model-seo-sections";
 import { ModelPageClient } from "./page-client";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; modelId: string }>;
@@ -63,6 +78,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const facts = resolveModelFacts(locale, modelId, availability);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
+  const archive = freeOfferArchive(locale, modelId);
+  if (archive) {
+    return metadataGenerator(locale, {
+      path: `models/${archive.slug}`,
+      title: t("meta.model.titleMin", { model: archive.name }),
+      category: t("meta.category"),
+      description: archive.description,
+      imageAlt: t("meta.model.imageAlt", { model: archive.name }),
+      keywords: [],
+    });
+  }
   if (facts === null) {
     const media = resolveMediaModelFacts(locale, modelId, availability);
     if (media === null) {
@@ -131,12 +157,59 @@ export interface MediaModelPageData {
   structuredData: JsonLdNode;
 }
 
-export type ModelPageData = ChatModelPageData | MediaModelPageData;
+interface FreeOfferPageData {
+  kind: "free-offer-ended";
+  locale: CountryLanguage;
+  name: string;
+  slug: string;
+  description: string;
+  alternatives: { name: string; slug: string }[];
+}
+
+function freeOfferArchive(
+  locale: CountryLanguage,
+  modelId: string,
+): FreeOfferPageData | null {
+  const id = isChatModelId(modelId)
+    ? modelId
+    : Object.values(ChatModelId).find(
+        (candidate) =>
+          chatModelDefinitions[candidate].retirement?.reason ===
+            "freeOfferEnded" && toModelSlug(candidate) === modelId,
+      );
+  if (!id) {
+    return null;
+  }
+  const description = freeOfferEndedMessage(id, locale);
+  if (!description) {
+    return null;
+  }
+  return {
+    kind: "free-offer-ended",
+    locale,
+    slug: toModelSlug(id),
+    name: chatModelDefinitions[id].name,
+    description,
+    alternatives: freeOfferAlternatives(id).map((alternative) => ({
+      name: chatModelDefinitions[alternative].name,
+      slug: toModelSlug(alternative),
+    })),
+  };
+}
+
+export type ModelPageData =
+  | ChatModelPageData
+  | MediaModelPageData
+  | FreeOfferPageData;
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<ModelPageData> {
   const { locale, modelId } = await params;
+  const archive = freeOfferArchive(locale, modelId);
+  if (archive) {
+    return archive;
+  }
   const { t: agentT } = agentScopedTranslation.scopedT(locale);
   const availability = await getEnvAvailability();
   const facts = resolveModelFacts(locale, modelId, availability);
@@ -151,17 +224,22 @@ export async function tanstackLoader({
       facts: media,
       hasApiAccess: isMediaApiCallable(media, availability),
       description: agentT(media.description),
-      ...buildMediaModelPageSeo(media, locale, availability),
+      ...buildMediaModelPageSeo(media, locale, availability, getBlogPostCard),
     };
   }
   const logger = createEndpointLogger(false, locale);
-  const stats = (await isDegradedPublicDocument())
-    ? null
-    : await RefusalPublicRepository.modelStats(
-        { modelId: facts.id },
-        logger,
-        locale,
-      );
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [stats, averages] = (await isDegradedPublicDocument())
+    ? [null, null]
+    : await Promise.all([
+        RefusalPublicRepository.modelStats(
+          { modelId: facts.id },
+          logger,
+          locale,
+        ),
+        readAnswerAverages(logger),
+      ]);
   return {
     kind: "chat",
     locale,
@@ -169,11 +247,35 @@ export async function tanstackLoader({
     description: agentT(facts.description),
     pickerModels: buildPickerModels(facts, availability),
     refusal: stats?.success ? stats.data : null,
-    ...buildChatModelPageSeo(facts, locale, availability),
+    ...buildChatModelPageSeo(
+      facts,
+      locale,
+      availability,
+      getBlogPostCard,
+      averages?.[facts.id],
+    ),
   };
 }
 
 export function TanstackPage(data: ModelPageData): JSX.Element {
+  if (data.kind === "free-offer-ended") {
+    const { t } = scopedTranslation.scopedT(data.locale);
+    return (
+      <PageHero
+        back={{ href: `/${data.locale}/models`, label: t("model.back") }}
+        title={data.name}
+        subtitle={data.description}
+        actions={data.alternatives.map((alternative) => (
+          <Cta
+            key={alternative.slug}
+            href={modelHref(data.locale, alternative.slug)}
+            label={alternative.name}
+            variant="secondary"
+          />
+        ))}
+      />
+    );
+  }
   const { structuredData, seo, history, ...clientData } = data;
   return (
     <>

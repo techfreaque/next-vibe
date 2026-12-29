@@ -16,13 +16,13 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { type Contract, contracts } from "../../db";
 import { ContractAction, ContractStatus } from "../../enum";
 import type { ContractsTranslationKey } from "../../i18n";
-import { addMonths, isoToday } from "../../logic";
+import { addMonths, isoToday } from "../../shared/logic";
 import {
   contractAccess,
   contractFail,
   RevisionEvent,
   writeRevision,
-} from "../../server";
+} from "../../shared/server";
 import type {
   ContractStatusRequest,
   ContractStatusResponse,

@@ -220,18 +220,19 @@ export async function recordReplyDelivered(
       parseError(error),
     );
   }
-  if (isMailSinkActive() || !target.messageId) {
+  if (isMailSinkActive()) {
     return;
   }
   for (const mailbox of replyMailboxes(config)) {
+    const inbound =
+      mailbox.address === config?.address.toLowerCase()
+        ? target.inboundUid
+        : undefined;
+    if (!target.messageId && !inbound) {
+      continue;
+    }
     try {
-      await markInboxAnswered(
-        mailbox.imap,
-        target.messageId,
-        mailbox.address === config?.address.toLowerCase()
-          ? target.inboundUid
-          : undefined,
-      );
+      await markInboxAnswered(mailbox.imap, target.messageId, inbound);
     } catch (error) {
       logger.error(
         "Delivered mailbox reply could not mark inbox answered",

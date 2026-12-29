@@ -4,7 +4,14 @@
 import { Text } from "ink";
 import type { JSX, ReactNode } from "react";
 
-import type { MarkdownProps } from "../../web/components/markdown";
+import type {
+  ChatAnswerFilesProps,
+  MarkdownProps,
+} from "../../web/components/markdown";
+
+export function ChatAnswerFiles({ children }: ChatAnswerFilesProps): ReactNode {
+  return children;
+}
 
 export type { MarkdownProps } from "../../web/components/markdown";
 

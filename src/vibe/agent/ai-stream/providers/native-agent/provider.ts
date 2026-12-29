@@ -9,29 +9,32 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { CodingAgentProvider } from "../../../coding-agent/enum";
-import { AntigravityResumeMismatchError } from "../../../coding-agent/providers/antigravity/run";
-import { CodexResumeMismatchError } from "../../../coding-agent/providers/codex/run";
-import type { NativeEvent } from "../../../coding-agent/runtime/native-events";
-import { StructuredRun } from "../../../coding-agent/runtime/structured-run";
-import type { RunResult } from "../../../coding-agent/types";
-import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
+import { LocalStreamRuns } from "../../repository/run-state/local-stream-runs";
+import { withPartsFixture } from "../../testing/claude-code-fixture-store";
+import { logProviderRequest } from "../wire/debug-file-logger";
+import { AntigravityResumeMismatchError } from "./antigravity/run";
 import {
   type NativeRunMeterPort,
   nativeTurnCostEvent,
-} from "../../repository/core/native-run-meter";
-import { withPartsFixture } from "../../testing/claude-code-fixture-store";
-import { logProviderRequest } from "../shared/debug-file-logger";
+} from "./billing/native-run-meter";
+import { claudeAccountDir, MAIN_CLAUDE_ACCOUNT } from "./claude/accounts";
+import { StructuredRun } from "./claude/structured-run";
 import { appendClaudeHistory, claudeTranscriptMatches } from "./claude-session";
 import { createNativeCliRunner } from "./cli-runners";
+import { CodexResumeMismatchError } from "./codex/run";
+import type { NativeEvent } from "./native-events";
 import { isAvailableOpenCodeRoute } from "./open-code/catalog";
 import { prepareClaudeNativeLaunch } from "./options/claude";
 import type { ResolvedNativeRunPolicy } from "./options/policy";
 import { NativePartsMapper } from "./parts-mapper";
+import { missingProjectRules } from "./project-rules";
+import { pickClaudeAccount } from "./quota/repository";
+import type { RunResult } from "./runtime/types";
 import { nativePromptTurns, type SeedAttachment } from "./seed-transcript";
 import type { NativeTurnSession } from "./session";
 import {
@@ -251,6 +254,15 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           if (claimed === null || abortSignal.aborted) {
             return;
           }
+          // Admission chose the account of a chat turn. Side calls such as a
+          // summary have no admission and take the next account themselves.
+          const claudeAccount =
+            parsed.cli === "claude" && useSupervision
+              ? (nativeRun.meter?.claudeAccount ??
+                (await pickClaudeAccount(abortSignal))?.id ??
+                MAIN_CLAUDE_ACCOUNT)
+              : MAIN_CLAUDE_ACCOUNT;
+          const claudeDir = claudeAccountDir(claudeAccount);
           const resumed =
             !inferenceOnly &&
             claimed?.sessionId &&
@@ -259,6 +271,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 workspace,
                 claimed.sessionId,
                 claimed.cursor,
+                claudeDir,
               ))
               ? claimed
               : undefined;
@@ -288,7 +301,17 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                   prompt: latestUser?.text ?? "Continue from the last turn.",
                 };
               })();
-          const system = nativeSystemPrompt(options.prompt);
+          const chatPrompt = nativeSystemPrompt(options.prompt);
+          // Only a run inside a repository, which policy limits to local admins.
+          const projectRules =
+            !inferenceOnly && nativeRun.repository
+              ? missingProjectRules(parsed.cli, nativeRun.repository)
+              : [];
+          // The vibe-coder skill already brings the local rules.
+          const system = [
+            chatPrompt,
+            ...projectRules.filter((rules) => !chatPrompt.includes(rules)),
+          ].join("\n\n");
           const seedChars = (input: {
             prompt: string;
             history: NativeHistoryTurn[];
@@ -433,6 +456,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 priorCostUsd,
               });
               const requestId = crypto.randomUUID();
+              const over = Promise.withResolvers<void>();
               interrupt = async (): Promise<boolean> => {
                 await started;
                 return (
@@ -443,6 +467,8 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 );
               };
               const onAbort = (): void => {
+                // A command that exits now would leave the worker running.
+                trackBackgroundWork(over.promise);
                 void interrupt?.().catch((error: Error) => {
                   logger.error("[NativeAgent] Native worker interrupt failed", {
                     error: error.message,
@@ -506,6 +532,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 }
                 return result;
               } finally {
+                over.resolve();
                 abortSignal.removeEventListener("abort", onAbort);
               }
             }
@@ -516,7 +543,6 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 ? new StructuredRun(
                     {
                       bin: claudeBin,
-                      provider: CodingAgentProvider.CLAUDE_CODE,
                       args:
                         launch.args ??
                         claudeNativeArgs({
@@ -535,7 +561,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                         HOME: process.env.HOME,
                         PATH: process.env.PATH,
                         USERPROFILE: process.env.USERPROFILE,
-                        CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
+                        CLAUDE_CONFIG_DIR: claudeDir,
                         TERM: process.env.TERM,
                         LANG: process.env.LANG,
                         ...(runGateway
@@ -545,7 +571,6 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                         FAKE_CLAUDE_RECORD_SESSION:
                           process.env.FAKE_CLAUDE_RECORD_SESSION,
                       },
-                      progress: (): void => undefined,
                       onEvent: observe,
                       stdin: launch.prompt,
                     },
@@ -595,6 +620,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               cursor: resumed?.cursor ?? null,
               model: parsed.model,
               history: seed.history,
+              configDir: claudeDir,
             });
             const systemPromptFile = writeRunFile(runDir, "system.md", system);
             const mcpConfigFile = runGateway && claudeMcpConfig(runGateway);
@@ -625,6 +651,8 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               budgetUsd,
               scratch: nativeRun.repository === undefined,
               args: prepared ? [...prepared.data.args] : undefined,
+              account: claudeAccount,
+              configDir: claudeDir,
             };
           } else if (parsed.cli === "open-code") {
             launch = {

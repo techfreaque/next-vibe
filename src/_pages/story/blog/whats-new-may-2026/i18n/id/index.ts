@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex. Dreamer. Autopilot. Kini AI Anda ingat.",
     description:
       "Memori permanen, refleksi tiap malam, eksekusi di latar belakang. Plus pembuatan gambar, video, dan musik. Laporkan yang rusak, dapat {{credits}} kredit.",
-    category: "Pembaruan produk",
     imageAlt: "unbottled.ai: pembaruan produk Mei 2026",
     keywords:
       "unbottled ai, memori AI Cortex, refleksi AI Dreamer, AI Autopilot, pembuatan gambar, pembuatan video, pembuatan musik, AI kebebasan berbicara",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Pembaruan produk",
     readTime: "6 menit baca",
     title: "Cortex. Dreamer. Autopilot. Kini AI Anda ingat.",
     subtitle:

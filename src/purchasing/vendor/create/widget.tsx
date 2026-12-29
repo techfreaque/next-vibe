@@ -10,6 +10,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -43,7 +44,7 @@ export function VendorCreateWidget({
       return;
     }
     void import("../[vendorId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { vendorId: id } }),
+      navigation.replace(def.default.GET, { urlPathParams: { vendorId: id } }),
     );
   };
 
@@ -65,6 +66,8 @@ export function VendorCreateWidget({
       {t("vendorCreate.post.widget.back")}
     </Button>
   ) : undefined;
+
+  useOpenSaved(data?.id, openVendor);
 
   if (data !== undefined) {
     return (

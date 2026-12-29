@@ -27,11 +27,12 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
+import { projectViewMutationOptions } from "../../../shared/refresh";
 import {
   taskAgentField,
   taskStatusField,
   taskSummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const TaskCommentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskCommentWidget })),
@@ -51,6 +52,7 @@ const { POST } = createEndpoint({
   tags: ["tags.projects" as const, "tags.task" as const],
   allowedRoles: projectsAllowedRoles,
   ui: { kind: "action", recordOf: "project-task", scope: "company" },
+  options: { mutationOptions: projectViewMutationOptions },
 
   fields: customWidgetObject({
     render: TaskCommentWidgetLazy,

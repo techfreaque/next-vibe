@@ -25,13 +25,13 @@ import type { JSX } from "react";
 
 import { PartnerRoleFilter } from "@/contacts/enum";
 
+import { ContractKind } from "../enum";
 import {
   type EditableMilestone,
   type EditablePrice,
   MilestonesEditor,
   PricesEditor,
-} from "../editors";
-import { ContractKind } from "../enum";
+} from "../shared/editors";
 import type definition from "./definition";
 
 export function ContractCreateWidget({
@@ -44,7 +44,7 @@ export function ContractCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const { push } = useWidgetNavigation();
   const c = field.children;
-  const renews = !useWidgetIsInteractive() || form.watch("autoRenew") === true;
+  const renews = !useWidgetIsInteractive() || form.watch("autoRenew");
   const companyId = form?.watch("companyId");
   const kind = form?.watch("kind") ?? ContractKind.CUSTOMER;
   const prices: EditablePrice[] = form?.watch("prices") ?? [];

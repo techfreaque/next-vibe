@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif AWS Bedrock tanpa sensor | {{appName}}",
     description:
       "Guardrails Bedrock opsional, tapi penolakan model dan kebijakan AWS tetap ada. Custom Model Import untuk bobot abliterated vs {{appName}}, OpenRouter, Venice.",
-    category: "Panduan developer",
     imageAlt: "Perbandingan alternatif AWS Bedrock tanpa sensor",
     keywords:
       "alternatif AWS Bedrock tanpa sensor, alternatif Bedrock, Bedrock tanpa guardrails, Bedrock Custom Model Import abliterated, model Bedrock tanpa sensor, alternatif Claude di Bedrock, alternatif Bedrock Converse API, Anthropic Messages API, API LLM tanpa sensor, API model abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan developer",
     readTime: "8 menit baca",
     title: "Alternatif AWS Bedrock tanpa sensor",
     subtitle:

@@ -1,196 +1,177 @@
-/**
- * Lifecycle Overview Widget
- * Kill switch state, per-journey enrollment / send / conversion counts,
- * and entry points for settings and the backfill.
- */
-
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { Pause } from "next-vibe/ui/components/icons/Pause";
-import { Play } from "next-vibe/ui/components/icons/Play";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
-import { Span } from "next-vibe/ui/components/span";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
-  useWidgetContext,
+  useWidgetEndpointMutations,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import React from "react";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import type { JSX } from "react";
 
-import { LifecycleJourney, type LifecycleJourneyValue } from "../enum";
-import { scopedTranslation } from "../i18n";
-import type definition from "./definition";
+import { scopedTranslation as lifecycleTranslation } from "../i18n";
+import definition from "./definition";
+import { scopedTranslation } from "./i18n";
+import { SendingStatus } from "./sending-status";
 
-type LifecycleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
-
-function journeyLabel(
-  t: LifecycleT,
-  journey: typeof LifecycleJourneyValue,
-): string {
-  const labels: Record<typeof LifecycleJourneyValue, () => string> = {
-    [LifecycleJourney.UNPAID_SIGNUP]: () => t("enums.journey.unpaidSignup"),
-    [LifecycleJourney.FIRST_CHAT]: () => t("enums.journey.firstChat"),
-    [LifecycleJourney.OUT_OF_CREDITS]: () => t("enums.journey.outOfCredits"),
-    [LifecycleJourney.WHATS_NEW]: () => t("enums.journey.whatsNew"),
-    [LifecycleJourney.WIN_BACK]: () => t("enums.journey.winBack"),
-    [LifecycleJourney.NEWSLETTER_INVITE]: () =>
-      t("enums.journey.newsletterInvite"),
-    [LifecycleJourney.CUSTOMER_CHECKIN]: () =>
-      t("enums.journey.customerCheckin"),
-    [LifecycleJourney.LAPSED_WINBACK]: () => t("enums.journey.lapsedWinback"),
-  };
-  return labels[journey]();
-}
-
-export function LifecycleOverviewWidget(): React.JSX.Element {
-  const { endpointMutations } = useWidgetContext();
+export function LifecycleOverviewWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
+  const mutations = useWidgetEndpointMutations();
   const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const { push } = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const canAct = interactive && !responseOnly;
   const { t } = scopedTranslation.scopedT(locale);
-  const { push: navigate } = useWidgetNavigation();
+  const { t: tLifecycle } = lifecycleTranslation.scopedT(locale);
+  const number = new Intl.NumberFormat(stableIntlLocale(locale));
 
-  const openSettings = React.useCallback(
-    (paused: boolean | undefined): void => {
-      void (async (): Promise<void> => {
-        const m = await import("../settings/definition");
-        navigate(m.default.POST, {
-          data: paused === undefined ? {} : { paused },
-          renderInModal: true,
-          popNavigationOnSuccess: 1,
-        });
-      })();
-    },
-    [navigate],
-  );
+  const openSettings = async (): Promise<void> => {
+    const { default: settings } = await import("../settings/definition");
+    push(settings.POST, {
+      renderInModal: true,
+      popNavigationOnSuccess: 1,
+      onSuccessCallback: () => {
+        void apiClient.refetchEndpointVariants(definition.GET, logger);
+      },
+    });
+  };
 
-  const openBackfill = React.useCallback((): void => {
-    void (async (): Promise<void> => {
-      const m = await import("../backfill/definition");
-      navigate(m.default.POST, {
-        data: { dryRun: true, spreadHours: 72 },
-        renderInModal: true,
-      });
-    })();
-  }, [navigate]);
-
-  const paused = data?.paused ?? true;
-  const journeys = data?.journeys ?? [];
+  const previewEnrollment = async (): Promise<void> => {
+    const { default: backfill } = await import("../backfill/definition");
+    push(backfill.POST, { data: { dryRun: true }, renderInModal: true });
+  };
 
   return (
-    <WidgetShell>
+    <WidgetShell layout="page">
       <WidgetHeader
-        title={t("widget.title")}
+        size="page"
+        title={t("title")}
         actions={
-          <Div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => openSettings(undefined)}
-            >
-              <Span>{t("widget.settings")}</Span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={openBackfill}
-            >
-              <Span>{t("widget.backfill")}</Span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => endpointMutations?.read?.refetch?.()}
-              title={t("widget.refresh")}
-            >
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-          </Div>
+          canAct && (
+            <Div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={previewEnrollment}
+                disabled={!data}
+              >
+                {t("preview")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={openSettings}
+                disabled={!data}
+              >
+                {t("settings")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => mutations?.read?.refetch?.()}
+                aria-label={t("refresh")}
+                title={t("refresh")}
+              >
+                <RefreshCw className="size-4" aria-hidden="true" />
+              </Button>
+            </Div>
+          )
         }
       />
-
-      <ResultBanner
-        variant={paused ? "warning" : "success"}
-        icon={
-          paused ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />
-        }
-        title={paused ? t("widget.pausedTitle") : t("widget.liveTitle")}
-        message={paused ? t("widget.pausedBody") : t("widget.liveBody")}
-      >
-        <Div className="flex flex-col gap-2 mt-2">
-          {data && (
-            <Span className="text-xs text-muted-foreground">
-              {t("widget.capLine", {
-                hours: data.minHoursBetweenEmails,
-                max: data.maxSendsPerRun,
-              })}{" "}
-              {data.requireUserMarketingConsent
-                ? t("widget.consentOn")
-                : t("widget.consentOff")}
-            </Span>
-          )}
-          <Div>
-            <Button
-              type="button"
-              size="sm"
-              variant={paused ? "default" : "destructive"}
-              onClick={() => openSettings(!paused)}
-            >
-              {paused ? t("widget.resume") : t("widget.pause")}
-            </Button>
+      <FormAlertWidget field={{}} />
+      {!data ? (
+        !response && <LoadingBlock announce message={t("loading")} />
+      ) : (
+        <>
+          <SendingStatus data={data} canAct={canAct} />
+          <Div className="flex flex-col gap-2">
+            <H2 className="border-0 pb-0 text-base font-semibold">
+              {t("journeys")}
+            </H2>
+            <P className="text-sm text-muted-foreground">{t("activeHelp")}</P>
+            {data.journeys.length === 0 && (
+              <EmptyBlock title={t("noJourneys")} />
+            )}
+            {data.journeys.map((journey) => (
+              <SectionGroup
+                key={journey.journey}
+                title={tLifecycle(journey.journey)}
+                subtitle={t("activeCount", {
+                  count: number.format(journey.active),
+                })}
+                collapsible={canAct}
+                defaultOpen={!canAct}
+                className="[&>div:first-child_span]:shrink [&>div:first-child_span]:break-words"
+              >
+                <DetailGrid columns={3} className="grid-cols-2">
+                  <DetailField
+                    label={t("steps")}
+                    value={number.format(journey.steps)}
+                  />
+                  <DetailField
+                    label={t("enrolled")}
+                    value={number.format(journey.enrolled)}
+                  />
+                  <DetailField
+                    label={tLifecycle("enums.enrollmentStatus.active")}
+                    value={number.format(journey.active)}
+                  />
+                  <DetailField
+                    label={tLifecycle("enums.enrollmentStatus.completed")}
+                    value={number.format(journey.completed)}
+                  />
+                  <DetailField
+                    label={tLifecycle("enums.enrollmentStatus.exited")}
+                    value={number.format(journey.exited)}
+                  />
+                  <DetailField
+                    label={tLifecycle("enums.exitReason.goalMet")}
+                    value={number.format(journey.converted)}
+                  />
+                  <DetailField
+                    label={tLifecycle("enums.exitReason.unsubscribed")}
+                    value={number.format(journey.unsubscribed)}
+                  />
+                  <DetailField
+                    label={t("sent")}
+                    value={number.format(journey.sent)}
+                  />
+                  <DetailField
+                    label={t("sent24h")}
+                    value={number.format(journey.sent24h)}
+                  />
+                  <DetailField
+                    label={t("paid")}
+                    value={number.format(journey.attributedPaid)}
+                  />
+                </DetailGrid>
+              </SectionGroup>
+            ))}
           </Div>
-        </Div>
-      </ResultBanner>
-
-      {journeys.length === 0 && (
-        <Span className="text-sm text-muted-foreground">
-          {t("widget.noJourneys")}
-        </Span>
+        </>
       )}
-
-      {journeys.map((j) => (
-        <SectionGroup
-          key={j.journey}
-          title={`${journeyLabel(t, j.journey)} · ${t("widget.stepsLine", { steps: j.steps })}`}
-        >
-          <MetricGrid columns={3}>
-            <MetricCard label={t("widget.enrolled")} value={j.enrolled} />
-            <MetricCard
-              label={t("widget.active")}
-              value={j.active}
-              variant="info"
-            />
-            <MetricCard label={t("widget.sent")} value={j.sent} />
-            <MetricCard label={t("widget.sent24h")} value={j.sent24h} />
-            <MetricCard
-              label={t("widget.converted")}
-              value={j.converted}
-              variant="success"
-            />
-            <MetricCard
-              label={t("widget.paid")}
-              value={j.attributedPaid}
-              variant="success"
-            />
-            <MetricCard
-              label={t("widget.unsubscribed")}
-              value={j.unsubscribed}
-              variant="warning"
-            />
-          </MetricGrid>
-        </SectionGroup>
-      ))}
     </WidgetShell>
   );
 }

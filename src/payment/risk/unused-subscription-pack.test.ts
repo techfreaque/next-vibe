@@ -1,10 +1,12 @@
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CreditTransactionType } from "@/credits/enum";
+import { SubscriptionPlan } from "@/subscription/enum";
 
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { PaymentRiskLevel } from "./enum";
@@ -15,9 +17,7 @@ import {
   unusedPackCandidate,
 } from "./rules";
 
-const pg = new PGlite();
-const db = drizzle(pg);
-void mock.module("next-vibe/database", () => ({ db }));
+let pg: PGlite;
 
 const logger = createEndpointLogger(false, defaultLocale);
 const loadFacts = (
@@ -34,28 +34,8 @@ const at = (hours: number): Date =>
   new Date(start.getTime() + hours * 3_600_000);
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE payment_transactions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, provider text,
-      provider_session_id text, provider_payment_intent_id text, created_at timestamp,
-      updated_at timestamp, status text, amount numeric(10, 2), currency text,
-      metadata jsonb, mode text, deleted_user_ref text, provider_invoice_id text,
-      failure_code text, failure_message text
-    );
-    CREATE TABLE credit_wallets (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, lead_id uuid
-    );
-    CREATE TABLE credit_transactions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, amount numeric,
-      balance_after numeric, type text, metadata jsonb DEFAULT '{}', created_at timestamp
-    );
-    CREATE TABLE user_lead_links (user_id uuid, lead_id uuid, linked_at timestamp);
-    CREATE TABLE payment_webhooks (provider_event_id text PRIMARY KEY, event_type text, data jsonb);
-    CREATE TABLE subscriptions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid,
-      provider_subscription_id text, ended_at timestamptz
-    );
-  `);
+  pg = await createTestDatabase();
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 });
 afterAll(async () => pg.close());
 
@@ -67,6 +47,10 @@ interface Buyer {
 async function buyer(): Promise<Buyer> {
   const userId = crypto.randomUUID();
   const wallet = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO users (id, email, password, private_name, public_name, locale) VALUES ($1, $2, 'x', 'Fixture', 'Fixture', 'en-GLOBAL')",
+    [userId, userId + "@example.invalid"],
+  );
   await pg.query("INSERT INTO credit_wallets (id, user_id) VALUES ($1, $2)", [
     wallet,
     userId,
@@ -98,8 +82,8 @@ async function subscribe(
     ],
   );
   await pg.query(
-    "INSERT INTO subscriptions (user_id, provider_subscription_id) VALUES ($1, $2)",
-    [userId, membership],
+    "INSERT INTO subscriptions (user_id, provider_subscription_id, plan_id) VALUES ($1, $2, $3)",
+    [userId, membership, SubscriptionPlan.SUBSCRIPTION],
   );
   for (let period = 0; period < (options.periods ?? 1); period++) {
     await pg.query(

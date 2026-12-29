@@ -32,6 +32,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { standardKindSchema } from "../standard-name";
 import { scopedTranslation } from "./i18n";
 
 const FoldersListContainer = lazyWidget(() =>
@@ -171,6 +172,12 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.folders.folder.name.content" as const,
               schema: z.string(),
+            }),
+            standardKind: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              label: "get.response.folders.folder.name.content",
+              schema: standardKindSchema.nullish(),
             }),
             icon: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

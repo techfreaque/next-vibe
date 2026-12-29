@@ -569,7 +569,12 @@ export class BillPayRepository {
               {
                 companyId: bill.companyId,
                 date: paidAt,
-                description: `AP payment: ${bill.supplierName}`,
+                description: [
+                  `AP payment: ${bill.supplierName}`,
+                  data.reference,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
                 sourceType: JournalSourceType.AP_PAYMENT,
                 sourceId: bill.id,
                 postedByUserId: userId,

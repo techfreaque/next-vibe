@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Collega una banca",
   description:
-    "Solo lettura. Scelga la banca, confermi il conto contabile e autorizzi in banca. L'import parte al suo ritorno.",
+    "Accesso in sola lettura. Scegli la banca, conferma il conto contabile e autorizza l'accesso in banca. L'importazione parte quando torni.",
   company: "Azienda",
   ledgerAccount: "Conto bancario nel libro mastro",
   bankCountry: "Paese della banca",
@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
   newLedgerName: "Banca {{bank}}",
   ledgerHint:
     "Ogni movimento di questa banca viene registrato su questo conto.",
-  ledgerSuggested: "Proposto perché il nome corrisponde alla sua banca.",
+  ledgerSuggested:
+    "Ti suggeriamo questo conto perché il nome corrisponde a quello della tua banca.",
   ledgerCode: "Codice conto",
   ledgerName: "Nome del conto",
   creatingLedger: "Creazione…",

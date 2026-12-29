@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Intercompany accounting (r964) on isolated PGlite with the real migration
  * SQL for intercompany_links / _transactions: partner mapping inside one
@@ -54,10 +55,25 @@ const today = new Date().toISOString().slice(0, 10);
 describe("pair math, pure", () => {
   it("matches mirrored balances and flags differences", () => {
     const pairs = pairPositions([
-      { companyId: "a", partnerCompanyId: "b", currency: "EUR", netCents: 10_000 },
-      { companyId: "b", partnerCompanyId: "a", currency: "EUR", netCents: -10_000 },
+      {
+        companyId: "a",
+        partnerCompanyId: "b",
+        currency: "EUR",
+        netCents: 10_000,
+      },
+      {
+        companyId: "b",
+        partnerCompanyId: "a",
+        currency: "EUR",
+        netCents: -10_000,
+      },
       { companyId: "a", partnerCompanyId: "c", currency: "EUR", netCents: 500 },
-      { companyId: "c", partnerCompanyId: "a", currency: "EUR", netCents: -400 },
+      {
+        companyId: "c",
+        partnerCompanyId: "a",
+        currency: "EUR",
+        netCents: -400,
+      },
     ]);
     expect(pairs.map((pair) => pair.status)).toEqual(["matched", "mismatch"]);
     expect(pairs[1]?.differenceCents).toBe(100);
@@ -80,17 +96,11 @@ beforeAll(async () => {
     CREATE TABLE accounting_year_closings (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, year_start date NOT NULL, year_end date NOT NULL, closing_period_id uuid NOT NULL, opening_period_id uuid NOT NULL, preview_token text NOT NULL, posted_by uuid NOT NULL, posted_at timestamp NOT NULL DEFAULT now(), evidence jsonb NOT NULL, snapshot jsonb NOT NULL, postings jsonb NOT NULL);
     ${LEDGER_TEST_TABLES_SQL}
   `);
-  const file = new URL(
-    "../../../drizzle/20261211183258_ticket_assignee_status_intercompany.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211183258_ticket_assignee_status_intercompany",
+    (statement) => statement.includes('"intercompany_'),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (statement.includes('"intercompany_')) {
-      await pg.exec(statement);
-    }
-  }
   await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3)`, [
     owner,
     accountant,
@@ -120,13 +130,37 @@ beforeAll(async () => {
     ],
   );
   const accounts: Array<[string, string, string, string, string]> = [
-    [acc.parentReceivable, parent, "1310", AccountType.ASSET, AccountSubtype.OTHER],
-    [acc.parentPayable, parent, "3310", AccountType.LIABILITY, AccountSubtype.OTHER],
-    [acc.parentRevenue, parent, "4400", AccountType.REVENUE, AccountSubtype.OTHER],
+    [
+      acc.parentReceivable,
+      parent,
+      "1310",
+      AccountType.ASSET,
+      AccountSubtype.OTHER,
+    ],
+    [
+      acc.parentPayable,
+      parent,
+      "3310",
+      AccountType.LIABILITY,
+      AccountSubtype.OTHER,
+    ],
+    [
+      acc.parentRevenue,
+      parent,
+      "4400",
+      AccountType.REVENUE,
+      AccountSubtype.OTHER,
+    ],
     [acc.subReceivable, sub, "1310", AccountType.ASSET, AccountSubtype.OTHER],
     [acc.subPayable, sub, "3310", AccountType.LIABILITY, AccountSubtype.OTHER],
     [acc.subExpense, sub, "6300", AccountType.EXPENSE, AccountSubtype.OTHER],
-    [acc.strangerAsset, stranger, "1310", AccountType.ASSET, AccountSubtype.OTHER],
+    [
+      acc.strangerAsset,
+      stranger,
+      "1310",
+      AccountType.ASSET,
+      AccountSubtype.OTHER,
+    ],
   ];
   for (const [id, companyId, code, type, subtype] of accounts) {
     await pg.query(
@@ -275,9 +309,9 @@ describe("intercompany accounting on the ledger", () => {
       { code: "6300", subtype: AccountSubtype.OTHER, balance: 1200 },
     ]);
     for (const companyId of [parent, sub]) {
-      expect((await pg.query(UNBALANCED_ENTRIES_SQL, [companyId])).rows).toEqual(
-        [],
-      );
+      expect(
+        (await pg.query(UNBALANCED_ENTRIES_SQL, [companyId])).rows,
+      ).toEqual([]);
     }
     const list = await IntercompanyRepository.list(
       { companyId: sub },
@@ -373,9 +407,9 @@ describe("intercompany accounting on the ledger", () => {
     );
     expect(again.success).toBe(false);
     for (const companyId of [parent, sub]) {
-      const rows = (await pg.query<{ balance: number }>(LEDGER_BALANCES_SQL, [
-        companyId,
-      ])).rows;
+      const rows = (
+        await pg.query<{ balance: number }>(LEDGER_BALANCES_SQL, [companyId])
+      ).rows;
       expect(rows.every((row) => row.balance === 0)).toBe(true);
     }
     const after = await IntercompanyRepository.elimination(

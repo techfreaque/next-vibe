@@ -92,6 +92,18 @@ export const translations: typeof enTranslations = {
     validity: "Masa berlaku",
     always: "Selalu",
   },
+  prices: {
+    title: "Harga untuk pelanggan",
+    titleShort: "Cek harga",
+    description:
+      "Harga yang dipakai baris penawaran, pesanan, atau faktur, termasuk daftar harga pelanggan dan diskon jumlah.",
+    customer: "Pelanggan",
+    customerHint: "Kosong = harga tanpa pelanggan.",
+    items: "Produk",
+    itemsHint: "Produk dan jumlah tiap baris.",
+    quantity: "Jumlah",
+    none: "Belum ada harga",
+  },
   list: {
     title: "Daftar harga",
     titleShort: "Daftar harga",

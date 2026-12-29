@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "माउंट की डायरेक्टरी",
     titleShort: "माउंट",
     description:
-      "इस कनेक्शन के नाम वाले डायरेक्टरी शॉर्टकट। हर माउंट cortex में /ssh/<connection>/<name>/ के रूप में दिखता है। टर्मिनल डिफ़ॉल्ट माउंट डायरेक्टरी में शुरू होते हैं।",
+      "इस कनेक्शन के नाम वाले डायरेक्टरी शॉर्टकट। हर माउंट cortex में /ssh/<connection>/<name>/ के रूप में दिखता है। टर्मिनल डिफ़ॉल्ट माउंट डायरेक्टरी में शुरू होते हैं। id में कनेक्शन का UUID दें।",
     fields: {
       connectionId: {
         label: "कनेक्शन",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     title: "माउंट जोड़ें",
     titleShort: "माउंट जोड़ें",
     description:
-      "नाम वाला डायरेक्टरी शॉर्टकट जोड़ें। नाम पाथ का हिस्सा बन जाता है: /ssh/<connection>/<name>/",
+      "फ़ोल्डर का शॉर्टकट जोड़ें। id में कनेक्शन का UUID और path में दूरस्थ फ़ोल्डर का पूरा पथ दें। पथ के आखिरी फ़ोल्डर का नाम शॉर्टकट का नाम बनता है।",
     fields: {
       connectionId: {
         label: "कनेक्शन ID",

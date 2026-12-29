@@ -1,4 +1,5 @@
-import { PGlite } from "@electric-sql/pglite";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -12,35 +13,10 @@ import {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
-const pg = new PGlite();
-const mockDb = drizzle(pg);
-mock.module("next-vibe/database", () => ({
-  db: mockDb,
-  rawPool: {
-    query: async (): Promise<void> => undefined,
-    totalCount: 0,
-    idleCount: 0,
-    waitingCount: 0,
-    ending: false,
-    ended: false,
-    end: async (): Promise<void> => undefined,
-  },
-  isPglite: true,
-  jsonbBool: (): boolean => true,
-  supportsAdvancedSql: (): boolean => true,
-  getLivePgliteClient: (): null => null,
-  pgliteClient: null,
-  retryPgliteOperation: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
-  serialisePgliteAccess: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
-  describeAppPoolCheckouts: (): undefined => undefined,
-  getLongRunningDb: () => mockDb,
-  trackPendingDbWork: (): undefined => undefined,
-  closeDatabase: async (): Promise<void> => undefined,
-  reopenDatabase: (): undefined => undefined,
-}));
+let pg: PGlite;
+
 // mock.module replaces the whole module for every importer, so each mock must
 // list every export the import graph uses (related-pool.ts needs
 // crawlerUserAgent), or the import fails with "Export named ... not found".
@@ -69,81 +45,31 @@ function makeWebRequest(headers: Record<string, string>): NextRequest {
 }
 
 beforeAll(async () => {
-  await pg.exec(`
-    ${looseTable(leads)}
-    CREATE TABLE lead_engagements (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL,
-      campaign_id uuid,
-      engagement_type text NOT NULL,
-      ip_address text,
-      user_agent text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      client_request_id text,
-      timestamp timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE UNIQUE INDEX uq_lead_engagements_client_request
-      ON lead_engagements (lead_id, client_request_id)
-      WHERE client_request_id IS NOT NULL;
-    CREATE TABLE email_campaigns (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL,
-      campaign_type text NOT NULL DEFAULT 'enums.campaignType.leadCampaign',
-      stage text NOT NULL DEFAULT 'enums.emailCampaignStage.notStarted',
-      journey_variant text NOT NULL DEFAULT 'enums.emailJourneyVariant.uncensoredConvert',
-      subject text NOT NULL DEFAULT '',
-      template_name text NOT NULL DEFAULT '',
-      scheduled_at timestamp NOT NULL DEFAULT now(),
-      sent_at timestamp,
-      status text NOT NULL DEFAULT 'enums.messageStatus.pending',
-      email_provider text,
-      external_id text,
-      smtp_account_id uuid,
-      opened_at timestamp,
-      clicked_at timestamp,
-      unsubscribed_at timestamp,
-      bounced_at timestamp,
-      error text,
-      retry_count integer NOT NULL DEFAULT 0,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE lead_lead_links (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id_1 uuid NOT NULL,
-      lead_id_2 uuid NOT NULL,
-      link_reason text NOT NULL,
-      linked_at timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE user_lead_links (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid NOT NULL,
-      lead_id uuid NOT NULL,
-      link_reason text NOT NULL,
-      linked_at timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE users (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      email text NOT NULL DEFAULT '',
-      public_name text NOT NULL DEFAULT ''
-    );
-    CREATE TABLE referral_codes (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      code text NOT NULL DEFAULT '',
-      label text,
-      owner_user_id uuid
-    );
-    CREATE TABLE lead_referrals (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      lead_id uuid NOT NULL,
-      referral_code_id uuid NOT NULL,
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-  `);
+  pg = await createTestDatabase();
+  const mockDb = drizzle(pg);
+  mock.module("next-vibe/database", () => ({
+    db: mockDb,
+    rawPool: {
+      query: async (): Promise<void> => undefined,
+      totalCount: 0,
+      idleCount: 0,
+      waitingCount: 0,
+      ending: false,
+      ended: false,
+      end: async (): Promise<void> => undefined,
+    },
+    isPglite: true,
+    jsonbBool: (): boolean => true,
+    supportsAdvancedSql: (): boolean => true,
+    getLivePgliteClient: (): null => null,
+    pgliteClient: null,
+    serialisePgliteAccess: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
+    describeAppPoolCheckouts: (): undefined => undefined,
+    getLongRunningDb: () => mockDb,
+    trackPendingDbWork: (): undefined => undefined,
+    closeDatabase: async (): Promise<void> => undefined,
+    reopenDatabase: (): undefined => undefined,
+  }));
 });
 
 afterAll(async () => {
@@ -266,11 +192,11 @@ describe("LeadTrackingRepository Accept-Language extraction", () => {
     const adminTargetLeadId = leadUuid(4);
 
     await pg.exec(`
-      INSERT INTO leads (id, country, language, accept_language, accept_languages, status, source) VALUES
-        ('${nullLeadId}', 'US', 'en', NULL, NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}'),
-        ('${partialLeadId}', 'US', 'en', 'hi', NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}'),
-        ('${cliLeadId}', 'US', 'en', NULL, NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}'),
-        ('${adminTargetLeadId}', 'US', 'en', NULL, NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}');
+      INSERT INTO leads (id, country, language, accept_language, accept_languages, status, source, business_name) VALUES
+        ('${nullLeadId}', 'US', 'en', NULL, NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}', 'Fixture'),
+        ('${partialLeadId}', 'US', 'en', 'hi', NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}', 'Fixture'),
+        ('${cliLeadId}', 'US', 'en', NULL, NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}', 'Fixture'),
+        ('${adminTargetLeadId}', 'US', 'en', NULL, NULL, '${LeadStatus.WEBSITE_USER}', '${LeadSource.WEBSITE}', 'Fixture');
     `);
 
     // 1. First web visit fills both columns when null

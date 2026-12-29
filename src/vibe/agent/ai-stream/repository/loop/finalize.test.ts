@@ -14,18 +14,18 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ChatModelId, getChatModelById } from "../../models";
 import { ApiProvider } from "../../../models/models";
-import { createNanoGPT } from "../../providers/nano-gpt";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { type AiStreamTranslationKey, scopedTranslation } from "../../stream/i18n";
-import { StreamErrorType } from "../core/constants";
-import * as stream from "../core/stream";
+import { StreamErrorType } from "../run-state/constants";
+import * as stream from "../run-state/stream";
 import { complete } from "./finalize";
 import { bookReplayedStep } from "./finished-step.fixture";
 import { StreamLoop } from "./loop";
 
 afterEach(() => mock.restore());
 
-const HOST_REFUSAL = "under its own content rules. We filter nothing ourselves.";
+const HOST_REFUSAL = "refused this request under its content policy.";
 
 const completionCases: {
   scenario: string;
@@ -38,6 +38,7 @@ const completionCases: {
   relayReceiver?: boolean;
   unmetered?: boolean;
   viaNanoGpt?: boolean;
+  previousDebit?: number;
   /** The SDK ended the stream with finishReason "error" (an error part). */
   errorFinish?: boolean;
 }[] = [
@@ -51,6 +52,19 @@ const completionCases: {
     finishReason: "content_filter",
     messageKey: "errors.contentFiltered",
     unmetered: true,
+  },
+  {
+    scenario: "content filter reported in an error part",
+    finishReason: "stop",
+    providerError: "Your prompt was blocked by safety filters",
+    messageKey: "errors.contentFiltered",
+    errorFinish: true,
+  },
+  {
+    scenario: "content filter after an earlier debit",
+    finishReason: "content_filter",
+    messageKey: "errors.contentFiltered",
+    previousDebit: 1,
   },
   {
     scenario: "Claude Opus content filter before any output on NanoGPT",
@@ -166,6 +180,7 @@ it.each(completionCases)(
     relayReceiver = false,
     unmetered = false,
     viaNanoGpt = false,
+    previousDebit = 0,
     errorFinish = false,
   }) => {
     const logger = createEndpointLogger(false, defaultLocale);
@@ -207,6 +222,7 @@ it.each(completionCases)(
       streamRunId: undefined,
       toolExecutionContext,
     });
+    ctx.dbWriter.totalCreditsCharged = previousDebit;
     ctx.lastProviderErrorText = providerError ?? null;
     ctx.activeProviderRequestId = "fixture-terminal-attempt";
     if (completedAnswer) {
@@ -335,18 +351,34 @@ it.each(completionCases)(
       expect(reportedError).toHaveBeenCalledTimes(1);
       expect(reportedError).toHaveBeenCalledWith(
         expect.objectContaining({
-          // A content refusal names the host and the models on other hosts
-          // (hostContentRefusalMessage), not the bare key's sentence.
+          // A content refusal names the serving model and its provider.
           content:
             messageKey === "errors.contentFiltered"
               ? expect.stringContaining(HOST_REFUSAL)
               : t(messageKey),
           // A refusal inside a 200 answer keeps the provider's finish reason.
           ...(messageKey === "errors.contentFiltered"
-            ? { refusal: { type: "content_filter" } }
+            ? {
+                refusal: expect.objectContaining({
+                  providerRoute: {
+                    model,
+                    apiProvider: loop.p.modelConfig.apiProvider,
+                    providerModel: loop.p.modelConfig.providerModel,
+                  },
+                  ...(finishReason === "content_filter" && {
+                    type: "content_filter",
+                  }),
+                }),
+              }
             : {}),
         }),
       );
+      if (messageKey === "errors.contentFiltered") {
+        const content = reportedError.mock.calls[0]?.[0].content;
+        expect(content?.includes("You weren’t charged for this turn.")).toBe(
+          previousDebit === 0,
+        );
+      }
     } else {
       expect(reportedError).not.toHaveBeenCalled();
     }

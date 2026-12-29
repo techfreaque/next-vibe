@@ -1,6 +1,5 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,14 +11,18 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { PaymentBatchCreateRepository } from "../../payment-batch/create/repository";
 import { PlanStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { loadPaymentPlan, todayIso } from "../server";
+import { planBlockers } from "../shared/blockers";
+import {
+  loadCompanyCurrency,
+  loadPaymentPlan,
+  todayIso,
+} from "../shared/load-plan";
 import type {
   PaymentPlanReleaseRequest,
   PaymentPlanReleaseResponse,
@@ -47,37 +50,23 @@ export class PaymentPlanReleaseRepository {
         return member;
       }
       const today = todayIso();
-      const [company] = await db
-        .select({ currency: companies.currency })
-        .from(companies)
-        .where(eq(companies.id, data.companyId))
-        .limit(1);
-      const currency = (
-        data.currency ??
-        company?.currency ??
-        "EUR"
-      ).toUpperCase();
+      const currency =
+        data.currency ?? (await loadCompanyCurrency(data.companyId));
 
       const rows = await db.transaction((tx) =>
         loadPaymentPlan(tx, data.companyId, today),
       );
+      const chosen = data.billIds ? new Set(data.billIds) : null;
       const due = rows.filter(
         (row) =>
           row.currency === currency &&
-          row.plannedDate <= data.payDate &&
+          (chosen ? chosen.has(row.billId) : row.plannedDate <= data.payDate) &&
           row.status !== PlanStatus.IN_BATCH,
       );
       const skipped: Skipped[] = [];
       const items: Array<{ billId: string; amount: number }> = [];
       for (const row of due) {
-        const reason: Skipped["reason"] | null =
-          row.status === PlanStatus.HELD
-            ? "held"
-            : !row.approved
-              ? "notApproved"
-              : !row.hasIban
-                ? "noIban"
-                : null;
+        const [reason] = planBlockers(row);
         if (reason) {
           skipped.push({
             billId: row.billId,

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Mengobrol dan berkarya di chat yang sama",
     description:
       "Pembaruan April menghadirkan model baru dan pendamping AI yang berani berbeda pendapat. Buat gambar, video, atau musik tanpa keluar dari chat.",
-    category: "Pembaruan produk",
     imageAlt: "unbottled.ai: pembaruan produk April 2026",
     keywords:
       "unbottled ai, AI multimodal, katalog model AI, pendamping AI, ekonomi skill, pembuatan gambar, AI kebebasan berbicara, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Pembaruan produk",
     readTime: "7 menit baca",
     title: "Mengobrol dan berkarya di chat yang sama",
     subtitle:

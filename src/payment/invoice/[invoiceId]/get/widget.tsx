@@ -40,20 +40,24 @@ import { documentLineContext } from "@/finance/document-action-confirm";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { documentStatusVariant } from "@/finance/document-status";
 import { InvoiceStatus } from "@/payment/enum";
+import invoiceAdvanceDefinitions from "@/payment/invoice/[invoiceId]/apply-advance/definition";
 import invoiceCheckoutDefinitions from "@/payment/invoice/[invoiceId]/checkout/definition";
 import invoiceDeliverDefinitions from "@/payment/invoice/[invoiceId]/deliver/definition";
 import invoiceDuplicateDefinitions from "@/payment/invoice/[invoiceId]/duplicate/definition";
 import invoiceEInvoiceDefinitions from "@/payment/invoice/[invoiceId]/e-invoice/definition";
 import invoicePdfDefinitions from "@/payment/invoice/[invoiceId]/pdf/definition";
 import invoiceRecordPaymentDefinitions from "@/payment/invoice/[invoiceId]/record-payment/definition";
+import invoiceRefundDefinitions from "@/payment/invoice/[invoiceId]/refund/definition";
 import invoiceReversePaymentDefinitions from "@/payment/invoice/[invoiceId]/reverse-payment/definition";
 import invoiceSendDefinitions from "@/payment/invoice/[invoiceId]/send/definition";
 import invoiceSendReminderDefinitions from "@/payment/invoice/[invoiceId]/send-reminder/definition";
+import invoiceUpdateDefinitions from "@/payment/invoice/[invoiceId]/update/definition";
 import invoiceVoidDefinitions from "@/payment/invoice/[invoiceId]/void/definition";
 import invoiceLineRemoveDefinitions from "@/payment/invoice/line/[lineId]/remove/definition";
 import invoiceLineAddDefinitions from "@/payment/invoice/line/add/definition";
 import { scopedTranslation as reminderTranslation } from "@/payment/invoice/reminders/i18n";
 
+import { InvoiceMailGap } from "../../shared/mail-gap-widget";
 import type definition from "./definition";
 
 /** Wall-clock comparison kept outside render so components stay pure. */
@@ -124,6 +128,7 @@ export function InvoiceGetWidget({
   const isDraft = data.status === InvoiceStatus.DRAFT;
   const isVoid = data.status === InvoiceStatus.VOID;
   const isOpen = data.status === InvoiceStatus.OPEN;
+  const { creditedInvoice } = data;
   const hasBalance = isOpen && data.amountDue > 0;
   const documentNumber =
     data.invoiceNumber ??
@@ -155,6 +160,12 @@ export function InvoiceGetWidget({
     });
   };
 
+  const handleEdit = (): void => {
+    navigate(invoiceUpdateDefinitions.PATCH, {
+      urlPathParams: { invoiceId: data.id },
+    });
+  };
+
   const handleAddLine = (): void => {
     navigate(invoiceLineAddDefinitions.POST, {
       renderInModal: true,
@@ -170,6 +181,35 @@ export function InvoiceGetWidget({
       renderInModal: true,
       popNavigationOnSuccess: 1,
       data: { amount: data.amountDue },
+    });
+  };
+
+  const handleSettleCredit = (): void => {
+    navigate(invoiceRefundDefinitions.POST, {
+      urlPathParams: { invoiceId: data.id },
+    });
+  };
+
+  const showCustomerOpen = (): void => {
+    void import("@/payment/invoice/list/definition").then(
+      ({ default: list }) => {
+        navigate(list.GET, {
+          data: {
+            companyId: data.companyId ?? undefined,
+            status: InvoiceStatus.OPEN,
+            ...(data.partnerId
+              ? { partnerId: data.partnerId }
+              : { customerId: data.customerId ?? undefined }),
+          },
+        });
+        return undefined;
+      },
+    );
+  };
+
+  const handleUseAdvance = (): void => {
+    navigate(invoiceAdvanceDefinitions.POST, {
+      urlPathParams: { invoiceId: data.id },
     });
   };
 
@@ -211,6 +251,13 @@ export function InvoiceGetWidget({
         ),
       { urlPathParams: { entryId } },
     );
+  };
+
+  const openInvoice = (invoiceId: string): void => {
+    void (async (): Promise<void> => {
+      const { default: invoice } = await import("./definition");
+      navigate(invoice.GET, { urlPathParams: { invoiceId } });
+    })();
   };
 
   const openSourceQuote = (estimateId: string): void => {
@@ -277,6 +324,8 @@ export function InvoiceGetWidget({
   const reminderI18n = reminderTranslation.scopedT(locale);
   const deliveryI18n =
     invoicePdfDefinitions.GET.scopedTranslation.scopedT(locale);
+  const updateI18n =
+    invoiceUpdateDefinitions.PATCH.scopedTranslation.scopedT(locale);
   const checkoutI18n =
     invoiceCheckoutDefinitions.POST.scopedTranslation.scopedT(locale);
   const openPdf = (): void => {
@@ -365,8 +414,21 @@ export function InvoiceGetWidget({
       );
     }
   };
+  const canCredit =
+    isInteractive &&
+    data.canCreateCreditNote &&
+    data.companyId !== null &&
+    totalAmount > 0 &&
+    (isOpen || data.status === InvoiceStatus.PAID);
   const moreActions: AdminRecordAction[] = [];
   if (isInteractive) {
+    if (isDraft && data.canManage) {
+      moreActions.push({
+        key: "line",
+        label: t("widget.addLine"),
+        onClick: handleAddLine,
+      });
+    }
     if (canShare) {
       moreActions.push(
         {
@@ -421,24 +483,14 @@ export function InvoiceGetWidget({
         });
       }
     }
-    if (
-      data.canCreateCreditNote &&
-      data.companyId &&
-      totalAmount > 0 &&
-      (isOpen || data.status === InvoiceStatus.PAID)
-    ) {
-      moreActions.push({
-        key: "credit",
-        label: t("widget.createCreditNote"),
-        onClick: createCredit,
-      });
-    }
   }
   const statusLabel = isOverdue
     ? t("widget.overdue")
-    : hasBalance && data.amountPaid > 0
-      ? t("widget.partlyPaid")
-      : getStatusLabel(data.status);
+    : creditedInvoice && isOpen
+      ? t("widget.creditNote")
+      : hasBalance && data.amountPaid > 0
+        ? t("widget.partlyPaid")
+        : getStatusLabel(data.status);
   const status = (
     <StatusPill
       status={statusLabel}
@@ -457,6 +509,15 @@ export function InvoiceGetWidget({
     : t("widget.recordDue", { amount: money(data.amountDue) });
   const credited = data.amountCredited ?? 0;
   const settled = data.amountPaid > 0 || credited > 0;
+  const refunds = data.refunds ?? [];
+  const refundedTotal = refunds.reduce((sum, { amount }) => sum + amount, 0);
+  const customerCredit = data.customerCredit ?? 0;
+  const customerOpen = data.customerOpen ?? 0;
+  const advance = canRecord ? (data.availableAdvance ?? 0) : 0;
+  const dueDetail =
+    advance > 0
+      ? `${openDetail} ${t("widget.advanceReady", { amount: money(advance) })}`
+      : openDetail;
   const sums = [
     { key: "net", label: t("widget.subtotal"), value: money(subtotal) },
     { key: "vat", label: t("widget.tax"), value: money(taxTotal) },
@@ -484,6 +545,15 @@ export function InvoiceGetWidget({
           },
         ]
       : []),
+    ...(refundedTotal > 0
+      ? [
+          {
+            key: "refunded",
+            label: t("widget.refunded"),
+            value: money(refundedTotal),
+          },
+        ]
+      : []),
     ...(isOpen && settled
       ? [
           {
@@ -495,29 +565,59 @@ export function InvoiceGetWidget({
         ]
       : []),
   ];
-  const nextAction =
-    isInteractive && data.canManage && isOverdue
+  const creditedName = creditedInvoice?.number ?? t("widget.creditedInvoice");
+  const nextAction = creditedInvoice
+    ? isInteractive
+      ? {
+          key: "credited-invoice",
+          label: t("widget.openDocument", { number: creditedName }),
+          detail: t("widget.creditedOpen", {
+            number: creditedName,
+            amount: money(creditedInvoice.amountDue),
+          }),
+          onClick: (): void => openInvoice(creditedInvoice.id),
+        }
+      : undefined
+    : isInteractive && data.canManage && isOverdue
       ? {
           key: "reminder",
           label: t("widget.sendReminder"),
-          detail: openDetail,
+          detail: dueDetail,
           onClick: handleSendReminder,
         }
       : canRecord
         ? {
             key: "payment",
             label: t("widget.recordPayment"),
-            detail: openDetail,
+            detail: dueDetail,
             onClick: handleRecordPayment,
           }
         : canIssue
           ? {
               key: "issue",
-              label: t("widget.sendInvoice"),
+              label: t("widget.issueInvoice"),
               detail: t("widget.draftNext"),
               onClick: handleSend,
             }
-          : undefined;
+          : isInteractive && data.canManage && customerCredit > 0
+            ? {
+                key: "credit-balance",
+                label: t("widget.settleCredit"),
+                detail: t("widget.creditOwed", {
+                  amount: money(customerCredit),
+                }),
+                onClick: handleSettleCredit,
+              }
+            : isInteractive && !isOpen && customerOpen > 0
+              ? {
+                  key: "customer-open",
+                  label: t("widget.showOpen"),
+                  detail: t("widget.customerStillOwes", {
+                    amount: money(customerOpen),
+                  }),
+                  onClick: showCustomerOpen,
+                }
+              : undefined;
 
   return (
     <>
@@ -539,7 +639,21 @@ export function InvoiceGetWidget({
                 },
               ]
             : []),
-          { key: "status", label: t("get.response.status"), value: status },
+          {
+            key: "status",
+            label: t("get.response.status"),
+            value: data.mailGap ? (
+              <Div className="flex flex-wrap items-center gap-2">
+                {status}
+                <InvoiceMailGap
+                  invoiceId={data.id}
+                  retryId={data.mailGap.retryId}
+                />
+              </Div>
+            ) : (
+              status
+            ),
+          },
         ]}
         nextAction={nextAction}
         moreActions={moreActions}
@@ -547,20 +661,40 @@ export function InvoiceGetWidget({
           isInteractive && isDraft && data.canManage
             ? [
                 {
-                  key: "line",
-                  label: t("widget.addLine"),
-                  onClick: () => handleAddLine(),
+                  key: "edit",
+                  label: updateI18n.t("update.titleShort"),
+                  onClick: handleEdit,
                 },
               ]
-            : canRecord && isOverdue
-              ? [
-                  {
-                    key: "payment",
-                    label: t("widget.recordPayment"),
-                    onClick: handleRecordPayment,
-                  },
-                ]
-              : undefined
+            : [
+                ...(advance > 0
+                  ? [
+                      {
+                        key: "advance",
+                        label: t("widget.useAdvance"),
+                        onClick: handleUseAdvance,
+                      },
+                    ]
+                  : []),
+                ...(canCredit
+                  ? [
+                      {
+                        key: "credit",
+                        label: t("widget.createCreditNote"),
+                        onClick: createCredit,
+                      },
+                    ]
+                  : []),
+                ...(canRecord && isOverdue
+                  ? [
+                      {
+                        key: "payment",
+                        label: t("widget.recordPayment"),
+                        onClick: handleRecordPayment,
+                      },
+                    ]
+                  : []),
+              ]
         }
         timeline={
           <RecordChatter
@@ -606,6 +740,20 @@ export function InvoiceGetWidget({
                   ),
                   dateOnly: true,
                   detail: money(receipt.amount),
+                };
+              }),
+              ...refunds.map((refund) => {
+                const day = new Date(refund.date);
+                return {
+                  id: refund.entryId,
+                  label: t("widget.refunded"),
+                  date: new Date(
+                    day.getUTCFullYear(),
+                    day.getUTCMonth(),
+                    day.getUTCDate(),
+                  ),
+                  dateOnly: true,
+                  detail: money(refund.amount),
                 };
               }),
               ...(data.sentReminders ?? []).map((reminder) => ({
@@ -745,6 +893,12 @@ export function InvoiceGetWidget({
                   label={t("get.response.invoiceDate")}
                   value={formatDocDate(data.invoiceDate, locale)}
                 />
+                {data.customerOpen !== undefined && !isDraft && (
+                  <DetailField
+                    label={t("widget.customerOpen")}
+                    value={money(data.customerOpen)}
+                  />
+                )}
                 {sourceEstimate && (
                   <DetailField
                     label={t("widget.sourceQuote")}
@@ -768,6 +922,31 @@ export function InvoiceGetWidget({
             {!!data.receipts?.length && (
               <SectionGroup title={t("widget.receipts")}>
                 <Div className="flex flex-col divide-y">
+                  {refunds.map((refund) => (
+                    <Div
+                      key={refund.entryId}
+                      className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0"
+                    >
+                      <Div className="flex min-w-0 flex-col gap-0.5">
+                        <Span className="text-sm font-semibold">
+                          {t(
+                            refund.keptAsAdvance
+                              ? "widget.keptOn"
+                              : "widget.refundedOn",
+                            { date: formatDocDate(refund.date, locale) },
+                          )}
+                        </Span>
+                        <Span className="text-xs text-muted-foreground">
+                          {t("widget.bookingNumber", {
+                            number: refund.entryNumber,
+                          })}
+                        </Span>
+                      </Div>
+                      <Span className="text-sm font-semibold tabular-nums">
+                        {money(-refund.amount)}
+                      </Span>
+                    </Div>
+                  ))}
                   {data.receipts.map((receipt) => (
                     <Div
                       key={receipt.entryId}
@@ -809,8 +988,14 @@ export function InvoiceGetWidget({
                               !z.uuid().safeParse(receipt.reference).success
                                 ? receipt.reference
                                 : null,
-                              receipt.entryNumber,
-                              receipt.reversalEntryNumber,
+                              t("widget.bookingNumber", {
+                                number: [
+                                  receipt.entryNumber,
+                                  receipt.reversalEntryNumber,
+                                ]
+                                  .filter(Boolean)
+                                  .join(", "),
+                              }),
                             ]
                               .filter(Boolean)
                               .join(" · ")}

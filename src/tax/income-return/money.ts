@@ -1,4 +1,4 @@
-import { toRecordUnits } from "@/tax-records/period";
+import { toRecordUnits } from "@/tax-records/shared/period";
 
 /** § 47: round the amount to the nearest cent, ties away from zero. */
 export function roundRatio(numerator: bigint, denominator: bigint): bigint {

@@ -1,3 +1,4 @@
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
@@ -19,6 +20,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { paymentInvoiceReceipts, paymentInvoices } from "../../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
+import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
@@ -71,6 +73,7 @@ beforeAll(async () => {
       created_at timestamp, updated_at timestamp
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(emails)}
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE pos_terminals (id uuid PRIMARY KEY, company_id uuid);
     CREATE TABLE pos_sessions (id uuid PRIMARY KEY, terminal_id uuid);
@@ -101,10 +104,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid,
-      start_date timestamp, end_date timestamp, status text
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,

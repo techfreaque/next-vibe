@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif SillyTavern untuk Roleplay AI Tanpa Sensor",
     description:
       "Bandingkan aplikasi roleplay AI tanpa sensor di browser HP dengan aplikasi yang dijalankan secara lokal. Lihat cara mulai memakai {{appName}}.",
-    category: "Perbandingan",
     imageAlt: "Perbandingan alternatif SillyTavern, hosted dan lokal",
     keywords:
       "alternatif SillyTavern, SillyTavern alternative, aplikasi seperti SillyTavern, SillyTavern untuk iPhone, SillyTavern online, SillyTavern tanpa instalasi, RisuAI vs SillyTavern, KoboldCpp, Agnaistic, frontend roleplay AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "9 menit baca",
     title: "Alternatif SillyTavern buat roleplay AI tanpa sensor",
     subtitle:

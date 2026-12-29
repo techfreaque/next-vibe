@@ -88,6 +88,7 @@ export async function assertNativeTestWorkersExited(
           dir,
           database: join(dir, "run.sqlite"),
           launch: join(dir, "launch.json"),
+          log: join(dir, "worker.log"),
           socket: "",
         });
         const identity = journal?.workerProcess();

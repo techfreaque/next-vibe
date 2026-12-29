@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Ringkasan",
     description:
       "Bandingkan trafik, prospek, pendaftaran, pelanggan yang membayar, pendapatan, biaya AI, dan peringatan dengan periode sebelumnya. Klik angka untuk membuka laporan terkait.",
-    response: {
-      window: "Periode",
-      generatedAt: "Data per",
-      acquisition: "Akuisisi",
-      referral: "Referal",
-      money: "Keuangan",
-      ops: "Operasional",
-    },
+    response: { window: "Periode" },
     widget: {
       today: "Hari ini (UTC)",
       topCustomers: "Pelanggan teratas",
@@ -80,6 +73,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} kunjungan bot dan {{unknown}} kunjungan tak dikenal tidak dihitung",
         creditSpendHintNoPrevCost:
           "Biaya penyedia {{cost}} (belum tercatat pada periode sebelumnya). Tamu memakai {{guests}}.",
+        creditSpendHintNoCost:
+          "Tidak ada biaya penyedia yang tercatat untuk periode ini. Tamu memakai {{guests}}.",
         creditSpendHintNoCompare:
           "Biaya penyedia {{cost}}. Tamu memakai {{guests}}.",
         payersHint: "Pelanggan unik yang membayar pada periode ini",
@@ -89,22 +84,14 @@ export const translations: typeof enTranslations = {
         revenue: "Penerimaan kotor",
         revenueHint:
           "Pembayaran yang diterima sebelum pengembalian dana, dalam perkiraan USD",
-        revenueNetHint:
-          "Penerimaan dalam perkiraan USD. Tersisa {{net}} setelah biaya penyedia AI.",
         creditSpend: "Pemakaian AI (kredit terpakai)",
-        guestSpendHint: "{{amount}} dipakai oleh tamu",
         creditSpendHint:
           "Biaya penyedia {{cost}} (sebelumnya {{previous}}). Tamu memakai {{guests}}.",
         margin: "Margin pemakaian AI",
-        marginPartial: "Margin AI (sebagian)",
         marginHint:
           "Biaya penyedia {{cost}}. Tagihan dikurangi biaya yang tercatat.",
-        marginBaseHint:
-          "{{rate}} dari tagihan pemakaian sebesar {{base}} yang biayanya tercatat. Biaya penyedia {{cost}}.",
         marginRateHint:
           "Margin {{margin}} dari {{base}} dengan biaya tercatat ({{coverage}} dari pemakaian).",
-        errors: "Kesalahan yang belum ditangani",
-        errorsHint: "{{count}} kejadian pada periode ini",
         botShare: "Persentase prospek dari bot",
         botShareHint:
           "{{count}} prospek dari bot. Sumber terbesar ada di Perlu perhatian.",
@@ -117,12 +104,9 @@ export const translations: typeof enTranslations = {
       moneyChartHint:
         "Pembayaran yang diterima per periode, sebelum pengembalian dana.",
       series: {
-        visits: "Kunjungan",
         leads: "Prospek baru",
         signups: "Pendaftaran",
         revenueUsd: "Pendapatan",
-        spendUsd: "Tagihan pemakaian AI",
-        upstreamCostUsd: "Biaya penyedia",
       },
       sources: "Sumber pertama prospek",
       sourcesDimension: "Kanal",
@@ -130,7 +114,6 @@ export const translations: typeof enTranslations = {
         "Aktivitas periode ini menurut kanal pertama yang dijangkau setiap orang",
       referralsHint:
         "Klik, pendaftaran, dan pembayaran yang tercatat atas kode ini pada periode tersebut",
-      leadShare: "Persentase prospek",
       revenueShare: "Persentase pendapatan",
       footerSources:
         "Pendapatan pada baris ini mencapai {{rows}} dari total {{total}} pada periode ini",
@@ -144,11 +127,9 @@ export const translations: typeof enTranslations = {
         payers: "Pelanggan yang membayar",
         clicks: "Klik",
         revenueUsd: "Pendapatan",
-        conversion: "Prospek yang mendaftar",
         clickToSignup: "Klik yang berujung pendaftaran",
       },
       alerts: {
-        severity: { high: "Tinggi", medium: "Sedang", low: "Rendah" },
         title: "Perlu perhatian",
         none: "Tidak ada yang perlu ditangani pada periode ini.",
         abuse:
@@ -172,11 +153,7 @@ export const translations: typeof enTranslations = {
         funnel: "Corong konversi",
         referrals: "Ringkasan referal",
         revenue: "Laporan pendapatan",
-        usage: "Laporan pemakaian AI",
-        errors: "Log kesalahan",
       },
-      unavailable: "Bagian ini gagal dimuat.",
-      asOf: "Data per {{time}}. Cache berlaku satu menit.",
       loading: "Memuat ringkasan",
     },
     errors: {

@@ -6,7 +6,7 @@
 import "server-only";
 
 import type { ChatMessage } from "../../../chat/db";
-import { VISION_IMAGE_COMPACT_THRESHOLD_BYTES } from "../../../shared/compact-vision-image";
+import { VISION_IMAGE_COMPACT_THRESHOLD_BYTES } from "../../../media/shared/compact-vision-image";
 import type { ChatModelOption } from "../../models";
 import { inlineMediaOf } from "./inline-media";
 import { mediaLimitsOf, picturesToLeaveOut } from "./media-limits";

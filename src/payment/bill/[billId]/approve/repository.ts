@@ -50,12 +50,12 @@ import { isConfirmedPrepaidSupplierBill } from "@/finance/supplier-evidence/prep
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { roundMoney } from "@/inventory/stock/valuation-posting";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
+import { scopedTranslation as lineAccountingTranslation } from "@/payment/invoice/line/i18n";
 import {
   activeDimensionIds,
   type DimensionShare,
   tagPostedLines,
-} from "@/payment/invoice/line/accounting";
-import { scopedTranslation as lineAccountingTranslation } from "@/payment/invoice/line/i18n";
+} from "@/payment/invoice/line/shared/accounting";
 import {
   type GrniCleared,
   matchBillLines,
@@ -69,15 +69,15 @@ import { reverseChargeDecision } from "@/tax/regime/reverse-charge";
 
 import { paymentBillLines, paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
-import { hasPostedBillDuplicate } from "../../duplicates";
-import { findExistingBankBookings } from "../../existing-booking";
-import { attachBillToExistingBooking } from "../../existing-booking-link";
+import { scopedTranslation as duplicateCopy } from "../../list/i18n";
+import { hasPostedBillDuplicate } from "../../shared/duplicates";
+import { findExistingBankBookings } from "../../shared/existing-booking";
+import { attachBillToExistingBooking } from "../../shared/existing-booking-link";
 import {
   pickExistingBooking,
   readExistingBookingLink,
-} from "../../existing-booking-match";
-import { scopedTranslation as duplicateCopy } from "../../list/i18n";
-import { getBillReverseChargeSupplier } from "../../reverse-charge";
+} from "../../shared/existing-booking-match";
+import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
 import type {
   BillApprovalTaxInputs,
   BillApproveResponseOutput,
@@ -258,7 +258,7 @@ export class BillApproveRepository {
         }
 
         const status =
-          bill.status === BillStatus.DRAFT
+          bill.status === BillStatus.DRAFT && !taxInputs.approveNow
             ? BillStatus.RECEIVED
             : BillStatus.APPROVED;
         if (

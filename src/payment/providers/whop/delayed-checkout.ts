@@ -7,6 +7,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { PaymentProvider, PaymentStatus } from "../../enum";
+import { whopCheckoutIdSql } from "./api";
 import { whopAttemptEvidenceSchema } from "./attempt-evidence";
 import {
   WHOP_PAYMENT_CANCELED_EVENT,
@@ -54,7 +55,7 @@ export async function findDelayedWhopCheckout(filters: {
         sql`${paymentWebhooks.createdAt} >= ${paymentTransactions.createdAt}`,
         sql`${envelope}->>'type' = 'payment.pending'`,
         sql`${payload}->>'status' = 'pending'`,
-        sql`${payload}->>'checkout_configuration_id' = ${paymentTransactions.providerSessionId}`,
+        sql`${whopCheckoutIdSql(payload)} = ${paymentTransactions.providerSessionId}`,
         sql`${paymentId} ~ '^pay_[A-Za-z0-9_-]+$'`,
         filters.paymentId ? eq(paymentId, filters.paymentId) : undefined,
       ),

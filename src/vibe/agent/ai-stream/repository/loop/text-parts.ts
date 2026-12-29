@@ -1,175 +1,24 @@
 /**
- * Text / reasoning part handlers + chain-tip management for the StreamLoop.
+ * The answer text of a turn as it streams in: text and reasoning parts become
+ * one assistant message, shown live and saved. A step whose provider attempt is
+ * replaced goes back to where it started.
  */
 
 import "server-only";
 
-import { encodeReasoningDelta } from "../../../chat/reasoning-content";
+import { encodeReasoningDelta } from "../../../chat/threads/[threadId]/messages/reasoning-content";
+import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { advanceChainTip } from "./chain-tip";
-import type { AssistantPrepResult, StreamLoopState } from "./state";
+import type {
+  AssistantPrepResult,
+  StreamLoopParams,
+  StreamLoopState,
+} from "./state";
 
-/**
- * Advance the chain tip (currentParentId + lastParentId) to a newly written
- * message. See chain-tip.ts (advanceChainTip) for the contract.
- *
- * Callers with rewind guards (tool-result/tool-error: only advance when no
- * pending entry matched) keep those guards at the call site - whether to
- * advance at all is per-site logic; this method only owns the advancement.
- */
-export function advanceTip(
-  state: StreamLoopState,
-  messageId: string | null,
-): void {
-  advanceChainTip(state.p.ctx, messageId);
-}
-
-/** Handle a text-delta part: create the assistant message on first delta,
- *  then emit SSE + throttled DB updates for subsequent deltas. */
-export async function onTextDelta(
-  state: StreamLoopState,
-  textDelta: string,
-): Promise<{
-  currentAssistantMessageId: string;
-  currentAssistantContent: string;
-  wasCreated: boolean;
-}> {
-  const { ctx, threadId, model, skill, userId, ttsHandler, logger } = state.p;
-  const { currentAssistantContent, currentParentId, sequenceId, dbWriter } =
-    ctx;
-
-  let { currentAssistantMessageId } = ctx;
-
-  if (!textDelta) {
-    return {
-      currentAssistantMessageId: currentAssistantMessageId!,
-      currentAssistantContent,
-      wasCreated: false,
-    };
-  }
-
-  if (textDelta.trim().length > 0) {
-    ctx.turnHasAnswerText = true;
-    ctx.stepHasAnswerText = true;
-  }
-
-  // First delta: create the message
-  if (!currentAssistantMessageId) {
-    const messageId = ctx.getNextAssistantMessageId();
-
-    logger.debug("[AI Stream] Creating ASSISTANT message", {
-      messageId,
-      parentId: currentParentId,
-    });
-
-    // Emits MESSAGE_CREATED + CONTENT_DELTA SSE, then inserts to DB
-    await dbWriter.emitMessageCreated({
-      messageId,
-      threadId,
-      content: textDelta,
-      onEmitted: (): void => {
-        ctx.streamStartTime ??= Date.now();
-        state.p.timing?.emittedText();
-      },
-      parentId: currentParentId,
-      userId,
-      model,
-      skill,
-      sequenceId,
-    });
-
-    currentAssistantMessageId = messageId;
-
-    if (ttsHandler) {
-      ttsHandler.setMessageId(messageId);
-      ttsHandler.addDelta(textDelta);
-    }
-
-    return {
-      currentAssistantMessageId,
-      currentAssistantContent: textDelta,
-      wasCreated: true,
-    };
-  }
-
-  // Subsequent deltas: emit SSE + throttled DB update
-  const newContent = currentAssistantContent + textDelta;
-  dbWriter.emitDeltaAndSchedule(
-    currentAssistantMessageId,
-    textDelta,
-    newContent,
-  );
-  ctx.streamStartTime ??= Date.now();
-  state.p.timing?.emittedText();
-
-  if (ttsHandler) {
-    ttsHandler.addDelta(textDelta);
-  }
-
-  return {
-    currentAssistantMessageId,
-    currentAssistantContent: newContent,
-    wasCreated: false,
-  };
-}
-
-/** Handle a reasoning-start part (o1-style models): open a <think> block,
- *  creating the assistant message if this is the first content. */
-export async function onReasoningStart(state: StreamLoopState): Promise<{
-  currentAssistantMessageId: string;
-  currentAssistantContent: string;
-  wasCreated: boolean;
-}> {
-  const { ctx, threadId, model, skill, userId, logger } = state.p;
-  const { currentAssistantContent, currentParentId, sequenceId, dbWriter } =
-    ctx;
-
-  const { currentAssistantMessageId } = ctx;
-  const thinkTag = "<think>";
-
-  // New reasoning block - reset the replay-data accumulator (a message can
-  // carry multiple reasoning blocks across steps).
-  ctx.currentReasoningSignature = null;
-  ctx.currentReasoningRedactedData = null;
-
-  if (!currentAssistantMessageId) {
-    const messageId = ctx.getNextAssistantMessageId();
-    logger.debug("[AI Stream] Creating ASSISTANT message (reasoning)", {
-      messageId,
-      parentId: currentParentId,
-    });
-
-    // Emits MESSAGE_CREATED + CONTENT_DELTA SSE, then inserts to DB
-    await dbWriter.emitMessageCreated({
-      messageId,
-      threadId,
-      content: thinkTag,
-      parentId: currentParentId,
-      userId,
-      model,
-      skill,
-      sequenceId,
-    });
-
-    return {
-      currentAssistantMessageId: messageId,
-      currentAssistantContent: thinkTag,
-      wasCreated: true,
-    };
-  }
-
-  const newContent = currentAssistantContent + thinkTag;
-  dbWriter.emitDeltaAndSchedule(
-    currentAssistantMessageId,
-    thinkTag,
-    newContent,
-  );
-
-  return {
-    currentAssistantMessageId,
-    currentAssistantContent: newContent,
-    wasCreated: false,
-  };
-}
+const THINK_OPEN = "<think>";
+const THINK_CLOSE = "</think>";
+/** The reader sees an estimated token count about every so many characters. */
+const TOKEN_ESTIMATE_EVERY_CHARS = 200;
 
 /** Provider-namespaced reasoning replay data carried on a reasoning-delta
  *  part's providerMetadata. Anthropic streams its signature/redacted-thinking
@@ -181,141 +30,337 @@ export interface ReasoningProviderMetadata {
   };
 }
 
-/** Handle a reasoning-delta part: append reasoning text inside the open
- *  <think> block, and capture any provider replay data (signature /
- *  redacted-thinking) carried on this delta. Returns the new accumulated
- *  content. */
-export function onReasoningDelta(
-  state: StreamLoopState,
-  reasoningText: string,
-  providerMetadata?: ReasoningProviderMetadata,
-): string {
-  const { ctx } = state.p;
-  const { currentAssistantMessageId, currentAssistantContent, dbWriter } = ctx;
+export class AnswerText {
+  /** The message at the current step's start, for an attempt that is replaced. */
+  private stepStart: { content: string; messageId: string | null } = {
+    content: "",
+    messageId: null,
+  };
+  /** The provider's text part started this step (its reasoning is closed). */
+  private stepSawText = false;
 
-  if (providerMetadata?.anthropic?.signature) {
-    ctx.currentReasoningSignature = providerMetadata.anthropic.signature;
-  }
-  if (providerMetadata?.anthropic?.redactedData) {
-    ctx.currentReasoningRedactedData = providerMetadata.anthropic.redactedData;
+  private readonly p: StreamLoopParams;
+
+  constructor(private readonly loop: StreamLoopState) {
+    this.p = loop.p;
   }
 
-  if (reasoningText && currentAssistantMessageId) {
-    const delta = encodeReasoningDelta(reasoningText);
-    const newContent = currentAssistantContent + delta;
-    dbWriter.emitDeltaAndSchedule(currentAssistantMessageId, delta, newContent);
-    return newContent;
+  startStep(): void {
+    const { ctx } = this.p;
+    this.stepStart = {
+      content: ctx.currentAssistantContent,
+      messageId: ctx.currentAssistantMessageId,
+    };
+    this.stepSawText = false;
   }
 
-  return currentAssistantContent;
-}
-
-/** Handle a reasoning-end part: close the <think> block.
- *  Returns the new accumulated content. */
-export function onReasoningEnd(state: StreamLoopState): string {
-  const { ctx } = state.p;
-  const { currentAssistantMessageId, currentAssistantContent, dbWriter } = ctx;
-
-  if (currentAssistantMessageId) {
-    const thinkCloseTag = "</think>";
-    const newContent = currentAssistantContent + thinkCloseTag;
-    dbWriter.emitDeltaAndSchedule(
-      currentAssistantMessageId,
-      thinkCloseTag,
-      newContent,
-    );
-    return newContent;
+  providerTextStarted(): void {
+    this.stepSawText = true;
   }
 
-  return currentAssistantContent;
-}
+  /** Answer text of the provider. Inline <think>…</think> becomes reasoning, for any model. */
+  async push(text: string): Promise<void> {
+    await this.apply(this.p.ctx.inlineThink.push(text));
+  }
 
-/**
- * Ensure an ASSISTANT message exists and finalize any open reasoning block.
- */
-export async function ensureAssistantMessage(
-  state: StreamLoopState,
-  initialParentId: string | null,
-): Promise<AssistantPrepResult> {
-  const { ctx, threadId, model, skill, userId, logger } = state.p;
-  const { currentAssistantContent, isInReasoningBlock, sequenceId, dbWriter } =
-    ctx;
+  /** A text block ended: release a held-back partial "<think" as content. */
+  async endBlock(): Promise<void> {
+    await this.apply(this.p.ctx.inlineThink.flushBuffer());
+  }
 
-  let { currentAssistantMessageId } = ctx;
-  let currentParentId = initialParentId;
+  /** The text run ended: also close an inline block the model never closed. */
+  async endRun(): Promise<void> {
+    await this.apply(this.p.ctx.inlineThink.flush());
+  }
 
-  // Tool call event without preceding text/reasoning - create placeholder ASSISTANT message
-  // CRITICAL: Must CREATE the message in DB so TOOL messages can reference it as parent_id
-  if (!currentAssistantMessageId) {
-    currentAssistantMessageId = ctx.getNextAssistantMessageId();
-    currentParentId = currentAssistantMessageId;
+  private async apply(events: InlineThinkEvent[]): Promise<void> {
+    for (const event of events) {
+      if (event.type === "text") {
+        await this.text(event.text);
+      } else if (event.type === "reasoning-start") {
+        await this.reasoningStart();
+      } else if (event.type === "reasoning-delta") {
+        this.reasoningDelta(event.text);
+      } else {
+        this.reasoningEnd();
+      }
+    }
+  }
 
-    logger.debug(
-      "[AI Stream] Creating placeholder ASSISTANT message for tool-call parent chain",
-      {
-        messageId: currentAssistantMessageId,
-        reason: "Tool call without preceding text/reasoning",
-        parentId: initialParentId,
-      },
-    );
+  private async text(delta: string): Promise<void> {
+    const { ctx, timing, ttsHandler } = this.p;
+    if (delta) {
+      if (delta.trim().length > 0) {
+        ctx.turnHasAnswerText = true;
+        ctx.stepHasAnswerText = true;
+      }
+      if (ctx.currentAssistantMessageId) {
+        this.append(ctx.currentAssistantMessageId, delta);
+        ctx.lastAssistantMessageId = ctx.currentAssistantMessageId;
+        ctx.streamStartTime ??= Date.now();
+        timing?.emittedText();
+      } else {
+        const messageId = await this.createMessage(delta, () => {
+          ctx.streamStartTime ??= Date.now();
+          timing?.emittedText();
+        });
+        ttsHandler?.setMessageId(messageId);
+        ctx.lastEstimatedTokenEmitLength = 0;
+      }
+      if (delta.trim().length > 0) {
+        ctx.answerContent = ctx.currentAssistantContent;
+      }
+      ttsHandler?.addDelta(delta);
+    }
+    this.estimateTokens();
+  }
 
-    await dbWriter.emitPlaceholderAssistantMessage({
-      messageId: currentAssistantMessageId,
+  /** Live only, never saved: the step's end brings the real count. */
+  private estimateTokens(): void {
+    const { ctx } = this.p;
+    const length = ctx.currentAssistantContent.length;
+    if (
+      ctx.currentAssistantMessageId &&
+      length - ctx.lastEstimatedTokenEmitLength >= TOKEN_ESTIMATE_EVERY_CHARS
+    ) {
+      ctx.lastEstimatedTokenEmitLength = length;
+      ctx.dbWriter.emitEstimatedTokens(
+        ctx.currentAssistantMessageId,
+        length,
+        ctx.estimatedInputTokens || undefined,
+      );
+    }
+  }
+
+  /** Open a reasoning block (provider reasoning-start or inline <think>). */
+  async reasoningStart(): Promise<void> {
+    const { ctx, ttsHandler } = this.p;
+    if (ctx.isInReasoningBlock) {
+      // Already open (e.g. inline <think> inside provider reasoning): one block.
+      return;
+    }
+    ctx.isInReasoningBlock = true;
+    // A message can carry several reasoning blocks, each with its replay data.
+    ctx.currentReasoningSignature = null;
+    ctx.currentReasoningRedactedData = null;
+    if (ctx.currentAssistantMessageId) {
+      this.append(ctx.currentAssistantMessageId, THINK_OPEN);
+      ctx.lastAssistantMessageId = ctx.currentAssistantMessageId;
+    } else {
+      const messageId = await this.createMessage(THINK_OPEN);
+      // Speech skips reasoning, but without the id it drops the text after it.
+      ttsHandler?.setMessageId(messageId);
+    }
+  }
+
+  reasoningDelta(
+    text: string,
+    providerMetadata?: ReasoningProviderMetadata,
+  ): void {
+    const { ctx } = this.p;
+    if (providerMetadata?.anthropic?.signature) {
+      ctx.currentReasoningSignature = providerMetadata.anthropic.signature;
+    }
+    if (providerMetadata?.anthropic?.redactedData) {
+      ctx.currentReasoningRedactedData =
+        providerMetadata.anthropic.redactedData;
+    }
+    if (text && ctx.currentAssistantMessageId) {
+      this.append(ctx.currentAssistantMessageId, encodeReasoningDelta(text));
+    }
+  }
+
+  /** Close the open reasoning block, if any. */
+  reasoningEnd(): void {
+    const { ctx } = this.p;
+    if (!ctx.isInReasoningBlock) {
+      return;
+    }
+    if (ctx.currentAssistantMessageId) {
+      this.append(ctx.currentAssistantMessageId, THINK_CLOSE);
+    }
+    ctx.isInReasoningBlock = false;
+  }
+
+  /** Show the text live and save it with the next throttled write. */
+  private append(messageId: string, delta: string): void {
+    const { ctx } = this.p;
+    const content = ctx.currentAssistantContent + delta;
+    ctx.dbWriter.emitDeltaAndSchedule(messageId, delta, content);
+    ctx.currentAssistantContent = content;
+  }
+
+  /** The first part of an answer creates its message below the chain's tip. */
+  private async createMessage(
+    content: string,
+    onEmitted?: () => void,
+  ): Promise<string> {
+    const { ctx, logger, model, skill, threadId, userId } = this.p;
+    const messageId = ctx.getNextAssistantMessageId();
+    logger.debug("[AI Stream] Creating ASSISTANT message", {
+      messageId,
+      parentId: ctx.currentParentId,
+      reasoning: content === THINK_OPEN,
+    });
+    await ctx.dbWriter.emitMessageCreated({
+      messageId,
       threadId,
-      parentId: initialParentId,
+      content,
+      onEmitted,
+      parentId: ctx.currentParentId,
       userId,
       model,
       skill,
-      sequenceId,
+      sequenceId: ctx.sequenceId,
     });
-    // The placeholder is this step's assistant message: it becomes the tip,
-    // so the tool row chains under it instead of beside it.
-    advanceChainTip(ctx, currentAssistantMessageId);
-
-    logger.debug("[AI Stream] Created placeholder ASSISTANT message", {
-      messageId: currentAssistantMessageId,
-      threadId,
-    });
+    ctx.currentAssistantMessageId = messageId;
+    ctx.currentAssistantContent = content;
+    ctx.lastAssistantMessageId = messageId;
+    advanceChainTip(ctx, messageId);
+    return messageId;
   }
 
-  let newAssistantContent = currentAssistantContent;
-  let newIsInReasoningBlock = isInReasoningBlock;
+  /**
+   * A provider attempt failed after text was shown and the retry on another
+   * host follows. Drop what the attempt added and show the step-start content
+   * again; the retry's parts then stream in on top. Provider reasoning that was
+   * still open stays open (the retry continues it without a new
+   * reasoning-start); after text started the provider drops retry reasoning.
+   * Returns the length of what stays, null when nothing was shown yet.
+   */
+  restoreStepStart(): number | null {
+    const { ctx } = this.p;
+    const messageId = ctx.currentAssistantMessageId;
+    if (!messageId) {
+      return null;
+    }
+    const base =
+      this.stepStart.messageId === messageId ? this.stepStart.content : "";
+    const providerReasoningOpen = ctx.isInReasoningBlock && !this.stepSawText;
+    this.stepSawText = false;
+    if (base === "") {
+      ctx.stepHasAnswerText = false;
+      if (ctx.tokenStepCount === 0) {
+        ctx.turnHasAnswerText = false;
+      }
+    }
+    ctx.currentAssistantContent = providerReasoningOpen
+      ? `${base}${THINK_OPEN}`
+      : base;
+    ctx.isInReasoningBlock = providerReasoningOpen;
+    ctx.lastEstimatedTokenEmitLength = 0;
+    ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
+    return ctx.currentAssistantContent.length;
+  }
 
-  // Finalize current ASSISTANT message before creating tool message
-  if (currentAssistantMessageId) {
-    // If reasoning block is still open, close it before tool call
-    if (isInReasoningBlock) {
-      const thinkCloseTag = "</think>";
-      newAssistantContent += thinkCloseTag;
-      dbWriter.emitClosingDelta(currentAssistantMessageId, thinkCloseTag);
-      newIsInReasoningBlock = false;
+  /**
+   * Ensure an ASSISTANT message exists and finalize any open reasoning block.
+   */
+  async ensureMessage(
+    initialParentId: string | null,
+  ): Promise<AssistantPrepResult> {
+    const { ctx, threadId, model, skill, userId, logger } = this.p;
+    const {
+      currentAssistantContent,
+      isInReasoningBlock,
+      sequenceId,
+      dbWriter,
+    } = ctx;
+
+    let { currentAssistantMessageId } = ctx;
+    let currentParentId = initialParentId;
+
+    // Tool call event without preceding text/reasoning - create placeholder ASSISTANT message
+    // CRITICAL: Must CREATE the message in DB so TOOL messages can reference it as parent_id
+    if (!currentAssistantMessageId) {
+      currentAssistantMessageId = ctx.getNextAssistantMessageId();
+      currentParentId = currentAssistantMessageId;
 
       logger.debug(
-        "[AI Stream] ⏱️ Reasoning interrupted by tool call → </think>",
+        "[AI Stream] Creating placeholder ASSISTANT message for tool-call parent chain",
         {
           messageId: currentAssistantMessageId,
+          reason: "Tool call without preceding text/reasoning",
+          parentId: initialParentId,
         },
       );
+
+      await dbWriter.emitPlaceholderAssistantMessage({
+        messageId: currentAssistantMessageId,
+        threadId,
+        parentId: initialParentId,
+        userId,
+        model,
+        skill,
+        sequenceId,
+      });
+      // The placeholder is this step's assistant message: it becomes the tip,
+      // so the tool row chains under it instead of beside it.
+      advanceChainTip(ctx, currentAssistantMessageId);
+
+      logger.debug("[AI Stream] Created placeholder ASSISTANT message", {
+        messageId: currentAssistantMessageId,
+        threadId,
+      });
     }
 
-    // Flush pending writes and write final ASSISTANT content before tool message
-    if (newAssistantContent) {
-      await dbWriter.flushContent(
-        currentAssistantMessageId,
-        newAssistantContent,
-      );
+    let newAssistantContent = currentAssistantContent;
+    let newIsInReasoningBlock = isInReasoningBlock;
+
+    // Finalize current ASSISTANT message before creating tool message
+    if (currentAssistantMessageId) {
+      // If reasoning block is still open, close it before tool call
+      if (isInReasoningBlock) {
+        newAssistantContent += THINK_CLOSE;
+        dbWriter.emitClosingDelta(currentAssistantMessageId, THINK_CLOSE);
+        newIsInReasoningBlock = false;
+
+        logger.debug(
+          "[AI Stream] ⏱️ Reasoning interrupted by tool call → </think>",
+          {
+            messageId: currentAssistantMessageId,
+          },
+        );
+      }
+
+      // Flush pending writes and write final ASSISTANT content before tool message
+      if (newAssistantContent) {
+        await dbWriter.flushContent(
+          currentAssistantMessageId,
+          newAssistantContent,
+        );
+      }
+
+      logger.debug("Finalized ASSISTANT message before tool call", {
+        messageId: currentAssistantMessageId,
+        contentLength: newAssistantContent.length,
+      });
     }
 
-    logger.debug("Finalized ASSISTANT message before tool call", {
-      messageId: currentAssistantMessageId,
-      contentLength: newAssistantContent.length,
-    });
+    return {
+      currentAssistantMessageId,
+      currentAssistantContent: newAssistantContent,
+      isInReasoningBlock: newIsInReasoningBlock,
+      currentParentId,
+    };
   }
 
-  return {
-    currentAssistantMessageId,
-    currentAssistantContent: newAssistantContent,
-    isInReasoningBlock: newIsInReasoningBlock,
-    currentParentId,
-  };
+  /** The message is complete: what follows starts a new one. */
+  async close(): Promise<void> {
+    const { ctx } = this.p;
+    if (ctx.currentAssistantMessageId && ctx.currentAssistantContent) {
+      await this.loop.finalizeAssistant({
+        currentAssistantMessageId: ctx.currentAssistantMessageId,
+        currentAssistantContent: ctx.currentAssistantContent,
+        isInReasoningBlock: ctx.isInReasoningBlock,
+        finishReason: null,
+        totalTokens: null,
+        promptTokens: null,
+        completionTokens: null,
+      });
+    }
+    ctx.currentAssistantMessageId = null;
+    ctx.currentAssistantContent = "";
+    ctx.isInReasoningBlock = false;
+  }
 }

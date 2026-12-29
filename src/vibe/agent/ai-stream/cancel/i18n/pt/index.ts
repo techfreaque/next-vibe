@@ -27,6 +27,16 @@ export const translations: typeof enTranslations = {
       description:
         "A mensagem cuja resposta deve parar, mesmo que ainda não tenha começado",
     },
+    runId: {
+      label: "ID da resposta",
+      description:
+        "Interrompe só esta resposta. Uma resposta mais recente na mesma conversa continua",
+    },
+    withdraw: {
+      label: "Retirar",
+      description:
+        "Retira a mensagem: se ela chegar depois, não é salva nem respondida. As respostas em andamento continuam",
+    },
     response: {
       title: "Resultado da interrupção",
       description: "Resultado da tentativa de interromper a resposta",

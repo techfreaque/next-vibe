@@ -21,9 +21,11 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import type { JSX } from "react";
 
-import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { TransferStatus } from "../../enum";
 import { transferStatusVariant } from "../status";
@@ -39,7 +41,11 @@ const statusTabs = [
   TransferStatus.CANCELLED,
 ] as const;
 
-export function InventoryTransferListWidget(): JSX.Element {
+export function InventoryTransferListWidget({
+  field,
+}: {
+  field: (typeof definition.GET)["fields"];
+}): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
@@ -48,10 +54,15 @@ export function InventoryTransferListWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive();
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
+  const toolCompanyId = useToolCompanyId();
   const companyId = form.watch("companyId");
   const onPick = usePickerCallback<Transfer>();
-  const [statusFilter, setStatusFilter] =
-    useState<(typeof statusTabs)[number]>("ALL");
+  const statusFilter = form.watch("status");
+  const search = form.watch("search");
+  const clearFilters = (): void => {
+    form.setValue("status", undefined, { shouldDirty: true });
+    form.setValue("search", undefined, { shouldDirty: true });
+  };
 
   const open = (transfer: Transfer): void => {
     if (onPick) {
@@ -82,9 +93,6 @@ export function InventoryTransferListWidget(): JSX.Element {
     );
   };
   const transfers = data?.transfers ?? [];
-  const filtered = transfers.filter(
-    (row) => statusFilter === "ALL" || row.status === statusFilter,
-  );
   const title = t("transferList.get.titleShort");
   const columns = [
     { id: "reference", label: t("transferGet.get.response.reference") },
@@ -93,7 +101,7 @@ export function InventoryTransferListWidget(): JSX.Element {
     { id: "date", label: t("transferGet.get.response.createdAt") },
     { id: "status", label: t("transferGet.get.response.status") },
   ];
-  const rows = filtered.map((row) => {
+  const rows = transfers.map((row) => {
     const reference = (
       <Button
         type="button"
@@ -136,13 +144,18 @@ export function InventoryTransferListWidget(): JSX.Element {
           )
         }
       />
-      {interactive && (
-        <ReportCompanyPicker
-          selectedId={companyId}
-          onChange={(id) =>
+      {interactive && !toolCompanyId && (
+        <DocumentScopePicker
+          kind="company"
+          required
+          value={companyId}
+          onSelect={(id) =>
             form.setValue("companyId", id, { shouldDirty: true })
           }
         />
+      )}
+      {interactive && (
+        <TextFieldWidget fieldName="search" field={field.children.search} />
       )}
       {!onPick && interactive && (
         <Div className="flex flex-wrap items-center gap-1">
@@ -151,8 +164,12 @@ export function InventoryTransferListWidget(): JSX.Element {
               key={tab}
               type="button"
               size="sm"
-              variant={statusFilter === tab ? "secondary" : "ghost"}
-              onClick={() => setStatusFilter(tab)}
+              variant={(statusFilter ?? "ALL") === tab ? "secondary" : "ghost"}
+              onClick={() =>
+                form.setValue("status", tab === "ALL" ? undefined : tab, {
+                  shouldDirty: true,
+                })
+              }
             >
               {tab === "ALL" ? t("transferList.get.widget.tabAll") : t(tab)}
             </Button>
@@ -175,17 +192,21 @@ export function InventoryTransferListWidget(): JSX.Element {
         <Skeleton className="h-28 w-full" />
       ) : !rows.length ? (
         <EmptyBlock
-          title={t("transferList.get.widget.empty")}
+          title={t(
+            statusFilter || search
+              ? "transferList.get.search.empty"
+              : "transferList.get.widget.empty",
+          )}
           message={
-            statusFilter === "ALL" && !onPick
+            !statusFilter && !search && !onPick
               ? t("transferList.get.widget.emptyHint")
               : undefined
           }
           action={
-            statusFilter !== "ALL"
+            interactive && (statusFilter || search)
               ? {
-                  label: t("transferList.get.widget.tabAll"),
-                  onClick: () => setStatusFilter("ALL"),
+                  label: t("shared.clearFilters"),
+                  onClick: clearFilters,
                 }
               : undefined
           }

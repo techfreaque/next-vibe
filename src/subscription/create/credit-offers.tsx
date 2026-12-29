@@ -33,6 +33,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useOptionalWidgetLogger,
   useOptionalWidgetUser,
@@ -48,6 +49,7 @@ import {
 } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import { PaymentProvider } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPricingParams,
@@ -66,9 +68,15 @@ import {
   getUpgradeTier,
 } from "../plan-offers";
 import { PlanUnknownNotice } from "../plan-unknown-notice";
+import {
+  estimateCheckoutRenewalDate,
+  formatPlannedChange,
+} from "../planned-change-format";
+import type { PlannedChange } from "../planned-change-schema";
 import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
 import subscriptionCreateDefinitions from "./definition";
+import { PlanTimingOptions } from "./plan-timing";
 
 type Pending = "pack" | "upgrade" | SubscriptionTierProductId | null;
 
@@ -113,8 +121,10 @@ export function CreditOffers({
     user,
   );
   const tierChange = useApiMutation(updateDefinitions.PUT, logger, user);
+  const quoteChange = useApiMutation(updateDefinitions.PUT, logger, user);
   const [pending, setPending] = useState<Pending>(null);
   const [confirmUpgrade, setConfirmUpgrade] = useState(false);
+  const [plannedQuote, setPlannedQuote] = useState<PlannedChange>();
   const [notice, setNotice] = useState<Notice>({ kind: "none" });
   const [cardBlockedFromError, setCardBlockedFromError] = useState(false);
 
@@ -154,12 +164,17 @@ export function CreditOffers({
       ? getUpgradeTier(tiers, state.currentTier)
       : null;
 
+  const upgradeInterval = state.currentInterval ?? BillingInterval.MONTHLY;
+  const upgradePrice = upgradeTier
+    ? formatMoney(upgradeTier.price, upgradeTier.currency, locale)
+    : "";
+
   const leaveForCheckout = <TData extends { checkoutUrl?: string }>(
     result: ResponseType<TData>,
   ): void => {
     if (result.success && result.data.checkoutUrl) {
       // Keep the spinner up while the browser leaves for checkout.
-      assignUrl(result.data.checkoutUrl);
+      navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
     setPending(null);
@@ -233,25 +248,69 @@ export function CreditOffers({
     );
   };
 
-  const upgrade = async (tier: SubscriptionTier): Promise<void> => {
+  const openUpgrade = async (tier: SubscriptionTier): Promise<void> => {
+    if (quoteChange.isPending) {
+      return;
+    }
+    setNotice({ kind: "none" });
+    setPlannedQuote(undefined);
+    setConfirmUpgrade(!confirmUpgrade);
+    if (
+      confirmUpgrade ||
+      subscriptionRead?.data?.provider !== PaymentProvider.WHOP
+    ) {
+      return;
+    }
+    const result = await quoteChange.mutateAsync({
+      requestData: {
+        plan: tier.planId,
+        billingInterval: upgradeInterval,
+        changeAction: "quote",
+      },
+    });
+    if (result.success) {
+      setPlannedQuote(result.data.plannedChange);
+    }
+  };
+
+  const upgrade = async (
+    tier: SubscriptionTier,
+    planAtRenewal = false,
+  ): Promise<void> => {
     setNotice({ kind: "none" });
     setPending("upgrade");
     const result = await tierChange.mutateAsync({
       requestData: {
         plan: tier.planId,
         // Same interval: an upgrade, never a silent billing change.
-        billingInterval: state.currentInterval ?? BillingInterval.MONTHLY,
+        billingInterval: upgradeInterval,
+        ...(planAtRenewal && plannedQuote
+          ? { changeAction: "schedule", quoteKey: plannedQuote.quoteKey }
+          : subscriptionRead?.data?.plannedChange
+            ? {
+                changeAction: "nowInstead",
+                quoteKey: subscriptionRead.data.plannedChange.quoteKey,
+              }
+            : {}),
       },
     });
     if (result.success && result.data.checkoutUrl) {
       // Card plan moving through checkout: keep the spinner while leaving.
-      assignUrl(result.data.checkoutUrl);
+      navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
     setPending(null);
     setConfirmUpgrade(false);
     if (result.success) {
-      setNotice({ kind: "done", message: result.data.message });
+      setNotice({
+        kind: "done",
+        message: result.data.plannedChange
+          ? t("tiers.timing.planned", {
+              plan: productsT(tier.name),
+              ...formatPlannedChange(result.data.plannedChange, locale),
+            })
+          : result.data.message,
+      });
       await refreshAfterTierChange(logger);
       return;
     }
@@ -313,8 +372,7 @@ export function CreditOffers({
                     price: upgradeTier.priceLabel,
                   })}
                   onSelect={(): void => {
-                    setNotice({ kind: "none" });
-                    setConfirmUpgrade((open) => !open);
+                    void openUpgrade(upgradeTier);
                   }}
                 />,
               ]
@@ -371,13 +429,51 @@ export function CreditOffers({
       {showOfferTiles && confirmUpgrade && upgradeTier && (
         <Div
           data-testid="credit-offer-upgrade-confirm"
-          className="flex flex-col gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 @md/offers:flex-row @md/offers:items-center @md/offers:justify-between"
+          className={cn(
+            "flex flex-col gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5",
+            !plannedQuote &&
+              "@md/offers:flex-row @md/offers:items-center @md/offers:justify-between",
+          )}
         >
-          <Span className="text-xs leading-snug text-foreground">
-            {state.changePath === "checkout"
-              ? t("quickCheckout.upgrade.confirmCheckout")
-              : t("quickCheckout.upgrade.confirm")}
-          </Span>
+          {plannedQuote ? (
+            <PlanTimingOptions
+              change={plannedQuote}
+              credits={upgradeTier.creditsLabel}
+              locale={locale}
+              nowPrice={upgradePrice}
+              interval={upgradeInterval}
+              replacesSchedule={Boolean(subscriptionRead?.data?.plannedChange)}
+              busy={busy}
+              onNow={() => {
+                void upgrade(upgradeTier);
+              }}
+              onSchedule={() => {
+                void upgrade(upgradeTier, true);
+              }}
+            />
+          ) : (
+            <Span className="text-xs leading-snug text-foreground">
+              {quoteChange.isPending
+                ? t("tiers.timing.checking")
+                : state.changePath === "checkout"
+                  ? t("tiers.timing.nowBody", {
+                      price: upgradePrice,
+                      credits: upgradeTier.creditsLabel,
+                    }) +
+                    " " +
+                    t("tiers.timing.nextAfterCheckout", {
+                      price: upgradePrice,
+                      date: estimateCheckoutRenewalDate(
+                        upgradeInterval,
+                        locale,
+                      ),
+                    }) +
+                    (subscriptionRead?.data?.plannedChange
+                      ? ` ${t("tiers.timing.replacesSchedule")}`
+                      : "")
+                  : t("quickCheckout.upgrade.confirm")}
+            </Span>
+          )}
           <Div className="flex shrink-0 gap-2">
             <Button
               type="button"
@@ -388,20 +484,22 @@ export function CreditOffers({
             >
               {t("quickCheckout.upgrade.cancel")}
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              data-testid="credit-offer-upgrade-go"
-              disabled={busy}
-              onClick={(): void => {
-                void upgrade(upgradeTier);
-              }}
-            >
-              {pending === "upgrade" && (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              )}
-              {t("quickCheckout.upgrade.confirmButton")}
-            </Button>
+            {!plannedQuote && (
+              <Button
+                type="button"
+                size="sm"
+                data-testid="credit-offer-upgrade-go"
+                disabled={busy || quoteChange.isPending}
+                onClick={(): void => {
+                  void upgrade(upgradeTier);
+                }}
+              >
+                {pending === "upgrade" && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                {t("quickCheckout.upgrade.confirmButton")}
+              </Button>
+            )}
           </Div>
         </Div>
       )}

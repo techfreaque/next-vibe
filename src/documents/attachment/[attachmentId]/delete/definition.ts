@@ -26,7 +26,7 @@ import {
   ATTACHMENT_EXAMPLE_IDS,
   attachmentAllowedRoles,
   attachmentErrorTypes,
-} from "../../definition-shared";
+} from "../../shared/definition-shared";
 
 const DeleteWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AttachmentDeleteWidget })),
@@ -50,7 +50,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshAttachments } = await import("../../cache");
+        const { refreshAttachments } = await import("../../shared/cache");
         await refreshAttachments(data.logger);
       },
     },

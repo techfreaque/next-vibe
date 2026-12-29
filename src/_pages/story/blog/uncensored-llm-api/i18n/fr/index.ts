@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API LLM sans censure : OpenAI & Anthropic | {{appName}}",
     description:
       "API IA sans censure compatible OpenAI et Anthropic : IDs de modèles ablitérés en direct, UncensoredLM, tarifs par token clairs et code SDK prêt à l'emploi.",
-    category: "Guide développeur",
     imageAlt:
       "API IA non censurée avec des endpoints compatibles OpenAI et Anthropic",
     keywords:
@@ -13,14 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide développeur",
     readTime: "12 min de lecture",
     title: "API IA non censurée : compatible OpenAI et Anthropic",
     subtitle:
       "{{count}} modèles non censurés derrière une seule clé compatible OpenAI et Anthropic. IDs, forfaits, contexte et prix lus en direct dans notre configuration.",
   },
   intro: {
-    lead: "{{appName}} propose une API IA non censurée : {{count}} modèles de chat non censurés sur des endpoints /v1 compatibles OpenAI et Anthropic, avec des modèles d'images, de vidéo et d'audio sur la même clé. Tout achat débloque les clés API, forfaits dès {{subPrice}} par mois. Les crédits gratuits marchent dans l'app, jamais sur l'API. Deux sortes d'IA non censurée : des modèles ablitérés dont on a retiré les refus, et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+    lead: "Gardez votre SDK OpenAI ou Anthropic et indiquez l’URL de base ci-dessous. Choisissez ensuite l’identifiant d’un modèle sans censure accessible par l’API. Il vous faut une clé et des crédits utilisables sur l’API. Deux sortes d'IA non censurée : des modèles ablitérés dont on a retiré les refus, et {{ownModel}}, entraîné sur des livres et des documents bannis de l'internet grand public.",
     p2: "Changez la base URL, gardez le SDK OpenAI ou Anthropic, choisissez l'identifiant d'un modèle non censuré. Ci-dessous : forfaits et niveaux d'accès API à jour, tous les modèles non censurés appelables par API, des exemples curl et Python qui marchent, les prix face aux autres hébergeurs, ce que les grands clouds autorisent, et les limites honnêtes.",
     access:
       "D'emblée : l'API exige un achat. N'importe quel forfait, dès {{subPrice}} par mois, la débloque. Les crédits gratuits et bonus, non.",

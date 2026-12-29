@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "दस्तावेज़ खोजें",
-    description: "इनवॉइस नंबर, कस्टमर के नाम या ID से खोजें।",
-    placeholder: "इनवॉइस नंबर या कस्टमर",
+    description: "चालान नंबर, ग्राहक या रकम",
+    placeholder: "चालान नंबर, ग्राहक या रकम",
   },
   status: {
     label: "स्टेटस",

@@ -7,7 +7,7 @@ import "server-only";
 
 import { isDeepStrictEqual } from "node:util";
 
-import { and, eq, max, sql } from "drizzle-orm";
+import { asc, eq, max } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -22,6 +22,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -32,10 +33,11 @@ import {
   parseSkillId,
 } from "../../../chat/slugify";
 import { DEFAULT_SKILLS } from "../../config";
-import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import { chatFavorites } from "../db";
 import { isCompanionSkillId } from "../default-companion";
+import { favoriteSettingsKey } from "../identical";
 import { publishFavoritesListChange } from "../list-invalidation";
 import { reconcileVariantsMode } from "../variants-mode";
 import createDefinitions, {
@@ -108,52 +110,61 @@ export class FavoritesCreateRepository {
     }
   }
 
-  /** First free `baseSlug`, `baseSlug-2`, ... within this user's favorites. */
-  static async nextFreeSlug(userId: string, baseSlug: string): Promise<string> {
-    const existingSlugs = await db
-      .select({ slug: chatFavorites.slug })
-      .from(chatFavorites)
-      .where(
-        and(
-          eq(chatFavorites.userId, userId),
-          sql`${chatFavorites.slug} LIKE ${`${baseSlug}%`}`,
-        ),
-      );
-    return ensureUniqueSlug(
-      baseSlug,
-      existingSlugs.map((r) => r.slug),
-    );
-  }
-
   /**
-   * Insert a new favorite row. A concurrent create can claim the same free
-   * slug between the slug lookup and the insert (e.g. a double click on
-   * "add"); on that (userId, slug) conflict the next free slug is taken
-   * instead of failing the create.
+   * Save a new favorite, or return the user's entry that already has exactly
+   * these settings: a double tap or a second import adds nothing. The user row
+   * is locked, so two requests at once cannot both find nothing. A relayed
+   * create does not take the lock and can still claim the slug in between;
+   * then the next free slug is taken.
    */
-  private static async insertWithFreeSlug(
-    values: typeof chatFavorites.$inferInsert & { userId: string },
+  private static async insertOnce(
+    values: Omit<typeof chatFavorites.$inferInsert, "slug"> & {
+      userId: string;
+    },
     baseSlug: string,
-  ): Promise<(typeof chatFavorites.$inferSelect)[]> {
-    const maxAttempts = 5;
-    let slug = values.slug ?? baseSlug;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const inserted = await db
-        .insert(chatFavorites)
-        .values({ ...values, slug })
-        .onConflictDoNothing({
-          target: [chatFavorites.userId, chatFavorites.slug],
-        })
-        .returning();
-      if (inserted.length > 0 || attempt === maxAttempts) {
-        return inserted;
+  ): Promise<{
+    favorite: typeof chatFavorites.$inferSelect | undefined;
+    created: boolean;
+  }> {
+    const key = favoriteSettingsKey(values);
+    return db.transaction(async (tx) => {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, values.userId))
+        .for("no key update");
+      const maxAttempts = 5;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const saved = await tx
+          .select()
+          .from(chatFavorites)
+          .where(eq(chatFavorites.userId, values.userId))
+          .orderBy(asc(chatFavorites.position));
+        const identical = saved.find(
+          (favorite) => favoriteSettingsKey(favorite) === key,
+        );
+        if (identical) {
+          return { favorite: identical, created: false };
+        }
+        const [favorite] = await tx
+          .insert(chatFavorites)
+          .values({
+            ...values,
+            slug: ensureUniqueSlug(
+              baseSlug,
+              saved.map((row) => row.slug),
+            ),
+          })
+          .onConflictDoNothing({
+            target: [chatFavorites.userId, chatFavorites.slug],
+          })
+          .returning();
+        if (favorite) {
+          return { favorite, created: true };
+        }
       }
-      slug = await FavoritesCreateRepository.nextFreeSlug(
-        values.userId,
-        baseSlug,
-      );
-    }
-    return [];
+      return { favorite: undefined, created: false };
+    });
   }
 
   /**
@@ -291,9 +302,6 @@ export class FavoritesCreateRepository {
             FavoritesCreateRepository.resolveSkillSlug(resolvedSkillId),
           variantId: effectiveVariantId,
         }) || "favorite";
-      const slug =
-        forcedSlug ??
-        (await FavoritesCreateRepository.nextFreeSlug(userId, baseSlug));
 
       // Normalize skillId to its canonical slug form (never store UUIDs)
       const canonicalSkillId =
@@ -301,7 +309,6 @@ export class FavoritesCreateRepository {
 
       const insertValues = {
         userId,
-        slug,
         skillId: canonicalSkillId,
         variantId: effectiveVariantId ?? null,
         customVariantName: data.customVariantName || null,
@@ -321,15 +328,15 @@ export class FavoritesCreateRepository {
         position: nextPosition,
         color: null,
         useCount: 0,
-      } satisfies typeof chatFavorites.$inferInsert;
+      } satisfies Omit<typeof chatFavorites.$inferInsert, "slug">;
 
       // When relaying a remote create, the slug is forced to match the origin instance.
       // Use upsert so a pre-existing stale row with the same slug gets refreshed rather
       // than throwing a unique-constraint violation.
-      const [favorite] = forcedSlug
+      const relayedRows = forcedSlug
         ? await db
             .insert(chatFavorites)
-            .values(insertValues)
+            .values({ ...insertValues, slug: forcedSlug })
             .onConflictDoUpdate({
               target: [chatFavorites.userId, chatFavorites.slug],
               set: {
@@ -354,16 +361,20 @@ export class FavoritesCreateRepository {
               },
             })
             .returning()
-        : await FavoritesCreateRepository.insertWithFreeSlug(
-            insertValues,
-            baseSlug,
-          );
+        : null;
+      const { favorite, created } = relayedRows
+        ? { favorite: relayedRows[0], created: true }
+        : await FavoritesCreateRepository.insertOnce(insertValues, baseSlug);
 
       if (!favorite) {
         return fail({
           message: t("post.errors.server.title"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
+      }
+
+      if (!created) {
+        return success({ success: t("post.success.title"), id: favorite.slug });
       }
 
       // Maintain the per-companion variants-mode flag. Adding this favorite may

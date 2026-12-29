@@ -9,11 +9,18 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   countOfferedChatModels,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
+import { CHATGPT_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import {
+  canonicalComparisonPath,
+  listModelFacts,
+  type ModelRef,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -36,14 +43,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { CHATGPT_ALTERNATIVE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import {
-  canonicalComparisonPath,
-  listModelFacts,
-  type ModelRef,
-} from "@/_pages/models/_shared/model-facts";
-import { modelHref } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -51,6 +50,7 @@ import {
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -71,6 +71,7 @@ import {
   alternativesFaq,
   AlternativesLinks,
 } from "../_alternatives/comparison";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -93,7 +94,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -290,7 +291,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

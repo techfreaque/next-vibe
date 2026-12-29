@@ -17,7 +17,7 @@ import { createInterface } from "node:readline";
 
 import { z } from "zod";
 
-/** @typedef {import("../../../../coding-agent/providers/codex/protocol").JsonObject} JsonObject */
+/** @typedef {import("../codex/protocol").JsonObject} JsonObject */
 
 const transcriptEntrySchema = z.intersection(
   z.record(z.string(), z.json()),

@@ -9,6 +9,14 @@ export const translations = {
   tags: {
     build: "Build",
   },
+  widget: {
+    complete: "Build complete",
+    failed: "Build failed",
+    run: "Run build",
+    runAgain: "Run again",
+    errors: "Errors:",
+    skipped: "skipped",
+  },
   post: {
     title: "Build Application",
     titleShort: "Build App",

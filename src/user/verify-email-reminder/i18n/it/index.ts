@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     container: {
       title: "Rimettitore di posta elettronica",
       description:
-        "Account creati tra 24 e 25 ore fa con email ancora da confermare",
+        "Account creati tra 24 e 48 ore fa con email ancora da confermare",
     },
     fields: {
       batchSize: {

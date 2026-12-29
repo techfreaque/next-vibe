@@ -1,12 +1,12 @@
 /**
  * Absorbed provider cost - Repository
- * Reads provider_generation_attempts (via provider-costs/absorbed) for the
- * last `days` UTC days, today included, and shapes per day + provider and
- * per model rows. Read-only.
+ * Combines uncharged provider costs and covered ledger costs per UTC day,
+ * provider and model.
  */
 
 import "server-only";
 
+import { and, eq, gte, lt, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -15,15 +15,20 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CHARGE_WAIVERS } from "@/credits/charge-waiver";
+import { creditTransactions } from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
+import { notSignupCarryover } from "@/credits/usage-filter";
 import {
   type AbsorbedCostGroup,
   absorbedCostGroups,
 } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 
 import { FINANCE_CONFIG } from "../config";
+import { groupProviderCostUsd } from "../consumption";
 import { dayKey, startOfUtcDay } from "../logic";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
 import type { AbsorbedCostsRequest, AbsorbedCostsResponse } from "./definition";
@@ -31,6 +36,13 @@ import { scopedTranslation } from "./i18n";
 
 /** Models listed, biggest absorbed cost first. */
 const MAX_MODELS = 20;
+
+interface CoveredProviderCost {
+  day: string;
+  provider: string;
+  modelId: string | null;
+  costUsd: number;
+}
 
 function providerLabel(apiProvider: string): string {
   return (
@@ -43,42 +55,39 @@ function providerLabel(apiProvider: string): string {
 const round4 = (value: number): number => Math.round(value * 1e4) / 1e4;
 
 function share(totals: Totals): number | null {
-  const { absorbedUsd, settlementUsd, attemptCostUsd } = totals;
-  return attemptCostUsd > 0
-    ? Math.round(((absorbedUsd - settlementUsd) / attemptCostUsd) * 1000) / 10
+  const total = totals.unpaidAttemptUsd + totals.coveredUsd;
+  return total > 0
+    ? Math.round((totals.unpaidAttemptUsd / total) * 1000) / 10
     : null;
 }
 
 interface Totals {
   absorbedUsd: number;
-  /** Settlement records, not provider attempts: outside the share. */
-  settlementUsd: number;
+  unpaidAttemptUsd: number;
   attempts: number;
-  attemptCostUsd: number;
+  coveredUsd: number;
   unsettledAttempts: number;
 }
 
 function add(target: Totals, row: AbsorbedCostGroup): void {
   target.absorbedUsd += row.absorbedUsd;
-  target.settlementUsd +=
-    row.walletShortfallUsd +
-    CHARGE_WAIVERS.reduce((sum, reason) => sum + row.waived[reason].usd, 0);
+  target.unpaidAttemptUsd += row.unpaidAttemptUsd;
   target.attempts += row.attempts;
-  target.attemptCostUsd += row.attemptCostUsd;
   target.unsettledAttempts += row.unsettledAttempts;
 }
 
 const empty = (): Totals => ({
   absorbedUsd: 0,
-  settlementUsd: 0,
+  unpaidAttemptUsd: 0,
   attempts: 0,
-  attemptCostUsd: 0,
+  coveredUsd: 0,
   unsettledAttempts: 0,
 });
 
 /** Pure shaping of the grouped rows (tested). */
-export function shapeAbsorbedCosts(
+function shapeAbsorbedCosts(
   groups: readonly AbsorbedCostGroup[],
+  coveredCosts: readonly CoveredProviderCost[],
   range: { from: Date; to: Date },
 ): AbsorbedCostsResponse {
   const total = empty();
@@ -130,6 +139,18 @@ export function shapeAbsorbedCosts(
       byModel.set(modelKey, model);
     }
   }
+  for (const { day, provider, modelId, costUsd } of coveredCosts) {
+    total.coveredUsd += costUsd;
+    const daily = byDay.get(`${day}\u0000${provider}`);
+    if (daily) {
+      daily.coveredUsd += costUsd;
+    }
+    const model =
+      modelId === null ? undefined : byModel.get(`${provider}\u0000${modelId}`);
+    if (model) {
+      model.coveredUsd += costUsd;
+    }
+  }
   return {
     windowFrom: dayKey(range.from),
     windowTo: dayKey(new Date(range.to.getTime() - 1)),
@@ -171,6 +192,63 @@ export function shapeAbsorbedCosts(
 }
 
 export class AbsorbedCostsRepository {
+  /** Shared input for the report and its dashboard figures. */
+  static async read(range: { from: Date; to: Date }): Promise<{
+    groups: AbsorbedCostGroup[];
+    report: AbsorbedCostsResponse;
+  }> {
+    const [groups, coveredCosts] = await Promise.all([
+      absorbedCostGroups(range),
+      this.coveredCosts(range),
+    ]);
+    return { groups, report: shapeAbsorbedCosts(groups, coveredCosts, range) };
+  }
+
+  private static async coveredCosts(range: {
+    from: Date;
+    to: Date;
+  }): Promise<CoveredProviderCost[]> {
+    const table = creditTransactions;
+    const day = sql<string>`to_char(${table.createdAt}, 'YYYY-MM-DD')`;
+    const apiProvider = sql<
+      string | null
+    >`nullif(${table.metadata}->>'apiProvider', '')`;
+    const upstream = sql`(${table.metadata}->>'upstreamCostUsd')::numeric`;
+    const fallback = sql`(${table.metadata}->>'fallbackCostUsd')::numeric`;
+    const absorbed = sql`coalesce((${table.metadata}->>'absorbedCostUsd')::numeric, 0)`;
+    const hasCost = sql`(${upstream} is not null or ${fallback} is not null)`;
+    // The ledger apportions each run's cost across its wallet and pack debits.
+    const rows = await db
+      .select({
+        day,
+        apiProvider,
+        modelId: table.modelId,
+        recordedCostUsd: sql<number>`sum(case when ${hasCost}
+          then coalesce(${upstream}, 0) + coalesce(${fallback}, 0) - ${absorbed}
+          else 0 end)`.mapWith(Number),
+        uncostedCredits:
+          sql<number>`coalesce(sum(-${table.amount}) filter (where not ${hasCost}), 0)`.mapWith(
+            Number,
+          ),
+      })
+      .from(table)
+      .where(
+        and(
+          eq(table.type, CreditTransactionType.USAGE),
+          lt(table.amount, 0),
+          notSignupCarryover,
+          gte(table.createdAt, range.from),
+          lt(table.createdAt, range.to),
+        ),
+      )
+      .groupBy(day, apiProvider, table.modelId);
+    return rows.map((row) => ({
+      day: row.day,
+      modelId: row.modelId,
+      ...groupProviderCostUsd(row),
+    }));
+  }
+
   static async get(
     data: AbsorbedCostsRequest,
     locale: CountryLanguage,
@@ -180,8 +258,8 @@ export class AbsorbedCostsRepository {
     const to = new Date(startOfUtcDay(now).getTime() + FINANCE_CONFIG.dayMs);
     const from = new Date(to.getTime() - data.days * FINANCE_CONFIG.dayMs);
     try {
-      const groups = await absorbedCostGroups({ from, to });
-      return success(shapeAbsorbedCosts(groups, { from, to }));
+      const { report } = await this.read({ from, to });
+      return success(report);
     } catch (error) {
       logger.error("[Finance] Absorbed provider cost report failed", {
         days: data.days,

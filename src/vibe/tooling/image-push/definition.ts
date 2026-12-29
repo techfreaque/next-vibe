@@ -193,6 +193,13 @@ const { POST } = createEndpoint({
         description: "post.fields.checkOnly.description",
         schema: z.boolean().default(false),
       }),
+      browserTests: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.fields.browserTests.title",
+        description: "post.fields.browserTests.description",
+        schema: z.boolean().default(false),
+      }),
 
       // === RESPONSE FIELDS ===
       success: responseField(scopedTranslation, {

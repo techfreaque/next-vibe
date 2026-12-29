@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Čo u nás zmenili hlásenia jedného používateľa",
     description:
       "Jeden používateľ, vyše 50 hlásení za desať dní. Čo sme opravili, čo nevyšlo na prvý pokus, čo je stále otvorené a koľko kreditov prinesie dobré hlásenie.",
-    category: "Zákulisie",
     imageAlt: "Ako hlásenia jedného používateľa zmenili {{appName}}",
     keywords:
       "hlásenie chýb, spätná väzba, chyby v AI čete, podpora, agent AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Zákulisie",
     readTime: "5 min čítania",
     title: "Vyše 50 hlásení od jedného človeka. A vďaka za ne.",
     subtitle:

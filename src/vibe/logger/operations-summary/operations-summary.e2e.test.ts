@@ -4,23 +4,25 @@ import { mkdir } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
-import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { type E2EFixtures, useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
-import { category } from "../category";
 import { errorLogs } from "../error-monitor/db";
 import endpoint from "./definition";
 import { scopedTranslation } from "./i18n";
 import { summarizeOperations } from "./summary";
 
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
-const categoryLabel = category.label[E2E_LOCALE] ?? category.label["en-US"] ?? "System health";
 
-function categoryButton(page: Page) {
-  return page.locator("#platform-admin-navigation").filter({ visible: true })
-    .getByRole("button", { name: categoryLabel, exact: true }).last();
+async function openWorkspace({
+  gotoReady,
+  page,
+}: Pick<E2EFixtures, "gotoReady" | "page">): Promise<void> {
+  await gotoReady("/tools?cat=serviceHealth", () =>
+    page.getByText(String(t("attention")), { exact: true }).or(page.getByText(String(t("clear")), { exact: true })).last().waitFor(),
+  );
 }
 
 async function captureFixture(page: Page, state: "default" | "empty"): Promise<void> {
@@ -47,15 +49,13 @@ describe("E2E: Operations workspace", () => {
     cleanup(async () => { await db.delete(errorLogs).where(eq(errorLogs.fingerprint, fingerprint)); });
     await db.insert(errorLogs).values({ fingerprint, message: "Synthetic operations fixture", level: "error" });
     await loginAs(await resolveTestAdminUser());
-    await gotoReady("/tools", () => page.locator('#admin-tools-toolbar[data-admin-ready="true"]').waitFor());
-    const loaded = await capture(endpoint.GET, () => categoryButton(page).click());
+    const loaded = await capture(endpoint.GET, () => openWorkspace({ gotoReady, page }));
     expect(loaded.response.success).toBe(true);
     if (!loaded.response.success) {
       return;
     }
     const errorAlerts = loaded.response.data.summary.attention.filter(({ label }) => label === "errorAlert");
     expect(errorAlerts[0]?.count ?? 0).toBeGreaterThan(0);
-    await page.waitForURL((url) => url.searchParams.get("cat") === "serviceHealth");
     await page.getByText(String(t("attention")), { exact: true }).last().waitFor();
     await captureFixture(page, "default");
 
@@ -80,8 +80,7 @@ describe("E2E: Operations workspace", () => {
     await page.route(/\/api\/[^/]+\/vibe\/logger\/operations-summary(?:\?|$)/, (route) =>
       route.fulfill({ json: { success: true, data: { summary: empty } } }),
     );
-    await gotoReady("/tools", () => page.locator('#admin-tools-toolbar[data-admin-ready="true"]').waitFor());
-    await categoryButton(page).click();
+    await openWorkspace({ gotoReady, page });
     await page.getByText(String(t("clear")), { exact: true }).waitFor();
     expect(await page.getByText(String(t("unavailable")), { exact: true }).count()).toBe(0);
     await captureFixture(page, "empty");

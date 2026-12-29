@@ -569,6 +569,19 @@ concurrently before attaching unique constraints. Stage data rewrites in
 new columns with a batched backfill. Fresh databases can create indexes with
 their tables. Embedded PGlite uses ordinary index syntax for supported types.
 
+### Database fixtures
+
+Use `createTestDatabase()` from
+`next-vibe/tooling/testing/testing-suite/test-database` for repository tests
+that need an isolated PGlite database. It restores the app's migrated schema
+into a writable copy for each suite. Seed the rows the test needs and close the
+client in teardown. The CI runner shares one schema snapshot across its test
+workers.
+
+For upgrade tests, use `migrateTestDatabase(pg, beforeTag)` to build the schema
+preceding the migration, insert historical rows, then run the migration under
+test. The shared helper adapts the SQL the same way the app does on PGlite.
+
 ### Changing a database function's signature (expand, then contract)
 
 Database functions (`defineDbFunction`) are deployed with `CREATE OR REPLACE` at every start. A new parameter list is a new overload: the old one stays and old servers keep calling it. Two servers run different builds during a rolling deploy, and `:rollback` images run old code again, so a signature changes in two releases:

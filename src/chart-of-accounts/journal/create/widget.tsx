@@ -167,6 +167,22 @@ export function CoaJournalCreateWidget({
     }
   }, [activePeriod, editing, form, periodId, periods]);
 
+  // An entry has at least two sides, so the form starts with both.
+  const canStartLines = editing && canWrite && Boolean(accounts?.length);
+  const { append } = lineEditor;
+  useEffect(() => {
+    if (canStartLines && !form.getValues("lines")?.length) {
+      append(
+        [LineType.DEBIT, LineType.CREDIT].map((type) => ({
+          accountId: "",
+          type,
+          amount: 0,
+        })),
+        { shouldFocus: false },
+      );
+    }
+  }, [append, canStartLines, form]);
+
   const pickCompany = (nextCompanyId: string): void => {
     if (companyId === nextCompanyId) {
       return;
@@ -193,10 +209,13 @@ export function CoaJournalCreateWidget({
   let debitUnits = BigInt(0);
   let creditUnits = BigInt(0);
   let invalidAmounts = false;
+  let hasEmptyAmount = false;
   for (const line of lines) {
     const units = journalAmountUnits(line.amount);
     const side = journalLineType(line.type);
-    if (units === null || side === null) {
+    if (line.amount === 0 && side !== null) {
+      hasEmptyAmount = true;
+    } else if (units === null || side === null) {
       invalidAmounts = true;
     } else if (side === LineType.DEBIT) {
       debitUnits += units;
@@ -265,7 +284,10 @@ export function CoaJournalCreateWidget({
     );
   };
   const balanced =
-    lines.length >= 2 && !invalidAmounts && difference === BigInt(0);
+    lines.length >= 2 &&
+    !hasEmptyAmount &&
+    !invalidAmounts &&
+    difference === BigInt(0);
 
   const browseTemplates = (): void => {
     void import("../templates/definition").then(({ default: endpoint }) =>
@@ -364,13 +386,6 @@ export function CoaJournalCreateWidget({
         }
         actions={
           <>
-            {balanced && (
-              <StatusPill
-                status="balanced"
-                label={t("journalCreate.widget.balanced")}
-                variant="success"
-              />
-            )}
             {company && (
               <Button
                 type="button"
@@ -397,11 +412,6 @@ export function CoaJournalCreateWidget({
                   {templateT("saveTitle")}
                 </Button>
               )}
-            {canWrite && lineEditor.fields.length >= 2 && (
-              <SubmitButtonWidget<typeof definition.POST>
-                field={{ text: "journalCreate.widget.saveDraft" }}
-              />
-            )}
           </>
         }
       />
@@ -671,8 +681,9 @@ export function CoaJournalCreateWidget({
           onClick={() =>
             lineEditor.append({
               accountId: "",
-              type: lines.length === 1 ? LineType.CREDIT : LineType.DEBIT,
-              amount: 0,
+              // The new line takes what is missing to balance the entry.
+              type: missingSide,
+              amount: invalidAmounts ? 0 : Number(difference) / 10_000,
             })
           }
         >
@@ -742,6 +753,20 @@ export function CoaJournalCreateWidget({
             )}
           </Div>
         )}
+        <Div className="flex flex-wrap items-center justify-between gap-2">
+          {balanced && (
+            <StatusPill
+              status="balanced"
+              label={t("journalCreate.widget.balanced")}
+              variant="success"
+            />
+          )}
+          {canWrite && lineEditor.fields.length >= 2 && (
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "journalCreate.widget.saveDraft" }}
+            />
+          )}
+        </Div>
       </SectionGroup>
     </WidgetShell>
   );

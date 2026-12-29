@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     title: "Directores montados",
     titleShort: "Montes",
     description:
-      "Atajos de directorio designados para esta conexión. Cada montaje aparece como /ssh/ <connection> / <name> / en corteza. Las terminales comienzan en el directorio de montaje predeterminado.",
+      "Atajos de directorio designados para esta conexión. Cada montaje aparece como /ssh/ <connection> / <name> / en corteza. Las terminales comienzan en el directorio de montaje predeterminado. Indica el UUID de la conexión en id.",
     fields: {
       connectionId: {
         label: "Conexión",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Agregar el monte",
     titleShort: "Agregar el monte",
     description:
-      "Agregue un atajo de directorio llamado. El nombre se convierte en un segmento de ruta: /ssh/ <connection> / <name> /",
+      "Crea un acceso directo a una carpeta. Indica el UUID de la conexión en id y la ruta absoluta de la carpeta remota en path. El acceso directo toma el nombre de la última carpeta de la ruta.",
     fields: {
       connectionId: {
         label: "Conexión ID",

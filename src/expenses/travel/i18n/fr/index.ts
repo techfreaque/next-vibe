@@ -143,12 +143,18 @@ export const translations: typeof enTranslations = {
     description:
       "Chaque déplacement avec sa validation, ses indemnités journalières et kilométriques et son remboursement.",
     success: "Déplacements chargés",
-    show: "Afficher les déplacements",
     empty: "Aucun déplacement pour l'instant.",
-    all: "Tous",
-    decide: "Approuver ou refuser",
-    noMatch: "Aucun déplacement avec ce statut.",
-    next: "Étape suivante",
+  },
+  get: {
+    title: "Déplacement professionnel",
+    titleShort: "Déplacement",
+    description:
+      "Un déplacement avec sa validation, ses indemnités et sa note de frais.",
+    success: "Déplacement chargé",
+    trip: "Le déplacement",
+    money: "Ce qu'il coûte",
+    openTraveller: "Ouvrir la fiche du voyageur",
+    back: "Retour",
   },
   create: {
     title: "Demander un ordre de mission",
@@ -161,7 +167,7 @@ export const translations: typeof enTranslations = {
   },
   decide: {
     title: "Valider ou refuser un déplacement",
-    titleShort: "Décider",
+    titleShort: "Approuver ou refuser",
     description:
       "Le responsable du salarié, un dirigeant ou un administrateur décide avant le départ. Personne ne valide son propre déplacement.",
     success: "Décision enregistrée",

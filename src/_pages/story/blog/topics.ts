@@ -1,133 +1,18 @@
 /**
- * Blog topic clusters - which section of the blog index a post sits in, which
- * landing page is its hub, and which sibling guides it recommends. One source
- * for the grouped blog index, the hub pages' guide lists and the "Related
- * guides" block at the end of every post.
+ * Blog topic clusters - which landing page is the hub of a post and which
+ * sibling guides it recommends. One source for the hub pages' guide lists and
+ * the "Related guides" block at the end of every post.
  */
 
-import type { SeoTitleSkillId } from "../../skill/[skillId]/seo-titles";
+import type { SeoTitleSkillId } from "next-vibe/agent/skills/[id]/landing/seo-titles";
+
+import {
+  BLOG_POSTS,
+  type BlogCategory,
+  type BlogPostSlug,
+} from "@/seo/blog-posts";
+
 import { BLOG_POST_SLUGS } from "./posts-cards";
-import type { BlogPostSlug } from "./posts-meta";
-
-/** Blog index sections, in display order. */
-export const BLOG_TOPICS = [
-  "uncensored",
-  "media",
-  "developers",
-  "updates",
-  "engineering",
-  "referral",
-] as const;
-
-export type BlogTopic = (typeof BLOG_TOPICS)[number];
-
-/** Section of each post on the blog index. Exhaustive: a new post needs one. */
-export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
-  "what-one-users-bug-reports-changed": "updates",
-  "my-uncensored-ai-alternatives": "uncensored",
-  "openuncensored-alternatives": "developers",
-  "uncensored-chat-alternatives": "uncensored",
-  "uncensored-ai-apps": "uncensored",
-  "private-uncensored-ai": "uncensored",
-  "best-unrestricted-ai": "uncensored",
-  "wan-3-0-uncensored": "media",
-  "best-nsfw-llm": "uncensored",
-  "venice-vs-openrouter": "developers",
-  "kindroid-alternatives": "uncensored",
-  "novelai-alternatives": "uncensored",
-  "uncensored-ai-assistant": "uncensored",
-  "best-abliterated-models": "uncensored",
-  "uncensored-llm-leaderboard": "uncensored",
-  "seedream-5-5-uncensored": "media",
-  "uncensored-ai-pricing-guide": "uncensored",
-  "unblocked-ai-chat": "uncensored",
-  "qwen-uncensored-model-guide": "uncensored",
-  "kimi-k3-uncensored-guide": "uncensored",
-  "uncensored-ai-video-generator": "media",
-  "spicychat-alternatives": "uncensored",
-  "uncensored-models-for-claude-code": "developers",
-  "uncensored-ai-text-generator": "uncensored",
-  "venice-uncensored-roleplay": "uncensored",
-  "z-image-turbo-uncensored": "media",
-  "seedance-2-5-uncensored": "media",
-  "ai-with-no-restrictions": "uncensored",
-  "best-uncensored-ai": "uncensored",
-  "ask-uncensored-ai": "uncensored",
-  "glm-flash-vs-deepseek-flash": "uncensored",
-  "gemini-4-vs-gpt-6-2": "uncensored",
-  "seedream-uncensored-guide": "media",
-  "deepseek-r1-guide": "uncensored",
-  "venice-uncensored-1-2-guide": "uncensored",
-  "glm-uncensored-model-guide": "uncensored",
-  "gemma-uncensored-model-guide": "uncensored",
-  "lustify-v8-image-guide": "media",
-  "wan-video-model-guide": "media",
-  "seedance-vs-wan": "media",
-  "uncensored-models-in-ollama": "uncensored",
-  "abliterated-model-gguf-guide": "uncensored",
-  "glm-flash-heretic-guide": "uncensored",
-  "janitor-ai-vs-sillytavern": "uncensored",
-  "chub-ai-vs-character-ai": "uncensored",
-  "venice-vs-nanogpt": "developers",
-  "deepseek-uncensored-api-quickstart": "developers",
-  "ai-fanfiction-writing-workflow": "uncensored",
-  "grok-video-alternatives": "media",
-  "payment-censorship": "updates",
-  "uncensored-ai-alternatives": "uncensored",
-  "azure-openai-alternatives": "developers",
-  "bedrock-alternatives": "developers",
-  "ai-agent-runs-a-startup": "updates",
-  "ai-ops-agent-tudo-sobre-ia": "updates",
-  "claude-alternatives": "uncensored",
-  "nanogpt-alternatives": "uncensored",
-  "sillytavern-alternatives": "uncensored",
-  "crushon-ai-alternatives": "uncensored",
-  "chub-ai-alternatives": "uncensored",
-  "poe-alternatives": "developers",
-  "typingmind-alternatives": "developers",
-  "janitor-ai-alternatives": "uncensored",
-  "free-uncensored-ai": "uncensored",
-  "freedomgpt-alternatives": "uncensored",
-  "gab-ai-alternatives": "uncensored",
-  "nofiltergpt-alternatives": "uncensored",
-  "deepseek-uncensored": "uncensored",
-  "grok-alternative": "uncensored",
-  "claude-without-filters": "uncensored",
-  "openrouter-alternatives": "developers",
-  "best-uncensored-llm": "uncensored",
-  "uncensored-ai-writer": "uncensored",
-  "unbiased-ai-chatbot": "uncensored",
-  "ai-chat-no-sign-up": "uncensored",
-  "uncensored-llm-without-gpu": "uncensored",
-  "uncensored-llm-api": "developers",
-  "chatgpt-jailbreak-alternative": "uncensored",
-  "venice-ai-alternatives": "uncensored",
-  "character-ai-alternatives": "uncensored",
-  "abliterated-vs-uncensored-models": "uncensored",
-  "uncensored-ai-image-generator": "media",
-  "ai-roleplay-without-filter": "uncensored",
-  "ai-music-and-voice-generators": "media",
-  "ai-video-generators-compared": "media",
-  "openai-anthropic-compatible-api": "developers",
-  "chatgpt-alternative-without-filters": "uncensored",
-  "unbottled-api-in-coding-tools": "developers",
-  "uncensored-models-what-each-is-good-at": "uncensored",
-  "model-refresh-uncensored-providers": "uncensored",
-  "whats-new-november-2026": "updates",
-  "hermes-thea-two-way-remote": "updates",
-  "interactive-coding-agent": "engineering",
-  "e2e-tests-found-real-bugs": "engineering",
-  "whats-new-may-2026": "updates",
-  "whats-new-april-2026": "updates",
-  "one-endpoint-every-surface": "engineering",
-  "skill-sharing-economy": "referral",
-  "referral-for-beginners": "referral",
-  "referral-for-developers": "referral",
-  "referral-for-affiliate-pros": "referral",
-  "one-codebase-13-platforms": "engineering",
-  "type-checker-made-ai-stop-lying": "engineering",
-  "dead-trading-bot-to-monitoring-engine": "engineering",
-};
 
 /** Landing pages that anchor a topic cluster. */
 export type TopicHub = "uncensored" | "abliterated";
@@ -256,7 +141,7 @@ interface RelatedGuideSet {
   related: readonly BlogPostSlug[];
 }
 
-/** Curated hub + siblings. Posts not listed fall back to their topic. */
+/** Curated hub + siblings. Posts not listed fall back to their category. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "my-uncensored-ai-alternatives": {
     hub: "uncensored",
@@ -1280,25 +1165,32 @@ export function relatedSkills(slug: BlogPostSlug): readonly SeoTitleSkillId[] {
   return CURATED_SKILLS[slug] ?? [];
 }
 
+/** Categories whose posts lead back to the uncensored AI hub. */
+const UNCENSORED_CATEGORIES: ReadonlySet<BlogCategory> = new Set([
+  "chat",
+  "models",
+  "alternatives",
+]);
+
 /** Hub and sibling guides recommended at the end of a post. */
 export function relatedGuides(slug: BlogPostSlug): RelatedGuideSet {
   const curated = CURATED_RELATED[slug];
   if (curated !== undefined) {
     return curated;
   }
-  const topic = POST_TOPICS[slug];
-  const inTopic = BLOG_POST_SLUGS.filter(
-    (other) => POST_TOPICS[other] === topic,
+  const { category } = BLOG_POSTS[slug];
+  const inCategory = BLOG_POST_SLUGS.filter(
+    (other) => BLOG_POSTS[other].category === category,
   );
-  // The next posts in the topic, wrapping around, so every post in a topic
+  // The next posts in the category, wrapping around, so every post in it
   // gets inbound links (not only the newest three).
-  const position = inTopic.indexOf(slug);
+  const position = inCategory.indexOf(slug);
   const siblings = [
-    ...inTopic.slice(position + 1),
-    ...inTopic.slice(0, position),
+    ...inCategory.slice(position + 1),
+    ...inCategory.slice(0, position),
   ];
   return {
-    hub: topic === "uncensored" ? "uncensored" : null,
+    hub: UNCENSORED_CATEGORIES.has(category) ? "uncensored" : null,
     related: siblings.slice(0, RELATED_LIMIT),
   };
 }

@@ -50,4 +50,14 @@ describe("provider key catalog", () => {
       }
     }
   });
+
+  it("checks Eden AI inference keys against the v3 credits endpoint", () => {
+    expect(
+      PROVIDER_KEYS.find((key) => key.envKey === "EDEN_AI_API_KEY")?.check,
+    ).toEqual({
+      url: "https://api.edenai.run/v3/credits",
+      method: "GET",
+      auth: "bearer",
+    });
+  });
 });

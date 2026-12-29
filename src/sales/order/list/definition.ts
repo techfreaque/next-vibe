@@ -45,7 +45,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
-} from "../definition-shared";
+} from "../shared/endpoint-basics";
 import { SALES_ORDERS_ALIAS } from "./constants";
 
 const OrderListWidgetLazy = lazyWidget(() =>
@@ -283,7 +283,11 @@ const { GET } = createEndpoint({
       rows: "orders",
       identity: "id",
       title: "orderNumber",
-      presentation: { heading: "partnerName", reference: "orderNumber", priority: ["commitmentDate", "invoiceStatus", "total"] },
+      presentation: {
+        heading: "partnerName",
+        reference: "orderNumber",
+        priority: ["commitmentDate", "invoiceStatus", "total"],
+      },
       columns: [
         "orderNumber",
         "partnerName",
@@ -336,9 +340,15 @@ const { GET } = createEndpoint({
             when: { field: "canInvoice", in: [true] },
           },
         ),
-        resourceViewRef(fields, "orders", orderCancel.POST, {
-          urlPathParams: { orderId: "id" },
-        }, { when: { field: "canCancel", in: [true] } }),
+        resourceViewRef(
+          fields,
+          "orders",
+          orderCancel.POST,
+          {
+            urlPathParams: { orderId: "id" },
+          },
+          { when: { field: "canCancel", in: [true] } },
+        ),
       ],
     },
   },

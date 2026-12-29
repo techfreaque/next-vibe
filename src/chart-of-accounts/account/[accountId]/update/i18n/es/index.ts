@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
       "Actualizar el nombre de la cuenta, descripción o orden. El tipo y el subtipo no pueden cambiarse en las cuentas del sistema.",
     accountId: {
       label: "Cuenta",
-      description: "La cuenta para editar",
-      placeholder: "Cuenta UUID",
+      description: "Cuenta que quieres editar",
+      placeholder: "UUID de la cuenta",
     },
     code: {
       label: "Código",
@@ -25,15 +25,15 @@ export const translations: typeof enTranslations = {
     },
     isSystem: {
       label: "Cuenta del sistema",
-      description: "Si esto es una cuenta de sistema",
+      description: "Indica si es una cuenta del sistema",
     },
     isActive: {
       label: "Activa",
-      description: "Si esta cuenta está activa",
+      description: "Indica si la cuenta está activa",
     },
     name: {
       label: "Nombre de la cuenta",
-      description: "Nombre de visualización para esta cuenta",
+      description: "Nombre con el que verás la cuenta en los informes",
       placeholder: "Por ejemplo. Cuentas disponibles",
     },
     accountDescription: {
@@ -54,11 +54,11 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Ver todos los campos",
+        description: "Revisa los campos del formulario",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "No puede modificar los campos de cuenta del sistema",
+        description: "No puedes modificar los campos de una cuenta del sistema",
       },
       server: {
         title: "Error del servidor",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       conflict: { title: "Conflicto", description: "Conflicto de datos" },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: { title: "No encontrado", description: "Cuenta no encontrada" },
       unsavedChanges: {
@@ -80,8 +80,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Actualización de la cuenta",
-      description: "Cambios salvados",
+      title: "Cuenta actualizada",
+      description: "Cambios guardados",
     },
     widget: {
       savedLabel: "Guardado",
@@ -90,15 +90,15 @@ export const translations: typeof enTranslations = {
       submit: "Guardar cambios",
       sectionDetails: "Detalles",
       viewAccount: "Ver Cuenta",
-      successTitle: "Cambios salvados",
+      successTitle: "Cambios guardados",
       successDesc: "La cuenta ha sido actualizada.",
       systemNotice: "Cuenta del sistema: tipo y subtipo están bloqueados.",
       inactiveNotice: "Esta cuenta es inactiva.",
-      selectPrompt: "Elija una cuenta para editar",
+      selectPrompt: "Elige la cuenta que quieres editar",
     },
   },
   title: "Editar cuenta",
   description: "Editar detalles de la cuenta",
-  category: "Gráfico de Cuentas",
+  category: "Plan contable",
   tag: "Cuenta",
 };

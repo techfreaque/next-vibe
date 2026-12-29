@@ -8,6 +8,8 @@
  */
 
 import { eq } from "drizzle-orm";
+import { leads } from "next-vibe/identity/lead/db";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -20,9 +22,11 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { releaseOwnedRun } from "../core/run-heartbeat";
+import { stopMessage } from "../setup/early-stop";
+import { releaseOwnedRun } from "../run-state/run-heartbeat";
+import { QueueRegistry } from "../run-state/stream";
 import { runAutoQueueBranch } from "./queue";
-import type { TurnLease } from "./turn-admission";
+import { admitSend, type TurnLease } from "./turn-admission";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -52,6 +56,15 @@ describe("runAutoQueueBranch duplicate send", () => {
   });
 
   beforeAll(async () => {
+    await db.insert(leads).values({
+      id: caller.leadId,
+      email: null,
+      businessName: "",
+      status: LeadStatus.NEW,
+      source: LeadSource.WEBSITE,
+      country: "GLOBAL",
+      language: "en",
+    });
     await db.insert(chatThreads).values({
       id: threadId,
       title: "duplicate send test",
@@ -68,6 +81,7 @@ describe("runAutoQueueBranch duplicate send", () => {
   afterAll(async () => {
     await db.delete(chatMessages).where(eq(chatMessages.threadId, threadId));
     await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+    await db.delete(leads).where(eq(leads.id, caller.leadId));
   });
 
   const run = (
@@ -123,4 +137,53 @@ describe("runAutoQueueBranch duplicate send", () => {
     });
     releaseOwnedRun(lease.claim?.runId ?? "");
   });
+
+  // Stop on a phone whose upload hangs, while the chat answers on a laptop:
+  // the running turn took the late message in and answered it.
+  for (const isStopped of [true, false]) {
+    it(`${isStopped ? "stores a stopped message without letting" : "lets"} the running turn take it`, async () => {
+      const busyId = crypto.randomUUID();
+      const messageId = crypto.randomUUID();
+      await db.insert(chatThreads).values({
+        id: busyId,
+        title: "busy thread",
+        rootFolderId: DefaultFolderId.BACKGROUND,
+        leadId: caller.leadId,
+      });
+      const other = await admitSend(busyId, logger);
+      if (other === "wait") {
+        return expect.fail("The empty thread should be free");
+      }
+      try {
+        if (isStopped) {
+          await stopMessage(caller, messageId);
+        }
+        const result = await runAutoQueueBranch({
+          data: {
+            ...sendData(messageId),
+            threadId: busyId,
+            rootFolderId: DefaultFolderId.BACKGROUND,
+            parentMessageId: null,
+          },
+          user: caller,
+          userId: undefined,
+          t,
+          logger,
+          fixtureScopeId: undefined,
+          lease: {},
+        });
+        expect(result?.success).toBe(true);
+        const [row] = await db
+          .select({ metadata: chatMessages.metadata })
+          .from(chatMessages)
+          .where(eq(chatMessages.id, messageId));
+        expect(row?.metadata?.isQueued === true).toBe(!isStopped);
+        expect(QueueRegistry.remove(busyId, messageId)).toBe(!isStopped);
+      } finally {
+        releaseOwnedRun(other?.runId ?? "");
+        await db.delete(chatMessages).where(eq(chatMessages.threadId, busyId));
+        await db.delete(chatThreads).where(eq(chatThreads.id, busyId));
+      }
+    });
+  }
 });

@@ -9,6 +9,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { refreshArchive } from "../[id]/shared/refresh";
 import {
   billField,
   common,
@@ -30,13 +31,16 @@ const HoldWidget = lazyWidget(() =>
 const { POST } = createEndpoint({
   ...common,
   method: Methods.POST,
+  options: {
+    mutationOptions: { onSuccess: ({ logger }) => refreshArchive(logger) },
+  },
   path: ["finance", "document-archive", "hold"],
   aliases: ["archive-legal-hold"],
   icon: "lock",
   title: "hold.title",
   titleShort: "hold.title",
   description: "hold.description",
-  options: { formOptions: { persistForm: false } },
+
   fields: customWidgetObject({
     render: HoldWidget,
     usage: { request: "data", response: true },

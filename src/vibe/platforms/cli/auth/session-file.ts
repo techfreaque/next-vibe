@@ -1,5 +1,5 @@
 import { promises as fs } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { z } from "zod";
 
@@ -14,13 +14,11 @@ import {
 import { parseError } from "../../../core/utils/parse-error";
 import type { SessionData } from "../../../identity/auth/base-auth-handler";
 import type { EndpointLogger } from "../../../logger/types";
+import {
+  CLI_SESSION_PATH,
+  LEGACY_CLI_SESSION_PATH,
+} from "../../../working-paths";
 import { scopedTranslation as cliScopedTranslation } from "../i18n";
-
-/**
- * Session file path
- * Stored in project root directory
- */
-const SESSION_FILE_NAME = ".vibe.session";
 
 /**
  * Get project root directory
@@ -36,23 +34,38 @@ function getProjectRoot(): string {
   return process.cwd();
 }
 
-/**
- * Error message patterns for file not found errors
- */
-const FILE_NOT_FOUND_ERROR_PATTERNS = {
-  ENOENT: "ENOENT",
-  NO_SUCH_FILE: "no such file",
-} as const;
-
-/**
- * Get session file path
- * Uses project root from environment variable or falls back to cwd
- */
 function getSessionFilePath(): string {
-  const projectRoot = getProjectRoot();
-  const sessionPath = join(projectRoot, SESSION_FILE_NAME);
+  return join(getProjectRoot(), CLI_SESSION_PATH);
+}
 
-  return sessionPath;
+function legacySessionFilePath(): string {
+  return join(getProjectRoot(), LEGACY_CLI_SESSION_PATH);
+}
+
+function isMissing(error: Error): boolean {
+  return "code" in error && error.code === "ENOENT";
+}
+
+async function unlinkIfPresent(path: string): Promise<void> {
+  try {
+    await fs.unlink(path);
+  } catch (error) {
+    if (!isMissing(parseError(error))) {
+      return await Promise.reject(error);
+    }
+  }
+  return undefined;
+}
+
+async function sessionFileContent(): Promise<string> {
+  try {
+    return await fs.readFile(getSessionFilePath(), "utf8");
+  } catch (error) {
+    if (!isMissing(parseError(error))) {
+      return await Promise.reject(error);
+    }
+    return await fs.readFile(legacySessionFilePath(), "utf8");
+  }
 }
 
 /**
@@ -72,8 +85,7 @@ async function readSessionFileRaw(
   logger: EndpointLogger,
 ): Promise<SessionData | null> {
   try {
-    const sessionPath = getSessionFilePath();
-    const fileContent = await fs.readFile(sessionPath, "utf-8");
+    const fileContent = await sessionFileContent();
     const parsed = SessionDataSchema.safeParse(JSON.parse(fileContent));
 
     if (!parsed.success) {
@@ -84,10 +96,7 @@ async function readSessionFileRaw(
     return parsed.data;
   } catch (error) {
     const parsedError = parseError(error);
-    const isFileNotFoundError =
-      parsedError.message.includes(FILE_NOT_FOUND_ERROR_PATTERNS.ENOENT) ||
-      parsedError.message.includes(FILE_NOT_FOUND_ERROR_PATTERNS.NO_SUCH_FILE);
-    if (!isFileNotFoundError) {
+    if (!isMissing(parsedError)) {
       logger.error(
         `[SESSION FILE] Error reading session file: ${parsedError.message} (path: ${getSessionFilePath()}, projectRoot: ${getProjectRoot()}, cwd: ${process.cwd()})`,
       );
@@ -97,7 +106,7 @@ async function readSessionFileRaw(
 }
 
 /**
- * Read session data from .vibe.session file
+ * Read the local session
  */
 export async function readSessionFile(
   logger: EndpointLogger,
@@ -128,7 +137,7 @@ export async function readSessionToken(
 }
 
 /**
- * Write session data to .vibe.session file
+ * Write the local session
  */
 export async function writeSessionFile(
   sessionData: SessionData,
@@ -157,7 +166,19 @@ export async function writeSessionFile(
     }
 
     const fileContent = JSON.stringify(sessionData, null, 2);
-    await fs.writeFile(sessionPath, fileContent, "utf-8");
+    await fs.mkdir(dirname(sessionPath), { recursive: true, mode: 0o700 });
+    const pending = `${sessionPath}.${crypto.randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(pending, fileContent, {
+        encoding: "utf8",
+        flag: "wx",
+        mode: 0o600,
+      });
+      await fs.rename(pending, sessionPath);
+    } finally {
+      await unlinkIfPresent(pending);
+    }
+    await unlinkIfPresent(legacySessionFilePath());
 
     logger.debug(
       `[SESSION FILE] Written successfully (path: ${sessionPath}, userId: ${sessionData.userId})`,
@@ -190,21 +211,13 @@ export async function deleteSessionFile(
 
     logger.debug(`[SESSION FILE] Deleting session file (path: ${sessionPath})`);
 
-    await fs.unlink(sessionPath);
+    await unlinkIfPresent(legacySessionFilePath());
+    await unlinkIfPresent(sessionPath);
 
     logger.debug(`[SESSION FILE] Deleted successfully (path: ${sessionPath})`);
     return success();
   } catch (error) {
     const parsedError = parseError(error);
-
-    // File not found is not an error - already logged out
-    const isFileNotFoundError =
-      parsedError.message.includes(FILE_NOT_FOUND_ERROR_PATTERNS.ENOENT) ||
-      parsedError.message.includes(FILE_NOT_FOUND_ERROR_PATTERNS.NO_SUCH_FILE);
-    if (isFileNotFoundError) {
-      logger.debug("[SESSION FILE] File not found - already logged out");
-      return success();
-    }
 
     logger.error(
       `[SESSION FILE] Error deleting session file: ${parsedError.message}`,

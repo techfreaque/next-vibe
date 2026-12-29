@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import {
   EDGE_MANIFEST,
+  edgeManifestSyncFile,
   readEdgeManifest,
   writeEdgeManifest,
 } from "./edge-manifest";
@@ -54,6 +55,7 @@ describe("edge file list of a release", () => {
       [`${edge}/routing/cleartext-options.caddy`]: "stock",
       [`${edge}/caddy-http-only/cleartext-options.caddy`]: "patched",
       [`${edge}/host-evidence.py`]: "tool",
+      [`${edge}/host-evidence-journal.py`]: "classifier",
       [`${edge}/test-routing.py`]: "test",
       [`${edge}/s1-site.caddy.tmpl`]: "site",
       [`${edge}/docker-compose.s2-edge.yml`]: "labels",
@@ -64,6 +66,7 @@ describe("edge file list of a release", () => {
 
     const manifest = readEdgeManifest(repo, release);
     expect(Object.keys(manifest?.files ?? {}).toSorted()).toEqual([
+      "lib/host-evidence-journal.py",
       "lib/host-evidence.py",
       "lib/witness.py",
       "routing/cleartext-options.caddy",
@@ -82,10 +85,15 @@ describe("edge file list of a release", () => {
     expect(manifest?.s2Edge).toBe("labels");
 
     const target = join(repo, "export");
+    expect(edgeManifestSyncFile(target)).toBeNull();
     expect(writeEdgeManifest(repo, release, target)).toBe(true);
     expect(readFileSync(join(target, EDGE_MANIFEST), "utf8")).toBe(
       JSON.stringify(manifest),
     );
+    expect(edgeManifestSyncFile(target)).toEqual({
+      from: EDGE_MANIFEST,
+      to: `scripts/ha-edge-releases/${release}.json`,
+    });
     expect(writeEdgeManifest(repo, "missing", target)).toBe(false);
   });
 });

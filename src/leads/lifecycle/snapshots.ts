@@ -151,14 +151,27 @@ export async function listCandidateEmails(
         isNotNull(newsletterSubscriptions.confirmedAt),
       ),
     );
-  const all = new Set<string>();
-  for (const row of userRows) {
-    all.add(row.email);
+  return collectCandidateEmails([userRows, newsletterRows]);
+}
+
+/** Preserve source order while yielding during a full lifecycle cohort read. */
+export async function collectCandidateEmails(
+  sources: ReadonlyArray<ReadonlyArray<{ email: string }>>,
+): Promise<string[]> {
+  const seen = new Set<string>();
+  const emails: string[] = [];
+  for (const rows of sources) {
+    for (const [index, { email }] of rows.entries()) {
+      if (index > 0 && index % NORMALIZE_YIELD_INTERVAL === 0) {
+        await yieldToEventLoop();
+      }
+      if (!seen.has(email)) {
+        seen.add(email);
+        emails.push(email);
+      }
+    }
   }
-  for (const row of newsletterRows) {
-    all.add(row.email);
-  }
-  return [...all];
+  return emails;
 }
 
 export async function loadSnapshots(

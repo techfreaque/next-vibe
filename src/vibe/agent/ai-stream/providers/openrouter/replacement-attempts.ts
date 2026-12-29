@@ -24,18 +24,18 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { isProviderCapacityRefusal } from "../shared/capacity-refusal";
+import { isProviderCapacityRefusal } from "../wire/capacity-refusal";
 import {
   isJsonObject,
   isNullishString,
   isOptionalString,
   type JsonObject,
   parseJsonObject,
-} from "../shared/sse-events";
+} from "../wire/sse-events";
 import {
   bindProviderRequestBody,
   forwardWireObserver,
-} from "../shared/stream-transport";
+} from "../wire/stream-transport";
 import { VERIFIED_ENDPOINT_HEADER } from "./expected-cost";
 import {
   fitOpenRouterAffordableMaxTokens,
@@ -66,6 +66,23 @@ export const PROVIDER_BUSY_RETRY_RULE = "provider-busy";
  * tool call, and the request went to the model's next route instead.
  */
 export const ROUTE_FAILOVER_RULE = "route-failover";
+
+/** Our own header: read by the wire layers, never sent to a provider. */
+export function withoutReplaceHeader(
+  fetchImpl: typeof globalThis.fetch,
+): typeof globalThis.fetch {
+  return Object.assign(
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const headers = new Headers(init?.headers);
+      if (!headers.has(ATTEMPT_REPLACE_HEADER)) {
+        return fetchImpl(input, init);
+      }
+      headers.delete(ATTEMPT_REPLACE_HEADER);
+      return fetchImpl(input, { ...init, headers });
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
+}
 
 export type FetchFn = (
   url: string | Request | URL,

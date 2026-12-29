@@ -50,7 +50,7 @@ import {
 } from "../../shared/access";
 import { hoursOf, releaseVoidedEntries } from "../../shared/billing";
 import { isoDay } from "../../shared/definition-shared";
-import { projectAcceptsHours } from "../write";
+import { projectAcceptsHours } from "../shared/write";
 import type {
   TimesheetListRequestOutput,
   TimesheetListResponseOutput,

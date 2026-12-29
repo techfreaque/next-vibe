@@ -21,10 +21,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { coverageSchema, readPageSchema } from "../_shared/coverage-schema";
-import { CORTEX_READ_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_READ_ALIAS } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
+import { lastChangeSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexReadWidget = lazyWidget(() =>
@@ -136,8 +137,8 @@ const { GET } = createEndpoint({
         schema: z.coerce.number().int().min(1).optional(),
         includeInCacheKey: true,
       }),
-      // `?download=true` answers with the file itself (see
-      // _shared/document-download.ts). A link, not a tool argument.
+      // `?download=true` answers with the file itself, a folder as
+      // a zip (see _shared/document-download.ts). A link, not a tool argument.
       download: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
@@ -258,10 +259,16 @@ const { GET } = createEndpoint({
           .object({
             url: z.string(),
             mimeType: z.string(),
-            kind: z.enum(["image", "audio", "video", "pdf"]),
+            kind: z.enum(["image", "audio", "video", "pdf", "file"]),
             size: z.number().int().positive(),
           })
           .optional(),
+      }),
+      // Only for people: a model would pay for it on every line.
+      lastChange: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.lastChange.content" as const,
+        schema: lastChangeSchema.optional(),
       }),
       updatedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

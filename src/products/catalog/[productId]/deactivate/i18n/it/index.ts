@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
         description: "Controllare il prodotto ID e riprovare",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi",
         description: "Accedi per disattivare un prodotto",
       },
       forbidden: {
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova",
       },
       notFound: {
         title: "Non trovato",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       cancel: "Annulla",
       back: "Indietro",
       warning:
-        "Questo disattiva il prodotto e rimuoverlo dal catalogo attivo. I dati vengono conservati.",
+        "Disattivando il prodotto, lo togli dal catalogo attivo. I suoi dati verranno conservati.",
     },
   },
 };

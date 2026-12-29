@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI FAQ: What’s Free and What Gets Stored?",
+    title: "Is {{appName}} Free? Uncensored AI Chat FAQ",
     description:
-      "Find out what free credits cover, where incognito chats stay, when you need an API key and how to choose an uncensored model.",
+      "Try uncensored AI chat with free monthly guest credits and no account or card. See where incognito history stays and when you need paid API access.",
     category: "FAQ",
     imageAlt: "Uncensored AI questions, answered",
     keywords:
@@ -21,7 +21,7 @@ export const translations = {
     subtitle:
       "The questions people ask about uncensored AI chat, answered in the first sentence. Every number on this page is read live from our model catalog and price list.",
   },
-  lead: "{{appName}} is an uncensored AI chat platform with {{modelCount}} current chat models from {{labCount}} labs, {{uncensored}} of them in the uncensored tier. Guests get {{guestCredits}} free credits a month without an account. Paid plans start at {{subPrice}} a month.",
+  lead: "Yes. You can try uncensored AI chat on {{appName}} without an account or card. Guests get {{guestCredits}} credits each month. Confirm you’re an adult once, then choose an uncensored model and start chatting.",
   disclosure:
     "Disclosure: this is our own site. Where another platform fits a job better, we say so. The platform facts come from our sourced comparison.",
   toc: "On this page",

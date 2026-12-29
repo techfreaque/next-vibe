@@ -38,6 +38,7 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, Cta } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 // Revalidate every hour (ISR)
@@ -59,7 +60,10 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/dead-trading-bot-to-monitoring-engine",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(
+      "dead-trading-bot-to-monitoring-engine",
+      locale,
+    ),
     description: t("meta.description"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
@@ -321,7 +325,6 @@ export function TanstackPage({ locale }: TradingBotPageData): JSX.Element {
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.eyebrow")}
         readTime={t("hero.readTime")}
         post={{ slug: "dead-trading-bot-to-monitoring-engine", locale }}
         title={t("hero.title")}

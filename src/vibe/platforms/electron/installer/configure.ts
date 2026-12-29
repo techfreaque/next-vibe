@@ -10,32 +10,44 @@
 /* eslint-disable i18next/no-literal-string */
 // Main process only: env keys and CLI arguments, no user-facing text.
 
-import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { findProviderKey, PROVIDER_KEYS } from "../../../env/providers/catalog";
 import { checkProviderKey } from "../../../env/providers/check-key";
+import { CALLBACK_URL_PARAM } from "../../../identity/auth/callback-url";
 import {
   DEFAULT_ADMIN_EMAIL,
   DEFAULT_ADMIN_PASSWORD,
 } from "../../../identity/default-admin-password";
-import { getSetupPhase, SETUP_STATE } from "../../../identity/setup-state";
+import {
+  getSetupPhase,
+  SETUP_PATH_SEGMENT,
+  SETUP_STATE,
+} from "../../../identity/setup-state";
 import type {
   AccountCheckResult,
   ActionResult,
   ConfigureRequest,
   ConnectAccountRequest,
   LogLine,
+  OpenAppRequest,
   ProviderKeyCheckRequest,
   ProviderKeyCheckResult,
   ResetPasswordRequest,
 } from "./protocol";
-import { bunExecutable, childEnv, serverPort, spawnLogged } from "./runner";
-import { isNextVibeCheckout } from "./state-file";
+import { INSTALLER_GRANT_FRAGMENT, installerLoginUrl } from "./protocol";
+import {
+  bunExecutable,
+  childEnv,
+  isServerRunning,
+  serverPort,
+  spawnLogged,
+} from "./runner";
+import { issueInstallerGrant } from "./sign-in-grant";
+import { findExistingInstall, isNextVibeCheckout } from "./state-file";
 
 const UNBOTTLED_URL = "https://unbottled.ai";
-const JWT_PLACEHOLDER = "REPLACE_WITH_openssl_rand_hex_32_output";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Quotes a dotenv value with a quote character the value does not contain. */
@@ -96,6 +108,17 @@ function fail(error: string): ActionResult {
   return { ok: false, error };
 }
 
+function readSetupPhase(content: string): ReturnType<typeof getSetupPhase> {
+  return getSetupPhase({
+    VIBE_ADMIN_USER_EMAIL:
+      readEnvValue(content, "VIBE_ADMIN_USER_EMAIL") ?? DEFAULT_ADMIN_EMAIL,
+    VIBE_ADMIN_USER_PASSWORD:
+      readEnvValue(content, "VIBE_ADMIN_USER_PASSWORD") ??
+      DEFAULT_ADMIN_PASSWORD,
+    VIBE_SETUP_STATE: readEnvValue(content, "VIBE_SETUP_STATE") ?? undefined,
+  });
+}
+
 export function writeConfiguration(request: ConfigureRequest): ActionResult {
   if (!isNextVibeCheckout(request.installDir)) {
     return fail("checkout missing");
@@ -112,14 +135,7 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
     copyFileSync(examplePath, envPath);
   }
   let content = existsSync(envPath) ? readFileSync(envPath, "utf-8") : "";
-  const setupPhase = getSetupPhase({
-    VIBE_ADMIN_USER_EMAIL:
-      readEnvValue(content, "VIBE_ADMIN_USER_EMAIL") ?? DEFAULT_ADMIN_EMAIL,
-    VIBE_ADMIN_USER_PASSWORD:
-      readEnvValue(content, "VIBE_ADMIN_USER_PASSWORD") ??
-      DEFAULT_ADMIN_PASSWORD,
-    VIBE_SETUP_STATE: readEnvValue(content, "VIBE_SETUP_STATE") ?? undefined,
-  });
+  const setupPhase = readSetupPhase(content);
 
   const updates: [string, string][] = [
     ["VIBE_ADMIN_USER_EMAIL", request.adminEmail.trim()],
@@ -133,10 +149,6 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
     // An installed copy signs in with its own admin login, no seeded users.
     ["VIBE_DEV_QUICK_LOGIN", "false"],
   ];
-  const jwt = readEnvValue(content, "JWT_SECRET_KEY");
-  if (!jwt || jwt === JWT_PLACEHOLDER) {
-    updates.push(["JWT_SECRET_KEY", randomBytes(32).toString("hex")]);
-  }
   if (request.aiMode === "keys") {
     // Only keys the env definitions declare as provider keys reach .env.
     for (const provider of PROVIDER_KEYS) {
@@ -155,6 +167,65 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
   }
   writeFileSync(envPath, content, { mode: 0o600 });
   return { ok: true, error: "" };
+}
+
+/** Opens pending setup or signs in to the recorded, running install. */
+export function prepareInstallerSignIn(
+  request: OpenAppRequest,
+  issueGrant = true,
+): URL {
+  const fallback = installerLoginUrl(
+    request.port,
+    request.locale,
+    request.email,
+  );
+  try {
+    const existing = findExistingInstall();
+    if (
+      !existing ||
+      existing.installDir !== request.installDir ||
+      !isServerRunning(existing.installDir)
+    ) {
+      return fallback;
+    }
+    const port = serverPort(existing.installDir);
+    if (!port || port > 65_535 || port !== existing.port) {
+      return fallback;
+    }
+    const url = installerLoginUrl(
+      port,
+      request.locale,
+      existing.adminEmail || request.email,
+    );
+    const envPath = path.join(existing.installDir, ".env");
+    const phase = readSetupPhase(
+      existsSync(envPath) ? readFileSync(envPath, "utf-8") : "",
+    );
+    const setupPath = `/${encodeURIComponent(request.locale)}/${SETUP_PATH_SEGMENT}`;
+    if (
+      phase === "first-run" ||
+      (phase === "in-progress" && !existing.adminEmail)
+    ) {
+      return new URL(setupPath, url);
+    }
+    if (phase === "in-progress") {
+      url.searchParams.set(CALLBACK_URL_PARAM, setupPath);
+    }
+    const grant =
+      issueGrant && existing.adminEmail
+        ? issueInstallerGrant(
+            existing.installDir,
+            url.origin,
+            existing.adminEmail,
+          )
+        : null;
+    if (grant) {
+      url.hash = `${INSTALLER_GRANT_FRAGMENT}${grant}`;
+    }
+    return url;
+  } catch {
+    return fallback;
+  }
 }
 
 /** Connects the instance to an unbottled.ai account (server must be up). */

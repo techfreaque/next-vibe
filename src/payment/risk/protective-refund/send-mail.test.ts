@@ -60,6 +60,7 @@ beforeAll(async () => {
     CREATE TABLE payment_protective_refund_payments (
       payment_transaction_id uuid PRIMARY KEY, case_id uuid, confirmed_amount_minor bigint, confirmed_currency text
     );
+    CREATE TABLE payment_transactions (id uuid PRIMARY KEY, provider text);
     CREATE TABLE payment_protective_refund_memberships (id uuid, case_id uuid, status text);
     INSERT INTO payment_protective_refund_memberships VALUES (gen_random_uuid(), '${caseId}', 'canceled');
     INSERT INTO users VALUES ('${owner}', 'buyer@example.test', 'en-GB');

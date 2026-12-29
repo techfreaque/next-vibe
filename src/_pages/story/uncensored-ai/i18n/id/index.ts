@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Berapa biaya chat AI tanpa sensor?",
       a: "Pertama, kredit gratis setiap bulan. Setelah itu, paket langganan seharga {{planList}} per bulan, mulai dari {{subCredits}} kredit. Paket kredit ({{packPrice}} untuk {{packCredits}} kredit) menambah saldo langganan aktif dan tidak pernah hangus.",
       cheapest:
-        "Model tanpa sensor termurah, {{model}}, memakan sekitar {{credits}} kredit per pesan, jadi paket {{subPrice}} cukup untuk kira-kira {{messages}} pesan.",
+        "Jawaban singkat tanpa riwayat dengan {{model}} menghabiskan sekitar {{credits}} kredit.",
     },
     models: {
       q: "Model AI tanpa sensor apa saja yang bisa saya pakai?",

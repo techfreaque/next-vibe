@@ -23,14 +23,14 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
+import { scopedTranslation } from "../../../i18n";
 import {
   examplePricelistItem,
   PRICELIST_EXAMPLE_IDS,
   pricelistAllowedRoles,
   pricelistErrorTypes,
   pricelistItemChildren,
-} from "../../../definition-shared";
-import { scopedTranslation } from "../../../i18n";
+} from "../../../shared/endpoint-basics";
 
 const ItemAddWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistItemAddWidget })),
@@ -60,7 +60,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshPricelists } = await import("../../../cache");
+        const { refreshPricelists } = await import("../../../shared/refresh");
         await refreshPricelists(data.logger, data.pathParams.pricelistId);
       },
     },

@@ -107,6 +107,20 @@ const { POST } = createEndpoint({
         description: "post.messageId.description",
         schema: z.string().uuid().optional(),
       }),
+      runId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.runId.label",
+        description: "post.runId.description",
+        schema: z.string().optional(),
+      }),
+      withdraw: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.withdraw.label",
+        description: "post.withdraw.description",
+        schema: z.boolean().optional(),
+      }),
 
       // === RESPONSE ===
       cancelled: responseField(scopedTranslation, {

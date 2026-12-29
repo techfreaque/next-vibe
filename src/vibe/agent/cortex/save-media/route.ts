@@ -23,6 +23,7 @@ export const { POST, tools } = endpointsHandler({
         source: data.source,
         path: data.path,
         title: data.title,
+        changeId: data.changeId,
         logger,
         t,
         toolExecutionContext,

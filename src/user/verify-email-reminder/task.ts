@@ -1,7 +1,6 @@
 /**
  * Verify-Email Reminder Task
- * Hourly: accounts created 24-25 h before the current hour that are still
- * unverified get one reminder. Each signup falls into exactly one window.
+ * Hourly: accounts older than a day that are still unverified get one reminder.
  *
  * Production instance only (Atlas dev and Hermes preview never mail).
  */

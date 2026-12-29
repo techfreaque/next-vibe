@@ -742,7 +742,7 @@ export const translations: typeof enTranslations = {
     tagline:
       "Četuj, tvor a spoj sa s ostatnými. Text, obrázky, video aj hudba.",
     privacyTagline:
-      "AI s dôrazom na súkromie. Na čet, obrázky, video a hudbu máš k dispozícii {{modelCount}} modelov.",
+      "AI s dôrazom na súkromie: {{modelCount}} četových modelov, k tomu obrázky, video a hudba.",
     platform: {
       title: "Platforma",
       features: "Funkcie",

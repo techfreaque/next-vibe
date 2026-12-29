@@ -20,7 +20,10 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 
 import { scopedTranslation } from "../../../stream/i18n";
 import { writeRunFile } from "../workspace";
-import type { ResolvedNativeRunPolicy } from "./policy";
+import {
+  isClaudeOsSandboxAvailable,
+  type ResolvedNativeRunPolicy,
+} from "./policy";
 
 export const CLAUDE_SANDBOX_DENY_READ_PATHS = [
   "~/.ssh",
@@ -32,16 +35,34 @@ export const CLAUDE_SANDBOX_DENY_READ_PATHS = [
   "~/.npmrc",
 ] as const;
 
+/**
+ * What a read-only run may use. `--restricted` drops the shell unless it is
+ * named, and a named list replaces the default one.
+ */
+const READ_ONLY_TOOLS = [
+  "Read",
+  "Grep",
+  "Glob",
+  "Task",
+  "TaskStop",
+  "SendMessage",
+  "Skill",
+  "ToolSearch",
+] as const;
+
 export interface ClaudeSandboxSettings {
   readonly sandbox: {
     readonly enabled: true;
     readonly allowUnsandboxedCommands: false;
     readonly autoAllowBashIfSandboxed?: true;
+    /** Without it Claude runs commands unprotected where its sandbox cannot start. */
+    readonly failIfUnavailable?: true;
     readonly network: {
       readonly allowedDomains: readonly string[];
     };
     readonly filesystem?: {
       readonly allowWrite: readonly string[];
+      readonly denyWrite?: readonly string[];
       readonly denyRead: readonly string[];
     };
   };
@@ -60,6 +81,7 @@ export interface ClaudeNativeLaunchSpec {
 export function buildClaudeSandboxSettings(
   policy: ResolvedNativeRunPolicy,
   workspace: string,
+  hasShell: boolean,
 ): ClaudeSandboxSettings | undefined {
   if (policy.sandbox === "danger-full-access") {
     return undefined;
@@ -69,11 +91,16 @@ export function buildClaudeSandboxSettings(
       sandbox: {
         enabled: true,
         allowUnsandboxedCommands: false,
+        ...(hasShell
+          ? { autoAllowBashIfSandboxed: true, failIfUnavailable: true }
+          : {}),
         network: {
           allowedDomains: [],
         },
         filesystem: {
           allowWrite: [],
+          // The working folder is always writable for a command unless denied.
+          denyWrite: [workspace],
           denyRead: [...CLAUDE_SANDBOX_DENY_READ_PATHS],
         },
       },
@@ -85,7 +112,7 @@ export function buildClaudeSandboxSettings(
       enabled: true,
       allowUnsandboxedCommands: false,
       ...(policy.workspaceMode === "repo"
-        ? { autoAllowBashIfSandboxed: true }
+        ? { autoAllowBashIfSandboxed: true, failIfUnavailable: true }
         : {}),
       network: {
         allowedDomains: allowNetwork ? ["*"] : [],
@@ -106,6 +133,8 @@ export function buildClaudeSandboxSettings(
  */
 export function buildClaudeCliArgs(params: {
   readonly policy: ResolvedNativeRunPolicy;
+  /** The computer can hold a read-only shell to reading. */
+  readonly hasReadOnlyShell: boolean;
   readonly sessionId: string;
   readonly resume?: boolean | undefined;
   readonly systemPromptFile: string;
@@ -121,17 +150,13 @@ export function buildClaudeCliArgs(params: {
     sandboxFlags.push(
       "--restricted",
       "--permission-mode",
-      "plan",
+      "dontAsk",
       "--permission-prompts",
       "none",
-    );
-    disallowedTools.push(
-      "Write",
-      "Edit",
-      "NotebookEdit",
-      "Bash",
-      "WebSearch",
-      "WebFetch",
+      "--tools",
+      [...READ_ONLY_TOOLS, ...(params.hasReadOnlyShell ? ["Bash"] : [])].join(
+        ",",
+      ),
     );
   } else if (policy.sandbox === "workspace-write") {
     if (policy.workspaceMode === "scratch" && policy.network !== "on") {
@@ -244,6 +269,8 @@ export function prepareClaudeNativeLaunch(params: {
   readonly mcpConfigFile?: string | undefined;
   readonly baseEnv?: NodeJS.ProcessEnv | undefined;
   readonly locale?: CountryLanguage | undefined;
+  /** Test override for the sandbox of this computer. */
+  readonly osSandboxAvailable?: boolean | undefined;
 }): ResponseType<ClaudeNativeLaunchSpec> {
   const { t } = scopedTranslation.scopedT(params.locale ?? defaultLocale);
   if (params.policy.cli !== "claude") {
@@ -255,9 +282,13 @@ export function prepareClaudeNativeLaunch(params: {
     });
   }
 
+  const hasReadOnlyShell =
+    params.policy.sandbox === "read-only" &&
+    (params.osSandboxAvailable ?? isClaudeOsSandboxAvailable());
   const sandboxSettings = buildClaudeSandboxSettings(
     params.policy,
     params.workspace,
+    hasReadOnlyShell,
   );
   let settingsFile: string | undefined;
   if (sandboxSettings) {
@@ -279,6 +310,7 @@ export function prepareClaudeNativeLaunch(params: {
 
   const args = buildClaudeCliArgs({
     policy: params.policy,
+    hasReadOnlyShell,
     sessionId: params.sessionId,
     resume: params.resume,
     systemPromptFile: params.systemPromptFile,

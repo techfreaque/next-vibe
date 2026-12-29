@@ -4,24 +4,23 @@ export const translations: typeof enTranslations = {
   title: "Periode wieder öffnen",
   titleShort: "Periode wieder öffnen",
   description:
-    "Geben Sie eine betrieblich gesperrte Buchungsperiode wieder für Buchungen frei. Prüfen Sie vorher den Abschlussstatus des Geschäftsjahres.",
+    "Gib eine betrieblich gesperrte Buchungsperiode wieder für Buchungen frei. Prüfe vorher den Abschlussstatus des Geschäftsjahres.",
   tag: "Buchungsperiode",
   periodId: {
     label: "Buchungsperiode",
-    description: "Wählen Sie eine geschlossene Buchungsperiode aus.",
+    description: "Wähle eine geschlossene Buchungsperiode.",
     placeholder: "Periode auswählen",
   },
   closedAt: "Zeitpunkt der Sperre",
   reason: {
     label: "Grund für die Wiederöffnung",
-    description:
-      "Halten Sie fest, warum die Periode wieder geöffnet werden muss.",
+    description: "Halte fest, warum die Periode wieder geöffnet werden muss.",
   },
   confirm: {
     label:
       "Ich habe geprüft, dass diese Sperre rein betrieblich ist und alle betroffenen Geschäftsjahre noch geändert werden dürfen.",
     description:
-      "Prüfen Sie vor der Bestätigung die Freigabe- und Einreichungsnachweise.",
+      "Prüfe vor der Bestätigung die Freigabe- und Einreichungsnachweise.",
   },
   success: {
     title: "Periode wieder geöffnet",
@@ -39,12 +38,12 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um eine Periode wieder zu öffnen.",
+      description: "Melde dich an, um eine Periode wieder zu öffnen.",
     },
     validation: {
       title: "Bestätigung fehlt",
       description:
-        "Geben Sie einen Grund an und bestätigen Sie, dass die Periode wieder geöffnet werden darf.",
+        "Gib einen Grund an und bestätige, dass die Periode wieder geöffnet werden darf.",
     },
     forbidden: {
       title: "Kein Zugriff",
@@ -53,21 +52,20 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Wiederöffnung fehlgeschlagen",
-      description:
-        "Versuchen Sie es erneut oder wenden Sie sich an den Support.",
+      description: "Versuch es erneut oder wende dich an den Support.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Versuchen Sie erneut, die Periode zu öffnen.",
+      description: "Versuch erneut, die Periode zu öffnen.",
     },
     conflict: {
       title: "Wiederöffnung gesperrt",
       description:
-        "Die Sperre wurde geändert, ein Abschluss ist belegt oder die betriebliche Sperre lässt sich nicht nachweisen. Laden Sie die Periode neu.",
+        "Die Sperre wurde geändert, ein Abschluss ist belegt oder die betriebliche Sperre lässt sich nicht nachweisen. Lade die Periode neu.",
     },
     network: {
       title: "Verbindung unterbrochen",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Verbindung und versuch es erneut.",
     },
     notFound: {
       title: "Periode nicht verfügbar",
@@ -75,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihr Grund wurde noch nicht gespeichert.",
+      description: "Du hast den Grund noch nicht gespeichert.",
     },
   },
 };

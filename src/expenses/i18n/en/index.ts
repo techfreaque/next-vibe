@@ -259,6 +259,7 @@ export const translations = {
       description: "The report totals are updated.",
     },
     widget: {
+      chooseExpense: "Open the report and choose the expense to remove.",
       consequence: "The line is deleted and the totals are recalculated.",
       submit: "Remove line",
     },

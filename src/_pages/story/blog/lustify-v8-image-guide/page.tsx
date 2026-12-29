@@ -5,9 +5,9 @@
  * /[locale]/story/blog/lustify-v8-image-guide
  *
  * Price, tier and inputs come from the image model registry
- * (src/vibe/agent/image-generation/models.ts) with the billing rounding
+ * (src/vibe/agent/media/image-generation/models.ts) with the billing rounding
  * (chargeForRouteCredits). The five pixel sizes mirror VENICE_SIZES in
- * src/vibe/agent/image-generation/providers/venice.ts. Third-party facts
+ * src/vibe/agent/media/image-generation/providers/venice.ts. Third-party facts
  * (base model, prompt limit, steps, versions) were checked on 2026-12-03
  * against the sources listed in SOURCES.
  */
@@ -16,16 +16,23 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
+} from "next-vibe/agent/availability/env-availability";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import { CommercialUse } from "next-vibe/agent/models/commercial-use/enum";
 import {
   chargeForRouteCredits,
   isModelOptionImageBased,
 } from "next-vibe/agent/models/models";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
@@ -48,11 +55,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import {
@@ -61,6 +63,8 @@ import {
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { blogPostSeoLocales } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -81,7 +85,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { requireBlogPostLocale } from "../post-locale";
-import { blogPostSeoLocales } from "../posts-meta";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -110,11 +114,11 @@ const SOURCES: readonly {
   },
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/image-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/image-generation/models.ts",
   },
   {
     key: "integration",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/image-generation/providers/venice.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/image-generation/providers/venice.ts",
   },
 ];
 
@@ -269,7 +273,7 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     seoLocales: blogPostSeoLocales(SLUG),
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -332,7 +336,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}

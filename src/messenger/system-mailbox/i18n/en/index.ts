@@ -149,6 +149,7 @@ export const translations = {
       },
     },
     widget: {
+      clearFilters: "Clear filters",
       search: "Search mail",
       previousPage: "Newer messages",
       nextPage: "Older messages",
@@ -434,7 +435,11 @@ export const translations = {
       "Could not verify or reserve the reply. No mail was sent.",
     mailDeliveryFailed: "The mail server could not accept the message.",
     mailConnectionFailed: "Could not connect to the mailbox.",
-    cannotReply: "This message needs a valid Message-ID and one reply address.",
+    cannotReply: "This message needs exactly one reply address.",
+    replyInvalidMessageId: "This message has an invalid Message-ID.",
+    replySelfAddress: "The reply address points to this mailbox.",
+    replyOriginalUnresolved:
+      "Could not identify the original message in this forward.",
     staleInbox:
       "The inbox IDs have changed. Refresh the inbox and use its current IDs.",
     suppressionUnavailable: "The shared do-not-contact list is unavailable.",

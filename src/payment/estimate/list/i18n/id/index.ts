@@ -84,9 +84,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Cari dokumen",
-    description:
-      "Cari penawaran berdasarkan referensi, pelanggan, email, judul, atau ID penawaran, lalu saring menurut perusahaan atau status.",
-    placeholder: "Nomor penawaran, pelanggan, atau judul",
+    description: "Nomor penawaran, pelanggan, judul, atau jumlah",
+    placeholder: "Nomor penawaran, pelanggan, judul, atau jumlah",
   },
   status: {
     label: "Status",

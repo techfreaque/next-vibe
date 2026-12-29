@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Délai entre l’autorisation et la décision",
   holdMedian: "Délai médian",
   holdSlowest: "Délai maximal",
+  search: "Nom du compte, e-mail, référence du litige ou montant",
+  searchAction: "Rechercher",
   listing: "Vue",
   page: "Page",
   limit: "Résultats par page",
@@ -37,6 +39,7 @@ export const translations: typeof enTranslations = {
     disputes: "Contestations et rétrofacturations",
     idAppeals: "Recours liés à la vérification d’identité pour l’API",
     refundAppeals: "Recours contre les remboursements préventifs",
+    cryptoRefunds: "Crypto à rembourser à la main",
   },
   error: {
     validation: "Vérifiez la vue choisie et les paramètres de pagination.",

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chub AI vs Character.AI: ¿quién deja ir a tus personajes?",
     description:
       "Chub usa tarjetas Tavern abiertas y permite NSFW. Character.AI veta el porno y no exporta fichas. Formatos, publicación, privacidad y cómo mudarte.",
-    category: "Comparativa",
     imageAlt:
       "Chub AI vs Character.AI: portabilidad de personajes, publicación y privacidad",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Comparativa",
     readTime: "8 min de lectura",
     title: "Chub AI vs Character.AI: de dónde pueden salir tus personajes",
     subtitle:

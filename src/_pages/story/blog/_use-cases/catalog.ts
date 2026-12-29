@@ -5,11 +5,11 @@ import {
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
 import {
   videoGenModelDefinitions,
   VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/video-generation/models";
 
 export const USE_CASE_SUBJECTS = [
   "myUncensored",

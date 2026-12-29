@@ -23,14 +23,14 @@ import {
 import { z } from "zod";
 
 import pricelistGet from "../[pricelistId]/get/definition";
+import { scopedTranslation } from "../i18n";
 import {
   examplePricelist,
   PRICELIST_EXAMPLE_IDS,
   pricelistAllowedRoles,
   pricelistErrorTypes,
   pricelistSummaryChildren,
-} from "../definition-shared";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const PricelistListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistListWidget })),

@@ -1258,6 +1258,7 @@ export const translations: typeof enTranslations = {
         3: "Na czym powinienem się skupić dziś na podstawie ostatniej nocy?",
       },
       variants: {
+        night: "Na każdą noc",
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",
@@ -1962,6 +1963,19 @@ export const translations: typeof enTranslations = {
           strength: "Bez cenzury, najwyższa klasa, kontekst 1M",
           weakness: "Tylko tekst, nie czyta zdjęć wyników badań",
         },
+      },
+    },
+    firstSteps: {
+      name: "Pierwsze kroki",
+      tagline: "Poznaj rozmowy z AI",
+      description:
+        "Zapytaj o rozmowy z AI, obrazy, koszty lub prywatność. Otrzymasz zrozumiałą odpowiedź i podpowiedź, co zrobić dalej.",
+      suggestedPrompts: {
+        0: "Ile to kosztuje?",
+        1: "Który model wybrać do obrazów?",
+        2: "Czy czat mnie zapamięta?",
+        3: "Jak uzyskać klucz API?",
+        4: "Jak usunąć moje dane?",
       },
     },
     supportAgent: {
@@ -2846,7 +2860,7 @@ export const translations: typeof enTranslations = {
           description:
             "Długie fiki z żelazną ciągłością. Cała biblia serii mieści się w jego kontekście 1M.",
           strength: "Pisanie najwyższej klasy, pamięta każdy szczegół",
-          weakness: "Tylko tekst",
+          weakness: "Rysuje obrazy, ale Twoich nie widzi",
         },
         kimi: {
           description:
@@ -2883,7 +2897,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dostrojony do roleplayu. Długie kampanie, wyraziści NPC-e i uczciwe kości za niewielkie pieniądze.",
           strength: "Pod roleplay, długa pamięć, tani",
-          weakness: "Tylko tekst",
+          weakness: "Rysuje obrazy, ale Twoich nie widzi",
         },
         venice: {
           description:

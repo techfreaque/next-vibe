@@ -22,14 +22,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { SKILL_VERIFIED_VOTE_THRESHOLD } from "../../constants";
-import { customSkills, skillVotes } from "../../db";
-import type { SkillVoteDirectionValue } from "../../enum";
 import {
-  SkillOwnershipType,
-  SkillTrustLevel,
-  SkillVoteDirection,
-} from "../../enum";
-import { publishSkillListChange } from "../../list-invalidation";
+  customSkills,
+  publishedCommunitySkillCondition,
+  skillVotes,
+} from "../../db";
+import type { SkillVoteDirectionValue } from "../../enum";
+import { SkillTrustLevel, SkillVoteDirection } from "../../enum";
+import { publishSkillListChange } from "../../list/list-invalidation";
 import { SkillsRepository } from "../../repository";
 import voteDefinitions, {
   type SkillVotePostRequestOutput,
@@ -75,7 +75,7 @@ export class SkillVoteRepository {
           trustLevel: customSkills.trustLevel,
         })
         .from(customSkills)
-        .where(idCondition);
+        .where(and(idCondition, publishedCommunitySkillCondition));
 
       if (!skill) {
         return fail({
@@ -86,14 +86,6 @@ export class SkillVoteRepository {
 
       // Use resolved UUID for all FK operations
       const resolvedId = skill.id;
-
-      // Only community/public skills can be voted on
-      if (skill.ownershipType === SkillOwnershipType.SYSTEM) {
-        return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
 
       // Current vote (if any) for this user on this skill.
       const [existingVote] = await db

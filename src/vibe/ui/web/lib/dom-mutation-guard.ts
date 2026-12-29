@@ -101,6 +101,8 @@ const MAX_TEXT_REPLACEMENT_HOPS = 8;
 interface TextReplacementObserver {
   findReplacement: (parent: Node, text: Node) => Node | null;
   findRemovalSuccessor: (parent: Node, text: Node) => Node | null;
+  /** Nodes that took this text's place in one step and are still shown. */
+  findPieces: (parent: Node, text: Node) => Node[];
   describeRemoval: (parent: Node, text: Node) => string | null;
   observeShadowRoot: (root: ShadowRoot) => void;
 }
@@ -122,6 +124,9 @@ function observeTextReplacements(): TextReplacementObserver {
     { record: MutationRecord; interveningMutation: boolean }
   >();
   const removalSlots = new WeakMap<Node, MutationRecord>();
+  // One record that removes a text and adds nodes is replaceWith on it, which
+  // React never calls: all of them stand for the text.
+  const pieces = new WeakMap<Node, readonly Node[]>();
   // Google Translate first inserts one wrapper before each text of an element
   // and only then removes the texts (recorded 2026-12-26 on its own script).
   // Every wrapper keeps the text it was put next to, not only the last one
@@ -226,6 +231,7 @@ function observeTextReplacements(): TextReplacementObserver {
       let removalShape: string | undefined;
       for (const removed of mutation.removedNodes) {
         replacements.delete(removed);
+        pieces.delete(removed);
         // Account for a missing React element as well as replaced text.
         // Recording the removal does not identify a safe replacement.
         if (removed.nodeType === Node.TEXT_NODE || isReactOwned(removed)) {
@@ -256,12 +262,12 @@ function observeTextReplacements(): TextReplacementObserver {
       }
       if (isTextReplacementNode(text) && mutation.removedNodes.length === 1) {
         const earlier = insertion?.addedNodes[0];
-        if (mutation.addedNodes.length === 1 && inserted) {
-          // One record that removes a text and adds one node is replaceChild
-          // on that text, which React never calls: whatever took its place
-          // stands for it, a wrapper element included (E20V887VR70HTec-).
+        if (inserted) {
+          // Whatever took its place stands for it, a wrapper element or
+          // several nodes included (E20V887VR70HTec-).
           replacements.set(text, { parent: target, replacement: inserted });
-        } else if (mutation.addedNodes.length === 0) {
+          pieces.set(text, [...mutation.addedNodes]);
+        } else {
           const wrapper = wrapperOf(text, mutation);
           if (wrapper) {
             replacements.set(text, { parent: target, replacement: wrapper });
@@ -353,6 +359,24 @@ function observeTextReplacements(): TextReplacementObserver {
         successor.previousSibling === removal.previousSibling
         ? successor
         : null;
+    },
+    findPieces: (parent, text) => {
+      if (text.nodeType !== Node.TEXT_NODE || text.isConnected) {
+        return [];
+      }
+      recordReplacements(observer.takeRecords());
+      // The swap can happen inside another script's wrapper that also holds
+      // nodes of ours, so the wrapper itself has to stay.
+      const holder = removals.get(text)?.parent;
+      if (!holder || !parent.contains(holder)) {
+        return [];
+      }
+      if (holder !== parent && isReactOwned(holder)) {
+        return [];
+      }
+      return (pieces.get(text) ?? []).filter(
+        (piece) => piece.parentNode === holder && !isReactOwned(piece),
+      );
     },
     findReplacement: (parent, text) => {
       if (text.nodeType !== Node.TEXT_NODE || text.isConnected) {
@@ -1034,10 +1058,14 @@ export function installDomMutationGuard(): void {
     this: Node,
     child: T,
   ): T {
+    const replacement = textObserver?.findReplacement(this, child) ?? null;
+    const pieces = textObserver?.findPieces(this, child) ?? [];
+    const firstPiece = pieces.at(0);
+    // Inside another script's wrapper the pieces leave from that wrapper.
     const plan = planRemoveChild<Node>(
-      this,
+      replacement ? this : (firstPiece?.parentNode ?? this),
       child,
-      textObserver?.findReplacement(this, child),
+      replacement ?? firstPiece ?? null,
     );
     const report = plan.resolution
       ? beforeRepair(
@@ -1050,6 +1078,12 @@ export function installDomMutationGuard(): void {
       : undefined;
     if (plan.removeFrom) {
       originalRemoveChild.call(plan.removeFrom, plan.replacement ?? child);
+    }
+    for (const piece of pieces) {
+      // Gone already when it was the replacement or inside it.
+      if (piece.parentNode && this.contains(piece)) {
+        originalRemoveChild.call(piece.parentNode, piece);
+      }
     }
     report?.();
     return child;

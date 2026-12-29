@@ -28,6 +28,7 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import {
   cortexAttachmentDisposition,
@@ -36,13 +37,13 @@ import {
   cortexDownloadUrl,
   cortexReadUrlPath,
 } from "../_shared/document-download";
-import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import {
   filesLinkingTo,
   linkedFilePath,
   linkToFile,
   resolveFileLinks,
 } from "../_shared/file-links";
+import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import { describePin } from "../_shared/pinned-rules";
 import {
   cortexCoverage,
@@ -52,6 +53,7 @@ import {
 import { cortexViewerPath, cortexViewerRoots } from "../_shared/viewer-link";
 import {
   loadWorkspaceFileBytes,
+  readStoredMediaPreview,
   readWorkspaceMediaPreview,
   streamWorkspaceStoredFile,
   workspaceBinaryPointer,
@@ -75,8 +77,11 @@ import {
   normalizeToCanonicalPath,
   parentPath,
 } from "../repository";
-import { listFolder } from "../workspace-index";
+import { lastChanges } from "../revert/revisions";
+import { isPerson } from "../store/store";
+import { listFolder } from "../store/workspace-index";
 import type { CortexReadResponseOutput } from "./definition";
+import { downloadFolder } from "./folder-archive";
 import type { CortexReadT } from "./i18n";
 import type { ReadLineRange } from "./line-range";
 import {
@@ -149,6 +154,7 @@ export class CortexReadRepository {
     endLine,
     locale,
     request,
+    platform,
     ...params
   }: {
     userId: string;
@@ -166,6 +172,8 @@ export class CortexReadRepository {
     request?: Request;
     /** The caller's tool context: error hints name only tools it may call. */
     toolExecutionContext?: ToolExecutionContext;
+    /** Where the call came from. */
+    platform?: Platform;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
@@ -193,6 +201,18 @@ export class CortexReadRepository {
         ? referrer
         : undefined;
     const linkedPath = workspaceReferrer?.searchParams.get("path");
+    if (download && request) {
+      const archive = await downloadFolder({
+        user: params.user,
+        path: CortexReadRepository.normalizeReadPath(params.path, locale),
+        locale,
+        logger: params.logger,
+        t: params.t,
+      });
+      if (archive) {
+        return createStreamingResponse(archive);
+      }
+    }
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,
@@ -304,9 +324,13 @@ export class CortexReadRepository {
       logger: params.logger,
       nameUnread: false,
     });
+    const lastChange = isPerson(params.toolExecutionContext, platform)
+      ? (await lastChanges(params.userId, [responsePath])).get(responsePath)
+      : undefined;
     return success({
       ...result.data,
       ...(coverage && { coverage }),
+      ...(lastChange && { lastChange }),
       downloadUrl: cortexDownloadUrl(
         coreEnv.NEXT_PUBLIC_APP_URL,
         locale,
@@ -435,7 +459,7 @@ export class CortexReadRepository {
       const isAdmin =
         !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
       return CortexReadRepository.readVirtualMount(
-        userId,
+        user,
         path,
         mountPrefix,
         range,
@@ -444,6 +468,7 @@ export class CortexReadRepository {
         isAdmin,
         locale,
         fileProbe,
+        includeMediaPreview,
         toolExecutionContext,
       );
     }
@@ -747,7 +772,7 @@ export class CortexReadRepository {
    * These resolve to existing tables and render as markdown.
    */
   private static async readVirtualMount(
-    userId: string,
+    user: JwtPrivatePayloadType,
     path: string,
     mountPrefix: NonNullable<ReturnType<typeof getMountPrefix>>,
     range: ReadLineRange,
@@ -756,8 +781,10 @@ export class CortexReadRepository {
     isAdmin: boolean,
     locale: CountryLanguage,
     fileProbe: boolean,
+    includeMediaPreview: boolean,
     toolExecutionContext: ToolExecutionContext | undefined,
   ): Promise<ResponseType<CortexReadResponseOutput>> {
+    const userId = user.id;
     try {
       // Dynamic import to avoid pulling in all mount code at module load
       const { resolveVirtualRead } = await import("../mounts/resolver");
@@ -809,8 +836,20 @@ export class CortexReadRepository {
         );
       }
 
+      const { chat } = result;
+      const mediaPreview =
+        includeMediaPreview && result.mediaUrl
+          ? await readStoredMediaPreview(result.mediaUrl, {
+              user,
+              locale,
+              logger,
+            })
+          : undefined;
       return success({
         responsePath: path,
+        ...(mediaPreview && { mediaPreview }),
+        ...(includeMediaPreview &&
+          chat && { links: [{ ...chat, link: chat.path }] }),
         ...CortexReadRepository.preview(
           result.content,
           range,

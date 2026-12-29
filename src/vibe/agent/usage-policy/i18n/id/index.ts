@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
         ownerRecommendedLabel: "Rekomendasi pemilik",
         unavailable: "Tidak tersedia",
         usedTargetSummary: "{{used}}% terpakai / target {{target}}%",
-        usedNoTargetSummary: "{{used}}% terpakai (target tidak tersedia)",
+        usedNoTargetSummary: "{{used}}% terpakai",
         ceilingSummary: "Batas otonom {{ceiling}}%",
         reserveValue: "{{percent}}% cadangan",
         resetDayReserveValue: "{{percent}}% cadangan hari reset",
@@ -319,11 +319,7 @@ export const translations: typeof enTranslations = {
         "Kuota {{window}} {{model}} ({{source}}) habis ({{used}}% terpakai, reset {{resetsAt}}). {{details}}",
       reserve:
         "Kuota {{window}} {{model}} ({{source}}) mencapai cadangan pemilik ({{used}}% terpakai, {{reserve}}% cadangan, target {{target}}, reset {{resetsAt}}). Permintaan interaktif langsung pemilik tetap dapat memakai cadangan. {{details}}",
-      pace: "Kuota {{window}} {{model}} ({{source}}) melebihi laju target ({{used}}% terpakai vs {{target}}, {{reserve}}% cadangan, reset {{resetsAt}}). {{details}}",
-      unknown:
-        "{{model}} ({{source}}) tidak memiliki snapshot reset kuota terkini untuk pengaturan laju otonom ({{reserve}}% cadangan). Segarkan penggunaan atau jalankan secara interaktif sebagai pemilik. {{details}}",
-      probeFailed:
-        "{{model}} ({{source}}) tidak punya pengukuran kuota terkini untuk pengaturan laju otonom ({{reserve}}% cadangan): pemeriksaan kuota langsung gagal dengan {{error}}. Jalankan secara interaktif sebagai pemilik atau perbaiki CLI-nya. {{details}}",
+      pace: "Kuota {{window}} {{model}} ({{source}}) melebihi laju target ({{used}}% terpakai vs {{target}}, {{reserve}}% cadangan, reset {{resetsAt}}). Proses otomatis bisa dimulai lagi mulai {{resumesAt}}. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) mencapai anggaran mingguannya ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

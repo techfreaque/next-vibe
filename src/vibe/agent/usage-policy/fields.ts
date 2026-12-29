@@ -62,7 +62,7 @@ export const policyDenialReasonSchema = z.enum(policyDenialReasons);
 export const evaluatedWindowSnapshotSchema = z.object({
   usedPercent: z.number().min(0).max(100),
   targetPercent: z.number().min(0).max(100).nullable(),
-  reservePercent: z.number().min(1).max(100),
+  reservePercent: z.number().min(0).max(100),
   resetsAt: z.string().nullable(),
   autonomousCeilingPercent: z.number().min(0).max(100).nullable(),
   reason: policyDenialReasonSchema.nullable(),
@@ -73,7 +73,7 @@ export const sourcePolicyEntrySchema = z.object({
   isSubscription: z.boolean(),
   pacing: sourcePacingSchema,
   override: pacingOverrideSchema.nullable(),
-  effectiveReservePercent: z.number().min(1).max(100),
+  effectiveReservePercent: z.number().min(0).max(100),
   reason: policyDenialReasonSchema.nullable(),
   eligibleAutonomous: z.boolean(),
   eligibleOwnerInteractive: z.boolean(),

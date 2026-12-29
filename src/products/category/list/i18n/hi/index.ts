@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "कैटेगरी",
     titleShort: "कैटेगरी",
-    description: "किसी कंपनी या मालिक की प्रोडक्ट कैटेगरी लाएँ।",
+    description: "आपके प्रोडक्ट के ग्रुप, जैसे सर्विस या मर्चेंडाइज़।",
     companyId: {
       label: "कंपनी ID",
       description: "इस कंपनी की कैटेगरी फ़िल्टर करें",
@@ -72,6 +72,9 @@ export const translations: typeof enTranslations = {
       isActive: "सक्रिय",
       createdAt: "बनाया गया",
       total: "कुल",
+      productCount: "प्रोडक्ट",
+      parentName: "किसके नीचे",
+      canWrite: "कैटेगरी बदलें",
     },
     widget: {
       addCategory: "कैटेगरी जोड़ें",
@@ -79,12 +82,6 @@ export const translations: typeof enTranslations = {
       inactive: "निष्क्रिय",
       emptyTitle: "अभी कोई कैटेगरी नहीं",
       empty: "कैटलॉग तेज़ी से फ़िल्टर करने के लिए प्रोडक्ट को कैटेगरी में बाँटें।",
-      back: "वापस",
-      count: "{{count}} कैटेगरी",
-      columnName: "कैटेगरी",
-      columnOrder: "क्रम",
-      columnStatus: "स्थिति",
-      inParent: "{{parent}} में",
     },
   },
 };

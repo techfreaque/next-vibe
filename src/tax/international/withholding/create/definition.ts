@@ -15,7 +15,6 @@ import { z } from "zod";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
 import { taxAllowedRoles } from "../../../allowed-roles";
-import { EXAMPLE_COMPANY_ID, intlTaxErrorTypes } from "../../definition-shared";
 import {
   WithholdingDirectionDB,
   WithholdingDirectionOptions,
@@ -23,7 +22,14 @@ import {
   WithholdingIncomeTypeOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { EXAMPLE_RECORD, withholdingRecordSchema } from "../../record-fields";
+import {
+  EXAMPLE_COMPANY_ID,
+  intlTaxErrorTypes,
+} from "../../shared/endpoint-basics";
+import {
+  EXAMPLE_RECORD,
+  withholdingRecordSchema,
+} from "../shared/record-fields";
 
 const WithholdingCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.WithholdingCreateWidget })),
@@ -38,12 +44,24 @@ const { POST } = createEndpoint({
   title: "withholdingCreate.title" as const,
   titleShort: "withholdingCreate.titleShort" as const,
   description: "withholdingCreate.description" as const,
+  dynamicTitle: ({ request }) =>
+    request?.correctsRecordId
+      ? { message: "withholdingCorrect.title" as const }
+      : undefined,
   category: "tax",
   subCategory: "Tax Reports" as const,
   icon: "plus" as const,
   tags: ["tags.tax" as const, "tags.withholding" as const],
   ui: { kind: "action", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshWithholding } = await import("../shared/refresh");
+        await refreshWithholding(logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     render: WithholdingCreateWidgetLazy,
     usage: { request: "data", response: true },
@@ -148,6 +166,20 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.UUID,
         label: "fields.sourceDocumentId" as const,
         schema: z.uuid().optional(),
+      }),
+      correctsRecordId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.correctsRecordId" as const,
+        description: "fields.correctsRecordIdHelp" as const,
+        schema: z.uuid().optional(),
+      }),
+      correctionReason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.correctionReason" as const,
+        description: "fields.correctionReasonHelp" as const,
+        schema: z.string().trim().min(3).max(500).optional(),
       }),
 
       record: responseField(scopedTranslation, {

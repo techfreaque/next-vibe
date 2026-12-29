@@ -1,6 +1,18 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  max,
+  notExists,
+  sql,
+} from "drizzle-orm";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -13,6 +25,12 @@ import { stableIntlLocale } from "../../../core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import { cronTaskExecutions, cronTasks } from "../../../tasks/cron/db";
+import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
+import {
+  activePhases,
+  finishedRuns,
+} from "../../../tasks/watchdog/phase-tracker";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
@@ -203,14 +221,12 @@ async function sendOperationalAlert(
   fingerprint?: string,
 ): Promise<void> {
   const { t } = scopedTranslation.scopedT(locale);
-  const target = new URL(
-    `/${locale}/ops/error-log`,
+  const href = adminToolUrl(
     coreEnv.NEXT_PUBLIC_APP_URL,
+    locale,
+    "error-logs",
+    fingerprint ? { fingerprint } : {},
   );
-  if (fingerprint) {
-    target.searchParams.set("fingerprint", fingerprint);
-  }
-  const href = target.href;
   const label = t("get.titleShort");
   const action = t("monitorOpsMail.nextStep");
   const html = renderBurstAlertEmailHtml({
@@ -503,5 +519,136 @@ export async function reportSilentSearchSources(
     }
   } catch (error) {
     logger.error("Search source check failed", parseError(error));
+  }
+}
+
+const TASK_SILENCE_ID = "scheduled-task-silence";
+/** Several tasks are due every minute, so five minutes without one is a stop. */
+export const TASK_SILENCE_MS = 5 * 60 * 1000;
+const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
+
+/**
+ * Error row and mail when no scheduled task started for five minutes. It runs
+ * on a timer of the serving process on every node, never as a task: a check
+ * that stops together with the tasks cannot report them. The stored claim
+ * sends one mail per silence and hour, whichever node notices it first.
+ * Runs the standby node took over do not count: the main node is still silent.
+ */
+export async function checkScheduledTaskSilence(
+  logger: EndpointLogger,
+  now = new Date(),
+): Promise<void> {
+  try {
+    const sinceYesterday = gte(
+      cronTaskExecutions.startedAt,
+      new Date(now.getTime() - 24 * 60 * 60 * 1000),
+    );
+    const [[task], [execution]] = await Promise.all([
+      db
+        .select({ lastStart: max(cronTasks.lastExecutedAt) })
+        .from(cronTasks)
+        .where(
+          and(
+            eq(cronTasks.enabled, true),
+            notExists(
+              db
+                .select({ id: cronTaskExecutions.id })
+                .from(cronTaskExecutions)
+                .where(
+                  and(
+                    eq(cronTaskExecutions.taskId, cronTasks.id),
+                    eq(cronTaskExecutions.triggeredBy, STANDBY_TRIGGER),
+                    gte(cronTaskExecutions.startedAt, cronTasks.lastExecutedAt),
+                    sinceYesterday,
+                  ),
+                ),
+            ),
+          ),
+        ),
+      db
+        .select({ lastStart: max(cronTaskExecutions.startedAt) })
+        .from(cronTaskExecutions)
+        .where(
+          and(eq(cronTaskExecutions.triggeredBy, "pulse"), sinceYesterday),
+        ),
+    ]);
+    const lastStart = [task?.lastStart, execution?.lastStart]
+      .filter((start) => start instanceof Date)
+      .toSorted((a, b) => b.getTime() - a.getTime())[0];
+    if (!lastStart) {
+      return;
+    }
+    const silentMs = now.getTime() - lastStart.getTime();
+    if (silentMs < TASK_SILENCE_MS) {
+      await db
+        .delete(errorLogAlertState)
+        .where(eq(errorLogAlertState.id, TASK_SILENCE_ID));
+      return;
+    }
+    const [claim] = await db
+      .insert(errorLogAlertState)
+      .values({ id: TASK_SILENCE_ID, lastAttemptAt: now })
+      .onConflictDoUpdate({
+        target: errorLogAlertState.id,
+        set: { lastAttemptAt: now },
+        setWhere: lte(
+          errorLogAlertState.lastAttemptAt,
+          new Date(now.getTime() - TASK_SILENCE_REMINDER_MS),
+        ),
+      })
+      .returning({ id: errorLogAlertState.id });
+    if (!claim) {
+      return;
+    }
+    const minutes = Math.floor(silentMs / 60_000);
+    // The winning node may be standby, so this receipt describes only its own pulses.
+    const localPulsePhases = [
+      ...finishedRuns(),
+      ...Array.from(activePhases().values(), (phase) => ({
+        ...phase,
+        endedAt: null,
+      })),
+    ]
+      .filter(
+        ({ label, startedAt, endedAt }) =>
+          label.startsWith("pulse:") &&
+          startedAt <= now.getTime() &&
+          (endedAt === null || endedAt >= lastStart.getTime()),
+      )
+      .toSorted((a, b) => b.startedAt - a.startedAt)
+      .slice(0, 8)
+      .map(({ label, startedAt, endedAt }) => ({
+        phase: label,
+        startedAt: new Date(startedAt).toISOString(),
+        endedAt: endedAt === null ? null : new Date(endedAt).toISOString(),
+      }));
+    logger.error("No scheduled task started for five minutes", {
+      lastStart: lastStart.toISOString(),
+      minutes,
+      latestTaskStateStart: task?.lastStart?.toISOString() ?? null,
+      latestMainHistoryStart: execution?.lastStart?.toISOString() ?? null,
+      localPulsePhases,
+    });
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const intlLocale = stableIntlLocale(locale);
+    await sendOperationalAlert(
+      TASK_SILENCE_ID,
+      now,
+      t("monitorOpsMail.tasksSilent", {
+        minutes: new Intl.NumberFormat(intlLocale).format(minutes),
+      }),
+      t("monitorOpsMail.tasksSilentSince", {
+        date: new Intl.DateTimeFormat(intlLocale, {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        }).format(lastStart),
+      }),
+      logger,
+      locale,
+    );
+  } catch (error) {
+    logger.error("Scheduled task silence check failed", parseError(error));
   }
 }

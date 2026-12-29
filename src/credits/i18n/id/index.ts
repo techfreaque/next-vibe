@@ -165,6 +165,7 @@ export const translations: typeof enTranslations = {
     monthlyGuest: "Kredit gratis bulanan (tanpa akun)",
     monthlyAccount: "Kredit gratis bulanan (akun gratis)",
     monthlyAccountNewsletter: "Kredit gratis bulanan (akun dan buletin)",
+    freeBeforeSignup: "Kredit gratis sebelum kamu mendaftar",
     freeGuest: "Kredit gratis (tanpa akun)",
     accountUpgrade: "Bonus akun gratis",
     newsletterBonus: "Bonus buletin",
@@ -421,6 +422,12 @@ export const translations: typeof enTranslations = {
   history: {
     get: {
       packId: "Paket kredit",
+      grouped: "Rangkaian jadi satu baris",
+      groupedDescription:
+        "Pemakaian yang sama dengan jeda paling lama lima menit tampil sebagai satu baris. Hanya untuk riwayatmu sendiri.",
+      groupOf: "Entri di balik satu baris",
+      groupOfDescription:
+        "ID salah satu entri di baris itu. Menampilkan semua entrinya satu per satu.",
       showFilters: "Tampilkan filter",
       hideFilters: "Sembunyikan filter",
       guestGrantsHidden: "Pemberian kredit gratis untuk tamu disembunyikan",
@@ -437,6 +444,9 @@ export const translations: typeof enTranslations = {
       grantedByUnknown: "akun tidak dikenal",
       currentBalance: "Saldo saat ini",
       currentBalanceHint: "{{paid}} dari paket · {{free}} gratis",
+      timeZone: "Zona waktu",
+      timeZoneDescription:
+        "Zona waktu IANA untuk tanggal awal dan akhir, misalnya Asia/Jakarta. Jika kosong, UTC.",
       showingRange: "Menampilkan {{from}} sampai {{to}} dari {{total}}",
       from: "Dari",
       to: "Sampai",

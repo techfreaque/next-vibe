@@ -3,13 +3,11 @@ export const translations = {
     title: "A type checker that made AI stop lying: next-vibe",
     description:
       "AI will use `any` to escape a type error. It will add eslint-disable. It will lie to you. Here's how we fixed the feedback loop with @next-vibe/checker.",
-    category: "TypeScript",
     imageAlt: "Type checker that made AI stop lying",
     keywords:
       "TypeScript, type checker, AI coding, ESLint, Oxlint, any type, type safety, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 min read",
     title: "I built a type checker that made AI stop lying to me",
     subtitle:

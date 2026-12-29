@@ -269,10 +269,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "मापा नहीं गया",
     title: "ईमेल आँकड़े",
     total: "कुल",
     sent: "भेजे गए",
-    delivered: "पहुँच गया",
+    delivered: "डिलीवरी की पुष्टि",
     opened: "खोले गए",
     clicked: "क्लिक किए गए",
     bounced: "बाउंस हुए",
@@ -330,5 +331,15 @@ export const translations: typeof enTranslations = {
       asc: "बढ़ता क्रम",
       desc: "घटता क्रम",
     },
+  },
+  figures: {
+    title: "ईमेल भेजना",
+    description: "भेजे गए, लौटे और विफल ईमेल, पिछली अवधि की तुलना में।",
+    sent: "भेजे गए ईमेल",
+    bounced: "लौटकर आए ईमेल",
+    bounceRate: "लौटकर आए ईमेल का हिस्सा",
+    failed: "ईमेल जो भेजे नहीं जा सके",
+    overTime: "समय के साथ ईमेल",
+    byType: "प्रकार के अनुसार ईमेल",
   },
 };

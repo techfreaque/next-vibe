@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek sem censura online: V4.1 abliterado, sem GPU",
     description:
       "Converse com o DeepSeek sem censura no navegador, sem GPU nem conta. Compare as builds abliteradas do DeepSeek V4.1 Flash, contexto e créditos grátis mensais.",
-    category: "Guia de modelos",
     imageAlt:
       "DeepSeek sem censura: o DeepSeek original ao lado das versões abliteradas",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia de modelos",
     readTime: "7 min de leitura",
     title: "DeepSeek sem censura: quais versões do V4 tiram o filtro",
     subtitle:

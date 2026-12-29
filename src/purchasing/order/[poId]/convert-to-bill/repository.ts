@@ -28,7 +28,7 @@ import {
 } from "@/payment/payment-terms/shared";
 
 import { purchaseOrderLines, purchaseOrders } from "../../../db";
-import { PurchaseOrderStatus } from "../../../enum";
+import { PURCHASE_ORDER_BILLABLE_STATUSES } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
   billedByPoLine,
@@ -36,12 +36,6 @@ import {
   refreshPurchaseOrderBilling,
 } from "../../three-way-match";
 import type definition from "./definition";
-
-/** A bill can be raised once goods (or services) were received. */
-const BILLABLE_STATUSES = new Set<string>([
-  PurchaseOrderStatus.PARTIALLY_RECEIVED,
-  PurchaseOrderStatus.RECEIVED,
-]);
 
 const UNITS = 10_000;
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -180,7 +174,12 @@ export class OrderConvertToBillRepository {
             ),
           )
           .for("update", { of: purchaseOrders });
-        if (!order || !BILLABLE_STATUSES.has(order.status)) {
+        if (
+          !order ||
+          !PURCHASE_ORDER_BILLABLE_STATUSES.some(
+            (status) => status === order.status,
+          )
+        ) {
           return conflict;
         }
         const currency = z.enum(CurrenciesArr).safeParse(order.currency);

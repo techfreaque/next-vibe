@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
   collection: {
     dateFrom: "Data da fatura a partir de",
     dateTo: "Data da fatura até",
+    unpaid: "A pagar",
     needsReview: "A rever",
     dueWeek: "Vencem nos próximos 7 dias",
   },
@@ -111,9 +112,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "Buscar documentos",
-    description:
-      "Busque contas a pagar pelo número da fatura, pelo nome do fornecedor ou pelo ID da conta. Filtre por empresa ou status.",
-    placeholder: "Número da fatura ou fornecedor",
+    description: "Número da fatura, fornecedor ou valor",
+    placeholder: "Número da fatura, fornecedor ou valor",
   },
   status: {
     label: "Status",

@@ -14,4 +14,3 @@ export const scopedTranslation = createScopedTranslation({
   pt: () => require("./pt").translations,
   id: () => require("./id").translations,
 });
-

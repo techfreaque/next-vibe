@@ -16,8 +16,9 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db, retryPgliteOperation } from "next-vibe/database";
+import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
 import { accountLeadOrder, userLeadLinks } from "next-vibe/identity/lead/db";
@@ -261,7 +262,8 @@ export async function validateWsSession(
       )
       .limit(1)
       .as("live_session");
-    const rows = await retryPgliteOperation(
+    const rows = await repeatDatabaseCall(
+      "websocket session",
       () =>
         db
           .select({
@@ -276,12 +278,7 @@ export async function validateWsSession(
           .leftJoin(accountLead, eq(accountLead.userId, users.id))
           .leftJoin(userRoles, eq(userRoles.userId, users.id))
           .where(and(eq(users.isActive, true), eq(users.isBanned, false))),
-      (error) => {
-        logger.error(
-          "Error looking up WebSocket session. Retrying.",
-          databaseFailureDiagnostics(error),
-        );
-      },
+      logger,
     );
     const session = rows[0];
     if (!session) {

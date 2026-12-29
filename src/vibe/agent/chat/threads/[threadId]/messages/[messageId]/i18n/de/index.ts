@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
         description: "Ungültige Anfrageparameter",
       },
       network: {
-        title: "Netzwerkfehler",
+        title: "Die Nachricht wurde nicht gelöscht",
         description: "Verbindung zum Server nicht möglich",
       },
       unauthorized: {

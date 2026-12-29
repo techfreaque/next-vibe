@@ -10,6 +10,8 @@
 
 import "server-only";
 
+import { type SQL, sql } from "drizzle-orm";
+import { fetchProviderForRequest as providerFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
 
@@ -18,6 +20,7 @@ import { whopFingerprintCardSchema } from "../../risk/card-identity/whop";
 import { getWhopCredentials } from "./config";
 
 export const WHOP_API_VERSION_DATE = "2026-11-25";
+const WHOP_SCHEDULE_API_VERSION_DATE = "2026-12-23";
 
 /** Money object since 2026-09-02-1; older pins and some fields send numbers. */
 export const whopMoneySchema = z.union([
@@ -51,7 +54,26 @@ const metadataSchema = z
   .nullable()
   .optional();
 
-export const whopPaymentSchema = z.object({
+/**
+ * Payment metadata key that names our checkout. Whop sets
+ * `checkout_configuration_id` only for payments made on its own page.
+ */
+export const WHOP_CHECKOUT_ID_KEY = "whopCheckoutId";
+
+/** The checkout a raw payment in a stored webhook belongs to. */
+export function whopCheckoutIdSql(payment: SQL): SQL {
+  return sql`coalesce(${payment}->>'checkout_configuration_id', ${payment} #>> ${sql.raw(`'{metadata,${WHOP_CHECKOUT_ID_KEY}}'`)})`;
+}
+
+/** The checkout id our own card form wrote into the payment, if any. */
+export function whopCheckoutIdFromMetadata(
+  metadata: { [key: string]: JsonValue } | null | undefined,
+): string | null {
+  const id = metadata?.[WHOP_CHECKOUT_ID_KEY];
+  return typeof id === "string" ? id : null;
+}
+
+export const whopPaymentFields = z.object({
   id: z.string(),
   account_id: z.string().nullish(),
   status: z.string().nullable().optional(),
@@ -130,6 +152,13 @@ export const whopPaymentSchema = z.object({
   user: z.object({ id: z.string().nullish() }).nullish(),
   metadata: metadataSchema,
 });
+/** A payment, with the checkout id wherever Whop put it. */
+export const whopPaymentSchema = whopPaymentFields.transform((payment) => ({
+  ...payment,
+  checkout_configuration_id:
+    payment.checkout_configuration_id ??
+    whopCheckoutIdFromMetadata(payment.metadata),
+}));
 export type WhopPayment = z.infer<typeof whopPaymentSchema>;
 
 export const whopMembershipSchema = z.object({
@@ -148,6 +177,12 @@ export const whopMembershipSchema = z.object({
     .nullable()
     .optional(),
   billing_period_days: z.number().nullable().optional(),
+  cancels_at: z.string().nullish(),
+  collection_method: z.string().nullish(),
+  promo_code_id: z.string().nullish(),
+  renewal_price: whopMoneySchema.nullish(),
+  scheduled_variant_id: z.string().nullish(),
+  variant_id: z.string().nullish(),
   manage_url: z.string().nullable().optional(),
   metadata: metadataSchema,
 });
@@ -238,6 +273,7 @@ export const whopVariantSchema = z.object({
   billing_period: z.number().nullable().optional(),
   initial_price: whopMoneySchema.nullable().optional(),
   renewal_price: whopMoneySchema.nullable().optional(),
+  tax_type: z.string().nullish(),
   currency: z.string().nullable().optional(),
   visibility: z.string().nullable().optional(),
   purchase_url: z.string().nullable().optional(),
@@ -294,6 +330,8 @@ export async function whopRequest<T extends z.ZodType>(params: {
   body?: { [key: string]: JsonValue };
   query?: Record<string, string>;
   idempotencyKey?: string;
+  apiVersionDate?: string;
+  signal?: AbortSignal;
 }): Promise<WhopResult<z.infer<T>>> {
   const { apiKey, baseUrl: base } = getWhopCredentials();
   if (!apiKey) {
@@ -303,12 +341,12 @@ export async function whopRequest<T extends z.ZodType>(params: {
     ? `?${new URLSearchParams(params.query).toString()}`
     : "";
   try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-    const response = await fetch(`${base}${params.path}${search}`, {
+    const response = await providerFetch(`${base}${params.path}${search}`, {
       method: params.method,
+      signal: params.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        "Api-Version-Date": WHOP_API_VERSION_DATE,
+        "Api-Version-Date": params.apiVersionDate ?? WHOP_API_VERSION_DATE,
         ...(params.body ? { "Content-Type": "application/json" } : {}),
         ...(params.idempotencyKey
           ? { "Idempotency-Key": params.idempotencyKey }
@@ -355,6 +393,53 @@ export function getWhopMembership(
   });
 }
 
+export function getWhopPlanChangeMembership(
+  membershipId: string,
+): Promise<WhopResult<WhopMembership>> {
+  return whopRequest({
+    method: "GET",
+    path: `/memberships/${encodeURIComponent(membershipId)}`,
+    schema: whopMembershipSchema,
+    apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+  });
+}
+
+export function getWhopVariant(
+  variantId: string,
+): Promise<WhopResult<WhopVariant>> {
+  return whopRequest({
+    method: "GET",
+    path: `/variants/${encodeURIComponent(variantId)}`,
+    schema: whopVariantSchema,
+  });
+}
+
+export function scheduleWhopMembershipVariant(
+  membershipId: string,
+  variantId: string | null,
+): Promise<WhopResult<WhopMembership>> {
+  return whopRequest({
+    method: "PATCH",
+    path: `/memberships/${encodeURIComponent(membershipId)}`,
+    schema: whopMembershipSchema,
+    apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+    body: { scheduled_variant_id: variantId },
+  });
+}
+
+/** Takes back a cancellation at the end of the paid period. */
+export function keepWhopMembership(
+  membershipId: string,
+): Promise<WhopResult<WhopMembership>> {
+  return whopRequest({
+    method: "PATCH",
+    path: `/memberships/${encodeURIComponent(membershipId)}`,
+    schema: whopMembershipSchema,
+    apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+    body: { cancel_at_period_end: false },
+  });
+}
+
 export function getWhopPayment(
   paymentId: string,
 ): Promise<WhopResult<WhopPayment>> {
@@ -376,17 +461,30 @@ export type WhopPaymentPage = z.infer<typeof whopPaymentPageSchema>;
 
 export function listWhopPayments(params: {
   accountId: string;
+  membershipId?: string;
+  paidRenewalsOnly?: boolean;
   since?: string;
   before?: string;
   cursor?: string;
   heldOnly?: boolean;
+  signal?: AbortSignal;
 }): Promise<WhopResult<WhopPaymentPage>> {
   return whopRequest({
     method: "GET",
     path: "/payments",
     schema: whopPaymentPageSchema,
+    signal: params.signal,
+    ...(params.paidRenewalsOnly && {
+      apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+    }),
     query: {
       account_id: params.accountId,
+      ...(params.membershipId && { membership_id: params.membershipId }),
+      ...(params.paidRenewalsOnly && {
+        statuses: "paid",
+        substatuses: "succeeded",
+        billing_reasons: "subscription_cycle",
+      }),
       ...(params.since && { created_after: params.since }),
       ...(params.before && { created_before: params.before }),
       ...(params.heldOnly && {
@@ -612,7 +710,9 @@ const accountSchema = z.object({ id: z.string() });
 let cachedAccountId: { key: string; id: string } | null = null;
 
 /** Account id (biz_...) of the active key: env value, else GET /accounts/me. */
-export async function getWhopAccountId(): Promise<WhopResult<string>> {
+export async function getWhopAccountId(
+  signal?: AbortSignal,
+): Promise<WhopResult<string>> {
   const credentials = getWhopCredentials();
   if (credentials.accountId) {
     return { ok: true, data: credentials.accountId };
@@ -624,6 +724,7 @@ export async function getWhopAccountId(): Promise<WhopResult<string>> {
   const account = await whopRequest({
     method: "GET",
     path: "/accounts/me",
+    signal,
     schema: accountSchema,
   });
   if (!account.ok) {

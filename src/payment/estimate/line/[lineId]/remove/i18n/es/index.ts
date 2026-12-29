@@ -1,20 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimación",
-  tags: { payment: "pago", estimate: "Estimaciones", lines: "líneas" },
+  category: "Presupuesto",
+  tags: { payment: "pago", estimate: "presupuesto", lines: "líneas" },
   post: {
-    title: "Quitar la línea de cálculo",
+    title: "Quitar línea del presupuesto",
     titleShort: "Quitar la línea",
-    description: "Eliminar un tema de línea de un proyecto de estimación",
+    description: "Quita una línea de un presupuesto en borrador.",
     form: {
-      title: "Quitar la línea de cálculo",
-      description: "Retire este artículo de línea de la estimación",
+      title: "Quitar línea del presupuesto",
+      description: "Quita esta línea del presupuesto.",
     },
     response: {
       estimateId: "Presupuesto",
       success: "Operación completada",
-      message: "Mensaje de Estado",
+      message: "Mensaje de estado",
     },
     errors: {
       unauthorized: {
@@ -45,31 +45,31 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflicto",
         description:
-          "La estimación debe estar en estado DRAFT para eliminar líneas",
+          "Solo puedes eliminar líneas de un presupuesto en borrador.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
       title: "Línea eliminada",
-      description: "Apartado de la estimación",
+      description: "Línea eliminada del presupuesto.",
     },
   },
   lineId: {
-    label: "Línea ID",
-    description: "El artículo de la línea para eliminar",
+    label: "ID de la línea",
+    description: "Línea que quieres quitar.",
   },
   widget: {
     lineTotal: "Total de la línea",
     back: "Atrás",
     submit: "Quitar la línea",
-    removed: "Tema de línea eliminado de la estimación.",
-    confirmTitle: "¿Retirar este artículo de línea?",
+    removed: "Línea eliminada del presupuesto.",
+    confirmTitle: "¿Quitar esta línea?",
     confirmDescription:
-      "Esto eliminará permanentemente el elemento de línea de la estimación. Los totales serán recalculados.",
-    confirmButton: "Retirar",
+      "La línea se eliminará del presupuesto y se recalcularán los totales.",
+    confirmButton: "Quitar línea",
     cancelButton: "Cancelar",
   },
 };

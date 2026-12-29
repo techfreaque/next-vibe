@@ -26,6 +26,16 @@ export const translations: typeof enTranslations = {
       description:
         "Die Nachricht, deren Antwort gestoppt werden soll, auch wenn die Antwort noch nicht begonnen hat",
     },
+    runId: {
+      label: "Antwort-ID",
+      description:
+        "Nur diese Antwort stoppen. Eine neuere Antwort im selben Chat läuft weiter",
+    },
+    withdraw: {
+      label: "Zurückziehen",
+      description:
+        "Die Nachricht zurückziehen: Kommt sie später doch noch an, wird sie weder gespeichert noch beantwortet. Laufende Antworten gehen weiter",
+    },
     response: {
       title: "Abbruchergebnis",
       description: "Ergebnis des Abbruchvorgangs",

@@ -261,6 +261,7 @@ export const translations: typeof enTranslations = {
       description: "Total laporan sudah diperbarui.",
     },
     widget: {
+      chooseExpense: "Buka laporan dan pilih pengeluaran yang ingin dihapus.",
       consequence: "Baris dihapus dan total dihitung ulang.",
       submit: "Hapus baris",
     },
@@ -401,8 +402,7 @@ export const translations: typeof enTranslations = {
     colTax: "PPN",
     colAmount: "Jumlah",
     refusedTitle: "Ditolak",
-    receiptsMissing:
-      "Lampirkan minimal satu struk sebelum mengajukan.",
+    receiptsMissing: "Lampirkan minimal satu struk sebelum mengajukan.",
     blocked: "Langkah ini belum bisa dilakukan untuk laporan ini.",
   },
   errors: {

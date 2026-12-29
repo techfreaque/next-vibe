@@ -5,17 +5,19 @@ import { structuredPatch } from "diff";
  * Cortex revisions: the before/after snapshot behind every diff, revert and
  * the per-file history (../revisions/).
  *
- * The store (../store.ts) writes one revision for every change to a file, in
+ * The store (store/store.ts) writes one revision for every change to a file, in
  * the same transaction as the change; cortex-revert undoes one, cortex-restore
  * writes either side back. The newest CORTEX_REVISION_LIMITS_PER_FILE per file
  * are kept, never fewer than the change just made.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { chatMessages, chatThreads } from "../../chat/db";
+import { requestKey } from "../_shared/change-request";
 import {
   CORTEX_DIFF_CONTEXT_LINES,
   CORTEX_DIFF_MAX_LINE_CHARS,
@@ -29,11 +31,16 @@ import {
   cortexNodeRevisions,
   cortexNodes,
 } from "../db";
+import { DREAM_LOG } from "../dream/paths";
 import { CortexNodeType } from "../enum";
+import { originChat } from "../mounts/threads";
 import { getMountPrefix, getNode, isVirtualWritable } from "../repository";
-import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
+import {
+  CORTEX_REVISION_LIMITS_PER_FILE,
+  type CortexLastChange,
+} from "../revisions/constants";
 import { CortexRevisionOperation } from "../revisions/enum";
-import { adoptVersions } from "../store";
+import { adoptVersions } from "../store/store";
 
 /** Diffs that take longer than this are skipped (the revision still stores). */
 const DIFF_TIMEOUT_MS = 1500;
@@ -248,7 +255,7 @@ export async function readRevisionFile(
 /** A listed revision. Texts above the size limit stay in the database. */
 export interface ListedCortexRevision extends Pick<
   CortexNodeRevision,
-  "id" | "createdAt" | "source" | "operation" | "previousPath"
+  "id" | "createdAt" | "source" | "operation" | "path" | "previousPath"
 > {
   /** Null when before and after together are larger than `maxTextBytes`. */
   beforeContent: string | null;
@@ -290,6 +297,7 @@ export async function listCortexRevisions(
       createdAt: cortexNodeRevisions.createdAt,
       source: cortexNodeRevisions.source,
       operation: cortexNodeRevisions.operation,
+      path: cortexNodeRevisions.path,
       previousPath: cortexNodeRevisions.previousPath,
       beforeContent: sql<
         string | null
@@ -314,4 +322,127 @@ export async function listCortexRevisions(
     )
     .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
     .limit(CORTEX_REVISION_LIMITS_PER_FILE);
+}
+
+/**
+ * The newest change of each of these files, by path. A file without one was
+ * last written before versions were kept.
+ */
+export async function lastChanges(
+  userId: string,
+  paths: readonly string[],
+): Promise<Map<string, CortexLastChange>> {
+  if (paths.length === 0) {
+    return new Map();
+  }
+  const mine = eq(cortexNodeRevisions.userId, userId);
+  const change = {
+    source: cortexNodeRevisions.source,
+    at: cortexNodeRevisions.createdAt,
+    changeId: requestKey.as("change_id"),
+    requestId: cortexNodeRevisions.requestId,
+  };
+  const newest = db
+    .select(change)
+    .from(cortexNodeRevisions)
+    .where(and(mine, eq(cortexNodeRevisions.nodeId, cortexNodes.id)))
+    .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
+    .limit(1)
+    .as("newest");
+  const [stored, byPath] = await Promise.all([
+    db
+      .select({
+        path: cortexNodes.path,
+        source: newest.source,
+        at: newest.at,
+        changeId: newest.changeId,
+        requestId: newest.requestId,
+      })
+      .from(cortexNodes)
+      .innerJoinLateral(newest, sql`true`)
+      .where(
+        and(
+          eq(cortexNodes.userId, userId),
+          eq(cortexNodes.isDeleted, false),
+          inArray(cortexNodes.path, [...paths]),
+        ),
+      ),
+    // Skill files have no row that stands for them.
+    db
+      .selectDistinctOn([cortexNodeRevisions.path], {
+        path: cortexNodeRevisions.path,
+        ...change,
+      })
+      .from(cortexNodeRevisions)
+      .where(
+        and(
+          mine,
+          isNull(cortexNodeRevisions.nodeId),
+          inArray(cortexNodeRevisions.path, paths.filter(isVirtualWritable)),
+        ),
+      )
+      .orderBy(
+        cortexNodeRevisions.path,
+        desc(cortexNodeRevisions.createdAt),
+        desc(cortexNodeRevisions.id),
+      ),
+  ]);
+  const changes = [...stored, ...byPath];
+  const origins = await originsOf(
+    userId,
+    changes.flatMap(({ requestId }) => requestId ?? []),
+  );
+  return new Map(
+    changes.map(({ path, requestId, ...last }) => {
+      const from = requestId ? origins.get(requestId) : undefined;
+      // A report does not come from itself.
+      return [path, from && from !== path ? { ...last, from } : last];
+    }),
+  );
+}
+
+/** Where a person can read how a change came about, by its request. */
+async function originsOf(
+  userId: string,
+  requests: readonly string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(requests)];
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const [chats, reports] = await Promise.all([
+    db
+      .select({
+        request: chatMessages.id,
+        id: chatThreads.id,
+        title: chatThreads.title,
+        rootFolderId: chatThreads.rootFolderId,
+      })
+      .from(chatMessages)
+      .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
+      .where(
+        and(eq(chatThreads.userId, userId), inArray(chatMessages.id, ids)),
+      ),
+    db
+      .select({
+        request: cortexNodeRevisions.requestId,
+        path: cortexNodes.path,
+      })
+      .from(cortexNodeRevisions)
+      .innerJoin(cortexNodes, eq(cortexNodes.id, cortexNodeRevisions.nodeId))
+      .where(
+        and(
+          eq(cortexNodeRevisions.userId, userId),
+          inArray(cortexNodeRevisions.requestId, ids),
+          eq(cortexNodes.isDeleted, false),
+          like(cortexNodes.path, `${DREAM_LOG}/%`),
+        ),
+      ),
+  ]);
+  return new Map([
+    ...reports.flatMap(({ request, path }) =>
+      request ? [[request, path] as const] : [],
+    ),
+    ...chats.map((chat) => [chat.request, originChat(chat).path] as const),
+  ]);
 }

@@ -733,7 +733,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Rozmawiaj, twórz, łącz się. Tekst, obrazy, wideo i muzyka.",
     privacyTagline:
-      "Prywatna AI z {{modelCount}} modelami do czatu, obrazów, wideo i muzyki.",
+      "AI z dbałością o prywatność: {{modelCount}} modeli do czatu, a do tego obrazy, wideo i muzyka.",
     platform: {
       title: "Platforma",
       features: "Funkcje",

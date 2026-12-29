@@ -24,7 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { SalesOrderStatus } from "../../../../enum";
-import { useSalesOrder } from "../../../action-confirm";
+import { useSalesOrder } from "../../../shared/action-confirm";
 import type definition from "./definition";
 
 export function SalesOrderLineAddWidget({

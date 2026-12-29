@@ -48,12 +48,12 @@ export async function getMoneyOverview(
   locale: CountryLanguage,
 ): Promise<ResponseType<MoneyOverview>> {
   try {
-    const [revenue, { report: usage, guestSpendUsd }] = await Promise.all([
+    const [revenue, usage] = await Promise.all([
       RevenueReportRepository.build(win, {
         kind: RevenueKind.ALL,
         includeInternal: false,
       }),
-      CreditUsageReportRepository.build(win, {
+      CreditUsageReportRepository.summarize(win, {
         actor: UsageActor.ALL,
         creditKind: UsageCreditKind.ALL,
         includeInternal: false,
@@ -75,7 +75,7 @@ export async function getMoneyOverview(
         payingCustomers: revenue.kpis.payingCustomers,
         activeSubscriptions: revenue.kpis.activeSubscriptions,
         creditSpendUsd: usage.kpis.spendUsd,
-        guestSpendUsd,
+        guestSpendUsd: usage.guestSpendUsd,
         upstreamCostUsd: usage.kpis.upstreamCostUsd,
         costedSpendUsd: usage.kpis.costedSpendUsd,
         marginUsd: usage.kpis.marginUsd,

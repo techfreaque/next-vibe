@@ -44,11 +44,11 @@ import {
   type LedgerReportCurrencyScope,
   resolveLedgerReportScope,
 } from "@/chart-of-accounts/shared/report-currency";
-import { accountingYearClosings } from "@/chart-of-accounts/year-end/db";
 import {
   annualOpeningBoundary,
   excludeAnnualClosingJournals,
   excludeAnnualOpeningBridgeLines,
+  isAnnualOpeningJournal,
 } from "@/chart-of-accounts/year-end/report-ledger";
 import { contactPartners } from "@/contacts/db";
 import { contactPartnerVerifications } from "@/contacts/verification/db";
@@ -56,7 +56,7 @@ import {
   VerificationCheckKind,
   VerificationStatus,
 } from "@/contacts/verification/enum";
-import { parseVerificationDetails } from "@/contacts/verification/repository";
+import { parseVerificationDetails } from "@/contacts/verification/shared/repository";
 import { bankStatementLines } from "@/finance/bank/db";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 import { extractBillBankDetails } from "@/payment/bill/payment-batch/model";
@@ -452,18 +452,6 @@ interface AggregatedAccountRow {
   subtype: string;
   debitUnits: string;
   foreignSummary: string | null;
-}
-
-function isAnnualOpeningJournal(): SQL {
-  return sql`exists (
-    select 1
-    from ${accountingYearClosings}
-    where ${accountingYearClosings.id} = ${journalEntries.sourceId}
-      and ${accountingYearClosings.companyId} = ${journalEntries.companyId}
-      and ${accountingYearClosings.postings} @> jsonb_build_array(
-        jsonb_build_object('entryId', ${journalEntries.id}, 'stage', 'opening'::text)
-      )
-  )`;
 }
 
 async function aggregateAccounts(

@@ -1,0 +1,71 @@
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { customerCreditLimits } from "../../db";
+import { scopedTranslation } from "../../i18n";
+import { CreditControlLimitsRepository } from "../repository";
+import type definition from "./definition";
+
+export class CreditLimitRecordRepository {
+  static async get(
+    userId: string,
+    id: string,
+    asOfDate: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<typeof definition.GET.types.ResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const missing = fail({
+      message: t("errors.notFound.description"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    try {
+      const [scope] = await db
+        .select({ companyId: customerCreditLimits.companyId })
+        .from(customerCreditLimits)
+        .where(eq(customerCreditLimits.id, id))
+        .limit(1);
+      if (!scope) {
+        return missing;
+      }
+      const result = await CreditControlLimitsRepository.readLimits(
+        userId,
+        { companyId: scope.companyId, asOfDate },
+        logger,
+        locale,
+        id,
+      );
+      if (!result.success) {
+        return result.errorType.errorKey ===
+          ErrorResponseTypes.FORBIDDEN.errorKey
+          ? missing
+          : result;
+      }
+      const [item] = result.data.items;
+      return item
+        ? success({
+            companyId: scope.companyId,
+            canManage: result.data.canManage,
+            item,
+          })
+        : missing;
+    } catch (error) {
+      logger.error("Failed to load customer credit limit", parseError(error));
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}

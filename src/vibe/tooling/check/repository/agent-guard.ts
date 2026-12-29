@@ -1,20 +1,24 @@
 /**
  * Repo-wide check guard for coding agents.
  *
- * A repo-wide `vibe check` starts tsgo + oxlint + ESLint over every file and
+ * A repo-wide `vibe check` starts tsrs + oxlint + ESLint over every file and
  * needs several GB of RAM. Several coding agents doing that at once took the
  * whole machine down (OOM, 2026-12-03). Agents check only the files they
  * touched, once at the end of their task; the single full check belongs to
  * the deploy gate, which asks for it explicitly with `--full`.
  *
- * Pure module (no server-only, no env schema): `vibe coding-agent` imports the
+ * Pure module (no server-only, no env schema): the native agent runner imports the
  * marker name to set it on every agent it spawns.
  */
 
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { existsSync } from "node:fs";
+import { delimiter, dirname, isAbsolute, join, resolve, sep } from "node:path";
 
-/** Set to "1" by `vibe coding-agent` for every agent it spawns. */
+/** Set to "1" for every CLI that ai-run starts. */
 export const CODING_AGENT_ENV_MARKER = "VIBE_CODING_AGENT";
+
+/** Process that runs the agent. What the agent opens is closed when it ends. */
+const CODING_AGENT_PID_ENV = "VIBE_CODING_AGENT_PID";
 
 /**
  * Environment variables that mean "a coding agent started this process".
@@ -29,12 +33,42 @@ const CODING_AGENT_ENV_KEYS: readonly string[] = [
   "CODEX_THREAD_ID",
 ];
 
-/** The child env entries `vibe coding-agent` adds for a spawned agent. */
+/** The child env entries of a started agent CLI. */
 export const CODING_AGENT_CHILD_ENV: Readonly<Record<string, string>> = {
   [CODING_AGENT_ENV_MARKER]: "1",
+  [CODING_AGENT_PID_ENV]: String(process.pid),
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
+
+/** The agent this process works for. Claude Code names itself in CLAUDE_PID. */
+export function codingAgentPid(env: Env): number | undefined {
+  const pid = Number(env[CODING_AGENT_PID_ENV] ?? env["CLAUDE_PID"]);
+  return Number.isSafeInteger(pid) && pid > 0 ? pid : undefined;
+}
+
+/** Install the checkout's command guard for all provider launchers. */
+export function codingAgentChildEnv<E extends Env>(env: E, cwd: string): E {
+  let directory = resolve(cwd);
+  while (true) {
+    const guard = join(directory, "scripts", "agent-bin");
+    if (existsSync(join(guard, "repo-copy-guard.py"))) {
+      const path = (env.PATH ?? "")
+        .split(delimiter)
+        .filter((entry) => entry !== guard);
+      return {
+        ...env,
+        ...CODING_AGENT_CHILD_ENV,
+        PATH: [guard, ...path].join(delimiter),
+      };
+    }
+    const parent = dirname(directory);
+    if (parent === directory) {
+      return { ...env, ...CODING_AGENT_CHILD_ENV };
+    }
+    directory = parent;
+  }
+}
 
 export function isCodingAgentEnv(env: Env): string | undefined {
   return CODING_AGENT_ENV_KEYS.find((key) => {

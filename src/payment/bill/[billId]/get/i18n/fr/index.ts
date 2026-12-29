@@ -101,9 +101,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Total dû à ce fournisseur",
+    supplierStillOwed:
+      "Vous devez encore {{amount}} à ce fournisseur sur d’autres factures.",
+    supplierOwedTotal:
+      "Au total, vous devez encore {{amount}} à ce fournisseur.",
+    showSupplierOpen: "Voir les factures ouvertes",
     paymentOn: "Paiement du {{date}}",
     approveNext: "Une fois approuvée, elle peut être payée.",
-    draftNext: "Comparez-la avec l'original, puis confirmez la réception.",
+    draftNext: "Comparez-la avec l’original, puis validez-la.",
     stillOpen: "Il reste {{amount}} à payer.",
     overdueSince: "{{amount}} en retard depuis le {{date}}.",
     stillOpenDue: "Il reste {{amount}} à payer, échéance le {{date}}.",
@@ -135,7 +141,6 @@ export const translations: typeof enTranslations = {
     taxIncludedCost: "TVA incluse dans la charge",
     reverseCharge: "TVA à payer par autoliquidation",
 
-    markReceived: "Marquer comme reçue",
     back: "Retour",
     submit: "Rechercher la facture",
     billNumber: "Facture",
@@ -153,7 +158,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     subtotal: "Sous-total",
     approveBill: "Approuver la facture",
-    payBill: "Payer la facture",
+    payBill: "Enregistrer le paiement",
     addLine: "Ajouter une ligne",
     accountingEvidence: "Écritures comptables",
     approvalJournal: "Comptabilisation de la facture",

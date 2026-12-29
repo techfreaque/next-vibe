@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Ação sobre a fatura",
   statusChanged:
     "O estado da fatura mudou. Volte a abri-la e confirme o estado atual.",
+  approveNow: "Aprovar já",
+  approveNowHelp:
+    "Lança o rascunho em um só passo em vez de apenas registrar a chegada.",
+  receiveOnly: "Só marcar como recebida",
   receiveBill: "Marcar conta como recebida",
   supplierDocument: {
     confirmMissing: "Confirmar que não há documento do fornecedor disponível",
@@ -150,8 +154,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID do lançamento contábil",
     },
     widget: {
-      receiveDescription:
-        "Registra que a conta chegou. Nada é lançado até você aprovar.",
       back: "Voltar",
       submit: "Aprovar conta",
       confirmTitle: "Aprovar esta conta?",

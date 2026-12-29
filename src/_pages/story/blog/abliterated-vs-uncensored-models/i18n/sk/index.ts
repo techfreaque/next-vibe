@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliterované vs bez cenzúry: modely AI, príklady a test",
     description:
       "Abliterovaný model má z váh odstránený smer odmietania. Porovnaj abliteráciu s doladením bez cenzúry a vyskúšaj online s {{guestCredits}} kreditmi zadarmo.",
-    category: "Sprievodca modelmi",
     imageAlt: "Vysvetlenie troch druhov modelov AI bez cenzúry",
     keywords:
       "abliterovaný LLM, abliterované modely, abliterated LLM, abliterácia LLM, sú abliterované modely bezpečné, abliterované a necenzurované modely, čo je abliterovaný model, vysvetlenie abliterácie, modely AI bez cenzúry, doladenie bez cenzúry, GLM 5.3 Uncensored, DeepSeek V4.1 Flash Uncensored, Kimi K3.1 Pro Uncensored, UncensoredLM, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "8 min čítania",
     title: "Modely AI abliterované vs bez cenzúry: čo sa mení vo váhach?",
     subtitle:

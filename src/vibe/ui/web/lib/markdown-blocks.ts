@@ -15,11 +15,13 @@
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 /** Any fence, also one indented inside a list item. */
-const NESTED_FENCE = /^\s+(?:`{3,}|~{3,})|^\s*(?:[-*+>]|\d+[.)])\s.*(?:`{3,}|~{3,})/;
+const NESTED_FENCE =
+  /^\s+(?:`{3,}|~{3,})|^\s*(?:[-*+>]|\d+[.)])\s.*(?:`{3,}|~{3,})/;
 const REACHES_FURTHER =
   /^ {0,3}(?:\[[^\]\n]+\]:|<(?:!|\?|\/?(?:pre|script|style|textarea)\b))/im;
 /** Text or a heading; never a list marker, quote, table row, rule or HTML. */
-const STARTS_BLOCK = /^(?:#{1,6}\s|[\p{L}"'(“„«¿¡]|\*{1,2}[^\s*]|\d+(?![\d.)]))/u;
+const STARTS_BLOCK =
+  /^(?:#{1,6}\s|[\p{L}"'(“„«¿¡]|\*{1,2}[^\s*]|\d+(?![\d.)]))/u;
 
 export function splitMarkdownBlocks(markdown: string): string[] {
   if (REACHES_FURTHER.test(markdown)) {
@@ -33,11 +35,7 @@ export function splitMarkdownBlocks(markdown: string): string[] {
   for (const line of markdown.split("\n")) {
     const mark = FENCE.exec(line);
     if (fence !== null) {
-      if (
-        mark &&
-        mark[1].startsWith(fence) &&
-        mark[2].trim() === ""
-      ) {
+      if (mark && mark[1].startsWith(fence) && mark[2].trim() === "") {
         fence = null;
       }
     } else if (mark) {

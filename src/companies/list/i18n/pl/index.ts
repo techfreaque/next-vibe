@@ -79,21 +79,16 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       noMembership: "Brak członkostwa",
-      back: "Wstecz",
-      loading: "Ładowanie firm...",
       title: "Firmy",
       create: "Nowa firma",
       previous: "Wstecz",
       next: "Dalej",
-      total: "firm",
-      totalSingular: "firma",
       inactive: "Nieaktywna",
       searchPlaceholder: "Filtruj firmy po nazwie, kraju lub walucie...",
       selectedWorkspace: "Aktywna",
       empty: {
         title: "Brak firm",
         hint: "Utwórz firmę, żeby zarządzać księgowością, fakturami i zespołem.",
-        cta: "Utwórz pierwszą firmę",
       },
     },
     response: {
@@ -105,8 +100,6 @@ export const translations: typeof enTranslations = {
       isActive: "Aktywna",
       country: "Kraj",
       currency: "Waluta",
-      email: "E-mail",
-      createdAt: "Utworzono",
     },
   },
 };

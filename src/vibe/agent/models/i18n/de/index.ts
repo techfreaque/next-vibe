@@ -1,7 +1,22 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "Das Gratisangebot für {{model}} ist abgelaufen.",
   retiredModel:
     "{{model}} wurde eingestellt. Wähle {{successor}}, um fortzufahren.",
+  unavailableModel: {
+    notChosen: "Es ist kein Modell ausgewählt. {{next}}",
+    nothingOffered: "Dafür steht hier gerade kein Modell zur Verfügung.",
+    unknown: "{{model}} gibt es hier nicht. {{next}}",
+    unknownUnnamed: "Dieses Modell gibt es nicht. {{next}}",
+    notOffered: "{{model}} ist hier gerade nicht verfügbar. {{next}}",
+    pick: "Verfügbar sind: {{models}}. Wähle eines davon und versuch es noch einmal.",
+    none: "Auch sonst steht dafür gerade nichts zur Verfügung.",
+    forAdmin: "{{message}} Nur für Admins sichtbar: {{reason}}",
+    switchedOff: "Das Modell ist in der Modellliste abgeschaltet.",
+    providersMissing: "Auf diesem Server nicht eingerichtet: {{providers}}.",
+    providersDown:
+      "Die Anbieter sind eingerichtet, aber gerade nicht erreichbar.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} kann die Generierung ablehnen und den Versuch trotzdem berechnen. Bei einer Ablehnung kostet der Versuch etwa {{credits}} Credits.",
@@ -224,6 +239,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Ca. {{cost}} Credits/Nachricht",
       shortReplyEstimate: "Ca. {{cost}} Credits · kurze Antwort",
       chatReplyEstimate: "Ca. {{cost}} Credits · dieser Chat",
+      perAnswer: {
+        one: "ca. {{count}} Credit pro Antwort",
+        few: "ca. {{count}} Credits pro Antwort",
+        other: "ca. {{count}} Credits pro Antwort",
+        underOne: "unter 1 Credit",
+      },
       exactPerMsg: "{{cost}} Credits/Anfrage",
       perImg: "{{cost}} Credits/Bild",
       perClip: "{{cost}} Credits/Clip",
@@ -234,6 +255,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0,1",
     },
     tokenBased: {
+      comparison:
+        "Geschätzte Credits für eine kurze Antwort: etwa {{input}} Eingabe- und {{output}} Ausgabetokens. Kontext und Tools können die Kosten erhöhen.",
+      comparisonInChat:
+        "Geschätzte Credits für die nächste Antwort in diesem Chat. Längere Nachrichten und der Einsatz von Tools können die Kosten erhöhen.",
       listedRates:
         "Listenpreis je {{tokens}} Tokens: {{input}} Credits für die Eingabe, {{output}} für die Textausgabe.",
       chatBasis:
@@ -261,13 +286,15 @@ export const translations: typeof enTranslations = {
       title: "Preise für {{model}}",
       freeDescription:
         "Dieses Modell ist vollständig kostenlos ohne Credit-Kosten.",
-      fixedDescription: "Jede Anfrage an dieses Modell kostet gleich viel, egal wie lang sie ist.",
+      fixedDescription:
+        "Jede Anfrage an dieses Modell kostet gleich viel, egal wie lang sie ist.",
       costPerMessage: "Kosten pro Anfrage:",
       freeExplanation:
         "Dies ist ein kostenloses Modell ohne Nutzungsbeschränkungen.",
       freeHighlight: "Perfekt zum Testen und Experimentieren.",
       simpleLabel: "Fester Preis:",
-      simpleExplanation: " Eine einfache Antwort ist eine Anfrage. Nutzt das Modell ein Werkzeug, etwa um ein Bild zu erstellen, kommt für jeden Schritt eine Anfrage dazu.",
+      simpleExplanation:
+        " Eine einfache Antwort ist eine Anfrage. Nutzt das Modell ein Werkzeug, etwa um ein Bild zu erstellen, kommt für jeden Schritt eine Anfrage dazu.",
     },
     media: {
       sttVariablePrice:
@@ -315,8 +342,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Sprache-zu-Text-Kosten",
     },
     creditValue: "1 Credit = {{value}}",
-    freePlanMessages:
-      "Gratis-Tarif ({{credits}} Credits/Monat): ≈ {{count}} Nachrichten",
+    freePlanAnswers:
+      "Gratis-Tarif ({{credits}} Credits im Monat): rund {{count}} Antworten im Nutzerdurchschnitt.",
   },
   modelUtilities: {
     adultExplicit: "Explizite Erwachseneninhalte",
@@ -427,6 +454,8 @@ export const translations: typeof enTranslations = {
     NATIVE_CLAUDE_SONNET: "Claude Sonnet 5.5 (nativer Agent)",
     NATIVE_CLAUDE_OPUS: "Claude Opus 5.5 (nativer Agent)",
     NATIVE_CLAUDE_FABLE: "Claude Fable 5.2 (nativer Agent)",
+    NATIVE_CLAUDE_OPUS_56: "Claude Opus 5.6 (nativer Agent)",
+    NATIVE_CLAUDE_SONNET_56: "Claude Sonnet 5.6 (nativer Agent)",
     NATIVE_CODEX_SOL: "GPT-6.2 Sol (Codex)",
     NATIVE_CODEX_ASTRA: "GPT-6.2 Astra (Codex)",
     NATIVE_AGY_NEON: "Gemini 4 Neon (Antigravity)",

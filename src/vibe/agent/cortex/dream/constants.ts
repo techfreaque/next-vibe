@@ -1,5 +1,32 @@
 import { z } from "zod";
 
+/** Open: only its source says so. Fact: the person said so too. */
+export const DREAM_LINE_STATES = ["open", "fact", "deleted"] as const;
+
+/** A line from a mail, a page or an answer, as the receipt shows it. */
+const memoryRunLineSchema = z.object({
+  id: z.uuid(),
+  text: z.string(),
+  source: z.string(),
+  /** The file `source` names. */
+  path: z.string().nullable().optional(),
+  /** One of their own notes that stayed: is it still right? */
+  doubt: z.boolean().optional(),
+  target: z.string(),
+  /** Missing in the history of runs, which keeps how it was that night. */
+  state: z.enum(DREAM_LINE_STATES).optional(),
+});
+
+export type MemoryRunLine = z.infer<typeof memoryRunLineSchema>;
+
+/** A document looked at because of what the person said, and its price. */
+const memoryRunDocumentSchema = z.object({
+  path: z.string(),
+  credits: z.number(),
+});
+
+export type MemoryRunDocument = z.infer<typeof memoryRunDocumentSchema>;
+
 /** What a nightly memory run did, as its history shows it. */
 export const memoryRunSchema = z.object({
   /** All files it changed, as one change to take back. Null: it changed none. */
@@ -10,6 +37,9 @@ export const memoryRunSchema = z.object({
   changed: z.array(z.string()),
   /** Set instead of the names for anybody but the owner. */
   changedCount: z.number().optional(),
+  /** What others wrote, kept with its source. */
+  lines: z.array(memoryRunLineSchema).optional(),
+  documents: z.array(memoryRunDocumentSchema).optional(),
   /** Something new is left for the next run. */
   more: z.boolean(),
 });

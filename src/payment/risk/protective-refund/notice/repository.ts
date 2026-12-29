@@ -12,12 +12,14 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { documentPage } from "@/finance/document-list";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 
 import { protectiveRefundCases, protectiveRefundPayments } from "../db";
 import { sendProtectiveRefundNotice } from "../send-mail";
 import type {
+  NoticeListRequest,
   NoticeListResponse,
   NoticeSettleRequest,
   NoticeSettleResponse,
@@ -53,18 +55,28 @@ const unchanged = (current: Case): ReturnType<typeof and> =>
 
 export class RefundNoticeRepository {
   static async list(
+    data: NoticeListRequest,
     logger: EndpointLogger,
     t: RefundNoticeT,
   ): Promise<ResponseType<NoticeListResponse>> {
     try {
       const problems = await listNoticeProblems();
+      const matched = data.reason
+        ? problems.filter((row) => row.reason === data.reason)
+        : problems;
+      const pageSize = data.pageSize ?? 20;
+      const page = documentPage(matched.length, data.page ?? 1, pageSize);
+      const offset = (page.currentPage - 1) * pageSize;
       return success({
-        cases: problems.map(({ caseId, userId, reason, since }) => ({
-          caseId,
-          userId,
-          reason,
-          since,
-        })),
+        ...page,
+        total: matched.length,
+        cases: matched
+          .slice(offset, offset + pageSize)
+          .map(({ caseId, reason, since }) => ({
+            caseId,
+            reason,
+            since: since.toISOString(),
+          })),
       });
     } catch (error) {
       logger.error("Listing refund notices failed", parseError(error));
@@ -81,9 +93,7 @@ export class RefundNoticeRepository {
     t: RefundNoticeT,
   ): Promise<SettleResult> {
     try {
-      const problem = (await listNoticeProblems()).find(
-        ({ caseId }) => caseId === input.caseId,
-      );
+      const [problem] = await listNoticeProblems(new Date(), input.caseId);
       const [current] = await db
         .select({
           id: protectiveRefundCases.id,

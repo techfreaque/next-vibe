@@ -65,7 +65,6 @@ export const translations = {
   warnings: {
     outputIsDirectory:
       "Output path should be a file, not a directory: {{path}}",
-    sourceNotFound: "Source file not found: {{path}}",
   },
   suggestions: {
     checkFilePaths: "Check that all file paths are correct and files exist",

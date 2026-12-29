@@ -4,17 +4,26 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Reglas activas",
     titleShort: "Reglas activas",
-    description: "Qué archivos fijados cargó de verdad una conversación, según el registro de su último mensaje. Sin conversación: lo que cargará el próximo mensaje.",
+    description:
+      "Qué archivos fijados cargó de verdad una conversación, según el registro de su último mensaje. Sin conversación: lo que cargará el próximo mensaje.",
     tags: { cortex: "Cortex" },
-    status: { loading: "Comprobando las reglas...", done: "Reglas comprobadas" },
+    status: {
+      loading: "Comprobando las reglas...",
+      done: "Reglas comprobadas",
+    },
     fields: {
-      threadId: { label: "Conversación", description: "ID de la conversación. Déjalo vacío para ver qué carga una conversación nueva." },
+      threadId: {
+        label: "Conversación",
+        description:
+          "ID de la conversación. Déjalo vacío para ver qué carga una conversación nueva.",
+      },
     },
     state: {
       sent: "Estas reglas se incluyeron en la solicitud.",
       next: "Todavía no hay nada registrado para esta conversación. Esto es lo que cargará el próximo mensaje.",
       upcoming: "Esto es lo que cargará el próximo mensaje.",
-      changed: "Tus archivos fijados han cambiado desde entonces. El próximo mensaje usará el estado nuevo.",
+      changed:
+        "Tus archivos fijados han cambiado desde entonces. El próximo mensaje usará el estado nuevo.",
       none: "No hay reglas. Fija un archivo en Cortex para cargarlo en cada conversación.",
       ruleChanged: "Cambió después",
     },
@@ -27,7 +36,10 @@ export const translations: typeof enTranslations = {
       fits: { text: "Cargado entero" },
       chars: { content: "Caracteres" },
     },
-    submitButton: { label: "Mostrar", loadingText: "Comprobando las reglas..." },
+    submitButton: {
+      label: "Mostrar",
+      loadingText: "Comprobando las reglas...",
+    },
     errors: {
       validation: {
         title: "Conversación no válida",

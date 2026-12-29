@@ -13,17 +13,17 @@ export const translations: typeof enTranslations = {
     },
     post: {
       title: "Aggiungi il ruolo dell'utente",
-      titleShort: "Aggiungi Role",
+      titleShort: "Assegna ruolo",
       description: "Concedere un ruolo a un account utente specifico",
       container: {
-        title: "Aggiungi Role",
+        title: "Assegna ruolo",
         description: "Selezionare un ruolo da concedere a questo utente",
       },
       id: {
         label: "Utente",
         description:
           "Unico identificatore dell'utente per concedere il ruolo a",
-        placeholder: "Inserisci utente ID...",
+        placeholder: "Inserisci l’ID utente...",
       },
       role: {
         label: "Role",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Seleziona un ruolo...",
       },
       submit: {
-        label: "Aggiungi Role",
+        label: "Assegna ruolo",
       },
       response: {
         roleId: {
@@ -47,11 +47,11 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Autenticazione richiesta",
-          description: "Devi essere connesso per gestire i ruoli degli utenti",
+          description: "Accedi per gestire i ruoli degli utenti",
         },
         validation: {
           title: "Convalida non riuscita",
-          description: "Si prega di fornire un utente valido ID e ruolo",
+          description: "Inserisci un ID utente valido e scegli un ruolo",
         },
         forbidden: {
           title: "Accesso Proibito",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai dei cambiamenti non salvati che saranno persi",
+          description: "Perderai le modifiche che non hai salvato",
         },
         server: {
           title: "Errore del server",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
         label: "Utente",
         description:
           "Unico identificatore dell'utente per revocare il ruolo da",
-        placeholder: "Inserisci utente ID...",
+        placeholder: "Inserisci l’ID utente...",
       },
       role: {
         label: "Role",
@@ -123,11 +123,11 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Autenticazione richiesta",
-          description: "Devi essere connesso per gestire i ruoli degli utenti",
+          description: "Accedi per gestire i ruoli degli utenti",
         },
         validation: {
           title: "Convalida non riuscita",
-          description: "Si prega di fornire un utente valido ID e ruolo",
+          description: "Inserisci un ID utente valido e scegli un ruolo",
         },
         forbidden: {
           title: "Accesso Proibito",
@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai dei cambiamenti non salvati che saranno persi",
+          description: "Perderai le modifiche che non hai salvato",
         },
         server: {
           title: "Errore del server",

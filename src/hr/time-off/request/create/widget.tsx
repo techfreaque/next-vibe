@@ -11,13 +11,16 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import type { JSX } from "react";
+
+import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { TimeOffUnit } from "../../../enum";
 import { HrActionPage } from "../../../shared/action-page";
@@ -40,21 +43,23 @@ export function TimeOffRequestCreateWidget({
   const c = field.children;
   const employeeId = form?.watch("employeeId") ?? "";
   const typeId = form?.watch("typeId") ?? "";
+  const startDate = formatAccountingDateInput(form?.watch("startDate"));
+  const year = startDate ? Number(startDate.slice(0, 4)) : undefined;
+  const workspaceCompanyId = useToolCompanyId();
 
-  // Show what is left for the chosen employee and type before submitting.
-  const balanceOptions = useMemo(
-    () => ({
-      read: {
-        initialState: { employeeId },
-        queryOptions: { enabled: employeeId !== "" },
-      },
-    }),
-    [employeeId],
-  );
-  const balances =
-    useEndpoint(balanceDefinition, balanceOptions, logger, user).read?.data
-      ?.balances ?? [];
-  const balance = balances.find(
+  // The balance belongs to the year used when the server checks the request.
+  const { data: balanceData } = useApiQuery({
+    endpoint: balanceDefinition.GET,
+    requestData: { employeeId, year },
+    options: {
+      enabled: employeeId !== "",
+      queryKey: `hr-request-balance:${employeeId}:${year ?? ""}`,
+    },
+    logger,
+    user,
+  });
+  const companyId = balanceData?.selectedCompanyId ?? workspaceCompanyId;
+  const balance = balanceData?.balances.find(
     (row) => row.employeeId === employeeId && row.typeId === typeId,
   );
   const saved = data?.request;
@@ -89,8 +94,22 @@ export function TimeOffRequestCreateWidget({
       doneMessage={t("requestCreate.success.description")}
       doneAction={{ label: t("widget.submit"), onClick: submitRequest }}
     >
-      <EntityPickerFieldWidget fieldName="employeeId" field={c.employeeId} />
-      <EntityPickerFieldWidget fieldName="typeId" field={c.typeId} />
+      <EntityPickerFieldWidget
+        fieldName="employeeId"
+        field={c.employeeId}
+        listData={
+          workspaceCompanyId ? { companyId: workspaceCompanyId } : undefined
+        }
+        onValueChange={() => {
+          form?.resetField("typeId", { defaultValue: "" });
+          form?.resetField("hours");
+        }}
+      />
+      <EntityPickerFieldWidget
+        fieldName="typeId"
+        field={c.typeId}
+        listData={companyId ? { companyId } : undefined}
+      />
       {balance ? (
         <Div className="rounded-sm border bg-muted/30 px-3 py-2 text-sm">
           <Span>

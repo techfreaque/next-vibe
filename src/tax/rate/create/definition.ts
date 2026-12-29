@@ -40,6 +40,15 @@ const { POST } = createEndpoint({
   allowedRoles: taxAllowedRoles,
   icon: "receipt",
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshTaxRates } = await import("../shared/refresh");
+        await refreshTaxRates(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: TaxRateCreateWidgetLazy,
     usage: { request: "data", response: true },

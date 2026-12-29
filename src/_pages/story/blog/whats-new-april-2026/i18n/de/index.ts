@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
     title: "Im Chat schreiben, sprechen und kreativ werden",
     description:
       "Im April bekam unbottled neue Modelle, KI-Begleiter mit eigener Stimme und Werkzeuge für Bilder, Videos und Musik direkt im Chat.",
-    category: "Produkt-Update",
     imageAlt: "unbottled.ai: April 2026 Produkt-Update",
     keywords:
       "unbottled ai, multimodales AI, KI-Modellkatalog, AI-Begleiter, Skill Economy, Bildgenerierung, Free Speech AI, Thea, Hermes",
@@ -12,7 +11,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Produkt-Update",
     readTime: "7 Min. Lesezeit",
     title: "Im Chat schreiben, sprechen und kreativ werden",
     subtitle:

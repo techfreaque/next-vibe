@@ -50,3 +50,7 @@ export function buildApiUnlockUrl(
 ): string {
   return `${origin.replace(/\/+$/, "")}/${locale}/${API_UNLOCK_PATH}`;
 }
+
+/** Eligibility summary for conversational help. See paid.ts and unlock/rules.ts. */
+export const API_KEY_ACCESS_GUIDANCE =
+  "API keys require an account and a qualifying subscription, purchase or team credit grant. Free allowances and signup, newsletter or referral credits do not qualify. Credit packs top up an active plan, so a person without a plan cannot buy a pack on its own to unlock access. Card-funded accounts may have a limited API allowance during verification. The API keys screen shows the account's status and lets eligible users create a key, accept the provider terms and copy the secret when it is revealed.";

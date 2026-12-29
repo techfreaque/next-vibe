@@ -108,4 +108,11 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "Nové účty na podsieť za 24 h",
     },
   },
+  figures: {
+    title: "Zneužívanie bezplatných kreditov",
+    description: "Zablokované pokusy získať bezplatné kredity viackrát.",
+    blocked: "Zablokované pokusy o zneužitie",
+    overTime: "Zablokované pokusy o zneužitie podľa dôvodu",
+    other: "Iné dôvody",
+  },
 };

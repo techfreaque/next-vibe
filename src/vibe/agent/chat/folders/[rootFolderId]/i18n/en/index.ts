@@ -1,4 +1,10 @@
 export const translations = {
+  standardFolders: {
+    dreams: "Dreams",
+    autopilot: "Autopilot",
+    mama: "Mama",
+    subagents: "Subagents",
+  },
   category: "Chat",
   tags: {
     folders: "Folders",
@@ -111,6 +117,8 @@ export const translations = {
       delete: "Delete",
       noChatsFound: "No threads found",
       noResults: "No matching threads",
+      searchThreads: "Search threads",
+      closeSearch: "Close search",
       searchPlaceholder: "Search...",
       privateChats: "Private Threads",
       sharedChats: "Shared Threads",

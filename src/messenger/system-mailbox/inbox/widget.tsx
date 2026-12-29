@@ -22,6 +22,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -42,6 +43,10 @@ export function SystemMailInboxContainer({
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const read = useWidgetEndpointMutations()?.read;
+  const saveDirectoryHistory = useDirectoryHistory(
+    "system-mail-inbox",
+    form.getValues,
+  );
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const browsing = interactive && !responseOnly;
@@ -66,11 +71,12 @@ export function SystemMailInboxContainer({
   }, [folder, form, search, unreadOnly]);
 
   function openMessage(uid: number, uidValidity: number): void {
-    void import("../message/definition").then(({ default: message }) =>
-      navigation.push(message.GET, {
+    void import("../message/definition").then(({ default: message }) => {
+      saveDirectoryHistory();
+      return navigation.push(message.GET, {
         data: { messageUid: uid, uidValidity, folder: data?.selectedFolder },
-      }),
-    );
+      });
+    });
   }
 
   return (
@@ -121,7 +127,22 @@ export function SystemMailInboxContainer({
         <EmptyBlock
           icon={<Mail className="size-6" />}
           title={t("inbox.widget.empty")}
-          message={t("inbox.widget.emptyDescription")}
+          message={
+            search.trim() || unreadOnly
+              ? undefined
+              : t("inbox.widget.emptyDescription")
+          }
+          action={
+            browsing && (search.trim() || unreadOnly)
+              ? {
+                  label: t("inbox.widget.clearFilters"),
+                  onClick: () => {
+                    form.setValue("search", "", { shouldDirty: true });
+                    form.setValue("unreadOnly", false, { shouldDirty: true });
+                  },
+                }
+              : undefined
+          }
         />
       )}
       {data && data.messages.length > 0 && (

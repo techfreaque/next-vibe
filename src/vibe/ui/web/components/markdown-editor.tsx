@@ -24,11 +24,12 @@ import { Link as LinkIcon } from "next-vibe/ui/components/icons/Link";
 import { List } from "next-vibe/ui/components/icons/List";
 import { ListOrdered } from "next-vibe/ui/components/icons/ListOrdered";
 import { Minus } from "next-vibe/ui/components/icons/Minus";
+import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { Quote } from "next-vibe/ui/components/icons/Quote";
 import { Strikethrough } from "next-vibe/ui/components/icons/Strikethrough";
 import { type IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX } from "react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Markdown as TiptapMarkdown,
   type MarkdownStorage,
@@ -59,7 +60,9 @@ function getMarkdownFromEditor(editor: Editor): string {
   if (!editor.storage.markdown?.getMarkdown) {
     return "";
   }
-  return editor.storage.markdown.getMarkdown();
+  // A line break is a new line, the way people and the assistant write one. The
+  // backslash of strict markdown would show up in the text.
+  return editor.storage.markdown.getMarkdown().replaceAll(/(?<!\\)\\\n/g, "\n");
 }
 
 /**
@@ -150,12 +153,20 @@ export type MarkdownEditorProps = {
   maxLength?: number;
   /** Disable editing */
   disabled?: boolean;
+  /** Put the cursor in at once */
+  autoFocus?: boolean;
   /** Minimum editor height in rows (approximated via min-height) */
   minRows?: number;
   /** Which toolbar buttons to show */
   toolbar?: ToolbarAction[];
+  /** Buttons that stand behind one more button, and its name */
+  more?: { actions: ToolbarAction[]; label: string };
   /** Toolbar button tooltip labels – keyed by action name */
   toolbarLabels?: Partial<Record<ToolbarAction | "linkPrompt", string>>;
+  /** Name of the text field for screen readers */
+  label?: string;
+  /** A page to write on: no box, text as large as when it is read. The toolbar stays `top` pixels below the edge. */
+  page?: { top: number };
 } & StyleType;
 
 // ─── Component ──────────────────────────────────────────────────────
@@ -165,14 +176,26 @@ export function MarkdownEditor({
   placeholder,
   maxLength,
   disabled = false,
+  autoFocus = false,
   minRows = 4,
-  toolbar = DEFAULT_TOOLBAR,
+  toolbar: always = DEFAULT_TOOLBAR,
+  more,
   toolbarLabels,
+  label,
+  page,
   className,
   style,
 }: MarkdownEditorProps): JSX.Element {
   // Track whether the latest change originated from the editor itself
   const isInternalUpdate = useRef(false);
+  /** The text as it was given, and as the editor writes the same text. */
+  const untouched = useRef({ value, markdown: value });
+  const latest = useRef(value);
+  /** Button the Tab key leads to. */
+  const [reached, setReached] = useState(0);
+  const [showsMore, setShowsMore] = useState(false);
+  const toolbar = more && showsMore ? [...always, ...more.actions] : always;
+  const stops = toolbar.length + (more ? 1 : 0);
 
   const editor = useEditor({
     extensions: [
@@ -194,6 +217,8 @@ export function MarkdownEditor({
       LinkExtension.configure({
         openOnClick: false,
         autolink: true,
+        // "plan.md" is a file name, not an address in Moldova.
+        shouldAutoLink: (url) => /^(?:https?:|mailto:|www\.)/i.test(url),
         HTMLAttributes: {
           rel: "noopener noreferrer nofollow",
           target: "_blank",
@@ -204,15 +229,38 @@ export function MarkdownEditor({
       }),
       TiptapMarkdown.configure({
         html: false,
+        // A new line in the text is one on the page, as when it is read.
+        breaks: true,
         transformPastedText: true,
         transformCopiedText: true,
       }),
     ],
     content: value,
+    editorProps: label
+      ? {
+          attributes: {
+            "aria-label": label,
+            role: "textbox",
+            "aria-multiline": "true",
+          },
+        }
+      : {},
     editable: !disabled,
+    autofocus: autoFocus,
+    onCreate: ({ editor: ed }) => {
+      untouched.current = { value, markdown: getMarkdownFromEditor(ed) };
+    },
     onUpdate: ({ editor: ed }) => {
+      const markdown = getMarkdownFromEditor(ed);
+      // The editor writes lists and line ends its own way. That alone is no edit.
+      const md =
+        markdown === untouched.current.markdown
+          ? untouched.current.value
+          : markdown;
+      if (md === latest.current) {
+        return;
+      }
       isInternalUpdate.current = true;
-      const md = getMarkdownFromEditor(ed);
       if (maxLength !== undefined) {
         const plainLen = ed.state.doc.textContent.length;
         if (plainLen > maxLength) {
@@ -220,6 +268,7 @@ export function MarkdownEditor({
           return;
         }
       }
+      latest.current = md;
       onChange(md);
     },
   });
@@ -229,6 +278,7 @@ export function MarkdownEditor({
     if (!editor) {
       return;
     }
+    latest.current = value;
     if (isInternalUpdate.current) {
       isInternalUpdate.current = false;
       return;
@@ -236,6 +286,7 @@ export function MarkdownEditor({
     const currentMd = getMarkdownFromEditor(editor);
     if (currentMd !== value) {
       editor.commands.setContent(value || "", { emitUpdate: false });
+      untouched.current = { value, markdown: getMarkdownFromEditor(editor) };
     }
   }, [editor, value]);
 
@@ -277,24 +328,71 @@ export function MarkdownEditor({
   return (
     <div
       className={cn(
-        "rounded-md border border-input bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring transition-[box-shadow]",
+        !page &&
+          "rounded-md border border-input bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring transition-[box-shadow]",
         disabled && "opacity-50 cursor-not-allowed",
         className,
       )}
       style={style}
     >
       {/* ── Toolbar ── */}
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-input px-1.5 py-1">
-        {toolbar.map((action) => (
+      <div
+        role="toolbar"
+        aria-label={label}
+        // One stop for the Tab key, arrows inside.
+        onKeyDown={(event): void => {
+          const step = {
+            ArrowRight: 1,
+            ArrowLeft: -1,
+            Home: -reached,
+            End: -1 - reached,
+          }[event.key];
+          if (step === undefined) {
+            return;
+          }
+          event.preventDefault();
+          const next = (reached + step + stops) % stops;
+          setReached(next);
+          event.currentTarget.querySelectorAll("button")[next]?.focus();
+        }}
+        className={cn(
+          "flex flex-wrap items-center gap-0.5 border-b border-input py-1",
+          page ? "sticky z-10 -mt-3 bg-background" : "px-1.5",
+        )}
+        style={page}
+      >
+        {toolbar.map((action, index) => (
           <ToolbarButton
             key={action}
             action={action}
             editor={editor}
             onToggleLink={toggleLink}
+            tabIndex={index === reached ? 0 : -1}
+            onReach={() => setReached(index)}
             label={toolbarLabels?.[action]}
             disabled={disabled}
           />
         ))}
+        {more ? (
+          <button
+            type="button"
+            // The cursor stays in the text.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setShowsMore(!showsMore);
+              setReached(0);
+            }}
+            onFocus={() => setReached(toolbar.length)}
+            tabIndex={reached === toolbar.length ? 0 : -1}
+            disabled={disabled}
+            title={more.label}
+            aria-label={more.label}
+            aria-expanded={showsMore}
+            className="inline-flex items-center justify-center rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
 
       {/* ── Editor area ── */}
@@ -302,7 +400,8 @@ export function MarkdownEditor({
         editor={editor}
         className={cn(
           // prose base
-          "prose prose-sm dark:prose-invert max-w-none px-3 py-2 text-sm",
+          "prose dark:prose-invert max-w-none",
+          page ? "py-4 text-base" : "prose-sm px-3 py-2 text-sm",
           // tiptap focus
           "[&_.tiptap]:outline-none [&_.tiptap]:min-h-[var(--editor-min-h)]",
           // placeholder
@@ -360,12 +459,16 @@ function ToolbarButton({
   action,
   editor,
   onToggleLink,
+  tabIndex,
+  onReach,
   label,
   disabled,
 }: {
   action: ToolbarAction;
   editor: EditorInstance;
   onToggleLink: () => void;
+  tabIndex: number;
+  onReach: () => void;
   label?: string;
   disabled: boolean;
 }): JSX.Element {
@@ -392,8 +495,12 @@ function ToolbarButton({
         e.preventDefault();
       }}
       onClick={handleClick}
+      onFocus={onReach}
+      tabIndex={tabIndex}
       disabled={disabled}
       title={label ?? cfg.fallbackLabel}
+      aria-label={label ?? cfg.fallbackLabel}
+      aria-pressed={isActive}
       className={cn(
         "inline-flex items-center justify-center rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50",
         isActive && "bg-accent text-accent-foreground",

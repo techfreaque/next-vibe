@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
 
 import { coreEnv } from "../../../core/env";
+import { coreClientEnv } from "../../../core/env-client";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { parseError } from "../../../core/utils/parse-error";
 import {
@@ -49,17 +50,14 @@ import {
   cleanupPidFile,
   DEV_VITE_SHUTDOWN_GRACE_MS,
   devPidFileFor,
-  getPidOnPort,
-  killPreviousInstance,
   LOCAL_BASE_PORT,
-  writePidFile,
 } from "../pid";
 import type { WebProxyPorts } from "../proxy";
-import { patchPublicUrlPort } from "../public-url";
+import { patchPublicUrlPort, withLocalPort } from "../public-url";
 import { declaredBunVersion, isBunOlderThan } from "./bun-version";
+import { DEV_PORT_ENV } from "./constants";
 import type { DevRequestOutput } from "./definition";
-import { preflightDevPorts } from "./port-preflight";
-import { acquireDevStartupLock } from "./startup-lock";
+import { claimDevSession } from "./session";
 
 /**
  * Dev Repository
@@ -115,61 +113,41 @@ export class DevRepository {
     const isLocalDev = coreEnv.IS_PREVIEW_MODE;
     DevRepository.activePidFile = devPidFileFor(isLocalDev);
 
-    // Derive port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
-    const port =
+    // Wanted port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
+    const wantedPort =
       data.port ??
       (isLocalDev ? LOCAL_BASE_PORT : undefined) ??
       DevRepository.portFromUrl(coreEnv.NEXT_PUBLIC_APP_URL) ??
       3000;
     const tanstack = data.framework === ServerFramework.TANSTACK;
     const { resolveWebProxyPorts } = await import("../proxy");
-    const proxyPorts = await resolveWebProxyPorts(port);
-    const requiredPorts = [proxyPorts.appPort];
-    if (!tanstack || !proxyPorts.disableProxy) {
-      requiredPorts.push(proxyPorts.wsPort);
-    }
 
     const pidFile = DevRepository.activePidFile;
-    const startupLock = acquireDevStartupLock(pidFile);
-    if (!startupLock.acquired) {
-      if ("ownerPid" in startupLock) {
-        logger.warn("Another development launch is claiming the session", {
-          pidFile,
-          ownerPid: startupLock.ownerPid,
-          port,
-        });
-      } else {
-        logger.error(
-          "Could not claim the development session",
-          startupLock.error,
-          { pidFile, port },
-        );
-      }
+    const port = await claimDevSession({
+      pidFile,
+      wantedPort,
+      portsFor: (candidate) => {
+        const { appPort, wsPort, disableProxy } =
+          resolveWebProxyPorts(candidate);
+        return [
+          ...new Set([
+            candidate,
+            appPort,
+            ...(tanstack && disableProxy ? [] : [wsPort]),
+          ]),
+        ];
+      },
+      onClaim: () => {
+        rotateServerLog();
+        truncateClientLogs();
+      },
+      logger,
+    });
+    if (typeof port === "string") {
+      logger.error(port);
       process.exit(1);
     }
-
-    let portError: string | undefined;
-    try {
-      // Check before replacing the tracked instance or touching the database.
-      portError = await preflightDevPorts(
-        [...new Set([port, ...requiredPorts])],
-        (message) => logger.vibe(message),
-      );
-      if (!portError) {
-        DevRepository.claimSession(pidFile, port, logger);
-      }
-    } finally {
-      const error = startupLock.release();
-      if (error) {
-        logger.error("Could not release the development startup lock", error, {
-          pidFile,
-        });
-      }
-    }
-    if (portError) {
-      logger.error(portError);
-      process.exit(1);
-    }
+    const proxyPorts = resolveWebProxyPorts(port);
     // Guaranteed last-resort offline hint - process.on("exit") always fires, even on crash.
     // Skip if we're being replaced: the new instance already owns (or deleted) the PID file.
     process.on("exit", (code) => {
@@ -302,7 +280,16 @@ export class DevRepository {
 
     // Patch NEXT_PUBLIC_APP_URL to reflect the actual port.
     // This ensures runtime env reads (and all child processes) see the correct URL.
+    process.env[DEV_PORT_ENV] = String(port);
+    recordDerivedEnvKeys(process.env, [DEV_PORT_ENV]);
     patchPublicUrlPort(port, { setIfMissing: true });
+    // Both were read before the port was known. A stale one would send this
+    // server's realtime events to whatever runs on the wanted port.
+    coreEnv.NEXT_PUBLIC_APP_URL = withLocalPort(
+      coreEnv.NEXT_PUBLIC_APP_URL,
+      port,
+    );
+    coreClientEnv.NEXT_PUBLIC_APP_URL = coreEnv.NEXT_PUBLIC_APP_URL;
 
     DevRepository.logStartupInfo(port, logger, data);
 
@@ -380,7 +367,7 @@ export class DevRepository {
         if (!data.skipDbSetup) {
           try {
             const { recoverNativeChatsAtBoot } =
-              await import("../../../agent/ai-stream/repository/core/native-chat-lifecycle/recovery");
+              await import("../../../agent/ai-stream/providers/native-agent/chat-lifecycle/recovery");
             await recoverNativeChatsAtBoot(locale, logger);
           } catch (error) {
             logger.error("[NativeChat] Development boot scan failed", {
@@ -396,36 +383,8 @@ export class DevRepository {
         );
       },
       data.watch,
+      locale,
     );
-  }
-
-  private static claimSession(
-    pidFile: string,
-    port: number,
-    logger: EndpointLogger,
-  ): void {
-    // Let the previous owner finish writing its log before clearing the file.
-    const previousInstanceWarnings: Parameters<EndpointLogger["warn"]>[] = [];
-    killPreviousInstance(
-      pidFile,
-      {
-        ...logger,
-        warn: (...args) => {
-          previousInstanceWarnings.push(args);
-        },
-      },
-      undefined,
-      false,
-      // Leave time for the predecessor to exit after its own shutdown timer.
-      DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
-    );
-    rotateServerLog();
-    truncateClientLogs();
-    for (const args of previousInstanceWarnings) {
-      logger.warn(...args);
-    }
-    // Publish the new owner before terminal setup or any other asynchronous work.
-    writePidFile(pidFile, logger, [], port);
   }
 
   /**
@@ -560,6 +519,7 @@ export class DevRepository {
     shutdownController?: AbortController,
     startTaskRunner?: () => Promise<void>,
     watchSources = true,
+    locale?: CountryLanguage,
   ): Promise<never> {
     // A device node can exist even when this process has no terminal.
     // Only query stty when stdin is connected to one.
@@ -613,6 +573,33 @@ export class DevRepository {
     };
 
     let taskRunnerStartup: Promise<void> | undefined;
+    let whopListener: Promise<void> | undefined;
+    const startWhopListener = (): void => {
+      if (
+        !locale ||
+        !shutdownController ||
+        shutdownController.signal.aborted ||
+        process.env["WHOP_ENVIRONMENT"] !== "sandbox" ||
+        !process.env["WHOP_SANDBOX_API_KEY"]
+      ) {
+        return;
+      }
+      whopListener = import("@/payment/providers/whop/cli/repository")
+        .then(({ WhopListenerRepository }) =>
+          WhopListenerRepository.startDev({
+            port,
+            locale,
+            logger,
+            signal: shutdownController.signal,
+          }),
+        )
+        .catch((error: Error) =>
+          logger.error(
+            "Could not start the Whop sandbox listener",
+            parseError(error),
+          ),
+        );
+    };
     let shutdownCalled = false;
     const shutdown = (code: number, message?: string): void => {
       if (shutdownCalled) {
@@ -672,6 +659,7 @@ export class DevRepository {
         trackClose("vite", viteClosed),
         trackClose("next", nextClosed),
         trackClose("task-runners", runnersStopped),
+        trackClose("whop-listener", whopListener),
       ]);
       const exitTimer = setTimeout(
         () => {
@@ -758,6 +746,7 @@ export class DevRepository {
             );
             // Kill Next.js so it flushes NEXT_CPU_PROF output
             DevRepository.shuttingDown = true;
+            shutdownController?.abort();
             restoreTty();
             wsHandle?.stop();
             const currentNext = nextController?.current();
@@ -768,8 +757,6 @@ export class DevRepository {
               currentNext.stderr?.destroy();
               currentNext.kill("SIGTERM");
             }
-            DevRepository.killProcessOnPort(nextPort, logger);
-            DevRepository.killProcessOnPort(wsPort, logger);
             cleanupPidFile(DevRepository.activePidFile);
 
             // Give the process a moment to flush files, then open results
@@ -825,6 +812,7 @@ export class DevRepository {
       }
 
       tanstackHandle.reportReady();
+      startWhopListener();
 
       // The first task pulse can publish events immediately. Wait until the
       // proxy has registered its local broadcast sink before starting it.
@@ -852,6 +840,7 @@ export class DevRepository {
       logger,
     });
 
+    startWhopListener();
     taskRunnerStartup = startTaskRunner?.();
 
     // Keep the process alive indefinitely
@@ -958,73 +947,5 @@ export class DevRepository {
     });
 
     return filtered;
-  }
-
-  /**
-   * Kill a process occupying the given port ONLY if its PID is in our PID file.
-   * This prevents killing processes from other project instances running on the same port.
-   */
-  private static killProcessOnPort(port: number, logger: EndpointLogger): void {
-    const pidOnPort = getPidOnPort(port);
-    if (!pidOnPort) {
-      return;
-    }
-
-    // Only kill if this PID belongs to our project (recorded in our PID file)
-    let ourPids: Set<number> = new Set();
-    if (existsSync(DevRepository.activePidFile)) {
-      try {
-        ourPids = new Set(
-          readFileSync(DevRepository.activePidFile, "utf-8")
-            .trim()
-            .split("\n")
-            .map(Number)
-            .filter((p) => p > 0),
-        );
-      } catch {
-        // ignore
-      }
-    }
-
-    if (!ourPids.has(pidOnPort)) {
-      logger.debug(
-        `Port ${port} in use by PID ${pidOnPort} (not ours - leaving it alone)`,
-      );
-      return;
-    }
-
-    try {
-      process.kill(pidOnPort, "SIGTERM");
-      logger.debug(`Killed stale process on port ${port}`);
-    } catch {
-      // Already dead
-    }
-
-    // Wait up to 2s for graceful shutdown, then SIGKILL
-    const gracePeriod = Date.now() + 2000;
-    while (Date.now() < gracePeriod) {
-      if (getPidOnPort(port) === undefined) {
-        return; // port released
-      }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-
-    // Still alive - force kill
-    try {
-      process.kill(pidOnPort, "SIGKILL");
-    } catch {
-      // Already dead
-    }
-
-    // Wait up to 3 more seconds for port release after SIGKILL
-    const deadline = Date.now() + 3000;
-    while (Date.now() < deadline) {
-      if (getPidOnPort(port) === undefined) {
-        return;
-      }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-
-    logger.warn(`Port ${port} did not free up within 5 seconds`);
   }
 }

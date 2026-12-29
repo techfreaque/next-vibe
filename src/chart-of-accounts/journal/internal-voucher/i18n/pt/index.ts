@@ -14,13 +14,7 @@ export const translations: typeof enTranslations = {
     empty: "Ainda não foram lançados documentos internos para esta empresa.",
     createAction: "Novo documento interno",
     openJournal: "Abrir lançamento no diário",
-    allTypes: "Todos os tipos",
-    allStatuses: "Todos os estados",
-    previous: "Anterior",
-    next: "Seguinte",
     back: "Voltar",
-    pickCompany: "Selecione uma empresa para ver os documentos internos.",
-    totalLabel: "Total de documentos",
     postedLabel: "Documentos lançados",
   },
   create: {

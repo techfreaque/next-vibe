@@ -58,7 +58,8 @@ export const translations: typeof enTranslations = {
     },
     defaultTaxRate: {
       label: "TVA",
-      description: "Reprise sur les nouveaux devis et factures. En décimal : 0,19 pour 19 %",
+      description:
+        "Reprise sur les nouveaux devis et factures. En décimal : 0,19 pour 19 %",
       placeholder: "0.19",
     },
     categoryId: {

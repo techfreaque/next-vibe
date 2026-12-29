@@ -240,6 +240,7 @@ export const translations: typeof enTranslations = {
     providerFilter: {
       any: "Semua",
       stripe: "Stripe",
+      whop: "Whop",
       nowpayments: "NowPayments",
     },
     subscriptionSortField: {

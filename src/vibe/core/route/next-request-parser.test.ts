@@ -14,6 +14,7 @@ import {
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { objectToFormData } from "../../unified-ui/hooks/api-utils-shared";
+import { serializeGetQuery } from "../../unified-ui/hooks/call-api";
 import { MAX_REQUEST_BODY_BYTES, readBoundedRequestBody } from "./body-limit";
 import {
   MALFORMED_REQUEST_BODY,
@@ -196,6 +197,22 @@ describe("parseSearchParams", () => {
       name: "2026",
       cap: 5,
     });
+  });
+
+  it("reads the rows a form sends in a GET address", () => {
+    const rows = [
+      { productId: "p-1", quantity: 3, tax: { rates: [7, 19] } },
+      { productId: "p-2", quantity: 1.5, tax: { rates: [0] } },
+    ];
+    expect(
+      parseSearchParams(new URLSearchParams(serializeGetQuery({ rows }))),
+    ).toEqual({ rows });
+  });
+
+  it("does not build an array for an absurd index", () => {
+    expect(
+      parseSearchParams(new URLSearchParams("rows[4000000000].id=1")).rows,
+    ).toBeUndefined();
   });
 
   it("updates existing array entries through dotted paths without losing siblings", () => {

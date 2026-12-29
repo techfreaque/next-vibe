@@ -32,7 +32,7 @@ describe("renderer stalls", () => {
   it("gives a stall to the host when CPU was stolen and the renderer hardly ran", () => {
     expect(rendererStallHostSteal(1670, stolen)).toEqual({
       stallHostCpuStealPct: 71,
-      stolenAtLeastMs: 1257,
+      stolenAtLeastMs: 1147,
       ownThreadCpuMs: 493,
     });
   });
@@ -70,7 +70,17 @@ describe("renderer stalls", () => {
     ).toBeUndefined();
     expect(
       rendererStallHostSteal(800, { ...early, hostCpuStealPct: 80 }),
-    ).toMatchObject({ stolenAtLeastMs: 520 });
+    ).toMatchObject({ stolenAtLeastMs: 410 });
+    expect(
+      rendererStallReport(800, true, { ...early, hostCpuStealPct: 68 }),
+    ).toEqual({ kind: "readiness-missed" });
+    expect(
+      rendererStallReport(800, true, {
+        ...early,
+        hostCpuStealPct: 80,
+        hostCpuMinWindowMs: 1_600,
+      }),
+    ).toEqual({ kind: "readiness-missed" });
   });
 
   it("stores an admitted pause that outlasts the edge readiness probe", () => {
@@ -269,11 +279,22 @@ describe("renderer stalls", () => {
         monotonic.mockReturnValue(1_900);
         // The tick after the stall: the reading of tick 100 is still on its way.
         expect(sample.completedAt(100)).toBeUndefined();
-        expect(sample.latestBefore(100)).toEqual({ tick: 0, value: 1 });
+        expect(sample.latestBefore(100)).toEqual({
+          tick: 0,
+          value: 1,
+          readStartedAt: 10,
+          readCompletedAt: 10,
+        });
         expect(sample.read(1_900)).toBeUndefined();
         const after = sample.readAfterPending(1_900);
+        monotonic.mockReturnValue(2_050);
         held.resolve(2);
-        expect(await after).toBe(3);
+        expect(await after).toEqual({
+          tick: 1_900,
+          value: 3,
+          readStartedAt: 2_050,
+          readCompletedAt: 2_050,
+        });
         expect(sample.latestBefore(5_000)).toBeUndefined();
       } finally {
         monotonic.mockRestore();

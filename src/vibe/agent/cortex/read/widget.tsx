@@ -279,7 +279,11 @@ export function CortexReadWidget({
           </Div>
 
           {media && (
-            <CortexMediaPreview key={media.url} media={media} path={responsePath} />
+            <CortexMediaPreview
+              key={media.url}
+              media={media}
+              name={responsePath.split("/").at(-1) ?? responsePath}
+            />
           )}
 
           {/* Frontmatter as chips, not as markdown headings */}
@@ -298,15 +302,17 @@ export function CortexReadWidget({
 
           {/* Content - rendered as Markdown. No own scroll area: the page or
               dialog scrolls, so there is only one scrollbar. */}
-          {!isMediaFile && <Div className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 overflow-x-auto">
-            {parsed.body ? (
-              <Markdown content={parsed.body} />
-            ) : (
-              <Span className="text-sm text-muted-foreground italic">
-                {t("get.emptyFile")}
-              </Span>
-            )}
-          </Div>}
+          {!isMediaFile && (
+            <Div className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 overflow-x-auto">
+              {parsed.body ? (
+                <Markdown content={parsed.body} />
+              ) : (
+                <Span className="text-sm text-muted-foreground italic">
+                  {t("get.emptyFile")}
+                </Span>
+              )}
+            </Div>
+          )}
 
           {/* Footer */}
           {value.updatedAt && (

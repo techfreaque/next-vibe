@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Zahlungen",
     preview: {
       kind: {
+        planChangeScheduled: "Tarifwechsel geplant",
+        planChangeReminder: "Dein Tarifwechsel steht bevor",
         partialCryptoCredit: "Kryptozahlung gutgeschrieben",
         label: "Art",
         description: "Um welches Zahlungsereignis es in der Mail geht",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Tarifwechsel geplant",
+      subject: "Tarifwechsel geplant",
+      headline: "Tarifwechsel geplant",
+      previewText:
+        "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      body: "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      next: "Heute zahlst du nichts. Bis zum Wechsel behältst du deinen aktuellen Tarif und deine Credits. Du kannst den Wechsel auf deiner Abo-Seite stornieren, bevor er wirksam wird.",
+      cta: "Abo verwalten",
+    },
+    planChangeReminder: {
+      subject: "Dein Tarifwechsel steht bevor",
+      headline: "Dein Tarifwechsel steht bevor",
+      previewText:
+        "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      body: "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      next: "Du kannst den Wechsel auf deiner Abo-Seite stornieren, bevor er wirksam wird.",
+      cta: "Abo verwalten",
+    },
     partialCryptoCredit: {
       reference: "NOWPayments-Referenz {{itemName}}.",
       details:
@@ -122,6 +143,8 @@ export const translations: typeof enTranslations = {
         "{{itemName}} verlängert sich am {{date}}. Willst du es behalten, musst du nichts tun.",
       headline: "Dein Abo verlängert sich bald",
       body: "{{itemName}} verlängert sich am {{date}}. An diesem Tag buchen wir erneut von deiner Karte ab und deine Monats-Credits werden aufgefüllt.",
+      bodyWithAmount:
+        "{{itemName}} verlängert sich am {{date}}. An diesem Tag buchen wir {{amount}} von deiner Karte ab und deine Monats-Credits werden aufgefüllt.",
       next: "Du willst weitermachen? Dann musst du nichts tun. Willst du die Verlängerung stoppen, öffne vor dem {{date}} deine Abo-Seite.",
       cta: "Zur Abo-Seite",
     },

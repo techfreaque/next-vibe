@@ -48,7 +48,7 @@ export const category: CategoryDefinition = {
     "en-US":
       "Issue customer invoices, enter supplier bills and track estimates.",
     "de-DE":
-      "Erstellen Sie Ausgangsrechnungen und Angebote und erfassen Sie Eingangsrechnungen.",
+      "Schreibe Rechnungen und Angebote und erfasse, was andere dir berechnen.",
     "pl-PL": "Wystawiaj faktury, rejestruj faktury zakupu i śledź oferty.",
     "fr-FR":
       "Émettez des factures, enregistrez les factures fournisseurs et suivez les devis.",
@@ -161,22 +161,18 @@ export const category: CategoryDefinition = {
         "id-ID": "Jadwal penerbitan faktur bulanan, triwulanan, dan tahunan.",
       },
       "company-payment-settings": {
-        "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
-        "en-GLOBAL":
-          "IBAN, QR transfer details, Stripe links and auto-issuance.",
-        "de-DE": "IBAN, QR-Überweisung, Stripe-Links und Auto-Ausstellung.",
-        "pl-PL": "IBAN, kod QR, linki Stripe i automatyczne wystawianie.",
-        "fr-FR": "IBAN, QR de virement, liens Stripe et émission automatique.",
-        "it-IT": "IBAN, QR bonifico, link Stripe ed emissione automatica.",
-        "es-ES":
-          "IBAN, QR de transferencia, enlaces Stripe y emisión automática.",
-        "sk-SK":
-          "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
-        "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
-        "pt-BR":
-          "IBAN, dados de transferência por QR, links do Stripe e emissão automática de faturas.",
-        "id-ID":
-          "IBAN, detail transfer via QR, tautan Stripe, dan penerbitan faktur otomatis.",
+        "en-US": "Your bank account and what customers see when they pay.",
+        "en-GLOBAL": "Your bank account and what customers see when they pay.",
+        "de-DE": "Dein Bankkonto und was Kunden beim Bezahlen sehen.",
+        "pl-PL": "Twoje konto bankowe i to, co klient widzi przy płatności.",
+        "fr-FR":
+          "Votre compte bancaire et ce que vos clients voient au paiement.",
+        "it-IT": "Il tuo conto e ciò che i clienti vedono quando pagano.",
+        "es-ES": "Tu cuenta bancaria y lo que ven tus clientes al pagar.",
+        "sk-SK": "Váš bankový účet a čo zákazníci vidia pri platbe.",
+        "hi-IN": "आपका बैंक खाता और भुगतान करते समय ग्राहक क्या देखते हैं।",
+        "pt-BR": "Sua conta bancária e o que os clientes veem ao pagar.",
+        "id-ID": "Rekening bank Anda dan yang dilihat pelanggan saat membayar.",
       },
     },
   },
@@ -232,6 +228,54 @@ export const category: CategoryDefinition = {
             hi: "पेमेंट रिमाइंडर",
             pt: "Lembretes de pagamento",
             id: "Pengingat pembayaran",
+          }),
+        },
+      ],
+    },
+    appMenuDirectDebit: {
+      icon: "repeat",
+      order: 2,
+      label: menuLabel({
+        en: "Direct debit",
+        de: "Lastschrift",
+        pl: "Polecenie zapłaty",
+        fr: "Prélèvement",
+        it: "Addebito diretto",
+        es: "Domiciliación",
+        sk: "Inkaso",
+        hi: "डायरेक्ट डेबिट",
+        pt: "Débito direto",
+        id: "Debit langsung",
+      }),
+      items: [
+        {
+          alias: "direct-debit",
+          label: menuLabel({
+            en: "Collections",
+            de: "Einzüge",
+            pl: "Pobrania",
+            fr: "Prélèvements",
+            it: "Incassi",
+            es: "Cobros",
+            sk: "Inkasá",
+            hi: "वसूली",
+            pt: "Cobranças",
+            id: "Penagihan",
+          }),
+        },
+        {
+          alias: "direct-debit-mandates",
+          label: menuLabel({
+            en: "Mandates",
+            de: "Mandate",
+            pl: "Upoważnienia",
+            fr: "Mandats",
+            it: "Mandati",
+            es: "Mandatos",
+            sk: "Mandáty",
+            hi: "मैंडेट",
+            pt: "Mandatos",
+            id: "Mandat",
           }),
         },
       ],

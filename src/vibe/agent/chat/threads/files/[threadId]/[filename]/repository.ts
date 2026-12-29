@@ -19,6 +19,7 @@ import {
   fileResponseSecurityHeaders,
   type HandlerResponse,
 } from "next-vibe/core/route/response.schema";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -123,7 +124,7 @@ function describeAttachmentRequest(
     (referer.origin === requestUrl?.origin ||
       (appOrigin !== null && referer.origin === appOrigin));
   const refererRoute = referer?.pathname.match(
-    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/(.*)|$)/,
+    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|media-studio|skill|skills)(?:\/(.*)|$)/,
   );
   const refererPage = refererRoute?.[1];
   const referringChat =
@@ -482,7 +483,7 @@ export class ChatFileRepository {
 
   /**
    * How a guest caller's lead relates to an account-owned file (prod
-   * h_Kv9XhlWiAEuW3q: guests on /create requesting signed-in images).
+   * h_Kv9XhlWiAEuW3q: guests on /media-studio requesting signed-in images).
    * Diagnostic only: never grants access.
    */
   private static async describeGuestCallerAccountRelation(
@@ -821,14 +822,7 @@ export class ChatFileRepository {
           // Same-origin user-activated document navigations are handled by
           // getFileResponse as MISSING_THREAD_ATTACHMENT_NAVIGATED + HTML 404.
           let ownNamespaceFiles: FileMetadata[] | null = null;
-          if (
-            !suppressDenialLog &&
-            (!request ||
-              !isMissingAttachmentNavigation(
-                "attachment-no-thread-or-metadata",
-                request,
-              ))
-          ) {
+          const reportMissingFile = async (): Promise<void> => {
             const canonicalFileUrl = `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`;
             // Callers like POST .../signed-urls forward their own request, whose
             // URL is not the file path; fall back to the canonical file path so
@@ -998,6 +992,30 @@ export class ChatFileRepository {
                     fileExtension: knownFileExtension(data.filename),
                   },
                 },
+              );
+            }
+          };
+          if (
+            !suppressDenialLog &&
+            (!request ||
+              !isMissingAttachmentNavigation(
+                "attachment-no-thread-or-metadata",
+                request,
+              ))
+          ) {
+            if (inProcessCaller !== undefined) {
+              // This caller is answered with the files the listing finds.
+              await reportMissingFile();
+            } else {
+              // Who else names the file is searched in every saved note and
+              // result (0.7 s on prod): the row needs it, the person waiting
+              // for a page or an answer does not.
+              trackBackgroundWork(
+                reportMissingFile().catch((error: Error) => {
+                  logger.error("Missing chat file could not be explained", {
+                    error: parseError(error).message,
+                  });
+                }),
               );
             }
           }

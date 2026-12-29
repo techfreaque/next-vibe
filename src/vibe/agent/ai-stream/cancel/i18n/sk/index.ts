@@ -26,6 +26,16 @@ export const translations: typeof enTranslations = {
       description:
         "Správa, ktorej odpoveď sa má zastaviť, aj keď sa ešte nezačala",
     },
+    runId: {
+      label: "ID odpovede",
+      description:
+        "Zastaví iba túto odpoveď. Novšia odpoveď v tom istom chate pokračuje",
+    },
+    withdraw: {
+      label: "Stiahnuť späť",
+      description:
+        "Stiahne správu späť: ak dorazí neskôr, neuloží sa a nedostane odpoveď. Prebiehajúce odpovede pokračujú",
+    },
     response: {
       title: "Výsledok zastavenia",
       description: "Výsledok zastavenia odpovede",

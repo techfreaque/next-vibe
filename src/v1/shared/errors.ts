@@ -5,12 +5,12 @@
  */
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
-import { isUnsupportedModelRoute } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
-import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
+import { isUnsupportedModelRoute } from "next-vibe/agent/ai-stream/providers/routing/content-refusal-failover";
+import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
 import {
   PROVIDER_REQUEST_CONTEXT_CODE,
   ProviderRequestContextError,
-} from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
+} from "next-vibe/agent/ai-stream/repository/billing/provider-request-budget";
 import { upstreamHttpAttempt } from "next-vibe/agent/ai-stream/repository/errors/error-utils";
 import {
   explicitUpstreamHttpStatus,

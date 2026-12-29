@@ -1289,6 +1289,7 @@ export const translations: typeof enTranslations = {
         3: "Na čo sa mám dnes zamerať podľa výsledkov nočnej práce?",
       },
       variants: {
+        night: "Na každú noc",
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",
@@ -2010,6 +2011,19 @@ export const translations: typeof enTranslations = {
           strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
           weakness: "Len text, nečíta fotky laboratórnych výsledkov",
         },
+      },
+    },
+    firstSteps: {
+      name: "Prvé kroky",
+      tagline: "Zoznám sa s chatom s AI",
+      description:
+        "Opýtaj sa na chat s AI, obrázky, ceny alebo súkromie. Dostaneš zrozumiteľnú odpoveď a tip, ako pokračovať.",
+      suggestedPrompts: {
+        0: "Koľko to stojí?",
+        1: "Ktorý model mám použiť na obrázky?",
+        2: "Zapamätá si ma chat?",
+        3: "Ako získam kľúč API?",
+        4: "Ako vymažem svoje údaje?",
       },
     },
     supportAgent: {
@@ -2923,7 +2937,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dlhé fanfikcie s pevnou kontinuitou. Celú bibliu série udrží vo svojom kontexte 1M.",
           strength: "Špičkové písanie, pamätá si každý detail",
-          weakness: "Len text",
+          weakness: "Kreslí obrázky, no tvoje nevidí",
         },
         kimi: {
           description:
@@ -2961,7 +2975,7 @@ export const translations: typeof enTranslations = {
           description:
             "Vyladený na roleplay. Dlhé kampane, výrazné NPC a férové kocky za nízku cenu.",
           strength: "Vyladený na roleplay, dlhá pamäť, lacný",
-          weakness: "Len text",
+          weakness: "Kreslí obrázky, no tvoje nevidí",
         },
         venice: {
           description:
@@ -3096,7 +3110,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Vyhľadať zručnosti…",
-      noResults: "Vyhľadávaniu nezodpovedá žiadna zručnosť.",
+      noResults: "Nenašli sa žiadne zručnosti.",
       results: "Výsledky hľadania",
     },
     card: {

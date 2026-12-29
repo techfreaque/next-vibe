@@ -1,9 +1,13 @@
-import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 
-import { resolveClaudeExecutable } from "../../agent/coding-agent/providers/claude-code/repository";
-import { assertTestEnvironment, assertTestTarget } from "./production-guard.mjs";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+
+import { resolveClaudeExecutable } from "../../agent/ai-stream/providers/native-agent/claude/executable";
+import {
+  assertTestEnvironment,
+  assertTestTarget,
+} from "./production-guard.mjs";
 import {
   createSeoContractRedirectTransport,
   fetchSeoContractPage,
@@ -45,7 +49,8 @@ describe("test production guard", () => {
     process.env["PRODUCTION_GUARD_HOSTS"] = fixtureHosts;
   });
   afterAll(() => {
-    if (originalHosts === undefined) delete process.env["PRODUCTION_GUARD_HOSTS"];
+    if (originalHosts === undefined)
+      delete process.env["PRODUCTION_GUARD_HOSTS"];
     else process.env["PRODUCTION_GUARD_HOSTS"] = originalHosts;
   });
   test.each([
@@ -55,7 +60,12 @@ describe("test production guard", () => {
     "postgres://test@127.0.0.2/hermes",
     "postgres://test@[::1]/atlas_test",
   ])("accepts local test database %s", (databaseUrl) => {
-    expect(() => assertTestEnvironment({ DATABASE_URL: databaseUrl, PRODUCTION_GUARD_DATABASES: fixtureDatabases })).not.toThrow();
+    expect(() =>
+      assertTestEnvironment({
+        DATABASE_URL: databaseUrl,
+        PRODUCTION_GUARD_DATABASES: fixtureDatabases,
+      }),
+    ).not.toThrow();
   });
 
   test.each([
@@ -70,12 +80,18 @@ describe("test production guard", () => {
     "file://db.example.invalid/test.db",
     "file:////db.example.invalid/test.db",
   ])("rejects unsafe database %s", (databaseUrl) => {
-    expect(() => assertTestEnvironment({ DATABASE_URL: databaseUrl, PRODUCTION_GUARD_DATABASES: fixtureDatabases })).toThrow(
-      /production guard.*DATABASE_URL/,
-    );
-    expect(() => assertTestEnvironment({ HERMES_DATABASE_URL: databaseUrl, PRODUCTION_GUARD_DATABASES: fixtureDatabases })).toThrow(
-      /production guard.*HERMES_DATABASE_URL/,
-    );
+    expect(() =>
+      assertTestEnvironment({
+        DATABASE_URL: databaseUrl,
+        PRODUCTION_GUARD_DATABASES: fixtureDatabases,
+      }),
+    ).toThrow(/production guard.*DATABASE_URL/);
+    expect(() =>
+      assertTestEnvironment({
+        HERMES_DATABASE_URL: databaseUrl,
+        PRODUCTION_GUARD_DATABASES: fixtureDatabases,
+      }),
+    ).toThrow(/production guard.*HERMES_DATABASE_URL/);
   });
 
   test.each([
@@ -97,13 +113,17 @@ describe("test production guard", () => {
   });
 
   test("detects the deployment URL while allowing a loopback app URL", () => {
-    expect(() => assertTestEnvironment({
-      NEXT_PUBLIC_APP_URL: "https://deployment.example",
-    })).toThrow(/production guard.*NEXT_PUBLIC_APP_URL/);
-    expect(() => assertTestEnvironment({
-      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
-      NEXT_PUBLIC_PROJECT_URL: "https://deployment.example",
-    })).not.toThrow();
+    expect(() =>
+      assertTestEnvironment({
+        NEXT_PUBLIC_APP_URL: "https://deployment.example",
+      }),
+    ).toThrow(/production guard.*NEXT_PUBLIC_APP_URL/);
+    expect(() =>
+      assertTestEnvironment({
+        NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+        NEXT_PUBLIC_PROJECT_URL: "https://deployment.example",
+      }),
+    ).not.toThrow();
   });
 
   test("requires an explicit production-mode opt-in and still checks the database", () => {
@@ -139,7 +159,9 @@ describe("test production guard", () => {
         expect(resolveClaudeExecutable()).toBe(shim);
         const result = Bun.spawnSync([shim], { stderr: "pipe" });
         expect(result.exitCode).toBe(1);
-        expect(result.stderr.toString()).toContain("Put a fake first on the PATH.");
+        expect(result.stderr.toString()).toContain(
+          "Put a fake first on the PATH.",
+        );
       },
     );
 
@@ -175,10 +197,18 @@ describe("test production guard", () => {
         });
         const output = run.stderr.toString();
         expect(run.exitCode).not.toBe(0);
-        expect(output).toContain("[test production guard] Bun test preload is missing.");
-        expect(output).toContain("(fail) test production guard > Bun launch > transport startup child probe");
-        expect(output).toContain("(fail) test production guard > Bun launch > database startup child probe");
-        expect(output).toContain("(fail) test production guard > Bun launch > inference startup child probe");
+        expect(output).toContain(
+          "[test production guard] Bun test preload is missing.",
+        );
+        expect(output).toContain(
+          "(fail) test production guard > Bun launch > transport startup child probe",
+        );
+        expect(output).toContain(
+          "(fail) test production guard > Bun launch > database startup child probe",
+        );
+        expect(output).toContain(
+          "(fail) test production guard > Bun launch > inference startup child probe",
+        );
       },
     );
 
@@ -218,7 +248,10 @@ describe("test production guard", () => {
       const run = runChild(
         null,
         nestedDirectory,
-        { DATABASE_URL: "file:./test-guard-fixture.db", NODE_ENV: "production" },
+        {
+          DATABASE_URL: "file:./test-guard-fixture.db",
+          NODE_ENV: "production",
+        },
         false,
         fileURLToPath(new URL("../../database/env.ts", import.meta.url)),
       );
@@ -262,19 +295,22 @@ describe("test production guard", () => {
     });
 
     childTest("inference startup child probe", async () => {
-      const { createFixtureFetch } = await import("../../agent/ai-stream/testing/fetch-cache");
+      const { createFixtureFetch } =
+        await import("../../agent/ai-stream/testing/fetch-cache");
       if (process.env["TEST_REPLAY_GUARD_PROBE"] !== "1") {
         createFixtureFetch(undefined);
         return;
       }
       const open = () => new WebSocket("ftp://production.example");
       expect(open).toThrow(/production guard.*targets production/);
-      const liveFetch = spyOn(globalThis, "fetch").mockResolvedValue(new Response());
+      const liveFetch = spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(),
+      );
       try {
         const inference = createFixtureFetch(undefined);
-        await expect(inference("https://inference.example.invalid/v1/chat/completions")).rejects.toThrow(
-          /FetchCache STRICT.*live fetch blocked/,
-        );
+        await expect(
+          inference("https://inference.example.invalid/v1/chat/completions"),
+        ).rejects.toThrow(/FetchCache STRICT.*live fetch blocked/);
         expect(liveFetch).not.toHaveBeenCalled();
       } finally {
         liveFetch.mockRestore();
@@ -286,22 +322,48 @@ describe("test production guard", () => {
     // An unsupported protocol keeps this regression test off the network
     // even if the guard disappears.
     const open = () => new WebSocket("ftp://production.example");
-    expect(open).toThrow(
-      /production guard.*targets production/,
-    );
+    expect(open).toThrow(/production guard.*targets production/);
+  });
+
+  test("refuses external HTTP, WebSockets and TCP in nightly replay mode", async () => {
+    const previous = process.env["VIBE_E2E_BLOCK_EXTERNAL"];
+    process.env["VIBE_E2E_BLOCK_EXTERNAL"] = "1";
+    const socket = new Socket();
+    try {
+      await expect(fetch("https://provider.example.invalid/")).rejects.toThrow(
+        "external requests require a fixture",
+      );
+      expect(() => new WebSocket("wss://provider.example.invalid/")).toThrow(
+        "external requests require a fixture",
+      );
+      expect(() => socket.connect(443, "provider.example.invalid")).toThrow(
+        "external sockets require a fixture",
+      );
+    } finally {
+      socket.destroy();
+      if (previous === undefined) delete process.env["VIBE_E2E_BLOCK_EXTERNAL"];
+      else process.env["VIBE_E2E_BLOCK_EXTERNAL"] = previous;
+    }
   });
 
   test("refuses shared Chromium from browser targets, HTTP and WebSockets", async () => {
     expect(() =>
-      assertTestTarget("http://127.0.0.1:9222", "Test browser CDP endpoint", true),
+      assertTestTarget(
+        "http://127.0.0.1:9222",
+        "Test browser CDP endpoint",
+        true,
+      ),
     ).toThrow(/shared Chromium profile/);
-    await expect(fetch("http://shared-chromium.invalid:9222/json/version"))
-      .rejects.toThrow(/shared Chromium profile/);
-    expect(() => new WebSocket("ws://shared-chromium.invalid:9222/devtools/browser"))
-      .toThrow(/shared Chromium profile/);
+    await expect(
+      fetch("http://shared-chromium.invalid:9222/json/version"),
+    ).rejects.toThrow(/shared Chromium profile/);
+    expect(
+      () => new WebSocket("ws://shared-chromium.invalid:9222/devtools/browser"),
+    ).toThrow(/shared Chromium profile/);
     const socket = new Socket();
-    expect(() => socket.connect(9222, "shared-chromium.invalid"))
-      .toThrow(/shared Chromium profile/);
+    expect(() => socket.connect(9222, "shared-chromium.invalid")).toThrow(
+      /shared Chromium profile/,
+    );
   });
 
   test("blocks production requests and write-preserving redirects before a second hop", async () => {
@@ -323,7 +385,9 @@ describe("test production guard", () => {
         }
         return Response.redirect(
           new URL(
-            request.url.endsWith("/safe") ? "/local" : "http://production.example/user/signup",
+            request.url.endsWith("/safe")
+              ? "/local"
+              : "http://production.example/user/signup",
             request.url,
           ),
           307,
@@ -332,15 +396,21 @@ describe("test production guard", () => {
     });
     try {
       await expect(
-        fetch("http://production.example/user/signup", { proxy: proxy.url.href }),
+        fetch("http://production.example/user/signup", {
+          proxy: proxy.url.href,
+        }),
       ).rejects.toThrow(/HTTP request targets production/);
       await expect(
-        fetch(new URL("/local", server.url), { method: "POST", body: "test" })
-          .then((response) => response.text()),
+        fetch(new URL("/local", server.url), {
+          method: "POST",
+          body: "test",
+        }).then((response) => response.text()),
       ).resolves.toBe("POST test");
       await expect(
-        fetch(new URL("/safe", server.url), { method: "POST", body: "test" })
-          .then((response) => response.text()),
+        fetch(new URL("/safe", server.url), {
+          method: "POST",
+          body: "test",
+        }).then((response) => response.text()),
       ).resolves.toBe("POST test");
       // Route even the first hop through a loopback proxy. If the guard
       // regresses, both hops still terminate locally and the test fails.
@@ -394,9 +464,9 @@ describe("test production guard", () => {
       expect(() => fetchSeoContractPage("/en-US/user/%73ignup")).toThrow(
         /public document GET/,
       );
-      expect(() => fetchSeoContractPage("//production.example/robots.txt")).toThrow(
-        /public document GET/,
-      );
+      expect(() =>
+        fetchSeoContractPage("//production.example/robots.txt"),
+      ).toThrow(/public document GET/);
       expect(() => fetchSeoContractPage("/en-GLOBAL/docs/api")).toThrow(
         /public document GET/,
       );

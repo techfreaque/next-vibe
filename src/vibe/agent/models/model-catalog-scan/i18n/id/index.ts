@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       force: {
         label: "Pindai lagi meski baru dipindai",
         description:
-          "Abaikan jeda 5 hari. Jika opsi ini mati, hasil pemindaian yang berusia kurang dari 5 hari akan langsung ditampilkan.",
+          "Pindai lagi meski laporan hari ini sudah ada. Tanpa opsi ini, laporan hari ini yang ditampilkan.",
       },
       sendEmail: {
         label: "Kirim laporan lewat email",
@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Model",
+    providerModel: "Penyedia dan ID model",
+    details: "Rincian",
+    kind: "Jenis",
+    publishedAt: "Tanggal rilis",
+    expiresAt: "Tanggal penghentian",
     back: "Kembali",
     runNow: "Pindai sekarang",
     running: "Memindai...",
@@ -57,7 +63,7 @@ export const translations: typeof enTranslations = {
         "Pemindaian pertama berjalan sesuai jadwal harian. Pindai sekarang untuk melihat perubahan di penyedia.",
     },
     skipped:
-      'Ada hasil pemindaian dari 5 hari terakhir, jadi data baru belum diambil. Centang "Pindai lagi meski baru dipindai" untuk memulai pemindaian baru.',
+      'Laporan hari ini sudah ada, jadi data baru belum diambil. Centang "Pindai lagi meski baru dipindai" untuk memulai pemindaian baru.',
     scannedAt: "Waktu pemindaian",
     newSince: "Baru sejak",
     emailedTo: "Dikirim lewat email ke",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "model",
     perMillion: "per 1 juta",
     context: "konteks",
-    nothing: "Belum ada data di sini.",
   },
 
   reportEmail: {
@@ -97,6 +102,11 @@ export const translations: typeof enTranslations = {
       "Model baru dari penyedia sejak {{date}}. Pemindaian ini tidak mengubah apa pun secara otomatis.",
     underPriced: "{{count}} harga terlalu rendah",
     belowLive: "Harga katalog lebih rendah dari harga saat ini",
+    rises: "Kenaikan harga hingga rilis berikutnya",
+    riseRates: "input / output / cache, USD per 1 juta token",
+    riseCost:
+      "dengan pemakaian saat ini, biayanya bagi kita sekitar {{cost}} per hari",
+    riseCostUnknown: "biaya per hari belum diketahui",
     observed: "Harga katalog lebih rendah dari biaya terukur",
     observedRow:
       "Biaya permintaan {{ratio}} kali harga katalog ({{samples}} permintaan, harga katalog {{listed}}, biaya terukur {{observed}})",
@@ -109,7 +119,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Pemindaian katalog model",
     description:
-      "Setiap 5 hari, bandingkan daftar model dan harga dari penyedia dengan katalog kita. Simpan laporan dan kirim lewat email.",
+      "Setiap hari, bandingkan daftar model dan harga dari penyedia dengan katalog kita. Simpan laporan dan kirim lewat email jika ada yang baru.",
   },
 
   errors: {

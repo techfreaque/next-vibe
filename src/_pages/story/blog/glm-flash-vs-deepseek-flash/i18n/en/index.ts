@@ -3,7 +3,6 @@ export const translations = {
     title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash Uncensored",
     description:
       "Two cheap uncensored Flash models side by side: live price per message and per million tokens, context, images, tools, and which one to pick for chat or code.",
-    category: "Comparison",
     imageAlt:
       "GLM 5.3 Flash Uncensored and DeepSeek V4.1 Flash Uncensored compared",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "7 min read",
     title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: which uncensored Flash?",
     subtitle:

@@ -34,18 +34,18 @@ import React from "react";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
-import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
+import { mayStreamInRoot } from "../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
-import { DEFAULT_TTS_VOICE_ID } from "../../../../../text-to-speech/constants";
+import { DEFAULT_TTS_VOICE_ID } from "../../../../../media/text-to-speech/constants";
 import {
   prepareTextForTTS,
   stripThinkTags,
-} from "../../../../../text-to-speech/content-processing";
-import { useTTSAudio } from "../../../../../text-to-speech/hooks";
-import type { TtsModelId } from "../../../../../text-to-speech/models";
-import { useReadAloudEstimate } from "../../../../../text-to-speech/voices/hooks";
+} from "../../../../../media/text-to-speech/content-processing";
+import { useTTSAudio } from "../../../../../media/text-to-speech/hooks";
+import type { TtsModelId } from "../../../../../media/text-to-speech/models";
+import { useReadAloudEstimate } from "../../../../../media/text-to-speech/voices/hooks";
 import { MessageReportAction } from "../../report/message-report-action";
 import { messagesUseResourceChannel } from "../constants";
 import type messagesDefinition from "../definition";
@@ -305,7 +305,7 @@ export function AssistantMessageActions({
                 ? `${t("widget.common.assistantMessageActions.stopAudio")} (${currentChunk}/${totalChunks})`
                 : t("widget.common.assistantMessageActions.stopAudio")
               : t("widget.common.assistantMessageActions.playAudio", {
-                  cost: formatCreditAmount(ttsCreditCost, locale),
+                  cost: formatCreditPrice(ttsCreditCost, locale),
                 })
         }
         className={cn(
@@ -429,7 +429,7 @@ export function StatsBar({
       {ownerUsage !== null && <OwnerUsageStat summary={ownerUsage} />}
       {creditCost !== null && (
         <Span>
-          {formatCreditAmount(creditCost, locale)}{" "}
+          {formatCreditPrice(creditCost, locale)}{" "}
           {includesEarlierTurns
             ? t("widget.common.assistantMessageActions.creditsAcrossTurns")
             : t("widget.common.assistantMessageActions.credits")}

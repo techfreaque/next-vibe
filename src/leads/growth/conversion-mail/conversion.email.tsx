@@ -48,6 +48,7 @@ const ConversionKindValues = [
 /** Flat, serializable props ("" = not known). */
 export const conversionMailPropsSchema = z.object({
   kind: z.enum(ConversionKindValues),
+  plannedLabel: z.string().optional(),
   userId: z.string(),
   maskedEmail: z.string(),
   /** Plan or pack ("Starter monthly", "5,000 credits"); "" for a signup */
@@ -93,7 +94,9 @@ export const conversionMailPropsSchema = z.object({
   paymentNetwork: networkSchema.optional(),
   attemptActivity: paymentAttemptActivitySchema.optional(),
   highPaymentRisk: z.boolean().optional(),
-  cardholderAttemptCounts: z.record(z.enum(["failed", "open", "paid", "refunded"]), z.number()).optional(),
+  cardholderAttemptCounts: z
+    .record(z.enum(["failed", "open", "paid", "refunded"]), z.number())
+    .optional(),
   cardholderAttempts: z
     .array(
       z.object({
@@ -136,6 +139,11 @@ export function composeConversionSubject(
   t: ConversionMailT,
   locale: CountryLanguage = defaultLocale,
 ): string {
+  if (props.plannedLabel) {
+    return [props.plannedLabel, props.offer, props.amount]
+      .filter(Boolean)
+      .join(" · ");
+  }
   const unknown = t("value.unknown");
   const subject = t(SUBJECT_KEYS[props.kind], {
     flow: props.signupFlow || unknown,

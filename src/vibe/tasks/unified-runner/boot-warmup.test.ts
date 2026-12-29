@@ -84,20 +84,42 @@ describe("warmCronTasks", () => {
 });
 
 describe("warmCronRouteHandlers", () => {
-  it("loads each enabled cron route once and names the ones that did not load", async () => {
+  it("reports a route absent from the local registry", async () => {
+    const failed = await warmCronRouteHandlers(async () => [
+      "retired-cron-route-id",
+    ]);
+    expect(failed).toEqual(["retired-cron-route-id (unknown-route)"]);
+  });
+
+  it("loads each enabled cron route once and reports why each failed", async () => {
     const loaded: string[] = [];
+    const routes = ["task-watchdog-sweep", "stale-run-reaper", "ai-run", "gone", "excluded", "missing"];
     const failed = await warmCronRouteHandlers(
-      async () => ["task-watchdog-sweep", "stale-run-reaper", "ai-run", "ai-run", "gone"],
+      async () => [...routes, "ai-run"],
       async (routeId) => {
         loaded.push(routeId);
         if (routeId === "stale-run-reaper") {
           throw new Error("import failed");
         }
-        return routeId !== "gone";
+        switch (routeId) {
+          case "gone":
+            return "unknown-route";
+          case "excluded":
+            return "excluded-from-build";
+          case "missing":
+            return "missing-handler";
+          default:
+            return null;
+        }
       },
     );
-    expect(loaded).toEqual(["task-watchdog-sweep", "stale-run-reaper", "ai-run", "gone"]);
-    expect(failed).toEqual(["stale-run-reaper", "gone"]);
+    expect(loaded).toEqual(routes);
+    expect(failed).toEqual([
+      "stale-run-reaper (import-failed)",
+      "gone (unknown-route)",
+      "excluded (excluded-from-build)",
+      "missing (missing-handler)",
+    ]);
   });
 
   it("reports a warm-up's parts that were not warmed under its label", async () => {

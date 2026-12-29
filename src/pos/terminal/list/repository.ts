@@ -17,7 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies } from "@/companies/db";
+import { companies, companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 
 import { posSessions, posTerminals } from "../../db";
@@ -62,10 +63,21 @@ export class PosTerminalListRepository {
           currency: posTerminals.currency,
           isActive: posTerminals.isActive,
           companyName: companies.name,
+          companyId: posTerminals.companyId,
+          cashAccountNodeId: posTerminals.cashAccountNodeId,
+          warehouseId: posTerminals.warehouseId,
+          role: companyMembers.role,
           createdAt: posTerminals.createdAt,
         })
         .from(posTerminals)
         .innerJoin(companies, eq(companies.id, posTerminals.companyId))
+        .innerJoin(
+          companyMembers,
+          and(
+            eq(companyMembers.companyId, posTerminals.companyId),
+            eq(companyMembers.userId, userId),
+          ),
+        )
         .where(
           and(
             inArray(posTerminals.companyId, companyIds),
@@ -96,8 +108,11 @@ export class PosTerminalListRepository {
       );
 
       return success({
-        terminals: rows.map((row) => ({
+        terminals: rows.map(({ role, ...row }) => ({
           ...row,
+          canEdit:
+            role === CompanyMemberRole.OWNER ||
+            role === CompanyMemberRole.ADMIN,
           openSessionId: openByTerminal.get(row.id) ?? null,
         })),
       });

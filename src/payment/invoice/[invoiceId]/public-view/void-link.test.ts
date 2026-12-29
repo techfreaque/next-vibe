@@ -5,7 +5,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { InvoiceStatus } from "../../../enum";
-import { generateInvoiceViewToken } from "../../token";
+import { generateInvoiceViewToken } from "../../shared/view-token";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { paymentInvoices } from "@/payment/db";
 

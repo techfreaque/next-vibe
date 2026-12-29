@@ -1,4 +1,4 @@
-// Entrypoint for the disposable PostgreSQL service in the GitHub test workflow.
+// Entrypoint for the disposable PostgreSQL service of the release tests.
 import "server-only";
 
 import { defaultLocale } from "../../../core/i18n/core/config";

@@ -93,7 +93,8 @@ export const translations: typeof enTranslations = {
     openDocument: "Buka dokumen",
     hide: "Sembunyikan",
     show: "Tampilkan",
-    uncheckedHint: "Dokumen ini dibukukan tanpa data pajaknya, misalnya lewat impor. Jumlahnya sudah masuk laporan. Bandingkan PPN dengan dokumen asli.",
+    uncheckedHint:
+      "Dokumen ini dibukukan tanpa data pajaknya, misalnya lewat impor. Jumlahnya sudah masuk laporan. Bandingkan PPN dengan dokumen asli.",
     unchecked: "Tidak bisa diperiksa otomatis: {{count}}",
     differences: "Tidak cocok: {{count}}",
     allGood: "Semua dokumen cocok dengan pembukuan.",
@@ -241,7 +242,7 @@ export const translations: typeof enTranslations = {
       posSales: "Penjualan kasir",
       creditNotes: "Nota kredit",
       purchases: "Tagihan pemasok",
-      reverseCharge: "Reverse charge",
+      reverseCharge: "PPN yang wajib disetor penerima",
       nonDeductible: "Tidak dapat dikreditkan",
     },
     noRate: "tanpa tarif PPN",
@@ -254,7 +255,8 @@ export const translations: typeof enTranslations = {
       "Nomor pajak (Steuernummer) belum tercantum. Tambahkan di pengaturan perusahaan sebelum mengekspor laporan untuk ELSTER.",
     customerVatIds:
       "{{count}} faktur untuk pelanggan tanpa ID PPN dilaporkan di D.2.",
-    unmappedRates: "{{count}} jumlah memakai tarif PPN yang tidak punya baris di laporan ini. Jumlah itu tidak termasuk dalam angka di bawah.",
+    unmappedRates:
+      "{{count}} jumlah memakai tarif PPN yang tidak punya baris di laporan ini. Jumlah itu tidak termasuk dalam angka di bawah.",
     b32Required:
       "PPN masukan yang dikreditkan dari faktur sederhana sudah mencapai 3.000 EUR. Rinci per pemasok di B.3.2 sebelum mengirim laporan.",
   },

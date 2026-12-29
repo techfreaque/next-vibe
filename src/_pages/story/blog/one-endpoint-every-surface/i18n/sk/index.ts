@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Jeden koncový bod pre každú platformu | next-vibe",
     description:
       "Jeden definition.ts na funkciu vytvorí webový formulár, príkaz CLI, nástroj MCP, natívnu obrazovku aj úlohu cron. Bez duplicít a s kontrolou typov.",
-    category: "Architektúra",
     imageAlt:
       "Jednotná architektúra next-vibe: jeden koncový bod pre každú platformu",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Architektúra",
     readTime: "5 min čítania",
     title: "Jeden koncový bod pre každú platformu.",
     subtitle:

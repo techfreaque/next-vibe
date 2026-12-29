@@ -43,7 +43,7 @@ export function CustomFieldListWidget(): JSX.Element {
       label: <Span className="font-medium">{field.label}</Span>,
       entity: t(field.entity),
       fieldType: t(field.fieldType),
-      options: field.optionsText.split("\n").filter(Boolean).join(", "),
+      options: field.optionsLabel,
       required: yesNo(field.required),
       column: yesNo(field.showInList),
       usage: number.format(field.usage),

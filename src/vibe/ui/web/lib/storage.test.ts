@@ -578,6 +578,13 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         } else {
           expect(values).toEqual([null, null]);
           expect(readCalls).toBe(0);
+          if (errorName === "UnknownError") {
+            // Nothing was ever stored here, so nothing is out of reach.
+            expect(calls).toEqual([]);
+            setLocalItem("vibe-idb-used", "1", logger);
+            await store.getItem("incognito_messages", logger);
+            await store.getItem("incognito_threads", logger);
+          }
           expect(calls).toHaveLength(2);
           for (const call of calls) {
             expect(call.context).toMatchObject({
@@ -1023,13 +1030,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     const { backend } = createMemoryBackend();
     const broken = (): Promise<{
       ok: false;
-      error: string;
+      error: DOMException;
       stage: "open-request";
     }> =>
       Promise.resolve({
         ok: false,
-        error:
-          "UnknownError Internal error opening backing store for indexedDB.open.",
+        error: new DOMException(
+          "Internal error opening backing store for indexedDB.open.",
+          "UnknownError",
+        ),
         stage: "open-request",
       });
     backend.put = broken;
@@ -1068,7 +1077,10 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     });
     backend.put = async () => ({
       ok: false,
-      error: "Internal error opening backing store for indexedDB.open.",
+      error: new DOMException(
+        "Internal error opening backing store for indexedDB.open.",
+        "UnknownError",
+      ),
       stage: "open-request",
     });
     try {
@@ -1116,10 +1128,9 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     await store.removeItem("incognito_folders", logger);
     expect(await store.getItem("incognito_threads", logger)).toBe("[new chat]");
     expect(await store.getItem("incognito_folders", logger)).toBeNull();
-    expect(calls).toMatchObject([
-      { level: "error", context: { indexedDbRetainedForPage: true } },
-      { level: "warn", context: { indexedDbRetainedForPage: true } },
-    ]);
+    // Both survive a reload in localStorage: nothing is lost.
+    expect(localStorage.getItem("incognito_threads")).toBe("[new chat]");
+    expect(calls.filter((call) => call.level === "error")).toEqual([]);
 
     backend.put = put;
     backend.delete = remove;
@@ -1670,7 +1681,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
           pageVisibility: "hidden",
         },
       });
-      await store.setItem("incognito_messages", "[v2]", logger);
+      await store.setItem("incognito_folders", "[v2]", logger);
       expect(calls).toHaveLength(2);
       expect(calls[1]?.context).toMatchObject({
         quotaExceeded: true,
@@ -2096,6 +2107,29 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
       disabledAreas: "localStorage",
       errorName: "UnknownError",
     });
+  });
+
+  it("counts a host app that hides its WebView, and keeps a throwing Android browser an error", () => {
+    const unmarked =
+      "Mozilla/5.0 (Linux; Android 10; Phone-1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36";
+    installUserAgent(unmarked);
+    installLocalStorage(null);
+    const hostApp: LoggedCall[] = [];
+    getLocalItem("theme_v2", createCapturingLogger(hostApp, true));
+    expect(hostApp.map(({ level }) => level)).toEqual(["info"]);
+    expect(hostApp[0]?.context).toMatchObject({ uaFamily: "android-webview" });
+
+    resetWebStorageFallbackForTests();
+    Object.defineProperty(globalThis, "localStorage", {
+      get: (): never => {
+        throw new DOMException("Access is denied.", "SecurityError");
+      },
+      configurable: true,
+    });
+    const browser: LoggedCall[] = [];
+    getLocalItem("theme_v2", createCapturingLogger(browser));
+    expect(browser[0]?.level).toBe("error");
+    expect(browser[0]?.context).toMatchObject({ uaFamily: "chromium" });
   });
 
   it("keeps a real browser an error, one row per environment across routes and first keys", () => {

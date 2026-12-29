@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
   },
   deliver: {
+    notSent: "Email non inviata",
+    retryAction: "Invia di nuovo",
+    checkOriginal:
+      "Non possiamo confermare che il server abbia accettato questa email. Verifica il primo invio prima di mandarne un’altra copia.",
+    retryUnavailable: "Al momento non puoi inviare di nuovo questa email.",
     logTitle: "Registro invii e-mail",
     logDescription:
       "Controlla le e-mail inviate e reinvia l’allegato PDF tramite il mailer di piattaforma.",

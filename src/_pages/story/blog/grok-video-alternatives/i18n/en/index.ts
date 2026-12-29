@@ -3,7 +3,6 @@ export const translations = {
     title: "Grok Imagine Alternatives for Video | {{appName}}",
     description:
       "Grok Imagine video vs Wan 3.0, Seedance, Hailuo and Veo: who takes first and last frames, references, long takes or edits. Plus: is Wan 3.0 uncensored?",
-    category: "Media Guide",
     imageAlt:
       "Grok Imagine video next to the alternatives, compared by control",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Media Guide",
     readTime: "9 min read",
     title:
       "Grok Imagine alternatives for video: which model gives you which control",
@@ -100,8 +98,7 @@ export const translations = {
       "Wan 3.0 is API only. Alibaba serves it in Model Studio as wan3.0-video and wan3.0-video-prime: 2 to 30 seconds, up to 1080p, with audio.",
     open: "There are no Wan 3.0 weights to download. Alibaba's Wan-Video GitHub has no Wan 3.0 repository on {{date}}. The newest open-weight Wan generation model there is Wan 2.2, under Apache 2.0.",
     here: "Wan 3.0 runs here through a hosted route, up to {{wanMax}} seconds, with first and last frame and audio.",
-    callout:
-      "{{videoTiers}} {{wanSpecs}}",
+    callout: "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Limits, stated plainly",

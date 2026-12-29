@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     checkKinds: "Cek",
     checkKind: "Cek",
     status: "Hasil",
-    provider: "Register",
+    provider: "Sumber data",
     subject: "Nomor yang dicek",
     checkedAt: "Dicek pada",
     sourceDate: "Data register per",
@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     items: "Hasil verifikasi",
     warnings: "Peringatan",
+    finding: "Temuan",
   },
   placeholders: {
     olderThanDays: "30",
@@ -127,12 +128,16 @@ export const translations: typeof enTranslations = {
     description:
       "Hasil register publik terbaru untuk pelanggan dan pemasok Anda, peringatan di urutan teratas.",
     success: "Hasil dimuat",
-    empty: "Belum ada kontak yang dicek. Buka kontak lalu jalankan cek.",
-    pickCompany: "Pilih perusahaan untuk melihat hasilnya.",
+    empty: "Belum ada kontak yang dicek",
+    emptyHint: "Cek pelanggan atau pemasok di register publik negaranya.",
     recheckAction: "Cek ulang pemasok",
     verifyAction: "Cek kontak",
-    allStatuses: "Semua hasil",
-    allKinds: "Semua cek",
+  },
+  record: {
+    title: "Kontak di register",
+    description: "Jawaban terbaru dari setiap register publik.",
+    openContact: "Buka kontak",
+    checkAgain: "Cek lagi",
   },
   recheck: {
     title: "Cek ulang pemasok di register publik",

@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     scope: {
       label: "Von wem",
-      description: "Einträge aller Mitarbeiter oder nur Ihre eigenen.",
+      description: "Einträge aller Mitarbeiter oder nur deine eigenen.",
     },
     page: { label: "Seite", description: "Seitennummer." },
     pageSize: { label: "Pro Seite", description: "Zeilen pro Seite." },
@@ -232,7 +232,7 @@ export const translations: typeof enTranslations = {
     links: {
       label: "Links",
       description:
-        'Einer pro Zeile: URL, Commit oder Ticketnummer. Mit "Bezeichnung | Link" vergeben Sie eine Bezeichnung.',
+        'Einer pro Zeile: URL, Commit oder Ticketnummer. Mit "Bezeichnung | Link" vergib eine Bezeichnung.',
       placeholder: "https://",
     },
     agent: {
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
     entryEmployee: {
       empty: "Ich selbst",
       description:
-        "Wer gearbeitet hat. Leer bedeutet Sie selbst. Inhaber und Administratoren können für alle erfassen.",
+        "Wer gearbeitet hat. Leer bedeutet dich selbst. Inhaber und Administratoren können für alle erfassen.",
     },
     entryDate: {
       label: "Datum",
@@ -298,8 +298,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Stunden",
       description:
-        "Aufgewendete Zeit, z. B. 1.5 für 90 Minuten. Höchstens 24 pro Tag.",
-      placeholder: "1.5",
+        "Aufgewendete Zeit, z. B. 1,5 für 90 Minuten. Höchstens 24 pro Tag.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Tätigkeit",
@@ -346,7 +346,7 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "USt-Satz",
       description:
-        "Als Dezimalwert, 0.19 für 19 %. Leer verwendet den Regelsteuersatz Ihres Landes oder 0 bei Kleinunternehmern.",
+        "Als Dezimalwert, 0.19 für 19 %. Leer verwendet den Regelsteuersatz deines Landes oder 0 bei Kleinunternehmern.",
       placeholder: "0.19",
     },
     milestoneAmount: {
@@ -425,16 +425,15 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Keine Verbindung",
-      description:
-        "Der Server ist nicht erreichbar. Versuchen Sie es noch einmal.",
+      description: "Der Server ist nicht erreichbar. Versuch es noch einmal.",
     },
     unauthorized: {
       title: "Bitte anmelden",
-      description: "Melden Sie sich an, um mit Projekten zu arbeiten.",
+      description: "Melde dich an, um mit Projekten zu arbeiten.",
     },
     forbidden: {
       title: "Nicht erlaubt",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle in diesem Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -443,70 +442,69 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description:
-        "Bei uns ist etwas schiefgegangen. Versuchen Sie es noch einmal.",
+      description: "Bei uns ist etwas schiefgegangen. Versuch es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgegangen. Versuchen Sie es noch einmal.",
+      description: "Etwas ist schiefgegangen. Versuch es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Gerade nicht möglich",
       description:
         "Der Datensatz wurde geändert oder steht im Konflikt mit einem anderen.",
     },
-    nameRequired: "Geben Sie einen Namen ein.",
-    titleRequired: "Geben Sie einen Titel ein.",
+    nameRequired: "Gib einen Namen ein.",
+    titleRequired: "Gib einen Titel ein.",
     invalidDates: "Das Enddatum liegt vor dem Beginn.",
-    unknownPartner: "Wählen Sie einen Kontakt dieses Unternehmens.",
-    unknownEmployee: "Wählen Sie einen Mitarbeiter dieses Unternehmens.",
-    unknownProject: "Wählen Sie ein Projekt dieses Unternehmens.",
-    unknownTask: "Wählen Sie eine Aufgabe dieses Projekts.",
+    unknownPartner: "Wähl einen Kontakt dieses Unternehmens.",
+    unknownEmployee: "Wähl einen Mitarbeiter dieses Unternehmens.",
+    unknownProject: "Wähl ein Projekt dieses Unternehmens.",
+    unknownTask: "Wähl eine Aufgabe dieses Projekts.",
     unknownParentTask:
       "Die übergeordnete Aufgabe muss zum selben Projekt gehören.",
     taskCycle:
       "Eine Aufgabe kann nicht unter sich selbst oder einer ihrer Unteraufgaben stehen.",
     duplicateCode: "Das Kürzel {{code}} ist bereits für {{name}} vergeben.",
     hoursToInvoice:
-      "{{hours}} abrechenbare Stunden sind noch nicht abgerechnet. Rechnen Sie sie zuerst ab oder markieren Sie sie als nicht abrechenbar.",
+      "{{hours}} abrechenbare Stunden sind noch nicht abgerechnet. Rechne sie zuerst ab oder markier sie als nicht abrechenbar.",
     noLinkedEmployee:
-      "Ihr Login ist mit keinem Mitarbeiter verknüpft. Bitten Sie einen Administrator, ihn unter Mitarbeiter zu verknüpfen, oder wählen Sie den Mitarbeiter aus.",
+      "Dein Login ist mit keinem Mitarbeiter verknüpft. Bitte einen Administrator, ihn unter Mitarbeiter zu verknüpfen, oder wähl den Mitarbeiter aus.",
     employeeInactive: "{{name}} ist archiviert.",
     rateManagersOnly:
-      "Einen eigenen Stundensatz dürfen nur Inhaber, Admins und die Projektleitung eintragen. Lassen Sie das Feld leer, dann gilt der Projektsatz.",
+      "Einen eigenen Stundensatz dürfen nur Inhaber, Admins und die Projektleitung eintragen. Lass das Feld leer, dann gilt der Projektsatz.",
     projectClosed:
-      "{{name}} ist abgeschlossen. Öffnen Sie das Projekt wieder, um Stunden zu erfassen.",
+      "{{name}} ist abgeschlossen. Öffne das Projekt wieder, um Stunden zu erfassen.",
     dayFull:
       "Am {{date}} sind bereits {{logged}} Stunden erfasst. Es passen höchstens noch {{left}} in den Tag.",
     entryInvoiced:
-      "Diese Stunden stehen auf Rechnung {{invoice}}. Stornieren Sie diese Rechnung, um sie zu ändern.",
-    noPartner: "Hinterlegen Sie zuerst einen Kunden im Projekt.",
+      "Diese Stunden stehen auf Rechnung {{invoice}}. Storniere diese Rechnung, um sie zu ändern.",
+    noPartner: "Hinterlege zuerst einen Kunden im Projekt.",
     notBillable: "Dieses Projekt wird nicht abgerechnet.",
     fixedPriceUseMilestone:
-      "Das ist ein Festpreisprojekt. Rechnen Sie einen Meilenstein statt Stunden ab.",
+      "Das ist ein Festpreisprojekt. Rechne einen Meilenstein statt Stunden ab.",
     milestoneNeedsFixedPrice:
-      "Meilensteine gibt es nur bei Festpreisprojekten. Rechnen Sie stattdessen die erfassten Stunden ab.",
-    milestoneRequired: "Geben Sie den Meilenstein und seinen Betrag ein.",
+      "Meilensteine gibt es nur bei Festpreisprojekten. Rechne stattdessen die erfassten Stunden ab.",
+    milestoneRequired: "Gib den Meilenstein und seinen Betrag ein.",
     nothingToInvoice: "Es gibt keine abrechenbaren Stunden mehr.",
     selectionNotBillable:
       "Einige ausgewählte Stunden sind bereits abgerechnet, nicht abrechenbar oder gehören zu einem anderen Projekt.",
     noRate:
-      "Hinterlegen Sie zuerst einen Stundensatz im Projekt oder bei den Stunden.",
+      "Hinterlege zuerst einen Stundensatz im Projekt oder bei den Stunden.",
     alreadyInvoiced:
-      "Jemand hat einige dieser Stunden gleichzeitig abgerechnet. Ihr Entwurf wurde storniert. Laden Sie neu und versuchen Sie es noch einmal.",
+      "Jemand hat einige dieser Stunden gleichzeitig abgerechnet. Dein Entwurf wurde storniert. Lade neu und versuch es noch einmal.",
   },
   projectCreate: {
     title: "Neues Projekt",
     titleShort: "Neues Projekt",
     description:
-      "Legen Sie ein Projekt für einen Kunden an und bestimmen Sie die Abrechnungsart.",
+      "Leg ein Projekt für einen Kunden an und bestimm die Abrechnungsart.",
     success: {
       title: "Projekt angelegt",
-      description: "Fügen Sie Aufgaben hinzu und erfassen Sie Stunden.",
+      description: "Füg Aufgaben hinzu und erfass Stunden.",
     },
   },
   projectList: {
@@ -551,7 +549,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Auf ein abgeschlossenes Projekt kann niemand mehr Stunden erfassen. Sie können es wieder öffnen, indem Sie seinen Status ändern.",
+        "Auf ein abgeschlossenes Projekt kann niemand mehr Stunden erfassen. Du kannst es wieder öffnen, indem du seinen Status änderst.",
     },
   },
   projectInvoice: {
@@ -562,7 +560,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Rechnungsentwurf erstellt",
       description:
-        "Prüfen Sie den Entwurf und versenden Sie ihn dann. Wird er storniert, sind die Stunden wieder abrechenbar.",
+        "Prüf den Entwurf und versende ihn dann. Wird er storniert, sind die Stunden wieder abrechenbar.",
     },
     widget: {
       hoursHint:
@@ -575,7 +573,7 @@ export const translations: typeof enTranslations = {
     title: "Aufgabe kommentieren",
     titleShort: "Kommentar",
     description:
-      "Schreibt einen Kommentar in den Verlauf der Aufgabe. Mit einer Phase verschieben Sie die Aufgabe im selben Schritt.",
+      "Schreibt einen Kommentar in den Verlauf der Aufgabe. Mit einer Phase verschiebst du die Aufgabe im selben Schritt.",
     success: {
       title: "Kommentar gespeichert",
       description: "Der Kommentar steht im Verlauf der Aufgabe.",
@@ -594,7 +592,7 @@ export const translations: typeof enTranslations = {
     title: "Aufgaben",
     titleShort: "Aufgaben",
     description:
-      "Aufgaben nach Phase auf dem Board, nach Fälligkeit im Kalender oder nur Ihre eigenen.",
+      "Aufgaben nach Phase auf dem Board, nach Fälligkeit im Kalender oder nur deine eigenen.",
     success: {
       title: "Aufgaben geladen",
       description: "Die Aufgabenliste ist aktuell.",
@@ -611,6 +609,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Zeitstempel der letzten Änderung, damit Änderungen auf Basis einer älteren Version abgelehnt werden.",
     title: "Aufgabe bearbeiten",
     titleShort: "Aufgabe bearbeiten",
     description:
@@ -643,7 +643,7 @@ export const translations: typeof enTranslations = {
     title: "Zeiterfassung",
     titleShort: "Zeiterfassung",
     description:
-      "Erfasste Stunden nach Projekt und Mitarbeiter: diese Woche, Ihre eigenen oder was noch abzurechnen ist.",
+      "Erfasste Stunden nach Projekt und Mitarbeiter: diese Woche, deine eigenen oder was noch abzurechnen ist.",
     success: {
       title: "Stunden geladen",
       description: "Die Zeiterfassung ist aktuell.",
@@ -743,11 +743,10 @@ export const translations: typeof enTranslations = {
     noValue: "Nicht gesetzt",
     emptyProjects: "Noch keine Projekte",
     emptyProjectsHint:
-      "Legen Sie ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
+      "Leg ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
     emptyTasks: "Keine Aufgaben",
     emptyTasksHint: "Aufgaben gehören zu einem Projekt.",
     emptyTimesheets: "Keine Stunden erfasst",
-    emptyTimesheetsHint:
-      "Erfassen Sie Zeit auf ein Projekt oder ändern Sie den Zeitraum.",
+    emptyTimesheetsHint: "Erfass Zeit auf ein Projekt oder änder den Zeitraum.",
   },
 };

@@ -85,6 +85,7 @@ export class RemoteConnectionListRepository {
                 to: data.to,
               },
               fleetStatus: data.fleetStatus,
+              fleetSearch: data.fleetSearch,
               auditConnection: data.auditConnection,
               auditOffset: data.auditOffset,
             })

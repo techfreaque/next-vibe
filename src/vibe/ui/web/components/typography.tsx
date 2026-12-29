@@ -86,6 +86,7 @@ export type PProps = TypographyProps & {
   role?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  "aria-live"?: "off" | "polite" | "assertive";
   "aria-describedby"?: string;
   accessibilityLabel?: string;
   accessibilityRole?: string;
@@ -264,6 +265,7 @@ export function P(props: PProps): JSX.Element {
       role={restProps.role}
       aria-label={restProps["aria-label"]}
       aria-labelledby={restProps["aria-labelledby"]}
+      aria-live={restProps["aria-live"]}
       aria-describedby={restProps["aria-describedby"]}
     >
       {children}

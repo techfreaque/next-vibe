@@ -10,8 +10,9 @@ import { prepareAtlasCompany, saveAdminViewMatrix } from "@/chart-of-accounts/te
 
 import { scopedTranslation as helpCopy } from "@/vibe/help-tool/i18n";
 
+import categoryUpdate from "../category/[categoryId]/update/definition";
 import categoryCreate from "../category/create/definition";
-import { scopedTranslation as categoryCreateCopy } from "../category/create/i18n";
+import { scopedTranslation as categoryCreateCopy } from "../category/i18n";
 import categoryList from "../category/list/definition";
 import { scopedTranslation as categoryListCopy } from "../category/list/i18n";
 import { catalogProducts, productCategories } from "../db";
@@ -108,8 +109,7 @@ describe("Catalog lifecycle operator", () => {
         companyId, name: productName, type: ProductType.PHYSICAL, isActive: true, basePrice: 12.5,
       });
 
-      // 3. Detail, then deactivate with confirmation.
-      await button(createT("post.widget.viewProduct")).click();
+      // 3. Saving opens the product; deactivate it with confirmation.
       await page.getByRole("heading", { name: productName, exact: true }).waitFor();
       await button(detailT("get.widget.deactivate")).click();
       const confirm = button(deactivateT("post.titleShort"));
@@ -153,8 +153,16 @@ describe("Catalog lifecycle operator", () => {
       expect(category.response.success).toBe(true);
       if (!category.response.success) return;
       categoryIds.push(category.response.data.result.id);
-      await button(categoryCreateT("post.widget.backToList")).click();
-      const row = visibleText(categoryName);
+      // Saving opens the category. Renaming it shows in the list.
+      await page.getByRole("heading", { name: categoryName, exact: true }).first().waitFor();
+      await button(categoryCreateT("patch.edit")).click();
+      const renamed = `${categoryName} B`;
+      await textbox(categoryCreateT("post.name.label")).fill(renamed);
+      const saved = await capture(categoryUpdate.PATCH, () => button(categoryCreateT("patch.save")).click());
+      expect(saved.response.success).toBe(true);
+      await page.getByRole("heading", { name: renamed, exact: true }).first().waitFor();
+      await fixtures.goto(`/tools/${endpointToUrlSegment(categoryList.GET)}`, locale);
+      const row = visibleText(renamed);
       await row.waitFor();
       await saveAdminViewMatrix(page, SHOTS, `category-list-${locale}`, async () => {
         await row.waitFor();

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Abliterované GGUF Modely (2026): Q4_K_M, VRAM a Veľkosť",
     description:
       "Vyber správnu GGUF kvantizáciu (Q4_K_M vs Q8_0) pre Ollama a LM Studio: odhadni VRAM, skontroluj kartu modelu alebo spusti modely bez cenzúry bez GPU.",
-    category: "Lokálny návod",
     imageAlt: "Odhad veľkosti kvantizácií GGUF abliterovaného modelu",
     keywords:
       "najlepší lokálny llm bez cenzúry, najlepšie abliterované modely, abliterovaný gguf, kvantizácia gguf, Q4_K_M alebo Q8_0, veľkosť súboru gguf, gguf vram, karta modelu, heretic gguf, hf download gguf, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Lokálny návod",
     readTime: "9 min čítania",
     title: "Abliterované modely GGUF. Najprv kvantizácia, potom sťahovanie.",
     subtitle:

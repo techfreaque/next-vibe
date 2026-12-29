@@ -148,25 +148,6 @@ export interface OxlintConfig {
   globals?: Record<string, "readonly" | "writable" | "off">;
 }
 
-/**
- * Prettier Configuration
- * Aligned with project formatting standards
- */
-export interface PrettierConfig {
-  semi: boolean;
-  singleQuote: boolean;
-  trailingComma: "none" | "es5" | "all";
-  tabWidth: number;
-  useTabs: boolean;
-  printWidth: number;
-  arrowParens: "avoid" | "always";
-  endOfLine: "lf" | "crlf" | "cr" | "auto";
-  bracketSpacing: boolean;
-  jsxSingleQuote: boolean;
-  jsxBracketSameLine: boolean;
-  proseWrap: "always" | "never" | "preserve";
-}
-
 type LintPrimitive = string | number | boolean;
 
 type LintConfigValue =

@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Unit + Isolated PGlite DB Integration Tests for Automated Invoice Dunning
  * (Payment Reminder Policies, Staged Cron Runner, Holds, Exclusions & Isolation).
@@ -5,6 +6,7 @@
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { emails } from "@/messenger/messages/db";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -34,7 +36,7 @@ import {
 import type {
   ReminderEmailTransport,
   ReminderEmailTransportParams,
-} from "./engine";
+} from "./shared/engine";
 
 const pg = new PGlite();
 import { scopedTranslation } from "./i18n";
@@ -45,11 +47,11 @@ import { paymentInvoices } from "@/payment/db";
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
-let buildDeliveryKey: (typeof import("./engine"))["buildDeliveryKey"];
-let buildVariableSymbol: (typeof import("./engine"))["buildVariableSymbol"];
-let diffDaysUtc: (typeof import("./engine"))["diffDaysUtc"];
-let resolveEffectivePolicy: (typeof import("./engine"))["resolveEffectivePolicy"];
-let selectEligibleStage: (typeof import("./engine"))["selectEligibleStage"];
+let buildDeliveryKey: (typeof import("./shared/engine"))["buildDeliveryKey"];
+let buildVariableSymbol: (typeof import("./shared/engine"))["buildVariableSymbol"];
+let diffDaysUtc: (typeof import("./shared/engine"))["diffDaysUtc"];
+let resolveEffectivePolicy: (typeof import("./shared/engine"))["resolveEffectivePolicy"];
+let selectEligibleStage: (typeof import("./shared/engine"))["selectEligibleStage"];
 let InvoiceReminderPolicyRepository: (typeof import("./policy/repository"))["InvoiceReminderPolicyRepository"];
 let InvoiceRemindersRunRepository: (typeof import("./run/repository"))["InvoiceRemindersRunRepository"];
 let reminderCronTasks: (typeof import("./run/task"))["tasks"];
@@ -115,19 +117,22 @@ beforeAll(async () => {
     diffDaysUtc,
     resolveEffectivePolicy,
     selectEligibleStage,
-  } = await import("./engine"));
+  } = await import("./shared/engine"));
   ({ InvoiceReminderPolicyRepository } = await import("./policy/repository"));
   ({ InvoiceRemindersRunRepository } = await import("./run/repository"));
   ({ tasks: reminderCronTasks } = await import("./run/task"));
-  ({ InvoiceSendReminderRepository } = await import(
-    "../[invoiceId]/send-reminder/repository"
-  ));
+  ({ InvoiceSendReminderRepository } =
+    await import("../[invoiceId]/send-reminder/repository"));
 
   await pg.exec(`
     CREATE TABLE users (
       id uuid PRIMARY KEY,
       email text NOT NULL DEFAULT 'user@example.invalid',
       public_name text
+    );
+    CREATE TABLE contact_partners (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      email text
     );
     CREATE TABLE companies (
       id uuid PRIMARY KEY,
@@ -162,6 +167,7 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now()
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(emails)}
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY,
       company_id uuid NOT NULL,
@@ -190,9 +196,7 @@ beforeAll(async () => {
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 
   // Apply existing reminder-drafts migration so send-reminder integration also works
-  await pg.exec(
-    await Bun.file("drizzle/20261125203808_moaning_quentin_quire.sql").text(),
-  );
+  await applyTestMigrations(pg, "20261125203808_moaning_quentin_quire");
 
   // Additive DDL for the 3 new Phase 7 reminder tables (constraints + partial unique indexes)
   await pg.exec(`
@@ -314,9 +318,7 @@ describe("pure reminder schedule & policy math", () => {
     expect(selectEligibleStage(30, policy)).toBe("stage_3");
     expect(selectEligibleStage(90, policy)).toBe("stage_3");
 
-    expect(
-      selectEligibleStage(-2, { ...policy, preDueDays: null }),
-    ).toBeNull();
+    expect(selectEligibleStage(-2, { ...policy, preDueDays: null })).toBeNull();
   });
 
   it("merges customer overrides and builds deterministic keys & variable symbols", () => {
@@ -472,7 +474,8 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
         stage1Days: 7,
         stage2Days: 14,
         stage3Days: 30,
-        customStage1Text: "Please quote the invoice reference on your transfer.",
+        customStage1Text:
+          "Please quote the invoice reference on your transfer.",
         customStage2Text: null,
         customStage3Text: null,
         holdReason: "disputed",
@@ -687,7 +690,9 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
     const rows = await testDb
       .select()
       .from(paymentInvoiceReminderDeliveries)
-      .where(eq(paymentInvoiceReminderDeliveries.invoiceId, invoiceProgression));
+      .where(
+        eq(paymentInvoiceReminderDeliveries.invoiceId, invoiceProgression),
+      );
     expect(rows).toHaveLength(4);
     expect(rows.every((r) => r.status === "sent" && r.attemptCount === 1)).toBe(
       true,
@@ -734,12 +739,19 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
     if (!item?.message) {
       return;
     }
-    const selection = { ...scope, dryRun: false, approvedMessages: [item.message.reviewToken] };
+    const selection = {
+      ...scope,
+      dryRun: false,
+      approvedMessages: [item.message.reviewToken],
+    };
     const stale = await InvoiceRemindersRunRepository.runDue({
       ...request,
       data: { ...selection, approvedMessages: ["0".repeat(64)] },
     });
-    expect(stale).toMatchObject({ success: true, data: { sentCount: 0, skippedCount: 1 } });
+    expect(stale).toMatchObject({
+      success: true,
+      data: { sentCount: 0, skippedCount: 1 },
+    });
 
     // The transport fails on the first reviewed attempt.
     const first = await InvoiceRemindersRunRepository.runDue({
@@ -761,9 +773,7 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
     expect(failedRow?.status).toBe("failed");
     expect(failedRow?.attemptCount).toBe(1);
     expect(failedRow?.lastError).toBe(
-      scopedTranslation
-        .scopedT(defaultLocale)
-        .t("errors.server.description"),
+      scopedTranslation.scopedT(defaultLocale).t("errors.server.description"),
     );
 
     // Attempt 2 succeeds on the same delivery_key
@@ -1079,6 +1089,33 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
         daysOverdue: 7,
         stage: "stage_1",
         openAmount: "200.00",
+      });
+    }
+  });
+
+  it("writes to the linked contact when the invoice carries no address", async () => {
+    const invoice = crypto.randomUUID();
+    const contact = crypto.randomUUID();
+    await pg.exec(`
+      INSERT INTO contact_partners (id, company_id, name, email) VALUES
+        ('${contact}', '${companyA}', 'Contact Buyer', 'Contact@example.invalid');
+      INSERT INTO payment_invoices (id, user_id, company_id, partner_id, provider_invoice_id, invoice_number, amount, currency, status, due_date) VALUES
+        ('${invoice}', '${accountantA}', '${companyA}', '${contact}', 'local-contact', 'INV-2026-1078', 50.00, 'EUR', '${InvoiceStatus.OPEN}', '2026-08-01T00:00:00Z');
+    `);
+    const run = await InvoiceRemindersRunRepository.runDue({
+      platform: Platform.CRON,
+      data: { asOfDate: "2026-08-08", dryRun: true },
+      logger,
+      locale: defaultLocale,
+      sendEmail: createRecordingTransport([]),
+    });
+    expect(run.success).toBe(true);
+    if (run.success) {
+      expect(
+        run.data.items.find((item) => item.invoiceId === invoice),
+      ).toMatchObject({
+        recipientEmail: "contact@example.invalid",
+        status: "preview",
       });
     }
   });

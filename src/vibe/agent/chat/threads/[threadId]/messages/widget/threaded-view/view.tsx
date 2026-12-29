@@ -1,4 +1,6 @@
 "use client";
+import { chatAnimations } from "next-vibe/agent/chat/design-tokens";
+import { LAYOUT } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -15,13 +17,10 @@ import { useWidgetItem } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import React, { useCallback, useState } from "react";
 
-import { LAYOUT } from "@/_pages/chat/lib/config/constants";
-import { chatAnimations } from "@/_pages/chat/lib/design-tokens";
-
+import { processMessageGroupForTTS } from "../../../../../../media/text-to-speech/content-processing";
+import { useTTSAudio } from "../../../../../../media/text-to-speech/hooks";
+import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
 import { useSkill } from "../../../../../../skills/[id]/hooks";
-import { processMessageGroupForTTS } from "../../../../../../text-to-speech/content-processing";
-import { useTTSAudio } from "../../../../../../text-to-speech/hooks";
-import type { TtsModelId } from "../../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { useChatNavigationStore } from "../../../../../hooks/use-chat-navigation-store";
@@ -61,7 +60,7 @@ interface ThreadedSharedProps {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onRetryMessage?: (
     messageId: string,
     attachments: File[] | undefined,
@@ -201,19 +200,19 @@ function ThreadedMessage({
         content: string,
         audioInput: { file: File } | undefined,
         attachments: File[] | undefined,
-      ) => Promise<void>,
-    ) => {
+      ) => Promise<boolean>,
+    ): Promise<boolean> => {
       if (!onBranch) {
-        return;
+        return false;
       }
       try {
-        await onBranch(
+        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
+        return await onBranch(
           messageId,
           content,
           undefined,
           editorAttachments.length > 0 ? editorAttachments : undefined,
         );
-        // Editor closed via event-handlers.ts when USER MESSAGE_CREATED arrives
       } catch (error) {
         const errorObj =
           error instanceof Error ? error : new Error(String(error));
@@ -221,6 +220,7 @@ function ThreadedMessage({
           "widget.messages.actions.handleBranchEdit.error",
           errorObj,
         );
+        return false;
       }
     },
     [logger, editorAttachments],

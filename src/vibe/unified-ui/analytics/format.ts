@@ -11,6 +11,9 @@ import { formatMoney } from "../_shared/format-money";
 import type { chartScale } from "./chart";
 import type { AnalyticsBucket } from "./enum";
 
+/** Below one credit the ledger's six decimals are the amount, above only noise. */
+const CREDIT_CENTS_FROM = 1;
+
 export type AnalyticsValueFormat =
   | "number"
   | "compact"
@@ -47,8 +50,7 @@ export function formatAnalyticsValue(
     case "percent":
       return new Intl.NumberFormat(loc, {
         style: "percent",
-        maximumFractionDigits: Math.abs(value) < 0.1 ? 1 : 0,
-        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
       }).format(value);
     case "currency":
       return formatMoney(value, currency, loc);
@@ -59,7 +61,8 @@ export function formatAnalyticsValue(
       }).format(value);
     case "credits":
       return new Intl.NumberFormat(loc, {
-        maximumFractionDigits: CREDIT_DECIMAL_PLACES,
+        maximumFractionDigits:
+          Math.abs(value) < CREDIT_CENTS_FROM ? CREDIT_DECIMAL_PLACES : 2,
       }).format(value);
     case "decimal":
       return new Intl.NumberFormat(loc, { maximumFractionDigits: 2 }).format(
@@ -305,7 +308,7 @@ export function formatPointsDelta(
 ): string {
   return new Intl.NumberFormat(intlLocale(locale), {
     signDisplay: "exceptZero",
-    maximumFractionDigits: Math.abs(ratioDiff) < 0.1 ? 1 : 0,
+    maximumFractionDigits: 1,
   }).format(ratioDiff * 100);
 }
 

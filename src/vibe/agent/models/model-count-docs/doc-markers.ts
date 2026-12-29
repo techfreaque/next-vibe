@@ -2,7 +2,6 @@
 export const MODEL_COUNT_DOC_FILES: readonly string[] = [
   "docs/README.md",
   "docs/guides/quickstart.md",
-  "docs/INVEST.md",
 ];
 
 /** Matches one marked count: `<!-- model-count -->120+<!-- /model-count -->`. */

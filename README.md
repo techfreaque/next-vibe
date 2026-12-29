@@ -51,6 +51,8 @@ From the repo, run `vibe <alias>` to call an endpoint or `vibe -i` to browse int
 
 `bun install` writes project MCP configs for Claude Code, Cursor, VS Code, OpenCode, and Codex. Open the repo in your client and enable its project server. For manual setup, run `vibe mcp` over stdio with the repo as the working directory. Use `tool-help` to find endpoints and `execute-tool` to call them.
 
+Whop sandbox payments work on localhost with `vibe whop listen`. See [Whop webhooks on localhost](docs/guides/whop-webhooks.md) for credentials and test setup.
+
 ## License, contributing, and credits
 
 next-vibe is open source (MIT + GPL-3.0 for the framework core). See the [license scope](LICENSING.md), [MIT license](LICENSE-MIT), and [GPL-3.0-only framework license](LICENSE-GPL-3.0). Copyright Marcus Brandstätter.

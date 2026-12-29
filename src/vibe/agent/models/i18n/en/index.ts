@@ -1,5 +1,19 @@
 export const translations = {
+  freeOfferEnded: "The free offer for {{model}} has ended.",
   retiredModel: "{{model}} has been retired. Choose {{successor}} to continue.",
+  unavailableModel: {
+    notChosen: "No model is chosen. {{next}}",
+    nothingOffered: "No model for this is available here right now.",
+    unknown: "{{model}} doesn't exist here. {{next}}",
+    unknownUnnamed: "This model doesn't exist. {{next}}",
+    notOffered: "{{model}} isn't available here right now. {{next}}",
+    pick: "Available now: {{models}}. Pick one and try again.",
+    none: "Nothing else is available for this right now either.",
+    forAdmin: "{{message}} Only admins see this: {{reason}}",
+    switchedOff: "The model is switched off in the model list.",
+    providersMissing: "Not set up on this server: {{providers}}.",
+    providersDown: "Its providers are set up but not reachable right now.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} may refuse a generation and still bill the attempt. A refusal costs about {{credits}} credits.",
@@ -214,6 +228,12 @@ export const translations = {
       approxPerMsg: "Est. {{cost}} credits/msg",
       shortReplyEstimate: "~{{cost}} credits · short reply",
       chatReplyEstimate: "~{{cost}} credits · this chat",
+      perAnswer: {
+        one: "~{{count}} credit per answer",
+        few: "~{{count}} credits per answer",
+        other: "~{{count}} credits per answer",
+        underOne: "under 1 credit",
+      },
       exactPerMsg: "{{cost}} credits/request",
       perImg: "{{cost}} credits/img",
       perClip: "{{cost}} credits/clip",
@@ -224,6 +244,10 @@ export const translations = {
       lessThanMin: "<0.1",
     },
     tokenBased: {
+      comparison:
+        "Estimated credits for a short reply: about {{input}} input and {{output}} output tokens. Context and tools can raise the total.",
+      comparisonInChat:
+        "Estimated credits for your next reply in this chat. Longer messages and tool use can raise the total.",
       listedRates:
         "Listed credits per {{tokens}} tokens: {{input}} for input, {{output}} for text output.",
       chatBasis:
@@ -250,12 +274,14 @@ export const translations = {
     fixed: {
       title: "Pricing for {{model}}",
       freeDescription: "This model is completely free with no credit cost.",
-      fixedDescription: "Every request to this model costs the same, short or long.",
+      fixedDescription:
+        "Every request to this model costs the same, short or long.",
       costPerMessage: "Cost per request:",
       freeExplanation: "This is a free model with no usage limits.",
       freeHighlight: "Perfect for testing and experimentation.",
       simpleLabel: "Fixed price:",
-      simpleExplanation: " A plain answer is one request. When the model uses a tool, for example to make a picture, it needs one more request for each step.",
+      simpleExplanation:
+        " A plain answer is one request. When the model uses a tool, for example to make a picture, it needs one more request for each step.",
     },
     media: {
       sttVariablePrice:
@@ -301,8 +327,8 @@ export const translations = {
       sttHeader: "Speech-to-Text Cost",
     },
     creditValue: "1 credit = {{value}}",
-    freePlanMessages:
-      "Free plan ({{credits}} credits/month): ≈ {{count}} messages",
+    freePlanAnswers:
+      "Free plan ({{credits}} credits a month): about {{count}} answers at the members’ average.",
   },
   modelUtilities: {
     adultExplicit: "Adult/Explicit Content",
@@ -413,6 +439,8 @@ export const translations = {
     NATIVE_CLAUDE_SONNET: "Claude Sonnet 5.5 (native agent)",
     NATIVE_CLAUDE_OPUS: "Claude Opus 5.5 (native agent)",
     NATIVE_CLAUDE_FABLE: "Claude Fable 5.2 (native agent)",
+    NATIVE_CLAUDE_OPUS_56: "Claude Opus 5.6 (native agent)",
+    NATIVE_CLAUDE_SONNET_56: "Claude Sonnet 5.6 (native agent)",
     NATIVE_CODEX_SOL: "GPT-6.2 Sol (Codex)",
     NATIVE_CODEX_ASTRA: "GPT-6.2 Astra (Codex)",
     NATIVE_AGY_NEON: "Gemini 4 Neon (Antigravity)",

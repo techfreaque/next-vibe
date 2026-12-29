@@ -11,7 +11,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { isoDay } from "@/expenses/shared/definition-shared";
+import { isoDay } from "@/expenses/shared/endpoint-basics";
 
 import { fleetVehicles } from "../db";
 import {
@@ -19,7 +19,7 @@ import {
   loadTravelCompany,
   toCents,
   travelFail,
-} from "../shared";
+} from "../shared/company";
 import type { FleetVehicleRequest, FleetVehicleResponse } from "./definition";
 
 export class FleetVehicleRepository {

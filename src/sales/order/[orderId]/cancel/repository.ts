@@ -31,7 +31,7 @@ import {
 } from "../../../db";
 import { SalesInvoiceStatus, SalesOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { authorizeOrder } from "../../shared";
+import { authorizeOrder } from "../../shared/orders";
 import type { SalesOrderCancelResponseOutput } from "./definition";
 
 const CANCELLABLE: readonly string[] = [

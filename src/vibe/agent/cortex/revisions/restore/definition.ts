@@ -23,7 +23,8 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
 import { cortexDiffSchema } from "../../_shared/content-diff";
-import { CORTEX_RESTORE_ALIAS, resolveCortexIcon } from "../../constants";
+import { resolveCortexIcon } from "../../_shared/roots";
+import { CORTEX_RESTORE_ALIAS } from "../../constants";
 import { scopedTranslation } from "../i18n";
 
 const CortexRestoreWidget = lazyWidget(() =>

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 Flash बनाम DeepSeek V4.1 Flash अनसेंसर्ड",
     description:
       "दो सस्ते अनसेंसर्ड Flash मॉडल आमने-सामने: प्रति मैसेज और प्रति मिलियन टोकन लाइव कीमत, कॉन्टेक्स्ट, इमेज, टूल, और चैट या कोड के लिए कौन-सा लें।",
-    category: "तुलना",
     imageAlt:
       "GLM 5.3 Flash Uncensored और DeepSeek V4.1 Flash Uncensored की तुलना",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "7 मिनट में पढ़ें",
     title: "GLM 5.3 Flash बनाम DeepSeek V4.1 Flash: कौन-सा अनसेंसर्ड Flash?",
     subtitle:

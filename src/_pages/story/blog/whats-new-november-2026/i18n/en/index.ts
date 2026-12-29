@@ -3,14 +3,12 @@ export const translations = {
     title: "What's new: six months in one page ({{appName}})",
     description:
       "Stop means stop. Voice works on iPhone. Your AI runs across your machines. Self-hosting without Docker. A test robot closed eight security holes. All since May.",
-    category: "Product Update",
     imageAlt: "{{appName}}: November 2026 product update",
     keywords:
       "{{appName}}, product update, Hermes, Thea, PGlite, self-host, speech to text, E2E tests, security",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Product Update",
     readTime: "6 min read",
     title: "Six months in one page: faster, safer, runs anywhere.",
     subtitle:

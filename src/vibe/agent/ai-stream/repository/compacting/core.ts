@@ -37,13 +37,13 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
-import { type Modality, ModelUtility } from "../../../models/enum";
-import { ApiProvider } from "../../../models/models";
-import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
+import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
 import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
-} from "../../../shared/provider-job-id";
+} from "../../../media/shared/provider-job-id";
+import { type Modality, ModelUtility } from "../../../models/enum";
+import { ApiProvider } from "../../../models/models";
 import { ChatModelId, type ChatModelOption } from "../../models";
 import {
   ATTEMPT_REPLACE_HEADER,
@@ -53,52 +53,55 @@ import {
   getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
-} from "../../providers/openuncensored";
-import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
+} from "../../providers/openuncensored/openuncensored";
+import type { ProviderFamilyHold } from "../../providers/routing/route-stall-breaker";
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
   markProviderFailureLogged,
-} from "../../providers/shared/provider-failure-receipt";
-import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
-import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
-import { getModelCompactTriggerCap, isStreamAbort } from "../core/constants";
-import {
-  compactingDoneCharge,
-  type CompactingDoneParams,
-} from "../core/db-writer/compacting";
-import {
-  deductAndEmitCredits,
-  type DeductAndEmitCreditsParams,
-} from "../core/db-writer/credits";
-import {
-  type InlineThinkEvent,
-  InlineThinkSplitter,
-} from "../core/inline-think-splitter";
-import { ProviderFactory } from "../core/infra";
-import { worstCaseInputCredits } from "../core/input-cost-gate";
+} from "../../providers/wire/provider-failure-receipt";
+import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
+import { readNanoGptStreamReceiptId } from "../../providers/wire/upstream-cost";
+import { worstCaseInputCredits } from "../billing/input-cost-gate";
 import {
   affordableOutputTokens,
   minAffordableOutputTokens,
   worstCaseOutputCredits,
-} from "../core/output-cost-cap";
-import { estimatedContextOutputRoom } from "../core/output-token-limit";
-import { estimateRequestMessageTokens } from "../core/request-input";
+} from "../billing/output-cost-cap";
+import { estimatedContextOutputRoom } from "../billing/output-token-limit";
+import { readCacheUsage, TokenAccumulator } from "../billing/token-accumulator";
 import {
-  nextRouteAfter,
-  activeFamilyHoldForModel,
-  withRouteRefusalFailover,
-} from "../core/route-refusal-failover";
-import type { ToolExecutionContextImpl } from "../core/stream";
-import type { CompactionProviderTiming } from "../core/turn-timing";
+  type InlineThinkEvent,
+  InlineThinkSplitter,
+} from "../context/inline-think-splitter";
+import { estimateRequestMessageTokens } from "../context/request-input";
 import {
   upstreamConnectionCodes,
   upstreamDisconnectCode,
   upstreamHttpAttempt,
 } from "../errors/error-utils";
 import { chatSamplingParams } from "../loop/helpers";
-import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
+import {
+  compactingDoneCharge,
+  type CompactingDoneParams,
+} from "../messages/db-writer/compacting";
+import {
+  deductAndEmitCredits,
+  type DeductAndEmitCreditsParams,
+} from "../messages/db-writer/credits";
+import { ProviderFactory } from "../model-choice/infra";
+import {
+  activeFamilyHoldForModel,
+  nextRouteAfter,
+  withRouteRefusalFailover,
+} from "../model-choice/route-refusal-failover";
 import { summaryReasoningEffort } from "../reasoning-effort";
+import {
+  getModelCompactTriggerCap,
+  isStreamAbort,
+} from "../run-state/constants";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
+import type { CompactionProviderTiming } from "../timing/turn-evidence";
 import {
   boundCompactingCode,
   compactedCodeBlocks,
@@ -177,7 +180,9 @@ export function capOversizedCompactingText(
     const serialized = JSON.stringify(shortened);
     return serialized.length > 2 * charCap ? cap(serialized) : shortened;
   };
-  const capCallInput = (input: ToolCallPart["input"]): ToolCallPart["input"] => {
+  const capCallInput = (
+    input: ToolCallPart["input"],
+  ): ToolCallPart["input"] => {
     const parsed = z.json().safeParse(input);
     if (!parsed.success) {
       return input;
@@ -1304,6 +1309,9 @@ async function runSummary(
       const charge = await takeOpenUncensoredCharge(
         providerModel,
         "compacting",
+        null,
+        [],
+        modelConfig,
       );
       if (charge && !summaryDelivered) {
         await absorbSummaryCharge(
@@ -1491,6 +1499,27 @@ async function runSummary(
   // way to tell a user-blocking turn summary from a background one, a slow
   // route from a stall, or whether it ever finished.
   const summaryKind = background ? "background" : stage ? "stage" : "turn";
+  let progressPhase:
+    | "stream"
+    | "read-receipt"
+    | "save-snapshot"
+    | "settle-usage"
+    | "publish-summary"
+    | "close-stream" = "stream";
+  let phaseStartedMs = elapsedMs();
+  const startProgressPhase = (phase: typeof progressPhase): void => {
+    progressPhase = phase;
+    phaseStartedMs = elapsedMs();
+  };
+  const progressEvidence = (): {
+    progressPhase: typeof progressPhase;
+    phaseElapsedMs: number;
+    finishPartMs: number | null;
+  } => ({
+    progressPhase,
+    phaseElapsedMs: elapsedMs() - phaseStartedMs,
+    finishPartMs: providerTiming.finishPartMs ?? null,
+  });
   let progressLogCount = 0;
   const summaryCharsPerSecond = (): number | null => {
     const first = providerTiming.firstSummaryMs;
@@ -1512,6 +1541,7 @@ async function runSummary(
       threadId,
       compactingMessageId,
       elapsedMs: elapsedMs(),
+      ...progressEvidence(),
       estimatedInputTokens,
       sdkRequestCount: providerTiming.sdkRequestCount ?? 0,
       lastSdkRequestStartMs: providerTiming.lastSdkRequestStartMs ?? null,
@@ -1654,6 +1684,7 @@ async function runSummary(
       if (part.type === "finish") {
         providerTiming.finishPartMs = elapsedMs();
         finishHandled = true;
+        startProgressPhase("read-receipt");
         const [usageData, metadata, responseMeta] = await Promise.all([
           streamResult.usage,
           streamResult.providerMetadata,
@@ -1701,6 +1732,8 @@ async function runSummary(
                 },
                 metadata,
                 logger,
+                undefined,
+                modelConfig,
               ).upstreamCost,
               providerJob,
             };
@@ -1741,20 +1774,23 @@ async function runSummary(
           });
         }
 
-        if (
-          params.saveCompactingState &&
-          !(await params.saveCompactingState(
-            compactingMessageId,
-            completedSummary(),
-          ))
-        ) {
-          return { status: "snapshot-failed" };
+        if (params.saveCompactingState) {
+          startProgressPhase("save-snapshot");
+          if (
+            !(await params.saveCompactingState(
+              compactingMessageId,
+              completedSummary(),
+            ))
+          ) {
+            return { status: "snapshot-failed" };
+          }
         }
 
         // Full input + cached split: passing only the uncached count left
         // every cache-hit token of the compacting call unbilled.
         // Actual-cost models (OpenRouter) bill the call's real upstream cost.
         summaryDelivered = true;
+        startProgressPhase("settle-usage");
         const wireCharge = await settleWireCharge();
         const { credits: creditCost, upstreamCost } =
           wireCharge ??
@@ -1771,9 +1807,12 @@ async function runSummary(
             },
             metadata,
             params.logger,
+            undefined,
+            modelConfig,
           );
 
         // DB update + TOKENS_UPDATED + CREDITS_DEDUCTED + COMPACTING_DONE
+        startProgressPhase("publish-summary");
         const persistenceStartedAt = performance.now();
         await finishSummary({
           messageId: compactingMessageId,
@@ -1799,6 +1838,7 @@ async function runSummary(
         providerTiming.persistenceMs = Math.round(
           performance.now() - persistenceStartedAt,
         );
+        startProgressPhase("close-stream");
       }
 
       if (part.type === "error") {
@@ -1843,6 +1883,7 @@ async function runSummary(
         threadId,
         compactingMessageId,
         elapsedMs: providerTiming.elapsedMs,
+        ...progressEvidence(),
         progressLogCount,
         finishReason: providerTiming.finishReason ?? null,
         lastPartType,

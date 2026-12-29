@@ -8,7 +8,6 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { AI_RUN_ALIAS } from "../../ai-stream/run/constants";
 import { promptToolFilter } from "../../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../../ai-stream/system-prompt/types";
-import { CODING_AGENT_ALIAS } from "../../coding-agent/constants";
 import { chatSettings } from "./db";
 
 // ─── Fragment ──────────────────────────────────────────────────────────────────
@@ -36,21 +35,17 @@ export const codingAgentSettingFragment: SystemPromptFragment = {
       if (codingAgent === null) {
         return null;
       }
-      const delegateTool =
-        codingAgent === "next-vibe-coder" ? AI_RUN_ALIAS : CODING_AGENT_ALIAS;
-      if (!(await promptToolFilter(params))(delegateTool)) {
+      if (!(await promptToolFilter(params))(AI_RUN_ALIAS)) {
         return null;
       }
-      if (codingAgent === "next-vibe-coder") {
-        return `## Coding Agent
+      return codingAgent === "next-vibe-coder"
+        ? `## Coding Agent
 
-When delegating coding work, use the \`ai-run\` tool with the \`vibe-coder\` skill. Pass the full task description as the prompt. The vibe-coder skill carries the full project context and coding conventions.`;
-      }
+When delegating coding work, use the \`ai-run\` tool with the \`vibe-coder\` skill. Pass the full task description as the prompt. The vibe-coder skill carries the full project context and coding conventions.`
+        : `## Coding Agent
 
-      return `## Coding Agent
-
-When delegating coding work, use \`coding-agent\` (providers: \`claude-code\`, \`open-code\`, \`codex\`, \`antigravity\`; pass a name for persistent resumable sessions, or \`interactiveMode\` for a live terminal).
-Control running agents with \`coding-agent-say\` (steers a running agent mid-turn), \`coding-agent-interrupt\` (stops the active turn), and \`coding-agent-list\` (status and transcript tail). Use \`tool-help\` for full options.`;
+When delegating coding work, use \`ai-run\` with \`provider\` (\`claude-code\`, \`codex\`, \`antigravity\`, \`open-code\`), which runs on the owner's own subscription. A \`name\` makes it a session you can continue, \`interactiveMode\` opens it in a terminal.
+Steer a running agent with \`agent-say\`, end its turn with \`agent-stop\` and read its state with \`agent-list\`. Use \`tool-help\` for full options.`;
     } catch {
       return null;
     }

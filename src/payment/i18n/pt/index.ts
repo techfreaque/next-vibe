@@ -33,7 +33,8 @@ export const translations: typeof enTranslations = {
   reviewMail: {
     action: "O que fazer",
     decide: "Abra a análise e decida que pagamentos manter ou reembolsar.",
-    verifyOutcome: "Abra o dossiê do pagamento e confira o resultado registrado.",
+    verifyOutcome:
+      "Abra o dossiê do pagamento e confira o resultado registrado.",
     reviewList: "Pagamentos a analisar",
     automaticRefunds: "Reembolsos automáticos",
     amount: "Montante",

@@ -1,6 +1,7 @@
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
@@ -12,7 +13,11 @@ import { buildOverdueHoldMail } from "@/payment/risk/hold-review/sweep/mail";
 import { scopedTranslation as mailTranslation } from "./alert-mail/i18n";
 import { FinanceAlertType, FinanceSourceDB } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { type AlertCandidate, providerSpendEvidence } from "./logic";
+import {
+  type AlertCandidate,
+  balanceAlertAction,
+  providerSpendEvidence,
+} from "./logic";
 import { spendEvidenceCopy, spendEvidenceSchema } from "./spend-evidence";
 
 /** Render a stored alert's structured facts without changing its reporting text or dedup state. */
@@ -183,13 +188,7 @@ export function composeFinanceAlertMail(
     const [, label, formatter, divisor = 1] = field;
     return [{ label, value: formatter.format(value / divisor) }];
   });
-  const { unassignedUsd, liveBalanceUnavailable } = candidate.metadata;
-  const balanceAction =
-    liveBalanceUnavailable === true
-      ? t("ingest.runway.unverified")
-      : typeof unassignedUsd === "number" && unassignedUsd > 0
-        ? t("ingest.runway.assign", { amount: usd.format(unassignedUsd) })
-        : t("ingest.runway.topUp");
+  const { emptyHosts, emptyHostPrices } = candidate.metadata;
   const analysis = candidate.dedupKey.startsWith("stale-reading:")
     ? mailT("metric.unavailable")
     : candidate.dedupKey.includes(":credits-exhausted:")
@@ -203,7 +202,18 @@ export function composeFinanceAlertMail(
             })
           : ""));
   const action = {
-    [FinanceAlertType.LOW_BALANCE]: balanceAction,
+    [FinanceAlertType.LOW_BALANCE]:
+      typeof emptyHosts === "string" && typeof emptyHostPrices === "string"
+        ? mailT("metric.emptyHosts", {
+            provider: target,
+            hosts: emptyHosts,
+            prices: emptyHostPrices,
+          })
+        : balanceAlertAction(
+            candidate.metadata,
+            (value) => usd.format(value),
+            t,
+          ),
     [FinanceAlertType.SPEND_SPIKE]: mailT("spend"),
     [FinanceAlertType.BALANCE_DRAIN]: mailT("spend"),
     [FinanceAlertType.NEGATIVE_MARGIN]: mailT("margins"),
@@ -246,7 +256,11 @@ export function composeFinanceAlertMail(
       buttons: [
         {
           label: t("category"),
-          href: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/finance`,
+          href: adminToolUrl(
+            coreEnv.NEXT_PUBLIC_APP_URL,
+            locale,
+            "finance-status",
+          ),
         },
       ],
       details: figures.slice(5),

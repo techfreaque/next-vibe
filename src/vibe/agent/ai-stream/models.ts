@@ -2,7 +2,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { type Modality, ModelUtility } from "../models/enum";
 import {
   ApiProvider,
@@ -23,7 +23,7 @@ import {
   type FiltersModelSelection,
   filtersSelectionSchema,
   sharedFilterPropsSchema,
-} from "../models/selection";
+} from "../models/selection/selection";
 import { ModelSelectionType } from "../skills/enum";
 import {
   chatModelDefinitions,
@@ -39,7 +39,7 @@ import {
 import {
   COMPACT_TRIGGER_MIN,
   getCompactTriggerCap,
-} from "./repository/core/constants";
+} from "./repository/run-state/constants";
 
 export { chatModelDefinitions, ChatModelId, chatModelSuccessors };
 export {
@@ -518,11 +518,11 @@ function optionHasReducedOutputLimit(option: ChatModelOption): boolean {
  * missing-key and admin-only guards still report against the model itself.
  *
  * `isRouteSkipped` (turn setup: routes with an evidenced upstream stall, see
- * providers/route-stall-breaker.ts) passes over a route while a later one
+ * providers/routing/route-stall-breaker.ts) passes over a route while a later one
  * still qualifies; when every route is skipped the first one serves anyway.
  *
  * `isQuotaOpen` (turn setup: the provider's plan quota is above its reserve,
- * providers/quota-routes.ts) moves a `quotaFirst` route ahead of every route
+ * providers/routing/quota-routes.ts) moves a `quotaFirst` route ahead of every route
  * of the same output length, the `preferred` one included: plan credits that
  * expire unused cost nothing. Without it, or once the quota is at the
  * reserve, the route keeps its price position (the failover of the route it
@@ -548,6 +548,20 @@ export function getChatModelForUser(
     routes[0] ??
     getChatModelById(modelId)
   );
+}
+
+/**
+ * The route whose price the person sees for a model: its first one, whichever
+ * route serves the call. A request costs no more than this price.
+ */
+export function shownRoute(
+  modelId: string,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ChatModelOption | undefined {
+  return isChatModelId(modelId)
+    ? getChatModelForUser(modelId, user, availability)
+    : undefined;
 }
 
 /**
@@ -818,7 +832,10 @@ export function getChatModelSuccessorSuggestion(
   return successorId === modelId
     ? null
     : getBestChatModel(
-        { selectionType: ModelSelectionType.MANUAL, manualModelId: successorId },
+        {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: successorId,
+        },
         user,
         availability,
       );

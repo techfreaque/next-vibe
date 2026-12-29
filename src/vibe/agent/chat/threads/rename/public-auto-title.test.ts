@@ -21,7 +21,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { ChatModelId, getChatModelById } from "../../../ai-stream/models";
-import { ToolsSetupHandler } from "../../../ai-stream/repository/core/tools-setup-handler";
+import { ToolsSetupHandler } from "../../../ai-stream/repository/setup/tools-setup-handler";
 import { chatThreads } from "../../db";
 import {
   createE2EUser,

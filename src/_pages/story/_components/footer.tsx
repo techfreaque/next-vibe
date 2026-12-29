@@ -35,8 +35,8 @@ import type React from "react";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
+import { Logo } from "@/vibe/ui/branding/logo";
 
-import { Logo } from "../../_components/logo";
 import { scopedTranslation as helpTranslation } from "../../help/i18n";
 import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation as investTranslation } from "../invest/i18n";
@@ -137,20 +137,22 @@ const Footer: React.FC<FooterProps> = ({
                 }
               />
             </P>
-            <P className="text-sm text-muted-foreground max-w-xs">
-              <SiteModelCountText
-                text={t("footer.privacyTagline", {
-                  modelCount: totalModelCount,
-                })}
-                adminText={
-                  adminModelCount === undefined
-                    ? undefined
-                    : t("footer.privacyTagline", {
-                        modelCount: adminModelCount,
-                      })
-                }
-              />
-            </P>
+            {totalModelCount > 0 && (
+              <P className="text-sm text-muted-foreground max-w-xs">
+                <SiteModelCountText
+                  text={t("footer.privacyTagline", {
+                    modelCount: totalModelCount,
+                  })}
+                  adminText={
+                    adminModelCount === undefined
+                      ? undefined
+                      : t("footer.privacyTagline", {
+                          modelCount: adminModelCount,
+                        })
+                  }
+                />
+              </P>
+            )}
           </Div>
 
           {/* Platform Links */}

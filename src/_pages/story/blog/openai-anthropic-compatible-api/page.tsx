@@ -4,7 +4,7 @@
  * endpoints (images, speech, transcription, video, music).
  * /[locale]/story/blog/openai-anthropic-compatible-api
  *
- * Code samples come from the API reference (src/_pages/docs/api/snippets.ts)
+ * Code samples come from the API reference (src/v1/reference/snippets.ts)
  * and the tested coding-tool setups (src/api-keys/coding-tools.ts). Model
  * count, prices, limits and model names are read from their sources; nothing
  * numeric is hardcoded in copy.
@@ -18,11 +18,16 @@ import {
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
+} from "next-vibe/agent/availability/env-availability";
 import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,
 } from "next-vibe/agent/models/all-models";
+import { COMPATIBLE_API_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
+import { isAvailableComparison } from "next-vibe/agent/models/public-catalog/model-facts";
+import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -39,13 +44,6 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildDocsSnippets } from "@/_pages/docs/api/snippets";
-import { COMPATIBLE_API_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { toModelSlug } from "@/_pages/models/_shared/model-facts";
-import { isAvailableComparison } from "@/_pages/models/_shared/model-facts";
-import { compareHref } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,
@@ -57,6 +55,8 @@ import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildDocsSnippets } from "@/v1/reference/snippets";
 
 import {
   ArticleBody,
@@ -71,6 +71,7 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -95,7 +96,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", {
       appName,
       modelCount,
@@ -314,7 +315,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title", { modelCount })}

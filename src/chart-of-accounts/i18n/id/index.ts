@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Manual",
       AR_INVOICE: "Faktur penjualan",
       AR_PAYMENT: "Penerimaan piutang",
+      AR_REFUND: "Pengembalian dana pelanggan",
       AP_BILL: "Tagihan pemasok",
       AP_PAYMENT: "Pembayaran utang",
       SUPPLIER_EVIDENCE: "Bukti dari pemasok",
@@ -125,6 +126,7 @@ export const translations: typeof enTranslations = {
     optional: "Pilih akun (opsional)",
     loading: "Memuat",
     search: "Nomor atau nama",
+    financialExpenseHint: "Biaya bank, biaya rekening, bunga",
   },
   accountGet: {
     title: "Ambil akun",
@@ -432,7 +434,7 @@ export const translations: typeof enTranslations = {
       description: "Entri jurnal sudah diposting",
     },
     errorAlreadyPosted: "Entri ini sudah diposting",
-    errorNotDraft: "Hanya entri berstatus DRAFT yang bisa diposting",
+    errorNotDraft: "Hanya draf jurnal yang bisa dibukukan",
   },
   journalReverse: {
     errorManaged: "Buat pembalikan lewat dokumen sumber entri ini.",
@@ -611,6 +613,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "Tanggal akhir harus sama dengan atau setelah tanggal mulai.",
+    partialLedgerTotals: "Total untuk akun atau mata uang yang dipilih",
     switchReport: "Laporan",
     currency: "Mata uang",
     mixedCurrency:
@@ -924,6 +929,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Periksa angka untuk pelaporan di draf SPT PPN.",
       filters: "Periode dan mata uang",
       window: "{{from}} sampai {{to}}",
       dateRange: "Periode",

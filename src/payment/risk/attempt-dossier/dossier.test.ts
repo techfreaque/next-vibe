@@ -33,10 +33,14 @@ const unlinked = crypto.randomUUID();
 const stalePeer = crypto.randomUUID();
 const whopPayment = crypto.randomUUID();
 const stripePayment = crypto.randomUUID();
+const whopRetryId = "01234567-9999-4567-89ab-0123456789ab";
 const ambiguousPayment = crypto.randomUUID();
 const unobservedPayment = crypto.randomUUID();
 const refundId = crypto.randomUUID();
 const declinedAccount = crypto.randomUUID();
+const cryptoAccount = crypto.randomUUID();
+const paidCrypto = crypto.randomUUID();
+const pendingCrypto = crypto.randomUUID();
 const gateDecline = crypto.randomUUID();
 const voidedHold = crypto.randomUUID();
 const capturedBeforeVoid = crypto.randomUUID();
@@ -107,6 +111,12 @@ beforeAll(async () => {
       select gen_random_uuid(), '${target}', null, '${PaymentProvider.STRIPE}', null,
         '${PaymentStatus.FAILED}', '2025-01-15'::date - n, null
       from generate_series(1, 23) n;
+    alter table payment_transactions add column amount numeric not null default 10;
+    alter table payment_transactions add column currency text not null default 'EUR';
+    insert into users values ('${cryptoAccount}', '2025-01-01');
+    insert into payment_transactions values
+      ('${paidCrypto}', '${cryptoAccount}', null, '${PaymentProvider.NOWPAYMENTS}', 'pi_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-05', null, 24.50, 'PLN'),
+      ('${pendingCrypto}', '${cryptoAccount}', null, '${PaymentProvider.NOWPAYMENTS}', null, '${PaymentStatus.PENDING}', '2025-02-06', null, 24.50, 'PLN');
     insert into free_pool_claims values
       ('user:${target}', 'related', 0, 'fixture-anchor', '2025-01-01'),
       ('user:${peer}', 'related', 0, 'fixture-anchor', '2025-01-01'),
@@ -129,6 +139,7 @@ beforeAll(async () => {
       ('evt_three', 'charge.updated', '{"data":{"object":{"id":"ch_2","status":"succeeded","created":1738605600,"payment_intent":"pi_fixture","outcome":{"risk_score":30,"risk_level":"normal"},"payment_method_details":{"type":"card"}}}}', '2025-02-04'),
       ('evt_peer', 'charge.succeeded', '{"data":{"object":{"id":"ch_peer","status":"succeeded","payment_intent":"pi_shared","payment_method_details":{"type":"card"}}}}', '2025-02-05'),
       ('evt_invalid', 'charge.updated', to_jsonb('invalid payload'::text), '2025-02-05');
+    update payment_webhooks set id = '${whopRetryId}' where provider_event_id = 'whop_two';
   `);
 });
 
@@ -204,6 +215,7 @@ it("retains chronological retries and separates absent, negative and unchecked r
         providerRiskScore: 0,
       },
       {
+        id: whopRetryId,
         status: "failed",
         reason: "insufficient_funds",
         streetAvs: null,
@@ -235,7 +247,8 @@ it("retains chronological retries and separates absent, negative and unchecked r
     "pay_fixture",
     "pi_fixture",
     "ch_peer",
-    "9999",
+    '"9999"',
+    '"last4"',
     "billing_address",
     "cardholderMail",
   ]) {
@@ -247,13 +260,43 @@ it("retains chronological retries and separates absent, negative and unchecked r
     data: { currentPage: 2, hasMore: false },
   });
   if (last.success) {
-    expect(last.data.payments).toHaveLength(2);
+    expect(last.data.payments).toHaveLength(3);
     expect(
       last.data.payments.every(
         ({ id }) => !result.data.payments.some((row) => row.id === id),
       ),
     ).toBe(true);
   }
+});
+
+it("reports separate settled and pending crypto checkouts without attaching card evidence", async () => {
+  const result = await lookup({ userId: cryptoAccount, page: 1 });
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      block: null,
+      relatedUserIds: [],
+      payments: [
+        {
+          id: pendingCrypto,
+          provider: PaymentProvider.NOWPAYMENTS,
+          status: PaymentStatus.PENDING,
+          amount: 24.5,
+          currency: "PLN",
+          providerAttempts: [],
+        },
+        {
+          id: paidCrypto,
+          provider: PaymentProvider.NOWPAYMENTS,
+          status: PaymentStatus.SUCCEEDED,
+          amount: 24.5,
+          currency: "PLN",
+          providerAttempts: [],
+        },
+      ],
+    },
+  });
+  expect(JSON.stringify(result)).not.toContain("pi_fixture");
 });
 
 it("reports completed pre-payment declines and excludes an authorization already captured", async () => {

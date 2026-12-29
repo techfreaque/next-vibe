@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI bez obmedzení (2026): chat bez cenzúry zadarmo",
     description:
       "AI bez obmedzení existuje: necenzurované a abliterované modely odpovedajú tam, kde ChatGPT blokuje. Čo sa reálne mení a ako začať zadarmo bez registrácie.",
-    category: "AI bez cenzúry",
     imageAlt: "AI čet bez obmedzení tém",
     keywords:
       "AI bez obmedzení, AI bez limitov, neobmedzená AI, AI bez cenzúry, AI bez obmedzení aplikácia, AI, ktorá nemá obmedzenia, alternatíva k ChatGPT bez obmedzení, AI s najmenšími obmedzeniami, AI with no restrictions, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "AI bez cenzúry",
     readTime: "7 min čítania",
     title: "AI bez obmedzení: ktoré modely naozaj odpovedia",
     subtitle:

@@ -3,7 +3,7 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import { resolve } from "node:path";
 
-import { fetchDirect } from "next-vibe/agent/fetch-url-content/direct-fetch";
+import { fetchDirect } from "next-vibe/agent/tools/fetch-url-content/direct-fetch";
 import {
   allowsPrivateTargets,
   isPrivateAddress,

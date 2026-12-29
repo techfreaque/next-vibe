@@ -100,6 +100,7 @@ export const translations: typeof enTranslations = {
     feedback: "Spätná väzba",
     complaint: "Sťažnosť",
     partnership: "Partnerstvo",
+    investment: "Investícia",
     other: "Iné",
   },
 

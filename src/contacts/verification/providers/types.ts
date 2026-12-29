@@ -11,7 +11,7 @@ import type {
   VerificationProviderValue,
   VerificationStatusValue,
 } from "../enum";
-import type { VerificationDetails } from "../schema";
+import type { VerificationDetails } from "../shared/schema";
 
 export interface HttpRequest {
   url: string;

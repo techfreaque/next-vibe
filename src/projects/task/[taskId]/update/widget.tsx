@@ -18,8 +18,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
-import { formatTaskLink } from "../../links";
-import { TaskFormFields } from "../../task-form-fields";
+import { formatTaskLink } from "../../shared/links";
+import { TaskFormFields } from "../../shared/task-form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 

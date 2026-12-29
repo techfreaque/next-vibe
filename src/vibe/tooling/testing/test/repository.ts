@@ -109,7 +109,7 @@ export class TestRepository {
           duration,
         };
 
-        return success(response);
+        return success(response, { isErrorResponse: true });
       }
 
       // Actual infrastructure errors (command not found, timeout, etc.)

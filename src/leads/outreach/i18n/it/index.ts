@@ -232,9 +232,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "link campagna ID",
-          description:
-            "utm_id del loro link tracciato. I documenti sconosciuti sono calati",
+          label: "Link della campagna",
+          description: "Scegli il link condiviso con questo contatto.",
         },
         subject: {
           label: "Oggetto e-mail",
@@ -266,7 +265,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Indietro",
-        hint: "Una chiamata per e-mail inviata. La stessa e-mail aggiorna lo stesso contatto.",
+        hint: "Salva il contatto e il link della campagna. Aggiungi i dati dell’email per registrare uno scambio già avvenuto.",
         touchSection: "Questa email",
         contactSection: "Contatto",
         submit: "Salvare il contatto",
@@ -322,12 +321,11 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "link campagna ID",
-          description:
-            "utm_id del link tracciato. Tenuto vuoto se il collegamento non è su questo caso",
+          label: "Link della campagna",
+          description: "Scegli il link usato per questo accordo.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Tag della campagna (UTM)",
           description: "Valore della campagna sul link tracciato",
           placeholder: "moemoe-2026-11-14",
         },
@@ -358,8 +356,8 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Indietro",
-        hint: "Le offerte ricevute o pagate spostano il contatto a Deal.",
-        submit: "Risparmiare l'affare",
+        hint: "Scegli un link della campagna per attribuire visite, iscrizioni e ricavi a questo accordo.",
+        submit: "Salva accordo",
       },
     },
   },
@@ -421,6 +419,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "percorso esterno.tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Questo link della campagna non è più disponibile. Scegline un altro.",
     validation: {
       title: "Input non valido",
       description: "Controllare i campi evidenziati",

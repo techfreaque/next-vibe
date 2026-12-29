@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Remboursements de protection automatiques",
     titleShort: "Remboursements auto",
     description:
-      "Vérifie les packs de crédits achetés avec un nouvel abonnement 24 h après l’achat : moins de 10 % des crédits de l’abonnement et du pack utilisés déclenche un remboursement de protection. Renvoie aussi les remboursements refusés faute de solde marchand. Les crédits restent jusqu’à la confirmation ; le client reçoit l’avis une fois tout remboursé.",
+      "Vérifie les packs de crédits achetés avec un nouvel abonnement 24 h après l’achat : moins de 10 % des crédits de l’abonnement et du pack utilisés déclenche un remboursement de protection. Renvoie aussi les remboursements refusés faute de solde marchand et termine ceux qui ont été interrompus. Les crédits restent jusqu’à la confirmation ; le client reçoit l’avis une fois tout remboursé.",
     tag: "Paiements",
     submit: "Lancer maintenant",
     fields: {
@@ -54,6 +54,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Remboursements de protection automatiques",
     description:
-      "Toutes les 30 minutes : tranche les packs sur abonnement inutilisé 24 h après l’achat et renvoie les remboursements refusés faute de solde",
+      "Toutes les 30 minutes : tranche les packs sur abonnement inutilisé 24 h après l’achat et renvoie les remboursements interrompus ou refusés faute de solde",
   },
 };

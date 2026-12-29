@@ -12,6 +12,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { Platform } from "next-vibe/platforms/platforms";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -21,9 +22,10 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { cortexDiffSchema } from "../_shared/content-diff";
-import { CORTEX_WRITE_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon, shownPath } from "../_shared/roots";
+import { CORTEX_WRITE_ALIAS } from "../constants";
+import { togetherSchema } from "../revisions/constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexWriteWidget = lazyWidget(() =>
@@ -117,6 +119,14 @@ const { POST } = createEndpoint({
         description: "post.fields.createParents.description" as const,
         columns: 6,
         schema: z.boolean().optional().default(true),
+      }),
+
+      changeId: requestField(scopedTranslation, {
+        hidden: true,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP],
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: togetherSchema,
       }),
 
       // === RESPONSE ===

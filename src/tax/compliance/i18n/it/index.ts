@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     vatTreatment: {
       domestic: "Vendita nazionale con IVA",
       reverseChargeDomestic: "Inversione contabile nazionale",
-      euServices: "Servizi a impresa UE (reverse charge)",
+      euServices: "Servizi a imprese dell’UE (inversione contabile)",
       euGoods: "Cessione intracomunitaria di beni (non imponibile)",
       euTriangular: "Operazione triangolare intra-UE (operatore intermedio)",
       export: "Esportazione fuori UE (non imponibile)",
@@ -20,51 +20,51 @@ export const translations: typeof enTranslations = {
   },
   issues: {
     issuerAddressMissing:
-      "Inserisca via, città e CAP dell'azienda. Le fatture devono riportare l'indirizzo completo.",
+      "Inserisci via, città e CAP dell’azienda. L’indirizzo completo deve comparire in fattura.",
     issuerRegistrationMissing:
-      "Inserisca il numero di registrazione dell'azienda (IČO). Deve comparire su ogni fattura.",
+      "Inserisci il numero di registrazione dell’azienda (IČO). Deve comparire in ogni fattura.",
     issuerRegistrationInvalid:
       "Il numero di registrazione (IČO) non è valido. Ha 8 cifre, compresa una cifra di controllo.",
     issuerTaxIdMissing:
-      "Inserisca il codice fiscale (DIČ). Deve comparire su ogni fattura.",
+      "Inserisci il numero di identificazione fiscale (DIČ). Deve comparire in ogni fattura.",
     issuerTaxIdInvalid: "Il codice fiscale (DIČ) non è valido. Ha 10 cifre.",
     issuerVatIdMissing:
-      "Inserisca la partita IVA (IČ DPH). Le aziende soggette a IVA devono indicarla in fattura.",
+      "Inserisci la partita IVA (IČ DPH). Le aziende soggette a IVA devono indicarla in fattura.",
     issuerVatIdInvalid:
       "La partita IVA (IČ DPH) non è valida. È composta da SK seguito da 10 cifre.",
     customerVatIdMissing:
-      "Inserisca la partita IVA del cliente nell'indirizzo di fatturazione. Reverse charge e operazioni UE la richiedono.",
+      "Inserisci la partita IVA del cliente nell’indirizzo di fatturazione. L’inversione contabile e le operazioni intracomunitarie la richiedono.",
     customerVatIdInvalid: "La partita IVA del cliente non è valida.",
     customerNotForeignEu:
       "Le operazioni intracomunitarie richiedono una partita IVA del cliente di un altro paese UE.",
     customerNotDomestic:
-      "L'inversione contabile nazionale richiede una partita IVA del cliente del Suo paese.",
+      "Per applicare l’inversione contabile nazionale ti serve una partita IVA del cliente del tuo Paese.",
     treatmentNotAllowed:
-      "Questo trattamento IVA non è compatibile con il regime IVA dell'azienda. Scelga un altro trattamento o aggiorni il regime.",
+      "Questo trattamento IVA non è compatibile con il regime dell’azienda. Scegli un altro trattamento o aggiorna il regime.",
     treatmentRequiresZeroRate:
-      "Reverse charge e operazioni esenti non hanno IVA. Imposti tutte le righe a 0 %.",
+      "L’inversione contabile e le operazioni esenti non prevedono l’addebito dell’IVA. Imposta tutte le righe allo 0 %.",
     rateNotValidOnDate:
-      "L'aliquota IVA del {{rate}} % non si applica il {{date}}. Usi un'aliquota valida alla data della cessione.",
+      "L’aliquota IVA del {{rate}} % non si applica il {{date}}. Usa un’aliquota valida alla data dell’operazione.",
     zeroRateWithoutReason:
-      "Una riga ha IVA 0 % su una vendita nazionale. Scelga l'esenzione o l'inversione contabile applicabile.",
+      "Una riga di una vendita nazionale ha l’IVA allo 0 %. Scegli l’esenzione o l’inversione contabile applicabile.",
     issueDeadlinePassed:
       "Emessa {{days}} giorni dopo la cessione. Il termine di legge è di {{limit}} giorni.",
     regimeNotElected:
-      "Nessun regime IVA registrato. Finché non ne sceglie uno, l'ERP considera l'azienda soggetto IVA.",
+      "Non è registrato alcun regime IVA. Finché non ne scegli uno, il gestionale considera l’azienda soggetta a IVA.",
     chartTemplateMismatch:
       "Il piano dei conti non deriva dal modello per questo paese.",
     taxRatesMissing:
-      "Mancano le aliquote per questo paese. Le aggiunga perché i documenti possano usarle.",
+      "Mancano le aliquote per questo Paese. Aggiungile per poterle applicare ai documenti.",
     taxRatesOutdated:
-      "Alcune aliquote attive non sono più in vigore. Le disattivi o imposti una data di fine.",
+      "Alcune aliquote attive non sono più in vigore. Disattivale o indica la data di fine validità.",
     fiscalProviderMissing:
-      "Le vendite in contanti e con carta richiedono un registratore di cassa eKasa certificato. Le vendite POS restano bloccate finché non ne collega uno.",
+      "Per le vendite in contanti e con carta serve un registratore di cassa eKasa certificato. Le vendite POS restano bloccate finché non ne colleghi uno.",
     eInvoicingUpcoming:
       "La fattura elettronica strutturata diventa obbligatoria dal {{date}}. L'esportazione Peppol UBL è pronta.",
     vatThresholdNear:
       "Il fatturato di quest'anno solare è {{turnover}}. Oltre {{threshold}} la registrazione IVA è obbligatoria.",
     vatThresholdExceeded:
-      "Il fatturato di quest'anno solare è {{turnover}}, oltre la soglia IVA di {{threshold}}. Registri l'azienda ai fini IVA.",
+      "Il fatturato di quest’anno solare è {{turnover}} e supera la soglia IVA di {{threshold}}. Registra l’azienda ai fini IVA.",
   },
   review: {
     title: "Verifica di conformità per paese",
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       description: "L'azienda da verificare",
     },
     disclaimer:
-      "Forniamo strumenti, non consulenza fiscale. Faccia verificare le dichiarazioni dal Suo consulente fiscale.",
+      "Il programma serve a preparare le dichiarazioni. Rivolgiti al tuo commercialista per la verifica e la consulenza fiscale.",
     country: "Regole del paese",
     regime: "Regime IVA",
     findings: "Rilievi",
@@ -109,21 +109,21 @@ export const translations: typeof enTranslations = {
       vatReturn: "Apri dichiarazione IVA",
       fiscal: "Apri le impostazioni fiscali della cassa",
     },
-    pickCompany: "Scelga un'azienda da verificare.",
+    pickCompany: "Scegli l’azienda che vuoi verificare.",
     back: "Indietro",
     loading: "Verifica della configurazione in corso…",
     errors: {
       validation: {
         title: "Richiesta non valida",
-        description: "Scelga un'azienda di cui fa parte.",
+        description: "Scegli un’azienda di cui fai parte.",
       },
       unauthorized: {
         title: "Accesso richiesto",
-        description: "Acceda per verificare la conformità.",
+        description: "Accedi per verificare la configurazione fiscale.",
       },
       forbidden: {
         title: "Nessun accesso",
-        description: "Non fa parte di questa azienda.",
+        description: "Non fai parte di questa azienda.",
       },
       notFound: {
         title: "Azienda non trovata",
@@ -131,23 +131,24 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflitto",
-        description: "L'azienda è cambiata durante la verifica. Riprovi.",
+        description:
+          "I dati dell’azienda sono cambiati durante la verifica. Riprova.",
       },
       server: {
         title: "Verifica non riuscita",
-        description: "Non è stato possibile eseguire la verifica. Riprovi.",
+        description: "Non è stato possibile completare la verifica. Riprova.",
       },
       network: {
         title: "Errore di rete",
-        description: "Controlli la connessione e riprovi.",
+        description: "Controlla la connessione e riprova.",
       },
       unknown: {
         title: "Errore imprevisto",
-        description: "Qualcosa è andato storto. Riprovi.",
+        description: "Qualcosa è andato storto. Riprova.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Salvi o annulli prima le modifiche.",
+        description: "Salva o annulla prima le modifiche.",
       },
     },
     success: {

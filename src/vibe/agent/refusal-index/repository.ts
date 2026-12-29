@@ -22,7 +22,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ChatModelId } from "../ai-stream/models";
-import { getEnvAvailability } from "../env-availability";
+import { getEnvAvailability } from "../availability/env-availability";
 import {
   aggregateVerdicts,
   type ModelAggregate,

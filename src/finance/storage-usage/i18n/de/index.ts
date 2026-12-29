@@ -4,13 +4,24 @@ export const translations: typeof enTranslations = {
   title: "Speicherbelegung und Kosten",
   titleShort: "Speicher",
   description:
-    "Wie viel Platz Ihre Belege, Originaldokumente und Anhänge belegen, wie schnell das wächst und was es pro Monat kostet.",
-  submit: "Speicher anzeigen",
+    "Prüfe den Speicherbedarf deines Unternehmens und schätze die Speicherkosten.",
+  submit: "Bericht aktualisieren",
   success: "Speicher berechnet",
-  noPrice: "Preis eingeben",
+  noPrice: "Ohne Preis keine Kostenschätzung",
   noFiles: "Noch keine Dateien gespeichert.",
   duplicateNote:
-    "{{count}} Anhänge sind identische Kopien einer anderen Datei ({{size}}). Entfernen Sie sie an den jeweiligen Datensätzen, um Platz zu sparen.",
+    "Überzählige Kopien in aktiven Anhängen: {{count}} ({{size}}). Entfernte Anhänge belegen bis zur endgültigen Löschung weiterhin Speicherplatz.",
+  unknown: "Unbekannt",
+  loading: "Speicherbericht wird geladen …",
+  estimates: "Kosten und Kapazität",
+  scope:
+    "Alle drei Kategorien zählen zur Summe. Der Bericht erfasst die Dateigrößen ohne Sicherungskopien und zusätzlichen Datenbankbedarf.",
+  growthScope:
+    "Der jüngste Monat ist noch offen. Der Bericht zählt nur Dateien, die zum angegebenen Stand noch gespeichert sind.",
+  usage: "{{size}} · Dateien: {{count}}",
+  growthRow: "Neu: {{added}} ({{count}} Dateien) · Bestand: {{total}}",
+  fileRow: "{{store}} · {{date}} · {{size}}",
+  utc: "{{time}} UTC",
   tags: {
     storage: "Speicher",
     costs: "Kosten",
@@ -29,31 +40,32 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    snapshotAt: "Stand",
     currencyPlaceholder: "Unternehmenswährung",
-    moreOptions: "Weitere Optionen",
+    moreOptions: "Preis und Speicherlimit",
     companyId: "Unternehmen",
-    pricePerGbMonth: "Preis pro GB und Monat",
+    pricePerGbMonth: "Preis pro GiB und Monat",
     pricePerGbMonthHelp:
-      "Was Ihr Speicheranbieter berechnet, inklusive Backups. Leer: nur Größen, keine Kosten.",
+      "Gib den Preis ein, um die monatlichen Kosten für die erfassten Dateien zu schätzen.",
     priceCurrency: "Währung des Preises",
     priceCurrencyHelp: "Leer: Unternehmenswährung.",
-    quotaMb: "Speicherlimit (MB)",
+    quotaMb: "Speicherlimit (MiB)",
     quotaMbHelp:
       "Optional. Warnt ab 80 % und zeigt an, wann das Limit erreicht ist.",
     reportCompanyName: "Unternehmen",
     totalBytes: "Insgesamt gespeichert",
     totalFiles: "Dateien",
-    stores: "Nach Art",
+    stores: "Speicherbestand",
     store: "Art",
     files: "Dateien",
     size: "Größe",
     duplicateBytes: "Doppelte Kopien",
     duplicateFiles: "Doppelte Dateien",
-    growth: "Wachstum pro Monat",
+    growth: "Monatliche Zugänge im Speicherbestand",
     month: "Monat",
     addedFiles: "Neue Dateien",
     addedBytes: "Hinzugekommen",
-    cumulativeBytes: "Gesamt am Monatsende",
+    cumulativeBytes: "Bestand bis zum Monat",
     averageMonthlyGrowthBytes:
       "Durchschnittliches Wachstum pro Monat (letzte 6 Monate)",
     projectedBytes12Months: "Erwartet in 12 Monaten",
@@ -74,15 +86,15 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte erneut versuchen.",
+        "Die Anfrage hat den Server nicht erreicht. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um die Speicherbelegung zu sehen.",
+      description: "Melde dich an, um die Speicherbelegung zu sehen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle in diesem Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -91,20 +103,20 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Serverfehler",
       description:
-        "Die Berechnung ist fehlgeschlagen. Bitte später erneut versuchen.",
+        "Die Berechnung ist fehlgeschlagen. Versuch es später erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      description: "Die Anfrage ist fehlgeschlagen. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",
       description:
-        "Die Daten haben sich beim Lesen geändert. Bitte erneut versuchen.",
+        "Die Daten haben sich beim Lesen geändert. Versuch es erneut.",
     },
   },
 };

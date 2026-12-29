@@ -184,4 +184,19 @@ export const translations: typeof enTranslations = {
     title: "Caricato",
     description: "Panoramica inviti caricata",
   },
+  figures: {
+    title: "Programma referral",
+    description:
+      "Quanto portano e quanto costano i codici referral, rispetto al periodo precedente.",
+    clicks: "Clic sui link referral",
+    leads: "Lead dai link referral",
+    signups: "Iscrizioni da referral",
+    payers: "Clienti paganti da referral",
+    revenue: "Ricavi da referral",
+    commission: "Commissioni referral maturate",
+    payoutsPaid: "Commissioni pagate",
+    openPayouts: "Pagamenti ai partner in attesa",
+    conversionsOverTime: "Iscrizioni e clienti paganti da referral",
+    moneyOverTime: "Ricavi e commissioni da referral",
+  },
 };

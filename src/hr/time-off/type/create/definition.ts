@@ -22,7 +22,10 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
-import { timeOffTypeEditableFields, timeOffTypeResponse } from "../fields";
+import {
+  timeOffTypeEditableFields,
+  timeOffTypeResponse,
+} from "../shared/fields";
 
 const TypeCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimeOffTypeCreateWidget })),

@@ -6,6 +6,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import {
   AUTH_TOKEN_COOKIE_NAME,
   BEARER_LEAD_ID_SEPARATOR,
+  CSRF_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 import { isRedirectOnlyPagePath } from "@/seo/legacy-routes";
@@ -13,8 +14,14 @@ import { isRedirectOnlyPagePath } from "@/seo/legacy-routes";
 import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { VerifiedCrawlerId } from "../identity/middleware/lead-id/verified-crawler";
+import { CREDIT_USAGE_NATIVE_HEADER } from "../platforms/platforms";
 import { serverSystemEnv } from "../platforms/web/env";
 import { DOCUMENT_EDGE_REQUEST_HEADER } from "../realtime/core/proxy-timing";
+import {
+  DOCUMENT_LEAD_HEADER,
+  IDENTITY_RENEWED_HEADER,
+  readDocumentLeadState,
+} from "./document-lead-timing";
 import { hashHttpRefusalGroup } from "./fingerprint-identity";
 import {
   forwardedHttpClientIp,
@@ -66,6 +73,8 @@ export type HttpCaller = CallerIdentity & {
      * python-requests.
      */
     apiCredentialPresent?: boolean;
+    guestLeadOnlyBearer?: boolean;
+    nativeClient?: boolean;
     /** The request carries an Accept-Language header (every browser sends one). */
     acceptLanguagePresent?: boolean;
     /**
@@ -78,6 +87,10 @@ export type HttpCaller = CallerIdentity & {
      * sends it from our own page even when the page cannot read its build id.
      */
     documentReceiptPresent?: boolean;
+    reportedDocumentLeadState?: ReturnType<typeof readDocumentLeadState>;
+    renewalDocumentLeadState?: ReturnType<typeof readDocumentLeadState>;
+    identityRenewed?: boolean;
+    csrfCookiePresent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -193,7 +206,8 @@ export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
   return (
     context !== undefined &&
     (FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
-      (SAFARI_FAMILIES.has(caller.userAgentFamily) && caller.userId === null)) &&
+      (SAFARI_FAMILIES.has(caller.userAgentFamily) &&
+        caller.userId === null)) &&
     caller.reportedPageBuildId === null &&
     context.documentReceiptPresent !== true &&
     context.fetchSite === "same-origin" &&
@@ -274,6 +288,8 @@ export function isForeignDocumentScript(caller: HttpCaller): boolean {
  * user agent, our Origin and Referer and no Accept-Language;
  * T35GIHgeE6P5xPHh: v1/responses with `{}` and no key). Accept-Language next
  * to a claimed page keeps an unrecognized real browser visible.
+ * A lead-only bearer also qualifies when both page headers are copied from
+ * our site and the referrer is a redirect that never serves a document.
  */
 export function isUnbrandedClientPosingAsPage(caller: HttpCaller): boolean {
   const context = caller.requestContext;
@@ -281,12 +297,23 @@ export function isUnbrandedClientPosingAsPage(caller: HttpCaller): boolean {
     context === undefined ||
     !NON_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
     mayBeOwnClient(caller) ||
-    caller.authorizationPresent ||
     context.apiCredentialPresent === true ||
     context.electronUserAgent ||
     context.fetchSite !== null
   ) {
     return false;
+  }
+  if (caller.authorizationPresent) {
+    return (
+      context.guestLeadOnlyBearer === true &&
+      context.nativeClient !== true &&
+      !caller.cookieHeaderPresent &&
+      context.origin === "app" &&
+      context.redirectOnlyReferer === true &&
+      context.fetchMode === null &&
+      context.fetchDestination === null &&
+      context.acceptLanguagePresent === false
+    );
   }
   const claimsOurPage = context.origin === "app" || context.referer === "app";
   return (
@@ -381,9 +408,9 @@ function loggableId(value: string | undefined | null): string | null {
   return value && ID.test(value) ? value.toLowerCase() : null;
 }
 
-/** Link refused requests across peer addresses using the asserted cookie. */
+/** Link refused requests across peer addresses using the asserted lead. */
 export function presentedLeadDiagnosticTag(
-  caller: HttpCaller | undefined,
+  caller: Pick<HttpCaller, "presentedLeadId"> | undefined,
 ): string | undefined {
   const leadId = loggableId(caller?.presentedLeadId);
   return leadId
@@ -437,6 +464,8 @@ export function describeHttpCaller(
       ? readProxyCallerAddress(request.headers)
       : { ip: forwardedHttpClientIp(request.headers), ipSource: "forwarded" };
   const headers = request.headers;
+  const authorization = headers.get("authorization");
+  const guestBearerPrefix = `Bearer ${BEARER_LEAD_ID_SEPARATOR}`;
   const userAgent = headers.get("user-agent");
   const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
   const fetchSite = headers.get("sec-fetch-site");
@@ -479,12 +508,26 @@ export function describeHttpCaller(
       electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
       httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
       apiCredentialPresent: hasApiCredential(headers),
+      guestLeadOnlyBearer:
+        authorization?.startsWith(guestBearerPrefix) === true &&
+        loggableId(authorization.slice(guestBearerPrefix.length)) !== null,
+      nativeClient: headers.get(CREDIT_USAGE_NATIVE_HEADER) === "react-native",
       acceptLanguagePresent: Boolean(headers.get("accept-language")?.trim()),
       redirectOnlyReferer: isRedirectOnlyReferer(
         headers.get("referer"),
         appOrigin,
       ),
       documentReceiptPresent: headers.has(DOCUMENT_EDGE_REQUEST_HEADER),
+      reportedDocumentLeadState:
+        fetchSite === "same-origin"
+          ? readDocumentLeadState(headers.get(DOCUMENT_LEAD_HEADER))
+          : null,
+      renewalDocumentLeadState:
+        fetchSite === "same-origin"
+          ? readDocumentLeadState(headers.get(IDENTITY_RENEWED_HEADER))
+          : null,
+      identityRenewed: headers.has(IDENTITY_RENEWED_HEADER),
+      csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
     },
   };
 }
@@ -683,9 +726,15 @@ export function refusalOccurrenceEvidence(
     leadCookie: caller.leadCookiePresent,
     sessionCookie: caller.sessionCookiePresent,
     authorization: caller.authorizationPresent,
+    guestLeadOnlyBearer: context?.guestLeadOnlyBearer === true,
+    nativeClient: context?.nativeClient === true,
     httpTool: context?.httpToolUserAgent === true,
     redirectOnlyReferer: context?.redirectOnlyReferer === true,
     documentReceipt: context?.documentReceiptPresent === true,
+    documentLeadState: context?.reportedDocumentLeadState ?? null,
+    renewalDocumentLeadState: context?.renewalDocumentLeadState ?? null,
+    identityRenewed: context?.identityRenewed ?? null,
+    csrfCookie: context?.csrfCookiePresent ?? null,
     scriptShape: isScriptShapedCookieApiCaller(caller),
     ipTag: caller.ip
       ? createHash("sha256").update(caller.ip).digest("hex").slice(0, 16)

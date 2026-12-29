@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany:
-      "Seleccione una empresa para ver su estado de cambios en el patrimonio.",
+      "Elige una empresa para consultar el estado de cambios en su patrimonio neto.",
     back: "Volver",
     switchReport: "Cambiar informe",
     navBalanceSheet: "Balance general",
@@ -81,12 +81,12 @@ export const translations: typeof enTranslations = {
     reconciled: "Conciliado con el Balance",
     discrepancy: "Diferencia: {{amount}}",
     discrepancyDetail:
-      "El patrimonio final calculado difiere del libro mayor en {{amount}}. Revise los asientos contabilizados.",
+      "El patrimonio final calculado difiere del libro mayor en {{amount}}. Revisa los asientos contabilizados.",
     matrixSection: "Evolución del patrimonio neto",
     accountsSection: "Desglose de cuentas patrimoniales contabilizadas",
     noAccounts: "No hay saldos patrimoniales contabilizados en el período.",
     drillHint:
-      "Haga clic en cualquier cuenta para abrir su libro mayor en este período.",
+      "Abre el detalle del período en el libro mayor desde cualquier cuenta.",
     colMovement: "Movimiento",
     colShareCapital: "Capital social",
     colReserves: "Reservas",
@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     downloadCsv: "Descargar CSV",
     copyCsv: "Copiar CSV",
     copiedCsv: "CSV copiado",
-    copyFailed: "No se pudo copiar el CSV. Inténtelo de nuevo.",
+    copyFailed: "No se pudo copiar el CSV. Inténtalo de nuevo.",
   },
   tags: {
     ledger: "Libro mayor",
@@ -128,8 +128,7 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Parámetros inválidos",
-      description:
-        "Verifique la empresa, el rango de fechas y el filtro de moneda.",
+      description: "Revisa la empresa, las fechas y el filtro de moneda.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -147,7 +146,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Monedas mixtas en el libro mayor",
       description:
-        "Los asientos abarcan varias monedas sin conversión completa a la moneda funcional. Seleccione un filtro de moneda.",
+        "Los asientos abarcan varias monedas sin conversión completa a la moneda funcional. Filtra por una moneda.",
     },
     network: {
       title: "Error de red",

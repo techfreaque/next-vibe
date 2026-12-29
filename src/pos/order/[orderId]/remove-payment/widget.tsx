@@ -41,7 +41,7 @@ import { useWatch } from "react-hook-form";
 
 import { PosOrderStatus, PosPaymentMethodOptions } from "@/pos/enum";
 
-import { outstandingSaleAmount } from "../../display-totals";
+import { outstandingSaleAmount } from "../../shared/display-totals";
 import { useOrderPreview } from "../get/use-order-preview";
 import type definition from "./definition";
 

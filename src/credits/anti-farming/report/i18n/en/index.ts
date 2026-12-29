@@ -97,4 +97,12 @@ export const translations = {
       signupsPerSubnet: "New accounts per subnet per 24 h",
     },
   },
+  figures: {
+    title: "Free credit farming",
+    description:
+      "Attempts to collect free credits several times that were blocked.",
+    blocked: "Blocked farming attempts",
+    overTime: "Blocked farming attempts by reason",
+    other: "Other reasons",
+  },
 };

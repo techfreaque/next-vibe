@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     tag: "Bestätigungs-Erinnerung",
     container: {
       title: "Erinnerung E-Mail-Bestätigung",
-      description: "Vor 24-25 Stunden erstellte, noch unbestätigte Konten",
+      description: "Vor 24-48 Stunden erstellte, noch unbestätigte Konten",
     },
     fields: {
       batchSize: {

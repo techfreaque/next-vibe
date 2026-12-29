@@ -24,35 +24,51 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef, useState } from "react";
-import { useFieldArray, useWatch } from "react-hook-form";
+import { type JSX, useState } from "react";
+import { useWatch } from "react-hook-form";
 
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 import partnerDefinition from "@/contacts/partner/[partnerId]/get/definition";
 import {
   CustomerPicker,
   type PickedCustomer,
-} from "@/contacts/partner/customer-picker";
-import { DocumentDraftLines } from "@/finance/document-draft-lines";
-import { DocumentField, DocumentTotalBar } from "@/finance/document-form";
-import { DocumentVatPicker } from "@/finance/document-vat-picker";
+} from "@/contacts/partner/shared/customer-picker";
+import { DocumentField } from "@/finance/document-form";
+import { useListPrices } from "@/finance/list-prices";
 import {
-  newLineVatRate,
-  useDocumentVatRates,
-} from "@/finance/document-vat-rates";
+  type ProductDocumentLine,
+  ProductDocumentLines,
+} from "@/finance/product-document-lines";
 import {
-  LINE_SETTLEMENT_V1,
-  supportsLineCentSettlement,
-} from "@/tax/line-settlement";
+  salesLinePreview,
+  SalesLinesTotalBar,
+} from "@/sales/order/shared/lines-total";
 
-import { calculateInvoiceLine } from "../../invoice/line/amounts";
 import type definition from "./definition";
+
+/** A quote line always carries its VAT rate, and no discount of its own. */
+function quoteLine(line: ProductDocumentLine): {
+  productId?: string;
+  description: string;
+  quantity: number;
+  unitPrice?: number;
+  taxRate: number;
+} {
+  return {
+    productId: line.productId,
+    description: line.description,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    taxRate: line.taxRate ?? 0,
+  };
+}
 
 export function EstimateCreateWidget({
   field,
@@ -64,12 +80,7 @@ export function EstimateCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
 
   const form = useWidgetForm<typeof definition.POST>();
-  const { fields, append, remove, replace } = useFieldArray({
-    control: form.control,
-    name: "lines",
-  });
-  const lineValues = useWatch({ control: form.control, name: "lines" });
-  const watched = Array.isArray(lineValues) ? lineValues : [];
+  const lines = useWatch({ control: form.control, name: "lines" }) ?? [];
   const disabled = useWidgetDisabled();
   const locale = useWidgetLocale();
   const [currency, companyId, partnerId] = useWatch({
@@ -79,40 +90,20 @@ export function EstimateCreateWidget({
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const vatRates = useDocumentVatRates(
-    companyId,
-    interactive && !data?.estimate,
-  );
   const workspace = useWorkspaceCompany();
   const denomination =
     currency ??
     workspace?.companies.find((company) => company.id === companyId)?.currency;
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: partnerId,
+    currency: denomination,
+    lines,
+  });
   const money = (n: number): string =>
     denomination
       ? formatMoney(n, denomination, locale)
       : formatMoneyAmount(n, locale);
-  const settlement =
-    denomination && supportsLineCentSettlement(denomination)
-      ? LINE_SETTLEMENT_V1
-      : undefined;
-  const calculated = watched.map((line) =>
-    calculateInvoiceLine(
-      {
-        quantity: line.quantity ?? 1,
-        unitPrice: line.unitPrice,
-        taxRate: line.taxRate ?? 0,
-      },
-      settlement,
-    ),
-  );
-  const gross = calculated.reduce(
-    (total, line) => total + Math.round(line.lineTotal * 10000),
-    0,
-  );
-  const vat = calculated.reduce(
-    (total, line) => total + Math.round(line.taxAmount * 10000),
-    0,
-  );
   // Who the quote is for; a quote started elsewhere may only carry a name.
   const [picked, setPicked] = useState<PickedCustomer>();
   const [typedName, typedEmail] = useWatch({
@@ -136,32 +127,6 @@ export function EstimateCreateWidget({
       ? { name: typedName, email: typedEmail ?? null }
       : undefined;
 
-  // The quote opens with one empty line, ready to type.
-  const lineRemoved = useRef(false);
-  const saved = Boolean(data?.estimate);
-  const usualRate = newLineVatRate(vatRates, watched);
-  useEffect(() => {
-    if (interactive && !saved && fields.length === 0 && !lineRemoved.current) {
-      replace([
-        { description: "", quantity: 1, unitPrice: 0, taxRate: usualRate },
-      ]);
-    }
-  }, [fields.length, interactive, replace, saved, usualRate]);
-  const firstRate = useRef(false);
-  const ratesReady = vatRates.length > 0;
-  useEffect(() => {
-    if (!interactive || !ratesReady || firstRate.current) {
-      return;
-    }
-    firstRate.current = true;
-    const usual = newLineVatRate(vatRates, []);
-    (form.getValues("lines") ?? []).forEach((line, index) => {
-      if (!line.description && !line.taxRate) {
-        form.setValue(`lines.${index}.taxRate`, usual);
-      }
-    });
-  }, [form, interactive, ratesReady, vatRates]);
-
   const handleSend = (estimateId: string): void => {
     void import("../[estimateId]/send/definition").then((send) =>
       navigation.push(send.default.POST, {
@@ -171,13 +136,11 @@ export function EstimateCreateWidget({
     );
   };
   const handleView = (estimateId: string): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../[estimateId]/get/definition");
-      navigation.push(def.default.GET, {
-        urlPathParams: { estimateId },
-      });
-    })();
+    void import("../[estimateId]/get/definition").then((def) =>
+      navigation.replace(def.default.GET, { urlPathParams: { estimateId } }),
+    );
   };
+  useOpenSaved(data?.estimate.id, handleView);
 
   if (data?.estimate) {
     return (
@@ -289,75 +252,28 @@ export function EstimateCreateWidget({
             />
           </DocumentField>
         </Div>
-        <DocumentDraftLines
-          locale={locale}
+        <ProductDocumentLines
+          lines={lines}
+          errors={
+            Array.isArray(form.formState.errors.lines)
+              ? form.formState.errors.lines
+              : undefined
+          }
+          companyId={companyId}
           disabled={disabled}
+          selling
+          discounts={false}
           maxLines={500}
-          framed={false}
-          labels={{
-            title: t("lines.label"),
-            description: t("post.widget.item"),
-            descriptionPlaceholder: t("post.widget.linePlaceholder"),
-            quantity: t("post.widget.quantity"),
-            unitPrice: t("post.widget.price"),
-            taxRate: t("post.widget.vatRate"),
-            total: t("post.response.estimate.total"),
-            add: t("post.widget.add"),
-            remove: t("post.widget.remove"),
-            empty: t("post.widget.empty"),
-            invalid: t("post.errors.validation.description"),
-          }}
-          rows={fields.map((row, i) => {
-            const line = watched[i] ?? row;
-            const errors = form.formState.errors.lines?.[i];
-            const taxControl = (
-              <DocumentVatPicker
-                rates={vatRates}
-                value={line.taxRate ?? 0}
-                label={t("post.widget.vatRate")}
-                manualLabel={t("post.widget.otherRate")}
-                disabled={disabled}
-                invalid={Boolean(errors?.taxRate)}
-                onChange={(value) =>
-                  form.setValue(`lines.${i}.taxRate`, value, {
-                    shouldDirty: true,
-                  })
-                }
-              />
-            );
-            return {
-              id: row.id,
-              description: line.description,
-              quantity: line.quantity ?? 1,
-              unitPrice: line.unitPrice,
-              taxRate: line.taxRate ?? 0,
-              formattedTotal: money(calculated[i]?.lineTotal ?? 0),
-              taxControl,
-              errors: {
-                description: Boolean(errors?.description),
-                quantity: Boolean(errors?.quantity),
-                unitPrice: Boolean(errors?.unitPrice),
-                taxRate: Boolean(errors?.taxRate),
-              },
-            };
-          })}
-          onAdd={() =>
-            append({
-              description: "",
-              quantity: 1,
-              unitPrice: 0,
-              taxRate: newLineVatRate(vatRates, form.getValues("lines") ?? []),
+          listPrice={listPrice}
+          money={money}
+          lineTotal={(line) =>
+            salesLinePreview(line, denomination ?? undefined).lineTotal
+          }
+          onChange={(next, typed) =>
+            form.setValue("lines", next.map(quoteLine), {
+              shouldDirty: typed,
+              shouldValidate: form.formState.isSubmitted,
             })
-          }
-          onRemove={(index) => {
-            lineRemoved.current = true;
-            remove(index);
-          }}
-          onNumber={(i, key, value) =>
-            form.setValue(`lines.${i}.${key}`, value, { shouldDirty: true })
-          }
-          onDescription={(i, desc) =>
-            form.setValue(`lines.${i}.description`, desc, { shouldDirty: true })
           }
         />
         <SectionGroup
@@ -376,15 +292,15 @@ export function EstimateCreateWidget({
             />
           </Div>
         </SectionGroup>
-        <DocumentTotalBar
-          label={t("post.response.estimate.total")}
-          total={money(gross / 10000)}
-          breakdown={`${t("post.response.estimate.subtotal")} ${money((gross - vat) / 10000)} · ${t("post.response.estimate.taxAmount")} ${money(vat / 10000)}`}
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={denomination ?? undefined}
+          listPrice={listPrice}
         >
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "post.widget.submit" }}
           />
-        </DocumentTotalBar>
+        </SalesLinesTotalBar>
       </Div>
     </AdminRecordDetail>
   );

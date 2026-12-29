@@ -9,8 +9,6 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { AUDIO_CONCAT_ALIAS } from "../../agent/audio-concat/constants";
-import { AUDIO_TRIM_ALIAS } from "../../agent/audio-trim/constants";
 import { chatThreads } from "../../agent/chat/db";
 import {
   chatMediaNameFromReference,
@@ -23,29 +21,32 @@ import {
 } from "../../agent/chat/storage/chat-media-names";
 import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
-import { DESCRIBE_AUDIO_ALIAS } from "../../agent/describe-audio/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
-import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../agent/image-audio-video/constants";
-import { IMAGE_CONCAT_ALIAS } from "../../agent/image-concat/constants";
-import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
-import { UPSCALE_IMAGE_ALIAS } from "../../agent/image-upscale/constants";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
+import { AUDIO_CONCAT_ALIAS } from "../../agent/media/audio-concat/constants";
+import { AUDIO_TRIM_ALIAS } from "../../agent/media/audio-trim/constants";
+import { DESCRIBE_AUDIO_ALIAS } from "../../agent/media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/media/describe-video/constants";
+import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../agent/media/image-audio-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../agent/media/image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../agent/media/image-crop/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "../../agent/media/image-upscale/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
+import { VOICE_UPLOAD_ALIAS } from "../../agent/media/text-to-speech/voices/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../agent/media/video-audio-extract/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/media/video-audio-mux/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../agent/media/video-concat/constants";
+import { VIDEO_FRAME_ALIAS } from "../../agent/media/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
+import { VIDEO_TRIM_ALIAS } from "../../agent/media/video-trim/constants";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
-} from "../../agent/run-code/constants";
-import { VOICE_UPLOAD_ALIAS } from "../../agent/text-to-speech/voices/constants";
-import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../agent/video-audio-extract/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
-import { VIDEO_CONCAT_ALIAS } from "../../agent/video-concat/constants";
-import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
-import { VIDEO_TRIM_ALIAS } from "../../agent/video-trim/constants";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
+} from "../../agent/tools/run-code/constants";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { WidgetData } from "../../core/utils/json";
+import { annotatedToolField } from "./tool-arguments";
 
 type MediaKind = "image" | "audio" | "video";
 type Fields = Record<string, WidgetData>;
@@ -276,6 +277,15 @@ const MARKDOWN_LINK = /^!?\[[^\]]*\]\(\s*<?([^\s<>()]+)>?\s*\)$/;
 const WRAPPED_LINK =
   /^(?:`([^`\r\n]+)`|<([^<>\r\n]+)>|"([^"\r\n]+)"|'([^'\r\n]+)')$/;
 
+/** A bracketed value left in place of a media link. */
+export function isChatMediaPlaceholder(value: WidgetData): boolean {
+  return typeof value === "string" && /^\[[^\]\n]+\]$/u.test(value.trim());
+}
+
+function mediaPlaceholderHint(field: string): string {
+  return ` Replace the bracketed placeholder in ${field} with an exact file name or link. If you need a result from another tool, wait for that result first.`;
+}
+
 /** Remove formatting around one valid media reference before resolving it. */
 export function normalizeChatMediaLink(value: WidgetData): WidgetData {
   if (typeof value !== "string") {
@@ -304,16 +314,31 @@ export function normalizeChatMediaLink(value: WidgetData): WidgetData {
 
 /** "latest", also the way a model writes it out ("latest image"). */
 const LATEST_REFERENCE = new RegExp(
-  `^(?:the )?${LATEST_CHAT_MEDIA}(?:[ _-](?:image|picture|photo|video|clip|audio|file))?$`,
+  `^(?:the )?${LATEST_CHAT_MEDIA}(?:[ _-](image|picture|photo|video|clip|audio|file))?$`,
   "i",
 );
+
+const LATEST_REFERENCE_KINDS: ReadonlyMap<string, MediaKind> = new Map([
+  ["image", "image"],
+  ["picture", "image"],
+  ["photo", "image"],
+  ["video", "video"],
+  ["clip", "video"],
+  ["audio", "audio"],
+]);
 
 function fileNamed(
   name: string,
   files: readonly ChatMediaFile[],
 ): string | undefined {
-  if (LATEST_REFERENCE.test(name.trim())) {
-    return files.find((file) => file.sharedHere !== false)?.path;
+  const latest = LATEST_REFERENCE.exec(name.trim());
+  if (latest) {
+    const kind = LATEST_REFERENCE_KINDS.get(latest[1]?.toLowerCase() ?? "");
+    return files.find(
+      (file) =>
+        file.sharedHere !== false &&
+        (!kind || file.mimeType.startsWith(`${kind}/`)),
+    )?.path;
   }
   const wanted = name.trim().split("/").at(-1)?.toLowerCase();
   if (!wanted) {
@@ -341,7 +366,10 @@ export interface ChatMediaIssue {
   noFile?: boolean;
 }
 
-function filesHint(kind: MediaKind, files: readonly ChatMediaFile[]): string {
+function filesHint(
+  kind: MediaKind | "image or video",
+  files: readonly ChatMediaFile[],
+): string {
   if (files.length === 0) {
     return `This chat holds no ${kind} file. Ask the user to upload it or to send a public link; never make one up.`;
   }
@@ -434,13 +462,12 @@ export async function resolveChatMedia(
         toolName === IMAGE_GEN_ALIAS
           ? ` For a new picture from the prompt alone, leave ${field} out.`
           : "";
-      const pendingResult =
-        typeof value === "string" && /^\[.*\bresult\b.*\]$/i.test(value.trim())
-          ? ` ${DIRECT_CHAT_MEDIA_GUIDANCE}`
-          : "";
+      const placeholder = isChatMediaPlaceholder(value)
+        ? `${mediaPlaceholderHint(field)} ${DIRECT_CHAT_MEDIA_GUIDANCE}`
+        : "";
       issues.push({
         field,
-        message: `${filesHint(kind, files)}${alone}${pendingResult}`,
+        message: `${filesHint(kind, files)}${alone}${placeholder}`,
         ...(files.length === 0 && !required && { noFile: true }),
       });
     }
@@ -547,23 +574,41 @@ export async function resolveChatMedia(
       issues: [],
     };
   }
-  // A reference may be a picture or a clip.
-  const files = [...(await ofKind("image")), ...(await ofKind("video"))];
+  // Opening and closing frames take images only. Guides can also use clips.
+  // An unqualified "latest" still prefers images, as the schema describes.
+  const chatFiles = await listFiles();
+  const images = chatFiles.filter((file) => file.mimeType.startsWith("image/"));
+  const files = [
+    ...images,
+    ...chatFiles.filter((file) => file.mimeType.startsWith("video/")),
+  ];
+  const unresolvedKinds = new Map<"image" | "image or video", boolean>();
   const resolved = frames.map((frame) => {
-    const url = isBareFrame(frame) ? frame["url"] : undefined;
-    const found = typeof url === "string" ? fileNamed(url, files) : undefined;
-    return found && isFields(frame) ? { ...frame, url: found } : frame;
+    if (!isBareFrame(frame) || typeof frame["url"] !== "string") {
+      return frame;
+    }
+    const bookend = frame["role"] === "first" || frame["role"] === "last";
+    const found = fileNamed(frame["url"], bookend ? images : files);
+    if (found) {
+      return { ...frame, url: found };
+    }
+    const kind = bookend ? "image" : "image or video";
+    const placeholder = isChatMediaPlaceholder(frame["url"]);
+    unresolvedKinds.set(
+      kind,
+      placeholder || unresolvedKinds.get(kind) === true,
+    );
+    return frame;
   });
   return {
     input: { ...input, frameReferences: resolved },
-    issues: resolved.some(isBareFrame)
-      ? [
-          {
-            field: "frameReferences",
-            message: `${filesHint("image", files)}${files.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
-          },
-        ]
-      : [],
+    issues: [...unresolvedKinds].map(([kind, placeholder]) => {
+      const candidates = kind === "image" ? images : files;
+      return {
+        field: "frameReferences",
+        message: `${filesHint(kind, candidates)}${placeholder ? mediaPlaceholderHint("frameReferences[].url") : ""}${candidates.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
+      };
+    }),
   };
 }
 
@@ -599,14 +644,13 @@ export function withoutBlankFieldAnnotations(
   if (!isFields(input)) {
     return input;
   }
-  const suffix = /_(?:note|comment)$/;
   let known: readonly string[] | undefined;
   const removed = Object.entries(input).flatMap(([key, value]) => {
-    if (typeof value !== "string" || value.trim() !== "" || !suffix.test(key)) {
+    if (typeof value !== "string" || value.trim() !== "") {
       return [];
     }
-    const field = key.replace(suffix, "");
-    if (!Object.hasOwn(input, field) || input[field] === undefined) {
+    const field = annotatedToolField(key);
+    if (!field || !Object.hasOwn(input, field) || input[field] === undefined) {
       return [];
     }
     known ??= knownFields();

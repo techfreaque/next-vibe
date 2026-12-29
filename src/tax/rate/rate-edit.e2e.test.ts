@@ -106,10 +106,17 @@ describe("Tax rate editor", () => {
         .returning();
       const page = fixtures.page;
       await page.setViewportSize({ width: 390, height: 844 });
-      const name = page.getByRole("button", {
-        name: taxName,
-        exact: true,
-      });
+      // On a phone the eye of a row shows its actions.
+      const name = page
+        .getByRole("button", { name: `Preview ${taxName}`, exact: true })
+        .filter({ visible: true });
+      const edit = async (): Promise<void> => {
+        await name.click();
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Edit tax rate", exact: true })
+          .click();
+      };
       let listStatus: number | undefined;
       page.on("response", (response) => {
         if (new URL(response.url()).pathname.endsWith("/tax/rate/list"))
@@ -134,7 +141,7 @@ describe("Tax rate editor", () => {
           await name.waitFor();
         },
       });
-      await name.click();
+      await edit();
       const rate = page.getByRole("textbox", { name: "Rate", exact: true });
       await rate.waitFor();
       await page.waitForFunction(
@@ -168,7 +175,10 @@ describe("Tax rate editor", () => {
         .filter({ visible: true })
         .first()
         .waitFor();
-      await name.click();
+      await page
+        .getByRole("button", { name: "Back to tax rates", exact: true })
+        .click();
+      await edit();
       await page.waitForFunction(
         () =>
           document.querySelector<HTMLInputElement>('input[name="rate"]')

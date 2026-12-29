@@ -3,7 +3,6 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "रोलप्ले के लिए अनसेंसर्ड Character.AI विकल्प (2026)",
-    category: "AI रोलप्ले",
     description:
       "रोलप्ले और फ़िक्शन के लिए अनसेंसर्ड Character.AI विकल्पों की तुलना: {{appName}}, Janitor AI, SpicyChat, DreamGen और SillyTavern। मेमोरी, नियम और कीमतें।",
     imageAlt: "रोलप्ले और AI कंपैनियन के लिए Character.AI के विकल्प",
@@ -12,7 +11,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "AI रोलप्ले",
     readTime: "9 मिनट में पढ़ें",
     title: "Character.AI छोड़ें? रोलप्ले के लिए ये हैं विकल्प",
     subtitle:

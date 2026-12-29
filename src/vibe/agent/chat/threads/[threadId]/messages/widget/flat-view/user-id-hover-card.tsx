@@ -3,6 +3,11 @@
  */
 
 "use client";
+import {
+  format4chanTimestamp,
+  getIdColor,
+  getShortId,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/widget/flat-view/formatting";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import type { DivRefObject } from "next-vibe/ui/components/div";
@@ -12,12 +17,6 @@ import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useCallback, useState } from "react";
-
-import {
-  format4chanTimestamp,
-  getIdColor,
-  getShortId,
-} from "@/_pages/chat/lib/utils/formatting";
 
 import type { ChatMessage } from "../../../../../db";
 import { scopedTranslation } from "../../i18n";

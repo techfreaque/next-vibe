@@ -12,7 +12,7 @@ import "server-only";
 
 import { render } from "@react-email/render";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -68,6 +68,10 @@ import {
   PaymentStatus,
   RefundStatus,
 } from "../enum";
+import {
+  protectiveRefundCases,
+  protectiveRefundMemberships,
+} from "../risk/protective-refund/db";
 import type { CustomerNoticeRepository as CustomerNotice } from "./repository";
 
 interface SentMail {
@@ -315,7 +319,9 @@ describe("Billing notices (Whop)", () => {
     const html = await renderMail(0);
     expect(html).toContain("18,40");
     // Date in the recipient's language, card processor (never the customer's name) on the statement line
-    expect(html).toMatch(/\d{1,2}\. (Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) \d{4}/);
+    expect(html).toMatch(
+      /\d{1,2}\. (Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) \d{4}/,
+    );
     expect(html).toContain("unter der Bezeichnung Whop");
     expect(html).toContain(`/invoice/${invoiceId}?token=`);
     expect(html).toContain("Rechnung ansehen");
@@ -519,5 +525,91 @@ describe("Billing notices (Whop)", () => {
       .where(eq(subscriptions.id, subscription.id));
     expect(await sendCancellationAlertOnce(subscription.id, logger)).toBe(true);
     expect(sent).toHaveLength(0);
+  });
+
+  it("cancellation: no mail for a protectively refunded membership, also when the refund starts while the mail is prepared", async () => {
+    sent.length = 0;
+    const membership = (
+      suffix: string,
+    ): Parameters<typeof CustomerNotice.sendCancellation>[0] => ({
+      id: crypto.randomUUID(),
+      userId: customer.user.id,
+      provider: PaymentProvider.WHOP,
+      providerSubscriptionId: `mem_protective_${suffix}_${stamp}`,
+      planId: SubscriptionPlan.PLUS,
+      status: SubscriptionStatus.CANCELED,
+      cancelAtPeriodEnd: false,
+      cancelAt: null,
+      currentPeriodStart: new Date(),
+      currentPeriodEnd: new Date(),
+      cancellationTrigger: null,
+    });
+    const [refund] = await db
+      .insert(protectiveRefundCases)
+      .values({ userId: customer.user.id, scope: "user" })
+      .returning();
+    if (!refund) {
+      expect(refund).toBeDefined();
+      return;
+    }
+    const marker = (
+      id: string | null,
+    ): typeof protectiveRefundMemberships.$inferInsert => ({
+      caseId: refund.id,
+      userId: customer.user.id,
+      provider: PaymentProvider.WHOP,
+      providerSubscriptionId: id,
+      membershipKey: id ?? "",
+    });
+
+    try {
+      const other = membership("other");
+      const before = membership("before");
+      await db
+        .insert(protectiveRefundMemberships)
+        .values(marker(before.providerSubscriptionId));
+      expect(
+        await CustomerNoticeRepository.sendCancellation(before, logger),
+      ).toBe(false);
+      expect(sent).toHaveLength(0);
+
+      // The locked users table stops the mail between its two checks; the
+      // refund marker commits there.
+      const during = membership("during");
+      const running = await db.transaction(async (tx) => {
+        await tx.execute(sql`LOCK TABLE ${users} IN ACCESS EXCLUSIVE MODE`);
+        await tx
+          .insert(protectiveRefundMemberships)
+          .values(marker(during.providerSubscriptionId));
+        const notice = CustomerNoticeRepository.sendCancellation(
+          during,
+          logger,
+        );
+        let waiting = false;
+        for (let round = 0; round < 200 && !waiting; round++) {
+          await Bun.sleep(25);
+          const { rows } = await tx.execute(
+            sql`SELECT 1 FROM pg_locks WHERE relation = 'users'::regclass AND NOT granted`,
+          );
+          waiting = rows.length > 0;
+        }
+        expect(waiting).toBe(true);
+        return { notice };
+      });
+      expect(await running.notice).toBe(false);
+      expect(sent).toHaveLength(0);
+
+      expect(
+        await CustomerNoticeRepository.sendCancellation(other, logger),
+      ).toBe(true);
+      expect(sent).toHaveLength(1);
+    } finally {
+      await db
+        .delete(protectiveRefundMemberships)
+        .where(eq(protectiveRefundMemberships.caseId, refund.id));
+      await db
+        .delete(protectiveRefundCases)
+        .where(eq(protectiveRefundCases.id, refund.id));
+    }
   });
 });

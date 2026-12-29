@@ -23,7 +23,7 @@ interface MessageEditorProps {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onCancel: () => void;
   locale: CountryLanguage;
   logger: EndpointLogger;

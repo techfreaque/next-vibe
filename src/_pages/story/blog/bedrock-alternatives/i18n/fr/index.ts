@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AWS Bedrock sans censure : alternatives | {{appName}}",
     description:
       "Les Guardrails de Bedrock sont facultatifs, pas les refus ni la politique AWS. Custom Model Import pour poids ablitérés face à {{appName}} et Venice.",
-    category: "Guide développeur",
     imageAlt: "Alternatives non censurées à AWS Bedrock, comparées",
     keywords:
       "alternative non censurée à AWS Bedrock, alternative à Bedrock, Bedrock sans guardrails, Bedrock Custom Model Import abliterated, modèle non censuré Bedrock, alternative à Claude sur Bedrock, alternative à l'API Bedrock Converse, API Anthropic Messages, API LLM non censurée, API modèles ablitérés, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide développeur",
     readTime: "8 min de lecture",
     title: "Alternatives non censurées à AWS Bedrock",
     subtitle:

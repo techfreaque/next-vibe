@@ -6,18 +6,16 @@
  */
 
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   canonicalComparisonPath,
   CONTENT_TIER_ORDER,
   getModelFacts,
   listModelFacts,
   type ModelFacts,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   chatHref,
   formatMoney,
@@ -25,8 +23,9 @@ import {
   strengthList,
   tierName,
   uncensoredKind,
-} from "@/_pages/models/_shared/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
+} from "next-vibe/agent/models/public-catalog/model-format";
+import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import type { ComparePair, UncensoredRow } from "./uncensored-rows";
 

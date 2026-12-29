@@ -1,6 +1,5 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -18,7 +17,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
-import { PriceDifferenceTable } from "../price-table";
+import { PriceDifferenceTable } from "../shared/price-table";
 import type definition from "./definition";
 
 export function PriceCheckWidget({
@@ -28,7 +27,7 @@ export function PriceCheckWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const c = field.children;
   const [companyId, from, to, kind] = useWidgetForm<
@@ -55,7 +54,6 @@ export function PriceCheckWidget({
       submit={null}
       filters={
         <>
-          {" "}
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
           <SelectFieldWidget fieldName="kind" field={c.kind} />
           <TextFieldWidget fieldName="from" field={c.from} />
@@ -68,11 +66,11 @@ export function PriceCheckWidget({
           <DetailGrid columns={2}>
             <DetailField
               label={t("priceCheck.overpaid")}
-              value={formatMoney(data.overpaid, currency, intlLocale)}
+              value={formatMoney(data.overpaid, currency, locale)}
             />
             <DetailField
               label={t("priceCheck.underbilled")}
-              value={formatMoney(data.underbilled, currency, intlLocale)}
+              value={formatMoney(data.underbilled, currency, locale)}
             />
           </DetailGrid>
           {data.differences.length > 0 ? (
@@ -81,8 +79,8 @@ export function PriceCheckWidget({
           <PriceDifferenceTable
             rows={data.differences}
             t={t}
-            intlLocale={intlLocale}
-            onOpenContract={openOne}
+            locale={locale}
+            onOpen={(row): void => openOne(row.contractId)}
             showContract
           />
         </Div>

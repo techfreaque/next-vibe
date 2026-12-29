@@ -23,12 +23,18 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Davon Eigentümernutzung",
     marginCause: "Grund für die Unterschreitung",
     marginCauses: {
+      shownPrice: "Kosten über dem angezeigten Preis",
       paidPrice: "Preise bei bezahlter Nutzung decken die Zielmarge nicht",
       ledgerMargin: "Verbuchte Nutzung unter Zielmarge",
       absorbed: "Fehlgeschlagene oder nicht berechnete Anfragen",
-      unsettled: "Anbieterbelege fehlen im Ledger",
-      unexplained: "Ungeklärte Wallet-Abbuchungen",
+      unsettled: "Anbieterbelege fehlen im Buchungsjournal",
+      unexplained: "Ungeklärte Abbuchungen vom Guthaben",
     },
+    host: "Host",
+    listedCost: "Kosten zum Listenpreis",
+    billedCost: "Berechnete Kosten",
+    listPriceSubject:
+      "Hosts, die mehr als unseren Listenpreis berechnen: {{count}}",
     marginSubject: "{{count}} Einträge unter der Zielmarge von {{target}}",
     window: "Zeitraum (UTC)",
     provider: "Anbieter",
@@ -74,10 +80,10 @@ export const translations: typeof enTranslations = {
     neverRun: "noch nie gelaufen",
     cap: "Heutiges Gratislimit: {{used}} / {{limit}} Credits ({{percent}})",
     liability:
-      "Verbindlichkeiten aus Credits: {{credits}} Credits im Wert von {{amount}} in {{holders}} Nutzer-Wallets",
+      "Verbindlichkeiten aus Credits: {{credits}} Credits im Wert von {{amount}} auf {{holders}} Guthabenkonten",
     pool: "Gratispool: {{credits}} ausstehende Credits mit Obergrenze",
     active:
-      "Aktivität in den letzten 24 Std.: {{users}} angemeldete Nutzer, {{wallets}} Wallets, {{credits}} verbrauchte Credits",
+      "Aktivität in den letzten 24 Std.: {{users}} angemeldete Nutzer, {{wallets}} Guthabenkonten, {{credits}} verbrauchte Credits",
     noBreaches: "Keine Grenzwertüberschreitungen in den letzten 24 Std.",
     breaches: "Grenzwertüberschreitungen in den letzten 24 Std.: {{count}}",
     critical: "KRITISCH",
@@ -86,15 +92,14 @@ export const translations: typeof enTranslations = {
     ledger: "Whop-Zahlungsjournal",
   },
   profit: {
-    periodInvalid: "Wählen Sie ein Enddatum ab dem Startdatum.",
+    periodInvalid: "Wähle ein Enddatum am oder nach dem Startdatum.",
     periodFrom: "Von",
     periodTo: "Bis",
     run: "Bericht anzeigen",
     back: "Zurück",
     openFullPl: "Vollständige GuV",
     loading: "Monatliche GuV wird geladen…",
-    selectCompany:
-      "Wählen Sie ein Unternehmen für die monatliche GuV-Übersicht.",
+    selectCompany: "Wähle ein Unternehmen, um die monatliche GuV zu sehen.",
     unallocatedRevenue: "Gebuchte Erlöse ohne Modellzuordnung: {{amount}}",
     estimatedCosts: "Geschätzte Modellkosten: {{amount}}",
     usageValue: "Bezahlte Nutzung zu bestätigten Kaufpreisen: {{amount}}",
@@ -105,7 +110,7 @@ export const translations: typeof enTranslations = {
       "Kein bestätigter Kaufpreis für {{credits}} verbrauchte Credits.",
     title: "Monatliche Gewinn- und Verlustrechnung",
     description:
-      "Prüfen Sie gebuchte Erlöse, Aufwendungen und das Monatsergebnis.",
+      "Prüfe die gebuchten Erlöse, Aufwendungen und das Monatsergebnis.",
     revenue: "Nettoerlöse",
     expenses: "Aufwendungen",
     net: "Gewinn oder Verlust",
@@ -138,10 +143,10 @@ export const translations: typeof enTranslations = {
     confirmSeparateBankBill:
       "Separate Belastung gegenüber den Bankentwürfen bestätigen",
     possibleBankDuplicate:
-      "Eine Rechnung aus einem Bankumsatz weist ähnliche Daten auf. Wählen Sie sie zum Verknüpfen aus oder bestätigen Sie eine separate Belastung.",
+      "Zu einem Bankumsatz gibt es schon eine Rechnung mit ähnlichen Angaben. Wähle sie zum Verknüpfen aus oder bestätige eine separate Belastung.",
     monthlyReview: "Monatliche Quellenvorschau",
     monthlyReviewHint:
-      "Prüfen Sie gespeicherte Messwerte und bestätigte Belege für Vorauszahlungen in diesem Monat. Unvollständige Intervalle können Lücken hinterlassen.",
+      "Prüfe die gespeicherten Messwerte und bestätigten Vorauszahlungsbelege für diesen Monat. Bei unvollständigen Zeiträumen können Angaben fehlen.",
     counterTotal: "Nutzung laut Zähler (USD): {{amount}}",
     estimatedTotal: "Geschätzte Nutzung (USD): {{amount}}",
     unclassifiedTotal: "Nutzung mit ungeklärter Grundlage (USD): {{amount}}",
@@ -175,7 +180,7 @@ export const translations: typeof enTranslations = {
     description: "Anbieterguthaben und Lieferantenbelege prüfen.",
     record: "Lieferantenbeleg erfassen",
     recordDescription:
-      "Historische Belege prüfen, bevor Sie eine Rechnung oder Buchung erfassen.",
+      "Prüfe frühere Belege, bevor du eine Rechnung oder Buchung erfasst.",
     company: "Unternehmen",
     vendor: "Lieferant",
     chooseSupplier: "Lieferanten auswählen",
@@ -202,22 +207,23 @@ export const translations: typeof enTranslations = {
     noBindings: "Diesem Unternehmen ist kein Anbieter zugeordnet.",
     noEvidence: "Es wurden noch keine Lieferantenbelege erfasst.",
     loading: "Lieferantenbelege werden geladen…",
-    selectCompany: "Wählen Sie ein Unternehmen für Lieferantenbelege.",
+    selectCompany:
+      "Wähle ein Unternehmen, um seine Lieferantenbelege zu sehen.",
     run: "Lieferantenbelege anzeigen",
     previewEvidence: "Beleg prüfen",
     invalidReasons: {
       referralPayout: "Diese Auszahlungsanfrage gibt es nicht.",
-      vendor: "Wählen Sie einen Lieferanten.",
+      vendor: "Wähle einen Lieferanten.",
       payoutRecipient:
         "Die E-Mail des Lieferanten muss zur bestätigten E-Mail des Auszahlungsempfängers passen.",
       binding:
-        "Wählen Sie einen aktiven Lieferanten und einen Anbieter zum Verknüpfen.",
-      reference: "Geben Sie die Belegreferenz ein.",
+        "Wähle einen aktiven Lieferanten und einen Anbieter, um sie zu verknüpfen.",
+      reference: "Gib die Belegreferenz ein.",
       providerNotBound:
         "Dieser Anbieter ist in diesem Unternehmen nicht mit dem Lieferanten verknüpft.",
       servicePeriod:
-        "Geben Sie Beginn und Ende des Leistungszeitraums an, Beginn zuerst.",
-      fields: "Geben Sie Datum, Währung, Betrag, Beschreibung und Konten an.",
+        "Gib zuerst den Beginn und dann das Ende des Leistungszeitraums an.",
+      fields: "Gib Datum, Währung, Betrag, Beschreibung und Konten an.",
       vendorInactive: "Dieser Lieferant ist inaktiv.",
       currency: "Direktbuchungen laufen in der Unternehmenswährung.",
       period: "Für dieses Datum gibt es keine offene Buchungsperiode.",
@@ -229,15 +235,14 @@ export const translations: typeof enTranslations = {
       bankDraft:
         "Ein Bankentwurf braucht eine Rechnungsposition und eine Rechnungsreferenz.",
       posting:
-        "Die Buchung ließ sich nicht erfassen. Prüfen Sie Konten und Periode.",
+        "Die Buchung ist fehlgeschlagen. Prüfe die Konten und die Buchungsperiode.",
     },
     conflict: "Diese Belegreferenz ist bereits einem anderen Beleg zugeordnet.",
-    taxHint:
-      "Geben Sie 0 ein, wenn der Beleg bestätigt, dass keine Steuer anfällt.",
+    taxHint: "Gib 0 ein, wenn der Beleg bestätigt, dass keine Steuer anfällt.",
     referralHint:
-      "Wählen Sie den Lieferanten mit der bestätigten E-Mail-Adresse des Empfängers. Übernehmen Sie Bruttobetrag, Währung und Steuer aus dem Provisionsbeleg. Der Auszahlungsantrag weist nur Credits aus.",
+      "Wähle den Lieferanten mit der bestätigten E-Mail-Adresse des Empfängers. Übernimm Bruttobetrag, Währung und Steuer aus dem Provisionsbeleg. Im Auszahlungsantrag steht nur die Anzahl der Credits.",
     evidenceHint:
-      "Verwenden Sie den Originalbeleg oder einen Kontoauszug. Ein Anbieterguthaben allein reicht nicht aus.",
+      "Verwende den Originalbeleg oder einen Kontoauszug. Ein Anbieterguthaben allein reicht nicht aus.",
     openBill: "Rechnung öffnen",
     openJournal: "Buchung öffnen",
     banked:
@@ -301,7 +306,7 @@ export const translations: typeof enTranslations = {
     timingWithinRounding:
       "Die erfasste Nutzung und offene Buchungen decken die Abbuchung bis auf Rundungsdifferenzen in den Belegen.",
     checkKeyActivity:
-      "Prüfe im Anbieter-Dashboard den Verbrauch dieses Schlüssels im selben Zeitraum und gleiche ihn mit dem lokalen Nutzungsbuch ab.",
+      "Prüfe im Portal des Anbieters den Verbrauch dieses Schlüssels im selben Zeitraum und gleiche ihn mit dem lokalen Nutzungsbuch ab.",
     checkWalletActivity:
       "Prüfe die Buchungen des Anbieterguthabens im selben Zeitraum und gleiche sie mit dem lokalen Nutzungsbuch ab.",
     debitWindow: "Vergleichszeitraum: {{window}}.",
@@ -357,8 +362,8 @@ export const translations: typeof enTranslations = {
     status: "Status",
     activeFilters: "{{label}} aktiv",
     loadFailed: "Belege konnten nicht geladen werden",
-    loadFailedHint: "Laden Sie die Liste erneut.",
-    scopeDenied: "Sie haben keinen Zugriff auf die ausgewählten Belege.",
+    loadFailedHint: "Lade die Liste erneut.",
+    scopeDenied: "Du hast keinen Zugriff auf die ausgewählten Belege.",
     retry: "Erneut laden",
     openAction: "Öffnen",
     pickAction: "Auswählen",
@@ -437,7 +442,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Ausgabenspitze",
       refundSpike: "Erstattungsspitze",
       disputeSpike: "Rückbuchungsspitze",
-      cancellationSpike: "Kündigungsspitze",
+      cancellationSpike: "Mehr bezahlte Abos enden",
       billingGap: "Abrechnungslücke",
       checkoutStall: "Checkouts ohne Zahlung",
     },
@@ -529,7 +534,7 @@ export const translations: typeof enTranslations = {
     title: "Margenwächter Anbieter",
     titleShort: "Margenwächter",
     description:
-      "Tägliche Prüfung des letzten abgeschlossenen UTC-Tages: Wallet-Ausgaben je Anbieter gegen unser Ledger plus selbst getragene Versuchskosten, gebuchte Kosten je Modell gegen berechnete Credits. Meldet an hi@ und thea@, sobald etwas unter 30 % Nettomarge fällt.",
+      "Prüft täglich den letzten abgeschlossenen UTC-Tag. Vergleicht Abbuchungen je Anbieter mit den Kosten laut Buchung zuzüglich selbst getragener Versuchskosten. Vergleicht außerdem gebuchte Kosten je Modell mit den berechneten Credits. Meldet an hi@ und thea@, sobald die Nettomarge unter 30 % fällt.",
     taskName: "Margenwächter Anbieter",
     taskDescription:
       "Täglich: jeden Anbieter und jedes Modell unter 30 % Nettomarge am letzten abgeschlossenen UTC-Tag melden.",
@@ -544,8 +549,8 @@ export const translations: typeof enTranslations = {
       windowTo: "Zeitraum bis (UTC)",
       providersChecked: "Geprüfte Anbieter",
       modelsChecked: "Geprüfte Modelle",
-      belowTarget: "Unter 30 % netto",
-      reconcile: "Wallet-Abgleich und selbst getragene Kosten",
+      belowTarget: "Unter 30 % netto oder über dem Listenpreis",
+      reconcile: "Abgleich der Guthabenbuchungen und selbst getragene Kosten",
       alertsSent: "Gesendete Warnungen",
     },
     success: {
@@ -555,16 +560,20 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Das Guthaben liegt unter der Schwelle von {{amount}} für die automatische Aufladung. Prüfe, ob die Aufladung schon gutgeschrieben wurde.",
+      autoTopUpFailed:
+        "Die letzte automatische Aufladung ist fehlgeschlagen. Prüfe die Zahlungsmethode für Aufladungen bei einem Guthaben unter {{amount}}.",
       balance:
         "Bei Ausgaben von {{rate}} pro Stunde reicht das Guthaben von {{balance}} bei {{provider}} noch rund {{hours}} Stunden.",
       assigned:
         "Bei Ausgaben von {{rate}} pro Stunde reicht das Guthaben von {{balance}} auf den aktiven API-Schlüsseln bei {{provider}} noch rund {{hours}} Stunden.",
       unverified:
-        "Das aktuelle Guthaben ließ sich nicht bestätigen. Prüfen Sie beim Anbieter das Guthaben und die letzten Abbuchungen.",
+        "Das aktuelle Guthaben ließ sich nicht bestätigen. Prüfe beim Anbieter das Guthaben und die letzten Abbuchungen.",
       assign:
-        "Weisen Sie dem aktiven API-Schlüssel die {{amount}} aus dem Kontoguthaben zu.",
+        "Weise dem aktiven API-Schlüssel {{amount}} aus dem Kontoguthaben zu.",
       topUp:
-        "Laden Sie Guthaben auf oder prüfen Sie, welche Anfragen die Kosten verursachen.",
+        "Lade Guthaben auf oder prüfe, welche Anfragen die Kosten verursachen.",
     },
     title: "Finanz-Abruf",
     titleShort: "Abruf",
@@ -592,12 +601,12 @@ export const translations: typeof enTranslations = {
         description: "Wie weit zurück der Umsatz neu geholt wird. Standard 3.",
       },
       backfillFrom: {
-        label: "Nachfüllen ab (JJJJ-MM-TT)",
+        label: "Neu berechnen ab (JJJJ-MM-TT)",
         description:
           "Umsatz und Tagesauswertungen ab diesem UTC-Tag bis zum Enddatum neu berechnen. Der Probelauf zeigt eine Vorschau. Für den normalen Abruf leer lassen.",
       },
       backfillTo: {
-        label: "Nachfüllen bis (JJJJ-MM-TT)",
+        label: "Neu berechnen bis (JJJJ-MM-TT)",
         description:
           "Letzter UTC-Tag, der neu berechnet wird. Standard: heute.",
       },
@@ -802,9 +811,8 @@ export const translations: typeof enTranslations = {
     ingestFailed: "Finanz-Abruf fehlgeschlagen: {{error}}",
     backfill: {
       invalidRange:
-        "Das Nachfüllen braucht ein gültiges Von-Datum am oder vor dem Bis-Datum (JJJJ-MM-TT)",
-      tooWide:
-        "Nachfüll-Zeitraum zu groß: höchstens {{max}} Tage pro Durchlauf",
+        "Gib ein gültiges Startdatum ein. Es muss am oder vor dem Enddatum liegen (JJJJ-MM-TT).",
+      tooWide: "Pro Durchlauf kannst du höchstens {{max}} Tage neu berechnen.",
     },
   },
   success: {

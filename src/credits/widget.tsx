@@ -1,7 +1,14 @@
 "use client";
 
-import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
+import { ModelCatalog } from "next-vibe/agent/models/public-catalog/model-catalog";
+import {
+  CATALOG_TYPE_ORDER,
+  type CatalogEntry,
+  type CatalogType,
+  listAllCatalogEntries,
+} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -21,13 +28,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
-import { ModelCatalog } from "@/_pages/models/_shared/model-catalog";
-import {
-  CATALOG_TYPE_ORDER,
-  type CatalogEntry,
-  type CatalogType,
-  listAllCatalogEntries,
-} from "@/_pages/models/_shared/model-catalog-entries";
 import { scopedTranslation as subscriptionT } from "@/_pages/subscription/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,

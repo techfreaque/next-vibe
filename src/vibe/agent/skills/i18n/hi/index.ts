@@ -1243,6 +1243,7 @@ export const translations: typeof enTranslations = {
         3: "कल रात के आधार पर आज मुझे किस पर फ़ोकस करना चाहिए?",
       },
       variants: {
+        night: "हर रात के लिए",
         openSmart: "ओपन और स्मार्ट",
         brilliant: "बेहतरीन",
         uncensored: "अनसेंसर्ड",
@@ -1925,6 +1926,19 @@ export const translations: typeof enTranslations = {
           strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
           weakness: "सिर्फ़ टेक्स्ट, लैब रिपोर्ट की फ़ोटो नहीं पढ़ता",
         },
+      },
+    },
+    firstSteps: {
+      name: "पहले कदम",
+      tagline: "एआई चैट का इस्तेमाल सीखें",
+      description:
+        "एआई चैट, तस्वीरों, खर्च या निजता के बारे में पूछें। आसान भाषा में जवाब पाएँ और जानें कि आगे क्या करें।",
+      suggestedPrompts: {
+        0: "इसका कितना खर्च आता है?",
+        1: "तस्वीरों के लिए कौन-सा मॉडल चुनूँ?",
+        2: "क्या चैट मुझे याद रखेगी?",
+        3: "मुझे एपीआई कुंजी कैसे मिलेगी?",
+        4: "मैं अपना डेटा कैसे मिटाऊँ?",
       },
     },
     supportAgent: {
@@ -2776,7 +2790,7 @@ export const translations: typeof enTranslations = {
           description:
             "कसी हुई निरंतरता वाले लंबे फ़िक। 1M कॉन्टेक्स्ट में पूरी सीरीज़ की बाइबल याद रखता है।",
           strength: "टॉप-क्लास लेखन, हर डिटेल याद रखता है",
-          weakness: "सिर्फ़ टेक्स्ट",
+          weakness: "तस्वीरें बनाता है, पर आपकी नहीं देख सकता",
         },
         kimi: {
           description:
@@ -2813,7 +2827,7 @@ export const translations: typeof enTranslations = {
           description:
             "रोलप्ले के लिए ट्यून किया गया। लंबे कैंपेन, तेज़-तर्रार NPC और ईमानदार पासे, कम दाम में।",
           strength: "रोलप्ले-ट्यून्ड, लंबी याददाश्त, सस्ता",
-          weakness: "सिर्फ़ टेक्स्ट",
+          weakness: "तस्वीरें बनाता है, पर आपकी नहीं देख सकता",
         },
         venice: {
           description:
@@ -2944,7 +2958,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "स्किल खोजें...",
-      noResults: "आपकी सर्च से कोई स्किल मेल नहीं खाती",
+      noResults: "कोई स्किल नहीं मिली",
       results: "सर्च के नतीजे",
     },
     card: {

@@ -27,7 +27,7 @@ import messagesDefinitions from "../../../chat/threads/[threadId]/messages/defin
 import { ChatModelId } from "../../models";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { QueueRegistry } from "../core/stream";
+import { QueueRegistry } from "../run-state/stream";
 import { injectQueuedMessage } from "../loop/steps";
 import { createUserMessageWithAttachments } from "./messages";
 import { readQueuedRecording, runAutoQueueBranch } from "./queue";
@@ -409,7 +409,7 @@ describe("the dequeued run gets the queued send's files", () => {
             lastParentId: currentParentId,
             sequenceId: crypto.randomUUID(),
             queueInjectedInStream: false,
-            dbWriter: { wsEmit: () => undefined },
+            dbWriter: { runMessages: new Map(), wsEmit: () => undefined },
           },
         },
       },

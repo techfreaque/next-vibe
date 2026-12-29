@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "custos de aquisição",
   },
   list: {
+    page: "Página",
+    pageSize: "Registros por página",
+    search: "Pesquisar por referência ou fornecedor",
+    eligibleLots: "Lotes aos quais é possível atribuir custos",
     title: "Custos de aquisição",
     titleShort: "Custos de aquisição",
     description:
       "Frete, imposto de importação e outros custos de compra somados ao estoque recebido. O que ainda está em estoque fica com custo unitário maior, e o que já foi vendido vai para o custo das mercadorias vendidas (CMV).",
     success: "Custos de aquisição carregados",
-    show: "Ver",
     add: "Lançar frete ou imposto",
     addCost: "Adicionar custo",
     empty: "Nenhum custo de aquisição ainda",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Não contabilizado",
   },
   allocate: {
+    openAllocation: "Abrir rateio",
+    retry: "Tentar novamente",
+    noMatchingLots: "Nenhum lote corresponde à pesquisa.",
     title: "Somar frete ou imposto ao estoque",
     titleShort: "Lançar custo de aquisição",
     description:
       "Frete, alfândega ou manuseio encarecem o estoque. Escolha a mercadoria a que pertencem.",
     success: "Custo de aquisição salvo",
-    submit: "Calcular",
     done: "{{reference}} somado ao estoque",
     previewTitle: "Ainda não contabilizado. Confira a divisão.",
     summary:

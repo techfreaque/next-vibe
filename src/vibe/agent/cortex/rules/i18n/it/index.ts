@@ -4,17 +4,26 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Regole attive",
     titleShort: "Regole attive",
-    description: "Quali file fissati ha caricato davvero una conversazione, secondo la registrazione dell’ultimo messaggio. Senza conversazione: cosa caricherà il prossimo messaggio.",
+    description:
+      "Quali file fissati ha caricato davvero una conversazione, secondo la registrazione dell’ultimo messaggio. Senza conversazione: cosa caricherà il prossimo messaggio.",
     tags: { cortex: "Cortex" },
-    status: { loading: "Controllo delle regole...", done: "Regole controllate" },
+    status: {
+      loading: "Controllo delle regole...",
+      done: "Regole controllate",
+    },
     fields: {
-      threadId: { label: "Conversazione", description: "ID della conversazione. Lascia vuoto per vedere cosa carica una nuova conversazione." },
+      threadId: {
+        label: "Conversazione",
+        description:
+          "ID della conversazione. Lascia vuoto per vedere cosa carica una nuova conversazione.",
+      },
     },
     state: {
       sent: "Queste regole erano incluse nella richiesta.",
       next: "Per questa conversazione non è ancora registrato nulla. Ecco cosa caricherà il prossimo messaggio.",
       upcoming: "Ecco cosa caricherà il prossimo messaggio.",
-      changed: "Da allora i tuoi file fissati sono cambiati. Il prossimo messaggio userà il nuovo stato.",
+      changed:
+        "Da allora i tuoi file fissati sono cambiati. Il prossimo messaggio userà il nuovo stato.",
       none: "Nessuna regola. Fissa un file in Cortex per caricarlo in ogni conversazione.",
       ruleChanged: "Cambiato da allora",
     },

@@ -43,8 +43,6 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
-    backToSessionOrders: "Späť na objednávky relácie",
-    receiptTitle: "Účtenka",
     amountDue: "Suma na úhradu",
     ledgerCurrencyMismatch:
       "Objednávka používa inú menu než účtovníctvo. Pred prijatím platby použite pokladňu alebo objednávku v účtovnej mene.",
@@ -68,120 +66,15 @@ export const translations: typeof enTranslations = {
     stockUnavailable:
       "V sklade tejto pokladne nie je dostatok dostupného tovaru. Pred dokončením predaja skontrolujte množstvá.",
   },
-  dashboard: {
-    get: {
-      title: "Pokladne a denné tržby",
-      titleShort: "Prehľad",
-      description:
-        "Otvorte alebo zatvorte pokladňu, skontrolujte zmenu a pozrite si predaje a vrátené platby podľa meny.",
-      widget: {
-        title: "Pokladne a denné tržby",
-        subtitle:
-          "Otvorte pokladňu, predávajte, uzavrite zmenu s počítaním hotovosti.",
-        salesHistory: "Predaje a účtenky",
-        newTill: "Nová pokladňa",
-        kpiSalesToday: "Tržby pred vrátením platieb",
-        kpiSalesCount: "Predaje: {{count}}",
-        kpiOpenTills: "Otvorené pokladne",
-        kpiTillsTotal: "Aktívne: {{active}} z {{total}}",
-        kpiRefunds: "Vrátenia dnes",
-        kpiRefundsCount: "Vrátenia: {{count}}",
-        netUnavailable: "Nedostupné",
-        kpiNet: "Tržby po vrátení platieb",
-        kpiNetHint:
-          "Dokončené predaje po odpočítaní platieb vrátených v daný deň.",
-        salesDayLabel: "Dátum predaja",
-        salesDay: "Predaje za {{date}} (UTC)",
-        viewDaySales: "Zobraziť denné predaje",
-        tillsTitle: "Pokladne",
-        manageTills: "Spravovať pokladne",
-        emptyTitle: "Zatiaľ žiadna pokladňa",
-        emptyMessage: "Pridajte pokladňu a predávajte pri pulte.",
-        createTill: "Pridať pokladňu",
-        tillSelling: "Predáva",
-        tillReady: "Pripravená",
-        tillInactive: "Neaktívna",
-        openRegister: "Otvoriť pokladňu",
-        openTill: "Otvoriť zmenu",
-        closeTill: "Uzavrieť pokladňu",
-        loading: "Načítava sa prehľad…",
-        loadingHint: "Načítavajú sa údaje z pokladníc.",
-        kpiTerminals: "Pokladnice (aktívne / spolu)",
-        kpiOpenSessions: "Otvorené pokladničné zmeny",
-        kpiTodayOrders: "Dnešné objednávky",
-        kpiTodaySales: "Dnešné tržby",
-        terminalsHeading: "Pokladnice",
-        refresh: "Obnoviť",
-        openSession: "Otvoriť zmenu",
-        viewOrders: "Zobraziť objednávky",
-        viewSession: "Skontrolovať zmenu",
-        allTerminals: "Všetky pokladnice",
-        statusActive: "Aktívna",
-        statusInactive: "Neaktívna",
-        statusSessionOpen: "Otvorená zmena",
-        emptyTerminals: "Zatiaľ nemáte nastavenú žiadnu pokladnicu.",
-        emptyTerminalsHint: "O nastavenie pokladníc požiadajte správcu.",
-      },
-      errors: {
-        validation: {
-          title: "Neplatné údaje",
-          description: "Skontrolujte povinné polia",
-        },
-        unauthorized: {
-          title: "Vyžaduje sa prihlásenie",
-          description: "Na zobrazenie prehľadu pokladne sa prihláste",
-        },
-        forbidden: {
-          title: "Prístup zamietnutý",
-          description: "K údajom pokladne nemáte prístup",
-        },
-        conflict: {
-          title: "Konflikt údajov",
-          description: "Údaje sa medzičasom zmenili.",
-        },
-        server: {
-          title: "Chyba servera",
-          description: "Prehľad sa nepodarilo načítať",
-        },
-        unknown: {
-          title: "Neznáma chyba",
-          description: "Vyskytla sa neočakávaná chyba.",
-        },
-        network: {
-          title: "Chyba pripojenia",
-          description: "Skontrolujte pripojenie a skúste to znova",
-        },
-        notFound: {
-          title: "Záznam sa nenašiel",
-          description: "Nenašli sa žiadne údaje pokladne",
-        },
-        unsavedChanges: {
-          title: "Neuložené zmeny",
-          description: "Máte neuložené zmeny.",
-        },
-      },
-      success: {
-        title: "Prehľad načítaný",
-        description: "Prehľad pokladne sa načítal",
-      },
-      response: {
-        terminalsTotal: "Počet pokladníc",
-        terminalsActive: "Aktívne pokladnice",
-        openSessionsCount: "Otvorené zmeny",
-        todayOrderCount: "Dnešné objednávky",
-        todaySalesTotal: "Dnešné tržby",
-        refundsToday: "Vrátenia dnes",
-        currency: "Mena",
-        terminalId: "ID pokladnice",
-        terminalName: "Názov pokladnice",
-        terminalLocation: "Umiestnenie",
-        terminalCurrency: "Mena",
-        terminalIsActive: "Aktívna",
-        terminalHasOpenSession: "Otvorená zmena",
-        terminalOpenSessionId: "ID otvorenej zmeny",
-      },
-    },
+  shared: {
+    currency: "Mena",
+    salesDate: "Dátum predaja",
+    salesOfDay: "Predaje za {{date}} (UTC)",
+    openTill: "Otvoriť zmenu",
+    openRegister: "Otvoriť pokladňu",
+    reviewShift: "Skontrolovať zmenu",
   },
+
   terminalCreate: {
     post: {
       title: "Nová pokladňa",
@@ -375,6 +268,30 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  terminalUpdate: {
+    title: "Upraviť pokladňu",
+    description:
+      "Zmeňte názov, miesto, pokladničný účet alebo sklad, prípadne pokladňu vypnite.",
+    active: "V prevádzke",
+    activeHint: "Vypnutú pokladňu nikto neotvorí. Jej predaje a zmeny zostanú.",
+    save: "Uložiť pokladňu",
+    saved: "Pokladňa uložená",
+    openShift: "Najprv uzavrite otvorenú zmenu tejto pokladne.",
+    switchedOff: "Táto pokladňa je vypnutá.",
+    notSaved: "Pokladňa sa neuložila",
+    adminsOnly: "Pokladne môžu meniť iba správcovia firmy.",
+  },
+
+  shiftList: {
+    title: "Zmeny",
+    description:
+      "Každá zmena na pokladni: kto predával, za koľko a či sedela hotovosť.",
+    salesTotal: "Tržby",
+    difference: "Pokladničný rozdiel",
+    empty: "Zatiaľ žiadne zmeny",
+    emptyHint: "Otvorte pokladňu a jej zmena sa zobrazí tu.",
+  },
+
   sessionOpen: {
     post: {
       title: "Otvoriť zmenu",
@@ -466,8 +383,8 @@ export const translations: typeof enTranslations = {
         "Pokladničný rozdiel sa nepodarilo zaúčtovať. Skontroluj otvorené účtovné obdobie, pokladničný účet zásuvky a nákladový aj výnosový účet pre pokladničné rozdiely.",
       mixedCash:
         "Pred uzavretím pokladnice odsúhlaste hotovostné platby v cudzej mene.",
-      title: "Uzavrieť pokladničnú zmenu",
-      titleShort: "Uzavrieť pokladničnú zmenu",
+      title: "Uzavrieť pokladňu",
+      titleShort: "Uzavrieť pokladňu",
       description:
         "Uzavrieť pokladničnú zmenu a zaznamenať konečný stav hotovosti.",
       widget: {
@@ -496,6 +413,7 @@ export const translations: typeof enTranslations = {
         short: "Chýba {{amount}}",
         openSaleBlocks:
           "Na tejto pokladni je ešte otvorený predaj. Dokončite ho alebo stornujte na obrazovke pokladne, potom pokladňu uzavrite.",
+        noOpenTills: "Všetky pokladnice sú zatvorené",
         backToPos: "Späť na POS",
       },
       sessionId: {

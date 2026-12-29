@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek अनसेंसर्ड ऑनलाइन: एब्लिटरेटेड V4.1, बिना GPU",
     description:
       "ब्राउज़र में DeepSeek अनसेंसर्ड चलाएँ, बिना GPU या अकाउंट के। एब्लिटरेटेड DeepSeek V4.1 Flash वर्ज़न, कॉन्टेक्स्ट और हर महीने फ्री क्रेडिट की तुलना देखें।",
-    category: "मॉडल गाइड",
     imageAlt: "DeepSeek अनसेंसर्ड: असली DeepSeek उसके abliterated बिल्ड के साथ",
     keywords:
       "DeepSeek अनसेंसर्ड, अनसेंसर्ड DeepSeek, DeepSeek V4 अनसेंसर्ड, बिना सेंसरशिप DeepSeek, DeepSeek uncensored, uncensored DeepSeek, DeepSeek V4 uncensored, DeepSeek V4 Pro uncensored, DeepSeek V4.1 uncensored, uncensored DeepSeek Flash, DeepSeek abliterated, DeepSeek without censorship, DeepSeek V4.1 Flash Uncensored, DeepSeek सेंसरशिप, DeepSeek Tiananmen, अनसेंसर्ड DeepSeek ऑनलाइन, DeepSeek jailbreak का विकल्प, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट में पढ़ें",
     title: "DeepSeek अनसेंसर्ड: किन V4 बिल्ड से फ़िल्टर हटता है",
     subtitle:

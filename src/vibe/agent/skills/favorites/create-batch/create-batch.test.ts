@@ -27,6 +27,9 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { formatSkillId } from "../../../chat/slugify";
 import { COMPANION_SKILLS } from "../../config";
+import type { FavoriteCreateRequestOutput } from "../create/definition";
+import { scopedTranslation as createScopedTranslation } from "../create/i18n";
+import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
 import createBatchDefinitions from "./definition";
 import { FavoritesCreateBatchRepository } from "./repository";
@@ -106,5 +109,46 @@ describe("favorites batch create", () => {
 
     expect(resend).toEqual(first);
     expect(rowsAfterResend).toHaveLength(favorites.length);
+  });
+
+  it("never stores the same entry twice, not even for two requests at once", async () => {
+    const [first] = favorites;
+    if (!first) {
+      expect.unreachable("The companion needs a variant");
+    }
+    const { t } = createScopedTranslation.scopedT(defaultLocale);
+    const create = (
+      data: FavoriteCreateRequestOutput,
+    ): ReturnType<typeof FavoritesCreateRepository.createFavorite> =>
+      FavoritesCreateRepository.createFavorite(
+        data,
+        user,
+        logger,
+        t,
+        defaultLocale,
+      );
+    const stored = async (): Promise<string[]> =>
+      (
+        await db
+          .select({ slug: chatFavorites.slug })
+          .from(chatFavorites)
+          .where(eq(chatFavorites.userId, user.id))
+      ).map((row) => row.slug);
+    const before = await stored();
+
+    const again = await create(first);
+    expect(again.success && before.includes(again.data.id)).toBe(true);
+    expect(await stored()).toHaveLength(before.length);
+
+    const named = { ...first, customVariantName: "Mine" };
+    const [one, two] = await Promise.all([create(named), create(named)]);
+    expect(one.success && two.success && one.data.id === two.data.id).toBe(
+      true,
+    );
+    expect(await stored()).toHaveLength(before.length + 1);
+
+    const other = await create({ ...first, customVariantName: "Other" });
+    expect(other.success).toBe(true);
+    expect(await stored()).toHaveLength(before.length + 2);
   });
 });

@@ -1,8 +1,7 @@
 /**
  * Model Catalog Scan Cron Task
- * Daily pulse, real work every 5 days (the repository skips while the last
- * scan is younger). Diffs provider model lists and live prices against our
- * definitions, stores the report and mails it to the ops inboxes.
+ * Daily: diffs provider model lists and live prices against our definitions,
+ * stores the report and mails it to the ops inboxes when it says something new.
  *
  * Enabled by default on the production instance only (Atlas dev and Hermes
  * preview never mail). `enabled`, `schedule` and `taskInput` are DB-owned after the

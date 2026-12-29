@@ -38,11 +38,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Turno de caja no válido",
-        description: "Abra la caja desde el panel del TPV.",
+        description: "Abre la caja desde la vista general del punto de venta.",
       },
       unauthorized: {
         title: "Inicio de sesión necesario",
-        description: "Inicie sesión para usar la caja.",
+        description: "Inicia sesión para usar la caja.",
       },
       forbidden: {
         title: "Sin acceso a esta caja",
@@ -51,20 +51,19 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "La caja ha cambiado",
         description:
-          "Esta caja se modificó en otro lugar. Recargue e inténtelo de nuevo.",
+          "Alguien ha modificado esta caja. Recarga la página y vuelve a intentarlo.",
       },
       server: {
         title: "No se pudo cargar la caja",
-        description:
-          "Algo falló por nuestra parte. Inténtelo de nuevo en un momento.",
+        description: "Algo ha fallado. Inténtalo de nuevo en un momento.",
       },
       unknown: {
         title: "No se pudo cargar la caja",
-        description: "Se produjo un error inesperado. Inténtelo de nuevo.",
+        description: "Se produjo un error inesperado. Inténtalo de nuevo.",
       },
       network: {
         title: "Sin conexión",
-        description: "Compruebe su conexión e inténtelo de nuevo.",
+        description: "Revisa tu conexión y vuelve a intentarlo.",
       },
       notFound: {
         title: "Turno no encontrado",
@@ -88,7 +87,7 @@ export const translations: typeof enTranslations = {
     closeTill: "Cerrar caja",
     search: {
       label: "Buscar productos",
-      placeholder: "Escanee un código o busque un producto",
+      placeholder: "Escanea un código o busca un producto",
       hint: "para buscar, Intro añade el artículo",
       clear: "Borrar búsqueda",
     },
@@ -157,7 +156,7 @@ export const translations: typeof enTranslations = {
         "Se vacía el carrito. La venta queda en el historial como anulada.",
       confirm: "Anular venta",
       cancel: "Mantener venta",
-      blocked: "Pago registrado. Quite el pago antes de anular.",
+      blocked: "Ya hay un pago registrado. Quítalo antes de anular la venta.",
     },
     receipt: {
       title: "Venta completada",
@@ -171,7 +170,7 @@ export const translations: typeof enTranslations = {
     closed: {
       title: "Esta caja está cerrada",
       message:
-        "Abra un turno nuevo desde el panel del TPV para volver a vender.",
+        "Abre un turno nuevo desde la vista general del punto de venta para volver a vender.",
       backToPos: "Volver al TPV",
       sales: "Ventas de este turno",
     },

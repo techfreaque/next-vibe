@@ -23,7 +23,7 @@ import {
 import { z } from "zod";
 
 import { pinDetailSchema } from "../_shared/pin-note";
-import { CORTEX_RULES_ALIAS } from "../constants";
+import { CORTEX_COLLECTION, CORTEX_RULES_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexRulesWidget = lazyWidget(() =>
@@ -34,6 +34,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "cortex", "rules"],
+  options: { accountCollection: CORTEX_COLLECTION },
   aliases: [CORTEX_RULES_ALIAS] as const,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   cli: { firstCliArgKey: "threadId" },

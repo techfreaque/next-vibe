@@ -286,7 +286,9 @@ export function selectExportEntriesToRemove(params: {
     const names = exportsToRemove.get(sha) ?? [];
     names.push(name);
     exportsToRemove.set(sha, names);
-    newest.set(sha, Math.max(newest.get(sha) ?? 0, mtimeMs ?? 0));
+    if (isDirectory) {
+      newest.set(sha, mtimeMs ?? 0);
+    }
   }
   const keepOthers = Math.max(0, keep - 1);
   const keptShas = [...newest.entries()]

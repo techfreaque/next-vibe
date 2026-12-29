@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "Porównaj 11 alternatyw bez cenzury dla Janitor AI do długiego roleplayu: pamięć, lorebooki i ceny w SillyTavern, Chub, SpicyChat, Venice i innych.",
   keywords:
     "alternatywy dla Janitor AI, darmowy roleplay AI, karty postaci, towarzysz AI",
-  category: "Porównanie",
   readTime: "5 min czytania",
   back: "Wróć do bloga",
   subtitle:
@@ -41,7 +40,8 @@ export const translations: typeof enTranslations = {
     price: "Od {{subPrice}} miesięcznie",
     title: "{{appName}} dla osób, które chcą same prowadzić scenę",
     models:
-      "Tworzymy {{appName}}. W katalogu mamy {{modelCount}} modeli czatowych, w tym {{uncensored}} bez cenzury. Przed włączeniem takiego modelu każdy, również gość, musi osobiście potwierdzić pełnoletność i zgodę na niecenzurowane odpowiedzi. Zgodę można wycofać w ustawieniach.",
+      "Tworzymy {{appName}}. W katalogu mamy {{modelCount}} modeli czatowych, w tym {{uncensored}} bez cenzury. Przed włączeniem takiego modelu każdy, również gość, musi osobiście potwierdzić pełnoletność i zgodę na niecenzurowane odpowiedzi.",
+    consentSettings: "Zarządzaj zgodą w ustawieniach czatu",
     example: "Wśród dostępnych modeli bez cenzury jest {{ownModel}}.",
     skills:
       "Tryb odgrywania ról poleca modelowi trzymać się postaci i zostawiać jej rozmówcy decyzje o własnych działaniach. Do dłuższych rozmów służą wbudowani towarzysze Thea i Hermes. Jeśli chcesz po prostu wybrać gotową postać i zacząć pisać, łatwiej będzie zajrzeć do katalogu Janitora.",

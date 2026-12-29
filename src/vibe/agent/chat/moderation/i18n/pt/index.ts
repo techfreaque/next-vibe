@@ -6,6 +6,18 @@ export const translations: typeof enTranslations = {
     moderation: "Moderação",
   },
   get: {
+    loading: "Carregando chats denunciados",
+    retry: "Tentar novamente",
+    untitled: "Chat sem título",
+    publicFeed: "Feed público",
+    sharedChat: "Chat compartilhado",
+    cancel: "Cancelar",
+    confirm: {
+      remove:
+        "“{{title}}” some para todos. Você pode restaurar depois com “Arquivar”.",
+      banAuthor:
+        "“{{title}}” some para todos. A conta do autor é banida e desconectada de todos os dispositivos.",
+    },
     reportedMessage: "Abrir mensagem denunciada",
     title: "Conteúdo denunciado",
     titleShort: "Fila de moderação",

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -23,6 +23,7 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Cta } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -40,7 +41,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/one-endpoint-every-surface",
     title: t("meta.title"),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("one-endpoint-every-surface", locale),
     description: t("meta.description"),
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
@@ -102,7 +103,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "one-endpoint-every-surface", locale }}
         title={t("hero.title")}

@@ -14,8 +14,8 @@ import { afterEach, expect, it } from "vitest";
 import { VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
 
 import { DefaultFolderId } from "../../../core/execution-context";
-import { studioGenerations } from "../../media-studio/db";
-import { studioHistoryPage } from "../../media-studio/history";
+import { studioGenerations } from "../../media/media-studio/db";
+import { studioHistoryPage } from "../../media/media-studio/history";
 import { chatFolders, chatThreads } from "../db";
 import { scopedTranslation } from "./i18n";
 import { GuestHandoverRepository } from "./repository";

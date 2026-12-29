@@ -147,6 +147,7 @@ export function SenseTableRows({
   sort,
   isLoading,
   emptyAction,
+  emptyHint,
 }: Pick<
   SenseTableProps,
   | "appearance"
@@ -168,6 +169,7 @@ export function SenseTableRows({
   numberFormat: Intl.NumberFormat;
   sort?: SenseTableQuery["sort"];
   cards?: boolean;
+  emptyHint?: string;
 }): JSX.Element {
   const collection = appearance === "collection";
   const formatCell = (row: SenseTableRow, column: SenseTableColumn): string => {
@@ -344,7 +346,7 @@ export function SenseTableRows({
             cells(entry).map(({ column, content }) => [column.id, content]),
           ),
         }))}
-        empty={{ title: t("empty"), action: emptyAction }}
+        empty={{ title: t("empty"), message: emptyHint, action: emptyAction }}
         compact={compact}
       />
     );
@@ -355,6 +357,7 @@ export function SenseTableRows({
         size="page"
         className="rounded-lg border bg-card"
         title={t("empty")}
+        message={emptyHint}
         action={emptyAction}
       />
     );

@@ -16,6 +16,7 @@ import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { companyPaymentSettings } from "@/payment/db";
 
 import {
@@ -26,7 +27,6 @@ import {
   usesIban,
 } from "../bill/payment-batch/sepa-pain001";
 import { PaymentProvider } from "../enum";
-import { scopedTranslation } from "../invoice/recurring/i18n";
 import { getConfiguredCheckoutProviders } from "../providers/availability";
 import type {
   CompanyPaymentSettingsGetRequest,
@@ -34,6 +34,7 @@ import type {
   CompanyPaymentSettingsPostRequest,
   CompanyPaymentSettingsPostResponse,
 } from "./definition";
+import { scopedTranslation } from "./i18n";
 
 export class CompanyPaymentSettingsRepository {
   static async getSettings(
@@ -73,6 +74,7 @@ export class CompanyPaymentSettingsRepository {
         : [];
       return success({
         selectedCompanyId: data.companyId,
+        canCreateInvoice: canManageCompanyDocuments(auth.data.role),
         bankAccountHolder: row?.bankAccountHolder ?? null,
         bankIban: row?.bankIban ?? null,
         bankBic: row?.bankBic ?? null,

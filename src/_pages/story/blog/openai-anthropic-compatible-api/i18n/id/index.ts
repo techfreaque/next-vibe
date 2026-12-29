@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API kompatibel OpenAI & Anthropic | {{appName}}",
     description:
       "{{appName}} vs OpenRouter. Arahkan SDK OpenAI atau Anthropic Anda ke satu API untuk {{modelCount}} model chat, {{mediaModelCount}} model media, dan AI tanpa sensor.",
-    category: "Panduan developer",
     imageAlt: "{{appName}}: satu endpoint API untuk semua model",
     keywords:
       "{{appName}}, alternatif OpenRouter, satu API untuk GPT Claude Gemini, API kompatibel OpenAI, API kompatibel OpenAI banyak model, endpoint kompatibel API Anthropic, Anthropic Messages API, Responses API, Claude Code dengan model lain, Codex CLI custom provider, gateway API LLM, API model tanpa sensor, API gambar kompatibel OpenAI, API text to speech, API Whisper, API pembuatan video, API pembuatan musik",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan developer",
     readTime: "11 menit baca",
     title: "Satu kunci API. {{modelCount}} model. Tiga format.",
     subtitle:
@@ -151,16 +149,16 @@ export const translations: typeof enTranslations = {
     title: "Berapa biayanya",
     intro: "Kredit, ditagih per token. Tanpa biaya per kursi.",
     price:
-      "Sebagian besar model ditagih sesuai harga per token yang tercantum plus markup kami. Token input yang di-cache ditagih dengan harga cache model. Model yang dilayani lewat OpenRouter ditagih sesuai biaya nyata yang dikenakan OpenRouter untuk panggilan itu, plus markup yang sama.",
+      "Harga di halaman model adalah harga tertinggi yang Anda bayar per token. Markup kami sudah termasuk. Token input yang di-cache ditagih dengan harga cache model. Kalau penyedia menagih kami lebih murah untuk sebuah panggilan, Anda juga membayar lebih murah.",
     reported:
       "Setiap respons melaporkan usage.credits_charged. Anda tidak perlu menebak biaya sebuah panggilan.",
     preflight:
       "Sebelum panggilan berjalan, saldo Anda dicek terhadap estimasi kasus terburuk. Jika tidak cukup, hasilnya HTTP 402 insufficient_credits: tidak ada yang berjalan, tidak ada yang ditagih.",
     abort:
       "Streaming: tutup koneksi dan generasi berhenti. Anda hanya membayar yang sudah berjalan. Sama halnya jika penyedia gagal di tengah stream.",
-    chat: "Chat dan API ditagih dengan cara yang sama. OpenRouter menyebar satu model ke beberapa host, dan sebagian mematok lebih mahal dari yang termurah yang kami cantumkan. Jadi untuk model itu, harga yang tercantum adalah estimasi, dan usage.credits_charged adalah angka sebenarnya. Jika OpenRouter tidak melaporkan biaya untuk sebuah panggilan, tagihannya mengikuti harga yang tercantum.",
+    chat: "Chat dan API ditagih dengan cara yang sama. OpenRouter menyebar satu model ke beberapa host, dan sebagian mematok lebih mahal dari yang kami cantumkan. Selisihnya kami yang bayar, bukan Anda. usage.credits_charged menunjukkan berapa biaya panggilan itu untuk Anda.",
     media:
-      "Media ditagih dengan cara yang sama: biaya nyata penyedia plus markup kami jika penyedia melaporkannya, selain itu harga per model yang tercantum. Gambar per gambar, suara per karakter, transkripsi per detik audio, video dan musik saat file sudah siap.",
+      "Media ditagih per pekerjaan: biaya nyata penyedia plus markup kami jika penyedia melaporkannya, selain itu harga per model yang tercantum. Gambar per gambar, suara per karakter, transkripsi per detik audio, video dan musik saat file sudah siap.",
     paid: "Saldo kredit yang sama dengan aplikasi chat. API-nya sendiri butuh akun berbayar: paket apa pun. Kredit gratis tidak membukanya.",
     sub: "Paket bulanan: empat ukuran, mulai dari {{subCredits}} kredit seharga {{subPrice}}.",
     pack: "Paket kredit: isi ulang untuk pelanggan, {{packCredits}} kredit seharga {{packPrice}}. Tidak pernah kedaluwarsa. Pembayaran yang diterima saat ini: {{payment}}.",
@@ -239,7 +237,7 @@ export const translations: typeof enTranslations = {
     },
     pricing: {
       q: "Apakah harga yang tercantum adalah yang saya bayar?",
-      a: "Untuk sebagian besar model, ya: harga per token yang tercantum plus markup kami. Model yang dilayani lewat OpenRouter ditagih sesuai biaya nyata yang dikenakan OpenRouter untuk panggilan itu, plus markup yang sama, baik di aplikasi chat maupun di API. Harga tercantumnya adalah estimasi. Setiap respons melaporkan tagihan persisnya di usage.credits_charged.",
+      a: "Ya, dan harga yang tercantum adalah batas atasnya. Kalau penyedia menagih kami lebih mahal untuk sebuah panggilan, selisihnya kami yang bayar. Kalau lebih murah, Anda membayar lebih murah. Aplikasi chat dan API mengikuti aturan yang sama. Setiap respons melaporkan tagihan persisnya di usage.credits_charged.",
     },
     models: {
       q: "Model apa saja yang bisa saya panggil?",

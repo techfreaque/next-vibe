@@ -21,11 +21,12 @@ export const translations: typeof enTranslations = {
     title: "Alle Verkäufe",
     titleShort: "Alle Verkäufe",
     description:
-      "Jeder Verkauf und jede Erstattung in einer Liste: Zahlungen über die Website, Rechnungen und die Ladenkasse, datiert auf den Tag des Geldeingangs.",
+      "Sieh alle Verkäufe und Erstattungen in einer Liste. Zahlungen über die Website, Rechnungen und Ladenkasse erscheinen mit dem Datum des Geldeingangs.",
     fields: {
       companyId: {
         label: "Unternehmen",
-        description: "Das Unternehmen, dessen Verkäufe Sie sehen möchten.",
+        description:
+          "Wähle das Unternehmen, dessen Verkäufe du sehen möchtest.",
       },
       search: {
         label: "Suche",
@@ -88,32 +89,31 @@ export const translations: typeof enTranslations = {
         description: "Ein Filterwert ist ungültig.",
       },
       unauthorized: {
-        title: "Bitte anmelden",
-        description: "Melden Sie sich an, um Ihre Verkäufe zu sehen.",
+        title: "Melde dich zuerst an",
+        description: "Melde dich an, um deine Verkäufe zu sehen.",
       },
       forbidden: {
         title: "Kein Zugriff auf dieses Unternehmen",
-        description: "Sie sind kein Mitglied dieses Unternehmens.",
+        description: "Du bist kein Mitglied dieses Unternehmens.",
       },
       conflict: {
         title: "Daten geändert",
         description:
-          "Beim Laden hat sich etwas geändert. Laden Sie die Liste neu.",
+          "Die Daten haben sich beim Laden geändert. Lade die Liste neu.",
       },
       server: {
         title: "Verkäufe nicht geladen",
         description:
-          "Der Server konnte die Verkäufe nicht laden. Versuchen Sie es erneut.",
+          "Der Server konnte die Verkäufe nicht laden. Versuche es erneut.",
       },
       unknown: {
         title: "Etwas ist schiefgelaufen",
         description:
-          "Die Verkäufe konnten nicht geladen werden. Versuchen Sie es erneut.",
+          "Die Verkäufe ließen sich nicht laden. Versuche es erneut.",
       },
       network: {
         title: "Keine Verbindung",
-        description:
-          "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+        description: "Prüfe deine Internetverbindung und versuche es erneut.",
       },
       notFound: {
         title: "Unternehmen nicht gefunden",
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+        description: "Speichere oder verwirf zuerst deine Änderungen.",
       },
     },
     success: {

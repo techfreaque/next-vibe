@@ -102,7 +102,9 @@ export function VatReconciliationWidget({
       return (): void => {
         void import("@/payment/bill/[billId]/get/definition").then(
           ({ default: routes }) =>
-            navigation.push(routes.GET, { urlPathParams: { billId: sourceId } }),
+            navigation.push(routes.GET, {
+              urlPathParams: { billId: sourceId },
+            }),
         );
       };
     }

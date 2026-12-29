@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Czas od autoryzacji do decyzji",
   holdMedian: "Mediana",
   holdSlowest: "Najdłuższy czas",
+  search: "Nazwa konta, e-mail, numer sprawy lub kwota",
+  searchAction: "Szukaj",
   listing: "Widok",
   page: "Strona",
   limit: "Wyniki na stronę",
@@ -37,6 +39,7 @@ export const translations: typeof enTranslations = {
     disputes: "Spory i obciążenia zwrotne",
     idAppeals: "Odwołania po weryfikacji tożsamości do API",
     refundAppeals: "Odwołania od zapobiegawczych zwrotów",
+    cryptoRefunds: "Krypto do ręcznego zwrotu",
   },
   error: {
     validation: "Sprawdź wybrany widok i ustawienia strony.",

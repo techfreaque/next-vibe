@@ -99,7 +99,7 @@ export function InventoryStockAdjustWidget({
           field={withValue(field.children.productId, undefined, null)}
         />
       </Div>
-      <Div className="grid gap-4 @lg:grid-cols-2 @lg:items-end">
+      <Div className="grid gap-4 @lg:grid-cols-2">
         <NumberFieldWidget
           fieldName="quantity"
           presentation="quantity"

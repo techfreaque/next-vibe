@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Úkon s faktúrou",
   statusChanged:
     "Stav faktúry sa zmenil. Znova ju otvorte a skontrolujte jej aktuálny stav.",
+  approveNow: "Schváliť hneď",
+  approveNowHelp: "Zaúčtuje koncept v jednom kroku, nielen zaznamená prijatie.",
+  receiveOnly: "Iba označiť ako prijatú",
   receiveBill: "Označiť faktúru ako prijatú",
   supplierDocument: {
     confirmMissing: "Potvrdzujem, že dodávateľský doklad nie je k dispozícii",
@@ -80,7 +83,7 @@ export const translations: typeof enTranslations = {
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",
       APPROVED: "Schválená",
-      PAID: "Zaplatené",
+      PAID: "Zaplatená",
       DISPUTED: "Sporná",
       VOIDED: "Stornovaná",
     },
@@ -148,8 +151,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID účtovného zápisu",
     },
     widget: {
-      receiveDescription:
-        "Zaznamená, že faktúra prišla. Zaúčtuje sa až po schválení.",
       back: "Späť",
       submit: "Schváliť faktúru",
       confirmTitle: "Schváliť túto faktúru?",

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API LLM bez cenzúry: OpenAI a Anthropic | {{appName}}",
     description:
       "API pre AI bez cenzúry s endpointmi OpenAI a Anthropic: aktuálne ID abliterovaných modelov, UncensoredLM, jasné ceny za tokeny a hotový SDK kód.",
-    category: "Pre vývojárov",
     imageAlt:
       "AI API bez cenzúry s koncovými bodmi kompatibilnými s OpenAI a Anthropic",
     keywords:
@@ -13,14 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "12 min čítania",
     title: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
     subtitle:
       "Modely bez cenzúry ({{count}}) pod jedným kľúčom kompatibilným s OpenAI aj Anthropic. ID modelov, plány, kontext a ceny naživo z našej konfigurácie.",
   },
   intro: {
-    lead: "{{appName}} ponúka AI API bez cenzúry: {{count}} četových modelov bez cenzúry na koncových bodoch /v1 kompatibilných s OpenAI a Anthropic, k tomu obrazové, video a zvukové modely na tom istom kľúči. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne. Kredity zadarmo fungujú v aplikácii, nikdy nie v API. Dva druhy AI bez cenzúry: abliterované modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    lead: "Použi svoje existujúce SDK od OpenAI alebo Anthropic. Nastav základnú adresu uvedenú nižšie a vyber ID necenzurovaného modelu dostupného cez API. Potrebuješ kľúč API a kredity použiteľné v API. Dva druhy AI bez cenzúry: abliterované modely s vystrihnutým odmietaním a {{ownModel}}, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
     p2: "Zmeň základnú adresu, ponechaj si SDK OpenAI alebo Anthropic a vyber ID modelu bez cenzúry. Nižšie: aktuálne plány a úrovne prístupu k API, všetky modely bez cenzúry dostupné cez API, funkčné ukážky v curl a Pythone, ceny vedľa iných hostiteľov, čo dovoľujú veľké cloudy a úprimné limity.",
     access:
       "Hneď na začiatok: API vyžaduje nákup. Odomkne ho každý plán od {{subPrice}} mesačne. Bezplatné a bonusové kredity nie.",

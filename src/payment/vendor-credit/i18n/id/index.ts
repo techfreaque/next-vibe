@@ -56,13 +56,14 @@ export const translations: typeof enTranslations = {
       description: "Nota kredit sudah berubah. Muat ulang lalu coba lagi.",
     },
     notDraft: "Hanya nota kredit berstatus draf yang bisa diubah.",
-    notPosted: "Posting nota kredit terlebih dahulu.",
+    notPosted: "Bukukan nota kredit terlebih dahulu.",
     noLines: "Tambahkan minimal satu baris dengan jumlah di atas 0.",
     supplierRequired: "Pilih pemasok atau isi nama pemasok.",
     vendorNotFound: "Pemasok ini bukan milik perusahaan.",
     billNotCreditable:
       "Nota kredit hanya bisa dibuat untuk tagihan pembelian yang sudah disetujui atau dibayar di perusahaan ini.",
     billLineMismatch: "Baris ini tidak ada di tagihan yang dikreditkan.",
+    billLimit: "Kreditnya akan melebihi total tagihan.",
     lineLimit:
       "Ini akan mengkreditkan lebih dari sisa di baris tagihan (kuantitas atau jumlah).",
     unitPriceTooHigh:
@@ -248,6 +249,8 @@ export const translations: typeof enTranslations = {
     remaining: "Sisa",
     allocated: "Terpakai",
     reason: "Alasan",
+    originalBillOpen: "Sisa pada tagihan ini",
+    openAfterPosting: "Sisa setelah dibukukan",
     originalBillNumber: "Tagihan yang dikreditkan",
     journalEntryNumber: "Jurnal",
     canWrite: "Bisa diubah",
@@ -265,10 +268,10 @@ export const translations: typeof enTranslations = {
     title: "Nota kredit pemasok baru",
     titleShort: "Nota kredit baru",
     description:
-      "Catat nota kredit dari pemasok: berdasarkan tagihan atau sebagai rabat bebas.",
+      "Catat nota kredit pemasok yang terkait dengan tagihan atau berdiri sendiri, misalnya untuk rabat.",
     success: {
       title: "Nota kredit disimpan sebagai draf",
-      description: "Periksa barisnya, lalu posting untuk mencatat jurnalnya.",
+      description: "Periksa setiap baris, lalu bukukan nota kreditnya.",
     },
     widget: {
       fromBill: "Dari tagihan",
@@ -281,8 +284,8 @@ export const translations: typeof enTranslations = {
       submit: "Simpan draf",
       openNote: "Buka nota kredit",
       back: "Kembali",
-      emptyLinesHint:
-        "Isi berapa unit yang dikreditkan pemasok. Jika semua kosong, seluruh sisa tagihan dikreditkan.",
+      emptyLinesHint: "Isi berapa unit yang dikreditkan pemasok.",
+      amountQuestion: "Berapa yang dikreditkan pemasok?",
       more: "Mata uang dan nomor PPN",
       otherRate: "Tarif lain",
     },
@@ -325,8 +328,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Posting nota kredit",
-    titleShort: "Posting",
+    title: "Bukukan nota kredit",
+    titleShort: "Bukukan",
     description:
       "Posting nota kredit: utang usaha berkurang, beban dan PPN masukan dibalik.",
     success: {
@@ -339,7 +342,7 @@ export const translations: typeof enTranslations = {
         "Utang Anda ke pemasok berkurang, begitu juga biaya dan PPN masukan. Jika tagihan masih terbuka, kredit langsung dipakai untuk tagihan itu.",
       stockHint:
         "Nota kredit tidak mengubah persediaan. Catat barang retur sebagai mutasi persediaan.",
-      submit: "Posting",
+      submit: "Bukukan",
     },
   },
   allocate: {
@@ -413,7 +416,7 @@ export const translations: typeof enTranslations = {
     widget: {
       select: "Buka",
       back: "Kembali",
-      post: "Posting",
+      post: "Bukukan",
       edit: "Ubah",
       addLine: "Tambah baris",
       removeLine: "Hapus",

@@ -10,6 +10,11 @@
  */
 
 import type { Metadata } from "next";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -31,9 +36,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   API_KEY_PLACEHOLDER,
@@ -43,6 +45,9 @@ import { API_DOCS_PATH, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { SearchTopicAnswer } from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
 
 import {
   ArticleBody,
@@ -57,8 +62,6 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
-import { SearchTopicAnswer } from "../../_shared/search-topics/content";
-import { searchTopicCopy } from "../../_shared/search-topics/copy";
 import {
   formatCompareDate,
   LINK_CLASS,
@@ -76,6 +79,7 @@ import {
   CLOUD_RULES,
 } from "../_cloud-alternatives/data";
 import type { OurTokenPrice } from "../_cloud-alternatives/prices";
+import { blogPostCategoryTitle } from "../posts-cards";
 import {
   findOwnWorldviewRow,
   UncensoredModelTable,
@@ -177,7 +181,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title,
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description,
     keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
@@ -248,7 +252,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={searchTopicCopy(PATH, locale).title}

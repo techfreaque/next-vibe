@@ -292,6 +292,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache, Einstiegsdaten aus der Besuchsmessung und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine feste Löschfrist ist dafür noch nicht festgelegt. Sie können die Löschung über das Kontaktformular im betroffenen Browser anfragen oder uns die E-Mail-Adresse nennen, mit der Sie uns zuvor kontaktiert haben.",
         logs: "Fehlerprotokolle, die Ihre Konto-ID enthalten können: 180 Tage. Löschen Sie Ihr Konto, wird Ihre ID darin durch ein zufälliges Pseudonym ersetzt.",
+        fetchReceipts:
+          "Missbrauchsmeldungen beim Seitenabruf: Damit wir Meldungen unserer Abrufanbieter prüfen können, speichern wir nur deren Anfrage-ID, den Zeitpunkt des Abrufs und die zugehörige Konto- oder Besucher-ID. Nach 30 Tagen löschen wir diesen Eintrag automatisch.",
         billing:
           "Rechnungen und Zahlungsbelege bewahren unsere Zahlungsanbieter und unsere Buchhaltung für die gesetzlich vorgeschriebene Frist auf. Bei uns beträgt sie 8 Jahre. Nach der Kontolöschung steht in unseren Unterlagen eine pseudonyme Kennung anstelle der Konto-ID.",
         idCheck:

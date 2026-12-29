@@ -30,7 +30,8 @@ export const translations = {
   },
   reviewMail: {
     action: "What to do",
-    decide: "Open the payment review and decide which payments to keep or refund.",
+    decide:
+      "Open the payment review and decide which payments to keep or refund.",
     verifyOutcome: "Open the payment dossier to confirm the recorded outcome.",
     reviewList: "Payments to review",
     automaticRefunds: "Automatic refunds",

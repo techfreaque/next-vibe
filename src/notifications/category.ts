@@ -51,15 +51,15 @@ export const category: CategoryDefinition = {
         "en-US": "Everything that finished while you were away, unread first.",
         "en-GLOBAL":
           "Everything that finished while you were away, unread first.",
-        "de-DE":
-          "Alles, was in Ihrer Abwesenheit fertig wurde, Ungelesenes zuerst.",
+        "de-DE": "Sieh, was fertig ist, seit du weg warst. Ungelesenes zuerst.",
         "pl-PL":
           "Wszystko, co zakończyło się pod twoją nieobecność, nieprzeczytane najpierw.",
         "fr-FR":
           "Tout ce qui s’est terminé en votre absence, non lus en premier.",
         "it-IT":
-          "Tutto ciò che si è concluso in sua assenza, prima i non letti.",
-        "es-ES": "Todo lo que terminó en su ausencia, primero lo no leído.",
+          "Vedi cosa si è concluso mentre eri via. Le notifiche non lette vengono prima.",
+        "es-ES":
+          "Mira qué ha terminado mientras no estabas. Las notificaciones sin leer aparecen primero.",
         "sk-SK":
           "Všetko, čo sa dokončilo počas vašej neprítomnosti, neprečítané navrchu.",
         "hi-IN": "आपकी गैरमौजूदगी में जो भी पूरा हुआ, अनपढ़ा पहले।",

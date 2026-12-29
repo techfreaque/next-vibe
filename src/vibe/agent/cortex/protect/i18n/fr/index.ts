@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       protectionMode: {
         label: "Mode de protection",
         description:
-          "Aucun autorise les modifications IA. Confirmer demande une validation dans le chat. Bloquer interdit toute modification IA.",
+          "Choisissez « Non protégé » pour autoriser les modifications par l’IA, « Confirmer » pour les valider dans le chat ou « Verrouillé » pour les empêcher.",
       },
     },
     response: {
@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
     },
     modes: {
       none: "Non protégé",
-      confirm: "Confirmer dans le chat",
-      block: "Bloqué pour l'IA",
+      confirm: "Confirmer",
+      block: "Verrouillé",
     },
     submitButton: {
       label: "Enregistrer la protection",

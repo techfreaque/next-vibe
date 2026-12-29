@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -33,6 +32,7 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -65,9 +65,8 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: "story/blog/hermes-thea-two-way-remote",
     title: t("meta.title", { appName }),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle("hermes-thea-two-way-remote", locale),
     description: t("meta.description"),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords", { appName })],
   });
@@ -117,7 +116,6 @@ export function TanstackPage({ locale }: HermesTheaPageData): JSX.Element {
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: "hermes-thea-two-way-remote", locale }}
         title={t("hero.title")}

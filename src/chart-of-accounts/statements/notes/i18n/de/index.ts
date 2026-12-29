@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       description:
         "Beurteilung der Unternehmensfortführung durch die Geschäftsführung",
       placeholder:
-        "Bestätigen Sie die Fortführungsannahme und nennen Sie ggf. wesentliche Unsicherheiten...",
+        "Bestätige die Fortführungsannahme und nenne wesentliche Unsicherheiten, falls es welche gibt.",
     },
     subsequentEventsNote: {
       label: "Ereignisse nach dem Bilanzstichtag",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany:
-      "Wählen Sie ein Unternehmen aus, um Anhang und Ergebnisverwendung zusammenzustellen.",
+      "Wähle ein Unternehmen aus, um Anhang und Ergebnisverwendung zusammenzustellen.",
     back: "Zurück",
     editNotes: "Anhang & Verwendung bearbeiten",
     openEquityChanges: "Eigenkapitalspiegel öffnen",
@@ -99,10 +99,10 @@ export const translations: typeof enTranslations = {
     downloadJson: "JSON herunterladen",
     copyJson: "JSON kopieren",
     copiedJson: "JSON kopiert",
-    copyFailed: "Kopieren fehlgeschlagen. Bitte erneut versuchen.",
-    disclaimerTitle: "Anhang-Entwurf — vorbehaltlich Prüfung & Genehmigung",
+    copyFailed: "Kopieren fehlgeschlagen. Versuch es erneut.",
+    disclaimerTitle: "Entwurf des Anhangs zur Prüfung und Genehmigung",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "Entwurf für den Abschlussanhang und die Ergebnisverwendung zur Prüfung durch die Buchhaltung und zur Genehmigung durch das zuständige Organ. Keine testierte Einreichung.",
     sectionEntity: "1. Unternehmensangaben & Rechnungslegungsrahmen",
     sectionPolicies: "2. Wesentliche Bilanzierungs- und Bewertungsmethoden",
     sectionBalances: "3. Wesentliche Bilanz- und Ergebnispositionen",
@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
     noDispositionYet:
       "Für dieses Geschäftsjahr wurde noch kein Ergebnisverwendungsvorschlag erfasst.",
     noPolicyRecorded:
-      "Noch keine Bilanzierungsmethoden erfasst. Klicken Sie auf Bearbeiten, um Angaben zu hinterlegen.",
+      "Noch keine Bilanzierungsmethoden erfasst. Hinterlege die Angaben über „Bearbeiten“.",
     noGoingConcernRecorded: "Noch keine Fortführungsprognose hinterlegt.",
     noSubsequentEvents: "Keine Ereignisse nach dem Bilanzstichtag angegeben.",
     noContingentLiabilities: "Keine Eventualverbindlichkeiten angegeben.",
@@ -195,13 +195,11 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Ungültige Parameter",
-      description:
-        "Prüfen Sie Unternehmen, Geschäftsjahr und Verteilungsbeträge.",
+      description: "Prüfe Unternehmen, Geschäftsjahr und Verteilungsbeträge.",
     },
     dispositionUnbalanced:
       "Die Summe der Ergebnisverwendung muss exakt dem Jahresergebnis entsprechen.",
-    staleRevision:
-      "Dieser Anhang wurde zwischenzeitlich geändert. Bitte neu laden.",
+    staleRevision: "Der Anhang hat sich inzwischen geändert. Lade ihn neu.",
     forbidden: {
       title: "Zugriff verweigert",
       description: "Keine ausreichende Berechtigung für diesen Anhang.",

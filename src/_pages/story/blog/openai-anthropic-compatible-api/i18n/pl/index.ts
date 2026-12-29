@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API zgodne z OpenAI i Anthropic | {{appName}}",
     description:
       "Porównaj {{appName}} z OpenRouter: jedno API zgodne z OpenAI i Anthropic dla {{modelCount}} modeli czatu i {{mediaModelCount}} modeli mediów, także bez cenzury.",
-    category: "Przewodnik dla programistów",
     imageAlt: "{{appName}}: jeden endpoint API dla każdego modelu",
     keywords:
       "{{appName}}, alternatywa dla OpenRouter, OpenRouter alternative, jedno API do GPT Claude Gemini, API kompatybilne z OpenAI, API zgodne z OpenAI, OpenAI compatible API, API zgodne z Anthropic, Anthropic Messages API, Responses API, Claude Code z innymi modelami, Codex CLI własny dostawca, bramka LLM API, modele niecenzurowane API",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik dla programistów",
     readTime: "11 min czytania",
     title: "Jeden klucz API. {{modelCount}} modeli. Trzy formaty.",
     subtitle:
@@ -151,16 +149,16 @@ export const translations: typeof enTranslations = {
     title: "Ile to kosztuje",
     intro: "Kredyty, rozliczane za token. Bez opłat za stanowisko.",
     price:
-      "Większość modeli rozliczamy po podanej cenie za token plus nasza marża. Tokeny wejściowe z cache liczymy po cenie cache modelu. Modele obsługiwane przez OpenRouter rozliczają rzeczywisty koszt, który OpenRouter policzył za wywołanie, plus tę samą marżę.",
+      "Cena na stronie modelu to najwięcej, ile zapłacisz za token. Nasza marża jest już w niej zawarta. Tokeny wejściowe z cache liczymy po cenie cache modelu. Gdy dostawca policzy nam za wywołanie mniej, Ty też zapłacisz mniej.",
     reported:
       "Każda odpowiedź podaje usage.credits_charged. Nigdy nie musisz zgadywać, ile kosztowało wywołanie.",
     preflight:
       "Zanim wywołanie ruszy, sprawdzamy saldo względem najgorszego scenariusza. Za mało oznacza HTTP 402 insufficient_credits: nic nie rusza, nic nie jest pobierane.",
     abort:
       "Przy streamingu zamknięcie połączenia zatrzymuje generowanie. Płacisz tylko za to, co się wykonało. Tak samo, gdy dostawca padnie w trakcie streamu.",
-    chat: "Czat i API rozliczają się tak samo. OpenRouter rozkłada model na kilku dostawców, a niektórzy biorą więcej niż najtańszy, którego podajemy. Dlatego przy tych modelach cena na liście to szacunek, a usage.credits_charged to prawdziwa kwota. Gdy OpenRouter nie poda kosztu wywołania, liczymy cenę z listy.",
+    chat: "Czat i API rozliczają się tak samo. OpenRouter rozkłada model na kilku dostawców, a niektórzy biorą więcej niż ten, którego podajemy. Tę różnicę pokrywamy my, nie Ty. usage.credits_charged pokazuje, ile kosztowało Cię wywołanie.",
     media:
-      "Multimedia rozliczają się tak samo: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, głos za znaki, transkrypcja za sekundę nagrania, wideo i muzyka dopiero, gdy plik jest gotowy.",
+      "Multimedia rozliczamy za zadanie: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, głos za znaki, transkrypcja za sekundę nagrania, wideo i muzyka dopiero, gdy plik jest gotowy.",
     paid: "To samo saldo kredytów co w aplikacji czatu. Samo API wymaga płatnego konta: dowolnego planu. Darmowe kredyty go nie odblokowują.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
     pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
@@ -239,7 +237,7 @@ export const translations: typeof enTranslations = {
     },
     pricing: {
       q: "Czy płacę cenę z listy?",
-      a: "Przy większości modeli tak: cena za token z listy plus nasza marża. Modele obsługiwane przez OpenRouter rozliczają rzeczywisty koszt, który OpenRouter policzył za wywołanie, plus tę samą marżę, w czacie i w API tak samo. Ich cena na liście to szacunek. Dokładną kwotę podaje każda odpowiedź w usage.credits_charged.",
+      a: "Tak, a cena z listy to górna granica. Gdy dostawca policzy nam za wywołanie więcej, różnicę pokrywamy my. Gdy policzy mniej, zapłacisz mniej. W czacie i w API obowiązuje ta sama zasada. Dokładną kwotę podaje każda odpowiedź w usage.credits_charged.",
     },
     models: {
       q: "Jakie modele mogę wywołać?",

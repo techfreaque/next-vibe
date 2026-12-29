@@ -1,9 +1,10 @@
 import "server-only";
 
-import { type SQL, sql } from "drizzle-orm";
+import { gte, lt, type SQL, sql } from "drizzle-orm";
 
 import { journalEntries, journalEntryLines } from "../db";
 import { JournalSourceType } from "../enum";
+import { nextAccountingDay } from "../shared/journal-validation";
 import { accountingYearClosings } from "./db";
 import { isoDay, openingBridgeLine } from "./model";
 
@@ -18,6 +19,21 @@ function linkedClosingHistory(stage: "opening" | null): SQL {
         ${stage ? sql` || jsonb_build_object('stage', ${stage}::text)` : sql``}
       )
   )`;
+}
+
+/** The entry that carries a closed year's balances into the next one. */
+export function isAnnualOpeningJournal(): SQL {
+  return linkedClosingHistory("opening");
+}
+
+/** What a period starts with: everything booked before its first day, plus the
+ * opening entry on that day. */
+export function carriedIntoPeriod(from: Date): SQL {
+  return sql`(${lt(journalEntries.date, from)} or (
+    ${gte(journalEntries.date, from)}
+    and ${lt(journalEntries.date, nextAccountingDay(from))}
+    and ${isAnnualOpeningJournal()}
+  ))`;
 }
 
 /** Keep other period transfers and every ordinary posting on its booked day. */

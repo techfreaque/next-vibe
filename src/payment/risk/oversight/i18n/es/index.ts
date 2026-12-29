@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Tiempo entre la autorización y la decisión",
   holdMedian: "Mediana",
   holdSlowest: "Mayor demora",
+  search: "Nombre de cuenta, correo, número de disputa o importe",
+  searchAction: "Buscar",
   listing: "Vista",
   page: "Página",
   limit: "Resultados por página",
@@ -37,6 +39,7 @@ export const translations: typeof enTranslations = {
     disputes: "Disputas y contracargos",
     idAppeals: "Apelaciones de identidad para la API",
     refundAppeals: "Apelaciones de reembolsos preventivos",
+    cryptoRefunds: "Cripto por reembolsar a mano",
   },
   error: {
     validation: "Comprueba la vista seleccionada y la paginación.",

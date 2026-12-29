@@ -9,7 +9,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import type { Modality } from "../../enum";
 import type { ApiProvider } from "../../models";
-import type { TokenTariff } from "../../token-tariffs";
+import type { TokenTariff } from "../../pricing/token-tariffs";
 
 export interface ModalityUpdate {
   modelId: string;
@@ -79,6 +79,16 @@ export interface ToolPriceUpdate {
   /** Stable ledger id (TOOL_COST_PROVIDERS[...].modelId) */
   toolId: string;
   usdPerRequest: number;
+  source: string;
+}
+
+/** Live tariff of one host our requests are pinned to (verified-endpoints.ts). USD per 1M tokens. */
+export interface HostTariffUpdate {
+  model: string;
+  slug: string;
+  input: number;
+  output: number;
+  cached: number;
   source: string;
 }
 
@@ -158,6 +168,8 @@ export interface ProviderPriceResult {
   settingsUpdates?: SettingsUpdate[];
   /** Upstream prices of billable tools (web search) */
   toolPriceUpdates?: ToolPriceUpdate[];
+  /** Tariffs of the exact hosts a request is pinned to */
+  hostTariffUpdates?: HostTariffUpdate[];
   /** Operations to add/remove provider entries in model definitions */
   providerEntryOps?: ProviderEntryOperation[];
   failures: PriceFailure[];

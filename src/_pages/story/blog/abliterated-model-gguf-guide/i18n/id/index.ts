@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Model GGUF Abliterated (2026): Panduan Q4_K_M & VRAM",
     description:
       "Pilih kuantisasi GGUF abliterated (Q4_K_M vs Q8_0) untuk Ollama dan LM Studio: hitung VRAM, cek model card, atau jalankan AI tanpa sensor tanpa GPU lokal.",
-    category: "Panduan Lokal",
     imageAlt: "Menghitung ukuran kuantisasi GGUF untuk model abliterated",
     keywords:
       "llm tanpa sensor lokal terbaik, model abliterated gguf, kuantisasi gguf, ukuran file gguf, gguf vram berapa, best local uncensored llm, best abliterated models, abliterated gguf, gguf quantization explained, Q4_K_M vs Q8_0, abliterated model card, heretic gguf, hf download gguf, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Lokal",
     readTime: "9 menit baca",
     title: "Model GGUF abliterated. Pilih kuantisasinya sebelum mengunduh.",
     subtitle:

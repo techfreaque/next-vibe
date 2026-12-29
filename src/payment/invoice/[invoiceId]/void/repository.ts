@@ -29,7 +29,7 @@ import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { releaseVoidedSalesInvoice } from "@/sales/order/shared";
+import { releaseVoidedSalesInvoice } from "@/sales/order/shared/orders";
 
 import { paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
@@ -37,7 +37,7 @@ import {
   type DimensionShare,
   dimensionSharesByLine,
   tagPostedLines,
-} from "../../line/accounting";
+} from "../../line/shared/accounting";
 import type {
   InvoiceVoidResponseOutput,
   InvoiceVoidUrlPathParams,
@@ -190,7 +190,7 @@ export class InvoiceVoidRepository {
             {
               companyId: invoice.companyId,
               date: today,
-              description: `AR invoice reversal: ${invoice.id}`,
+              description: `AR invoice reversal: ${invoice.invoiceNumber ?? invoice.id}`,
               sourceType: JournalSourceType.AR_INVOICE,
               sourceId: invoice.id,
               postedByUserId: userId,

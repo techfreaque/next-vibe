@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       description: "Os totais do relatório foram atualizados.",
     },
     widget: {
+      chooseExpense:
+        "Abra o relatório e selecione a despesa que deseja remover.",
       consequence: "O item é excluído e os totais são recalculados.",
       submit: "Remover item",
     },

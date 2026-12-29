@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "pago", bill: "factura", ap: "cuentas por pagar" },
   post: {
-    title: "Pagar factura",
-    titleShort: "Pagar factura",
+    title: "Registrar pago",
+    titleShort: "Registrar pago",
     description:
-      "Paga una factura de proveedor aprobada en su totalidad o en parte. Ajusta una pequeña diferencia o guarda el exceso como anticipo.",
+      "Registra un pago total o parcial de una factura aprobada. Puedes ajustar una diferencia pequeña o conservar un exceso como anticipo.",
     billId: {
       label: "Factura",
       description: "La factura que quieres marcar como pagada.",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
         "Revisa la fecha de pago, la moneda de la empresa y las cuentas de registro.",
       validation: {
         title: "Error de validación",
-        description: "Entrada inválida",
+        description: "Datos no válidos",
       },
       unauthorized: {
         title: "Inicia sesión",
@@ -92,13 +92,13 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Elige una cuenta",
       special: "¿Pagaste otro importe o en otra moneda?",
-      reviewPayment: "Pagar la factura",
+      reviewPayment: "Registrar pago",
       bookingSummary: "Se registrará un pago de {{amount}} para {{bill}}.",
       fxSection: "Otra divisa",
       fxHint: "Solo si pagaste en una divisa distinta a la de la factura.",
       convertedAmount: "Liquida {{amount}} de la factura",
       rateHint: "1 {{from}} = {{rate}} {{to}}",
-      rateMissing: "No hay tipo guardado para este día. Indica el tipo.",
+      rateMissing: "Falta el tipo de cambio para esta fecha. Indícalo aquí.",
       partialRecorded: "Pago parcial registrado. Quedan pendientes {{amount}}.",
       openAmount: "{{amount}} pendiente",
       difference: "Diferencia",
@@ -139,6 +139,12 @@ export const translations: typeof enTranslations = {
     label: "Cuenta de ajuste",
     description:
       "Cuenta que absorbe la diferencia, por ejemplo comisiones bancarias o un descuento por pronto pago concedido. Déjala vacía para mantener abierto el resto.",
+  },
+  reference: {
+    label: "Concepto de la transferencia",
+    description:
+      "El texto de la transferencia. Queda en el asiento para que encuentres el pago.",
+    placeholder: "Opcional",
   },
   writeOffReason: {
     label: "Motivo del ajuste",

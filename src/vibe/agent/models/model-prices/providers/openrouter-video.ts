@@ -23,7 +23,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
-import { videoGenModelDefinitions } from "../../../video-generation/models";
+import { videoGenModelDefinitions } from "../../../media/video-generation/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult, SettingsUpdate } from "./base";
 import { PriceFetcher } from "./base";

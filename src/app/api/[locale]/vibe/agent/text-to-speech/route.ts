@@ -1,2 +1,2 @@
-// AUTO-GENERATED from src/vibe/agent/text-to-speech/route.ts. Add "use custom" to this file to preserve customizations.
-export * from "../../../../../../vibe/agent/text-to-speech/route";
+// AUTO-GENERATED from src/vibe/agent/media/text-to-speech/route.ts. Add "use custom" to this file to preserve customizations.
+export * from "../../../../../../vibe/agent/media/text-to-speech/route";

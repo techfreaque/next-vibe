@@ -8,7 +8,11 @@ import type { Readable, Writable } from "node:stream";
 import { verifyPublicEvidence } from "./evidence";
 import { OutreachLedger, type PacingLimits } from "./ledger";
 import pacingDefinition from "./pacing/definition";
-import { finalDispatch, tryOutreachSendLock, withOutreachLock } from "./protocol";
+import {
+  finalDispatch,
+  tryOutreachSendLock,
+  withOutreachLock,
+} from "./protocol";
 import { scanColdRecipients } from "./scan";
 import { scheduledMarker } from "./schedule";
 import batchDefinition from "./send-batch/definition";
@@ -56,7 +60,11 @@ afterEach(() => {
   }
 });
 
-async function fixture(log = "", optOuts = "", legacy = ""): Promise<OutreachPaths> {
+async function fixture(
+  log = "",
+  optOuts = "",
+  legacy = "",
+): Promise<OutreachPaths> {
   const root = await mkdtemp(join(tmpdir(), "outreach-dispatch-"));
   tempRoots.push(root);
   const sentLog = join(root, "sent-log");
@@ -103,7 +111,12 @@ function fixtureDeps(paths: OutreachPaths): WaveDeps {
     verifyEvidence: () => Promise.resolve(false),
     originalTimes: (drafts) =>
       Promise.resolve(
-        new Map(drafts.map(({ address, parent }) => [`${address}\n${parent}`, time - 73 * hour])),
+        new Map(
+          drafts.map(({ address, parent }) => [
+            `${address}\n${parent}`,
+            time - 73 * hour,
+          ]),
+        ),
       ),
     inspect: () =>
       Promise.resolve({
@@ -171,9 +184,9 @@ describe("outreach subprocesses", () => {
   it("fails closed when the launched helper cannot open its lock", async () => {
     const paths = await fixture();
     const work = (): Promise<string> => Promise.resolve("unexpected lock");
-    await expect(withOutreachLock(join(paths.root, "missing"), work)).rejects.toThrow(
-      "Cannot acquire shared outreach lock",
-    );
+    await expect(
+      withOutreachLock(join(paths.root, "missing"), work),
+    ).rejects.toThrow("Cannot acquire shared outreach lock");
   });
 
   it("fails closed on a stdin error from a launched child", async () => {
@@ -182,28 +195,36 @@ describe("outreach subprocesses", () => {
       spawn(
         command: string,
         args: readonly string[],
-        options: childProcess.SpawnOptionsWithStdioTuple<"pipe", "pipe", "ignore">,
+        options: childProcess.SpawnOptionsWithStdioTuple<
+          "pipe",
+          "pipe",
+          "ignore"
+        >,
       ): childProcess.ChildProcessByStdio<Writable, Readable, null>;
     } = childProcess;
     const realSpawn = lockProcess.spawn.bind(lockProcess);
     let stdinFailed = false;
-    const spawn = spyOn(lockProcess, "spawn").mockImplementation((_command, _args, options) => {
-      const child = realSpawn(
-        "python3",
-        [
-          "-I",
-          "-c",
-          "import sys; print('Fixture diagnostic', file=sys.stderr); sys.stdin.buffer.read()",
-        ],
-        options,
-      );
-      expect(child.stderr).toBeNull();
-      child.stdin.once("error", () => {
-        stdinFailed = true;
-      });
-      queueMicrotask(() => child.stdin.destroy(new Error("Fixture stdin failure")));
-      return child;
-    });
+    const spawn = spyOn(lockProcess, "spawn").mockImplementation(
+      (_command, _args, options) => {
+        const child = realSpawn(
+          "python3",
+          [
+            "-I",
+            "-c",
+            "import sys; print('Fixture diagnostic', file=sys.stderr); sys.stdin.buffer.read()",
+          ],
+          options,
+        );
+        expect(child.stderr).toBeNull();
+        child.stdin.once("error", () => {
+          stdinFailed = true;
+        });
+        queueMicrotask(() =>
+          child.stdin.destroy(new Error("Fixture stdin failure")),
+        );
+        return child;
+      },
+    );
     try {
       const work = (): Promise<string> => Promise.resolve("unexpected lock");
       await expect(withOutreachLock(paths.deferred, work)).rejects.toThrow(
@@ -219,7 +240,9 @@ describe("outreach subprocesses", () => {
 
 describe("outreach sent log", () => {
   it("counts UTC first touches and matches late bounces to verified sends", () => {
-    const rows = Array.from({ length: 40 }, (_, i) => row(day, addr(`account${i}`)));
+    const rows = Array.from({ length: 40 }, (_, i) =>
+      row(day, addr(`account${i}`)),
+    );
     rows.push(
       row(day, addr("reply"), "REPLY fixture", "SENT", "Re: Fixture"),
       row(day, addr("follow"), "FOLLOWUP", "SENT-FOLLOWUP"),
@@ -241,8 +264,12 @@ describe("outreach sent log", () => {
       coldMode: "trickle",
     });
     expect(ledger.pacing(day, limits, 20).coldMode).toBe("trickleCap");
-    expect(ledger.pacing(day, { ...limits, hardPercent: 4 }).coldMode).toBe("hardStop");
-    expect(ledger.pacing(day, { ...limits, coldCap: 40 }).coldMode).toBe("coldCap");
+    expect(ledger.pacing(day, { ...limits, hardPercent: 4 }).coldMode).toBe(
+      "hardStop",
+    );
+    expect(ledger.pacing(day, { ...limits, coldCap: 40 }).coldMode).toBe(
+      "coldCap",
+    );
     expect(ledger.pacing("2026-01-15", limits).coldMode).toBe("open");
   });
 
@@ -272,7 +299,9 @@ describe("outreach sent log", () => {
     expect(ledger.canFollowUp(overdue, day, false, "2026-01-03")).toBe(true);
     expect(ledger.canFollowUp(overdue, day, true)).toBe(true);
     expect(ledger.canFollowUp(eligible, day, false)).toBe(true);
-    expect(ledger.pacing(day, { ...limits, followupCap: 1 }).followupOpen).toBe(false);
+    expect(ledger.pacing(day, { ...limits, followupCap: 1 }).followupOpen).toBe(
+      false,
+    );
   });
 
   it("checks suppression and bounce evidence ahead of unexpired verifier results", async () => {
@@ -295,7 +324,9 @@ describe("outreach sent log", () => {
         sender: null,
         holdMicrosoft: false,
         optOuts: "# Header\nBLOCKED.TEST\toperator opt-out",
-        ledger: new OutreachLedger(`BOUNCE 2026-01-07 ${addr("another")} server dead`),
+        ledger: new OutreachLedger(
+          `BOUNCE 2026-01-07 ${addr("another")} server dead`,
+        ),
       });
     expect(await verify(address, time)).toEqual({
       status: "fail",
@@ -324,8 +355,14 @@ describe("outreach sent log", () => {
       domainFailure: true,
     });
     const sameDomain = addr("another", "different.test");
-    expect(await verify(sameDomain, time + 1_000)).toEqual({ status: "fail", reason: "cache" });
-    expect(await verify(sameDomain, time + 1_000 + 14 * 24 * hour)).toEqual({ status: "unverified", reason: "offline" });
+    expect(await verify(sameDomain, time + 1_000)).toEqual({
+      status: "fail",
+      reason: "cache",
+    });
+    expect(await verify(sameDomain, time + 1_000 + 14 * 24 * hour)).toEqual({
+      status: "unverified",
+      reason: "offline",
+    });
     expect(await verify(addr("bad", "outlook.test"), time)).toEqual({
       status: "unverified",
       reason: "offline",
@@ -359,16 +396,30 @@ describe("offline outreach waves", () => {
       [source, '<a href="mailto:creator%40outreach.test">Contact</a>'],
       [hook, "<title>Editorial coverage</title>"],
     ]);
-    const page = (url: string): Promise<string | null> => Promise.resolve(pages.get(url) ?? null);
+    const page = (url: string): Promise<string | null> =>
+      Promise.resolve(pages.get(url) ?? null);
     expect(await verifyPublicEvidence(source, hook, target, page)).toBe(true);
-    expect(await verifyPublicEvidence(source, hook, addr("other"), page)).toBe(false);
+    expect(await verifyPublicEvidence(source, hook, addr("other"), page)).toBe(
+      false,
+    );
     expect(await verifyPublicEvidence(source, source, target, page)).toBe(true);
     pages.set(hook, "<title>404 not found</title>");
     expect(await verifyPublicEvidence(source, hook, target, page)).toBe(false);
-    expect(await verifyPublicEvidence(source, "file:///private", target, page)).toBe(false);
-    expect(await verifyPublicEvidence(source, "http://127.0.0.1/private", target, page)).toBe(false);
+    expect(
+      await verifyPublicEvidence(source, "file:///private", target, page),
+    ).toBe(false);
+    expect(
+      await verifyPublicEvidence(
+        source,
+        "http://127.0.0.1/private",
+        target,
+        page,
+      ),
+    ).toBe(false);
     pages.set(source, "mailto:creator@outreach.test.evil.test");
-    expect(await verifyPublicEvidence(source, source, target, page)).toBe(false);
+    expect(await verifyPublicEvidence(source, source, target, page)).toBe(
+      false,
+    );
   });
 
   it("uses render-only evidence for the legacy public YouTube URL shapes", async () => {
@@ -381,9 +432,22 @@ describe("offline outreach waves", () => {
       calls.push([url, address]);
       return Promise.resolve(true);
     };
-    expect(await verifyPublicEvidence(source, hook, target, readPage, render)).toBe(true);
-    expect(calls).toEqual([[source, target], [hook, ""]]);
-    expect(await verifyPublicEvidence("https://www.youtube.com/redirect", hook, target, readPage, render)).toBe(false);
+    expect(
+      await verifyPublicEvidence(source, hook, target, readPage, render),
+    ).toBe(true);
+    expect(calls).toEqual([
+      [source, target],
+      [hook, ""],
+    ]);
+    expect(
+      await verifyPublicEvidence(
+        "https://www.youtube.com/redirect",
+        hook,
+        target,
+        readPage,
+        render,
+      ),
+    ).toBe(false);
     expect(calls).toHaveLength(2);
   });
 
@@ -393,46 +457,101 @@ describe("offline outreach waves", () => {
     const original = `queue-${day}-batch-7.txt`;
     await Promise.all([
       writeFile(join(paths.root, "stop-stopped"), ""),
-      ...["stopped", "already", "blocked", "unverified", "winner", "duplicate"].map((name) =>
-        draft(paths, name, name === "blocked" ? addr(name, "sub.suppressed.test") : name === "duplicate" ? addr("winner") : addr(name)),
+      ...[
+        "stopped",
+        "already",
+        "blocked",
+        "unverified",
+        "winner",
+        "duplicate",
+      ].map((name) =>
+        draft(
+          paths,
+          name,
+          name === "blocked"
+            ? addr(name, "sub.suppressed.test")
+            : name === "duplicate"
+              ? addr("winner")
+              : addr(name),
+        ),
       ),
     ]);
-    const names = ["stopped", "already", "blocked", "unverified", "winner", "duplicate"];
-    await writeFile(join(paths.root, coldSource), names.map((name) =>
-      `${original}\t${name}.txt\t${join(paths.root, name === "stopped" ? "stop-stopped" : "stop-running")}\n`,
-    ).join(""));
+    const names = [
+      "stopped",
+      "already",
+      "blocked",
+      "unverified",
+      "winner",
+      "duplicate",
+    ];
+    await writeFile(
+      join(paths.root, coldSource),
+      names
+        .map(
+          (name) =>
+            `${original}\t${name}.txt\t${join(paths.root, name === "stopped" ? "stop-stopped" : "stop-running")}\n`,
+        )
+        .join(""),
+    );
     const deps = fixtureDeps(paths);
     deps.verifyEvidence = () => Promise.resolve(true);
     deps.verify = ({ address, fresh }) => {
       expect(fresh).toBe(true);
-      return Promise.resolve(address === addr("unverified")
-        ? { status: "unverified", reason: "catchAll" }
-        : { status: "verified", reason: "confirmed" });
+      return Promise.resolve(
+        address === addr("unverified")
+          ? { status: "unverified", reason: "catchAll" }
+          : { status: "verified", reason: "confirmed" },
+      );
     };
     const prepare = spyOn(deps, "prepare");
-    expect(await runWave("cold", { source: coldSource, execute: false }, deps)).toMatchObject({
-      queued: 6, held: 3, skipped: 3, sent: 0,
+    expect(
+      await runWave("cold", { source: coldSource, execute: false }, deps),
+    ).toMatchObject({
+      queued: 6,
+      held: 3,
+      skipped: 3,
+      sent: 0,
     });
-    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({
-      queued: 6, held: 1, skipped: 4, sent: 1,
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({
+      queued: 6,
+      held: 1,
+      skipped: 4,
+      sent: 1,
     });
-    expect(await readFile(paths.sentLog, "utf8")).toContain(`utm_campaign=queue-${day}-b7`);
+    expect(await readFile(paths.sentLog, "utf8")).toContain(
+      `utm_campaign=queue-${day}-b7`,
+    );
     expect(prepare).toHaveBeenCalledTimes(1);
-    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({ sent: 0 });
-    expect(await readFile(join(paths.root, "runners", ".wave-state", "cold-holds.tsv"), "utf8"))
-      .toBe(`${original}\tunverified.txt\taddress unverified\n`);
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({ sent: 0 });
+    expect(
+      await readFile(
+        join(paths.root, "runners", ".wave-state", "cold-holds.tsv"),
+        "utf8",
+      ),
+    ).toBe(`${original}\tunverified.txt\taddress unverified\n`);
   });
 
   it("shares the legacy attempt marker between cold and follow-up waves", async () => {
     const paths = await fixture(row("2026-01-04", addr("followup")));
     await draft(paths, "cold", addr("cold"));
     await draft(paths, "followup", addr("followup"), `<${addr("parent")}>`);
-    await writeFile(join(paths.root, coldSource), `${coldSource}\tcold.txt\tstop-cold\n`);
+    await writeFile(
+      join(paths.root, coldSource),
+      `${coldSource}\tcold.txt\tstop-cold\n`,
+    );
     const deps = fixtureDeps(paths);
     deps.verifyEvidence = () => Promise.resolve(true);
-    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
-    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({ sent: 1 });
-    const target = Number(await readFile(scheduledMarker(paths), "utf8")) * 1000;
+    deps.verify = () =>
+      Promise.resolve({ status: "verified", reason: "confirmed" });
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({ sent: 1 });
+    const target =
+      Number(await readFile(scheduledMarker(paths), "utf8")) * 1000;
     expect(target).toBeGreaterThanOrEqual(time + 30_000);
     expect(target).toBeLessThanOrEqual(time + 60_000);
 
@@ -441,33 +560,74 @@ describe("offline outreach waves", () => {
       expect(deps.now().getTime()).toBe(target);
       return prepare(...args);
     };
-    expect(await runWave("followup", { source: followupSource, execute: true, scheduled: true, strictWindow: true }, deps)).toMatchObject({ sent: 1 });
-    expect(Number(await readFile(scheduledMarker(paths), "utf8")) * 1000).toBeGreaterThanOrEqual(target + 30_000);
+    expect(
+      await runWave(
+        "followup",
+        {
+          source: followupSource,
+          execute: true,
+          scheduled: true,
+          strictWindow: true,
+        },
+        deps,
+      ),
+    ).toMatchObject({ sent: 1 });
+    expect(
+      Number(await readFile(scheduledMarker(paths), "utf8")) * 1000,
+    ).toBeGreaterThanOrEqual(target + 30_000);
   });
 
   it("honors any stop file and skips too-early or expired strict follow-ups", async () => {
-    const paths = await fixture(["early", "expired", "ready"].map((name) =>
-      row("2026-01-04", addr(name)),
-    ).join("\n"));
+    const paths = await fixture(
+      ["early", "expired", "ready"]
+        .map((name) => row("2026-01-04", addr(name)))
+        .join("\n"),
+    );
     const parent = `<${addr("parent")}>`;
-    await Promise.all(["early", "expired", "ready"].map((name) => draft(paths, name, addr(name), parent)));
+    await Promise.all(
+      ["early", "expired", "ready"].map((name) =>
+        draft(paths, name, addr(name), parent),
+      ),
+    );
     await writeFile(join(paths.root, "stop-two"), "");
     const deps = fixtureDeps(paths);
-    deps.originalTimes = () => Promise.resolve(new Map([
-      [`${addr("early")}\n${parent}`, time - 72 * hour + 1],
-      [`${addr("expired")}\n${parent}`, time - 96 * hour],
-      [`${addr("ready")}\n${parent}`, time - 72 * hour],
-    ]));
-    deps.inspect = () => Promise.resolve({ status: "clear", references: [], sentAt: time - 72 * hour });
+    deps.originalTimes = () =>
+      Promise.resolve(
+        new Map([
+          [`${addr("early")}\n${parent}`, time - 72 * hour + 1],
+          [`${addr("expired")}\n${parent}`, time - 96 * hour],
+          [`${addr("ready")}\n${parent}`, time - 72 * hour],
+        ]),
+      );
+    deps.inspect = () =>
+      Promise.resolve({
+        status: "clear",
+        references: [],
+        sentAt: time - 72 * hour,
+      });
     deps.verify = ({ fresh }) => {
       expect(fresh).toBe(true);
       return Promise.resolve({ status: "verified", reason: "confirmed" });
     };
     const verify = spyOn(deps, "verify");
-    const input = { source: followupSource, execute: true, scheduled: true, strictWindow: true };
-    expect(await runWave("followup", { ...input, stopFile: "stop-one, stop-two" }, deps)).toMatchObject({ result: "stopped", sent: 0 });
+    const input = {
+      source: followupSource,
+      execute: true,
+      scheduled: true,
+      strictWindow: true,
+    };
+    expect(
+      await runWave(
+        "followup",
+        { ...input, stopFile: "stop-one, stop-two" },
+        deps,
+      ),
+    ).toMatchObject({ result: "stopped", sent: 0 });
     expect(verify).not.toHaveBeenCalled();
-    expect(await runWave("followup", input, deps)).toMatchObject({ sent: 1, skipped: 2 });
+    expect(await runWave("followup", input, deps)).toMatchObject({
+      sent: 1,
+      skipped: 2,
+    });
     expect(verify).toHaveBeenCalledTimes(1);
     expect(deps.now().getTime()).toBe(time);
   });
@@ -476,20 +636,32 @@ describe("offline outreach waves", () => {
     const paths = await fixture(row("2026-01-04", addr("ready")));
     await draft(paths, "ready", addr("ready"), `<${addr("parent")}>`);
     const marker = scheduledMarker(paths);
-    await mkdir(join(paths.root, "runners", ".wave-state"), { recursive: true });
+    await mkdir(join(paths.root, "runners", ".wave-state"), {
+      recursive: true,
+    });
     const recorded = String((time + 30_000) / 1000);
     await writeFile(marker, recorded);
     const deps = fixtureDeps(paths);
-    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
+    deps.verify = () =>
+      Promise.resolve({ status: "verified", reason: "confirmed" });
     const sleep = deps.sleep;
     deps.sleep = async (ms) => {
       await sleep(ms);
       await writeFile(join(paths.root, "stop-two"), "");
     };
     const prepare = spyOn(deps, "prepare");
-    expect(await runWave("followup", {
-      source: followupSource, execute: true, scheduled: true, stopFile: "stop-one,stop-two",
-    }, deps)).toMatchObject({ result: "stopped", sent: 0 });
+    expect(
+      await runWave(
+        "followup",
+        {
+          source: followupSource,
+          execute: true,
+          scheduled: true,
+          stopFile: "stop-one,stop-two",
+        },
+        deps,
+      ),
+    ).toMatchObject({ result: "stopped", sent: 0 });
     expect(prepare).not.toHaveBeenCalled();
     expect(await readFile(marker, "utf8")).toBe(recorded);
   });
@@ -500,15 +672,30 @@ describe("offline outreach waves", () => {
     await draft(paths, "ready", addr("ready"), parent);
     const deps = fixtureDeps(paths);
     const sentAt = time - 96 * hour + 1;
-    deps.inspect = () => Promise.resolve({ status: "clear", references: [], sentAt });
-    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
+    deps.inspect = () =>
+      Promise.resolve({ status: "clear", references: [], sentAt });
+    deps.verify = () =>
+      Promise.resolve({ status: "verified", reason: "confirmed" });
     const prepare = deps.prepare;
     deps.prepare = async (...args) => {
       await deps.sleep(1);
       return prepare(...args);
     };
-    expect(await runWave("followup", { source: followupSource, execute: true, scheduled: true, strictWindow: true }, deps)).toMatchObject({ sent: 0, skipped: 1 });
-    expect(await readFile(paths.sentLog, "utf8")).toBe(row("2026-01-04", addr("ready")));
+    expect(
+      await runWave(
+        "followup",
+        {
+          source: followupSource,
+          execute: true,
+          scheduled: true,
+          strictWindow: true,
+        },
+        deps,
+      ),
+    ).toMatchObject({ sent: 0, skipped: 1 });
+    expect(await readFile(paths.sentLog, "utf8")).toBe(
+      row("2026-01-04", addr("ready")),
+    );
   });
 
   it("keeps a timer manifest intact when the UTC cap has already been reached", async () => {
@@ -519,10 +706,16 @@ describe("offline outreach waves", () => {
     const deps = fixtureDeps(paths);
     deps.limits = { ...limits, coldCap: 1 };
     deps.verifyEvidence = () => Promise.resolve(true);
-    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
-    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({ result: "coldCap", sent: 0, deferred: 0 });
+    deps.verify = () =>
+      Promise.resolve({ status: "verified", reason: "confirmed" });
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({ result: "coldCap", sent: 0, deferred: 0 });
     expect(await readFile(join(paths.root, coldSource), "utf8")).toBe(manifest);
-    expect((await readdir(paths.deferred)).sort()).toEqual([".lock", "claimed"]);
+    expect((await readdir(paths.deferred)).sort()).toEqual([
+      ".lock",
+      "claimed",
+    ]);
   });
 
   it("scans queue and deferred recipients offline with legacy cache and suppression", async () => {
@@ -531,12 +724,21 @@ describe("offline outreach waves", () => {
     await draft(paths, "dead", dead);
     await draft(paths, "blocked", addr("creator", "sub.blocked.test"));
     await draft(paths, "clean", addr("clean"));
-    await writeFile(join(paths.root, coldSource), "dead.txt\nblocked.txt\nclean.txt\n");
-    await writeFile(join(paths.deferred, "2026-01-07.txt"), `${coldSource}\tdead.txt\n`);
-    await writeFile(join(paths.root, "verifier", "cache.json"), JSON.stringify({
-      "dom:dead.test": { status: "fail", ts: time / 1000, reason: "null-mx" },
-      [dead]: { status: "verified", ts: time / 1000, reason: "legacy" },
-    }));
+    await writeFile(
+      join(paths.root, coldSource),
+      "dead.txt\nblocked.txt\nclean.txt\n",
+    );
+    await writeFile(
+      join(paths.deferred, "2026-01-07.txt"),
+      `${coldSource}\tdead.txt\n`,
+    );
+    await writeFile(
+      join(paths.root, "verifier", "cache.json"),
+      JSON.stringify({
+        "dom:dead.test": { status: "fail", ts: time / 1000, reason: "null-mx" },
+        [dead]: { status: "verified", ts: time / 1000, reason: "legacy" },
+      }),
+    );
     expect(await scanColdRecipients(paths, day, day, new Date(time))).toEqual({
       queued: 3,
       addresses: 3,
@@ -592,7 +794,11 @@ describe("offline outreach waves", () => {
 
     const deps = fixtureDeps(paths);
     deps.limits = { ...limits, coldCap: 1 };
-    const response = await runWave("cold", { source: coldSource, execute: false }, deps);
+    const response = await runWave(
+      "cold",
+      { source: coldSource, execute: false },
+      deps,
+    );
     expect(response).toMatchObject({
       result: "coldCap",
       queued: 5,
@@ -602,7 +808,9 @@ describe("offline outreach waves", () => {
       sent: 0,
     });
     expect(await readFile(paths.sentLog, "utf8")).toBe("");
-    expect(await readFile(join(paths.deferred, "2026-01-07.txt"), "utf8")).toBe(overflow);
+    expect(await readFile(join(paths.deferred, "2026-01-07.txt"), "utf8")).toBe(
+      overflow,
+    );
     expect(await readdir(paths.deferred)).toEqual(["2026-01-07.txt"]);
   });
 
@@ -617,16 +825,20 @@ describe("offline outreach waves", () => {
     const deps = fixtureDeps(paths);
     deps.limits = { ...limits, coldCap: 1 };
 
-    const result = await runWave("cold", { source: coldSource, execute: true }, deps);
+    const result = await runWave(
+      "cold",
+      { source: coldSource, execute: true },
+      deps,
+    );
     expect(result).toMatchObject({ result: "coldCap", sent: 1, deferred: 1 });
     expect(await readFile(join(paths.deferred, `${day}.txt`), "utf8")).toBe(
       `${join(paths.root, coldSource)}\tcurrent.txt\n`,
     );
     const claimed = await readdir(join(paths.deferred, "claimed"));
     expect(claimed).toHaveLength(1);
-    expect(await readFile(join(paths.deferred, "claimed", claimed[0] ?? ""), "utf8")).toBe(
-      previousItem,
-    );
+    expect(
+      await readFile(join(paths.deferred, "claimed", claimed[0] ?? ""), "utf8"),
+    ).toBe(previousItem);
   });
 
   it("refuses a live Vibe wave while a legacy holder owns the exact flock", async () => {
@@ -642,7 +854,11 @@ describe("offline outreach waves", () => {
     };
 
     await withOutreachLock(paths.deferred, async () => {
-      const result = await runWave("cold", { source: coldSource, execute: true }, deps);
+      const result = await runWave(
+        "cold",
+        { source: coldSource, execute: true },
+        deps,
+      );
       expect(result).toMatchObject({ result: "sendLockBusy", sent: 0 });
       expect(verified).toBe(0);
     });
@@ -655,10 +871,14 @@ describe("offline outreach waves", () => {
     await writeFile(join(paths.root, coldSource), "one.txt\n");
     const deps = fixtureDeps(paths);
     deps.verify = async () => {
-      await withOutreachLock(paths.deferred, () => writeFile(paths.sentLog, row(day, address)));
+      await withOutreachLock(paths.deferred, () =>
+        writeFile(paths.sentLog, row(day, address)),
+      );
       return { status: "unverified", reason: "offline" };
     };
-    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({
       result: "complete",
       sent: 0,
       skipped: 1,
@@ -696,7 +916,7 @@ with open(lock, "a") as f:
           source,
           join(paths.deferred, ".lock"),
           paths.sentLog,
-          join(process.cwd(), "scripts", "outreach-protocol.py"),
+          join(import.meta.dir, "outreach-protocol.py"),
           address,
         ],
         { stdout: "pipe", stderr: "ignore" },
@@ -713,7 +933,9 @@ with open(lock, "a") as f:
       return await prepare(kind, candidate, references);
     };
 
-    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({
+    expect(
+      await runWave("cold", { source: coldSource, execute: true }, deps),
+    ).toMatchObject({
       sent: 1,
     });
     expect(await waiter).toBe("duplicate");
@@ -722,13 +944,32 @@ with open(lock, "a") as f:
   it("uses the same opt-out and dispatch reconciliation decisions in Python and Vibe", async () => {
     const address = addr("one", "sub.blocked.test");
     const pending = row(day, address, "demo [dispatch=abcd]", "PENDING-COLD");
-    const wrong = row(day, addr("other"), "demo [dispatch=abcd]", "DISPATCH-RELEASED");
-    const release = row(day, address, "demo [dispatch=abcd]", "DISPATCH-RELEASED");
+    const wrong = row(
+      day,
+      addr("other"),
+      "demo [dispatch=abcd]",
+      "DISPATCH-RELEASED",
+    );
+    const release = row(
+      day,
+      address,
+      "demo [dispatch=abcd]",
+      "DISPATCH-RELEASED",
+    );
     const key = { kind: "cold" as const, address, optOuts: "", archive: "" };
-    expect(await finalDispatch({ ...key, log: `${pending}\n${wrong}` })).toBe("pending");
-    expect(new OutreachLedger(`${pending}\n${wrong}`).pacing(day, limits).coldReserved).toBe(1);
-    expect(await finalDispatch({ ...key, log: `${pending}\n${release}` })).toBe("open");
-    expect(new OutreachLedger(`${pending}\n${release}`).previouslyContacted(address)).toBe(false);
+    expect(await finalDispatch({ ...key, log: `${pending}\n${wrong}` })).toBe(
+      "pending",
+    );
+    expect(
+      new OutreachLedger(`${pending}\n${wrong}`).pacing(day, limits)
+        .coldReserved,
+    ).toBe(1);
+    expect(await finalDispatch({ ...key, log: `${pending}\n${release}` })).toBe(
+      "open",
+    );
+    expect(
+      new OutreachLedger(`${pending}\n${release}`).previouslyContacted(address),
+    ).toBe(false);
     expect(
       await finalDispatch({
         ...key,
@@ -736,7 +977,9 @@ with open(lock, "a") as f:
         optOuts: "blocked.test\tfixture",
       }),
     ).toBe("optOut");
-    expect(await finalDispatch({ ...key, log: row(day, address) })).toBe("duplicate");
+    expect(await finalDispatch({ ...key, log: row(day, address) })).toBe(
+      "duplicate",
+    );
   });
 
   it("serializes a concurrent retry on the shared flock and keeps one legacy sent row", async () => {
@@ -756,12 +999,17 @@ with open(lock, "a") as f:
         finish: () => Promise.resolve({ sentCopy: true, crm: true }),
       });
     const input = { source: coldSource, execute: true };
-    const waves = await Promise.all([runWave("cold", input, deps), runWave("cold", input, deps)]);
+    const waves = await Promise.all([
+      runWave("cold", input, deps),
+      runWave("cold", input, deps),
+    ]);
     const log = await readFile(paths.sentLog, "utf8");
     expect(waves.map((result) => result?.sent).toSorted()).toEqual([0, 1]);
     expect(deliveries).toBe(1);
     expect(log).toContain("\tPENDING-COLD\n");
-    expect(log.split("\n").filter((line) => line.endsWith("\tSENT"))).toHaveLength(1);
+    expect(
+      log.split("\n").filter((line) => line.endsWith("\tSENT")),
+    ).toHaveLength(1);
     expect(new OutreachLedger(log).pacing(day, limits)).toMatchObject({
       coldSent: 1,
       coldReserved: 0,
@@ -825,7 +1073,8 @@ with open(lock, "a") as f:
         references: [],
       });
     };
-    deps.verify = () => Promise.resolve({ status: "verified", reason: "cache" });
+    deps.verify = () =>
+      Promise.resolve({ status: "verified", reason: "cache" });
     const input = { source: followupSource, execute: true, scheduled: true };
     expect(await runWave("followup", input, deps)).toMatchObject({
       sent: 1,
@@ -835,6 +1084,8 @@ with open(lock, "a") as f:
       sent: 0,
       skipped: 3,
     });
-    expect(await readFile(paths.sentLog, "utf8")).toContain("\tSENT-FOLLOWUP\n");
+    expect(await readFile(paths.sentLog, "utf8")).toContain(
+      "\tSENT-FOLLOWUP\n",
+    );
   });
 });

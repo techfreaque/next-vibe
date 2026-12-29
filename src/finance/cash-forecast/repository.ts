@@ -66,7 +66,7 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { getNextVatDueDate } from "@/tax/calendar/model";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 import { FilingKind } from "@/tax/filings/enum";
-import { filingProfile } from "@/tax/filings/profile";
+import { filingProfile } from "@/tax/filings/shared/profile";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import type {
@@ -349,6 +349,7 @@ export class CashForecastRepository {
               customerName: recurringInvoiceSchedules.customerName,
               frequency: recurringInvoiceSchedules.frequency,
               nextRunDate: recurringInvoiceSchedules.nextRunDate,
+              anchorDay: recurringInvoiceSchedules.anchorDay,
               endDate: recurringInvoiceSchedules.endDate,
               dueDays: recurringInvoiceSchedules.dueDays,
               lineTemplates: recurringInvoiceSchedules.lineTemplates,
@@ -567,6 +568,7 @@ export class CashForecastRepository {
           customerName: row.customerName,
           frequency: row.frequency,
           nextRunDate: row.nextRunDate.slice(0, 10),
+          anchorDay: row.anchorDay,
           endDate: row.endDate ? row.endDate.slice(0, 10) : null,
           dueDays: row.dueDays,
           lineTemplates: row.lineTemplates,

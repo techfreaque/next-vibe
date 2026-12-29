@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Fanfikcia s AI: od biblie príbehu po úpravy | {{appName}}",
     description:
       "Fanfikcia s AI, ktorá drží kánon: biblia príbehu, ktorú model číta pri každej odpovedi, kontrola kontinuity po kapitole a kolo úprav. Hotové prompty.",
-    category: "Sprievodca písaním",
     imageAlt: "Biblia príbehu, kontrola kontinuity a úpravy pri fanfikcii s AI",
     keywords:
       "fanfikcia AI, písanie fanfikcie s AI, AI na fanfikcie bez filtra, necenzurovaná AI na písanie, AI spisovateľ bez cenzúry, biblia príbehu AI, kontinuita AI, fanfiction AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca písaním",
     readTime: "9 min čítania",
     title: "Fanfikcia s AI, ktorá drží kánon: biblia, kontrola, úpravy",
     subtitle:

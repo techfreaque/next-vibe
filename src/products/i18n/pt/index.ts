@@ -19,11 +19,18 @@ export const translations: typeof enTranslations = {
     add: "Adicionar linha",
     remove: "Remover linha",
     empty: "Ainda não há linhas. Também podem ser adicionadas depois.",
-    invalid: "Falta o nome, uma quantidade acima de 0 ou o preço.",
+    invalid: {
+      description: "Escreva do que se trata.",
+      quantity: "A quantidade tem de ser maior que 0.",
+      unitPrice: "Indique o preço.",
+      discount: "Verifique o desconto.",
+      taxRate: "Verifique a taxa de IVA.",
+    },
     pick: "Escolher um produto",
     linked: "Da lista de produtos",
     unlink: "Desvincular",
     listPrice: "Preço de tabela",
+    noListPrice: "Ainda sem preço de tabela: digite um preço",
     pricesOnSave: "Os preços de tabela entram ao salvar",
   },
 
@@ -53,14 +60,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} créditos por mês para usar qualquer um dos {{modelCount}} modelos de IA",
+      "{{subCredits}} créditos por mês para usar qualquer um dos {{modelCount}} modelos de chat",
     longDescription:
-      "Assinatura mensal com {{subCredits}} créditos para usar qualquer um dos {{modelCount}} modelos de IA sem censura",
+      "Assinatura mensal com {{subCredits}} créditos para todos os {{modelCount}} modelos de chat",
     price: "Preço da assinatura mensal",
     cta: "Assinar agora",
     features: {
       credits: "{{subCredits}} créditos por mês",
-      allModels: "Todos os {{modelCount}} modelos de IA",
+      allModels: "Todos os {{modelCount}} modelos de chat",
       allFeatures: "Todos os recursos incluídos",
       cancel: "Cancele quando quiser",
     },
@@ -86,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Os créditos estão acabando antes da renovação? Compre um pacote. Os créditos do pacote se somam aos do mês e nunca expiram.",
     features: {
       credits: "{{packCredits}} créditos por pacote",
-      allModels: "Acesso a todos os {{modelCount}} modelos de IA",
+      allModels: "Acesso a todos os {{modelCount}} modelos de chat",
       allFeatures: "Todos os recursos incluídos",
       multiple: "Compre quantos pacotes quiser",
       permanent: "Os créditos nunca expiram",

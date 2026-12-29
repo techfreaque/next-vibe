@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
   account: "Akun Anda",
   company: "Perusahaan",
   sessionPreview: "Lihat sebagai",
-  backToTools: "Kembali ke Pustaka",
+  backToTools: "Kembali ke aplikasi",
   pinned: "Alat yang disematkan",
   recent: "Baru digunakan",
   allPins: "Lihat semua sematan",
@@ -49,4 +49,42 @@ export const translations: typeof enTranslations = {
   },
   appMenu: "Halaman {{app}}",
   overview: "Ringkasan",
+  title: "Alat AI",
+  backToChat: "Kembali ke chat",
+  description:
+    "Pilih alat yang bisa dipakai AI. Sematkan alat agar selalu tersedia dalam konteks.",
+  openFullPage: "Buka halaman penuh",
+  modal: {
+    title: "Alat AI",
+    description:
+      "Pilih alat yang bisa dipakai AI. Sematkan alat agar selalu tersedia dalam konteks.",
+  },
+  widget: {
+    toolBlocked:
+      "Mati untuk AI: diblokir di slot ini atau dimatikan di pustaka alatmu",
+    toolAlwaysOn: "Selalu tersedia untuk AI",
+    tools: "Alat",
+    overrideForSlot: "Ubah pengaturan alat untuk slot ini",
+    inheritedDefaults:
+      "Slot ini mengikuti pengaturan bawaan. Aktifkan opsi ini untuk mengaturnya sendiri.",
+    customToolsConfigured: "Slot ini memakai pengaturan alat khusus.",
+    deselectAll: "Hapus semua pilihan",
+    selectAll: "Pilih semua",
+    reset: "Setel ulang",
+    pinnedToContext: "disematkan ke konteks",
+    requiresConfirmation: "perlu konfirmasi",
+    loadingTools: "Memuat alat...",
+  },
+  guest: {
+    description: "Kelola akun, cek saldo kredit, dan buat konten dengan AI.",
+    signIn: "Masuk untuk melihat alat Anda",
+    publicTools: "Bisa diakses tanpa masuk",
+  },
+  loadError: {
+    title: "Halaman admin gagal dimuat",
+    message:
+      "Sesi Anda gagal diperiksa. Muat ulang halaman. Jika masih gagal, masuk lagi.",
+    reload: "Muat ulang",
+    signIn: "Masuk",
+  },
 };

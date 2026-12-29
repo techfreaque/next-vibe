@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
+import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 // oxlint-disable-next-line vibe-boundary/vibe-internal-boundary -- Verify the actual Next.js script CORS policy.
-import nextConfig from "../../../next.config";
+import getNextConfig from "../../../next.config";
 import {
   cspViolationOutcome,
   describeCspViolation,
@@ -210,7 +211,9 @@ describe("describeCspViolation", () => {
   };
 
   it("keeps the directive disposition and reports keywords without resolving a URL", () => {
-    expect(describeCspViolation({ ...event, blockedURI: "inline" })).toMatchObject({
+    expect(
+      describeCspViolation({ ...event, blockedURI: "inline" }),
+    ).toMatchObject({
       blocked: "inline",
       column: 10,
       policyDisposition: "report",
@@ -224,7 +227,10 @@ describe("describeCspViolation", () => {
       blockedURI: "data:text/html,private-payload",
       disposition: "enforce",
     });
-    expect(evidence).toMatchObject({ blocked: "data:", policyDisposition: "enforce" });
+    expect(evidence).toMatchObject({
+      blocked: "data:",
+      policyDisposition: "enforce",
+    });
     expect(JSON.stringify(evidence)).not.toContain("private-payload");
   });
 
@@ -266,6 +272,7 @@ describe("describeCspViolation", () => {
 
 describe("next.config.ts script CORS configuration", () => {
   it("enables anonymous crossorigin on emitted scripts and CORS headers on static chunks", async () => {
+    const nextConfig = getNextConfig(PHASE_PRODUCTION_BUILD);
     expect(nextConfig.crossOrigin).toBe("anonymous");
     const headers = nextConfig.headers ? await nextConfig.headers() : [];
     const staticRule = headers.find(
@@ -316,17 +323,26 @@ describe("foreignPageEvidence", () => {
         previousOccurrenceAgeMs: expect.any(Number),
       },
     });
-    expect(foreignPageEvidence(injected, null, "/another-fixture")).toMatchObject({
+    expect(
+      foreignPageEvidence(injected, null, "/another-fixture"),
+    ).toMatchObject({
       pageOccurrence: 3,
       foreignRepeatDetail: { pathChanged: true },
     });
     expect(
-      foreignPageEvidence({ ...injected, injectedGlobal: "ethereum" }, null, "/fixture")
-        ?.pageOccurrence,
+      foreignPageEvidence(
+        { ...injected, injectedGlobal: "ethereum" },
+        null,
+        "/fixture",
+      )?.pageOccurrence,
     ).toBe(1);
     expect(
       foreignPageEvidence(
-        { ...injected, errorSource: "opaque-cross-origin", injectedGlobal: null },
+        {
+          ...injected,
+          errorSource: "opaque-cross-origin",
+          injectedGlobal: null,
+        },
         "ios-brave-webkit",
         "/fixture",
       )?.pageOccurrence,
@@ -371,7 +387,9 @@ describe("foreignPageEvidence", () => {
       ageMs: expect.any(Number),
       samePath: false,
     });
-    expect(JSON.stringify({ samePath, differentPath })).not.toContain("fixture-");
+    expect(JSON.stringify({ samePath, differentPath })).not.toContain(
+      "fixture-",
+    );
   });
 });
 

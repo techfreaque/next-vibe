@@ -230,6 +230,63 @@ describe("Thea mail operations", () => {
     expect(result.data.toAddress).toBe("reply@example.net");
   });
 
+  it("reserves one reply by inbox UID when the selected message has no Message-ID", async () => {
+    useLocalTestMailbox();
+    const sent: Buffer[] = [];
+    SystemMailboxRepository.deps.sendRaw = async (_config, message) => {
+      sent.push(message.raw);
+    };
+    SystemMailboxRepository.deps.readMessage = async () => ({
+      ...parent,
+      from: "Sender <reply@example.net>",
+      messageId: "",
+      references: [],
+    });
+    const send = async () =>
+      SystemMailboxRepository.reply(
+        { messageUid: parent.uid, uidValidity: parent.uidValidity, body: "Fixture reply", tagLinks: false },
+        undefined,
+        logger,
+        t,
+      );
+    const replies = await Promise.all([send(), send()]);
+    expect(replies.filter(({ success }) => success)).toHaveLength(1);
+    expect(replies.find(({ success }) => !success)).toMatchObject({
+      success: false,
+      errorType: { errorCode: 409 },
+    });
+    expect(sent).toHaveLength(1);
+    const [raw] = sent;
+    if (!raw) {
+      return expect.unreachable("The test transport received no message");
+    }
+    const reply = await simpleParser(raw);
+    expect(reply.to).toMatchObject({ value: [{ address: "reply@example.net" }] });
+    expect(reply.subject).toBe(parent.subject);
+    expect(reply.inReplyTo).toBeUndefined();
+    expect(reply.references).toBeUndefined();
+    expect(reply.headers.has("auto-submitted")).toBe(false);
+  });
+
+  it("names the reply condition that failed", async () => {
+    useLocalTestMailbox();
+    for (const { messageId, replyAddress, message, denialCode } of [
+      { messageId: "malformed", replyAddress: parent.replyAddress, message: t("errors.replyInvalidMessageId"), denialCode: "mail-reply-invalid-message-id" },
+      { messageId: "", replyAddress: null, message: t("errors.cannotReply"), denialCode: "mail-reply-no-address" },
+      { messageId: "", replyAddress: address, message: t("errors.replySelfAddress"), denialCode: "mail-reply-self-address" },
+    ]) {
+      SystemMailboxRepository.deps.readMessage = async () => ({ ...parent, messageId, replyAddress });
+      const result = await SystemMailboxRepository.reply(
+        { messageUid: parent.uid, uidValidity: parent.uidValidity, body: "Fixture reply", tagLinks: false },
+        undefined,
+        logger,
+        t,
+      );
+      expect(result).toMatchObject({ success: false, message });
+      expect(httpFailureSource(result)).toMatchObject({ denialCode });
+    }
+  });
+
   it("refuses a legacy reply from the mailbox store even after delivery tracking updates it", async () => {
     useLocalTestMailbox();
     const messageId = `<${randomUUID()}@example.net>`;
@@ -511,10 +568,13 @@ it("reports an unresolved forward without exposing its wrapper headers", async (
     logger,
     t,
   );
-  expect(result.success).toBe(false);
+  expect(result).toMatchObject({
+    success: false,
+    message: t("errors.replyOriginalUnresolved"),
+  });
   expect(httpFailureSource(result)).toEqual({
     stage: "handler-result",
-    denialCode: "mail-reply-invalid-message-id",
+    denialCode: "mail-reply-unresolved-forward",
     evidence: {
       forwarded: false,
       unresolvedForward: true,

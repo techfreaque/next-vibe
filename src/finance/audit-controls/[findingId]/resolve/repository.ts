@@ -18,7 +18,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { auditControlFindings } from "../../db";
 import { scopedTranslation } from "../../i18n";
-import { toFindingDto } from "../../shared";
+import { toFindingDto } from "../../shared/findings";
 import type {
   AuditControlsResolveRequest,
   AuditControlsResolveResponse,

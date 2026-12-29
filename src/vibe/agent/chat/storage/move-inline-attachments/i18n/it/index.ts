@@ -2,13 +2,15 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Sposta gli allegati incorporati nella chat",
-  description: "Sposta in piccoli lotti i file incorporati nei vecchi messaggi nell’archivio della chat.",
+  description:
+    "Sposta in piccoli lotti i file incorporati nei vecchi messaggi nell’archivio della chat.",
   failed: "Non è stato possibile esaminare il lotto di allegati.",
   complete: "Elaborazione del lotto completata.",
   dryRun: "Simulazione",
   dryRunHelp: "Legge e controlla ogni file, senza salvare né cambiare nulla.",
   afterId: "Inizia dopo questo ID messaggio",
-  afterIdHelp: "Incolla il punto di ripresa del lotto precedente. Lascia vuoto il campo per il primo lotto.",
+  afterIdHelp:
+    "Incolla il punto di ripresa del lotto precedente. Lascia vuoto il campo per il primo lotto.",
   scanLimit: "Messaggi da esaminare per lotto",
   scanned: "Messaggi esaminati",
   matched: "Messaggi con file incorporati",

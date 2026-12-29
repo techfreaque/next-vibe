@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { getMaxToolCountAllPlatforms } from "next-vibe/agent/chat/default-tool-counts";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,
   getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -49,7 +48,6 @@ export async function generateMetadata({
     title,
     category: t("meta.category"),
     description,
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
     additionalMetadata:

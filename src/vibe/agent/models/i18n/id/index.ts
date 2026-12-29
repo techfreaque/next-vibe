@@ -1,8 +1,23 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  freeOfferEnded: "Penawaran gratis untuk {{model}} telah berakhir.",
   retiredModel:
     "{{model}} sudah dihentikan. Pilih {{successor}} untuk melanjutkan.",
+  unavailableModel: {
+    notChosen: "Belum ada model yang dipilih. {{next}}",
+    nothingOffered: "Saat ini tidak ada model yang tersedia untuk ini.",
+    unknown: "{{model}} tidak ada di sini. {{next}}",
+    unknownUnnamed: "Model ini tidak ada. {{next}}",
+    notOffered: "{{model}} sedang tidak tersedia di sini. {{next}}",
+    pick: "Yang tersedia sekarang: {{models}}. Pilih salah satu dan coba lagi.",
+    none: "Saat ini juga tidak ada pilihan lain untuk ini.",
+    forAdmin: "{{message}} Hanya admin yang melihat ini: {{reason}}",
+    switchedOff: "Model ini dinonaktifkan di daftar model.",
+    providersMissing: "Belum disiapkan di server ini: {{providers}}.",
+    providersDown:
+      "Penyedianya sudah disiapkan, tetapi sedang tidak bisa dihubungi.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} dapat menolak pembuatan konten dan tetap menagih biaya percobaan. Percobaan yang ditolak dikenai biaya sekitar {{credits}} kredit.",
@@ -220,6 +235,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Sekitar {{cost}} kredit/pesan",
       shortReplyEstimate: "~{{cost}} kredit · jawaban singkat",
       chatReplyEstimate: "~{{cost}} kredit · chat ini",
+      perAnswer: {
+        one: "~{{count}} kredit per jawaban",
+        few: "~{{count}} kredit per jawaban",
+        other: "~{{count}} kredit per jawaban",
+        underOne: "kurang dari 1 kredit",
+      },
       exactPerMsg: "{{cost}} kredit/permintaan",
       perImg: "{{cost}} kredit/gambar",
       perClip: "{{cost}} kredit/klip",
@@ -230,6 +251,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0.1",
     },
     tokenBased: {
+      comparison:
+        "Perkiraan kredit untuk jawaban singkat: sekitar {{input}} token masukan dan {{output}} token keluaran. Konteks dan alat yang digunakan dapat menambah biaya.",
+      comparisonInChat:
+        "Perkiraan kredit untuk jawaban berikutnya di chat ini. Pesan yang lebih panjang dan penggunaan alat dapat menambah biaya.",
       listedRates:
         "Tarif per {{tokens}} token: {{input}} kredit untuk input dan {{output}} untuk output teks.",
       chatBasis:
@@ -256,12 +281,14 @@ export const translations: typeof enTranslations = {
     fixed: {
       title: "Harga untuk {{model}}",
       freeDescription: "Model ini sepenuhnya gratis tanpa memotong kredit.",
-      fixedDescription: "Setiap permintaan ke model ini biayanya sama, singkat atau panjang.",
+      fixedDescription:
+        "Setiap permintaan ke model ini biayanya sama, singkat atau panjang.",
       costPerMessage: "Biaya per permintaan:",
       freeExplanation: "Ini adalah model gratis tanpa batas pemakaian.",
       freeHighlight: "Cocok untuk uji coba dan eksperimen.",
       simpleLabel: "Harga tetap:",
-      simpleExplanation: " Jawaban biasa adalah satu permintaan. Kalau model memakai alat, misalnya untuk membuat gambar, setiap langkah menambah satu permintaan.",
+      simpleExplanation:
+        " Jawaban biasa adalah satu permintaan. Kalau model memakai alat, misalnya untuk membuat gambar, setiap langkah menambah satu permintaan.",
     },
     media: {
       sttVariablePrice:
@@ -307,8 +334,8 @@ export const translations: typeof enTranslations = {
       sttHeader: "Biaya suara ke teks",
     },
     creditValue: "1 kredit = {{value}}",
-    freePlanMessages:
-      "Paket gratis ({{credits}} kredit/bulan): ≈ {{count}} pesan",
+    freePlanAnswers:
+      "Paket gratis ({{credits}} kredit per bulan): sekitar {{count}} jawaban berdasarkan rata-rata pengguna.",
   },
   modelUtilities: {
     adultExplicit: "Konten dewasa/eksplisit",
@@ -419,6 +446,8 @@ export const translations: typeof enTranslations = {
     NATIVE_CLAUDE_SONNET: "Claude Sonnet 5.5 (agen native)",
     NATIVE_CLAUDE_OPUS: "Claude Opus 5.5 (agen native)",
     NATIVE_CLAUDE_FABLE: "Claude Fable 5.2 (agen native)",
+    NATIVE_CLAUDE_OPUS_56: "Claude Opus 5.6 (agen native)",
+    NATIVE_CLAUDE_SONNET_56: "Claude Sonnet 5.6 (agen native)",
     NATIVE_CODEX_SOL: "GPT-6.2 Sol (Codex)",
     NATIVE_CODEX_ASTRA: "GPT-6.2 Astra (Codex)",
     NATIVE_AGY_NEON: "Gemini 4 Neon (Antigravity)",

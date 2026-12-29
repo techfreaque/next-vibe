@@ -11,29 +11,42 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
+import { withActiveProviderReceiptId } from "../../../media/shared/provider-job-id";
+import { TtsSynthesis } from "../../../media/text-to-speech/synthesis";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import { withActiveProviderReceiptId } from "../../../shared/provider-job-id";
-import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { isJsonRecord } from "../../providers/openrouter/routing";
+import { canFundCompaction } from "../billing/output-cost-cap";
+import { accruedModelCreditsForTask } from "../billing/route-charges";
+import {
+  producedImageFile,
+  readCacheUsage,
+  readImageOutputTokens,
+  readStepUpstreamCost,
+  TokenAccumulator,
+  withoutFailoverTokens,
+} from "../billing/token-accumulator";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
+import { splitInlineThink } from "../context/inline-think-splitter";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
+import { noteRepeatedToolResults } from "../context/repeated-tool-result";
+import { estimateRequestInputTokens } from "../context/request-input";
 import { truncateToContextWindow } from "../context/token-budget";
+import {
+  type DbWriterState,
+  noteRunMessageWrite,
+} from "../messages/db-writer/shared";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { injectPendingWakeUpResults } from "../revival/revival";
 import {
   AbortReason,
   getModelCompactTriggerCap,
   getMustFitTokens,
   StreamAbortError,
-} from "../core/constants";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { splitInlineThink } from "../core/inline-think-splitter";
-import { canFundCompaction } from "../core/output-cost-cap";
-import { estimateRequestInputTokens } from "../core/request-input";
-import { QueueRegistry } from "../core/stream";
-import { injectPendingWakeUpResults } from "../revival/revival";
+} from "../run-state/constants";
+import { QueueRegistry } from "../run-state/stream";
 import { advanceChainTip } from "./chain-tip";
 import { consumerEndLoopStops } from "./end-loop";
-import { accruedModelCreditsForTask } from "./finalize";
 import {
   ANSWER_STEP_INSTRUCTIONS,
   emptyStepAfterTools,
@@ -44,6 +57,7 @@ import {
 } from "./helpers";
 import {
   absorbProviderCutStep,
+  gabReceiptUsd,
   priceProviderCutStep,
   reportedUncensoredCost,
 } from "./provider-cut";
@@ -59,14 +73,7 @@ import {
   type FinishedCall,
   type FinishedStep,
 } from "./step-outcome";
-import {
-  producedImageFile,
-  readCacheUsage,
-  readImageOutputTokens,
-  readStepUpstreamCost,
-  TokenAccumulator,
-  withoutFailoverTokens,
-} from "./token-accumulator";
+import { cancelLimitAnswer, limitAnswerInstructions } from "./turn-end";
 
 export { sanitizeStepMessages } from "./step-message-normalization";
 
@@ -311,7 +318,9 @@ export async function prepareStep(
   // Old bulky lookup results are shortened before anything else reads the
   // prompt (size estimate, compaction, the request itself): see
   // context/old-tool-result-shrink.ts for the cost / prompt-cache tradeoff.
-  const shrunk = shrinkConsumedToolResults(rawStepMessages);
+  const shrunk = shrinkConsumedToolResults(
+    noteRepeatedToolResults(rawStepMessages),
+  );
   const stepMessages = shrunk.messages;
   const { ctx, timing } = state.p;
   const startMessagePhase = (
@@ -334,17 +343,28 @@ export async function prepareStep(
     messages: ModelMessage[],
   ): { messages: ModelMessage[]; toolChoice: "none" } => {
     state.p.ctx.forcedAnswerStepUsed = true;
+    const { limitAnswer } = state.p.ctx;
     state.p.logger.info(
       "[prepareStep] Forcing a text-only answer step after tool calls",
       {
         stepNumber,
         threadId: state.p.threadId,
         model: state.p.model,
+        limit: limitAnswer,
       },
     );
     return {
       messages: sanitizeStepMessages(
-        [...messages, { role: "system", content: ANSWER_STEP_INSTRUCTIONS }],
+        [
+          ...messages,
+          {
+            role: "system",
+            content:
+              limitAnswer === null
+                ? ANSWER_STEP_INSTRUCTIONS
+                : limitAnswerInstructions(limitAnswer),
+          },
+        ],
         startMessagePhase,
       ),
       toolChoice: "none",
@@ -437,6 +457,8 @@ export async function prepareStep(
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;
     state.p.ctx.forcedAnswerStepUsed = false;
+    // The new turn has its own limits: the old one's answer step and pause go.
+    cancelLimitAnswer(state.p.ctx);
     state.p.ctx.sdkEndLoop.startUserTurn(stepNumber);
     state.p.ctx.consumerEndLoop.startUserTurn(stepNumber);
     // This step answers the user's message, not the tool results before it.
@@ -592,7 +614,7 @@ export interface QueuedInjectState {
       | "sequenceId"
       | "queueInjectedInStream"
     > & {
-      dbWriter: {
+      dbWriter: Pick<DbWriterState, "runMessages"> & {
         wsEmit: (
           event: "message-created",
           data: {
@@ -783,6 +805,11 @@ export async function injectQueuedMessage(
   // next assistant response is a child of it, not a sibling.
   // The consumer finished the previous step before this preparation
   // (consumed-steps.ts): nothing overwrites the tip before the next step.
+  noteRunMessageWrite(ctx.dbWriter, queuedEntry.id, {
+    kind: "queued-user",
+    parentId: dequeueParentId,
+    landed: true,
+  });
   advanceChainTip(ctx, queuedEntry.id);
   // Reset sequenceId so ai2 gets a new sequence, separate from
   // ai1+tool. Without this, ai1/tool/ai2 share one sequenceId and
@@ -940,12 +967,7 @@ function trackEmptyStepAfterTools(
     answeredToolNames: ctx.sdkLastStepToolNames,
   });
   const toolNames = stepResult.toolNames ?? [];
-  // A textless rename-only step after the answer was written neither creates
-  // nor settles an obligation: the step after it owes what the step before
-  // it owed (prod 2026-12-18 11:02 RdePwvHHfgJ2CC3C: GPT-6.1 Terra on AI/ML
-  // API wrote the answer, renamed the thread in a step of its own, then
-  // closed with 4 tokens; the user saw the answer and an empty-answer error
-  // under it). An earlier lookup the rename step skipped still owes.
+  // A standalone rename leaves any prior answer obligation in place.
   if (
     ctx.sdkTurnHasAnswerText &&
     stepResult.toolCallCount > 0 &&
@@ -1051,9 +1073,7 @@ export function onStepFinish(
         modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
     );
   const totalTokens = stepResult.usage.totalTokens ?? 0;
-  // Fixture replay has no native events: the step's finish usage is the
-  // meter's only report (a live run already metered every request).
-  state.p.nativeMeter?.observeStepUsage({
+  state.meter?.observeStep({
     inputTokens,
     outputTokens,
     cachedInputTokens,
@@ -1086,8 +1106,12 @@ export function onStepFinish(
       estimate: ctx.estimatedInputTokens,
     };
   }
+  const reportedCostUsd =
+    modelConfig.apiProvider === ApiProvider.GAB_AI
+      ? gabReceiptUsd(stepResult.usage.raw)
+      : upstream.costUsd;
   const metered =
-    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null;
+    inputTokens > 0 || outputTokens > 0 || reportedCostUsd !== null;
   const outcome = classifyStep({
     model: modelConfig,
     finishReason: stepResult.finishReason,
@@ -1100,11 +1124,15 @@ export function onStepFinish(
         })
       : undefined,
     emptyContinuation,
+    onlyThreadNaming:
+      stepResult.onlyRenameCalls &&
+      !ctx.sdkLastStepWroteAnswer &&
+      !stepResult.files?.length,
     continuesPaidTurn: followedToolResults && ctx.tokenStepCount > 0,
     metered,
-    reportedCostUsd: upstream.costUsd,
+    reportedCostUsd,
     failedOver: upstream.nanoGptRouteFailover !== undefined,
-    native: Boolean(state.p.nativeMeter),
+    native: Boolean(state.meter?.measured()),
   });
   const finished: FinishedStep = {
     outcome,
@@ -1160,7 +1188,7 @@ export function onStepFinish(
       reportedCostUsd:
         modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
           ? reportedUncensoredCost(upstream)
-          : upstream.costUsd,
+          : reportedCostUsd,
     });
     const usageIsReported = costSource === "provider-reported";
     return ctx.dbWriter.deductAndEmitCredits({
@@ -1183,24 +1211,14 @@ export function onStepFinish(
     });
   }
 
-  if (outcome.kind === "refusal-receipt") {
-    const priced = TokenAccumulator.recordGabRefusal(ctx, stepResult.usage.raw);
-    finished.requestId =
-      recordBilledProviderRequestIds(
-        state.p.provider,
-        stepResult.response,
-        priced ? ctx.providerJobIds : undefined,
-      ) ?? null;
-    if (!priced) {
-      ctx.emptyModelSteps += 1;
-    }
-    return undefined;
-  }
-
-  // The user pays nothing for an absorbed step; the request is provider cost
-  // (provider-cut.ts). Its partial text and the error bubble stay as they are.
   if (outcome.kind === "absorbed") {
     const { cause } = outcome;
+    const threadNaming = cause === "thread-naming";
+    const wireWaiver = threadNaming
+      ? cause
+      : emptyContinuation
+        ? "empty-after-tools"
+        : null;
     const cutRequestId = recordBilledProviderRequestIds(
       state.p.provider,
       withActiveProviderReceiptId(
@@ -1215,9 +1233,9 @@ export function onStepFinish(
     if (ctx.emptyStepAfterTools && requestId) {
       ctx.emptyStepAfterTools.providerRequestId = requestId;
     }
-    if (emptyContinuation) {
+    if (wireWaiver) {
       ctx.unchargedRequests.push({
-        reason: "empty-after-tools",
+        reason: wireWaiver,
         requestId,
         startedAt: ctx.stepPricingStartedAt,
         finishedAt: Date.now(),
@@ -1228,18 +1246,12 @@ export function onStepFinish(
     }
     if (
       finished.failedOver ||
-      (emptyContinuation &&
-        modelConfig.apiProvider === ApiProvider.OPENUNCENSORED)
+      (wireWaiver && modelConfig.apiProvider === ApiProvider.OPENUNCENSORED)
     ) {
       // These requests are priced once using their wire receipts: a step the
       // next route served has its own failover charge row.
       return undefined;
     }
-    const gabCost =
-      modelConfig.apiProvider === ApiProvider.GAB_AI &&
-      isJsonRecord(stepResult.usage.raw)
-        ? stepResult.usage.raw.cost
-        : undefined;
     absorbProviderCutStep(
       modelConfig,
       {
@@ -1248,17 +1260,13 @@ export function onStepFinish(
         inputTokens,
         outputTokens,
         outputCountKnown:
-          emptyContinuation && stepResult.usage.outputTokens !== undefined,
+          wireWaiver !== null && stepResult.usage.outputTokens !== undefined,
         reportedCostUsd:
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
-            : typeof gabCost === "number" &&
-                Number.isFinite(gabCost) &&
-                gabCost >= 0
-              ? gabCost
-              : upstream.costUsd,
+            : reportedCostUsd,
         reportedCostProvider: upstream.metadataProvider,
-        ...(cause === "content-filter" || emptyContinuation
+        ...(cause === "content-filter" || wireWaiver
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),
         streamedOutputChars: Math.max(
@@ -1267,6 +1275,10 @@ export function onStepFinish(
         ),
         promptTokensEstimate: ctx.lastStepInputTokens,
         providerRequestId: requestId,
+        afterAttemptRecorded:
+          threadNaming && "generationAttempts" in state.p.provider
+            ? state.p.provider.generationAttempts.flush()
+            : undefined,
         startedAt: ctx.stepPricingStartedAt,
         threadId: state.p.threadId,
         messageId: ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,
@@ -1356,14 +1368,7 @@ export function onStepFinish(
     state.p.ctx,
     modelConfig,
     stepTokens,
-    {
-      ...upstream,
-      switchedHost:
-        "generationAttempts" in state.p.provider &&
-        state.p.provider.generationAttempts.hostPriceMayDifferForGeneration(
-          stepProviderJobId,
-        ),
-    },
+    upstream,
     state.p.logger,
     {
       finishReason: stepResult.finishReason ?? null,

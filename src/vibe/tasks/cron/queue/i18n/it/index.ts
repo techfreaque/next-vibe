@@ -188,15 +188,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Cercate la coda...",
     },
     queue: {
-      position: "#",
+      manual: "Solo manuale",
+      created: "Creata {{age}}",
+      late: "In ritardo di {{duration}}",
+      average: "Media {{duration}}",
       nextRun: "Prossima corsa",
       lastRun: "Ultimo giro",
       never: "Mai.",
       notScheduled: "Non programmato",
-      in: "in",
-      ago: "fa",
-      justNow: "solo ora",
-      overdue: "in ritardo",
       hiddenBadge: "Nascosto",
       owner: {
         system: "Sistema",
@@ -210,8 +209,12 @@ export const translations: typeof enTranslations = {
       run: "Avvia ora",
     },
     bulk: {
+      confirmDisable:
+        "Queste attività usciranno dalla coda e non partiranno più agli orari previsti. Puoi riattivarle in «Tutte le attività».",
+      confirmRun:
+        "Queste attività partiranno subito. I risultati saranno nella cronologia.",
       selected: "{count} selezionato",
-      selectAll: "Seleziona tutto",
+      selectAll: "Seleziona questa pagina",
       selectTask: "Seleziona {{name}}",
       clearSelection: "Selezione chiara",
       enable: "Abilita'",
@@ -220,13 +223,14 @@ export const translations: typeof enTranslations = {
       delete: "Elimina",
       confirmDeleteTitle: "Eliminare le attività?",
       confirmDelete:
-        "Eliminare le attività di {count}(s)? Questo non può essere annullato.",
+        "Eliminando queste attività cancelli anche la cronologia delle esecuzioni. L’operazione è irreversibile.",
       cancel: "Annulla",
       success: "{{succeeded}} è riuscito, {{failed}} ha fallito",
     },
     empty: {
       noTasks: "La coda è vuota",
-      noTasksDesc: "Nessuna attività abilitata con le rune programmate",
+      noTasksDesc:
+        "Qui trovi le attività attive, comprese quelle che avvii manualmente.",
       noMatches: "Nessun compito corrisponde ai tuoi filtri",
       noMatchesDesc: "Prova a regolare i criteri di ricerca o filtro",
       clearFilters: "Filtri trasparenti",

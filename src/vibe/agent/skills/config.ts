@@ -3,7 +3,8 @@
  * Centralized skill definitions for consistent behavior across the application
  * This file contains default/built-in skills that are read-only
  *
- * Individual skill definitions are in ./default-skills/<name>/skill.ts
+ * Individual skill definitions are in ./default-skills/<name>/skill.ts,
+ * their prompts in ./default-skills/<name>/skill.prompt.ts (server only)
  * DEFAULT_SKILLS and COMPANION_SKILLS are auto-generated - see generators/skills-index
  */
 
@@ -22,11 +23,11 @@ import type {
   VideoVisionModelSelection,
 } from "../ai-stream/vision-models";
 import type { ToolConfigItem } from "../chat/settings/definition";
-import type { ImageGenModelSelection } from "../image-generation/models";
-import type { MusicGenModelSelection } from "../music-generation/models";
-import type { SttModelSelection } from "../speech-to-text/models";
-import type { VoiceModelSelection } from "../text-to-speech/models";
-import type { VideoGenModelSelection } from "../video-generation/models";
+import type { ImageGenModelSelection } from "../media/image-generation/models";
+import type { MusicGenModelSelection } from "../media/music-generation/models";
+import type { SttModelSelection } from "../media/speech-to-text/models";
+import type { VoiceModelSelection } from "../media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../media/video-generation/models";
 import { NO_SKILL_ID } from "./constants";
 import type { SkillToolGuardrails } from "./db";
 import {
@@ -99,11 +100,9 @@ export interface SkillVariant {
 }
 
 /**
- * Skill type representing FULL skill details
- * Used when:
- * - Defining default skills in config
- * - Fetching individual skill via GET /skills/[id]
- * - Sending messages (needs systemPrompt, variants)
+ * A built-in skill without its prompts: every page of the chat downloads this.
+ * The prompts stay on the server, in `skill.prompt.ts` next to each `skill.ts`
+ * (./prompts.ts).
  *
  * DO NOT use this for list display - use SkillListItem from definition.ts instead
  *
@@ -115,7 +114,6 @@ export interface Skill {
   tagline: SkillsTranslationKey;
   description: SkillsTranslationKey;
   icon: IconKey;
-  systemPrompt: string;
   category: typeof SkillCategoryValue;
   suggestedPrompts: SkillsTranslationKey[];
   /** Named variants. Expanded as grouped rows in skill list. */
@@ -133,8 +131,6 @@ export interface Skill {
   compactTrigger?: number | null;
   /** Runtime behavior type: PERSONA travels soul via companionPrompt, SPECIALIST is pure executor, TOOL_BUNDLE adds no prompt. */
   skillType?: string;
-  /** Short soul fragment (50–200 tokens) prepended to sub-agent system prompt when this companion invokes ai-run. */
-  companionPrompt?: string | null;
   /** Tools blocked at skill level regardless of favorites/user settings. */
   deniedTools?: ToolConfigItem[] | null;
   /** Platform-enforced guardrails checked before AI tool calls execute. */

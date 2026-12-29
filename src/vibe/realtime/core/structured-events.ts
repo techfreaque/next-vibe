@@ -27,9 +27,18 @@ export type DeepPartial<T> = T extends
 // FIELD SPEC HELPERS
 // ============================================================================
 
-type NestedEventPayload<TResponseOutput, TSpec> = {
+type WholeResponseFieldKeys<TSpec> = {
+  [K in keyof TSpec]: TSpec[K] extends true ? K : never;
+}[keyof TSpec];
+
+// A whole field keeps its response optionality, just like a flat field selection.
+type NestedEventPayload<TResponseOutput, TSpec> = Readonly<
+  Pick<TResponseOutput, WholeResponseFieldKeys<TSpec> & keyof TResponseOutput>
+> & {
   readonly [
-    K in keyof TSpec & keyof TResponseOutput
+    K in keyof TSpec & keyof TResponseOutput as TSpec[K] extends true
+      ? never
+      : K
   ]: TSpec[K] extends ReadonlyArray<infer SF>
     ? TResponseOutput[K] extends ReadonlyArray<infer U>
       ? Array<Pick<U, SF extends keyof U ? SF : never>>

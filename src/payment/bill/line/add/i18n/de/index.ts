@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       evidenceReview:
-        "Prüfen Sie den Originalbeleg, bevor Sie seine Kontierung ändern.",
+        "Prüfe den Originalbeleg, bevor du die zugeordneten Konten änderst.",
       validation: { title: "Validierungsfehler", description: "Felder prüfen" },
       unauthorized: {
         title: "Nicht angemeldet",

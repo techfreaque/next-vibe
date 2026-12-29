@@ -18,7 +18,7 @@ const CONTACT_PAGE = "/help";
 describe("E2E: contact form", () => {
   const e2e = useE2E("contact");
 
-  e2e.it("shows the validation error for an invisible-only message", async ({ open, uniqueEmail }) => {
+  e2e.it("flags an invisible-only message before sending", async ({ open, uniqueEmail }) => {
     const form = await open(endpoint, { path: CONTACT_PAGE });
     await form.fill({
       name: "E2E Contact",
@@ -27,12 +27,12 @@ describe("E2E: contact form", () => {
     });
 
     const result = await form.submit();
-    expect(result.sent).toBe(true);
-    expect(result.sent && result.response.success).toBe(false);
-    await form.alert.waitFor({ state: "visible" });
-    expect(await form.alert.textContent()).toContain(
-      scopedTranslation.scopedT(defaultLocale).t("errors.validation.messageEmpty"),
-    );
+    expect(result.sent).toBe(false);
+    if (result.sent) return;
+    expect(result.blockedBy).toBe("app");
+    expect(result.fieldErrors).toEqual({
+      message: scopedTranslation.scopedT(defaultLocale).t("errors.validation.messageEmpty"),
+    });
   });
 
   e2e.it("sends a message with subject and priority picked from the dropdowns", async ({ open, uniqueEmail }) => {

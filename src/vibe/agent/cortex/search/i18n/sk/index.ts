@@ -43,6 +43,7 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Typ" },
         excerpt: { content: "Zhoda" },
         score: { text: "Skóre" },
+        match: { text: "Zhoda" },
         updatedAt: { content: "Aktualizované" },
       },
       total: { text: "Nájdené" },

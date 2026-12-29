@@ -8,7 +8,7 @@ import {
 import type { JSX } from "react";
 import { useCallback, useEffect, useState } from "react";
 
-import { useModelSelectorState } from "../../../../../chat/model-selector-state";
+import { useModelSelectorState } from "../../../../../chat/hooks/model-selector-state";
 import { useArrivalStore } from "./arrival-store";
 import { SetupStep } from "./setup-step";
 import { SignInStep } from "./signin-step";

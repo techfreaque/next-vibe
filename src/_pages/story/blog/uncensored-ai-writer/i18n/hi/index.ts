@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड AI स्टोरी राइटर (2026): उपन्यास और डार्क फिक्शन",
     description:
       "बिना काट-छांट उपन्यास, डार्क फिक्शन और वयस्क दृश्य लिखें। 1M कॉन्टेक्स्ट वाले GLM 5.3, Kimi K3.1 Pro, DeepSeek की तुलना करें और फ्री क्रेडिट से शुरू करें।",
-    category: "राइटिंग गाइड",
     imageAlt: "डार्क फ़िक्शन सीन का ड्राफ़्ट लिखता अनसेंसर्ड AI राइटर",
     keywords:
       "अनसेंसर्ड AI राइटर, हिंदी में AI राइटर, बिना सेंसर वाली कहानी लिखने की AI, अनसेंसर्ड AI स्टोरी जनरेटर, बिना पाबंदी AI राइटिंग, डार्क फ़िक्शन के लिए AI, uncensored AI writer, uncensored AI story writer, NSFW AI story writer, AI novel writer uncensored, uncensored creative writing AI, adult fiction AI, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "राइटिंग गाइड",
     readTime: "8 मिनट पढ़ें",
     title: "अनसेंसर्ड AI स्टोरी राइटर: आपकी कहानी, बिना हल्का किए।",
     subtitle:

@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  error: {
+    title: "Error",
+    message: "Terjadi error. Silakan coba lagi.",
+    general: {
+      unknown_validation_error: "Terjadi error validasi yang tidak dikenal.",
+    },
+  },
   errorTypes: {
     too_many_requests:
       "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
@@ -87,6 +94,12 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    serverError: {
+      description: "Terjadi error server. Silakan coba lagi.",
+    },
+    validationFailed: {
+      description: "Validasi gagal. Periksa kembali input Anda.",
+    },
     invalid_request_data: "Data permintaan tidak valid",
     // Detailed variants. The bare labels above and every `errorTypes.*` entry
     // double as generic, param-free banner text, so the cause gets its own key
@@ -129,6 +142,16 @@ export const translations: typeof enTranslations = {
      */
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "Validasi gagal karena kesalahan yang tidak terduga: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} hanya berjalan di vibe CLI. Server ini tidak menyediakannya.",
+        executionFailed: "Eksekusi gagal",
+        unknownErrorDetail: "Terjadi error yang tidak dikenal: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

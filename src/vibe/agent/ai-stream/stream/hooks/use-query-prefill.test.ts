@@ -27,6 +27,13 @@ describe("a prefilled chat link", () => {
     );
   });
 
+  it("leaves the search of another page alone", () => {
+    const cortex = "/en-US/cortex";
+    expect(linkStillInUrl(`https://example.com${cortex}?q=Graz`, cortex)).toBe(
+      false,
+    );
+  });
+
   it("applies where there is no address bar", () => {
     expect(linkStillInUrl("app://native", link)).toBe(true);
   });

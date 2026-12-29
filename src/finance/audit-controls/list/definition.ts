@@ -1,18 +1,23 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import findingGet from "../[findingId]/definition";
 import { auditControlsEndpointErrors } from "../endpoint-errors";
 import {
   AUDIT_CONTROL_RULES,
@@ -32,6 +37,171 @@ const AuditControlsListWidgetLazy = lazyWidget(() =>
 
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_FINDING_ID = "00000000-0000-4000-8000-000000000090";
+
+const AuditControlsListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AuditControlsListControls })),
+);
+
+const fields = customWidgetObject({
+  render: AuditControlsListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      includeInCacheKey: true,
+      options: [...auditStatusOptions],
+      schema: z.enum(AUDIT_FINDING_STATUSES).optional(),
+    }),
+    severity: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.severity" as const,
+      includeInCacheKey: true,
+      options: [...auditSeverityOptions],
+      schema: z.enum(AUDIT_FINDING_SEVERITIES).optional(),
+    }),
+    ruleCode: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.ruleCode" as const,
+      includeInCacheKey: true,
+      options: [...auditRuleOptions],
+      schema: z.enum(AUDIT_CONTROL_RULES).optional(),
+    }),
+
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.page" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).default(1),
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.pageSize" as const,
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).max(200).default(50),
+    }),
+
+    scopeCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      hidden: true,
+      schema: z.uuid(),
+    }),
+    canWrite: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    profileConfigured: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.profileConfigured" as const,
+      schema: z.boolean(),
+    }),
+    profileId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.profileId" as const,
+      schema: z.string().nullable(),
+    }),
+    notConfiguredReason: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.enum(["country", "currency"]).nullable(),
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.summary" as const,
+      schema: auditSeveritySummarySchema,
+    }),
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.status" as const,
+      hidden: true,
+      schema: z.record(z.string(), z.number()),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.total" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().min(1),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().min(1),
+    }),
+    findings: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: auditFindingDtoSchema.shape.id,
+          }),
+          title: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.finding" as const,
+            schema: auditFindingDtoSchema.shape.title,
+          }),
+          summary: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.details" as const,
+            schema: auditFindingDtoSchema.shape.summary,
+          }),
+          ruleCode: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.ruleCode",
+            hidden: true,
+            options: [...auditRuleOptions],
+            schema: auditFindingDtoSchema.shape.ruleCode,
+          }),
+          severity: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.severity",
+            options: [...auditSeverityOptions],
+            schema: auditFindingDtoSchema.shape.severity,
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.status",
+            options: [...auditStatusOptions],
+            schema: auditFindingDtoSchema.shape.status,
+          }),
+          detectedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.detectedLabel" as const,
+            fieldType: FieldDataType.DATE,
+            schema: auditFindingDtoSchema.shape.detectedAt,
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -54,94 +224,47 @@ const { GET } = createEndpoint({
     "tags.anomalyDetection" as const,
     "tags.accounting" as const,
   ],
-  ui: { kind: "collection", recordOf: "audit-finding", scope: "company" },
+  ui: {
+    kind: "collection",
+    recordOf: "audit-finding",
+    scope: "company",
+    view: {
+      rows: "findings",
+      identity: "id",
+      title: "title",
+      presentation: { priority: ["severity", "status", "summary"] },
+      columns: ["title", "summary", "severity", "status", "detectedAt"],
+      filters: ["status", "severity", "ruleCode"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
+      company: { request: "companyId", response: "scopeCompanyId" },
+      group: {
+        field: "status",
+        filter: "status",
+        counts: "statusCounts",
+        tabs: true,
+      },
+      savable: ["status", "severity", "ruleCode"],
+      create: false,
+      empty: { title: "list.empty", hint: "list.emptyHint" },
+      controls: AuditControlsListControlsLazy,
+      open: resourceViewRef(fields, "findings", findingGet.GET, {
+        urlPathParams: { findingId: "id" },
+      }),
+    },
+  },
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, persistForm: false },
     queryOptions: { staleTime: 0 },
   },
-  fields: customWidgetObject({
-    render: AuditControlsListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.status" as const,
-        includeInCacheKey: true,
-        options: [...auditStatusOptions],
-        schema: z.enum(AUDIT_FINDING_STATUSES).optional(),
-      }),
-      severity: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.severity" as const,
-        includeInCacheKey: true,
-        options: [...auditSeverityOptions],
-        schema: z.enum(AUDIT_FINDING_SEVERITIES).optional(),
-      }),
-      ruleCode: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.ruleCode" as const,
-        includeInCacheKey: true,
-        options: [...auditRuleOptions],
-        schema: z.enum(AUDIT_CONTROL_RULES).optional(),
-      }),
-
-      scopeCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        hidden: true,
-        schema: z.uuid(),
-      }),
-      canWrite: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      profileConfigured: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.profileConfigured" as const,
-        schema: z.boolean(),
-      }),
-      profileId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.profileId" as const,
-        schema: z.string().nullable(),
-      }),
-      notConfiguredReason: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.enum(["country", "currency"]).nullable(),
-      }),
-      summary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.summary" as const,
-        schema: auditSeveritySummarySchema,
-      }),
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.total" as const,
-        schema: z.number().int().nonnegative(),
-      }),
-      findings: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.findings" as const,
-        schema: z.array(auditFindingDtoSchema),
-      }),
-    },
-  }),
+  fields,
   errorTypes: auditControlsEndpointErrors,
   successTypes: {
     title: "list.success" as const,
@@ -172,36 +295,19 @@ const { GET } = createEndpoint({
           total: 1,
         },
         total: 1,
+        statusCounts: { OPEN: 1 },
+        currentPage: 1,
+        pageSizeApplied: 50,
         findings: [
           {
             id: EXAMPLE_FINDING_ID,
-            companyId: EXAMPLE_COMPANY_ID,
-            ruleCode: "SUPPLIER_IBAN_CHANGE",
-            severity: "HIGH",
-            status: "OPEN",
-            fingerprint:
-              "9f2c1d0e8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d",
-            periodFrom: "2026-01-01",
-            periodTo: "2026-12-31",
-            entityType: "SUPPLIER_BILL",
-            entityId: "00000000-0000-4000-8000-000000000091",
             title: "Supplier bank account changed",
             summary:
               "Bill BILL-2026-014 from Example Supplies Ltd. uses a different bank account than the last approved bill.",
-            evidence: {
-              subKinds: ["IBAN_CHANGED"],
-              supplierName: "Example Supplies Ltd.",
-              billNumber: "BILL-2026-014",
-              previousIban: "XX00EXAMPLE0000000001",
-              newIban: "XX00EXAMPLE0000000002",
-              amount: 1200,
-              currency: "EUR",
-            },
-            resolutionNote: null,
-            resolvedByUserId: null,
-            resolvedAt: null,
+            ruleCode: "SUPPLIER_IBAN_CHANGE",
+            severity: "HIGH",
+            status: "OPEN",
             detectedAt: "2026-12-07T09:00:00.000Z",
-            updatedAt: "2026-12-07T09:00:00.000Z",
           },
         ],
       },

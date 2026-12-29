@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chatbot AI Tanpa Bias (2026): Bandingkan Model Bebas",
+    title: "Chatbot AI Mana yang Paling Minim Bias?",
     description:
-      "Mencari chatbot AI yang tidak bias? Bandingkan di {{appName}} bagaimana model mainstream, abliterated, dan UncensoredLM menjawab pertanyaan yang sama persis.",
-    category: "Panduan",
+      "Tak ada chatbot yang netral dalam semua topik. Bandingkan jawaban atas pertanyaan yang sama untuk melihat bukti yang dilewatkan dan standar ganda.",
     imageAlt: "Timbangan yang menimbang jawaban beberapa chatbot AI",
     keywords:
       "chatbot AI tanpa bias, AI tanpa bias politik, AI netral politik, AI netral, apakah ChatGPT bias, bias politik chatbot AI, chatbot AI konservatif, AI dengan pandangan berlawanan, AI politik tanpa sensor, tanya AI dua sisi, unbiased AI chatbot, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan",
     readTime: "7 menit baca",
     title: "Chatbot AI tanpa bias itu tidak ada. Tanya beberapa sekaligus.",
     subtitle:
       "Kenapa setiap model condong, bagaimana {{count}} model membingkai pertanyaan yang sama secara berbeda, dan metode empat langkah untuk mendengar semua sisi dalam satu chat.",
   },
   intro: {
-    lead: "Setiap chatbot mengaku seimbang. Lalu ia menjawab pertanyaan satu pihak dan menceramahi pihak lain. Anda menyadarinya. Semua orang menyadarinya. Kebanyakan lalu menyimpulkan mereka butuh satu AI yang benar-benar netral.",
+    lead: "Tidak ada chatbot yang paling minim bias untuk semua topik. Ajukan pertanyaan yang sama ke beberapa model, lalu cek bukti yang mereka pakai, informasi yang dilewatkan, dan apakah pendapat yang berlawanan dinilai dengan ukuran yang sama.",
     p2: "AI itu tidak ada. Yang ada: model dengan bingkai berbeda, berdampingan. Di {{appName}} Anda bisa mengajukan pertanyaan yang sama ke model arus utama, model abliterated, dan model dengan pandangan politik yang berlawanan, dalam satu chat, lalu menilai sendiri.",
   },
   neutral: {

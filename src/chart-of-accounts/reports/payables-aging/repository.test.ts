@@ -32,7 +32,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
+    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, supplier_name text NOT NULL,
       supplier_vat_number text, bill_number text, bill_date timestamp, due_date timestamp,

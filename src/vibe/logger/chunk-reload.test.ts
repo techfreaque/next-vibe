@@ -10,6 +10,7 @@ import {
   isPagehideAbortedChunkLoad,
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
+  ROUTE_DATA_SOURCE,
   wasChunkUrlHandledByReload,
 } from "./chunk-reload";
 import { CHUNK_RELOAD_KEY } from "./chunk-reload-policy";
@@ -1004,6 +1005,42 @@ describe("handleChunkLoadFailure", () => {
     ]);
   });
 
+  it.each([
+    [176, "info", OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE],
+    // Too long after it: the person saw the failure and gave up.
+    [1_600, "error", "[chunk] Load failed, page left before the reload"],
+  ] as const)(
+    "tells route data cut by a leaving page from a lost one (%d ms, prod bGTgsGyWOupUwZho)",
+    (leftAfterMs, level, message) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const failedAt = Date.now();
+      const now = spyOn(Date, "now").mockReturnValue(failedAt);
+      try {
+        handleChunkLoadFailure(logger, {
+          source: ROUTE_DATA_SOURCE,
+          error: new TypeError("Load failed"),
+        });
+        now.mockReturnValue(failedAt + leftAfterMs);
+        pageEvents.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        expect(calls).toMatchObject([
+          {
+            level,
+            message,
+            context: {
+              pagehideAfterFailureMs: leftAfterMs,
+              pagehidePersisted: false,
+            },
+          },
+        ]);
+      } finally {
+        now.mockRestore();
+      }
+    },
+  );
+
   it("resumes the pending reload if a failed page returns from the browser cache", async () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
@@ -1541,11 +1578,15 @@ describe("handleChunkLoadFailure", () => {
   });
 
   it.each([
-    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION],
-    [0, "error", "[chunk] Load failed, page started on a later navigation"],
+    [2_048, 200, "old-build", "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-loaded-chunk"],
+    [0, 200, "old-build", "error", "[chunk] Load failed, page started on a later navigation", "later-navigation"],
+    // Gone from our servers: a newer build never needs it, the same build does
+    // (prod 6Qw_J0qkOOSMuyuq).
+    [0, 404, "new-build", "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-newer-build"],
+    [0, 404, "old-build", "error", "[chunk] Load failed, page started on a later navigation", "later-navigation"],
   ] as const)(
-    "counts a navigate document after the reload that loaded the failed chunk (body %d bytes)",
-    async (bodyBytes, level, message) => {
+    "counts a navigate document after the reload that loaded the failed chunk (body %d bytes, HTTP %d, %s)",
+    async (bodyBytes, status, nextBuild, level, message, recoveryEvidence) => {
       const calls: LoggedCall[] = [];
       const logger = createCapturingLogger(calls);
       const original = Object.getOwnPropertyDescriptor(
@@ -1556,7 +1597,7 @@ describe("handleChunkLoadFailure", () => {
       class Sample extends StubResourceTiming {
         override readonly name = `https://unbottled.ai${chunkPath}`;
         override readonly initiatorType = "script";
-        override readonly responseStatus = 200;
+        override readonly responseStatus = status;
         override readonly startTime = 200;
         override readonly requestStart = 210;
         override readonly responseStart = 260;
@@ -1593,6 +1634,7 @@ describe("handleChunkLoadFailure", () => {
         await waitForReload();
         expect(reloads).toBe(1);
         resetChunkReloadForTests();
+        buildId = nextBuild;
         clock.mockReturnValue(Math.floor(performance.timeOrigin) + 3_000);
         observeChunkReloadOutcome(logger);
         await waitForReload();
@@ -1603,10 +1645,7 @@ describe("handleChunkLoadFailure", () => {
             context: {
               chunkId: "4521",
               observedNavigationType: "navigate",
-              recoveryEvidence:
-                bodyBytes > 0
-                  ? "navigation-after-reload-loaded-chunk"
-                  : "later-navigation",
+              recoveryEvidence,
             },
           },
         ]);
@@ -1940,6 +1979,7 @@ describe("handleChunkLoadFailure", () => {
   it("counts verified unload-aborted lazy chunks on non-persisted pagehide while keeping real failures at error", () => {
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -1955,6 +1995,7 @@ describe("handleChunkLoadFailure", () => {
     // Negative guards: timeout, HTTP 404, edge receipt, bfcache persisted, no nearby edge transfers
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "timeout",
@@ -1969,6 +2010,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: true,
         failKind: "error",
@@ -1983,6 +2025,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -1997,6 +2040,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2013,6 +2057,7 @@ describe("handleChunkLoadFailure", () => {
     // with zero bytes, zero wait/read, status 0, and no edge receipt.
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2033,6 +2078,7 @@ describe("handleChunkLoadFailure", () => {
     // Negative guards for Firefox path: real network wait, non-zero bytes, or missing status stay errors
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2052,6 +2098,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",
@@ -2071,6 +2118,7 @@ describe("handleChunkLoadFailure", () => {
     ).toBe(false);
     expect(
       isPagehideAbortedChunkLoad({
+        source: "unhandledrejection",
         reloadRequestedAt: null,
         persisted: false,
         failKind: "error",

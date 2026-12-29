@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     cost: "Biaya penyedia",
     charged: "Ditagihkan kepada pelanggan",
     billed: "Kredit yang ditagihkan",
-    count: "Checkout tanpa pembayaran",
+    count: "Pembayaran yang belum selesai",
     rate: "Persentase",
     average: "Rata-rata harian terkini",
     disputes: "Sengketa",
@@ -23,12 +23,17 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Termasuk pemakaian pemilik",
     marginCause: "Penyebab margin di bawah target",
     marginCauses: {
+      shownPrice: "Biaya di atas harga yang ditampilkan",
       paidPrice: "Harga pemakaian berbayar belum memenuhi target margin",
       ledgerMargin: "Margin pemakaian tercatat di bawah target",
       absorbed: "Permintaan gagal atau tidak ditagih",
       unsettled: "Tagihan penyedia belum tercatat",
       unexplained: "Debit saldo yang belum terjelaskan",
     },
+    host: "Host",
+    listedCost: "Biaya menurut harga daftar",
+    billedCost: "Biaya yang ditagih",
+    listPriceSubject: "Host yang menagih di atas harga daftar kami: {{count}}",
     marginSubject: "{{count}} entri di bawah target margin bersih {{target}}",
     window: "Periode (UTC)",
     provider: "Penyedia",
@@ -430,9 +435,9 @@ export const translations: typeof enTranslations = {
       spendSpike: "Lonjakan pengeluaran",
       refundSpike: "Lonjakan pengembalian dana",
       disputeSpike: "Lonjakan sengketa",
-      cancellationSpike: "Lonjakan pembatalan",
+      cancellationSpike: "Lonjakan langganan berbayar yang berakhir",
       billingGap: "Selisih tagihan",
-      checkoutStall: "Checkout tidak selesai dibayar",
+      checkoutStall: "Pembayaran yang tidak selesai",
     },
     severity: {
       warning: "Peringatan",
@@ -539,7 +544,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Akhir periode (UTC)",
       providersChecked: "Penyedia diperiksa",
       modelsChecked: "Model diperiksa",
-      belowTarget: "Di bawah 30% bersih",
+      belowTarget: "Di bawah 30% bersih atau di atas harga daftar",
       reconcile: "Rekonsiliasi dompet dan biaya yang kami tanggung",
       alertsSent: "Peringatan terkirim",
     },
@@ -550,6 +555,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Saldo berada di bawah ambang isi ulang otomatis sebesar {{amount}}. Periksa apakah dana isi ulang sudah masuk.",
+      autoTopUpFailed:
+        "Isi ulang otomatis terakhir gagal. Periksa metode pembayaran untuk isi ulang yang terpicu saat saldo turun di bawah {{amount}}.",
       balance:
         "Dengan pengeluaran {{rate}} per jam, saldo {{provider}} sebesar {{balance}} akan bertahan sekitar {{hours}} jam.",
       assigned:

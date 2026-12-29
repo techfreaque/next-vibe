@@ -13,6 +13,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -72,7 +73,8 @@ describe("E2E: accountant posts numbered internal voucher and runs monthly accru
     async (fixtures) => {
       const accountant = await createCustomer(fixtures, "iv-accountant");
       const viewer = await createCustomer(fixtures, "iv-viewer");
-      if (!accountant || !viewer) {
+      const outsider = await createCustomer(fixtures, "iv-outsider");
+      if (!accountant || !viewer || !outsider) {
         return;
       }
 
@@ -246,11 +248,13 @@ describe("E2E: accountant posts numbered internal voucher and runs monthly accru
         ready: () =>
           page.getByText("IV-2026-0001").first().waitFor(),
       });
-      await page.getByText("E2E-MEMO-2026-01").first().waitFor();
+
       await page
         .getByRole("button", { name: voucherT("list.createAction"), exact: true })
         .waitFor();
-
+      const { t: collection } = collectionTranslation.scopedT(E2E_LOCALE);
+      await page.getByRole("button", { name: collection("openNamed", { name: "IV-2026-0001" }), exact: true }).filter({ visible: true }).first().click();
+      await page.getByText("E2E-MEMO-2026-01", { exact: true }).first().waitFor();
       // 3. Create a 3-month accrual schedule (100.00 -> 33.33, 33.33, 33.34)
       const scheduleRes = await postAtlas(
         fixtures,
@@ -387,6 +391,13 @@ describe("E2E: accountant posts numbered internal voucher and runs monthly accru
         headers,
       );
       expect(foreignListRes.status).toBe(403);
+      const outsiderHeaders = await authAtlas(fixtures, outsider);
+      const foreignVoucher = await getAtlasFixture(
+        `${fixtures.baseUrl}/api/${E2E_LOCALE}/chart-of-accounts/journal/internal-voucher/${voucherPayload.data.id}`,
+        {},
+        outsiderHeaders,
+      );
+      expect(foreignVoucher.status).toBe(404);
     },
   );
 });

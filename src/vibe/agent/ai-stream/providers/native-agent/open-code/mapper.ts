@@ -1,9 +1,6 @@
-import type { Json } from "../../../../coding-agent/providers/codex/protocol";
-import type {
-  NativeEventSink,
-  NativeTurnStatus,
-} from "../../../../coding-agent/runtime/native-events";
-import { settleTurn } from "../../../../coding-agent/runtime/quota-refusal";
+import type { Json } from "../codex/protocol";
+import type { NativeEventSink, NativeTurnStatus } from "../native-events";
+import { settleTurn } from "../quota-refusal";
 import { openCodePromptResultSchema, openCodeUpdateSchema } from "./types";
 
 const MAX_OUTPUT_BYTES = 32 * 1024;

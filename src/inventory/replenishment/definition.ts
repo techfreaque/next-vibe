@@ -287,6 +287,10 @@ const { GET } = createEndpoint({
       rows: "rows",
       identity: "id",
       title: "productName",
+      presentation: {
+        reference: "warehouseName",
+        priority: ["suggestedQuantity", "projected", "vendorName"],
+      },
       columns: [
         "productName",
         "warehouseName",

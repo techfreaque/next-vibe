@@ -2,13 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Disattivare Account",
+    title: "Disattiva conto",
     titleShort: "Disattivare",
     description:
-      "Disattivare un account. Non può disattivare gli account di sistema o gli account con le linee di inserimento della rivista postate.",
+      "Disattiva un conto. I conti di sistema e quelli con movimenti nel libro giornale non si possono disattivare.",
     accountId: {
       label: "Conto",
-      description: "L'account per disattivare",
+      description: "Conto che vuoi disattivare",
       placeholder: "Scegli un conto",
     },
     errors: {
@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "account non valido ID",
+        description: "ID del conto non valido",
       },
       forbidden: {
         title: "Accesso negato",
@@ -26,44 +26,44 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non poteva disattivare l'account",
+        description: "Impossibile disattivare il conto",
       },
       unknown: {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore imprevisto",
       },
       conflict: {
-        title: "Ha Transazioni",
+        title: "Il conto ha dei movimenti",
         description:
-          "Non può disattivare un account che ha le linee di entrata del diario",
+          "Non puoi disattivare un conto con movimenti nel libro giornale",
       },
       network: {
         title: "Errore di rete",
         description: "Non è possibile raggiungere il server",
       },
-      notFound: { title: "Non trovato", description: "Account non trovato" },
+      notFound: { title: "Non trovato", description: "Conto non trovato" },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
       },
     },
     success: {
-      title: "Riattivato conto",
-      description: "L'account è ora inattivo",
+      title: "Conto disattivato",
+      description: "Il conto è ora inattivo",
     },
     widget: {
       confirmWarning:
-        "Questo account verrà disattivato. Questa azione non può essere annullata per i conti con le transazioni pubblicate.",
+        "Stai per disattivare questo conto. Se ci sono movimenti nel libro giornale, non puoi disattivarlo.",
       doneLabel: "Fatto",
       confirmTitle: "Disattivare Account?",
       confirmDescription:
-        "Questo account sarà disattivato e non può più essere utilizzato per le nuove voci di giornale. Le voci esistenti non sono interessate.",
+        "Se disattivi il conto, non potrai più usarlo per nuove scritture. Le scritture esistenti restano valide.",
       confirmButton: "Sì, disattivare",
       cancelButton: "Annulla",
     },
   },
-  title: "Disattivare Account",
-  description: "Disattivare un account",
-  category: "Grafico dei conti",
-  tag: "Account",
+  title: "Disattiva conto",
+  description: "Disattiva un conto mantenendolo nel piano dei conti.",
+  category: "Piano dei conti",
+  tag: "Conto",
 };

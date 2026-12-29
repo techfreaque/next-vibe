@@ -573,6 +573,8 @@ export const translations: typeof enTranslations = {
       securityHint: "Jaga keamanan akun Anda.",
       data: "Data dan privasi",
       dataHint: "Kendalikan data Anda.",
+      cloudSync: "Sinkronisasi cloud",
+      cloudSyncHint: "Sinkronkan chat dengan instans Anda sendiri",
       creatorHint: "Jangkau lebih banyak orang dan tambah penghasilan.",
       basics: "Informasi dasar",
       basicsHint: "Nama, email untuk masuk, dan kabar terbaru.",
@@ -607,7 +609,7 @@ export const translations: typeof enTranslations = {
       sessionsHint: "Lihat semua perangkat dan keluarkan perangkat dari akun",
       apiKeys: "Kunci API",
       apiKeysHint:
-        "{{modelCount}} model untuk kode Anda, Codex, atau Claude Code",
+        "{{modelCount}} model chat untuk kode Anda, Codex, atau Claude Code",
       exportData: "Ekspor data saya",
       exportDataHint: "Unduh salinan semua data yang kami simpan tentang Anda",
       importChats: "Impor obrolan ChatGPT dan Claude",

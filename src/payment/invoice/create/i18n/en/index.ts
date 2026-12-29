@@ -75,7 +75,6 @@ export const translations = {
       description: "Invoice created in draft status",
     },
     widget: {
-      linePlaceholder: "What do you charge for?",
       sendNow: "Send to customer",
       customerMissing: "Choose who gets this invoice.",
       closeDefaults: "Done",
@@ -88,31 +87,13 @@ export const translations = {
       termsStandard: "{{days}} days",
       draftSaved: "Draft invoice saved",
       draftSavedNumber: "Draft invoice #{{number}} saved",
-      details: "Invoice details",
       draftHint: "Save a draft to review before issuing.",
       items: "Line items",
       itemsDescription:
         "Optional draft lines. Use a decimal VAT rate from 0 to 1.",
-      itemsHint: "Add goods or services to calculate your invoice total.",
-      item: "Description",
-      quantity: "Quantity",
-      unitPrice: "Unit price",
-      manualTaxRate: "Other rate",
-      taxRate: "VAT %",
-      addItem: "Add item",
-      removeItem: "Remove item",
-      itemError:
-        "Enter a description, a positive quantity, a price and a VAT rate from 0 to 100%.",
       itemsTotalError: "The total is too large for one invoice.",
-      summary: "Summary",
-      net: "Net",
-      tax: "VAT",
-      total: "Total",
       customerSelected: "Customer selected",
       clearCustomer: "Clear customer",
-      lineTotal: "Line total",
-      companyCurrencyValue: "Company currency: {{currency}}",
-      companyCurrency: "Uses the company currency unless you select one.",
       back: "Back",
       submit: "Save draft",
       saving: "Saving draft…",
@@ -121,6 +102,23 @@ export const translations = {
       saveFailedHint:
         "Your entries are still here. Review them, then save the draft again.",
       viewButton: "View invoice",
+    },
+  },
+  update: {
+    title: "Edit draft",
+    titleShort: "Edit",
+    description:
+      "Change customer, dates, items or notes before the invoice goes out.",
+    submit: "Save changes",
+    notFound: "This invoice does not exist.",
+    onlyDrafts:
+      "This invoice is already issued. Void it or write a credit note to correct it.",
+    invoiceId: { label: "Invoice", description: "The draft to change" },
+    linesDescription:
+      "The full list of lines. A line with its id is changed, one without is added, a missing one is removed.",
+    success: {
+      title: "Draft saved",
+      description: "The invoice shows your changes.",
     },
   },
   companyId: {

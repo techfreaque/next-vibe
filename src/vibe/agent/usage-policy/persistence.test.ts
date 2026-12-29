@@ -1,3 +1,7 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { PGlite } from "@electric-sql/pglite";
 import {
   afterAll,
@@ -16,6 +20,11 @@ import * as databaseModule from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 
+import {
+  importSourcePolicyRows,
+  readSourcePolicyRows,
+} from "../ai-stream/providers/native-agent/runtime/state-store";
+
 let pg = new PGlite();
 const database = { ...databaseModule };
 function bindDatabase(): void {
@@ -26,7 +35,22 @@ function bindDatabase(): void {
   }));
 }
 bindDatabase();
-afterAll(() => pg.close());
+const savedHome = process.env.PCV_SUBAGENTS_HOME;
+afterAll(async () => {
+  if (savedHome === undefined) {
+    delete process.env.PCV_SUBAGENTS_HOME;
+  } else {
+    process.env.PCV_SUBAGENTS_HOME = savedHome;
+  }
+  await pg.close();
+});
+
+let stateHome = "";
+/** Each test gets its own store: the real one holds this machine's rules. */
+function useEmptyStore(): void {
+  stateHome = mkdtempSync(join(tmpdir(), "vibe-usage-policy-"));
+  process.env.PCV_SUBAGENTS_HOME = stateHome;
+}
 
 const OWNER_ID = "21000000-0000-4000-8000-000000000001";
 const CUSTOMER_ID = "21000000-0000-4000-8000-000000000002";
@@ -46,8 +70,9 @@ const customerUser: JwtPayloadType = {
 };
 
 beforeAll(async () => {
-  const quotaRepository = await import("../coding-agent/usage/repository");
-  mock.module("../coding-agent/usage/repository", () => ({
+  const quotaRepository =
+    await import("../ai-stream/providers/native-agent/quota/repository");
+  mock.module("../ai-stream/providers/native-agent/quota/repository", () => ({
     ...quotaRepository,
     readSavedQuota: (): Promise<
       Awaited<ReturnType<typeof quotaRepository.readSavedQuota>>
@@ -109,6 +134,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  useEmptyStore();
   await pg.exec(`
     DELETE FROM agent_user_source_grants;
     DELETE FROM agent_source_policies;
@@ -228,8 +254,9 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       upsertUserSourceGrant,
     } = await import("./repository");
     const { evaluateNativeQuotaAdmission } =
-      await import("../ai-stream/repository/core/native-quota");
-    const { QuotaProvider } = await import("../coding-agent/usage/schema");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
+    const { QuotaProvider } =
+      await import("../ai-stream/providers/native-agent/quota/schema");
 
     const nowMs = Date.parse("2026-12-13T10:00:00Z");
     const resetsAt = "2026-12-16T10:00:00.000Z";
@@ -407,7 +434,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
 
   it("keeps concurrent reservations across database reopen and settles each run once", async () => {
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const { saveSourcePolicy, withSourcePolicyLock } =
       await import("./repository");
     const { finishPacingReservation, readWeeklySubscriptionValue } =
@@ -536,7 +563,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
 
   it("keeps customer grants separate from owner spend and fails closed on unknown value", async () => {
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const { finishPacingReservation } = await import("./reservations");
     const { saveSourcePolicy, upsertUserSourceGrant } =
       await import("./repository");
@@ -624,7 +651,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const { readAllSourcePolicies, readSourcePolicy, saveSourcePolicy } =
       await import("./repository");
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const params = {
       providerModel: "codex:example",
       user: ownerUser,
@@ -633,26 +660,56 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const empty = await readSourcePolicy("codex");
     expect(empty.success && empty.data.updatedAt).toBeNull();
 
-    await pg.exec(
-      "ALTER TABLE agent_source_policies RENAME TO unavailable_source_policies",
-    );
-    try {
-      expect((await readSourcePolicy("codex")).success).toBe(false);
-      expect((await readAllSourcePolicies()).success).toBe(false);
-      expect((await checkNativeAdmissionDecision(params)).success).toBe(false);
-    } finally {
-      await pg.exec(
-        "ALTER TABLE unavailable_source_policies RENAME TO agent_source_policies",
-      );
-    }
-    await pg.exec(
-      `INSERT INTO agent_source_policies (source,pacing) VALUES ('codex', '{"weeklyBudgetUsd":"corrupt"}')`,
-    );
+    const file = join(stateHome, "not-a-folder");
+    writeFileSync(file, "");
+    process.env.PCV_SUBAGENTS_HOME = file;
+    expect((await readSourcePolicy("codex")).success).toBe(false);
+    expect((await readAllSourcePolicies()).success).toBe(false);
+    expect((await checkNativeAdmissionDecision(params)).success).toBe(false);
+
+    useEmptyStore();
+    importSourcePolicyRows(stateHome, [
+      {
+        source: "codex",
+        pacing: '{"weeklyBudgetUsd":"corrupt"}',
+        override: null,
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
     expect((await readAllSourcePolicies()).success).toBe(false);
     expect((await checkNativeAdmissionDecision(params)).success).toBe(false);
     expect(
       (await saveSourcePolicy({ source: "codex", burnHours: 4 })).success,
     ).toBe(false);
+  });
+
+  it("takes over the rules an instance kept in its database once, unchanged", async () => {
+    const { applySourceOverride, readSourcePolicy } =
+      await import("./repository");
+    const { defaultSourcePacing } = await import("./pacing");
+    const pacing = { ...defaultSourcePacing, reservePercent: 7 };
+    const override = {
+      mode: "burn-until-reset" as const,
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    };
+    await pg.query(
+      "INSERT INTO agent_source_policies (source, pacing, override) VALUES ('codex', $1, $2)",
+      [JSON.stringify(pacing), JSON.stringify(override)],
+    );
+    const taken = await readSourcePolicy("codex");
+    expect(taken.success && taken.data).toMatchObject({ pacing, override });
+
+    // Later changes live in the shared store only. The old row never returns.
+    await applySourceOverride({
+      source: "codex",
+      mode: "clear",
+      resetsAt: null,
+    });
+    const cleared = await readSourcePolicy("codex");
+    expect(cleared.success && cleared.data).toMatchObject({
+      pacing,
+      override: null,
+    });
   });
 
   it("keeps disjoint partial updates and the active override when a source is created concurrently", async () => {
@@ -697,7 +754,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const { setUsagePolicyOverride } = await import("./override/repository");
     const { readSourcePolicy } = await import("./repository");
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
 
     const nowMs = Date.parse("2026-12-13T12:00:00Z");
 
@@ -837,16 +894,22 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     }
 
     // No bogus row was stored
-    const rows = await pg.query<{ source: string }>(
-      "SELECT source FROM agent_source_policies WHERE source = 'agy-google'",
-    );
-    expect(rows.rows).toHaveLength(0);
+    expect(
+      readSourcePolicyRows(stateHome).filter(
+        (row) => row.source === "agy-google",
+      ),
+    ).toHaveLength(0);
 
     // Pre-existing bogus rows are ignored by readAllSourcePolicies
-    await pg.exec(`
-      INSERT INTO agent_source_policies (source, pacing, override)
-      VALUES ('agy-google', '{"enabled":true,"reservePercent":1,"resetDayReservePercent":null,"burnHours":0,"timezone":"UTC","maxValuePerRunUsd":null,"weeklyBudgetUsd":null}'::jsonb, NULL);
-    `);
+    const { defaultSourcePacing } = await import("./pacing");
+    importSourcePolicyRows(stateHome, [
+      {
+        source: "agy-google",
+        pacing: JSON.stringify(defaultSourcePacing),
+        override: null,
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
     const all = await readAllSourcePolicies();
     expect(all.success).toBe(true);
     if (all.success) {

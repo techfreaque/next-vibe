@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
     feedback: "Feedback",
     complaint: "Reclamo",
     partnership: "Partnership",
+    investment: "Investimento",
     other: "Altro",
   },
 
@@ -113,7 +114,7 @@ export const translations: typeof enTranslations = {
     title: "I miei ticket di assistenza",
     titleShort: "Ticket di assistenza",
     description:
-      "Le sue segnalazioni di bug, richieste di funzionalità e domande all'assistenza, con lo stato e l'ultima risposta. Trova qui le risposte, senza cercarle nella posta.",
+      "Qui trovi le tue segnalazioni di errori, richieste di funzionalità e domande all’assistenza, con lo stato e l’ultima risposta. Puoi consultarle qui senza cercarle tra le email.",
     openCount: "Ticket aperti",
     status: {
       label: "Stato",
@@ -122,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Ticket caricati",
-      description: "I suoi ticket di assistenza sono aggiornati.",
+      description: "I tuoi ticket di assistenza sono aggiornati.",
     },
   },
 
@@ -130,7 +131,7 @@ export const translations: typeof enTranslations = {
     title: "Ticket di assistenza",
     titleShort: "Ticket",
     description:
-      "Uno dei suoi ticket con l'intera conversazione: i suoi messaggi e ogni risposta dell'assistenza.",
+      "Un tuo ticket con tutta la conversazione: i tuoi messaggi e tutte le risposte dell’assistenza.",
     success: {
       title: "Ticket caricato",
       description: "Ecco l'intera conversazione.",
@@ -141,19 +142,19 @@ export const translations: typeof enTranslations = {
     title: "Rispondere a un ticket di assistenza",
     titleShort: "Rispondi",
     description:
-      "Aggiunga un messaggio a uno dei suoi ticket. Se era risolto o chiuso, si riapre e l'assistenza riceve il messaggio.",
+      "Aggiungi un messaggio a uno dei tuoi ticket. Se era risolto o chiuso, il ticket si riapre e l’assistenza riceve il messaggio.",
     message: {
       label: "Messaggio",
-      description: "Cosa vuole dire all'assistenza.",
-      placeholder: "Scriva la sua risposta…",
+      description: "Quello che vuoi dire all’assistenza.",
+      placeholder: "Scrivi la tua risposta…",
     },
     response: {
       success:
-        "Il suo messaggio è nel ticket {{ticketRef}}. L'assistenza l'ha ricevuto.",
+        "L’assistenza ha ricevuto il tuo messaggio nel ticket {{ticketRef}}.",
     },
     success: {
       title: "Messaggio inviato",
-      description: "L'assistenza ha ricevuto il suo messaggio.",
+      description: "L’assistenza ha ricevuto il tuo messaggio.",
     },
   },
 
@@ -161,10 +162,10 @@ export const translations: typeof enTranslations = {
     title: "Segnare un ticket di assistenza come risolto",
     titleShort: "Segna come risolto",
     description:
-      "Confermi che uno dei suoi ticket di assistenza è risolto. Passa a risolto; un nuovo messaggio lo riapre.",
+      "Conferma che il tuo ticket di assistenza è risolto. Puoi riaprirlo con un nuovo messaggio.",
     response: {
       success:
-        "Il ticket {{ticketRef}} è risolto. Scriva quando vuole per riaprirlo.",
+        "Il ticket {{ticketRef}} è risolto. Scrivi un nuovo messaggio quando vuoi riaprirlo.",
     },
     success: {
       title: "Ticket risolto",
@@ -396,7 +397,7 @@ export const translations: typeof enTranslations = {
       body: {
         label: "Messaggio",
         description: "Risposta, nota o testo dell'email del cliente.",
-        placeholder: "Scriva la risposta…",
+        placeholder: "Scrivi la risposta…",
       },
       kind: {
         label: "Tipo",
@@ -414,7 +415,7 @@ export const translations: typeof enTranslations = {
         noAddress:
           "Risposta salvata in {{ticketRef}}. Il cliente non ha lasciato un indirizzo email, quindi la vede solo nel ticket.",
         mailFailed:
-          "Risposta salvata in {{ticketRef}}, ma l'email al cliente non è partita. Controlli il registro errori e la invii di nuovo.",
+          "La risposta è stata salvata in {{ticketRef}}, ma l’email al cliente non è partita. Controlla il registro degli errori e inviala di nuovo.",
         note: "Nota interna salvata in {{ticketRef}}.",
         userEmail: "Email del cliente archiviata in {{ticketRef}}.",
       },
@@ -449,12 +450,12 @@ export const translations: typeof enTranslations = {
     unassigned: "Nessuno",
     assigneeMe: "{{name}} (io)",
     loading: "Caricamento del ticket…",
-    you: "Lei",
+    you: "Tu",
     supportBy: "Assistenza · {{name}}",
     noteBy: "Nota interna · {{name}}",
-    waitingForYou: "In attesa della sua risposta",
+    waitingForYou: "In attesa della tua risposta",
     waitingHint:
-      "L'assistenza ha risposto. Se il problema non è ancora risolto, risponda qui sotto e il ticket si riapre.",
+      "L’assistenza ha risposto. Se il problema non è risolto, rispondi qui sotto per riaprire il ticket.",
     markSolved: "È risolto",
     autoResolveHint:
       "Se tutte le attività collegate sono complete, il ticket può essere risolto dopo {{days}} giorni senza risposta.",
@@ -464,18 +465,18 @@ export const translations: typeof enTranslations = {
     sending: "Invio…",
     save: "Salva",
     saving: "Salvataggio…",
-    replyHint: "L'assistenza vede subito la sua risposta.",
-    reopenHint: "Questo ticket è chiuso. Se risponde, si riapre.",
+    replyHint: "L’assistenza vede subito la tua risposta.",
+    reopenHint: "Questo ticket è chiuso. Se rispondi, si riapre.",
     filters: {
       all: "Tutti",
       open: "Aperti",
-      waiting: "Attendono lei",
+      waiting: "In attesa di una tua risposta",
       done: "Chiusi",
     },
     newTicket: "Nuovo ticket",
     emptyTitle: "Ancora nessun ticket di assistenza",
     emptyHint:
-      "Qui compaiono le segnalazioni di bug, le richieste di funzionalità e le domande che invia all'assistenza, con ogni risposta.",
+      "Qui trovi le segnalazioni di errori, le richieste di funzionalità e le domande che invii all’assistenza, con tutte le risposte.",
     openTicket: "Apri il ticket {{ticketRef}}",
     guest: "Ospite",
     noEmail: "Nessuna email indicata",
@@ -489,7 +490,7 @@ export const translations: typeof enTranslations = {
     receivedByMail: "Ricevuta via mail su {{mailbox}}",
     composer: {
       reply: {
-        placeholder: "Risponda al cliente…",
+        placeholder: "Rispondi al cliente…",
         send: "Invia risposta",
         hint: "Va a {{email}} e resta nel ticket.",
         noEmail:
@@ -510,12 +511,12 @@ export const translations: typeof enTranslations = {
     reply: {
       subject: "{{tag}} Re: {{title}}",
       title: "Risposta alla sua richiesta di assistenza ({{ticketRef}})",
-      notice: "L’assistenza ha risposto alla tua richiesta.",
+      notice: "L’assistenza ha risposto alla Sua richiesta.",
       previewText: "Nuova risposta su: {{title}}",
       greeting: "Gentile {{name}},",
       cta: "Veda la risposta dell'assistenza",
       credited:
-        "Premio per la tua segnalazione su {{ticketRef}}: +{{amount}} crediti, accreditati sul tuo account.",
+        "Per la Sua segnalazione nel ticket {{ticketRef}} abbiamo accreditato sul Suo conto +{{amount}} crediti.",
       answerHint:
         "Ha altre domande? Risponda a questa email o dalla pagina del ticket. Il numero {{ticketRef}} resta nell'oggetto, così la sua risposta arriva al ticket giusto.",
     },
@@ -550,24 +551,23 @@ export const translations: typeof enTranslations = {
     ticketNotFoundStaff:
       "Il ticket {{ticketId}} non appartiene a questo account. Lo staff apre qualsiasi ticket con support-ticket-admin.",
     database: "Impossibile leggere o salvare il ticket: {{error}}",
-    messageNotSaved: "Il messaggio non è stato salvato. Riprovi.",
-    nothingToUpdate:
-      "Indichi uno stato, una priorità o una categoria da cambiare.",
+    messageNotSaved: "Il messaggio non è stato salvato. Riprova.",
+    nothingToUpdate: "Indica quale stato, priorità o categoria vuoi cambiare.",
     validation: {
-      title: "Controlli i dati",
+      title: "Controlla i dati",
       description: "Alcuni campi mancano o non sono validi.",
     },
     network: {
       title: "Problema di connessione",
-      description: "La richiesta non ha raggiunto il server. Riprovi.",
+      description: "La richiesta non è arrivata al server. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per vedere i suoi ticket di assistenza.",
+      description: "Accedi per vedere i tuoi ticket di assistenza.",
     },
     forbidden: {
       title: "Non consentito",
-      description: "Il suo account non può aprire questa pagina.",
+      description: "Con il tuo account non puoi aprire questa pagina.",
     },
     notFound: {
       title: "Ticket non trovato",
@@ -576,20 +576,20 @@ export const translations: typeof enTranslations = {
     serverError: {
       title: "Errore del server",
       description:
-        "Qualcosa si è rotto da parte nostra. Riprovi tra un minuto.",
+        "C’è stato un problema da parte nostra. Riprova tra un minuto.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima invii o scarti il messaggio.",
+      description: "Prima invia o scarta il messaggio.",
     },
     conflict: {
       title: "Il ticket è cambiato",
       description:
-        "Qualcuno ha aggiornato questo ticket. Ricarichi la pagina e riprovi.",
+        "Qualcuno ha appena aggiornato questo ticket. Ricarica la pagina e riprova.",
     },
   },
 };

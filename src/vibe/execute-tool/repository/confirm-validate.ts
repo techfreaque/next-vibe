@@ -142,7 +142,7 @@ async function unreadableMediaFile(
     return null;
   }
   const { collectMediaFailure, resolveMediaSource } =
-    await import("../../agent/shared/media-generation");
+    await import("../../agent/media/shared/media-generation");
   for (const link of links) {
     const missing = collectMediaFailure();
     const source = await resolveMediaSource(

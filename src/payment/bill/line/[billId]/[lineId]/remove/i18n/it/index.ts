@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     description: "Fattura fornitore contenente la riga da rimuovere",
   },
   lineId: {
-    label: "Linea ID",
+    label: "ID riga",
     description: "ID della voce di linea per rimuovere",
     placeholder: "Inserisci la riga ID",
   },
@@ -83,6 +83,6 @@ export const translations: typeof enTranslations = {
     warning:
       "La riga verrà rimossa definitivamente e il totale della bozza verrà ricalcolato.",
     confirm: "Rimuovi la linea",
-    removed: "Elemento di linea rimosso",
+    removed: "Riga rimossa",
   },
 };

@@ -95,6 +95,8 @@ export const translations = {
   },
   widget: {
     extra: {
+      creditsPurchased: "Credits bought",
+      creditsUnused: "Paid credits not used yet",
       nothingRecorded: "Nothing recorded",
       paidShareHint2:
         "Purchased packs and subscriptions, of spend with known funding; {{missing}} has origin missing",

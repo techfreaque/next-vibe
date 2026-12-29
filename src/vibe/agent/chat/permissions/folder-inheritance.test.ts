@@ -16,7 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { chatFolders, chatThreads } from "../db";
-import { ChatMessageRole } from "../enum";
+import { ChatMessageRole, ThreadModerationStatus } from "../enum";
 import folderContentsEndpoints from "../folder-contents/[rootFolderId]/definition";
 import { FolderContentsRepository } from "../folder-contents/[rootFolderId]/repository";
 import folderUpdateEndpoints from "../folders/subfolders/[subFolderId]/update/definition";
@@ -32,11 +32,12 @@ import { MessagesRepository } from "../threads/[threadId]/messages/repository";
 import {
   canCreateFolder,
   canCreateThreadInFolder,
-  canGuestViewFolder,
+  canGuestView,
   canManageFolder,
   canPostInThread,
   canViewFolder,
   canViewThread,
+  isPublicLinkOpenToGuests,
   loadFolderPermissionMap,
 } from "./permissions";
 
@@ -271,7 +272,9 @@ describe("folder permission inheritance", () => {
           await canViewThread(user, thread, folder, logger, defaultLocale),
         ).toBe(view);
       }
-      expect(await canGuestViewFolder(folder, {})).toBe(view);
+      expect(await canGuestView(folder, {})).toBe(view);
+      expect(await isPublicLinkOpenToGuests(folderId)).toBe(view);
+      expect(await isPublicLinkOpenToGuests(threadId)).toBe(view);
       expect(
         await canManageFolder(reader.user, folder, logger, defaultLocale),
       ).toBe(write);
@@ -309,6 +312,41 @@ describe("folder permission inheritance", () => {
       ).toBe(true);
     },
   );
+
+  it("gives a guest one answer for missing, hidden and private ids", async () => {
+    const hidden = eq(chatThreads.id, sharedParentThreadId);
+    const answers: boolean[] = [
+      await isPublicLinkOpenToGuests(crypto.randomUUID()),
+    ];
+    try {
+      for (const change of [
+        { moderationStatus: ThreadModerationStatus.REMOVED },
+        { rootFolderId: DefaultFolderId.PRIVATE, folderId: null },
+      ]) {
+        await db
+          .update(chatThreads)
+          .set({
+            moderationStatus: ThreadModerationStatus.VISIBLE,
+            rootFolderId,
+            folderId: sharedParentId,
+            ...change,
+          })
+          .where(hidden);
+        answers.push(await isPublicLinkOpenToGuests(sharedParentThreadId));
+      }
+    } finally {
+      await db
+        .update(chatThreads)
+        .set({
+          moderationStatus: ThreadModerationStatus.VISIBLE,
+          rootFolderId,
+          folderId: sharedParentId,
+        })
+        .where(hidden);
+    }
+    expect(answers).toEqual([false, false, false]);
+    expect(await isPublicLinkOpenToGuests(sharedParentThreadId)).toBe(true);
+  });
 
   it("still requires the public folder moderation role when its owner creates a subfolder", async () => {
     expect(

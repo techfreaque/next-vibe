@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -14,11 +14,11 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { stripThinkTags } from "../../text-to-speech/content-processing";
+import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { AiStreamRunPostResponseOutput } from "../run/definition";
 import type { AiStreamT } from "../stream/i18n";
-import { AbortReason } from "./core/constants";
 import { providerErrorTranslationKey } from "./errors/provider-error-key";
+import { AbortReason } from "./run-state/constants";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 /** Return true when the parent explicitly stopped a child before it produced output. */
@@ -115,6 +115,74 @@ export function headlessCreditCost(
 }
 
 /**
+ * The run's result with the follow-up turns that answered its wakeUp calls:
+ * the thread's newest answer and what all turns cost, each as its own meter
+ * settled it.
+ */
+export async function withFollowUpTurns(
+  first: HeadlessAiStreamResult,
+  followUps: readonly HeadlessAiStreamResult[],
+  threadId: string,
+): Promise<HeadlessAiStreamResult> {
+  if (followUps.length === 0) {
+    return first;
+  }
+  const turns = [first, ...followUps];
+  const total = (
+    credits: (turn: HeadlessAiStreamResult) => number | undefined,
+  ): number => turns.reduce((sum, turn) => sum + (credits(turn) ?? 0), 0);
+  const run: HeadlessAiStreamResult = {
+    ...first,
+    totalCreditsDeducted: total((turn) => turn.totalCreditsDeducted),
+    totalCreditsCharged: total(
+      (turn) => turn.totalCreditsCharged ?? turn.totalCreditsDeducted,
+    ),
+    budgetCreditsUsed: total((turn) => turn.budgetCreditsUsed),
+  };
+  const later = await db
+    .select({ id: chatMessages.id, content: chatMessages.content })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        gt(
+          chatMessages.createdAt,
+          sql`(SELECT m.created_at FROM ${chatMessages} m WHERE m.id = ${first.lastAiMessageId})`,
+        ),
+      ),
+    )
+    .orderBy(desc(chatMessages.createdAt));
+  const [latest] = later;
+  // "I started it" is no result when the turn that had to report it failed.
+  const failed = followUps.findLast(
+    (turn) => turn.providerErrorText || turn.providerFailureFinishReason,
+  );
+  if (!latest && failed) {
+    return {
+      ...run,
+      lastAiMessageContent: null,
+      providerErrorText: failed.providerErrorText,
+      errorText: failed.errorText,
+      providerFailureFinishReason: failed.providerFailureFinishReason,
+    };
+  }
+  return latest
+    ? {
+        ...run,
+        lastAiMessageId: latest.id,
+        lastAiMessageContent:
+          later.find(({ content }) => stripThinkTags(content ?? ""))?.content ??
+          first.lastAiMessageContent,
+        assistantMessageWritten: true,
+        providerErrorText: null,
+        errorText: null,
+        providerFailureFinishReason: null,
+      }
+    : run;
+}
+
+/**
  * Shape the headless turn result into the ai-run response: read the last
  * assistant message + tokens from the DB (in-memory content for incognito),
  * strip think-tags, fetch thread metadata, and attach the pre-call summary.
@@ -157,7 +225,7 @@ export async function shapeRunResult(params: {
   // Only this run's own visible text can turn a provider failure into a partial answer.
   if (
     providerFailed &&
-    (!stripThinkTags(rawText ?? "").trim() ||
+    (!stripThinkTags(rawText ?? "") ||
       providerErrorKey === "errors.antigravityToolPermissionDenied")
   ) {
     const denialCode = contentFiltered
@@ -167,11 +235,11 @@ export async function shapeRunResult(params: {
         : "ai-run-provider-stream-error";
     return withRouteFailureSource(
       fail({
-        message: t(
-          contentFiltered
-            ? "errors.contentFiltered"
-            : (providerErrorKey ?? "errors.streamError"),
-        ),
+        message: contentFiltered
+          ? t("errors.contentFiltered")
+          : providerErrorKey
+            ? t(providerErrorKey)
+            : (headlessResult.errorText ?? t("errors.streamError")),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
       "handler-result",
@@ -201,7 +269,10 @@ export async function shapeRunResult(params: {
       )
       .limit(1);
 
-    rawText = providerFailed ? rawText : (aiMessage?.content ?? rawText);
+    const stored = aiMessage?.content;
+    if (!providerFailed && stored && stripThinkTags(stored)) {
+      rawText = stored;
+    }
     promptTokens = aiMessage?.metadata?.promptTokens ?? null;
     completionTokens = aiMessage?.metadata?.completionTokens ?? null;
   }
@@ -232,6 +303,7 @@ export async function shapeRunResult(params: {
 
   return success({
     text,
+    ...(headlessResult.errorText && { endedEarly: headlessResult.errorText }),
     threadId: resultThreadId,
     lastAiMessageId: headlessThreadMode !== "none" ? lastAiMessageId : null,
     threadTitle,

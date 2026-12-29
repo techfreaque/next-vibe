@@ -315,6 +315,31 @@ export class PaymentClawbackRepository {
         referralReversedConfirmed = referral.data.reversedConfirmed;
       }
 
+      if (target.transactionId && fraction > 0) {
+        const { cancelWhopPlanChangeForReversal } =
+          await import("@/subscription/planned-change");
+        const canceled = await cancelWhopPlanChangeForReversal(
+          target.transactionId,
+        );
+        if (!canceled.ok) {
+          logger.error(
+            "Could not clear the Whop plan change after payment reversal",
+            {
+              transactionId: target.transactionId,
+              status: canceled.status,
+            },
+          );
+          return fail({
+            message: scopedTranslation
+              .scopedT(defaultLocale)
+              .t("errors.server.detail", {
+                error: canceled.message,
+              }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+      }
+
       logger.info("Payment reversal applied", {
         kind: reversal.kind,
         sourceRef: reversal.sourceRef,

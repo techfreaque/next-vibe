@@ -35,15 +35,15 @@ export const category: CategoryDefinition = {
     "en-GLOBAL":
       "Turn quotes into orders, ship goods and invoice what you delivered.",
     "de-DE":
-      "Aus Angeboten Aufträge machen, Ware ausliefern und Geliefertes abrechnen.",
+      "Mach aus Angeboten Aufträge, liefere die Ware und rechne ab, was du geliefert hast.",
     "pl-PL":
       "Zamieniaj oferty w zamówienia, wysyłaj towar i fakturuj to, co dostarczono.",
     "fr-FR":
       "Transformez vos devis en commandes, livrez et facturez ce qui est livré.",
     "it-IT":
-      "Trasformi i preventivi in ordini, spedisca la merce e fatturi il consegnato.",
+      "Trasforma i preventivi in ordini, spedisci la merce e fattura ciò che hai consegnato.",
     "es-ES":
-      "Convierta presupuestos en pedidos, entregue la mercancía y facture lo entregado.",
+      "Convierte presupuestos en pedidos, entrega la mercancía y factura lo que hayas entregado.",
     "sk-SK": "Z ponúk robte objednávky, expedujte tovar a fakturujte dodané.",
     "hi-IN": "कोटेशन को ऑर्डर बनाएं, माल भेजें और जो डिलीवर हुआ उसका इनवॉइस बनाएं।",
     "pt-BR":
@@ -70,13 +70,15 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Every sale and refund: website, invoices and shop counter.",
         "de-DE":
-          "Jeder Verkauf und jede Erstattung: Website, Rechnungen, Ladenkasse.",
+          "Sieh alle Verkäufe und Erstattungen aus Website, Rechnungen und Ladenkasse.",
         "pl-PL":
           "Każda sprzedaż i każdy zwrot: strona, faktury i kasa w sklepie.",
         "fr-FR":
           "Chaque vente et chaque remboursement : site, factures et caisse.",
-        "it-IT": "Ogni vendita e ogni rimborso: sito, fatture e cassa.",
-        "es-ES": "Cada venta y cada reembolso: web, facturas y caja de tienda.",
+        "it-IT":
+          "Consulta tutte le vendite e tutti i rimborsi da sito, fatture e cassa.",
+        "es-ES":
+          "Consulta todas las ventas y reembolsos de la web, las facturas y la caja de la tienda.",
         "sk-SK": "Každý predaj a vrátenie peňazí: web, faktúry a pokladnica.",
         "hi-IN": "हर बिक्री और रिफंड: वेबसाइट, इनवॉइस और दुकान का काउंटर।",
         "pt-BR": "Cada venda e reembolso: site, faturas e caixa da loja.",
@@ -86,11 +88,14 @@ export const category: CategoryDefinition = {
       [SALES_ORDERS_ALIAS]: {
         "en-US": "Orders by customer, delivery and invoicing status.",
         "en-GLOBAL": "Orders by customer, delivery and invoicing status.",
-        "de-DE": "Aufträge nach Kunde, Liefer- und Abrechnungsstand.",
+        "de-DE":
+          "Sieh dir Aufträge nach Kunde, Lieferstand und Abrechnungsstand an.",
         "pl-PL": "Zamówienia według klienta, stanu dostawy i fakturowania.",
         "fr-FR": "Commandes par client, état de livraison et de facturation.",
-        "it-IT": "Ordini per cliente, stato di consegna e fatturazione.",
-        "es-ES": "Pedidos por cliente, estado de entrega y de facturación.",
+        "it-IT":
+          "Consulta gli ordini per cliente, stato di consegna e stato di fatturazione.",
+        "es-ES":
+          "Consulta los pedidos por cliente, estado de entrega y estado de facturación.",
         "sk-SK": "Objednávky podľa zákazníka, stavu dodania a fakturácie.",
         "hi-IN": "ग्राहक, डिलीवरी और इनवॉइस स्टेटस के हिसाब से ऑर्डर।",
         "pt-BR": "Pedidos por cliente, status de entrega e de faturamento.",
@@ -99,11 +104,13 @@ export const category: CategoryDefinition = {
       "payment-invoice-list": {
         "en-US": "Customer invoices, including those raised from orders.",
         "en-GLOBAL": "Customer invoices, including those raised from orders.",
-        "de-DE": "Ausgangsrechnungen, auch die aus Aufträgen.",
+        "de-DE": "Sieh deine Ausgangsrechnungen, auch die aus Aufträgen.",
         "pl-PL": "Faktury sprzedaży, także te wystawione z zamówień.",
         "fr-FR": "Factures clients, y compris celles issues des commandes.",
-        "it-IT": "Fatture ai clienti, anche quelle generate dagli ordini.",
-        "es-ES": "Facturas a clientes, también las emitidas desde pedidos.",
+        "it-IT":
+          "Consulta le fatture ai clienti, comprese quelle generate dagli ordini.",
+        "es-ES":
+          "Consulta las facturas a clientes, incluidas las emitidas a partir de pedidos.",
         "sk-SK": "Vydané faktúry vrátane faktúr z objednávok.",
         "hi-IN": "ग्राहक इनवॉइस, ऑर्डर से बने इनवॉइस भी।",
         "pt-BR":

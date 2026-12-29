@@ -3,14 +3,12 @@ export const translations = {
     title: "AI Music Generator, Voices and Transcription | {{appName}}",
     description:
       "{{musicCount}} AI music models, {{voiceCount}} text to speech voices, {{sttCount}} transcription models. Suno alternatives with real prices per clip and minute. Free credits.",
-    category: "Model Comparison",
     imageAlt: "{{appName}}: AI music, voice and transcription models compared",
     keywords:
       "AI music generator, Suno alternative, AI song generator, AI beat generator, Lyria 3, ElevenLabs Music, Sonauto, MusicGen, AI text to speech, AI voice generator, AI voice generator free credits, text to speech voices, ElevenLabs alternative, Kokoro TTS, Gemini TTS, speech to text, AI transcription, Whisper, Whisper Large V3, Deepgram Nova-2, GPT-4o Mini Transcribe, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Comparison",
     readTime: "11 min read",
     title: "Songs, beats, voices, transcripts. One account.",
     subtitle:

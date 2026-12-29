@@ -19,7 +19,7 @@ import {
   buildPreCaptureAttemptSnapshot,
   preCaptureAttemptSnapshotSchema,
 } from "../../risk/pre-capture-snapshot";
-import { type WhopPayment, whopPaymentSchema } from "./api";
+import { type WhopPayment, whopPaymentFields } from "./api";
 
 export const whopAttemptEvidenceSchema = z.object({
   cardFingerprint: z.string().optional(),
@@ -94,7 +94,7 @@ const attemptMailSchema = z.object({
   country: z.string().nullish(),
 });
 const attemptMailEnvelopeSchema = z.object({
-  data: whopPaymentSchema.pick({
+  data: whopPaymentFields.pick({
     id: true,
     billing_address: true,
     payment_instrument: true,

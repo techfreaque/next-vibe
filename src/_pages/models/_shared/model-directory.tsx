@@ -7,6 +7,9 @@
  * links stay in the HTML while the list is collapsed.
  */
 
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import type { DirectoryGroup } from "next-vibe/agent/models/public-catalog/model-catalog-entries";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
@@ -18,9 +21,6 @@ import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
 import { CONTAINER } from "../../story/_shared/marketing";
-import { scopedTranslation } from "../i18n";
-import type { DirectoryGroup } from "./model-catalog-entries";
-import { modelHref } from "./model-format";
 
 export function ModelDirectory({
   locale,

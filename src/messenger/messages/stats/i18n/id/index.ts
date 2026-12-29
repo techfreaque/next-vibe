@@ -270,10 +270,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Tidak diukur",
     title: "Statistik email",
     total: "Total",
     sent: "Terkirim",
-    delivered: "Diterima",
+    delivered: "Pengiriman terkonfirmasi",
     opened: "Dibuka",
     clicked: "Diklik",
     bounced: "Terpental",
@@ -331,5 +332,16 @@ export const translations: typeof enTranslations = {
       asc: "Naik",
       desc: "Turun",
     },
+  },
+  figures: {
+    title: "Pengiriman email",
+    description:
+      "Email terkirim, terpental, dan gagal, dibandingkan dengan periode sebelumnya.",
+    sent: "Email terkirim",
+    bounced: "Email yang terpental",
+    bounceRate: "Porsi email yang terpental",
+    failed: "Email yang gagal dikirim",
+    overTime: "Email dari waktu ke waktu",
+    byType: "Email menurut jenis",
   },
 };

@@ -183,15 +183,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Szukaj w kolejce...",
     },
     queue: {
-      position: "#",
+      manual: "Tylko ręcznie",
+      created: "Utworzono {{age}}",
+      late: "{{duration}} po terminie",
+      average: "Śr. {{duration}}",
       nextRun: "Następne uruchomienie",
       lastRun: "Ostatnie uruchomienie",
       never: "Nigdy",
       notScheduled: "Nie zaplanowano",
-      in: "za",
-      ago: "temu",
-      justNow: "właśnie teraz",
-      overdue: "przeterminowane",
       hiddenBadge: "Ukryte",
       owner: {
         system: "System",
@@ -205,8 +204,12 @@ export const translations: typeof enTranslations = {
       run: "Uruchom teraz",
     },
     bulk: {
+      confirmDisable:
+        "Te zadania znikną z kolejki i przestaną działać według harmonogramu. Możesz je włączyć ponownie w sekcji „Wszystkie zadania”.",
+      confirmRun:
+        "Te zadania uruchomią się teraz. Wyniki znajdziesz w historii.",
       selected: "{count} zaznaczono",
-      selectAll: "Zaznacz wszystkie",
+      selectAll: "Zaznacz tę stronę",
       selectTask: "Zaznacz {{name}}",
       clearSelection: "Wyczyść zaznaczenie",
       enable: "Włącz",
@@ -215,13 +218,13 @@ export const translations: typeof enTranslations = {
       delete: "Usuń",
       confirmDeleteTitle: "Usunąć zadania?",
       confirmDelete:
-        "Usunąć {count} zadanie(a)? Tej operacji nie można cofnąć.",
+        "Usunięcie tych zadań usunie również historię ich wykonań. Tej operacji nie można cofnąć.",
       cancel: "Anuluj",
       success: "{{succeeded}} udanych, {{failed}} nieudanych",
     },
     empty: {
       noTasks: "Kolejka jest pusta",
-      noTasksDesc: "Brak aktywnych zadań z zaplanowanymi uruchomieniami",
+      noTasksDesc: "Tutaj są aktywne zadania, także te uruchamiane ręcznie.",
       noMatches: "Żadne zadania nie pasują do filtrów",
       noMatchesDesc: "Spróbuj dostosować kryteria wyszukiwania lub filtrowania",
       clearFilters: "Wyczyść filtry",

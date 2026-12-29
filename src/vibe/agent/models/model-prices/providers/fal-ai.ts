@@ -10,12 +10,12 @@ import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { imageGenModelDefinitions } from "../../../image-generation/models";
+import { imageGenModelDefinitions } from "../../../media/image-generation/models";
 import {
   MUSIC_DURATION_SECONDS,
   MusicDuration,
-} from "../../../music-generation/enum";
-import { musicGenModelDefinitions } from "../../../music-generation/models";
+} from "../../../media/music-generation/enum";
+import { musicGenModelDefinitions } from "../../../media/music-generation/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";

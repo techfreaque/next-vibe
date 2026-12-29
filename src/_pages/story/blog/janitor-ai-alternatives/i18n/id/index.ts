@@ -6,7 +6,6 @@ export const translations: typeof enTranslations = {
     "Bandingkan 11 alternatif Janitor AI tanpa sensor untuk roleplay panjang: memori, lorebook, dan harga di SillyTavern, Chub, SpicyChat, Venice, dan lainnya.",
   keywords:
     "alternatif Janitor AI, situs seperti Janitor AI, roleplay AI gratis, kartu karakter, AI companion",
-  category: "Perbandingan",
   readTime: "5 menit baca",
   back: "Kembali ke blog",
   subtitle:
@@ -41,7 +40,8 @@ export const translations: typeof enTranslations = {
     price: "Mulai {{subPrice}}/bulan",
     title: "{{appName}} untuk adegan yang ingin Anda tulis dengan cara Anda",
     models:
-      "Kami yang menjalankan {{appName}}. Katalognya berisi {{modelCount}} model chat, termasuk {{uncensored}} pilihan tanpa sensor. Sebelum memakai model tanpa sensor, tamu maupun pemilik akun harus mengonfirmasi sendiri bahwa mereka berusia 18 tahun ke atas dan menerima output tanpa sensor. Persetujuan bisa ditarik di pengaturan.",
+      "Kami yang menjalankan {{appName}}. Katalognya berisi {{modelCount}} model chat, termasuk {{uncensored}} pilihan tanpa sensor. Sebelum memakai model tanpa sensor, tamu maupun pemilik akun harus mengonfirmasi sendiri bahwa mereka berusia 18 tahun ke atas dan menerima output tanpa sensor.",
+    consentSettings: "Kelola persetujuan di pengaturan chat",
     example: "Salah satu model tanpa sensor yang tersedia adalah {{ownModel}}.",
     skills:
       "Skill Roleplay meminta model tetap dalam karakter dan menyerahkan tindakan karakter Anda kepada Anda. Thea dan Hermes adalah skill companion bawaan untuk percakapan yang berlanjut. Kalau Anda hanya ingin menjelajahi tokoh siap pakai, direktori karakter Janitor adalah titik awal yang lebih mudah.",

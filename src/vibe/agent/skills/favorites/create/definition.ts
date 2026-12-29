@@ -35,22 +35,22 @@ import {
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
 } from "../../../ai-stream/vision-models";
+import { getClientAvailability } from "../../../availability/env-availability-state";
 import { parseSkillId } from "../../../chat/slugify";
-import { getClientAvailability } from "../../../env-availability-store";
-import { imageGenModelSelectionSchema } from "../../../image-generation/models";
-import { musicGenModelSelectionSchema } from "../../../music-generation/models";
-import { sttModelSelectionSchema } from "../../../speech-to-text/models";
+import { imageGenModelSelectionSchema } from "../../../media/image-generation/models";
+import { musicGenModelSelectionSchema } from "../../../media/music-generation/models";
+import { sttModelSelectionSchema } from "../../../media/speech-to-text/models";
 import {
   TtsModelId,
   voiceModelSelectionSchema,
-} from "../../../text-to-speech/models";
-import { videoGenModelSelectionSchema } from "../../../video-generation/models";
+} from "../../../media/text-to-speech/models";
+import { videoGenModelSelectionSchema } from "../../../media/video-generation/models";
 import type {
   FiltersModelSelection,
   ManualModelSelection,
 } from "../../create/definition";
 import { IntelligenceLevel, ModelSelectionType } from "../../enum";
-import { pickSkillVariant } from "../../pick-variant";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import { FAVORITE_CREATE_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Eingangsrechnung stornieren",
   titleShort: "Rechnung stornieren",
   description:
-    "Ziehen Sie eine nie freigegebene Rechnung zurück, etwa eine doppelt erfasste oder eine zur falschen Bestellung. Sie bleibt als storniert im Bestand und gilt nicht mehr als abgerechnet.",
+    "Zieh eine Rechnung zurück, die noch nie freigegeben wurde, etwa ein Duplikat oder eine Rechnung zur falschen Bestellung. Sie bleibt als storniert erhalten und gilt nicht mehr als abgerechnet.",
   billId: "Rechnungsreferenz",
   reason: "Grund",
   reasonPlaceholder: "Zum Beispiel: doppelt erfasst",
@@ -15,9 +15,9 @@ export const translations: typeof enTranslations = {
   confirm: "Rechnung stornieren",
   viewBill: "Zurück zur Rechnung",
   notVoidable:
-    "Nur Entwürfe und eingegangene Rechnungen lassen sich stornieren. Freigegebene Rechnungen korrigieren Sie mit einer Lieferantengutschrift.",
+    "Entwürfe und eingegangene Rechnungen kannst du stornieren. Freigegebene Rechnungen korrigierst du mit einer Lieferantengutschrift.",
   hasPayments:
-    "Dieser Rechnung ist bereits Geld zugeordnet. Heben Sie diese Zuordnung zuerst auf.",
+    "Dieser Rechnung ist bereits Geld zugeordnet. Hebe zuerst die Zuordnung auf.",
   success: {
     title: "Rechnung storniert",
     description: "Die Bestellmengen lassen sich wieder abrechnen.",
@@ -25,11 +25,11 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um Rechnungen zu stornieren",
+      description: "Melde dich an, um Rechnungen zu stornieren",
     },
     validation: {
       title: "Eingabe prüfen",
-      description: "Geben Sie einen Grund mit höchstens 500 Zeichen an",
+      description: "Gib einen Grund mit höchstens 500 Zeichen an",
     },
     server: {
       title: "Serverfehler",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Zum Stornieren brauchen Sie die Rolle Buchhaltung",
+      description: "Zum Stornieren brauchst du die Rolle Buchhaltung",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
       VOIDED: "Storniert",

@@ -115,6 +115,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "Nie udało się zapisać sprzeciwu. Odśwież stronę i spróbuj ponownie.",
     cannotLinkLeadToItself: "Nie można powiązać leada z samym sobą",
     linkFailed: "Nie udało się powiązać leadów",
   },

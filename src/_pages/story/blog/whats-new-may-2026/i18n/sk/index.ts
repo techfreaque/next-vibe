@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex, Dreamer a Autopilot: tvoja AI si pamätá",
     description:
       "Trvalá pamäť, nočné spracovanie a úlohy na pozadí, plus úpravy obrázkov, video a hudba. Nahlás chybu a získaj {{credits}} kreditov.",
-    category: "Novinky",
     imageAlt: "unbottled.ai: novinky v máji 2026",
     keywords:
       "unbottled ai, pamäť AI Cortex, reflexia AI Dreamer, Autopilot AI, tvorba obrázkov, tvorba videa, tvorba hudby, sloboda prejavu v AI",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Späť na blog",
-    category: "Novinky",
     readTime: "6 min čítania",
     title: "Cortex. Dreamer. Autopilot. Tvoja AI si už pamätá.",
     subtitle:

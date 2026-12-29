@@ -1,4 +1,11 @@
 export const translations = {
+  error: {
+    title: "Error",
+    message: "An error occurred. Please try again.",
+    general: {
+      unknown_validation_error: "An unknown validation error occurred.",
+    },
+  },
   errorTypes: {
     too_many_requests: "Too many requests. Wait a moment and try again.",
     auth_error: "Authentication error",
@@ -84,6 +91,12 @@ export const translations = {
     },
   },
   errors: {
+    serverError: {
+      description: "A server error occurred. Please try again.",
+    },
+    validationFailed: {
+      description: "Validation failed. Please check your input.",
+    },
     invalid_request_data: "Invalid request data",
     // Detailed variants. The bare labels above and every `errorTypes.*` entry
     // double as generic, param-free banner text, so the cause gets its own key
@@ -125,6 +138,16 @@ export const translations = {
      */
     report: "{{header}}{{fields}}{{hints}}",
     unexpected: "Validation failed unexpectedly: {{error}}",
+  },
+  cli: {
+    vibe: {
+      errors: {
+        routeUnavailableOnServer:
+          "{{toolName}} runs only in the vibe CLI. This server does not offer it.",
+        executionFailed: "Execution failed",
+        unknownErrorDetail: "An unknown error occurred: {{error}}",
+      },
+    },
   },
   shared: {
     permissions: {

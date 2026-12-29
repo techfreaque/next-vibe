@@ -6,23 +6,23 @@ import { getFullPath, getPreferredName } from "next-vibe/core/core-utils/path";
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 import { SUPPORT_TICKET_ALIAS } from "@/contact/tickets/constants";
 
-import { AUDIO_TRIM_ALIAS } from "../../agent/audio-trim/constants";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
-import { DESCRIBE_AUDIO_ALIAS } from "../../agent/describe-audio/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
-import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
-import { IMAGE_CONCAT_ALIAS } from "../../agent/image-concat/constants";
-import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
-import { UPSCALE_IMAGE_ALIAS } from "../../agent/image-upscale/constants";
+import { AUDIO_TRIM_ALIAS } from "../../agent/media/audio-trim/constants";
+import { DESCRIBE_AUDIO_ALIAS } from "../../agent/media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/media/describe-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../agent/media/image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../agent/media/image-crop/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "../../agent/media/image-upscale/constants";
+import { SOUND_EFFECT_ALIAS } from "../../agent/media/sound-effects/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../agent/media/text-to-speech/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/media/video-audio-mux/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../agent/media/video-concat/constants";
+import { VIDEO_FRAME_ALIAS } from "../../agent/media/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
 import { MODEL_LIST_ALIAS } from "../../agent/models/list/constants";
-import { SOUND_EFFECT_ALIAS } from "../../agent/sound-effects/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../../agent/text-to-speech/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
-import { VIDEO_CONCAT_ALIAS } from "../../agent/video-concat/constants";
-import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import { toolSchemaSummary } from "./tool-arguments";
 
 /** `tool-name`, `tool-name(...)` or an example call with its toolName. */

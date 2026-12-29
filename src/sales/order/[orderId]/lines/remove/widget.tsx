@@ -9,7 +9,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { SalesOrderStatus } from "../../../../enum";
-import { SalesOrderActionPage } from "../../../action-confirm";
+import { SalesOrderActionPage } from "../../../shared/action-confirm";
 import type definition from "./definition";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

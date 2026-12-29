@@ -34,7 +34,6 @@ import { HoldOutcome, HoldReason } from "../hold-review/enum";
 import { loadSignupNetwork } from "../signup-evidence";
 import {
   dossierPageSize,
-  dossierProviders,
   type DossierRequest,
   type DossierResponse,
 } from "./definition";
@@ -73,10 +72,10 @@ export class PaymentAttemptDossierRepository {
         db
           .select({
             id: payment.id,
-            provider: sql<
-              DossierResponse["payments"][number]["provider"]
-            >`${payment.provider}`,
+            provider: payment.provider,
             status: payment.status,
+            amount: payment.amount,
+            currency: payment.currency,
             createdAt: payment.createdAt,
             latestFailureCode: payment.failureCode,
             declinedBeforePayment: exists(
@@ -126,11 +125,7 @@ export class PaymentAttemptDossierRepository {
           .from(payment)
           .leftJoin(risk, eq(risk.paymentTransactionId, payment.id))
           .where(
-            and(
-              eq(payment.userId, user.id),
-              isNull(payment.deletedUserRef),
-              inArray(payment.provider, dossierProviders),
-            ),
+            and(eq(payment.userId, user.id), isNull(payment.deletedUserRef)),
           )
           .orderBy(desc(payment.createdAt), desc(payment.id))
           .limit(dossierPageSize + 1)
@@ -151,7 +146,7 @@ export class PaymentAttemptDossierRepository {
 
       const selected = rows.slice(0, dossierPageSize);
       const intents = (
-        provider: (typeof dossierProviders)[number],
+        provider: typeof PaymentProvider.WHOP | typeof PaymentProvider.STRIPE,
       ): string[] => [
         ...new Set(
           selected.flatMap((row) =>
@@ -212,11 +207,14 @@ export class PaymentAttemptDossierRepository {
             }
           : null,
         payments: selected.map((row) => {
-          const providerAttempts = row.intent
-            ? ((row.provider === PaymentProvider.WHOP ? whop : stripe).get(
-                row.intent,
-              ) ?? [])
-            : [];
+          const attempts =
+            row.provider === PaymentProvider.WHOP
+              ? whop
+              : row.provider === PaymentProvider.STRIPE
+                ? stripe
+                : undefined;
+          const providerAttempts =
+            attempts && row.intent ? (attempts.get(row.intent) ?? []) : [];
           const paid = providerAttempts.find(
             (attempt) => attempt.status === "paid",
           );
@@ -224,8 +222,12 @@ export class PaymentAttemptDossierRepository {
             id: row.id,
             provider: row.provider,
             status: row.status,
+            amount: Number(row.amount),
+            currency: row.currency,
             createdAt: row.createdAt.toISOString(),
-            network: (paid ?? providerAttempts[0])?.network ?? lookup(null),
+            network: attempts
+              ? ((paid ?? providerAttempts[0])?.network ?? lookup(null))
+              : undefined,
             declinedBeforePayment:
               row.declinedBeforePayment ||
               row.latestFailureCode === HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,

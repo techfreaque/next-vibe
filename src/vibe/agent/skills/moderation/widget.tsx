@@ -1,129 +1,204 @@
-/**
- * Custom Widget for Skills Moderation
- * GET: Table of reported skills with hide/clear action buttons
- * PATCH: Standard form rendering (handled by default EndpointsPage)
- */
-
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import type { SenseTableQuery } from "next-vibe/dataflow/views/table/schema";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
-import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
-import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
-import { Span } from "next-vibe/ui/components/span";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetEndpointMutations,
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetNavigation,
+  useWidgetPlatform,
+  useWidgetResponse,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import BadgeWidget from "next-vibe/unified-ui/widgets/display-only/badge/widget";
+import {
+  type CollectionRow,
+  CollectionWorkspace,
+} from "next-vibe/unified-ui/templates/collection/workspace";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { type JSX, useState } from "react";
+import type { JSX } from "react";
 
-import type definition from "./definition";
-
-interface CustomWidgetProps {
-  field: (typeof definition.GET)["fields"];
-}
+import { SKILL_MODERATION_ALIAS } from "../constants";
+import { SkillStatus } from "../enum";
+import { scopedTranslation as skillLabels } from "../labels/i18n";
+import definition from "./definition";
 
 export function SkillModerationContainer({
   field,
-}: CustomWidgetProps): JSX.Element {
-  const children = field.children;
+}: {
+  field: (typeof definition.GET)["fields"];
+}): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const { push: navigate } = useWidgetNavigation();
-  const [actioned, setActioned] = useState<Set<string>>(new Set());
-
-  const handleModerate = (id: string): void => {
-    void (async (): Promise<void> => {
-      const moderationDef = await import("./definition");
-      navigate(moderationDef.default.PATCH, {
-        data: { id, action: "hide" as const },
-        onSuccessCallback: () => setActioned((prev) => new Set([...prev, id])),
-      });
-    })();
+  const locale = useWidgetLocale();
+  const { t: skillLabel } = skillLabels.scopedT(locale);
+  const interactive = useWidgetIsInteractive();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+  const form = useWidgetForm<typeof definition.GET>();
+  const read = useWidgetEndpointMutations()?.read;
+  const { push } = useWidgetNavigation();
+  const minReports = form.watch("minReports") ?? 1;
+  const offset = form.watch("offset") ?? 0;
+  const limit = form.watch("limit") ?? 50;
+  const page = Math.floor(offset / limit) + 1;
+  const back = <NavigateButtonWidget field={field.children.backButton} />;
+  const formatCount = new Intl.NumberFormat(stableIntlLocale(locale));
+  const moveTo = (start: number): void => {
+    form.setValue("offset", start, { shouldDirty: true });
   };
 
-  const skills = data?.skills ?? [];
-  const totalCount = data?.totalCount ?? 0;
+  if (response?.success === false || !data) {
+    return (
+      <WidgetShell layout="page">
+        <WidgetHeader size="page" title={t("get.title")} backButton={back} />
+        {response?.success === false ? (
+          <EmptyBlock
+            title={t("get.errors.server.title")}
+            message={response.message}
+            action={
+              interactive && read
+                ? { label: t("get.retry"), onClick: () => void read.refetch() }
+                : undefined
+            }
+          />
+        ) : (
+          <LoadingBlock message={t("get.loading")} />
+        )}
+      </WidgetShell>
+    );
+  }
+
+  const canModerate =
+    interactive &&
+    permissionsRegistry.validateEndpointAccess(definition.PATCH, user, platform)
+      .allowed;
+  const handleModerate = (
+    id: string,
+    action: (typeof definition.PATCH)["types"]["RequestInput"]["action"],
+  ): void => {
+    push(definition.PATCH, {
+      data: { id, action },
+      renderInModal: true,
+      popNavigationOnSuccess: 1,
+      onSuccessCallback: () => void read?.refetch(),
+    });
+  };
+
+  const labels = {
+    name: t("get.response.skills.name.content"),
+    reportCount: t("get.response.skills.reportCount.content"),
+    voteCount: t("get.response.skills.voteCount.content"),
+    status: t("get.response.skills.status.content"),
+  };
+  const rows = data.skills.map((skill): CollectionRow => {
+    const status = skill.status ? skillLabel(skill.status) : null;
+    const reports = formatCount.format(skill.reportCount);
+    const votes = formatCount.format(skill.voteCount);
+    const statusPill = status && (
+      <StatusPill
+        status={status}
+        variant={skill.status === SkillStatus.PUBLISHED ? "success" : "muted"}
+      />
+    );
+    return {
+      record: { recordOf: SKILL_MODERATION_ALIAS, id: skill.id },
+      title: skill.name,
+      compactSummary: [
+        `${labels.reportCount} · ${reports}`,
+        `${labels.voteCount} · ${votes}`,
+        status,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      table: {
+        key: skill.id,
+        cells: {
+          name: skill.name,
+          reportCount: skill.reportCount,
+          voteCount: skill.voteCount,
+          status,
+        },
+      },
+      facts: [
+        { label: labels.reportCount, value: reports },
+        { label: labels.voteCount, value: votes },
+        ...(statusPill ? [{ label: labels.status, value: statusPill }] : []),
+      ],
+      actions: canModerate && (
+        <>
+          {skill.status === SkillStatus.PUBLISHED && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 h-auto whitespace-normal"
+              onClick={() => handleModerate(skill.id, "hide")}
+            >
+              {t("patch.actions.hide")}
+            </Button>
+          )}
+          <Button
+            type="button"
+            className="min-h-11 h-auto whitespace-normal"
+            onClick={() => handleModerate(skill.id, "clear")}
+          >
+            {t("patch.actions.clear")}
+          </Button>
+        </>
+      ),
+    };
+  });
 
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("get.title")}
-        backButton={<NavigateButtonWidget field={children.backButton} />}
-        titleAccessory={
-          <BadgeWidget
-            field={withValue(children.totalCount, totalCount, data ?? {})}
-            fieldName="totalCount"
-          />
+    <CollectionWorkspace
+      viewId={SKILL_MODERATION_ALIAS}
+      scopeKey={String(minReports)}
+      locale={locale}
+      question={t("get.title")}
+      summary={`${t("get.response.totalCount.content")} · ${formatCount.format(data.totalCount)}`}
+      scope={[]}
+      views={[]}
+      buttons={back}
+      rows={rows}
+      columns={[
+        { id: "name", label: labels.name },
+        { id: "reportCount", label: labels.reportCount, numeric: true },
+        { id: "voteCount", label: labels.voteCount, numeric: true },
+        { id: "status", label: labels.status },
+      ]}
+      capabilities={{ sort: false, columns: false, export: false }}
+      searchField={false}
+      result={{ total: data.totalCount }}
+      pageSize={limit}
+      query={{ page }}
+      onQueryChange={(query: SenseTableQuery) => {
+        if (interactive && query.page !== undefined && query.page !== page) {
+          moveTo(query.page === 1 ? 0 : offset + (query.page - page) * limit);
         }
-      />
-
-      {/* Skills table */}
-      {skills.length === 0 ? (
-        <Div className="rounded-lg border border-border bg-muted/30 p-8 text-center">
-          <CheckCircle2 className="h-8 w-8 text-success mx-auto mb-2" />
-          <Span className="text-sm text-muted-foreground">
-            {t("get.empty")}
-          </Span>
-        </Div>
-      ) : (
-        <Div className="flex flex-col gap-2">
-          {skills.map((skill) => {
-            const isActioned = actioned.has(skill.id);
-            return (
-              <Div
-                key={skill.id}
-                className={`flex items-center justify-between rounded-lg border px-4 py-3 gap-3 transition-opacity ${
-                  isActioned
-                    ? "opacity-40 border-border"
-                    : "border-warning/30 bg-warning/5"
-                }`}
-              >
-                {/* Skill info */}
-                <Div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                  <Span className="text-sm font-medium truncate">
-                    {skill.name}
-                  </Span>
-                  <Div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <Span className="flex items-center gap-1">
-                      <AlertTriangle className="h-3 w-3 text-warning" />
-                      {skill.reportCount}
-                    </Span>
-                    {skill.voteCount > 0 && (
-                      <Span>{skill.voteCount} votes</Span>
-                    )}
-                    {skill.status && (
-                      <Span className="capitalize">{skill.status}</Span>
-                    )}
-                  </Div>
-                </Div>
-
-                {/* Actions */}
-                {!isActioned && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                    onClick={() => handleModerate(skill.id)}
-                  >
-                    <EyeOff className="h-3.5 w-3.5" />
-                    <Span>{t("get.action.moderate")}</Span>
-                  </Button>
-                )}
-              </Div>
-            );
-          })}
-        </Div>
-      )}
-    </WidgetShell>
+      }}
+      loading={read?.isFetching}
+      empty={{
+        filtered: false,
+        title: t(offset > 0 ? "get.emptyPage" : "get.empty"),
+        action: interactive && offset > 0 && (
+          <Button type="button" variant="outline" onClick={() => moveTo(0)}>
+            {t("get.firstPage")}
+          </Button>
+        ),
+      }}
+    />
   );
 }
+
+SkillModerationContainer.cliWidget = true;

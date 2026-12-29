@@ -24,7 +24,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
-import { readInvoiceReminderAutomationState } from "../../reminders/state";
+import { readInvoiceReminderAutomationState } from "../../reminders/shared/state";
 import { invoiceReminderDrafts } from "./db";
 import type {
   InvoiceSendReminderRequestOutput,

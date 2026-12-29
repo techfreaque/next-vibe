@@ -3,17 +3,17 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Buchhaltungsimport",
   description:
-    "Prüfen Sie Eingangsrechnungen aus einem POHODA-XML-Export der Version 2.0 und legen Sie Rechnungsentwürfe an.",
+    "Prüfe Eingangsrechnungen aus einem POHODA-XML-Export der Version 2.0 und lege Rechnungsentwürfe an.",
   company: "Unternehmen",
   currency: "Buchungswährung der Quelle",
   currencyHelp:
-    "Geben Sie die Währung der Inlandsbeträge im Export ein, etwa EUR oder CZK.",
+    "Gib die Währung der Inlandsbeträge im Export ein, etwa EUR oder CZK.",
   file: "POHODA-XML-Datei",
   base64: "Base64-codierte XML-Datei",
   preview: "Importvorschau öffnen",
   review: "Importprüfung",
   reviewHelp:
-    "Die Summen umfassen Belege, deren Positionen mit der Belegsumme übereinstimmen. Prüfen Sie jeden Beleg vor dem Anlegen des Entwurfs.",
+    "Die Summen enthalten nur Belege, deren Positionen die Belegsumme ergeben. Prüfe jeden Beleg, bevor du den Entwurf anlegst.",
   sourceUnit: "Registernummer des Quellunternehmens",
   pack: "Exportpaket-ID",
   sourceCount: "Belege in der Quelle",
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
   gross: "Gesamt",
   apply: "Rechnungsentwurf anlegen",
   applyHelp:
-    "Legen Sie für diese Rechnung einen Entwurf im ausgewählten Unternehmen an. Buchung und Zahlung erfolgen separat.",
+    "Lege für diese Rechnung einen Entwurf im ausgewählten Unternehmen an. Du buchst und bezahlst die Rechnung separat.",
   confirm: "Entwurf bestätigen",
   cancel: "Abbrechen",
   applied: "Entwurf angelegt",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     fields:
       "Pflichtangaben zur Rechnung oder zu den beteiligten Unternehmen fehlen oder widersprechen sich.",
     kind: "Diese Belegart ist vom Import für Eingangsrechnungen nicht erfasst.",
-    date: "Prüfen Sie Rechnungs-, Steuer-, Buchungs- und Fälligkeitsdatum.",
+    date: "Prüfe Rechnungs-, Steuer-, Buchungs- und Fälligkeitsdatum.",
     amount: "Positionsbeträge, Steuer oder Belegsumme stimmen nicht überein.",
     mapping:
       "Für ein Feld, einen Verweis oder die Steuer fehlt eine unterstützte Zuordnung.",
@@ -64,15 +64,15 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     format:
-      "Wählen Sie einen unterstützten POHODA-2.0-Rechnungsexport in UTF-8 oder Windows-1250.",
+      "Wähle einen unterstützten POHODA-2.0-Rechnungsexport in UTF-8 oder Windows-1250.",
     company:
       "Die Registernummer im Export muss zum ausgewählten Unternehmen gehören.",
-    file: "Wählen Sie eine XML-Datei bis 512 KiB.",
+    file: "Wähle eine XML-Datei bis 512 KiB.",
     review:
-      "Öffnen Sie die Vorschau erneut und bestätigen Sie den Entwurf zur aktuellen Prüfung.",
+      "Öffne die Vorschau erneut und bestätige den Entwurf für diese Prüfung.",
     conflict:
       "Diese Rechnung steht im Konflikt mit einem vorhandenen Beleg oder Import.",
-    forbidden: "Sie benötigen Buchhaltungsrechte für dieses Unternehmen.",
+    forbidden: "Du brauchst Buchhaltungsrechte für dieses Unternehmen.",
     server: "Der Buchhaltungsimport konnte nicht abgeschlossen werden.",
   },
   band: {

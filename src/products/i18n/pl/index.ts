@@ -19,11 +19,18 @@ export const translations: typeof enTranslations = {
     add: "Dodaj pozycję",
     remove: "Usuń pozycję",
     empty: "Nie ma jeszcze pozycji. Można je dodać także później.",
-    invalid: "Brakuje nazwy, ilości większej od 0 albo ceny.",
+    invalid: {
+      description: "Wpisz, czego dotyczy pozycja.",
+      quantity: "Ilość musi być większa od 0.",
+      unitPrice: "Podaj cenę.",
+      discount: "Sprawdź rabat.",
+      taxRate: "Sprawdź stawkę VAT.",
+    },
     pick: "Wybierz produkt",
     linked: "Z listy produktów",
     unlink: "Odłącz",
     listPrice: "Cena z cennika",
+    noListPrice: "Brak ceny w cenniku: wpisz cenę",
     pricesOnSave: "Ceny z cennika zostaną dodane przy zapisie",
   },
 
@@ -53,14 +60,14 @@ export const translations: typeof enTranslations = {
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} kredytów miesięcznie ze wszystkimi {{modelCount}} modelami AI",
+      "{{subCredits}} kredytów miesięcznie ze wszystkimi {{modelCount}} modelami do czatu",
     longDescription:
-      "Miesięczna subskrypcja z {{subCredits}} kredytów dla wszystkich {{modelCount}} niecenzurowanych modeli AI",
+      "Miesięczna subskrypcja z {{subCredits}} kredytów na wszystkie {{modelCount}} modeli do czatu",
     price: "Ceny subskrypcji miesięcznej",
     cta: "Subskrybuj teraz",
     features: {
       credits: "{{subCredits}} kredytów miesięcznie",
-      allModels: "Wszystkie {{modelCount}} modeli AI",
+      allModels: "Wszystkie {{modelCount}} modeli do czatu",
       allFeatures: "Wszystkie funkcje włączone",
       cancel: "Anuluj w dowolnym momencie",
     },
@@ -86,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Kończą się kredyty przed odnowieniem? Dokup pakiet. Pakiety dochodzą do kredytów miesięcznych i nigdy nie wygasają.",
     features: {
       credits: "{{packCredits}} kredytów na pakiet",
-      allModels: "Wszystkie {{modelCount}} modeli AI włączone",
+      allModels: "Wszystkie {{modelCount}} modeli do czatu włączone",
       allFeatures: "Wszystkie funkcje włączone",
       multiple: "Kup wiele pakietów",
       permanent: "Kredyty nigdy nie wygasają",

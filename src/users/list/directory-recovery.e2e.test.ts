@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { scopedTranslation as tableStates } from "next-vibe/dataflow/views/table/i18n";
+import { scopedTranslation as collectionStates } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { scopedTranslation as toolsTranslation } from "next-vibe/help-tool/i18n";
 import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -17,8 +17,12 @@ import {
 import { BillingInterval } from "@/subscription/enum";
 import { scopedTranslation as subscriptionLocale } from "@/subscription/i18n";
 
+import { USER_VIEW_ALIAS } from "../user/[id]/constants";
+import { scopedTranslation as recordTranslation } from "../user/[id]/i18n";
 import detail from "../view/definition";
+import { waitForAtlasRead } from "./atlas-read-test-helper";
 import definition from "./definition";
+import { scopedTranslation } from "./i18n";
 
 const parsedList = z.object({
   success: z.literal(true),
@@ -39,6 +43,7 @@ describe("Users directory empty and recovery states", () => {
         const responseMessage = "Fixture service response";
         const search = `no-such-user-${randomUUID()}`;
         const unavailableId = randomUUID();
+        const recordPath = `/api/${locale}/users/user/${unavailableId}`;
         let failList = true;
         let failDetail = true;
         let displayIntervalFixture = false;
@@ -46,7 +51,7 @@ describe("Users directory empty and recovery states", () => {
         await page.route(
           (url) =>
             url.origin === origin &&
-            [listPath, detailPath].includes(url.pathname),
+            [listPath, detailPath, recordPath].includes(url.pathname),
           async (route) => {
             if (endpointMethod(route.request()) !== "GET") {
               await route.fallback();
@@ -55,7 +60,7 @@ describe("Users directory empty and recovery states", () => {
             const path = new URL(route.request().url()).pathname;
             if (
               (path === listPath && failList) ||
-              (path === detailPath && failDetail)
+              (path === recordPath && failDetail)
             ) {
               await route.fulfill({
                 status: 503,
@@ -66,6 +71,24 @@ describe("Users directory empty and recovery states", () => {
                     ...ErrorResponseTypes.UNKNOWN_ERROR,
                     errorCode: 503,
                   },
+                },
+              });
+              return;
+            }
+            if (path === listPath) {
+              await route.fulfill({
+                status: 200,
+                json: { success: true, data: definition.GET.examples.responses.empty },
+              });
+              return;
+            }
+            if (path === recordPath) {
+              await route.fulfill({
+                status: 404,
+                json: {
+                  success: false,
+                  message: recordTranslation.scopedT(locale).t("id.get.errors.notFound.description"),
+                  errorType: ErrorResponseTypes.NOT_FOUND,
                 },
               });
               return;
@@ -105,6 +128,7 @@ describe("Users directory empty and recovery states", () => {
         const read = (path: string) =>
           page.waitForResponse(
             (response) =>
+              response.ok() &&
               endpointMethod(response.request()) === "GET" &&
               new URL(response.url()).pathname === path,
             { timeout: 55_000 },
@@ -131,7 +155,14 @@ describe("Users directory empty and recovery states", () => {
         }
 
         failList = false;
-        const [list] = await Promise.all([read(listPath), retryList.click()]);
+        const [list] = await Promise.all([
+          read(listPath),
+          waitForAtlasRead(
+            page,
+            locale,
+            page.getByText(collectionStates.scopedT(locale).t("noRecords"), { exact: true }),
+          ),
+        ]);
         expect(list.status()).toBe(200);
         const { data } = parsedList.parse(await list.json());
         expect(data.users).toEqual([]);
@@ -143,7 +174,7 @@ describe("Users directory empty and recovery states", () => {
           totalPaidUsd: 0,
         });
         await page
-          .getByText(tableStates.scopedT(locale).t("empty"), { exact: true })
+          .getByText(collectionStates.scopedT(locale).t("noRecords"), { exact: true })
           .waitFor();
         if (process.env["USERS_RECOVERY_SHOTS"] === "1") {
           await saveAdminViewMatrix(
@@ -153,19 +184,28 @@ describe("Users directory empty and recovery states", () => {
           );
         }
 
-        await show(`users-view?arg.userId=${unavailableId}`);
+        await show(`${USER_VIEW_ALIAS}?arg.id=${unavailableId}`);
         await failed.waitFor();
         await retryList.waitFor();
+        failDetail = false;
         const back = page.getByRole("button", {
-          name: toolsTranslation.scopedT(locale).t("catalog.browse"),
+          name: toolsTranslation.scopedT(locale).t("admin.recordBackTo", {
+            section: scopedTranslation.scopedT(locale).t("get.titleShort"),
+          }),
           exact: true,
         });
-        await back.waitFor();
+        await Promise.all([
+          page.waitForResponse((response) =>
+            new URL(response.url()).pathname === recordPath &&
+            response.status() === 404,
+          ),
+          waitForAtlasRead(page, locale, back),
+        ]);
         if (process.env["USERS_RECOVERY_SHOTS"] === "1") {
           await saveAdminViewMatrix(
             page,
             "usersDirectory",
-            `users-view-recovery-error-${short}`,
+            `user-view-recovery-error-${short}`,
           );
         }
         await back.click();
@@ -173,7 +213,6 @@ describe("Users directory empty and recovery states", () => {
           url.pathname.endsWith("/tools/users-list"),
         );
 
-        failDetail = false;
         displayIntervalFixture = true;
         await show(`users-view?arg.userId=${unavailableId}`);
         const monthly = subscriptionLocale

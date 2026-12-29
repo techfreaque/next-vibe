@@ -108,11 +108,15 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, listDef] = await Promise.all([
+        const [{ apiClient }, listDef, recordDef] = await Promise.all([
           import("next-vibe/unified-ui/hooks/store"),
           import("../list/definition"),
+          import("../[scheduleId]/definition"),
         ]);
-        await apiClient.refetchEndpointVariants(listDef.default.GET, logger);
+        await Promise.all([
+          apiClient.refetchEndpointVariants(listDef.default.GET, logger),
+          apiClient.refetchEndpointVariants(recordDef.default.GET, logger),
+        ]);
       },
     },
   },

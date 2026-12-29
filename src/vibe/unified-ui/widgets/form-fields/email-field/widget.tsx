@@ -83,9 +83,7 @@ export function EmailFieldWidget<
             t={tField}
           >
             {(accessibility) =>
-              field.prefillDisplay &&
-              formField.value &&
-              !fieldState.isDirty ? (
+              field.prefillDisplay && formField.value && !fieldState.isDirty ? (
                 renderPrefillDisplay(
                   formField.value,
                   field.label,

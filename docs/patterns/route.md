@@ -296,3 +296,14 @@ All other `route.ts` files MUST use `endpointsHandler()`.
 - [Repository Patterns](repository.md) - Business logic implementation
 - [Definition Patterns](definition.md) - Endpoint schema definitions
 - [Email Patterns](email.md) - Email integration
+
+## Returning a text document
+
+Register the route with `endpointsHandler` as usual. If the definition
+declares `http.text`, return `success({ body })` with the document as a string.
+The shared HTTP handler writes the string and the declared headers.
+Document-not-found responses use the translated message as the plain-text
+404 body. Other errors use the framework's normal error response.
+
+The structured success value remains available to tool callers. Use the
+existing file and streaming response types for downloads or live streams.

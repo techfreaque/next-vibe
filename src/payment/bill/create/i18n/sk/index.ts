@@ -85,7 +85,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "Suma položky",
       addItem: "Pridať položku",
       removeItem: "Odstrániť položku",
-      itemError: "Skontrolujte opis, množstvo, cenu a sadzbu DPH.",
       supplierTotalReview:
         "Porovnajte túto sumu s dodávateľskou faktúrou. Ak sa sumy líšia, pred uložením skontrolujte pôvodný doklad.",
       summary: "Súhrn prijatej faktúry",
@@ -124,7 +123,7 @@ export const translations: typeof enTranslations = {
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",
       APPROVED: "Schválená",
-      PAID: "Zaplatené",
+      PAID: "Zaplatená",
       DISPUTED: "Sporná",
       VOIDED: "Stornovaná",
     },

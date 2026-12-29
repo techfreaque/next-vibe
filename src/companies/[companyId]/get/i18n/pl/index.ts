@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
       description: "Szczegóły firmy pobrane",
     },
     widget: {
+      nextInvoiceSequence: "Przewidywany numer następnej faktury",
       address: "Adres",
       activeMembers: "Aktywni członkowie",
       backToList: "Firmy",
@@ -108,7 +109,7 @@ export const translations: typeof enTranslations = {
           label: "Oferty",
         },
         bills: {
-          label: "Rachunki",
+          label: "Faktury zakupowe",
         },
         pos: {
           label: "Punkt sprzedaży",

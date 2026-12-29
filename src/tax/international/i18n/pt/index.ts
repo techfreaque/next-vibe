@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Outros rendimentos",
     },
     direction: {
-      withheld: "Retido por nós",
-      suffered: "Retido de nós",
+      withheld: "Nós retivemos o imposto",
+      suffered: "Retiveram imposto de nós",
     },
     basis: {
       statutory: "Alíquota legal",
@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Em aberto",
       remitted: "Recolhido ao fisco",
       credited: "Compensado na nossa declaração",
+      cancelled: "Cancelado",
     },
     exclusion: {
       domestic: "Venda interna",
@@ -65,7 +66,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base legal",
     totalVat: "IVA devido",
     direction: "Tipo",
-    payeeName: "Beneficiário ou pagador",
+    counterparty: "Beneficiário ou pagador",
+    payeeName: "Quem você pagou ou quem pagou você",
     counterpartyCountry: "País de residência",
     counterpartyCountryHelp:
       "Onde a outra parte tem residência fiscal, por exemplo US ou CZ.",
@@ -89,8 +91,13 @@ export const translations: typeof enTranslations = {
     netPaid: "Valor pago",
     dueDate: "Vencimento",
     status: "Status",
-    settledOn: "Quitado em",
+    settledOn: "Pago ou compensado em",
     settlementRef: "Referência do pagamento ou da declaração",
+    correctsRecordId: "Lançamento a corrigir",
+    correctsRecordIdHelp: "O lançamento errado que este substitui.",
+    correctionReason: "O que estava errado?",
+    correctionReasonHelp:
+      "Fica junto ao lançamento para que o motivo apareça em uma verificação.",
     year: "Ano",
     records: "Registros",
     toRemit: "A recolher ao fisco",
@@ -104,7 +111,9 @@ export const translations: typeof enTranslations = {
     description:
       "IVA sobre vendas a consumidores em outros países da UE, por país e alíquota, com correções de períodos anteriores e um CSV para a declaração.",
     success: "Valores OSS prontos",
-    submit: "Preparar a declaração",
+    currentPeriod: "Período atual",
+    missingCountry:
+      "Em {{count}} vendas falta o país do cliente. Preencha nesses clientes, ou pode faltar IVA aqui.",
     noSupplies:
       "Nenhuma venda a consumidores em outros países da UE neste período.",
     rateMismatch:
@@ -116,9 +125,30 @@ export const translations: typeof enTranslations = {
     description:
       "Imposto retido em pagamentos ao exterior que você ainda precisa recolher, e imposto retido de você que pode compensar.",
     success: "Registro carregado",
-    show: "Ver registro",
-    empty: "Nenhuma retenção na fonte registrada neste ano.",
+    empty: "Nenhuma retenção registrada ainda.",
+    emptyHint:
+      "Imposto retido em pagamentos ao exterior. Registre um pagamento e veja a alíquota, o imposto e o vencimento.",
     add: "Registrar pagamento",
+  },
+  withholdingGet: {
+    title: "Registro de retenção",
+    titleShort: "Registro",
+    description:
+      "Um pagamento com o imposto retido, o vencimento e se já foi quitado.",
+    success: "Registro carregado",
+    markPaid: "Marcar como pago",
+    markCredited: "Marcar como compensado",
+    markOffset: "Marcar como compensado",
+    correct: "Corrigir",
+    reverse: "Cancelar lançamento",
+    reversedOn: "Cancelado em {{date}}",
+    counterEntry: "Estorno",
+    counterEntryHelp:
+      "Reverte um lançamento já quitado. O fisco deve esse valor a você ou o compensa.",
+    openCounterEntry: "Abrir o estorno",
+    originalEntry: "Abrir o lançamento original",
+    replacedEntry: "Abrir o lançamento substituído",
+    correctedEntry: "Abrir o lançamento corrigido",
   },
   withholdingCreate: {
     title: "Registrar retenção na fonte",
@@ -127,6 +157,20 @@ export const translations: typeof enTranslations = {
       "Informe o pagamento. A alíquota vem das regras do seu país, de um tratado contra a bitributação ou de uma isenção; o imposto e o vencimento são calculados para você.",
     success: "Retenção registrada",
     submit: "Registrar",
+  },
+  withholdingCorrect: {
+    title: "Corrigir o lançamento",
+    description:
+      "Mude o que estava errado e salve. O lançamento antigo continua visível como cancelado. Se o imposto já foi recolhido ou compensado, um estorno o reverte e só a diferença fica em aberto.",
+    submit: "Salvar correção",
+  },
+  withholdingReverse: {
+    title: "Cancelar este lançamento",
+    titleShort: "Cancelar",
+    description:
+      "Se o imposto ainda está em aberto, o lançamento é marcado como cancelado. Se já foi recolhido ou compensado, o lançamento permanece e um estorno reverte o valor. Nada é apagado.",
+    success: "Lançamento cancelado",
+    submit: "Cancelar lançamento",
   },
   withholdingRemit: {
     title: "Marcar como recolhido ou compensado",
@@ -195,5 +239,7 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "As regras de retenção para {{country}} ainda não foram configuradas. Informe a alíquota retida manualmente.",
     alreadySettled: "Este registro já foi quitado.",
+    reasonRequired: "Informe o que estava errado no lançamento antigo.",
+    alreadyReversed: "Este lançamento já foi cancelado ou é um estorno.",
   },
 };

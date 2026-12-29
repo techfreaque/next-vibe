@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedream 4.5 NSFW? क्या चलता है, क्या इस्तेमाल करें",
     description:
       "क्या Seedream अनसेंसर्ड है? Seedream 4.5 और 5.5 NSFW प्रॉम्प्ट से कैसे निपटते हैं, हम इन्हें Open में क्यों रखते हैं, और स्पष्ट इमेज के लिए कौन-से मॉडल लें।",
-    category: "इमेज मॉडल",
     imageAlt: "अनसेंसर्ड इमेज मॉडल के साथ Seedream इमेज मॉडल",
     keywords:
       "Seedream 4.5 NSFW, Seedream अनसेंसर्ड, Seedream uncensored, uncensored Seedream, Seedream 5.5, Seedream v4.5, Seedream NSFW, Seedream का NSFW विकल्प, अनसेंसर्ड इमेज जनरेटर, Lustify v8, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "इमेज मॉडल",
     readTime: "6 मिनट में पढ़ें",
     title: "Seedream अनसेंसर्ड? 4.5 और 5.5 क्या करने देते हैं, और इसकी जगह क्या लें",
     subtitle:

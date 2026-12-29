@@ -5,9 +5,24 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import contactEndpoints from "./definition";
 import { ContactSubject } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { ContactRepository } from "./repository";
+
+it("keeps an empty message valid for a form that shares a thread", () => {
+  const form = {
+    name: "Test User",
+    email: "fixture@example.test",
+    message: "\u200B",
+    threadId: crypto.randomUUID(),
+  };
+  expect(contactEndpoints.POST.formSchema.safeParse(form).success).toBe(false);
+  expect(
+    contactEndpoints.POST.formSchema.safeParse({ ...form, shareThread: true })
+      .success,
+  ).toBe(true);
+});
 
 it.each([
   [true, "contact-missing-shared-thread"],

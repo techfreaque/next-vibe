@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Recorrente",
     },
     itemStatus: {
-      submitted: "Enviado ao banco",
+      submitted: "Aguardando o dinheiro",
       returned: "Devolvido",
     },
     mandateAction: {
@@ -43,24 +43,23 @@ export const translations: typeof enTranslations = {
     description:
       "Cobre faturas em aberto de clientes que assinaram um mandato SEPA. Gere aqui o arquivo de remessa e envie ao seu banco. O recebimento é lançado quando a linha do extrato é conciliada.",
     success: "Débito direto carregado",
-    show: "Ver",
-    createCollection: "Gerar arquivo de remessa",
     addMandate: "Adicionar mandato",
-    settings: "ID do credor",
     notAvailableTitle: "Débito direto indisponível",
     setupTitle: "Falta configurar",
     setupMessage:
-      "Informe seu identificador de credor SEPA e sua conta bancária (IBAN nas configurações de pagamento) antes de gerar um arquivo de remessa.",
+      "O banco só aceita um arquivo de remessa com seu ID do credor e sua conta bancária.",
     rules:
-      "Avisar o cliente {{notice}} dias antes, enviar ao banco {{lead}} dia útil antes, mandatos caducam após {{months}} meses sem uso.",
-    change: "Alterar",
-    revoke: "Revogar",
+      "Avise o cliente {{notice}} dias antes. Antecedência que o banco pede, em dias úteis: {{lead}}. Um mandato caduca após {{months}} meses sem uso.",
     markReturned: "Marcar como devolvido",
-    nextTitle: "{{count}} faturas a cobrar em {{date}}, {{total}}",
-    noMandates: "Ainda não há mandatos",
-    openFile: "Abrir ficheiro",
-    enterCreditorId: "Introduzir ID do credor",
+    enterCreditorId: "Informar ID do credor",
     enterIban: "Adicionar a conta bancária",
+    empty: "Ainda não há arquivos de remessa",
+    emptyHint:
+      "O cliente assina um mandato e você registra aqui. Depois, um único arquivo cobra todas as faturas vencidas dele.",
+    readyFor: "Pronto para cobrar em {{date}}",
+    nothingReady: "Nada por enquanto",
+    setupOthers:
+      "Falta o ID do credor ou a conta bancária. Um proprietário ou administrador da empresa pode informar os dois.",
   },
   mandate: {
     title: "Mandato SEPA",
@@ -88,7 +87,20 @@ export const translations: typeof enTranslations = {
       alreadyActive:
         "Este cliente já tem um mandato ativo neste esquema. Altere ou revogue esse mandato.",
     },
-    more: "Referência, titular e nota",
+    more: "Referência, titular e observação",
+    loaded: "Mandato carregado",
+    recordDescription:
+      "Um mandato com os dados bancários, a situação e tudo o que foi cobrado com ele.",
+    change: "Alterar",
+    changeTitle: "Alterar mandato",
+    signAgain: "Adicionar novo mandato",
+    lapsedTitle: "Este mandato caducou",
+    lapsedHint:
+      "Ficou tempo demais sem uso. Peça ao cliente para assinar um novo.",
+    revokedOn: "Revogado em {{date}}",
+    nothingCollected: "Nada cobrado ainda",
+    nothingCollectedHint:
+      "As faturas vencidas do cliente entram no próximo arquivo de remessa.",
   },
   settings: {
     title: "Identificador de credor SEPA",
@@ -112,13 +124,13 @@ export const translations: typeof enTranslations = {
       "Pega todas as faturas em aberto de clientes com mandato ativo, vencidas até a data do débito. Confira primeiro a prévia, depois desligue a prévia para gerar o arquivo.",
     success: "Pronto",
     submit: "Calcular",
-    download: "Baixar {{fileName}}",
+    download: "Baixar arquivo",
     copy: "Copiar XML",
     copied: "Copiado",
     copyFailed: "Não foi possível copiar",
     created: "Remessa {{number}} gerada",
     previewTitle: "Prévia: nenhum arquivo gerado ainda",
-    summary: "{{count}} faturas, {{total}}",
+    summary: "Faturas: {{count}}, {{total}}",
     errors: {
       tooEarly:
         "O banco precisa do arquivo antes. A primeira data de débito possível é {{date}}.",
@@ -126,23 +138,28 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "O IBAN ou BIC da empresa nas configurações de pagamento está faltando ou errado.",
       nothingToCollect: "Não há nada para cobrar em {{date}}.",
-      notFound: "Este ficheiro de cobrança não existe na empresa.",
+      notFound: "Este arquivo de remessa não existe.",
     },
-    create: "Criar ficheiro de cobrança",
+    create: "Gerar arquivo de remessa",
     uploadHint:
-      "{{count}} faturas, {{total}}. Descarregue o ficheiro e carregue-o no homebanking.",
+      "Baixe e envie pelo internet banking. Até lá, nenhum dinheiro se move.",
     nothing: "Nenhuma fatura pode ser cobrada neste dia",
     nothingHint:
-      "O cliente precisa de um mandato ativo e a fatura tem de estar vencida na data de cobrança.",
+      "O cliente precisa de um mandato ativo e a fatura precisa estar vencida na data do débito.",
     leftOut: "De fora: {{count}}",
     intro:
-      "Escolha o dia e as faturas. O ficheiro vai para o seu banco, que cobra das contas dos clientes.",
+      "Escolha o dia e as faturas. O arquivo vai para o seu banco, que debita as contas dos clientes.",
+    loaded: "Arquivo de remessa carregado",
+    recordDescription:
+      "Um arquivo de remessa com as faturas. Baixe para o banco e registre as devoluções.",
+    uploadTitle: "Este arquivo vai para o seu banco",
+    moneyReceived: "Dinheiro recebido",
   },
   returned: {
     title: "Débito devolvido",
     titleShort: "Devolução",
     description:
-      "O banco devolveu um débito. Informe o código de motivo do extrato: a fatura volta a ficar em aberto, e conta encerrada ou mandato ausente encerra o mandato.",
+      "O banco devolveu um débito. Escolha o motivo que aparece no extrato.",
     success: "Devolução registrada",
     submit: "Registrar devolução",
     done: "Devolução de {{invoice}} registrada",
@@ -154,6 +171,27 @@ export const translations: typeof enTranslations = {
       notFound: "Esta linha de remessa não existe.",
       alreadyReturned: "Este débito já está marcado como devolvido.",
     },
+    question: "O que o banco diz?",
+    endsMandate:
+      "Este motivo encerra o mandato. O cliente precisa assinar um novo.",
+    pickTitle: "Qual fatura voltou?",
+    pickHint:
+      "Abra o arquivo de remessa e clique em “Marcar como devolvido” ao lado da fatura.",
+    stillPaid:
+      "A fatura ainda consta como paga. Desfaça o pagamento nela e ela poderá ser cobrada de novo.",
+    reasons: {
+      am04: "Saldo insuficiente",
+      md06: "O cliente pediu o dinheiro de volta",
+      ms02: "O cliente recusou o débito",
+      ac04: "Conta encerrada",
+      md01: "Sem mandato válido",
+      ac01: "IBAN errado",
+      ac06: "Conta bloqueada",
+      ac13: "Conta de pessoa física, não vale para B2B",
+      md07: "Titular falecido",
+      ms03: "O banco não informa o motivo",
+      sl01: "O banco do cliente bloqueia seus débitos",
+    },
   },
   fields: {
     companyId: "Empresa",
@@ -161,14 +199,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Dia em que o valor é debitado (AAAA-MM-DD). Em branco significa o primeiro dia possível.",
     datePlaceholder: "2026-12-31",
-    profile: "Regras",
     rules: "Regras",
     creditorId: "ID do credor",
     creditorIdHint:
       "Código do país, dígitos verificadores, código comercial e ID nacional.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Recebe em",
-    mandates: "Mandatos",
     candidates: "Faturas para esta data",
     collections: "Arquivos de remessa",
     items: "Faturas cobradas",
@@ -210,19 +246,23 @@ export const translations: typeof enTranslations = {
     itemIdHint: "A fatura cobrada que o banco devolveu.",
     reasonCode: "Código de motivo",
     reasonCodeHint:
-      "Quatro caracteres do extrato bancário, por exemplo AM04 (sem saldo) ou MD01 (sem mandato).",
+      "Quatro caracteres do extrato, se ele mostrar outro motivo.",
     reasonCodePlaceholder: "AM04",
     status: "Status",
     invoiceNumber: "Fatura",
-    invoiceDate: "Data da fatura",
     dueDate: "Vencimento",
     amount: "Valor",
     mandateRevoked: "Mandato revogado",
     lastCollection: "Último débito",
     sequence: "Tipo de débito",
-    existingCollectionId: "Cobrança anterior",
-    existingCollectionIdHint:
-      "Devolve o ficheiro guardado desta cobrança em vez de criar um novo.",
+    createdAt: "Criado em",
+    currency: "Moeda",
+    returnedCount: "Devoluções",
+    revokedOn: "Revogado em",
+    withReturns: "Com devoluções",
+    withReturnsHint: "Só arquivos dos quais o banco devolveu algo.",
+    collectionIdHint: "O arquivo de remessa que contém a fatura.",
+    invoicePaid: "Fatura paga",
   },
   errors: {
     validation: {
@@ -264,5 +304,16 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "O débito direto SEPA não está disponível para empresas em {{country}}. É preciso uma empresa em um país SEPA e faturas em euro.",
+    noCountry:
+      "Esta empresa ainda não tem país. Informe-o nos dados da empresa: o débito direto funciona em todos os países SEPA.",
+  },
+  mandates: {
+    title: "Mandatos",
+    description:
+      "Os clientes que autorizaram você a debitar a conta deles e se a autorização ainda vale.",
+    success: "Mandatos carregados",
+    empty: "Ainda não há mandatos",
+    emptyHint:
+      "Peça ao cliente para assinar o formulário do mandato e informe aqui a data e o IBAN.",
   },
 };

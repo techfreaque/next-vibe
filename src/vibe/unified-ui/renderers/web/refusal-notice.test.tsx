@@ -30,6 +30,8 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 const originalFetch = globalThis.fetch;
 /** Fewer forms than this and the search for save buttons is broken. */
 const FEWEST_FORMS = 200;
+/** The same for tools that take a list. */
+const FEWEST_CARDS = 50;
 
 beforeAll(async () => {
   // The router of the page is not running here
@@ -145,9 +147,9 @@ describe("a refused save", () => {
     const { LoggerProvider } =
       await import("next-vibe/ui/hooks/logger-provider");
     const { AgentAvailabilityProvider } =
-      await import("next-vibe/agent/env-availability-store");
+      await import("next-vibe/agent/availability/env-availability-store");
     const { getEnvAvailability } =
-      await import("next-vibe/agent/env-availability");
+      await import("next-vibe/agent/availability/env-availability");
     const { EndpointRenderer } = await import("./EndpointRenderer");
     const silent: string[] = [];
     const repeated: string[] = [];
@@ -228,6 +230,92 @@ describe("a refused save", () => {
       broken: [],
     });
     expect(forms).toBeGreaterThan(FEWEST_FORMS);
+  }, 600_000);
+
+  // Refused calls retain their original input, including malformed containers.
+  it("is shown with the call's own input, whatever shape it has", async () => {
+    const { act, Suspense } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { QueryProvider } = await import("../../hooks/query-provider");
+    const { NavigationStackProvider } =
+      await import("../../hooks/use-navigation-stack");
+    const { LoggerProvider } =
+      await import("next-vibe/ui/hooks/logger-provider");
+    const { AgentAvailabilityProvider } =
+      await import("next-vibe/agent/availability/env-availability-store");
+    const { getEnvAvailability } =
+      await import("next-vibe/agent/availability/env-availability");
+    const { EndpointRenderer } = await import("./EndpointRenderer");
+    const availability = await getEnvAvailability();
+    const broken: string[] = [];
+    let cards = 0;
+
+    for (const path of new Set<string>(Object.values(pathToAliasMap))) {
+      const endpoint = await getEndpoint(path);
+      if (!endpoint) {
+        continue;
+      }
+      const fields = Object.keys(endpoint.formSchema.shape);
+      const parsed = endpoint.formSchema.safeParse(
+        Object.fromEntries(fields.map((field) => [field, "text"])),
+      );
+      const lists = (parsed.error?.issues ?? []).flatMap((issue) =>
+        issue.code === "invalid_type" &&
+        issue.path.length === 1 &&
+        ["array", "object", "record"].includes(issue.expected)
+          ? [String(issue.path[0])]
+          : [],
+      );
+      if (lists.length === 0) {
+        continue;
+      }
+      cards += 1;
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = createRoot(host, {
+        onUncaughtError: (error) => {
+          broken.push(`${path}: ${String(error).slice(0, 120)}`);
+        },
+      });
+      try {
+        await act(async () => {
+          root.render(
+            <LoggerProvider locale={defaultLocale}>
+              <QueryProvider>
+                <AgentAvailabilityProvider availability={availability}>
+                  <NavigationStackProvider>
+                    <Suspense>
+                      <EndpointRenderer
+                        endpoint={endpoint}
+                        data={Object.fromEntries(
+                          lists.map((field) => [field, "text"]),
+                        )}
+                        response={undefined}
+                        disabled
+                        user={user}
+                        logger={logger}
+                        locale={defaultLocale}
+                        platform={Platform.NEXT_PAGE}
+                      />
+                    </Suspense>
+                  </NavigationStackProvider>
+                </AgentAvailabilityProvider>
+              </QueryProvider>
+            </LoggerProvider>,
+          );
+          // The widget of a tool loads on its own
+          await wait(100);
+        });
+        await act(async () => {
+          root.unmount();
+        });
+      } catch (error) {
+        broken.push(`${path}: ${String(error).slice(0, 120)}`);
+      }
+      host.remove();
+    }
+    expect([...new Set(broken)]).toEqual([]);
+    expect(cards).toBeGreaterThan(FEWEST_CARDS);
   }, 600_000);
 
   it("defers to a widget line even when it appears later without a page", async () => {

@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       emptyHint: "पूरे हुए टास्क और कमाई यहाँ दिखेंगे।",
       markAllRead: "सब पढ़ा हुआ करें",
       unread: "अनपढ़े",
+      search: "नोटिफ़िकेशन खोजें",
+      status: "पढ़ने की स्थिति",
       response: {
         notifications: {
           id: "ID",
@@ -76,11 +78,14 @@ export const translations: typeof enTranslations = {
         },
         unreadCount: "अनपढ़े",
       },
-      paginationInfo: {
-        label: "पेजिनेशन",
-      },
     },
   },
+  record: {
+    title: "नोटिफ़िकेशन",
+    description: "संदेश पढ़ें और उसका नतीजा खोलें।",
+    openResult: "नतीजा खोलें",
+  },
+
   unreadCount: {
     get: {
       title: "अनपढ़े नोटिफ़िकेशन की संख्या",
@@ -141,10 +146,6 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "नहीं मिला",
       description: "नोटिफ़िकेशन नहीं मिला",
-    },
-    server: {
-      title: "सर्वर एरर",
-      description: "आंतरिक सर्वर एरर हुई",
     },
     serverError: {
       title: "सर्वर एरर",

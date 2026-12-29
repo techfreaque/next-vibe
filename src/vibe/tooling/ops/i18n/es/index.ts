@@ -40,13 +40,30 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Acción",
     modeDescription:
-      "Verifica el despliegue activo, comprueba o despliega un commit, reanuda un despliegue o una reversión a medias, o vuelve a la imagen anterior guardada. La reversión vacía y restaura un nodo cada vez y después verifica ambos.",
+      "Verifica el despliegue activo, comprueba o despliega un commit, reanuda un despliegue o una reversión a medias, o vuelve a la imagen anterior guardada. La reversión vacía y restaura un nodo cada vez y después verifica ambos. browserTests ejecuta las pruebas de navegador que ninguna versión ejecuta.",
     commitDescription:
       "Commit que se comprueba, despliega o verifica. Para revertir, deja HEAD y se usará la imagen guardada, o indica la versión a la que quieres volver.",
     checked: "El commit superó los controles de despliegue",
     verified: "Se verificaron los dos nodos y puntos de entrada",
     complete: "Despliegue completo",
     blocked: "El despliegue requiere atención",
+    includes: "Debe contener",
+    includesDescription:
+      "Commits que este despliegue debe contener, separados por comas. Se detiene si falta alguno o fue revertido.",
+    excludes: "No debe contener",
+    excludesDescription:
+      "Commits retenidos, separados por comas. El despliegue se detiene si incluye alguno sin revertir.",
+    newMigrations: "Migraciones nuevas",
+    newMigrationsDescription:
+      "Cuántas migraciones añade este despliegue a la base de datos activa. Si el número no coincide, se detiene y las nombra.",
+    held: "Los despliegues están en pausa.",
+    commitMissing:
+      "Al commit le faltan cambios que este despliegue debe contener:",
+    heldCommitPresent: "El commit contiene cambios retenidos:",
+    migrationsMissing:
+      "La base de datos activa tiene migraciones que faltan en este commit, aplicadas el:",
+    migrationsUnexpected:
+      "El número de migraciones nuevas no es el esperado. Revísalas e indica cuántas son con --newMigrations:",
     nodeMismatch: "Los nodos activos no coinciden con el commit objetivo.",
     browserFailed:
       "Falló la prueba de navegador en al menos un punto de entrada.",

@@ -30,6 +30,7 @@ export interface BranchMessageDeps {
   };
   favoriteConfig: FavoriteConfig | null;
   setLeafMessageId?: (messageId: string) => void;
+  getLeafMessageId?: () => string | null;
   locale: CountryLanguage;
 }
 
@@ -39,12 +40,12 @@ export async function branchMessage(
   audioInput: { file: File } | undefined,
   attachments: File[] | undefined,
   deps: BranchMessageDeps,
-): Promise<void> {
+): Promise<boolean> {
   const { logger, currentRootFolderId, activeThreadId } = deps;
 
   if (!activeThreadId) {
     logger.error("branchMessage: no active thread", { messageId });
-    return;
+    return false;
   }
 
   // Look up message from apiClient cache
@@ -69,11 +70,11 @@ export async function branchMessage(
       messageId,
       activeThreadId,
     });
-    return;
+    return false;
   }
 
   // Branch uses the SAME parent as the original message (creates alternative path)
-  await createAndSendUserMessage(
+  return await createAndSendUserMessage(
     {
       content: newContent,
       parentMessageId: message.parentId,

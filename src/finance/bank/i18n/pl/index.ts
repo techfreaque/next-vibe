@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Zaakceptuj",
     acceptMany: "Zaakceptuj sugestie ({{count}})",
     confirmSummary:
-      "Zaznaczone płatności zostaną zaksięgowane tak, jak widać. Odznacz to, co się nie zgadza. Zaraz potem możesz to cofnąć.",
+      "Każda zaznaczona transakcja zostanie powiązana z pokazanym zapisem. To, co już zaksięgowano, nie zostanie zaksięgowane drugi raz. Odznacz to, co się nie zgadza. Zaraz potem możesz to cofnąć.",
     partial:
       "Zaakceptowano: {{count}}. Do ponownego sprawdzenia po zmianach: {{remaining}}.",
     target: {
@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Data odwrócenia (RRRR-MM-DD)",
     reason: "Powód cofnięcia",
     openDraft: "Otwórz fakturę dostawcy",
-    settings: "Ustawienia uzgadniania banku",
+    settings: "Zasady dopasowania",
     settingsHint:
-      "Ustaw walutę rachunku, dozwoloną parę walutową, zakres dat i limity.",
-    settingsSaved: "Zapisano ustawienia banku",
+      "Ustal, kiedy operacja bankowa i faktura to ta sama płatność.",
+    settingsSaved: "Zapisano zasady",
     save: "Zapisz ustawienia",
-    foreignCurrency: "Waluta faktury do rozliczenia różnic",
-    absTolerance: "Maksymalna różnica kursowa w walucie rachunku",
-    bpsTolerance: "Maksymalna różnica kursowa w punktach bazowych",
-    days: "Zakres dopasowania w dniach",
-    gainAccount: "Konto zysków kursowych",
-    lossAccount: "Konto strat kursowych",
-    feeAccount: "Konto udokumentowanych opłat",
+    foreignCurrency: "Waluta faktur",
+    absTolerance: "Największa różnica kwotowa",
+    bpsTolerance: "Największa różnica w setnych procenta (100 = 1%)",
+    days: "Dni między fakturą a płatnością",
+    gainAccount: "Dodatnie różnice kursowe księguj na",
+    lossAccount: "Ujemne różnice kursowe księguj na",
+    feeAccount: "Opłaty bankowe księguj na",
     invalidSettings: "Sprawdź parę walutową, limity i aktywne konta firmy.",
     description: "Korekta bankowa {{reference}}",
     unavailable:
@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
     draftReady: "Szkic faktury jest gotowy",
     confirmDraft: "Utwórz tymczasowy szkic faktury",
     sourceMemo: "Dowód z wyciągu {{reference}}. Oryginał faktury w toku.",
+    otherCurrency: "Płatności w innej walucie",
+    otherCurrencyHint:
+      "Potrzebne tylko wtedy, gdy faktury są w walucie innej niż waluta konta.",
   },
   statement: {
     textColumnHint:
@@ -184,7 +187,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Otwórz transakcje bankowe i wybierz pozycję z wyciągu do uzgodnienia.",
     search: "Szukaj",
-    searchPlaceholder: "Nazwa, opis lub numer referencyjny",
+    searchPlaceholder: "Nazwa, opis, numer lub kwota",
     noMatchedLines: "Brak rozliczonych transakcji na tym wyciągu",
     noSearchResults: "Brak pasujących transakcji",
     downloadPage: "Pobierz tę stronę jako CSV",
@@ -329,9 +332,9 @@ export const translations: typeof enTranslations = {
       "Jedna z tych transakcji zmieniła się w międzyczasie. Niczego nie cofnięto. Otwórz ją i usuń tam przypisanie.",
     undone: "Cofnięto: {{count}}. Transakcje są znów do przypisania.",
     undo: "Cofnij",
-    title: "Automatyczne dopasowanie bankowe",
+    title: "Proponowane dopasowania",
     description:
-      "Dopasuj otwarte pozycje bankowe do faktur, rachunków i zaksięgowanych płatności według kwoty, numeru referencyjnego, IBAN, okna dat i tolerancji kursowej.",
+      "Operacje bankowe, które na pewno pasują do faktury lub księgowania. Sprawdź listę i zaakceptuj wszystkie naraz.",
     success: "Automatyczne dopasowanie zakończone",
     action: "Auto-dopasowanie",
     dryRun: "Tylko podgląd",
@@ -352,11 +355,11 @@ export const translations: typeof enTranslations = {
     basisLabel: "Podstawa",
     emptyTitle: "Nie znaleziono automatycznych dopasowań",
     emptyHint:
-      "Sprawdź otwarte pozycje ręcznie lub dostosuj okno dat i ustawienia różnic kursowych.",
+      "Dopasuj otwarte operacje ręcznie albo zwiększ w zasadach dopasowania liczbę dni między fakturą a płatnością.",
     targets: {
       journal_line: "Zapis księgowy",
       invoice: "Faktura",
-      bill: "Rachunek",
+      bill: "Faktura zakupu",
     },
     basis: {
       reference: "Ten sam tytuł przelewu",
@@ -382,7 +385,7 @@ export const translations: typeof enTranslations = {
     types: {
       journal_line: "Zapis księgowy",
       invoice: "Otwarta faktura",
-      bill: "Otwarty rachunek",
+      bill: "Nieopłacona faktura zakupu",
       account: "Konto księgowe",
     },
   },
@@ -410,6 +413,21 @@ export const translations: typeof enTranslations = {
     others: "Pokaż inne otwarte dokumenty ({{count}})",
     progress: "Dopasowano {{done}} z {{total}}",
     list: "Wszystkie transakcje",
+    linkedEntry: "Powiązany zapis",
+    linked: "Dopasowano: {{line}} do {{target}}",
+    booked: "Zaksięgowano: {{line}} na {{target}}",
+    show: "Zobacz",
+    open: "Otwórz",
+    openEntry: "Otwórz zapis",
+    linkedTo: "Powiązano z {{entry}}",
+    undoHint:
+      "{{line}} znów będzie do dopasowania. To, co zaksięgowano przy dopasowaniu, zostanie wycofane z dzisiejszą datą.",
+    undoReason: "Dopasowane przez pomyłkę",
+    undone:
+      "{{line}} znów czeka na dopasowanie. Dopasuj tę pozycję ponownie albo zaksięguj ją inaczej.",
+    linksOnly:
+      "Ten zapis już istnieje. Potwierdzenie tylko go połączy, nic nie zaksięguje się podwójnie.",
+    undoOtherDate: "Cofnij z inną datą",
     nextLine: "Następna transakcja",
     allDone: "Wszystkie transakcje na tym koncie są dopasowane.",
     suggested: "Najlepsze dopasowanie na górze",

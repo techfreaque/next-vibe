@@ -16,6 +16,8 @@ import type { JSX, ReactNode } from "react";
 interface DocumentLineItem {
   id: string;
   description: string;
+  /** Quiet second line, such as the account the line is booked on. */
+  detail?: string;
   note?: string;
   quantity: number;
   unitPrice: number;
@@ -78,14 +80,22 @@ export function DocumentLineItems({
           return {
             id: line.id,
             cells: {
-              description: line.note ? (
-                <Div className="flex min-w-0 flex-col gap-0.5">
-                  {description}
-                  <Span className="text-xs text-warning">{line.note}</Span>
-                </Div>
-              ) : (
-                description
-              ),
+              description:
+                line.note || line.detail ? (
+                  <Div className="flex min-w-0 flex-col gap-0.5">
+                    {description}
+                    {line.detail && (
+                      <Span className="text-xs text-muted-foreground">
+                        {line.detail}
+                      </Span>
+                    )}
+                    {line.note && (
+                      <Span className="text-xs text-warning">{line.note}</Span>
+                    )}
+                  </Div>
+                ) : (
+                  description
+                ),
               quantity: formatQuantity(line.quantity, locale),
               unitPrice: money(line.unitPrice),
               tax: money(line.taxAmount),
@@ -104,6 +114,9 @@ export function DocumentLineItems({
                 <P className="text-sm font-medium [overflow-wrap:anywhere]">
                   {line.description}
                 </P>
+                {line.detail && (
+                  <P className="text-xs text-muted-foreground">{line.detail}</P>
+                )}
                 {line.note && (
                   <P className="text-xs text-warning">{line.note}</P>
                 )}

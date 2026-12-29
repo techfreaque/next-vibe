@@ -25,13 +25,19 @@ import type { PublicFeedGetResponseOutput } from "next-vibe/agent/chat/public-fe
 import { scopedTranslation as publicFeedScopedTranslation } from "next-vibe/agent/chat/public-feed/i18n";
 import type { ChatSettingsGetResponseOutput } from "next-vibe/agent/chat/settings/definition";
 import { scopedTranslation as settingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
+import { isUuid } from "next-vibe/agent/chat/slugify";
 import type { MessageListResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/definition";
 import { scopedTranslation as messagesScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/messages/i18n";
 import type { PathGetResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/path/definition";
 import { scopedTranslation as pathScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/messages/path/i18n";
 import type { ThreadListResponseOutput } from "next-vibe/agent/chat/threads/definition";
 import { scopedTranslation as threadsScopedTranslation } from "next-vibe/agent/chat/threads/i18n";
+import {
+  getThreadIdForServerPrefetch,
+  parseChatUrl,
+} from "next-vibe/agent/chat/threads/url-parser";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -54,11 +60,6 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import {
-  getThreadIdForServerPrefetch,
-  isUUID,
-  parseChatUrl,
-} from "@/_pages/chat/lib/url-parser";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
@@ -137,7 +138,7 @@ export async function tanstackLoader({
     !isDefaultFolderId(root) ||
     segments.some(
       (segment, index) =>
-        !isUUID(segment) &&
+        !isUuid(segment) &&
         !(segment === NEW_MESSAGE_ID && index === segments.length - 1) &&
         !(segment === "folder" && index === 1 && segments.length === 2),
     )
@@ -262,6 +263,42 @@ export async function tanstackLoader({
     locale,
   );
 
+  const lastSegment = segments.at(-1);
+  if (
+    user.isPublic &&
+    initialRootFolderId === DefaultFolderId.PUBLIC &&
+    lastSegment &&
+    isUuid(lastSegment)
+  ) {
+    // Before the rules gate: the gate would answer 200 for a page that is gone.
+    const { isPublicLinkOpenToGuests } =
+      await import("next-vibe/agent/chat/permissions/permissions");
+    if (!(await isPublicLinkOpenToGuests(lastSegment))) {
+      notFound();
+    }
+  }
+
+  const folderLink = initialSubFolderId ?? initialThreadId;
+  if (
+    rootAccess.success &&
+    !user.isPublic &&
+    (initialRootFolderId === DefaultFolderId.BACKGROUND ||
+      initialRootFolderId === DefaultFolderId.REMOTE) &&
+    folderLink
+  ) {
+    const { resolveLegacyRunFolder } =
+      await import("next-vibe/agent/chat/folders/standard");
+    const moved = await resolveLegacyRunFolder(user.id, folderLink);
+    if (moved) {
+      const prefix = `/${locale}/threads/${moved.rootFolderId}`;
+      redirect(
+        moved.folderId
+          ? `${prefix}/${moved.folderId}/${moved.id}`
+          : `${prefix}/${moved.id}`,
+      );
+    }
+  }
+
   // Disambiguate between thread IDs and folder IDs
   // Both are UUIDs, so we need to check the database to determine which one it is
   // This happens when URL is /threads/[rootId]/[uuid] - could be either a thread or a folder
@@ -270,7 +307,7 @@ export async function tanstackLoader({
     rootAccess.success &&
     initialThreadId &&
     !initialSubFolderId &&
-    isUUID(initialThreadId) &&
+    isUuid(initialThreadId) &&
     user &&
     initialRootFolderId !== DefaultFolderId.INCOGNITO
   ) {
@@ -516,7 +553,11 @@ export async function tanstackLoader({
       initialPathData = pathResult.data;
     }
     if (characterResult && characterResult.success) {
-      initialSkillData = characterResult.data;
+      // The chat never shows the prompt, and a built-in skill's stays on the server.
+      initialSkillData =
+        characterResult.data.skillOwnership === SkillOwnershipType.SYSTEM
+          ? { ...characterResult.data, systemPrompt: null }
+          : characterResult.data;
     }
 
     // Fetch public feed data server-side when on the public folder with no active thread
@@ -585,9 +626,10 @@ export async function tanstackLoader({
   // But we still need the default skill data so SSR and client render the same
   // Selector button structure - otherwise React hydration fails and causes a blank flash.
   if (initialSkillData === null && !initialSettingsData?.selectedSkill) {
-    const { buildDefaultSkillGetResponse } =
-      await import("next-vibe/agent/skills/default-skill-response");
-    initialSkillData = buildDefaultSkillGetResponse("thea", locale);
+    const { buildDefaultSkillFacts } =
+      await import("next-vibe/agent/skills/default-skills/_shared/default-skill-response");
+    const thea = buildDefaultSkillFacts("thea", locale);
+    initialSkillData = thea && { ...thea, systemPrompt: null };
   }
 
   return {

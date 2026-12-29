@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gab AI के विकल्प (2026): फ्री अनसेंसर्ड AI चैट और Arya",
     description:
       "Gab AI और Arya की तुलना {{appName}}, Venice, Grok, Perplexity और लोकल AI से करें: राजनीतिक तटस्थता, वयस्क नियम, प्राइवेसी, API और फ्री क्रेडिट।",
-    category: "तुलना",
     imageAlt: "Gab AI के विकल्प, आमने-सामने तुलना",
     keywords:
       "Gab AI के विकल्प, Gab AI alternative, Gab AI जैसी साइटें, Gab AI Arya, Gab AI vs Venice, कंज़र्वेटिव AI चैटबॉट, राजनीति के लिए अनसेंसर्ड AI, अनसेंसर्ड AI चैट, बिना राजनीतिक झुकाव का AI, अभिव्यक्ति की आज़ादी AI, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
     title: "रिसर्च, चैट और मीडिया के लिए Gab AI के विकल्प",
     subtitle:

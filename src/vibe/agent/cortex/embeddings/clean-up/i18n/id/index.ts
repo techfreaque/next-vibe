@@ -4,11 +4,16 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Bersihkan entri pencarian",
     titleShort: "Bersihkan",
-    description: "Hitung atau hapus entri pencarian Cortex yang chat, file, skill, atau tugasnya sudah tidak ada.",
+    description:
+      "Hitung atau hapus entri pencarian Cortex yang chat, file, skill, atau tugasnya sudah tidak ada.",
     status: { loading: "Berjalan...", done: "Selesai" },
     tags: { cortex: "Cortex" },
     fields: {
-      dryRun: { label: "Hanya hitung", description: "Menampilkan apa yang akan dihapus tanpa mengubah apa pun. Matikan untuk menghapus." },
+      dryRun: {
+        label: "Hanya hitung",
+        description:
+          "Menampilkan apa yang akan dihapus tanpa mengubah apa pun. Matikan untuk menghapus.",
+      },
     },
     submitButton: { label: "Mulai", loadingText: "Berjalan..." },
     response: {
@@ -63,7 +68,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Selesai",
-      description: "Hitung atau hapus entri pencarian Cortex yang chat, file, skill, atau tugasnya sudah tidak ada.",
+      description:
+        "Hitung atau hapus entri pencarian Cortex yang chat, file, skill, atau tugasnya sudah tidak ada.",
     },
   },
 };

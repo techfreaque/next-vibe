@@ -22,10 +22,10 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 
 import { chatModelOptionsIndex, isChatModelId } from "../../ai-stream/models";
-import { hasVariableSttPrice } from "../../speech-to-text/models";
-import { formatContextWindow } from "../context-window";
+import { hasVariableSttPrice } from "../../media/speech-to-text/models";
 import { scopedTranslation } from "../i18n";
-import { formatChatPriceLabel } from "../price-label";
+import { formatContextWindow } from "../limits/context-window";
+import { formatChatPriceLabel } from "../pricing/price-label";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 
 // ── Types ─────────────────────────────────────────────────────────────────────

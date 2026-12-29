@@ -117,7 +117,7 @@ export const translations = {
         labelDelete: "Deactivate",
         anyCountry: "Any country",
         labelCompound: "Compound",
-        empty: "No tax rates configured. Add your first rate to get started.",
+        empty: "No tax rates yet",
         emptySetup: "Set up the tax rates your company uses on invoices.",
         columnRate: "Tax rate",
         columnTypeRateActions: "Type / Rate / Status",
@@ -211,7 +211,7 @@ export const translations = {
     update: {
       title: "Edit tax rate",
       titleShort: "Edit tax rate",
-      description: "Modify an existing tax rate",
+      description: "Change a tax rate",
       widget: {
         save: "Save tax rate",
         backToList: "Back to tax rates",
@@ -288,7 +288,7 @@ export const translations = {
     delete: {
       title: "Deactivate tax rate",
       titleShort: "Deactivate rate",
-      description: "Deactivate a tax rate",
+      description: "Take a tax rate out of use. Existing documents keep it.",
       widget: {
         backToList: "Back to tax rates",
         warning:
@@ -346,6 +346,17 @@ export const translations = {
     },
   },
 
+  figures: {
+    title: "Tax figures",
+    description:
+      "VAT to pay, tax on sales and purchases and tax by rate, as numbers for dashboards.",
+    only: "Only these figures",
+    vatDue: {
+      label: "VAT to pay",
+      description: "From the VAT return of the period, or of last month",
+    },
+    byRate: "Recorded tax per kind and rate",
+  },
   report: {
     title: "Tax by rate",
     titleShort: "Tax by rate",

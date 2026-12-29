@@ -32,28 +32,28 @@ export const translations: typeof enTranslations = {
     title: "Kostenstellen und Abteilungen",
     titleShort: "Kostenstellen",
     description:
-      "Sehen Sie, was jede Abteilung, Filiale oder jedes Projekt einbringt und kostet. Regeln ordnen neue Buchungen selbst zu.",
+      "Sieh, was deine Abteilungen, Filialen und Projekte einbringen und kosten. Regeln ordnen neue Buchungen automatisch zu.",
     saveTitle: "Kostenstelle",
     saveTitleShort: "Speichern",
     saveDescription:
-      "Eine Kostenstelle sammelt Einnahmen und Kosten eines Teils Ihres Betriebs.",
+      "Eine Kostenstelle sammelt Einnahmen und Kosten eines Teils deines Betriebs.",
     success: "Dimensionen geladen",
     saveSuccess: "Gespeichert",
     ruleDescription:
-      "Passende Buchungen kommen auf diese Kostenstelle. Geben Sie ein Konto, ein Wort oder beides an.",
+      "Passende Buchungen landen auf dieser Kostenstelle. Gib ein Konto, ein Stichwort oder beides an.",
   },
   allocate: {
     title: "Buchungen Kostenstellen zuordnen",
     titleShort: "Kostenstellen zuordnen",
     description:
-      "Eine Buchung auswählen und aufteilen, oder Ihre Regeln einen ganzen Zeitraum zuordnen lassen.",
+      "Teile eine Buchung auf oder lass deine Regeln die Buchungen eines ganzen Zeitraums zuordnen.",
     success: "Zugeordnet",
   },
   report: {
     title: "Gewinn je Kostenstelle",
     titleShort: "Gewinn je Kostenstelle",
     description:
-      "Was jede Kostenstelle eingebracht und gekostet hat und was übrig bleibt, abgeglichen mit Ihrer GuV.",
+      "Was jede Kostenstelle eingebracht und gekostet hat und was übrig bleibt, abgeglichen mit deiner GuV.",
     success: "Dimensions-GuV berechnet",
   },
   fields: {
@@ -103,10 +103,10 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     back: "Zurück",
-    selectCompany: "Wählen Sie eine Firma, um ihre Kostenstellen zu sehen.",
+    selectCompany: "Wähle ein Unternehmen, um seine Kostenstellen zu sehen.",
     noDimensions: "Noch keine Kostenstellen",
     noRules:
-      "Noch keine Regeln. Ohne Regeln ordnen Sie jede Buchung selbst zu.",
+      "Du hast noch keine Regeln. Bis dahin ordnest du Buchungen selbst zu.",
     noMovements: "Keine gebuchten GuV-Bewegungen in diesem Zeitraum gefunden.",
     active: "Aktiv",
     inactive: "Stillgelegt",
@@ -117,24 +117,22 @@ export const translations: typeof enTranslations = {
     openProfitLoss: "Gewinn- und Verlustrechnung",
     newDimension: "Neue Kostenstelle",
     newRule: "Neue Regel",
-    createDimensionBtn: "Dimension anlegen",
     deactivateBtn: "Stilllegen",
-    createRuleBtn: "Regel hinzufügen",
     deleteRuleBtn: "Löschen",
     runAutoAssignBtn: "Nach meinen Regeln zuordnen",
     saveAllocationBtn: "Zuordnen",
     splitHint:
-      "Tragen Sie in jeder Zeile einen Anteil oder einen Betrag ein. Zusammen müssen sie die ganze Buchungszeile ergeben.",
+      "Trag pro Zeile einen Anteil oder einen Betrag ein. Zusammen müssen sie die Buchungszeile abdecken.",
     addSplitRow: "Mit weiterer Kostenstelle teilen",
     removeRow: "Entfernen",
     dimensionsSection: "Kostenstellen",
     rulesSection: "Regeln für die Zuordnung",
     colCode: "Kürzel",
     colName: "Bezeichnung",
+    colEntry: "Eintrag",
     colType: "Art",
     colStatus: "Status",
     colAllocations: "Buchungen",
-    colActions: "Aktionen",
     colAccount: "Konto",
     colKeyword: "Enthält das Wort",
     colPriority: "Reihenfolge",
@@ -146,11 +144,10 @@ export const translations: typeof enTranslations = {
     anyKeyword: "Beliebiger Text",
     unallocatedBucket: "Nicht zugeordnet",
     companyTotal: "Ganze Firma",
-    reconciled: "Stimmt mit Ihrer GuV überein",
-    discrepancy: "Weicht von Ihrer GuV ab",
+    reconciled: "Stimmt mit deiner GuV überein",
+    discrepancy: "Weicht von deiner GuV ab",
     periodRange: "{{from}} – {{to}}",
-    drillHint:
-      "Klicken Sie auf ein Konto, um die zugrunde liegenden Kontobewegungen zu prüfen.",
+    drillHint: "Öffne ein Konto, um die einzelnen Buchungen zu prüfen.",
     downloadCsv: "CSV exportieren",
     copyCsv: "CSV kopieren",
     copiedCsv: "Kopiert",
@@ -160,7 +157,7 @@ export const translations: typeof enTranslations = {
     ruleCount: "Regeln",
     readOnlyHint: "Nur Personen mit der Rolle Buchhaltung können das ändern.",
     noDimensionsHint:
-      "Legen Sie eine für jeden Bereich an, den Sie einzeln betrachten möchten, zum Beispiel Laden, Werkstatt oder Online.",
+      "Lege für jeden Bereich, den du einzeln betrachten willst, eine Kostenstelle an, etwa für Laden, Werkstatt oder Onlineshop.",
     editBtn: "Ändern",
     reactivateBtn: "Wieder verwenden",
   },
@@ -170,8 +167,7 @@ export const translations: typeof enTranslations = {
     dimensionInactive:
       "Zuordnung zu einer inaktiven Dimension ist nicht möglich.",
     ruleNotFound: "Zuordnungsregel für dieses Unternehmen nicht gefunden.",
-    ruleMatcherRequired:
-      "Geben Sie mindestens ein Sachkonto oder ein nicht leeres Stichwortmuster an.",
+    ruleMatcherRequired: "Gib mindestens ein Sachkonto oder ein Stichwort an.",
     invalidAccount:
       "Das Konto muss ein aktives bebuchbares Konto dieses Unternehmens sein.",
     lineNotFound: "Buchungszeile nicht gefunden.",
@@ -183,8 +179,7 @@ export const translations: typeof enTranslations = {
       "Zuordnungsbeträge müssen positiv sein und höchstens 4 Nachkommastellen haben.",
     invalidPercentage:
       "Prozentanteile müssen zwischen 0 und 100 liegen (max. 4 Nachkommastellen).",
-    mixedInputMode:
-      "Geben Sie Beträge für alle Zeilen, Prozentsätze für alle Zeilen oder beides an.",
+    mixedInputMode: "Gib für alle Zeilen Beträge, Prozentsätze oder beides an.",
     amountMismatch:
       "Die Summe der Zuordnungsbeträge muss exakt dem Zeilenbetrag entsprechen.",
     percentageMismatch: "Die Prozentanteile müssen exakt 100 % ergeben.",
@@ -199,18 +194,16 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Sie müssen angemeldet sein, um auf Buchungsdimensionen zuzugreifen.",
+      description: "Melde dich an, um auf die Kostenstellen zuzugreifen.",
     },
     validation: {
       title: "Ungültige Dimensionsanfrage",
-      description:
-        "Prüfen Sie die angegebenen Felder und versuchen Sie es erneut.",
+      description: "Prüfe deine Eingaben und versuch es erneut.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, Dimensionen dieses Unternehmens anzuzeigen oder zu bearbeiten.",
+        "Du hast keinen Zugriff auf die Kostenstellen dieses Unternehmens.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -229,8 +222,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description:
-        "Der Server konnte nicht erreicht werden. Bitte versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -238,7 +230,8 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen an Dimensionen.",
+      description:
+        "Du hast Änderungen an Kostenstellen, die noch nicht gespeichert sind.",
     },
   },
 };

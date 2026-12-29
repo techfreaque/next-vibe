@@ -121,7 +121,7 @@ export function AccrualsCreateWidget({
   const companyScope =
     contextData?.scopeCompanyId === companyId ? contextData : undefined;
   const accounts = companyScope?.accounts ?? [];
-  const companyCurrency = companyScope?.currency ?? "EUR";
+  const companyCurrency = companyScope?.currency;
   const canWrite = companyScope ? companyScope.canWrite : true;
 
   const previewPlan = useMemo(() => {
@@ -416,7 +416,7 @@ export function AccrualsCreateWidget({
           </SectionGroup>
 
           <SectionGroup title={t("create.previewSection")}>
-            {previewPlan ? (
+            {previewPlan && companyCurrency ? (
               <Div className="flex flex-col gap-3">
                 <Span className="text-sm text-muted-foreground">
                   {t("create.previewTotal", {

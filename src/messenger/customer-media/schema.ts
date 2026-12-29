@@ -1,6 +1,5 @@
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { z } from "zod";
-
-import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 
 const mediaRowSchema = z.object({
   kind: z.enum(CREATE_KINDS),

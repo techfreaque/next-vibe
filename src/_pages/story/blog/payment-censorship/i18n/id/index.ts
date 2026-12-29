@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Sensor pembayaran: kartu kami diputus, kami tak menyerah",
     description:
       "Pemroses kartu kami mencap AI kami sebagai konten dewasa dan memutus pembayaran. Kami tak mengubah model. Pembayaran kartu pulih dalam sekitar {{hours}} jam.",
-    category: "Di balik layar",
     imageAlt:
       "Sensor pembayaran: cara {{appName}} mempertahankan model tanpa sensor setelah pembayaran kartunya diputus",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Di balik layar",
     readTime: "5 menit baca",
     title: "Mereka tak butuh undang-undang. Mereka cukup mematikan kartu kami.",
     subtitle:

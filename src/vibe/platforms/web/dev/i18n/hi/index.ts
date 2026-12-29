@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Dev सर्वर",
     titleShort: "Dev सर्वर",
-    description: "Dev सर्वर एंडपॉइंट",
+    description:
+      "डेवलपमेंट सर्वर शुरू करता है। हर फ़ोल्डर में एक Atlas और एक Hermes सर्वर होता है: दोबारा शुरू करने पर नया सर्वर पुराने की जगह लेता है। दूसरे फ़ोल्डरों के सर्वर चलते रहते हैं।",
     form: {
       title: "Dev कॉन्फ़िगरेशन",
       description: "dev पैरामीटर कॉन्फ़िगर करें",
@@ -40,7 +41,8 @@ export const translations: typeof enTranslations = {
 
       port: {
         title: "पोर्ट",
-        description: "डेवलपमेंट सर्वर का पोर्ट नंबर",
+        description:
+          "मनचाहा पोर्ट। अगर वह व्यस्त है, तो सर्वर अगला खाली पोर्ट लेता है।",
       },
       skipGeneratorWatcher: {
         title: "जनरेटर वॉचर छोड़ें",

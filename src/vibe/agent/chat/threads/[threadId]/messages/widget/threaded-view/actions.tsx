@@ -24,13 +24,13 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditPrice } from "@/products/credit-money";
 
-import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
+import { mayStreamInRoot } from "../../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
-import { DEFAULT_TTS_VOICE_ID } from "../../../../../../text-to-speech/constants";
-import type { TtsModelId } from "../../../../../../text-to-speech/models";
-import { useReadAloudEstimate } from "../../../../../../text-to-speech/voices/hooks";
+import { DEFAULT_TTS_VOICE_ID } from "../../../../../../media/text-to-speech/constants";
+import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
+import { useReadAloudEstimate } from "../../../../../../media/text-to-speech/voices/hooks";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import {
@@ -281,7 +281,7 @@ export function ThreadedMessageActions({
                   ? `${t("widget.threadedView.actions.stopAudio")} (${currentChunk}/${totalChunks})`
                   : t("widget.threadedView.actions.stopAudio")
                 : t("widget.threadedView.actions.playAudio", {
-                    cost: formatCreditAmount(ttsCreditCost, locale),
+                    cost: formatCreditPrice(ttsCreditCost, locale),
                   })
           }
         >

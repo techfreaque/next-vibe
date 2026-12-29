@@ -4,9 +4,13 @@ import { mkdir } from "node:fs/promises";
 import { inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import {
+  endpointMethod,
+  readFields,
+} from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { scopedTranslation as stateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
@@ -53,7 +57,10 @@ async function save(
     }, theme);
     await page.locator(`html.${theme}`).waitFor({ state: "attached" });
     await verify?.();
-    await page.screenshot({ path: `${path}/${state}-${theme}.png` });
+    await page.screenshot({
+      path: `${path}/${state}-${theme}.png`,
+      animations: "disabled",
+    });
   }
 }
 
@@ -207,13 +214,13 @@ describe("Error log filters and System health on Atlas", () => {
           expect(contrast).toBeGreaterThanOrEqual(4.5);
         });
         const loaded = page.waitForResponse((reply) => {
-          const url = new URL(reply.url());
+          const fields = readFields(reply.request());
           return (
             reply.ok() &&
             isLogsApi(reply.url()) &&
-            url.searchParams.get("status") === ErrorLogStatusFilter.ALL &&
-            url.searchParams.get("level") === ErrorLogLevelFilter.WARN &&
-            url.searchParams.get("source") === ErrorLogSourceFilter.CLIENT
+            fields.get("status") === ErrorLogStatusFilter.ALL &&
+            fields.get("level") === ErrorLogLevelFilter.WARN &&
+            fields.get("source") === ErrorLogSourceFilter.CLIENT
           );
         });
         await sheet
@@ -241,9 +248,10 @@ describe("Error log filters and System health on Atlas", () => {
         await save(page, `error-logs-populated-${short}-desktop`);
 
         if (short === "en") {
+          const { t: state } = stateTranslation.scopedT(locale);
           let failRead = true;
           await page.route(
-            "**/vibe/logger/error-monitor/logs?**",
+            (url) => isLogsApi(url.href),
             async (route) => {
               if (failRead && endpointMethod(route.request()) === "GET") {
                 await route.fulfill({
@@ -260,17 +268,19 @@ describe("Error log filters and System health on Atlas", () => {
           );
           await fixture.goto(logsPath, locale);
           const error = page
-            .getByText(t("get.errors.server.title"), { exact: true })
-            .last();
+            .getByText(state("failed"), { exact: true })
+            .filter({ visible: true })
+            .first();
           await error.waitFor({ timeout: 45_000 });
           await save(page, "error-logs-transport-error-en-desktop");
           failRead = false;
           await page
             .getByRole("button", {
-              name: t("widget.header.refresh"),
+              name: state("retry"),
               exact: true,
             })
-            .last()
+            .filter({ visible: true })
+            .first()
             .click();
           await server.waitFor({ timeout: 45_000 });
         }
@@ -292,7 +302,7 @@ describe("Error log filters and System health on Atlas", () => {
             (reply) =>
               reply.ok() &&
               isLogsApi(reply.url()) &&
-              new URL(reply.url()).searchParams.get("level") ===
+              readFields(reply.request()).get("level") ===
                 ErrorLogLevelFilter.ERROR,
           );
           await review.click();
@@ -309,6 +319,8 @@ describe("Error log filters and System health on Atlas", () => {
       const { capture, cleanup, page } = fixture;
       const { t } = scopedTranslation.scopedT(locale);
       const marker = `Sample error group ${randomUUID().slice(0, 8)}`;
+      const message = `${marker} ${"diagnostic".repeat(12)}`;
+      const stackTrace = `Error: ${"frame".repeat(60)}`;
       const open = [randomUUID(), randomUUID()];
       const alreadyResolved = randomUUID();
       const fingerprints = [...open, alreadyResolved];
@@ -320,9 +332,11 @@ describe("Error log filters and System health on Atlas", () => {
       await db.insert(errorLogs).values(
         fingerprints.map((fingerprint): typeof errorLogs.$inferInsert => ({
           fingerprint,
-          message: marker,
+          message,
           level: "error",
           resolved: fingerprint === alreadyResolved,
+          stackTrace,
+          metadata: [{ sample: "Synthetic evidence" }],
         })),
       );
 
@@ -336,6 +350,63 @@ describe("Error log filters and System health on Atlas", () => {
         name: t("widget.list.resolveGroup", { count: 2 }),
         exact: true,
       });
+      const card = tool.getByRole("button", {
+        name: new RegExp(`^${marker}`, "u"),
+      });
+      const details = tool.getByRole("button", {
+        name: t("widget.list.open"),
+        exact: true,
+      });
+      const close = tool.getByRole("button", {
+        name: t("widget.list.close"),
+        exact: true,
+      });
+      const search = tool.getByRole("textbox", {
+        name: t("get.fields.search.label"),
+      });
+      const empty = tool.getByText(t("widget.emptyFiltered"), { exact: true });
+
+      for (const width of [390, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await card.waitFor({ timeout: 60_000 });
+        expect(await details.getAttribute("aria-expanded")).toBe("false");
+        await card.scrollIntoViewIfNeeded();
+        await save(page, `error-logs-group-closed-${width}`);
+        if (width === 390) {
+          await card.click();
+        } else {
+          await card.press("Enter");
+        }
+        expect(await close.getAttribute("aria-expanded")).toBe("true");
+        const trace = tool.getByText(stackTrace, { exact: true });
+        await trace.waitFor();
+        await tool.getByText(/Synthetic evidence/u).waitFor();
+        for (const label of [
+          t("widget.list.focus"),
+          t("widget.list.viewGroup", { count: 2 }),
+          t("widget.list.resolveGroup", { count: 2 }),
+          t("widget.detail.editNote"),
+          t("widget.detail.clearDetails"),
+        ]) {
+          const action = tool.getByRole("button", { name: label, exact: true });
+          expect(await action.isEnabled()).toBe(true);
+          const bounds = await action.boundingBox();
+          expect(bounds?.x).toBeGreaterThanOrEqual(0);
+          expect(bounds && bounds.x + bounds.width).toBeLessThanOrEqual(width);
+        }
+        await trace.scrollIntoViewIfNeeded();
+        await save(page, `error-logs-group-open-${width}`);
+        await close.click();
+        await trace.waitFor({ state: "hidden" });
+        await search.fill(`${marker} no match`);
+        await empty.waitFor();
+        expect(await card.count()).toBe(0);
+        await empty.scrollIntoViewIfNeeded();
+        await save(page, `error-logs-group-empty-${width}`);
+        await search.fill(marker);
+        await card.waitFor();
+      }
+
       await resolve.waitFor({ timeout: 60_000 });
       await saveAdminReviewScreenshots(page, "update-error-log", locale);
       const resolved = await capture(endpoint.PATCH, () => resolve.click());

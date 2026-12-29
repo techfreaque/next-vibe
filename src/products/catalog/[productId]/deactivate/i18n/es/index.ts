@@ -18,15 +18,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Compruebe el producto ID e inténtelo de nuevo",
+        description: "Revisa el ID del producto y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para desactivar un producto",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para desactivar este producto",
+        description: "No tienes permiso para desactivar este producto",
       },
       conflict: {
         title: "Conflicto",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",

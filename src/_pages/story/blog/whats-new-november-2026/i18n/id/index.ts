@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Yang baru: enam bulan dalam satu halaman ({{appName}})",
     description:
       "Stop berarti berhenti. Suara jalan di iPhone. AI Anda berjalan di semua mesin Anda. Host sendiri tanpa Docker. Robot uji menutup 8 celah keamanan.",
-    category: "Pembaruan produk",
     imageAlt: "{{appName}}: pembaruan produk November 2026",
     keywords:
       "{{appName}}, pembaruan produk, Hermes, Thea, PGlite, host sendiri, suara ke teks, tes E2E, keamanan",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Pembaruan produk",
     readTime: "6 menit baca",
     title:
       "Enam bulan dalam satu halaman: lebih cepat, lebih aman, jalan di mana saja.",

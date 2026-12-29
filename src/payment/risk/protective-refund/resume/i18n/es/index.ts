@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Reembolsos de protección automáticos",
     titleShort: "Reembolsos auto",
     description:
-      "Revisa los paquetes de créditos comprados con un plan nuevo 24 h después de la compra: si se usó menos del 10 % de los créditos del plan y del paquete, abre un reembolso de protección. También reenvía los reembolsos rechazados por saldo insuficiente. Los créditos se mantienen hasta confirmar el reembolso; el cliente recibe el aviso cuando todo está reembolsado.",
+      "Revisa los paquetes de créditos comprados con un plan nuevo 24 h después de la compra: si se usó menos del 10 % de los créditos del plan y del paquete, abre un reembolso de protección. También reenvía los reembolsos rechazados por saldo insuficiente y termina los que se interrumpieron. Los créditos se mantienen hasta confirmar el reembolso; el cliente recibe el aviso cuando todo está reembolsado.",
     tag: "Pagos",
     submit: "Ejecutar ahora",
     fields: {
@@ -50,6 +50,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Reembolsos de protección automáticos",
     description:
-      "Cada 30 minutos: decide sobre paquetes con plan sin usar 24 h después de la compra y reenvía reembolsos rechazados por saldo insuficiente",
+      "Cada 30 minutos: decide sobre paquetes con plan sin usar 24 h después de la compra y reenvía reembolsos interrumpidos o rechazados por saldo insuficiente",
   },
 };

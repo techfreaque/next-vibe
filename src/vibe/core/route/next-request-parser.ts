@@ -137,6 +137,7 @@ function tryParseValue(
  * Parse search params and convert dot notation to nested objects
  * Also handles JSON-stringified values for complex nested objects
  * Also handles bracket notation for arrays: status[0]=a&status[1]=b => { status: ["a", "b"] }
+ * and for rows: lines[0].id=7&lines[0].count=2 => { lines: [{ id: 7, count: 2 }] }
  * Example: ?user.name=John&user.age=30 => { user: { name: "John", age: "30" } }
  * Example: ?filters={"status":"active"} => { filters: { status: "active" } }
  */
@@ -160,15 +161,7 @@ export function parseSearchParams(
     const parsedValue = isStringQueryField(requestSchema, key)
       ? value
       : tryParseValue(value, onUnsafeKey);
-    if (!key.includes(".") && !key.includes("[")) {
-      result[key] = parsedValue;
-      continue;
-    }
-    const indexed = /^([^[]+)\[(\d+)\]$/.exec(key);
-    const path = indexed
-      ? [...indexed[1].split("."), Number(indexed[2])]
-      : key.split(".");
-    setRequestField(result, path, parsedValue);
+    setRequestField(result, requestFieldPath(key), parsedValue);
   }
 
   detachPrototypes(result);
@@ -294,26 +287,32 @@ function parseFormData(
       value = values[0];
     }
 
-    // Handle simple bracket notation for arrays of scalars/files: attachments[0]
-    const simpleBracketMatch = /^([^[]+)\[(\d+)\]$/.exec(key);
-    // Handle bracket+dot notation for arrays of objects: tools[0].toolId
-    const bracketDotMatch = /^([^[]+)\[(\d+)\]\.(.+)$/.exec(key);
-    const indexed = simpleBracketMatch ?? bracketDotMatch;
-    if (indexed) {
-      const path = simpleBracketMatch
-        ? [...indexed[1].split("."), Number(indexed[2])]
-        : [indexed[1], Number(indexed[2]), ...indexed[3].split(".")];
+    const path = requestFieldPath(key);
+    if (path.some((part) => typeof part === "number")) {
       setRequestField(
         result,
         path,
         typeof value === "string" ? tryParseValue(value, onUnsafeKey) : value,
       );
     } else {
-      setRequestField(result, key.split("."), value);
+      setRequestField(result, path, value);
     }
   }
 
   return result;
+}
+
+/**
+ * `lines[0].tax.rate` as steps: names and array indexes. An index has at most
+ * four digits, so a short address cannot ask for an array of a billion slots.
+ */
+function requestFieldPath(key: string): (string | number)[] {
+  return key.split(".").flatMap((segment): (string | number)[] => {
+    const indexed = /^([^[]*)((?:\[\d{1,4}\])+)$/.exec(segment);
+    return indexed
+      ? [indexed[1], ...indexed[2].slice(1, -1).split("][").map(Number)]
+      : [segment];
+  });
 }
 
 /** Bracket indexes create arrays. A dotted index can also update an existing array. */

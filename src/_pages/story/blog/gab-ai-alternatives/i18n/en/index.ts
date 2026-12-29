@@ -3,14 +3,12 @@ export const translations = {
     title: "Gab AI Alternatives (2026): Free Uncensored AI & Arya",
     description:
       "Compare Gab AI and Arya with {{appName}}, Venice, Grok, Perplexity and local AI: political neutrality, adult rules, privacy, API access and free credits.",
-    category: "Comparison",
     imageAlt: "Gab AI alternatives, compared side by side",
     keywords:
       "Gab AI alternatives, Gab AI alternative, sites like Gab AI, Gab AI Arya, Gab AI vs Venice, conservative AI chatbot, uncensored AI for politics, uncensored AI chat, AI without political bias, free speech AI, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "9 min read",
     title: "Gab AI alternatives for research, chat and media",
     subtitle:

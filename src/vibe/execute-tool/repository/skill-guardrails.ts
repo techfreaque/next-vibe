@@ -9,7 +9,7 @@
  *    - forbiddenArgPatterns: regex/substring patterns blocked on specific fields or full input
  *    - verbatimFragments: protected text fragments that must appear unchanged in matching tool args
  * 2. Protected Cortex files/folders:
- *    - The Cortex store (agent/cortex/store.ts) holds the rule and decides for
+ *    - The Cortex store (agent/cortex/store/store.ts) holds the rule and decides for
  *      every writer, also after this. Here it is asked early, so that no call
  *      starts work the user has not approved.
  *    - A file that asks before a change gives a refusal the dispatcher turns
@@ -19,26 +19,26 @@
 import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import { db } from "next-vibe/database";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 
+import { cortexChangeTargets } from "../../agent/cortex/_shared/change-targets";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_MOVE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
-import { cortexChangeTargets } from "../../agent/cortex/_shared/change-targets";
+import { combineGuardrails } from "../../agent/skills/[id]/guardrail-changes";
 import type {
   SkillForbiddenArgPatternRule,
   SkillToolGuardrails,
 } from "../../agent/skills/db";
 import { resolveFavoriteConfig } from "../../agent/skills/favorites/repository";
-import { combineGuardrails } from "../../agent/skills/guardrail-changes";
 import {
   resolveSkillGuardrails,
   skillChangesFilesUnasked,
-} from "../../agent/skills/resolver";
+} from "../../agent/skills/resolve/resolver";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
@@ -461,7 +461,7 @@ export async function evaluateToolGuardrails(params: {
       });
   if (targets.length > 0 && !user.isPublic) {
     const { cortexCaller, refuseProtectedPath } =
-      await import("../../agent/cortex/store");
+      await import("../../agent/cortex/store/store");
     const refusal = await refuseProtectedPath(
       await cortexCaller({
         userId: user.id,

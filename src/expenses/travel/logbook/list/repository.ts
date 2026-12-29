@@ -11,17 +11,17 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { isoDay } from "@/expenses/shared/definition-shared";
+import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { hrEmployees } from "@/hr/db";
 
-import { summarizeLogbook } from "../../calculator";
 import { fleetVehicles, vehicleTrips } from "../../db";
 import { LogbookIssue, TripPurpose } from "../../enum";
+import { summarizeLogbook } from "../../shared/calculator";
 import {
   companyAssetExists,
   loadTravelCompany,
   travelFail,
-} from "../../shared";
+} from "../../shared/company";
 import type {
   VehicleLogbookRequest,
   VehicleLogbookResponse,

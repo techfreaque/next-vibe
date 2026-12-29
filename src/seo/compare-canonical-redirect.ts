@@ -11,7 +11,7 @@ export async function compareCanonicalRedirectPath(
 
   // Only compare requests need the public model registry.
   const { canonicalComparisonPath, findPublicModelId } =
-    await import("@/_pages/models/_shared/model-facts");
+    await import("next-vibe/agent/models/public-catalog/model-facts");
   const left = findPublicModelId(rawA);
   const right = findPublicModelId(rawB);
   if (left === null || right === null || left === right) {

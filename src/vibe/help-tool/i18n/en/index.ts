@@ -432,6 +432,14 @@ export const translations = {
       },
     },
     hints: {
+      imageDefaultCap:
+        "Default image model ({{model}}) accepts prompts up to {{limit}} characters.",
+      imageDefaultCapsWithEdit:
+        "Default image model ({{model}}) accepts up to {{limit}} characters for generation and {{editLimit}} with a reference image.",
+      imageShortCaps:
+        "Limits for models that accept shorter prompts ({{groups}}).",
+      imageShortCapGroup: "{{limit}} characters: {{models}}",
+      imageShortCapEditModel: "{{model}} ({{limit}} when editing)",
       remoteCatalogRoleRestricted:
         "Open the local tool catalog. To browse a connected instance, sign in as an admin and exit role preview.",
       noCapabilitySnapshot:

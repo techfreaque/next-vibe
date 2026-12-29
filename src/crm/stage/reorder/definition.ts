@@ -23,8 +23,8 @@ import {
   CRM_EXAMPLE_IDS,
   crmAllowedRoles,
   crmErrorTypes,
-} from "../../shared/definition-shared";
-import { stageSummarySchema } from "../fields";
+} from "../../shared/endpoint-basics";
+import { stageSummarySchema } from "../shared/fields";
 
 const StageReorderWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmStageReorderWidget })),
@@ -53,7 +53,7 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshCrm } = await import("../../shared/cache");
+        const { refreshCrm } = await import("../../shared/refresh");
         await refreshCrm(data.logger);
       },
     },

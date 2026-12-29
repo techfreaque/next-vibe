@@ -3,14 +3,12 @@ export const translations = {
     title: "{{appName}}: Free Uncensored AI Chat Without Sign-Up",
     description:
       "Open {{appName}} as a guest, pick an uncensored model and start chatting. See how free credits work and where incognito chats are stored.",
-    category: "Guide",
     imageAlt: "Uncensored AI chat that starts without a sign-up form",
     keywords:
       "uncensored AI chat no sign up, AI chat no sign up, AI chat without account, anonymous AI chat, AI chat no login, private AI chat, free AI chat without registration, incognito AI chat, AI chatbot no email, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "6 min read",
     title: "Use {{appName}} without signing up",
     subtitle:
@@ -60,7 +58,7 @@ export const translations = {
     intro:
       "The two cheapest text models in each tier, read from our registry. Cheap does not mean weak: these are the ones that stretch {{guestCredits}} credits furthest.",
     footnote:
-      "Per message means one reference exchange on the cheapest route. On {{cheapestModel}}, {{guestCredits}} guest credits cover about {{guestMessages}} short messages. Long chats and long answers cost more.",
+      "Prices show a short reply without history on the cheapest provider. Longer chats can cost more.",
   },
   table: {
     model: "Model",

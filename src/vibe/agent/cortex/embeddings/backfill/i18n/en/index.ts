@@ -5,17 +5,38 @@ export const translations = {
   post: {
     title: "Fill In Missing Search Rows",
     titleShort: "Fill In Search",
-    description: "Finds chats, files, searches and skills that Cortex search does not know yet, says what adding them costs, and adds them.",
+    description:
+      "Finds chats, files, searches and skills that Cortex search does not know yet, says what adding them costs, and adds them.",
     status: { loading: "Working...", done: "Done" },
     tags: { cortex: "Cortex" },
-    widget: { hint: "Count first. A run adds about 100 entries per minute in the background; look again here for its progress. A stopped run goes on where it was." },
+    widget: {
+      hint: "Count first. A run adds about 100 entries per minute in the background; look again here for its progress. A stopped run goes on where it was.",
+    },
     fields: {
-      action: { label: "What to do", description: "Look at the last run, count what is missing, add it, or stop the run." },
-      maxCostUsd: { label: "Cost limit in USD", description: "The run stops before it spends more. Money already spent by the same run counts." },
-      force: { label: "Rebuild everything", description: "Drops all search vectors first and computes them again. Only after a change of the embedding model." },
+      action: {
+        label: "What to do",
+        description:
+          "Look at the last run, count what is missing, add it, or stop the run.",
+      },
+      maxCostUsd: {
+        label: "Cost limit in USD",
+        description:
+          "The run stops before it spends more. Money already spent by the same run counts.",
+      },
+      force: {
+        label: "Rebuild everything",
+        description:
+          "Drops all search vectors first and computes them again. Only after a change of the embedding model.",
+      },
     },
     submitButton: { label: "Start", loadingText: "Working..." },
-    state: { none: "No run yet", running: "Running", done: "Finished", stopped: "Stopped. Start again to go on.", costLimit: "Stopped at the cost limit. Raise it to go on." },
+    state: {
+      none: "No run yet",
+      running: "Running",
+      done: "Finished",
+      stopped: "Stopped. Start again to go on.",
+      costLimit: "Stopped at the cost limit. Raise it to go on.",
+    },
     response: {
       state: "Done",
       filled: "Added to the search",

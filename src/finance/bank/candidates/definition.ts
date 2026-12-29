@@ -13,14 +13,15 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { bankErrorTypes } from "../shared/endpoint-errors";
 import {
   bankCandidateSchema,
   bankDocumentCandidateSchema,
   bankLineSchema,
+  bankLinkedEntrySchema,
   bankSplitRecordSchema,
-} from "../schemas";
+} from "../shared/schemas";
 
 const BankCandidatesWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -95,6 +96,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "split.allocations",
         schema: z.array(bankSplitRecordSchema).optional(),
+      }),
+      linkedEntry: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "reconcile.linkedEntry",
+        schema: bankLinkedEntrySchema.nullable().optional(),
       }),
       selectedCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -25,7 +25,8 @@ export function useAwaitAnswer(
   logger: EndpointLogger,
 ): void {
   const running =
-    streamingState !== undefined && streamingState !== ThreadStreamingState.IDLE;
+    streamingState !== undefined &&
+    streamingState !== ThreadStreamingState.IDLE;
   useEffect((): (() => void) | undefined => {
     if (!running || !threadId) {
       return undefined;

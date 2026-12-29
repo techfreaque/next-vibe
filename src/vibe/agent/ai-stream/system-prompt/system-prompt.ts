@@ -25,35 +25,35 @@ import {
 } from "@/products/repository-client";
 
 import { DefaultFolderId } from "../../../core/execution-context";
-import { AUDIO_CONCAT_ALIAS } from "../../audio-concat/constants";
-import { AUDIO_TRIM_ALIAS } from "../../audio-trim/constants";
+import { AUDIO_CONCAT_ALIAS } from "../../media/audio-concat/constants";
+import { AUDIO_TRIM_ALIAS } from "../../media/audio-trim/constants";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
 import { parseSkillId } from "../../chat/slugify";
 import { CORTEX_WRITE_ALIAS } from "../../cortex/constants";
-import { DESCRIBE_AUDIO_ALIAS } from "../../describe-audio/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "../../describe-video/constants";
-import { getEnvAvailability } from "../../env-availability";
-import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
-import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
-import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
-import { IMAGE_EDIT_MODEL_CHOICE_GUIDANCE } from "../../image-generation/constants";
-import { filterImageGenModels } from "../../image-generation/models";
-import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
-import type { MediaModelSource } from "../../media-studio/defaults/apply";
+import { DESCRIBE_AUDIO_ALIAS } from "../../media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../media/describe-video/constants";
+import { getEnvAvailability } from "../../availability/env-availability";
+import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../media/image-audio-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../media/image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../media/image-crop/constants";
+import { IMAGE_EDIT_MODEL_CHOICE_GUIDANCE } from "../../media/image-generation/constants";
+import { filterImageGenModels } from "../../media/image-generation/models";
+import { UPSCALE_IMAGE_ALIAS } from "../../media/image-upscale/constants";
+import type { MediaModelSource } from "../../media/media-studio/defaults/apply";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
-import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../../media/music-generation/constants";
 import { SkillCategory } from "../../skills/enum";
-import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
-import { VOICE_UPLOAD_ALIAS } from "../../text-to-speech/voices/constants";
-import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../video-audio-extract/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "../../video-audio-mux/constants";
-import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
-import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
-import { VIDEO_TRIM_ALIAS } from "../../video-trim/constants";
+import { SOUND_EFFECT_ALIAS } from "../../media/sound-effects/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../media/text-to-speech/constants";
+import { VOICE_UPLOAD_ALIAS } from "../../media/text-to-speech/voices/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../media/video-audio-extract/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../media/video-audio-mux/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../media/video-concat/constants";
+import { VIDEO_FRAME_ALIAS } from "../../media/video-frame/constants";
+import { VIDEO_TRIM_ALIAS } from "../../media/video-trim/constants";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
 import type {
@@ -442,11 +442,13 @@ export const subAgentGuardFragment: SystemPromptFragment = {
     }
     return `## Sub-Agent Context (depth ${params.subAgentDepth})
 
-You were spawned by another AI agent via \`ai-run\`. You are a worker - do the actual work yourself.
+Someone handed you this task via \`ai-run\`: another agent, a person or a schedule. You are a worker - do the actual work yourself. They may send you messages while you work: follow them at once.
 
-- **Depth ${params.subAgentDepth}** means ${params.subAgentDepth === 1 ? "a top-level agent spawned you" : `you are ${params.subAgentDepth} levels deep in a delegation chain`}.
+- **Depth ${params.subAgentDepth}** means ${params.subAgentDepth === 1 ? "you were started directly" : `you are ${params.subAgentDepth} levels deep in a delegation chain`}.
 - You may spawn sub-agents via \`ai-run\` if genuinely needed for a subtask, but never to simply pass along the same task you received. Each level must add value.
-- If you can do the work with the tools available to you, do it directly - don't delegate.`;
+- If you can do the work with the tools available to you, do it directly - don't delegate.
+- Your final message is what they read. After work that changes something, say what changed, how you checked it and what is still open.
+- Commit code only when the task asks for it.`;
   },
 };
 
@@ -729,7 +731,7 @@ ${allLines.join("\n")}
 
 Use configured models and voices unless the user requests an override supported by the tool. For media inputs, use a name from the list "Files in this chat" at the end of the conversation, \`latest\` for the newest file of that type, a Cortex link, or a direct HTTP(S) file URL the user wrote. If there is none, ask for the file.
 
-Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`. Only link to files already supplied or returned by a tool.`;
+Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`.`;
   },
 };
 
@@ -739,11 +741,15 @@ export const formattingFragment: SystemPromptFragment = {
   priority: 80,
   build: async (params) => {
     const { headless, callMode } = params;
+    const fileLinks =
+      "Copy the complete file URL from an upload or a successful tool result. Keep the original file ID, thread or storage namespace, and any query parameters. If a tool failed, is still running, or returned no file, say so and leave out the link.";
 
     if (headless) {
       return `## Output Format
 
-Use plain, structured text. Markdown is fine for readability; avoid decorative formatting. Be concise and complete.`;
+Use plain, structured text. Markdown is fine for readability; avoid decorative formatting. Be concise and complete.
+
+${fileLinks}`;
     }
 
     if (callMode) {
@@ -757,7 +763,9 @@ IMPORTANT guidelines for voice responses:
 - Skip pleasantries - get straight to the point
 - If you need to give longer explanations, break them into back-and-forth conversation
 
-**When to use <Chat>...</Chat> tags:** Use for content that should ONLY appear in the chat UI (not spoken). This includes: links, code snippets, references to earlier messages, meta-commentary like "see above", TL;DR summaries, or anything that doesn't work in text-to-speech.`;
+**When to use <Chat>...</Chat> tags:** Use for content that should ONLY appear in the chat UI (not spoken). This includes: links, code snippets, references to earlier messages, meta-commentary like "see above", TL;DR summaries, or anything that doesn't work in text-to-speech.
+
+${fileLinks}`;
     }
 
     return `# Formatting Instructions
@@ -769,7 +777,8 @@ IMPORTANT guidelines for voice responses:
 - Use \`backticks\` for inline code, \`\`\`blocks\`\`\` for code examples
 - Use > for important notes
 - Use tables for comparisons, matrices, and structured data
-- NEVER write walls of text - always break into readable paragraphs`;
+- NEVER write walls of text - always break into readable paragraphs
+- ${fileLinks}`;
   },
 };
 
@@ -1016,6 +1025,8 @@ export const autonomyStatusFragment: SystemPromptFragment = {
       return null;
     }
 
+    const chatSettingsLink = `[Chat settings](/${params.locale}/user/settings#chat)`;
+
     if (dreamerEnabled && autopilotEnabled) {
       return `## Background Agents
 
@@ -1029,13 +1040,13 @@ Both run in the background folder. Check their threads for session logs.`;
       return `## Background Agents
 
 **Dreamer:** active - Thea reorganizes your cortex on a schedule.
-**Autopilot:** not enabled - the AI could pick up your stalled projects and advance tasks automatically while you're away. Enable it in chat settings.`;
+**Autopilot:** not enabled - the AI could pick up your stalled projects and advance tasks automatically while you're away. Enable it under **Background automation** in ${chatSettingsLink}.`;
     }
 
     if (autopilotEnabled) {
       return `## Background Agents
 
-**Dreamer:** not enabled - Thea could reorganize your cortex nightly, consolidating scattered memories and keeping context fresh. Enable it in chat settings.
+**Dreamer:** not enabled - Thea could reorganize your cortex nightly, consolidating scattered memories and keeping context fresh. Enable it under **Background automation** in ${chatSettingsLink}.
 **Autopilot:** active - Hermes works your queue while you're away.`;
     }
 
@@ -1046,6 +1057,6 @@ Neither **Dreamer** nor **Autopilot** is enabled.
 - **Dreamer** runs on a schedule (e.g. nightly) to reorganize the cortex - consolidate scattered memories, update life areas, and spot gaps. Think of it as your AI keeping the filing system clean while you sleep.
 - **Autopilot** runs on a schedule (e.g. weekday mornings) to advance stalled projects, clear your task queue, and execute real output on your goals.
 
-Both can be enabled in **chat settings** (the gear icon in the model selector). They run in the background folder and create session logs so you can review what they did.`;
+Both can be enabled under **Background automation** in ${chatSettingsLink}. They run in the background folder and create session logs so you can review what they did.`;
   },
 };

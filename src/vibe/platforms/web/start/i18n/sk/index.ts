@@ -50,6 +50,11 @@ export const translations: typeof enTranslations = {
         title: "Nastavenie databázy",
         description: "Spustiť nastavenie databázy a migrácie pri štarte",
       },
+      taskStandby: {
+        title: "Záloha pre úlohy",
+        description:
+          "Preberá naplánované úlohy, s ktorými iný server mešká. Nemá účinok, keď je task runner zapnutý",
+      },
       taskRunner: {
         title: "Spúšťač úloh",
         description: "Spustiť systém na vykonávanie úloh",

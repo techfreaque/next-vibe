@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek R1 (2026): फीचर्स, ऑनलाइन चैट और V4 अपग्रेड",
     description:
       "DeepSeek R1 के स्पेक्स और नए विकल्प: V4 Pro और V4.1 Flash कॉन्टेक्स्ट और स्पीड में R1 से आगे क्यों हैं, और अनसेंसर्ड DeepSeek ऑनलाइन फ्री कैसे चलाएँ।",
-    category: "मॉडल गाइड",
     imageAlt: "मौजूदा DeepSeek V4 मॉडल के साथ DeepSeek R1",
     keywords:
       "DeepSeek R1, DeepSeek R1 2026, DeepSeek R1 vs V4, DeepSeek R1 अनसेंसर्ड, DeepSeek R1 uncensored, DeepSeek R1 विकल्प, DeepSeek R1 alternative, DeepSeek V4 Pro, DeepSeek V4.1 Flash, DeepSeek unrestricted model, DeepSeek abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "6 मिनट में पढ़ें",
     title: "DeepSeek R1 2026 में: अब भी काम का, या बदलने का समय?",
     subtitle:

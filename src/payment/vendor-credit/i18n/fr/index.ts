@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
     billNotCreditable:
       "Seules les factures d'achat validées ou payées de cette société peuvent faire l'objet d'un avoir.",
     billLineMismatch: "Cette ligne ne figure pas sur la facture concernée.",
+    billLimit: "Le crédit dépasserait le total de la facture.",
     lineLimit:
       "L'avoir dépasserait ce qui reste sur la ligne de facture (quantité ou montant).",
     unitPriceTooHigh:
@@ -255,6 +256,8 @@ export const translations: typeof enTranslations = {
     remaining: "Restant",
     allocated: "Imputé",
     reason: "Motif",
+    originalBillOpen: "Reste dû sur cette facture",
+    openAfterPosting: "Reste dû après la comptabilisation",
     originalBillNumber: "Facture concernée",
     journalEntryNumber: "Écriture",
     canWrite: "Modifiable",
@@ -288,8 +291,8 @@ export const translations: typeof enTranslations = {
       submit: "Enregistrer le brouillon",
       openNote: "Ouvrir l'avoir",
       back: "Retour",
-      emptyLinesHint:
-        "Indiquez combien d’unités le fournisseur crédite. Si tout reste vide, tout ce qui reste ouvert sur la facture est crédité.",
+      emptyLinesHint: "Indiquez combien d’unités le fournisseur crédite.",
+      amountQuestion: "Combien le fournisseur crédite-t-il ?",
       more: "Devise et numéro de TVA",
       otherRate: "Autre taux",
     },

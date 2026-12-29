@@ -19,11 +19,18 @@ export const translations: typeof enTranslations = {
     add: "Position hinzufügen",
     remove: "Position entfernen",
     empty: "Noch keine Positionen. Sie lassen sich auch später ergänzen.",
-    invalid: "Es fehlen noch Bezeichnung, eine Menge über 0 oder der Preis.",
+    invalid: {
+      description: "Schreib dazu, worum es geht.",
+      quantity: "Die Menge muss über 0 liegen.",
+      unitPrice: "Trag den Preis ein.",
+      discount: "Prüf den Rabatt.",
+      taxRate: "Prüf den Steuersatz.",
+    },
     pick: "Produkt auswählen",
     linked: "Aus der Produktliste",
     unlink: "Verknüpfung lösen",
     listPrice: "Listenpreis",
+    noListPrice: "Noch kein Listenpreis: Preis bitte eintippen",
     pricesOnSave: "Listenpreise kommen beim Speichern dazu",
   },
 
@@ -46,22 +53,21 @@ export const translations: typeof enTranslations = {
   // Free tier product
   free: {
     name: "Kostenlos",
-    description:
-      "Starten Sie mit kostenlosen Credits - keine Karte erforderlich",
+    description: "Starte mit kostenlosen Credits. Du brauchst keine Karte.",
   },
 
   // Subscription product
   subscription: {
     name: "Starter",
     description:
-      "{{subCredits}} Credits pro Monat mit allen {{modelCount}} KI-Modellen",
+      "{{subCredits}} Credits pro Monat mit allen {{modelCount}} Chat-Modellen",
     longDescription:
-      "Monatsabonnement mit {{subCredits}} Credits für alle {{modelCount}} unzensierten KI-Modellen",
+      "Monatsabo mit {{subCredits}} Credits für alle {{modelCount}} Chat-Modelle",
     price: "Monatliche Abonnementpreise",
     cta: "Jetzt abonnieren",
     features: {
       credits: "{{subCredits}} Credits pro Monat",
-      allModels: "Alle {{modelCount}} KI-Modelle",
+      allModels: "Alle {{modelCount}} Chat-Modelle",
       allFeatures: "Alle Funktionen enthalten",
       cancel: "Jederzeit kündbar",
     },
@@ -87,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Credits knapp vor der Verlängerung? Paket dazu. Pakete kommen zu deinen Monats-Credits hinzu und laufen nie ab.",
     features: {
       credits: "{{packCredits}} Credits pro Paket",
-      allModels: "Alle {{modelCount}} KI-Modelle enthalten",
+      allModels: "Alle {{modelCount}} Chat-Modelle enthalten",
       allFeatures: "Alle Funktionen enthalten",
       multiple: "Mehrere Pakete kaufen",
       permanent: "Credits laufen nie ab",

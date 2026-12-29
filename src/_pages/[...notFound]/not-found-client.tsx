@@ -8,8 +8,8 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Compass } from "next-vibe/ui/components/icons/Compass";
 import { Home } from "next-vibe/ui/components/icons/Home";
 import { Link } from "next-vibe/ui/components/link";
-import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
+import { historyBackOr } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
@@ -23,6 +23,7 @@ export function NotFoundBackButton({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = pageT.scopedT(locale);
+  const home = `/${locale}/threads`;
   return (
     <Div className="min-h-screen bg-primary/5 bg-linear-to-b from-primary/5 to-background flex flex-col justify-center py-12">
       <Div className={cn(SITE_CONTAINER, "flex justify-center")}>
@@ -59,14 +60,16 @@ export function NotFoundBackButton({
 
                 {/* Buttons */}
                 <Div className="flex flex-col sm:flex-row gap-3">
-                  <Button variant="outline" asChild className="group">
-                    <Span>
-                      <ChevronLeft className="mr-2 h-4 w-4" />
-                      {t("pages.notFound.goBack")}
-                    </Span>
+                  <Button
+                    variant="outline"
+                    className="group"
+                    onClick={() => historyBackOr(home)}
+                  >
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    {t("pages.notFound.goBack")}
                   </Button>
                   <Button asChild className="group">
-                    <Link href={`/${locale}/threads`}>
+                    <Link href={home}>
                       <Home className="mr-2 h-4 w-4" />
                       {t("pages.notFound.goHome")}
                     </Link>

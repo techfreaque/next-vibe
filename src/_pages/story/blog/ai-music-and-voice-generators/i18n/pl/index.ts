@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Generator muzyki AI, głosy i transkrypcja | {{appName}}",
     description:
       "{{musicCount}} modeli muzyki AI, {{voiceCount}} głosów AI, {{sttCount}} modeli transkrypcji. Alternatywy dla Suno z prawdziwą ceną za klip i minutę. Darmowe kredyty na start.",
-    category: "Porównanie modeli",
     imageAlt:
       "{{appName}}: modele muzyki, głosu i transkrypcji AI w porównaniu",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie modeli",
     readTime: "11 min czytania",
     title: "Piosenki, bity, głosy, transkrypcje. Jedno konto.",
     subtitle:

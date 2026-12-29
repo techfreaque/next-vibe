@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "gastos en destino",
   },
   list: {
+    page: "Página",
+    pageSize: "Registros por página",
+    search: "Buscar por referencia o proveedor",
+    eligibleLots: "Lotes a los que se pueden imputar gastos",
     title: "Gastos en destino",
     titleShort: "Gastos en destino",
     description:
       "Flete, aranceles y otros gastos de compra que se suman a la mercancía recibida. Las unidades en stock suben de coste unitario y las ya vendidas pasan al coste de ventas.",
     success: "Gastos en destino cargados",
-    show: "Ver",
     add: "Añadir flete o aranceles",
     addCost: "Añadir gasto",
     empty: "Aún no hay gastos en destino",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Sin contabilizar",
   },
   allocate: {
+    openAllocation: "Abrir el reparto",
+    retry: "Volver a intentar",
+    noMatchingLots: "Ningún lote coincide con la búsqueda.",
     title: "Sumar flete o aranceles al stock",
     titleShort: "Añadir gasto en destino",
     description:
       "El transporte, la aduana o la manipulación encarecen su mercancía. Elija a qué artículos corresponden.",
     success: "Gasto en destino guardado",
-    submit: "Calcular",
     done: "{{reference}} sumado al stock",
     previewTitle: "Aún sin contabilizar. Revise el reparto.",
     summary:

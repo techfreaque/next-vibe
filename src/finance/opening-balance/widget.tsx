@@ -30,6 +30,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useState } from "react";
 
@@ -83,13 +84,11 @@ function TableInput({
       />
       {supportsTextFileDownload && (
         <Div className="flex flex-wrap items-center gap-2">
-          <Input
+          <FileBox
             id={`${id}-file`}
-            type="file"
             accept=".csv,.txt,.json,text/csv,application/json"
             aria-label={t("file")}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
+            onFiles={([file]) => {
               if (file) {
                 void file.text().then(onChange);
               }

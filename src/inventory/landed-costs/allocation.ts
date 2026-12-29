@@ -19,46 +19,91 @@ export interface AllocationShare {
   cogsCents: number;
 }
 
-/**
- * Largest-remainder split of `amountCents` by basis: the shares add up to
- * the amount exactly. Ties go to the earlier lot in input order.
- */
+const ZERO = BigInt(0);
+const ONE = BigInt(1);
+const TWO = BigInt(2);
+
+/** Convert the decimal representation, including exponent notation, to an integer and scale. */
+function decimalParts(value: string | number): {
+  units: bigint;
+  scale: number;
+} {
+  const [mantissa = "0", exponent = "0"] = String(value).split(/e/i);
+  const [whole = "0", fraction = ""] = mantissa.split(".");
+  return {
+    units: BigInt(whole + fraction),
+    scale: fraction.length - Number(exponent),
+  };
+}
+
+function scaledInteger(
+  value: ReturnType<typeof decimalParts>,
+  scale: number,
+): bigint {
+  return value.units * powerOfTen(scale - value.scale);
+}
+
+function powerOfTen(exponent: number): bigint {
+  return BigInt(`1${"0".repeat(exponent)}`);
+}
+
+/** Round monetary input to cents, with half cents rounded away from zero. */
+export function toCents(amount: string | number): number {
+  const value = decimalParts(amount);
+  if (value.scale <= 2) {
+    return Number(scaledInteger(value, 2));
+  }
+  const divisor = powerOfTen(value.scale - 2);
+  const half = value.units < ZERO ? -divisor / TWO : divisor / TWO;
+  return Number((value.units + half) / divisor);
+}
+
+/** Split by largest remainder; exact ties go to the earlier lot. */
 export function allocateLandedCost(
   amountCents: number,
   lots: readonly AllocationInput[],
 ): AllocationShare[] {
-  const totalBasis = lots.reduce((sum, lot) => sum + lot.basis, 0);
-  if (lots.length === 0 || totalBasis <= 0 || amountCents <= 0) {
+  const bases = lots.map((lot) => decimalParts(lot.basis));
+  const scale = bases.reduce((max, value) => Math.max(max, value.scale), 0);
+  const weights = bases.map((value) => scaledInteger(value, scale));
+  const total = weights.reduce((sum, weight) => sum + weight, ZERO);
+  if (total <= ZERO || amountCents <= 0) {
     return [];
   }
-  const raw = lots.map((lot) => (amountCents * lot.basis) / totalBasis);
-  const cents = raw.map((value) => Math.floor(value));
-  let rest = amountCents - cents.reduce((sum, value) => sum + value, 0);
-  const order = raw
-    .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
-    .toSorted(
-      (left, right) =>
-        right.fraction - left.fraction || left.index - right.index,
-    );
-  for (const { index } of order) {
-    if (rest <= 0) {
-      break;
+  const amount = BigInt(amountCents);
+  const portions = weights.map((weight, index) => {
+    const numerator = amount * weight;
+    return { index, cents: numerator / total, remainder: numerator % total };
+  });
+  const leftovers =
+    amount - portions.reduce((sum, portion) => sum + portion.cents, ZERO);
+  const order = portions.toSorted((left, right) => {
+    if (left.remainder === right.remainder) {
+      return left.index - right.index;
     }
-    cents[index] = (cents[index] ?? 0) + 1;
-    rest -= 1;
+    return left.remainder > right.remainder ? -1 : 1;
+  });
+  for (const portion of order.slice(0, Number(leftovers))) {
+    portion.cents += ONE;
   }
   return lots.map((lot, index) => {
-    const share = cents[index] ?? 0;
-    const onHandShare =
-      lot.receivedQty > 0
-        ? Math.min(1, Math.max(0, lot.onHandQty / lot.receivedQty))
-        : 0;
-    const inventoryCents = Math.round(share * onHandShare);
+    const share = portions[index]?.cents ?? ZERO;
+    const received = decimalParts(lot.receivedQty);
+    const onHand = decimalParts(
+      Math.min(lot.receivedQty, Math.max(0, lot.onHandQty)),
+    );
+    const quantityScale = Math.max(received.scale, onHand.scale);
+    const denominator = scaledInteger(received, quantityScale);
+    const inventory =
+      denominator > ZERO
+        ? (share * scaledInteger(onHand, quantityScale) + denominator / TWO) /
+          denominator
+        : ZERO;
     return {
       lotId: lot.lotId,
-      cents: share,
-      inventoryCents,
-      cogsCents: share - inventoryCents,
+      cents: Number(share),
+      inventoryCents: Number(inventory),
+      cogsCents: Number(share - inventory),
     };
   });
 }

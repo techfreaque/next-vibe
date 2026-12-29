@@ -29,7 +29,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import {
   AbortReason,
   StreamAbortError,
-} from "../../agent/ai-stream/repository/core/constants";
+} from "../../agent/ai-stream/repository/run-state/constants";
 import { getPreferredName } from "../../core/core-utils/path";
 import {
   cortexChangeScope,
@@ -68,6 +68,7 @@ import {
 } from "../constants";
 import type { RouteExecuteResponseOutput } from "../definition";
 import { runWithAsyncTaskDeadline } from "./async-task-deadline";
+import { trackBackgroundCall } from "./background-calls";
 import { TaskCompletion } from "./completion";
 import { RouteExecutionExecutor } from "./core";
 import { PendingCalls } from "./pending-calls";
@@ -214,7 +215,7 @@ export class LocalExecutionAsync {
     });
 
     // Fire-and-forget goroutine — returns { taskId } to the AI immediately.
-    void (async (): Promise<void> => {
+    const work = (async (): Promise<void> => {
       const startedAt = new Date();
 
       // selfEscalated: tools that call escalateToTask() self-manage revival via
@@ -321,7 +322,7 @@ export class LocalExecutionAsync {
         });
       } catch (err) {
         errorMessage = err instanceof Error ? err.message : String(err);
-        finalResult = TaskCompletion.failedOutputFromMessage(errorMessage);
+        finalResult = LocalExecutionAsync.failedExecution(errorMessage);
         logger.error("[RouteExecute] Async task execution failed", {
           taskId,
           toolName,
@@ -475,6 +476,7 @@ export class LocalExecutionAsync {
         }
       }
     })();
+    trackBackgroundCall({ mode, threadId: effectiveThreadId }, work);
 
     // Return taskId immediately — the AI completes its current turn while the
     // task runs in the background. The hint steers the model per mode (see
@@ -566,7 +568,7 @@ export class LocalExecutionAsync {
 
     // Background: await the EXISTING execution (no re-run), persist history, then
     // run the standard completion tail (revive for wakeUp, reconcile for detach).
-    void (async (): Promise<void> => {
+    const work = (async (): Promise<void> => {
       const startedAt = new Date();
       const goroutineAbort = new AbortController();
       // The converted work no longer stops with the turn: the task watchdog /
@@ -590,7 +592,9 @@ export class LocalExecutionAsync {
           ? result.data !== undefined
             ? PendingCalls.toOutputObject(result.data)
             : null
-          : TaskCompletion.failedOutput(result);
+          : TaskCompletion.failedOutput(
+              withRouteFailureSource(result, "handler-result"),
+            );
         await LocalExecutionAsync.insertExecutionHistory({
           taskId,
           toolName,
@@ -602,7 +606,7 @@ export class LocalExecutionAsync {
         });
       } catch (err) {
         errorMessage = err instanceof Error ? err.message : String(err);
-        finalResult = TaskCompletion.failedOutputFromMessage(errorMessage);
+        finalResult = LocalExecutionAsync.failedExecution(errorMessage);
         logger.error("[RouteExecute] In-flight conversion execution failed", {
           taskId,
           toolName,
@@ -680,6 +684,7 @@ export class LocalExecutionAsync {
         PendingCalls.notifyTaskCompletion(taskId, finalStatus);
       }
     })();
+    trackBackgroundCall({ mode, threadId: effectiveThreadId }, work);
 
     // Flip the ORIGINAL tool message to PENDING in the UI: patch its callbackMode
     // to the new mode + a { taskId, status: pending } result, then emit the regular
@@ -766,6 +771,16 @@ export class LocalExecutionAsync {
         ],
       },
     });
+  }
+
+  private static failedExecution(message: string): Record<string, WidgetData> {
+    return TaskCompletion.failedOutput(
+      withRouteFailureSource(
+        failInline({ message, errorType: ErrorResponseTypes.INTERNAL_ERROR }),
+        "handler-exception",
+        "async-task-execution-exception",
+      ),
+    );
   }
 
   /**
@@ -858,7 +873,9 @@ export class LocalExecutionAsync {
       !result.success && "message" in result ? result.message : null;
     const finalResult = result.success
       ? (result.data ?? null)
-      : TaskCompletion.failedOutput(result);
+      : TaskCompletion.failedOutput(
+          withRouteFailureSource(result, "handler-result"),
+        );
 
     await LocalExecutionAsync.insertExecutionHistory({
       taskId,

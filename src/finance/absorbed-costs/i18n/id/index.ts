@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/id";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Biaya penyedia yang kami tanggung",
   titleShort: "Kami tanggung",
   description:
@@ -17,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Sampai (UTC)",
     totalAbsorbedUsd: "Kami tanggung",
     totalAttempts: "Percobaan tak ditagih",
-    sharePct: "Porsi dari biaya percobaan",
+    sharePct: "Bagian biaya pemakaian yang belum dibayar",
     unsettledAttempts: "Menunggu cek buku besar",
     days: "Per hari dan penyedia",
     waived: "Tanpa jawaban, tidak ditagih",
@@ -28,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Memuat biaya yang kami tanggung",
     window: "{{from}} sampai {{to}} (UTC)",
     shareHint:
-      "Biaya yang kami tanggung dibagi biaya semua percobaan yang sudah dicek",
+      "Porsi biaya percobaan yang belum dibayar dari total biayanya ditambah pemakaian yang ditanggung buku kredit. Kekurangan saldo dan biaya yang dibebaskan dihitung terpisah.",
     unsettledHint:
       "Tugas penyelesaian mengeceknya sekitar 2 jam setelah selesai",
     waivedTotal: "{{amount}} · Permintaan: {{charges}}",
@@ -74,5 +77,11 @@ export const translations: typeof enTranslations = {
       title: "Biaya penyedia yang kami tanggung tidak dapat dimuat",
       description: "Muat ulang laporannya.",
     },
+  },
+  figures: {
+    absorbed: "Biaya penyedia yang tidak dibayar siapa pun",
+    share: "Porsi biaya penyedia yang tidak dibayar siapa pun",
+    overTime: "Biaya penyedia yang tidak dibayar dari waktu ke waktu",
+    byModel: "Biaya penyedia yang tidak dibayar menurut model",
   },
 };

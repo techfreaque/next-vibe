@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Censura de pagos: nos cortaron las tarjetas y no cedimos",
     description:
       "Nuestro procesador tildó de adulto a una IA de libre expresión y cortó los pagos. No capamos los modelos. Tarjetas de vuelta en unas {{hours}} horas.",
-    category: "Entre bastidores",
     imageAlt:
       "Censura de pagos: cómo {{appName}} conservó sus modelos sin censura después de que le cortaran los pagos con tarjeta",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Entre bastidores",
     readTime: "5 min de lectura",
     title: "No les hizo falta una ley. Les bastó con apagar nuestras tarjetas.",
     subtitle:

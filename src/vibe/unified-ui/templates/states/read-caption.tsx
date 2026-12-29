@@ -4,7 +4,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useContext } from "react";
 
-import { toIntlLocale } from "../../../core/i18n/core/language-utils";
+import { documentDateFormatter } from "../../_shared/format-money";
 import { scopedTranslation } from "./i18n";
 import { ToolReadCaptionContext } from "./read-caption-context";
 import type { ScopePeriod } from "./read-scope";
@@ -27,24 +27,17 @@ export function ToolReadCaption({
   }
   const { scope, scopeKind, basis, kind, locale, updatedAt } = caption;
   const { t } = scopedTranslation.scopedT(locale);
-  const intlLocale = toIntlLocale(locale);
-  const calendar = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
+  const calendar = documentDateFormatter(locale, { timeZone: "UTC" });
+  const timestamp = documentDateFormatter(locale, {
     timeZone: "UTC",
+    includeTime: true,
   });
-  const timestamp = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
+  const scopedTimestamp = documentDateFormatter(locale, {
+    timeZone: scope.timezone ?? "UTC",
+    includeTime: true,
   });
   const date = (value: string): string =>
-    value.length === 10
-      ? calendar.format(new Date(value))
-      : new Intl.DateTimeFormat(intlLocale, {
-          dateStyle: "medium",
-          timeStyle: "short",
-          timeZone: scope.timezone ?? "UTC",
-        }).format(new Date(value));
+    (value.length === 10 ? calendar : scopedTimestamp).format(new Date(value));
   const period = ({ from, to }: ScopePeriod): string =>
     from && from !== to
       ? t(to.length === 10 ? "scope.range" : "scope.interval", {
@@ -110,12 +103,12 @@ export function ToolReadCaption({
           key={`${index}-${part}`}
           className="inline-flex min-w-0 items-baseline gap-x-2 break-words tabular-nums"
         >
-          {index > 0 && (
+          <Span className="min-w-0 break-words">{part}</Span>
+          {index < parts.length - 1 && (
             <Span aria-hidden="true" className="text-muted-foreground/60">
               {SEPARATOR}
             </Span>
           )}
-          <Span className="min-w-0 break-words">{part}</Span>
         </Span>
       ))}
     </Div>

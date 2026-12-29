@@ -5,11 +5,16 @@
 
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -22,6 +27,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { TicketStatusPill } from "../../../[ticketId]/widget";
+import { TicketReplyKind } from "../../../enum";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -33,6 +39,18 @@ export function SupportTicketAdminReplyWidget({
 }: CustomWidgetProps): JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const kind = form.watch("kind") ?? TicketReplyKind.REPLY;
+  const secondReply = form.watch("allowSecondReply");
+
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const openRelated = useRelatedEntityNavigation();
+  const canNavigate = interactive && !responseOnly;
+  const openQueue = (): void =>
+    openRelated(() =>
+      import("../../list/definition").then((m) => m.default.GET),
+    );
 
   if (value?.success) {
     return (
@@ -51,6 +69,27 @@ export function SupportTicketAdminReplyWidget({
             audience="support"
           />
         </Div>
+        {canNavigate && (
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                openRelated(
+                  () => import("../definition").then((m) => m.default.GET),
+                  {
+                    urlPathParams: { ticketId: value.ticketRef },
+                  },
+                )
+              }
+            >
+              {value.ticketRef}
+            </Button>
+            <Button type="button" variant="ghost" onClick={openQueue}>
+              {t("widget.backToList")}
+            </Button>
+          </Div>
+        )}
       </WidgetShell>
     );
   }
@@ -58,20 +97,34 @@ export function SupportTicketAdminReplyWidget({
   return (
     <WidgetShell className="gap-3">
       <FormAlertWidget field={{}} />
+      {canNavigate && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="self-start"
+          onClick={openQueue}
+        >
+          {t("widget.backToList")}
+        </Button>
+      )}
       <TextFieldWidget fieldName="ticketId" field={field.children.ticketId} />
       <TextareaFieldWidget fieldName="body" field={field.children.body} />
       <Div className="grid gap-3 sm:grid-cols-2">
         <SelectFieldWidget fieldName="kind" field={field.children.kind} />
         <SelectFieldWidget fieldName="status" field={field.children.status} />
       </Div>
-      <BooleanFieldWidget
-        fieldName="allowSecondReply"
-        field={field.children.allowSecondReply}
-      />
-      <TextFieldWidget
-        fieldName="secondReplyReason"
-        field={field.children.secondReplyReason}
-      />
+      {(!interactive || kind === TicketReplyKind.REPLY) && (
+        <BooleanFieldWidget
+          fieldName="allowSecondReply"
+          field={field.children.allowSecondReply}
+        />
+      )}
+      {(!interactive || (kind === TicketReplyKind.REPLY && secondReply)) && (
+        <TextFieldWidget
+          fieldName="secondReplyReason"
+          field={field.children.secondReplyReason}
+        />
+      )}
       <SubmitButtonWidget<typeof definition.POST>
         field={{
           text: "widget.send",

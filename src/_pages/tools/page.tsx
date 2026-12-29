@@ -2,10 +2,10 @@ export const dynamic = "force-dynamic";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { NOINDEX_FOLLOW_ROBOTS } from "next-vibe/core/i18n/core/metadata";
+import { ToolsLoadError } from "next-vibe/help-tool/shell/load-error";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import type { JSX } from "react";
 
-import { ToolsLoadError } from "./load-error";
 import type { ToolsPageData } from "./load-workspace";
 import { loadToolsWorkspace } from "./load-workspace";
 import { ToolsPageClient, ToolsSignedOut } from "./page-client";
@@ -46,13 +46,7 @@ export function TanstackPage({
     return <EmptyBlock size="page" title={moduleDenied} />;
   }
   if (user.isPublic) {
-    return (
-      <ToolsSignedOut
-        locale={locale}
-        toolPath={toolPath}
-        publicEntries={publicEntries}
-      />
-    );
+    return <ToolsSignedOut locale={locale} publicEntries={publicEntries} />;
   }
   return (
     <ToolsPageClient

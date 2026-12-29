@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       roles: {
         label: "Funciones",
         description: "Usuarios que tengan cualquiera de estos roles",
-        placeholder: "Cualquier papel",
+        placeholder: "Cualquier rol",
       },
       accountState: {
         label: "Estado de cuentas",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       },
       subscription: {
         label: "Suscripción",
-        description: "Suscripción activa ahora, siempre suscrita, o nunca",
+        description: "Suscripción activa, alguna vez o nunca",
         placeholder: "Cualquier suscripción",
       },
       lastActive: {
@@ -153,16 +153,16 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Inicie sesión para ver usuarios",
+        description: "Inicia sesión para ver las cuentas de usuario",
       },
       validation: {
         title: "Filtros inválidos",
-        description: "Revise los valores del filtro e inténtelo de nuevo",
+        description: "Revisa los filtros e inténtalo de nuevo",
       },
       forbidden: {
         title: "Admins only",
         description:
-          "Necesitas el papel de administrador para ver a los usuarios",
+          "Necesitas el rol de administrador para ver las cuentas de usuario",
       },
       server: {
         title: "No se puede cargar usuarios",
@@ -196,6 +196,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     audience: {
+      directory: "Directorio",
       all: "Todos",
       humans: "Solo personas",
     },
@@ -226,15 +227,15 @@ export const translations: typeof enTranslations = {
     subscription: {
       any: "Cualquiera",
       hasActive: "Activo ahora",
-      hadAny: "Nunca se suscribió",
+      hadAny: "Se ha suscrito alguna vez",
       never: "Nunca se suscribió",
     },
     referrer: {
       any: "Cualquiera",
       hasCode: "Tiene un enlace de referencia",
       hasClicks: "Enlace tiene clics",
-      hasSignups: "Enlace tiene señales",
-      hasSubscribers: "Link ha pagado a suscriptores",
+      hasSignups: "Con registros por recomendación",
+      hasSubscribers: "Con suscripciones activas o de prueba por recomendación",
     },
     sortField: {
       createdAt: "Fecha de inscripción",
@@ -269,63 +270,31 @@ export const translations: typeof enTranslations = {
   widget: {
     directoryHint:
       "Busca por nombre o correo para abrir la cuenta del cliente.",
-    rankingHint:
-      "Ordenado por el importe total de pagos completados desde que se abrió cada cuenta. Importes aproximados en USD.",
-    planStatus: "Plan",
     accountActive: "Activo",
     accountInactive: "Inactivo",
-    none: "Ninguno",
     creditAmount: "{{count}} créditos",
     spent30d: "{{count}} en 30 d",
     notTracked: "sin seguimiento",
     oneOff: "Solo créditos",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Pagó",
-      signedUp: "Registro",
-      spentCredits: "Gastó créditos",
-      remove: "Quitar filtro {{label}}",
-    },
-    creditsAny: "Cualquiera",
-    titleWithCount: "Usuarios ({{count}})",
-    loading: "Cargando usuarios...",
     never: "Nunca.",
     referredBy: "via {{email}}",
     actions: {
-      open: "Abierto",
-      select: "Seleccione",
-      openUser: "Cuenta abierta para {{email}}",
-      selectUser: "Seleccione {{email}}",
+      exportMatches: "Exportar cuentas coincidentes",
       stats: "Informe de registros",
       refresh: "Actualizar",
       newUser: "Nuevo usuario",
-      clearFilters: "Quitar filtros",
-      moreFilters: "Filtros",
     },
     kpi: {
-      activeSpentHint: "{{credits}} créditos gastados en 30 días",
-      matchingHint:
-        "Registros por semana, últimas 12 semanas completas. Semana pasada: {{last}}, esta hasta ahora: {{count}}",
       verified: "Email verificado",
-      verifiedHint: "Verificados: {{count}}",
       active: "Activos 30 d",
-      matching: "Usuarios emparejados",
-      paying: "Pagar",
-      payingShare: "{{percent}} % de coincidencia",
-      revenue: "Ingresos acumulados",
       revenueHint: "Pagos completados, USD",
-      credits: "Créditos mantenidos",
-      creditsHint: "Suma de saldos de cartera",
     },
     quick: {
       freeBurn: "Gasto gratis {{min}}+ ({{count}})",
       banned: "Bloqueados ({{count}})",
-      humans: "Solo personas",
       paying: "De pago ({{count}})",
       free: "Nunca pagaste",
-      activeWeek: "Activo 7d",
-      dormant: "Dormant 30d+",
-      never: "Nunca activo",
     },
     columns: {
       flags: "Señales",
@@ -342,16 +311,11 @@ export const translations: typeof enTranslations = {
     compact: {
       joined: "registrado el {{date}}",
       active: "activo {{when}}",
-      neverActive: "nunca activo",
-      paid: "pagó {{amount}}",
-      free: "nunca pagó",
-      spent: "{{count}} créditos gastados",
     },
     flags: {
       freeBurn: "Gasto gratis",
       admin: "admin",
       banned: "Bloqueado",
-      verified: "Verificado",
       unverified: "Sin verificar",
     },
     empty: {
@@ -359,17 +323,12 @@ export const translations: typeof enTranslations = {
       filtered: "Ningún usuario coincide con estos filtros",
       filteredHint: "Comprueba el nombre o el correo, o borra los filtros.",
     },
-    pagination: {
-      previous: "Página anterior",
-      next: "Página siguiente",
-      showing: "{{start}} - {{end}} de {{total}}",
-    },
     text: {
       subheader:
         "{{verified}} verificados | {{active}} activos 30 d | {{banned}} bloqueados | registros/semana (12 sem.): {{weekly}}",
       header:
-        "Los usuarios de {{total}} vivieron {{paying}} pagando los ingresos por vida de {{paid}}",
-      pageHint: "Página {{page}} / {{pages}}. Siguiente: --page= {{next}}",
+        "{{total}} usuarios | {{paying}} de pago | {{paid}} de ingresos acumulados",
+      pageHint: "Página {{page}} de {{pages}}. Siguiente: --page={{next}}",
       detailHint: "Detalles: vibe users-view --userId=<ID>",
     },
     planFree: "Gratis",

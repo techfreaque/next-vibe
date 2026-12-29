@@ -32,6 +32,30 @@ describe("E2E: skill detail", () => {
       if (!call.response.success) return;
       expect(call.response.data.name).toBeTruthy();
       expect(call.response.data.variants?.length ?? 0).toBeGreaterThan(0);
+
+      // The prompt is not in the page's files: it comes with this answer, and
+      // the details show it when they are opened.
+      const prompt = call.response.data.systemPrompt ?? "";
+      expect(prompt.length).toBeGreaterThan(100);
+      const firstLine = prompt.split("\n")[0].slice(0, 60);
+      await view.page.getByText("System Prompt").first().click();
+      await view.page.getByText(firstLine).first().waitFor();
+    },
+  );
+
+  e2e.it(
+    "the edit form of a built-in skill holds its prompt",
+    async ({ open, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
+      const view = await open(skillEndpoints.PATCH, {
+        query: { id: BUILT_IN_SKILL_ID },
+      });
+      await view.page.waitForFunction(() => {
+        const field = document.querySelector<HTMLTextAreaElement>(
+          'textarea[name="systemPrompt"]',
+        );
+        return (field?.value.length ?? 0) > 100;
+      });
     },
   );
 

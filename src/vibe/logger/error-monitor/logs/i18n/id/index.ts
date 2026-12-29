@@ -12,6 +12,10 @@ export const translations: typeof enTranslations = {
       "{{count}} entri kesalahan yang belum ditangani muncul {{total}} kali.",
     groups: "Kelompok kesalahan paling sering",
     report: "Laporan admin: {{command}}",
+    tasksSilent:
+      "Tidak ada tugas terjadwal yang dimulai selama {{minutes}} menit",
+    tasksSilentSince:
+      "Tugas terakhir dimulai pada {{date}} UTC. Email, penagihan, dan jawaban chat yang dialihkan sedang menunggu. Periksa dulu apakah kedua server sedang dalam mode drain.",
     recovery: "Jumlah pemulihan melebihi biasanya",
     starting: "Jam UTC mulai {{date}}",
     mean: "{{name}}: {{current}} (rata-rata {{hours}} jam sebelumnya: {{average}})",

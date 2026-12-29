@@ -61,14 +61,17 @@ import {
   whopMembershipSchema,
   whopRequest,
 } from "./api";
+import type { CardFormMetadata } from "./card-form/repository";
+import { cardFormUrl } from "./card-form/urls";
+import { isCardFormReady } from "./card-form/wallet-domain";
 import { ensureWhopVariant, whopVariantSpec } from "./catalog";
 import { getWhopCredentials, isWhopConfigured } from "./config";
 import {
   mapWhopWebhook,
+  WHOP_UNEXPECTED_EVENT,
   whopEnvelopeSchema,
   type WhopRelated,
   whopRelatedLookups,
-  WHOP_UNEXPECTED_EVENT,
 } from "./events";
 import { scopedTranslation } from "./i18n";
 import {
@@ -179,7 +182,7 @@ export class WhopProvider implements PaymentProvider {
     try {
       const product = productsRepository.getProduct(
         params.productId,
-        params.locale,
+        params.priceLocale ?? params.locale,
         params.interval,
       );
       const quantity =
@@ -263,6 +266,16 @@ export class WhopProvider implements PaymentProvider {
         provider: PaymentProviderEnum.WHOP,
         productId: params.productId,
       };
+      const returnUrl = whopRedirectUrl(params.successUrl);
+      const redirectUrl = returnUrl.startsWith("https://")
+        ? returnUrl
+        : undefined;
+      // A checkout limited to some methods (UPI, card instead of a delayed
+      // bank payment) keeps Whop's page: only there Whop enforces the limit.
+      const onOurPage =
+        !payOnce &&
+        !params.cardOnlyPrice &&
+        (await isCardFormReady(returnUrl, logger));
       const checkout = await whopRequest({
         method: "POST",
         path: "/checkout_configurations",
@@ -287,11 +300,7 @@ export class WhopProvider implements PaymentProvider {
               include_platform_defaults: false,
             },
           }),
-          // Whop only accepts https return URLs; a plain-http dev server
-          // keeps Whop's own confirmation page.
-          ...(params.successUrl.startsWith("https://")
-            ? { redirect_url: whopRedirectUrl(params.successUrl) }
-            : {}),
+          ...(redirectUrl ? { redirect_url: redirectUrl } : {}),
           metadata,
         },
       });
@@ -307,6 +316,21 @@ export class WhopProvider implements PaymentProvider {
         });
       }
 
+      const hostedUrl = await whopPrefilledUrl(
+        checkout.data.purchase_url,
+        params.userId,
+      );
+
+      const cardForm: CardFormMetadata | null = onOurPage
+        ? {
+            variantId: variant.data.variantId,
+            productId: params.productId,
+            interval: params.interval,
+            returnUrl,
+            hostedUrl,
+          }
+        : null;
+
       await ensureCheckoutTransaction({
         userId: params.userId,
         providerSessionId: checkout.data.id,
@@ -320,6 +344,7 @@ export class WhopProvider implements PaymentProvider {
         metadata: {
           ...metadata,
           [PRE_CAPTURE_SNAPSHOT_METADATA_KEY]: { checkout: checkoutSnapshot },
+          ...(cardForm && { cardForm }),
         },
       });
 
@@ -329,14 +354,14 @@ export class WhopProvider implements PaymentProvider {
         productId: params.productId,
         interval: params.interval,
         payOnce,
+        onOurPage,
         environment: getWhopCredentials().environment,
       });
       return success({
         sessionId: checkout.data.id,
-        checkoutUrl: await whopPrefilledUrl(
-          checkout.data.purchase_url,
-          params.userId,
-        ),
+        checkoutUrl: cardForm
+          ? cardFormUrl(returnUrl, locale, checkout.data.id)
+          : hostedUrl,
         providerPriceId: variant.data.variantId,
         providerProductId: variant.data.whopProductId,
       });
@@ -569,6 +594,32 @@ export class WhopProvider implements PaymentProvider {
         message: t("errors.cancelFailed", { error: result.message }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
+    }
+    if (
+      atPeriodEnd &&
+      result.data.current_period_end &&
+      result.data.metadata?.userId
+    ) {
+      const { clearWhopPlanChangeForCancellation } =
+        await import("@/subscription/planned-change");
+      const userId = result.data.metadata.userId;
+      const end = new Date(result.data.current_period_end);
+      if (typeof userId === "string" && Number.isFinite(end.getTime())) {
+        const cleared = await clearWhopPlanChangeForCancellation(
+          userId,
+          subscriptionId,
+          end,
+        );
+        if (!cleared.ok) {
+          logger.error(
+            "Whop canceled renewal but could not clear the planned variant",
+            {
+              subscriptionId,
+              status: cleared.status,
+            },
+          );
+        }
+      }
     }
     logger.info("Canceled Whop membership", { subscriptionId, atPeriodEnd });
     return success();

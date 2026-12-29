@@ -43,6 +43,8 @@ export const CustomerNoticeKind = {
   PLAN_ENDED: "planEnded",
   RENEWAL_REMINDER: "renewalReminder",
   PLAN_ENDS_SOON: "planEndsSoon",
+  PLAN_CHANGE_SCHEDULED: "planChangeScheduled",
+  PLAN_CHANGE_REMINDER: "planChangeReminder",
 } as const;
 
 const customerNoticePropsSchema = z.object({
@@ -56,11 +58,13 @@ const customerNoticePropsSchema = z.object({
     CustomerNoticeKind.PLAN_ENDED,
     CustomerNoticeKind.RENEWAL_REMINDER,
     CustomerNoticeKind.PLAN_ENDS_SOON,
+    CustomerNoticeKind.PLAN_CHANGE_SCHEDULED,
+    CustomerNoticeKind.PLAN_CHANGE_REMINDER,
   ]),
   privateName: z.string(),
   /** Plan or pack name in the recipient's locale */
   itemName: z.string(),
-  /** Formatted amount (receipt / refund), empty otherwise */
+  /** Formatted amount (receipt, refund, next charge), empty if unknown */
   amount: z.string(),
   /** Formatted day: payment, refund, grace end, access end or renewal */
   date: z.string(),
@@ -177,7 +181,11 @@ function CustomerNoticeEmail({
           )}
         </>
       ) : (
-        <Span style={text}>{t(`email.${kind}.body`, params)}</Span>
+        <Span style={text}>
+          {kind === CustomerNoticeKind.RENEWAL_REMINDER && props.amount !== ""
+            ? t("email.renewalReminder.bodyWithAmount", params)
+            : t(`email.${kind}.body`, params)}
+        </Span>
       )}
       {props.partialCrypto ? (
         <Span style={text}>
@@ -236,6 +244,14 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
         defaultValue: CustomerNoticeKind.RECEIPT,
         required: true,
         options: [
+          {
+            value: CustomerNoticeKind.PLAN_CHANGE_SCHEDULED,
+            label: "emailTemplate.preview.kind.planChangeScheduled",
+          },
+          {
+            value: CustomerNoticeKind.PLAN_CHANGE_REMINDER,
+            label: "emailTemplate.preview.kind.planChangeReminder",
+          },
           {
             value: CustomerNoticeKind.RECEIPT,
             label: "emailTemplate.preview.kind.receipt",

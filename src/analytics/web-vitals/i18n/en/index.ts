@@ -127,4 +127,14 @@ export const translations = {
       description: "The data changed in the meantime.",
     },
   },
+  figures: {
+    title: "Page speed",
+    description:
+      "How fast pages load and react for real visitors, by page type.",
+    phones: "Page speed on phones",
+    desktop: "Page speed on desktop",
+    visible: "Load time",
+    reaction: "Response time",
+    shift: "Layout shift",
+  },
 };

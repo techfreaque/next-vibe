@@ -1,5 +1,6 @@
 "use client";
 
+import { buildMessagePath } from "next-vibe/agent/chat/threads/[threadId]/messages/thread-builder";
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
@@ -38,33 +39,34 @@ import {
   useState,
 } from "react";
 
-import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
-import { Logo } from "@/_pages/_components/logo";
-import {
-  DOM_IDS,
-  LAYOUT,
-  QUOTE_CHARACTER,
-  useInputHeight,
-} from "@/_pages/chat/lib/config/constants";
-import { buildMessagePath } from "@/_pages/chat/lib/utils/thread-builder";
+import { Logo } from "@/vibe/ui/branding/logo";
 
 import {
   chatModelDefinitions,
   isRetiredChatModel,
 } from "../../../../../ai-stream/models";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
+import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
+import {
+  isUnconfirmed,
+  useAIStreamStore,
+} from "../../../../../ai-stream/stream/hooks/store";
 import { useAIStream } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { scopedTranslation as aiStreamTranslation } from "../../../../../ai-stream/stream/i18n";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
+import type { TtsModelId } from "../../../../../media/text-to-speech/models";
 import characterDefinitions from "../../../../../skills/[id]/definition";
-import { ModelSelectionType } from "../../../../../skills/enum";
+import {
+  ModelSelectionType,
+  SkillOwnershipType,
+} from "../../../../../skills/enum";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../../../skills/favorites/repository-client";
-import type { TtsModelId } from "../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, NEW_MESSAGE_ID, ViewMode } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import {
+  type ChatNavigationState,
   useChatNavigationStore,
   useChatNavigationStoreApi,
 } from "../../../../hooks/use-chat-navigation-store";
@@ -90,6 +92,8 @@ import {
   leaveGoneThread,
   shouldLeaveThread,
 } from "./gone-thread";
+import { useInputHeight } from "./input-height";
+import { DOM_IDS, LAYOUT } from "./layout";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
@@ -184,6 +188,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     if (
       !characterSeedDoneRef.current &&
       initialSkillData &&
+      // Built-in skills resolve from the code; their boot data has no prompt
+      initialSkillData.skillOwnership !== SkillOwnershipType.SYSTEM &&
       initialSettingsData?.selectedSkill
     ) {
       characterSeedDoneRef.current = true;
@@ -210,10 +216,10 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const navSetLeafMessageId = useChatNavigationStore((s) => s.setLeafMessageId);
   const messagesForm = useWidgetForm();
   const leafMessageId = navLeafMessageId;
-  const setLeafMessageId = useCallback(
-    (id: string | null) => {
+  const setLeafMessageId = useCallback<ChatNavigationState["setLeafMessageId"]>(
+    (id, scroll) => {
       messagesForm?.setValue("leafMessageId", id ?? null);
-      navSetLeafMessageId(id);
+      navSetLeafMessageId(id, scroll);
     },
     [messagesForm, navSetLeafMessageId],
   );
@@ -764,7 +770,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // Memoized callback: insert quote character (flat view)
   const handleInsertQuote = useCallback(() => {
-    setInput(chatInput + QUOTE_CHARACTER);
+    setInput(`${chatInput}>`);
     chatInputRef.current?.focus();
   }, [setInput, chatInput, chatInputRef]);
 
@@ -777,23 +783,16 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     [collapseState, detailsDisplay],
   );
   const messagesEndRef = useRef<DivRefObject>(null);
-  const scrollThreadRef = useRef<string | null>(null);
-  // Sticky-bottom: true = we are pinned to the bottom and should stay there.
-  // Flipped to false the moment the user scrolls up; flipped back when they
-  // scroll back down to within BOTTOM_THRESHOLD px of the bottom.
-  const stickyBottomRef = useRef<boolean>(true);
-  // Whether user is actively touching (suppresses our instant-scroll during gesture)
-  const touchActiveRef = useRef<boolean>(false);
-  // Whether a smooth scroll-to-bottom animation is in progress (suppresses sticky snap)
-  const smoothScrollingRef = useRef<boolean>(false);
-  // Prevents scroll events triggered by our own programmatic scrollTop assignments from
-  // releasing sticky. Set true before scrollTop =, cleared after the event fires (rAF).
-  const programmaticScrollRef = useRef<boolean>(false);
-  // Tracks last scrollHeight seen in handleScroll to distinguish user-scroll from
-  // content-growth-induced apparent scroll position change.
-  const lastScrollHandlerHeightRef = useRef<number>(0);
-  // Track the last scrollHeight we snapped to - only snap when content grows.
-  const lastSnapScrollHeightRef = useRef<number>(0);
+  const stickyBottomRef = useRef(true);
+  const initialScrollDoneRef = useRef<Set<string>>(new Set());
+  const scrollViewportRef = useRef<{
+    threadId: string | null;
+    scrollHeight: number;
+    clientHeight: number;
+    scrollTop: number;
+    touchActive: boolean;
+    resizeDuringTouch: boolean;
+  } | null>(null);
   // Whether to show the scroll-to-bottom button (user has scrolled up)
   const [showScrollButton, setShowScrollButton] = useState(false);
   const scrollButtonShownRef = useRef(false);
@@ -810,16 +809,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const scrollToBottom = useCallback((): void => {
     const container = messagesContainerRef.current;
     if (container) {
-      smoothScrollingRef.current = true;
+      // The scroll listener resumes following once the smooth scroll arrives.
+      stickyBottomRef.current = false;
       container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-      // Cap the smooth-scroll guard: if the container doesn't report "at bottom"
-      // within 1.5 s (animation interrupted, content grew past target, etc.) we
-      // clear the flag so sticky snaps can resume.  The scroll listener will also
-      // clear it early when we genuinely arrive.
-      const guard = smoothScrollingRef;
-      setTimeout(() => {
-        guard.current = false;
-      }, 1500);
     }
   }, []);
 
@@ -887,8 +879,35 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       ),
     [realMessages],
   );
+  // Until the server has the message, no AI works on it: say so instead.
+  const unconfirmedSend = useAIStreamStore((state) =>
+    activeThreadId ? state.unconfirmedSends.get(activeThreadId) : undefined,
+  );
+  const messageNotArrived =
+    unconfirmedSend?.notArrived === true &&
+    (unconfirmedSend.messageId === null ||
+      isUnconfirmed(unconfirmedSend, realMessages));
+  // A page back online reads the thread anew, and the server does not know a
+  // message still on its way: it stays in view until it is confirmed.
+  useLayoutEffect(() => {
+    if (!activeThreadId || !isUnconfirmed(unconfirmedSend, realMessages)) {
+      return;
+    }
+    const shown = new Set(realMessages.map((message) => message.id));
+    for (const row of unconfirmedSend?.rows ?? []) {
+      if (!shown.has(row.id)) {
+        upsertMessage(activeThreadId, currentRootFolderId, logger, row);
+      }
+    }
+  }, [
+    activeThreadId,
+    currentRootFolderId,
+    logger,
+    realMessages,
+    unconfirmedSend,
+  ]);
   const streamProgress =
-    activeThreadId && activeThreadId !== NEW_MESSAGE_ID
+    !messageNotArrived && activeThreadId && activeThreadId !== NEW_MESSAGE_ID
       ? getStreamProgressTarget(
           viewMode === ViewMode.FLAT || viewMode === ViewMode.THREADED
             ? flatSortedMessages
@@ -926,71 +945,106 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     [sendMessage],
   );
 
-  // Sticky-bottom scroll listener.
-  // On scroll: update stickyBottomRef + userScrolledUp state.
-  // Touch start/end: bracket the gesture so we never fight an in-progress swipe.
-  useEffect(() => {
+  const hasAnyMessages = activeThreadMessages.length > 0;
+  useLayoutEffect(() => {
     const container = messagesContainerRef.current;
-    if (!container) {
+    const content = getElementById(DOM_IDS.MESSAGES_CONTENT);
+    const scroller = content?.parentElement;
+    if (!container || !content || scroller !== container) {
       return undefined;
     }
 
-    const BOTTOM_THRESHOLD = 80; // px - snap back to sticky when this close to bottom
-    const BUTTON_THRESHOLD = 800; // px - show scroll button when this far from bottom
+    const BOTTOM_THRESHOLD = 80;
+    const BUTTON_THRESHOLD = 800;
+    const threadId = activeThreadId ?? null;
+    const previousViewport = scrollViewportRef.current;
+    const changedThread =
+      !previousViewport || previousViewport.threadId !== threadId;
+    const viewport = changedThread
+      ? {
+          threadId,
+          scrollHeight: container.scrollHeight,
+          clientHeight: container.clientHeight,
+          scrollTop: container.scrollTop,
+          touchActive: false,
+          resizeDuringTouch: false,
+        }
+      : previousViewport;
+    scrollViewportRef.current = viewport;
+    if (changedThread) {
+      stickyBottomRef.current = true;
+    }
+
+    const updateButton = (): void => {
+      const distance =
+        container.scrollHeight - container.clientHeight - container.scrollTop;
+      updateScrollButton(hasAnyMessages && distance > BUTTON_THRESHOLD);
+    };
+
+    const reconcileLayout = (retarget = false): void => {
+      const { scrollHeight, clientHeight } = container;
+      const resized =
+        scrollHeight !== viewport.scrollHeight ||
+        clientHeight !== viewport.clientHeight;
+      viewport.scrollHeight = scrollHeight;
+      viewport.clientHeight = clientHeight;
+      if ((resized || retarget) && stickyBottomRef.current) {
+        if (viewport.touchActive) {
+          viewport.resizeDuringTouch = true;
+        } else {
+          container.scrollTop = restingScrollTop(container);
+        }
+      }
+      if (resized || retarget) {
+        viewport.scrollTop = container.scrollTop;
+      }
+      updateButton();
+    };
 
     const handleScroll = (): void => {
-      const { scrollTop, scrollHeight, clientHeight } = container;
-      const distFromBottom = scrollHeight - scrollTop - clientHeight;
-      const atBottom = distFromBottom < BOTTOM_THRESHOLD;
-
-      // If our programmatic snap just ran, the scroll event it triggers will
-      // show scrollTop == scrollHeight (or very close). Treat that as "at bottom"
-      // regardless of the flag timing — and clear the flag.
-      if (programmaticScrollRef.current) {
-        if (atBottom) {
-          programmaticScrollRef.current = false;
-          stickyBottomRef.current = true;
-          smoothScrollingRef.current = false;
-        }
-        // Not at bottom yet during programmatic scroll (layout still settling) — ignore.
+      // A resize can clamp the offset and emit scroll before ResizeObserver runs.
+      if (
+        container.scrollHeight !== viewport.scrollHeight ||
+        container.clientHeight !== viewport.clientHeight
+      ) {
+        reconcileLayout();
         return;
       }
-
-      lastScrollHandlerHeightRef.current = scrollHeight;
-
-      if (atBottom) {
-        smoothScrollingRef.current = false;
-        stickyBottomRef.current = true;
-        // Reset snap height so the next content growth triggers a snap even if
-        // scrollHeight is the same as last time (e.g. after compaction shrunk content).
-        lastSnapScrollHeightRef.current = scrollHeight;
-      } else if (stickyBottomRef.current) {
-        // Not at bottom but sticky is set. This means content grew past the
-        // viewport — a scroll event caused by content growth, not a user drag.
-        // Only release sticky if the user is actually dragging up: detect that
-        // by checking whether scrollHeight changed since the snap. If scrollHeight
-        // equals what we last snapped to, the user scrolled up themselves.
-        if (scrollHeight <= lastSnapScrollHeightRef.current) {
-          // scrollHeight unchanged since last snap → genuine user upward drag
-          stickyBottomRef.current = false;
-          smoothScrollingRef.current = false;
-        }
-        // else: content grew, distFromBottom is large but we're still sticky —
-        // leave sticky alone; ResizeObserver/useLayoutEffect will snap us down.
+      const top = container.scrollTop;
+      if (top !== viewport.scrollTop) {
+        const distance = container.scrollHeight - container.clientHeight - top;
+        stickyBottomRef.current = distance < BOTTOM_THRESHOLD;
+        viewport.scrollTop = top;
       }
-      updateScrollButton(distFromBottom > BUTTON_THRESHOLD);
+      updateButton();
     };
 
     const handleTouchStart = (): void => {
-      touchActiveRef.current = true;
+      viewport.touchActive = true;
     };
     const handleTouchEnd = (): void => {
-      touchActiveRef.current = false;
+      viewport.touchActive = false;
+      const resized = viewport.resizeDuringTouch;
+      viewport.resizeDuringTouch = false;
+      if (resized) {
+        reconcileLayout(true);
+      }
     };
 
-    // Run once on mount to set initial button visibility
-    handleScroll();
+    const initialScroll =
+      threadId !== null &&
+      hasAnyMessages &&
+      currentRootFolderId !== DefaultFolderId.PUBLIC &&
+      !initialScrollDoneRef.current.has(threadId);
+    if (initialScroll) {
+      initialScrollDoneRef.current.add(threadId);
+    }
+    // A changed approval card can move the resting position at the same height.
+    reconcileLayout(initialScroll || (!changedThread && hasAnyMessages));
 
+    const observer = new ResizeObserver(() => reconcileLayout());
+    observer.observe(scroller);
+    observer.observe(content);
     container.addEventListener("scroll", handleScroll, { passive: true });
     container.addEventListener("touchstart", handleTouchStart, {
       passive: true,
@@ -1001,143 +1055,19 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     });
 
     return (): void => {
+      observer.disconnect();
       container.removeEventListener("scroll", handleScroll);
       container.removeEventListener("touchstart", handleTouchStart);
       container.removeEventListener("touchend", handleTouchEnd);
       container.removeEventListener("touchcancel", handleTouchEnd);
     };
-  }, [updateScrollButton]);
-
-  // ResizeObserver: catches height changes that don't come from React renders —
-  // image loads, code block expansion, font swap, etc. When the content div grows
-  // and we're sticky, snap to bottom immediately (same guard logic as useLayoutEffect).
-  useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container) {
-      return undefined;
-    }
-
-    const snapIfSticky = (): void => {
-      if (
-        !stickyBottomRef.current ||
-        touchActiveRef.current ||
-        smoothScrollingRef.current ||
-        programmaticScrollRef.current
-      ) {
-        return;
-      }
-      if (container.scrollHeight <= lastSnapScrollHeightRef.current) {
-        return;
-      }
-      programmaticScrollRef.current = true;
-      container.scrollTop = restingScrollTop(container);
-      lastSnapScrollHeightRef.current = container.scrollHeight;
-      lastScrollHandlerHeightRef.current = container.scrollHeight;
-      // Double-rAF: first frame lets the browser emit the scroll event triggered
-      // by our scrollTop assignment; second frame clears the guard after it fires.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          programmaticScrollRef.current = false;
-        });
-      });
-    };
-
-    // Observe the messages content div (grows as messages stream in or expand)
-    const content = getElementById(DOM_IDS.MESSAGES_CONTENT);
-    const observer = new ResizeObserver(snapIfSticky);
-    if (content) {
-      observer.observe(content);
-    }
-
-    return (): void => {
-      observer.disconnect();
-    };
-  }, [restingScrollTop]);
-
-  // Re-evaluate button visibility whenever messages change (content height may have changed)
-  useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container) {
-      return;
-    }
-    const { scrollTop, scrollHeight, clientHeight } = container;
-    const distFromBottom = scrollHeight - scrollTop - clientHeight;
-    updateScrollButton(activeThreadMessages.length > 0 && distFromBottom > 800);
-  }, [activeThreadMessages, updateScrollButton]);
-
-  // Track which threads have had their initial scroll-to-bottom performed.
-  const initialScrollDoneRef = useRef<Set<string>>(new Set());
-
-  // Reset scroll state when thread changes
-  useEffect(() => {
-    const currentThreadId = activeThreadId ?? null;
-    if (scrollThreadRef.current !== currentThreadId) {
-      scrollThreadRef.current = currentThreadId;
-      // New thread: start sticky, clear any in-progress scroll
-      stickyBottomRef.current = true;
-      smoothScrollingRef.current = false;
-      programmaticScrollRef.current = false;
-      lastSnapScrollHeightRef.current = 0;
-      lastScrollHandlerHeightRef.current = 0;
-      updateScrollButton(false);
-    }
-  }, [activeThreadId, updateScrollButton]);
-
-  const hasAnyMessages = activeThreadMessages.length > 0;
-
-  // Sticky-bottom: after every render, if we're pinned and new content arrived, snap to bottom.
-  // useLayoutEffect fires synchronously after DOM commit so scrollHeight is up to date.
-  // Only snaps when scrollHeight increases (new content) - not on every render - so manual
-  // scrolling near the bottom doesn't trigger a snap.
-  useLayoutEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container) {
-      return;
-    }
-
-    // Initial scroll-to-bottom once per thread (not just during streaming)
-    const currentThreadId = activeThreadId ?? null;
-    if (
-      currentThreadId &&
-      !initialScrollDoneRef.current.has(currentThreadId) &&
-      hasAnyMessages &&
-      currentRootFolderId !== DefaultFolderId.PUBLIC
-    ) {
-      initialScrollDoneRef.current.add(currentThreadId);
-      programmaticScrollRef.current = true;
-      container.scrollTop = restingScrollTop(container);
-      lastSnapScrollHeightRef.current = container.scrollHeight;
-      lastScrollHandlerHeightRef.current = container.scrollHeight;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          programmaticScrollRef.current = false;
-        });
-      });
-      return;
-    }
-
-    // Ongoing sticky: snap only when scrollHeight has grown (new content streamed in).
-    // Skip if smooth scroll in progress or touch active.
-    if (
-      !stickyBottomRef.current ||
-      touchActiveRef.current ||
-      smoothScrollingRef.current
-    ) {
-      return;
-    }
-    if (container.scrollHeight <= lastSnapScrollHeightRef.current) {
-      return;
-    }
-    programmaticScrollRef.current = true;
-    container.scrollTop = restingScrollTop(container);
-    lastSnapScrollHeightRef.current = container.scrollHeight;
-    lastScrollHandlerHeightRef.current = container.scrollHeight;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        programmaticScrollRef.current = false;
-      });
-    });
-  });
+  }, [
+    activeThreadId,
+    currentRootFolderId,
+    hasAnyMessages,
+    restingScrollTop,
+    updateScrollButton,
+  ]);
 
   // After older history inserts above (via button click): restore scroll position so the view doesn't jump.
   // Captures both scrollTop and scrollHeight at click time; restores after messages render.
@@ -1249,7 +1179,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           if (!leafMessageId) {
                             const currentLeaf = realPath.at(-1);
                             if (currentLeaf) {
-                              setLeafMessageId(currentLeaf.id);
+                              setLeafMessageId(currentLeaf.id, "preserve");
                             }
                           }
                           loadOlderHistory(oldestLoadedId);
@@ -1451,6 +1381,22 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                       className="mx-auto max-w-3xl px-4 py-3 text-sm text-muted-foreground sm:px-8 md:px-10"
                     >
                       {retiredModelNotice}
+                    </Div>
+                  )}
+                  {messageNotArrived && (
+                    <Div className="flex flex-wrap items-center gap-2">
+                      <LoadingIndicator
+                        label={ts("generationProgress.notArrived")}
+                      />
+                      {unconfirmedSend?.sendAgain && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={unconfirmedSend.sendAgain}
+                        >
+                          {ts("errorActions.retry")}
+                        </Button>
+                      )}
                     </Div>
                   )}
                   {streamProgress?.location === "thread" && (

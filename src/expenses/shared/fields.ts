@@ -23,7 +23,7 @@ import {
   ExpenseReportStatusOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { EXPENSES_EXAMPLE_IDS } from "./definition-shared";
+import { EXPENSES_EXAMPLE_IDS } from "./endpoint-basics";
 
 export const expenseReportIdField = requestUrlPathParamsField(
   scopedTranslation,

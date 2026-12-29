@@ -11,11 +11,11 @@ export const translations: typeof enTranslations = {
     title: "Zahlungserinnerung vorbereiten",
     titleShort: "Erinnerung vorbereiten",
     description:
-      "Erstellen Sie einen Entwurf mit dem offenen Betrag und einer optionalen Nachricht.",
+      "Erstelle einen Entwurf mit dem offenen Betrag. Du kannst eine Nachricht hinzufügen.",
     form: {
       title: "Erinnerung vorbereiten",
       description:
-        "Prüfen Sie den offenen Betrag, bevor Sie den Entwurf weitergeben.",
+        "Prüfe den offenen Betrag, bevor du den Entwurf weitergibst.",
     },
     response: {
       success: "Erinnerungsentwurf bereit",

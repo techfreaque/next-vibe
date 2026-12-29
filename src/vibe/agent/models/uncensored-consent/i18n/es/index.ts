@@ -163,13 +163,9 @@ export const translations: typeof enTranslations = {
       "El texto del consentimiento cambió. Vuelve a confirmar para seguir usando los modelos sin censura.",
     withdraw: "Retirar el consentimiento",
     withdrawing: "Retirando el consentimiento…",
-    unlock: "Desbloquear modelos sin censura",
     guestNote:
       "Guardamos tu elección en este navegador. Cuando te registres, la vincularemos a tu cuenta.",
     loading: "Cargando consentimiento…",
     back: "Volver",
-    menuLabel: "Modelos sin censura",
-    menuOn: "Activados",
-    menuOff: "Desactivados",
   },
 };

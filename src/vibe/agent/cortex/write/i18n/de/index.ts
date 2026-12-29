@@ -1,5 +1,12 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
+  upload: {
+    title: "Datei hochladen",
+    description: "Eine Datei vom Gerät in einen Ordner legen.",
+    folder: "Ordner",
+    file: "Datei",
+    tooLarge: "Größer als erlaubt",
+  },
   post: {
     title: "Datei speichern",
     titleShort: "Datei schreiben",

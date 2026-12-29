@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 
 import { ChatMessageRole } from "../../chat/enum";
+import { cortexEnv } from "../env";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -75,4 +76,32 @@ it("keeps the newer assistant embedding when an older request finishes late", as
   expect(
     (await pg.query("SELECT embedding FROM chat_messages WHERE id = $1", [id])).rows,
   ).toEqual([{ embedding: "[1]" }]);
+});
+
+it("embeds no message while chats are switched off, and drops the vector of a changed text", async () => {
+  const { embedAssistantMessageRow, embedMessageContent } =
+    await import("./message-embed");
+  const id = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO chat_messages (id, role, content, embedding, embedding_hash) VALUES ($1, $2, 'New text', '[1]', 'earlier')",
+    [id, ChatMessageRole.ASSISTANT],
+  );
+  generateEmbedding.mockClear();
+  cortexEnv.CORTEX_EMBED_CHATS = false;
+  try {
+    const user = { role: ChatMessageRole.USER, content: "Hi", metadata: null };
+    expect(await embedMessageContent(user, context)).toBeNull();
+    await embedAssistantMessageRow(id, "New text", context);
+  } finally {
+    cortexEnv.CORTEX_EMBED_CHATS = true;
+  }
+  expect(generateEmbedding).not.toHaveBeenCalled();
+  expect(
+    (
+      await pg.query(
+        "SELECT embedding, embedding_hash FROM chat_messages WHERE id = $1",
+        [id],
+      )
+    ).rows,
+  ).toEqual([{ embedding: null, embedding_hash: null }]);
 });

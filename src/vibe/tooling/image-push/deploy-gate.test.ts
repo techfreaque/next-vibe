@@ -2,7 +2,7 @@
  * Unit tests for the pre-build deploy safety gate (`deploy-gate.ts`).
  */
 
-import { describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
   existsSync,
   lstatSync,
@@ -27,6 +27,7 @@ import {
   runDeployGate,
   stripAnsi,
 } from "./deploy-gate";
+import { imagePushEnv } from "./env";
 import { scopedTranslation } from "./i18n";
 
 const TEST_SHA = "a".repeat(40);
@@ -327,6 +328,15 @@ describe("evaluateVibeGenResult", () => {
 });
 
 describe("runDeployGate orchestration", () => {
+  // The lane of this machine would replace the command the tests look for.
+  const testLane = imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE;
+  beforeAll(() => {
+    imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE = undefined;
+  });
+  afterAll(() => {
+    imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE = testLane;
+  });
+
   const repoRoot = "/fake/repo";
   const buildRoot = "/fake/repo/.tmp/image-build";
   const contextDir = join(buildRoot, TEST_SHA);
@@ -454,6 +464,38 @@ describe("runDeployGate orchestration", () => {
     }
     expect(calls).toHaveLength(0);
     expect(infos.some((line) => line.includes("already passed"))).toBe(true);
+  });
+
+  it("runs only the browser tests on a checked commit and leaves its .checked alone", async () => {
+    const { logger } = createStubLogger();
+    const existing = baseExisting();
+    existing.add(checkedMarkerPath(buildRoot, TEST_SHA));
+    const { deps, calls, written } = makeFakeDeps({
+      existingFiles: existing,
+      commandHandler: () => ({ exitCode: 0, signal: null, output: "" }),
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+        browserTests: true,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(result.success).toBe(true);
+    expect(calls.some(({ args }) => args.includes("check"))).toBe(false);
+    expect(calls.find(({ command }) => command === "bash")?.args.slice(1)).toEqual(
+      [join(buildRoot, "browser-tests"), "browsers", TEST_SHA],
+    );
+    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
   });
 
   it("runs vibe gen + vibe check, restores export artifacts, and writes .checked on pass", async () => {
@@ -754,6 +796,52 @@ describe("runDeployGate orchestration", () => {
     expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
   });
 
+  it("blocks the release and names the failed release tests", async () => {
+    const { logger } = createStubLogger();
+    const { deps, calls, written } = makeFakeDeps({
+      existingFiles: baseExisting(),
+      commandHandler: (command, args) => {
+        if (command === "bash") {
+          return {
+            exitCode: 1,
+            signal: null,
+            output:
+              "PASSED gateway\nFAILED shard-2: src/a.test.ts > keeps the balance\n",
+          };
+        }
+        return {
+          exitCode: 0,
+          signal: null,
+          output: args[1] === "check" ? "✓ No issues found\n" : "",
+        };
+      },
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(calls.some((call) => call.command === "bash")).toBe(true);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toContain(
+        "shard-2: src/a.test.ts > keeps the balance",
+      );
+      expect(result.message).not.toContain("gateway");
+    }
+    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
+  });
+
   it("keeps regenerated output in contextDir on pass while reverting check-time edits and cleaning gate artifacts", async () => {
     const sandboxRoot = join(
       process.cwd(),
@@ -833,6 +921,13 @@ describe("runDeployGate orchestration", () => {
                 output:
                   "✓ Oxlint 0 issues\n✓ TypeScript 0 issues\n✓ No issues found\n",
               };
+            }
+            if (command === "bash") {
+              // The tests must not see the example values, nor walk up to a real .env.
+              expect(readFileSync(join(fakeExportDir, ".env"), "utf-8")).toBe(
+                "",
+              );
+              return { exitCode: 0, signal: null, output: "PASSED shard-1\n" };
             }
             const proc = Bun.spawn([command, ...args], {
               cwd: opts.cwd,

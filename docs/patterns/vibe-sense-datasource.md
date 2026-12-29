@@ -150,34 +150,6 @@ DataPoint[]
 { timestamp: Date; fired: boolean; meta?: Record<...> }
 ```
 
-## Graph Behavior Markers (`graphNode`)
-
-The `createEndpoint` call accepts an optional `graphNode` property that tells the engine how to treat this node:
-
-```typescript
-createEndpoint({
-  // ...
-  graphNode: {
-    backtestMode?: "bulk" | "rolling";  // default: "bulk"
-    sideEffect?: boolean;               // default: false
-    cacheable?: boolean;                // default: true
-  },
-});
-```
-
-| Marker                    | Default  | When to set                                                        |
-| ------------------------- | -------- | ------------------------------------------------------------------ |
-| `backtestMode: "rolling"` | `"bulk"` | PnL tracking, position sizing - called bar-by-bar                  |
-| `sideEffect: true`        | `false`  | Sends email, triggers AI run, writes to DB - skipped in chart mode |
-| `cacheable: false`        | `true`   | Live prices, randomized output, stateful endpoints                 |
-
-**By role:**
-
-- Data sources, indicators, transformers: `{ cacheable: true }` (default - omit marker)
-- Evaluators: `{ cacheable: true }` (default - omit marker)
-- Actions: `{ sideEffect: true, cacheable: false }`
-- Rolling simulations: `{ backtestMode: "rolling" }`
-
 ## Repository Pattern
 
 Data source repositories follow the standard pattern - return `ResponseType<T>`, no throw:

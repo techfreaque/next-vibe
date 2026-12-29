@@ -30,8 +30,8 @@ import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
 import { EstimateStatus } from "../../../enum";
-import { readPortalState } from "../../portal-state";
-import { buildEstimateViewUrl } from "../../token";
+import { readPortalState } from "../../shared/portal-state";
+import { buildEstimateViewUrl } from "../../shared/token";
 import type {
   EstimateGetResponseOutput,
   EstimateGetUrlPathParams,

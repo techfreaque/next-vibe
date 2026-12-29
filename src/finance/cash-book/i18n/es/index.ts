@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
   journal: "Asiento contable",
   postedBy: "Registrado por",
   record: "Registrar movimiento de caja",
-  recordDescription: "Anote el efectivo que recibió o pagó.",
+  recordDescription: "Anota qué cobraste o pagaste en efectivo.",
   openHelp:
     "Indica el efectivo contado al inicio del día elegido. Debe coincidir con el saldo previo de la cuenta exclusiva de esa caja. Si está vacía, indica cero.",
   confirm:
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       "No se pudo contabilizar el asiento. Revisa las cuentas, el período y el tipo de cambio.",
   },
   emptyDesksHint:
-    "Cuente el efectivo y abra una caja con ese importe. Después anote aquí cada pago.",
+    "Cuenta el efectivo y abre la caja con ese importe. Después registra aquí cada pago.",
   whichDesk: "Caja",
   payment: "Pago",
   openingSection: "Caja",

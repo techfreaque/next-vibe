@@ -1,6 +1,6 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { getModelPrice } from "../../../models/models";
 import {
   ContentLevelDB,
@@ -68,8 +68,7 @@ export function assessMediaRequest(params: {
   } = params;
   const attachedMedia = getAttachmentMedia(attachments);
   const needsAttachmentSupport =
-    !!model &&
-    attachedMedia.some((media) => !modelInputs.includes(media));
+    !!model && attachedMedia.some((media) => !modelInputs.includes(media));
   const canBridgeAttachments = attachedMedia.every(
     (media) => acceptedMedia[media],
   );

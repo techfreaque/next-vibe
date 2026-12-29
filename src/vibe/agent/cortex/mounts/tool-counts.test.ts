@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 
-import type { LiveRoot } from "../workspace-index";
+import type { LiveRoot } from "../store/workspace-index";
 
 const pg = new PGlite();
 const queries: string[] = [];
@@ -25,13 +24,8 @@ const otherUser = "bc23e53d-cfb2-4023-b73e-92c384f90e2e";
 const threadId = "eb3a8c4c-de39-4d30-baad-fa32f10d555e";
 const otherThreadId = "2d6b9a84-51a4-4f22-b4b2-d5e6415c9e11";
 
-const MIGRATION_PATH = resolve(
-  import.meta.dir,
-  "../../../../../drizzle/20261207014744_tired_gravity.sql",
-);
-
 async function fileCount(userId: string, root: LiveRoot): Promise<number> {
-  const { countFiles, indexLiveRoot } = await import("../workspace-index");
+  const { countFiles, indexLiveRoot } = await import("../store/workspace-index");
   return countFiles((await indexLiveRoot(userId, root)).entries);
 }
 
@@ -61,11 +55,7 @@ beforeAll(async () => {
     );
   `);
 
-  const migrationSql = readFileSync(MIGRATION_PATH, "utf8").replaceAll(
-    "--> statement-breakpoint",
-    "",
-  );
-  await pg.exec(migrationSql);
+  await applyTestMigrations(pg, "20261207014744_tired_gravity");
 
   await pg.query(
     "INSERT INTO chat_threads (id, user_id, title) VALUES ($1, $2, 'Owner thread'), ($3, $4, 'Other thread')",
@@ -89,6 +79,8 @@ beforeAll(async () => {
     `INSERT INTO chat_messages (thread_id, role, metadata) VALUES
       ($1, 'tool', '{"toolCall":{"toolName":" web-search ","args":{"query":"a"},"result":{"output":"ok"}}}'::jsonb),
       ($1, 'tool', '{"toolCall":{"toolName":"brave-search","args":{"query":"b"},"result":{"results":[]}}}'::jsonb),
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"web-search","input":{"query":"wrapped"}},"result":{"result":{"output":"ok"}}}}'::jsonb),
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"another-tool","input":{"query":"ignored"}},"result":{"result":{"output":"ignored"}}}}'::jsonb),
       ($1, 'tool', '{"toolCall":{"toolName":"web-search","args":{"query":"pending"}}}'::jsonb),
       ($1, 'user', '{"toolCall":{"toolName":"web-search","result":{"output":"ignored"}}}'::jsonb),
       ($1, 'tool', '{"toolCall":{"toolName":"generate_image","args":{"prompt":"cat"},"result":{"imageUrl":"https://example.com/cat.png"}}}'::jsonb),
@@ -125,15 +117,20 @@ it("queries only the mount counts rendered in a Cortex prompt", async () => {
     "upload-search-and-generation-presence",
   ]);
   expect(queries.slice(start)).toHaveLength(2);
-  expect(queries.slice(start).find((query) => query.includes('"hasSearches"')))
-    .toMatch(/SELECT EXISTS \(/);
-  expect(await getCortexPromptMountCounts(crypto.randomUUID(), (_, query) => query))
-    .toMatchObject({ hasUploads: false, hasSearches: false, hasGenerations: false });
+  expect(
+    queries.slice(start).find((query) => query.includes('"hasSearches"')),
+  ).toMatch(/SELECT EXISTS \(/);
+  expect(
+    await getCortexPromptMountCounts(crypto.randomUUID(), (_, query) => query),
+  ).toMatchObject({
+    hasUploads: false,
+    hasSearches: false,
+    hasGenerations: false,
+  });
 });
 
 it("counts only completed tool rows for searches and generations and uses the partial tool index", async () => {
-
-  expect(await fileCount(owner, "/searches")).toBe(2);
+  expect(await fileCount(owner, "/searches")).toBe(3);
   expect(await fileCount(otherUser, "/searches")).toBe(1);
   expect(await fileCount(owner, "/gens")).toBe(2);
   expect(await fileCount(otherUser, "/gens")).toBe(1);
@@ -213,7 +210,7 @@ it("lists stored videos from execute-tool completions, native chat and Studio", 
     [owner, otherUser],
   );
   const { readGenPath } = await import("./gens");
-  const { listFolder } = await import("../workspace-index");
+  const { listFolder } = await import("../store/workspace-index");
   const { entries: items } = await listFolder(
     { userId: owner, locale: "en-US", isAdmin: false },
     "/gens/video/2026-01",
@@ -233,12 +230,11 @@ it("lists stored videos from execute-tool completions, native chat and Studio", 
 it("reads the user's own chats first, never all messages by date", async () => {
   await pg.exec(
     `CREATE INDEX messages_by_date ON chat_messages (created_at);
-     SET enable_sort = off;`,
+     SET enable_sort = off;
+     SET enable_seqscan = off;`,
   );
   const plan = async (query: string, params: string[]): Promise<string> =>
-    (
-      await pg.query<{ "QUERY PLAN": string }>(`EXPLAIN ${query}`, params)
-    ).rows
+    (await pg.query<{ "QUERY PLAN": string }>(`EXPLAIN ${query}`, params)).rows
       .map((entry) => entry["QUERY PLAN"])
       .join("\n");
   // What the planner picks for the bare column.
@@ -258,8 +254,14 @@ it("reads the user's own chats first, never all messages by date", async () => {
     );
     expect(listings.length).toBeGreaterThan(0);
     for (const { query, params } of listings) {
-      expect(await plan(query, params)).not.toContain("messages_by_date");
+      const listingPlan = await plan(query, params);
+      expect(listingPlan).not.toContain("messages_by_date");
+      if (root === "/searches") {
+        expect(listingPlan).toMatch(/Index Cond: .*ANY.*execute-tool/);
+      }
     }
   }
-  await pg.exec("DROP INDEX messages_by_date; SET enable_sort = on;");
+  await pg.exec(
+    "DROP INDEX messages_by_date; RESET enable_sort; RESET enable_seqscan;",
+  );
 });

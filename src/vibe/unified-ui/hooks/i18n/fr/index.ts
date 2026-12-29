@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Cette partie ne s’est pas chargée",
+      notLoadedOffline:
+        "Vous êtes hors ligne. Elle se chargera dès le retour de la connexion.",
+      notLoadedOnline: "Réessayez. Si rien ne change, rechargez la page.",
+      retry: "Réessayer",
       title: "Une erreur est survenue",
       defaultMessage: "Une erreur inattendue s'est produite",
       errorDetails: "Détails de l'erreur",
@@ -49,9 +54,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "Voir d'abord",
     },
     toolUnavailable: {
-      permissionTitle: "Vous n’avez pas accès à cet outil",
+      permissionTitle: "Vous n'avez pas accès à cet élément",
       permissionMessage:
-        "Votre rôle ne permet pas de l’ouvrir. Demandez l’accès à un propriétaire de l’espace.",
+        "Il appartient à une autre société, ou votre rôle ne permet pas de l'ouvrir. Demandez l'accès au propriétaire.",
       instanceTitle: "Cet outil n’est pas sur cette instance",
       instanceMessage:
         "Il tourne sur une autre instance connectée. Changez d’instance dans la barre latérale pour l’ouvrir.",
@@ -134,6 +139,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Choisir un fichier",
         enterPhoneNumber: "Saisissez un numéro de téléphone",
         required: "Obligatoire",
         selectDate: "Choisir une date",
@@ -217,6 +223,8 @@ export const translations: typeof enTranslations = {
         "Vous n'êtes plus connecté ici. Rechargez la page et reconnectez-vous.",
       cookiesBlocked:
         "Votre navigateur ou une de ses extensions bloque les cookies de ce site. Sans eux, rien ne peut partir. Autorisez-les, puis rechargez la page.",
+      frameCookiesBlocked:
+        "Le chat n’a pas pu conserver sa session. Ouvrez-le directement dans un nouvel onglet ou autorisez les cookies du site du chat et rechargez cette page.",
       connectionLost: "La connexion a été coupée. Vérifiez-la et réessayez.",
       requestFailed: "La requête vers {{path}} a échoué : {{error}}",
       endpointFailed: "{{reason}} ({{path}}) : {{error}}",

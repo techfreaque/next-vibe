@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Censura financeira: cortaram nossos cartões, não cedemos",
     description:
       "Nosso processador chamou uma IA de liberdade de expressão de conteúdo adulto e cortou os cartões. Não mutilamos os modelos. Voltamos em cerca de {{hours}} horas.",
-    category: "Bastidores",
     imageAlt:
       "Censura financeira: como o {{appName}} manteve seus modelos sem censura depois do corte dos pagamentos com cartão",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Bastidores",
     readTime: "5 min de leitura",
     title: "Não precisaram de lei. Só desligaram nossos cartões.",
     subtitle:

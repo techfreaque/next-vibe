@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Táto časť sa nenačítala",
+      notLoadedOffline:
+        "Ste offline. Načíta sa, hneď ako sa pripojenie obnoví.",
+      notLoadedOnline: "Skúste to znova. Ak to nepomôže, obnovte stránku.",
+      retry: "Skúsiť znova",
       title: "Niečo sa pokazilo",
       defaultMessage: "Vyskytla sa neočakávaná chyba",
       errorDetails: "Podrobnosti o chybe",
@@ -43,21 +48,21 @@ export const translations: typeof enTranslations = {
       saveChanges: "Uložiť zmeny",
       saving: "Ukladá sa…",
       result: "Výsledok",
-      fixFields: "Skontrolujte označené polia a skúste to znova.",
+      fixFields: "Skontroluj označené polia a skús to znova.",
       hiddenInvalid:
         "Pole „{{field}}“ chýba alebo je neplatné. Obnovte stránku a skúste to znova.",
       showMeFirst: "Najprv ukázať",
     },
     toolUnavailable: {
-      permissionTitle: "K tomuto nástroju nemáte prístup",
+      permissionTitle: "K tomuto nemáš prístup",
       permissionMessage:
-        "Vaša rola ho nemôže otvoriť. Požiadajte vlastníka pracovného priestoru o prístup.",
+        "Patrí to inej firme alebo to tvoja rola nemôže otvoriť. Požiadaj vlastníka o prístup.",
       instanceTitle: "Tento nástroj nie je na tejto inštancii",
       instanceMessage:
-        "Beží na inej pripojenej inštancii. Prepnite inštanciu v bočnom paneli a otvorte ho tam.",
+        "Beží na inej pripojenej inštancii. Prepni inštanciu v bočnom paneli a otvor ho tam.",
       setupTitle: "Tento nástroj treba najprv nastaviť",
       setupMessage:
-        "Chýba povinné nastavenie. Dokončite nastavenie a nástroj otvorte znova.",
+        "Chýba povinné nastavenie. Dokonči nastavenie a nástroj otvor znova.",
       unknownTitle: "Tento odkaz nevedie k žiadnemu nástroju",
       unknownMessage: "Odkaz môže byť zastaraný alebo nesprávne zadaný.",
     },
@@ -133,7 +138,8 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
-        enterPhoneNumber: "Zadajte telefónne číslo",
+        chooseFile: "Vybrať súbor",
+        enterPhoneNumber: "Zadaj telefónne číslo",
         required: "Povinné",
         selectDate: "Vyberte dátum",
         openCalendar: "Otvorte kalendár",
@@ -152,7 +158,7 @@ export const translations: typeof enTranslations = {
         required: "Povinné",
         select: "Vybrať…",
         selectLabel: "Vybrať: {{label}}",
-        useToFind: "Nájdete cez {{alias}}",
+        useToFind: "Nájdeš cez {{alias}}",
       },
       markdownTextarea: {
         edit: "Upraviť",
@@ -168,7 +174,7 @@ export const translations: typeof enTranslations = {
           horizontalRule: "Vodorovná čiara",
           italic: "Kurzíva",
           link: "Odkaz",
-          linkPrompt: "Zadajte adresu URL",
+          linkPrompt: "Zadaj adresu URL",
           orderedList: "Číslovaný zoznam",
           strike: "Prečiarknuté písmo",
         },
@@ -176,15 +182,15 @@ export const translations: typeof enTranslations = {
     },
   },
   formErrors: {
-    required: "Zadajte hodnotu",
+    required: "Zadaj hodnotu",
     invalid: "Táto hodnota nie je platná",
-    minLength: "Použite aspoň {{min}} znakov",
-    maxLength: "Použite najviac {{max}} znakov",
-    minNumber: "Zadajte {{min}} alebo viac",
-    maxNumber: "Zadajte {{max}} alebo menej",
-    minItems: "Pridajte aspoň {{min}}",
-    email: "Zadajte platnú e-mailovú adresu",
-    url: "Zadajte celý odkaz, napríklad https://example.com",
+    minLength: "Použi aspoň {{min}} znakov",
+    maxLength: "Použi najviac {{max}} znakov",
+    minNumber: "Zadaj {{min}} alebo viac",
+    maxNumber: "Zadaj {{max}} alebo menej",
+    minItems: "Pridaj aspoň {{min}}",
+    email: "Zadaj platnú e-mailovú adresu",
+    url: "Zadaj celý odkaz, napríklad https://example.com",
     choose: "Vyberte jednu z možností",
   },
   localstorage: {
@@ -207,15 +213,16 @@ export const translations: typeof enTranslations = {
       httpStatus: "Požiadavka na {{url}} zlyhala so stavom {{status}}",
       responseValidation: "Odpoveď servera neprešla overením: {{error}}",
       malformedResponse: "Odpoveď z {{url}} má nesprávny formát",
-      recordTimeout: "Načítanie záznamu trvá príliš dlho. Skúste to znova.",
-      creditRefusalUnread: "Na odoslanie potrebujete viac kreditov.",
+      recordTimeout: "Načítanie záznamu trvá príliš dlho. Skús to znova.",
+      creditRefusalUnread: "Na odoslanie potrebuješ viac kreditov.",
       appUpdated: "Stránka sa medzitým aktualizovala. Obnov ju a pokračuj.",
       signedOut:
         "Táto karta stratila tvoje prihlásenie. Obnov stránku a prihlás sa znova.",
       cookiesBlocked:
         "Tvoj prehliadač alebo niektorý jeho doplnok blokuje cookies tejto stránky. Bez nich sa nedá nič odoslať. Povoľ ich a obnov stránku.",
-      connectionLost:
-        "Spojenie sa prerušilo. Skontrolujte ho a skúste to znova.",
+      frameCookiesBlocked:
+        "Chat nedokázal zachovať reláciu. Otvor chat priamo na novej karte alebo povoľ súbory cookie pre web chatu a obnov túto stránku.",
+      connectionLost: "Spojenie sa prerušilo. Skontroluj ho a skús to znova.",
       requestFailed: "Požiadavka na {{path}} zlyhala: {{error}}",
       /**
        * `reason` is the endpoint's own declared error-type description, already

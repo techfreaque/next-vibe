@@ -14,37 +14,49 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
-import {
-  chargeForRouteCredits,
-  routeRetailCredits,
-} from "next-vibe/agent/models/models";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "next-vibe/agent/music-generation/constants";
-import { MUSIC_DURATION_SECONDS } from "next-vibe/agent/music-generation/enum";
+} from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "next-vibe/agent/media/music-generation/constants";
+import { MUSIC_DURATION_SECONDS } from "next-vibe/agent/media/music-generation/enum";
 import {
   getMusicGenModelById,
   musicGenModelDefinitions,
   MusicGenModelId,
-} from "next-vibe/agent/music-generation/models";
-import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
-import { DEFAULT_STT_MODEL_ID } from "next-vibe/agent/speech-to-text/constants";
+} from "next-vibe/agent/media/music-generation/models";
+import { DEFAULT_STT_MODEL_ID } from "next-vibe/agent/media/speech-to-text/constants";
 import {
   NEMOTRON_MULTILINGUAL_ASR_LOCALE_COUNT,
   sttModelDefinitions,
   SttModelId,
   sttModelOptions,
   WHISPER_LARGE_V3_LANGUAGE_COUNT,
-} from "next-vibe/agent/speech-to-text/models";
+} from "next-vibe/agent/media/speech-to-text/models";
 import {
   DEFAULT_TTS_VOICE_ID,
   GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT,
-} from "next-vibe/agent/text-to-speech/constants";
+} from "next-vibe/agent/media/text-to-speech/constants";
 import {
   getTtsModelById,
   ttsModelDefinitions,
   TtsModelId,
-} from "next-vibe/agent/text-to-speech/models";
+} from "next-vibe/agent/media/text-to-speech/models";
+import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
+import {
+  calculateTtsCreditCost,
+  chargeForRouteCredits,
+  routeRetailCredits,
+  sttCreditsPerMinute,
+} from "next-vibe/agent/models/models";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import {
+  listMediaFacts,
+  type MediaType,
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
+import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
 import type {
   CountryLanguage,
   Currencies,
@@ -73,14 +85,6 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
-import {
-  listMediaFacts,
-  type MediaType,
-} from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -88,11 +92,13 @@ import {
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
 import {
+  formatCreditPrice,
   formatCreditUnitPrice,
   formatModelMarkupRange,
   getCreditUnitPrice,
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -112,6 +118,7 @@ import {
   Step,
   StepList,
 } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -325,7 +332,7 @@ function buildVoiceRow(
     tier: tierOf(def.content),
     gender: def.voiceMeta?.gender ?? null,
     style: isVoiceStyle(style) ? style : null,
-    creditsPer1k: perChar * 1000,
+    creditsPer1k: calculateTtsCreditCost(option, 1000),
     minutePrice: formatSmallCurrency(
       perChar * SPOKEN_CHARS_PER_MINUTE * unitPrice.amount,
       unitPrice.currency,
@@ -347,16 +354,16 @@ function buildSttRow(
     return null;
   }
   const def = sttModelDefinitions[id];
-  const perSecond = routeRetailCredits(option, option.creditCostPerSecond);
+  const creditsPerMinute = sttCreditsPerMinute(option);
   return {
     id,
     slug: fact.slug,
     name: def.name,
     lab: fact.lab,
     tier: tierOf(def.content),
-    creditsPerMinute: perSecond * 60,
+    creditsPerMinute,
     hourPrice: formatSmallCurrency(
-      perSecond * 3600 * unitPrice.amount,
+      creditsPerMinute * 60 * unitPrice.amount,
       unitPrice.currency,
       locale,
     ),
@@ -437,7 +444,7 @@ export const generateMetadata = async ({
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", counts),
-    category: t("meta.category"),
+    category: blogPostCategoryTitle(SLUG, locale),
     description: t("meta.description", counts),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
@@ -634,10 +641,6 @@ export function TanstackPage({
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const num = (value: number): string => formatNumber(value, locale);
-  const fine = (value: number): string =>
-    new Intl.NumberFormat(toIntlLocale(locale), {
-      maximumSignificantDigits: 2,
-    }).format(value);
 
   const musicById = new Map(music.map((row) => [row.id, row]));
   const voiceById = new Map(voices.map((row) => [row.id, row]));
@@ -693,16 +696,24 @@ export function TanstackPage({
     priceyMusicPrice: modelFact(priceyMusic, (m) => m.clipPrice),
     longestMusic,
     cheapVoiceName: modelFact(cheapVoice, (m) => m.name),
-    cheapVoiceCredits: modelFact(cheapVoice, (m) => fine(m.creditsPer1k)),
+    cheapVoiceCredits: modelFact(cheapVoice, (m) =>
+      formatCreditPrice(m.creditsPer1k, locale),
+    ),
     cheapVoiceMinute: modelFact(cheapVoice, (m) => m.minutePrice),
     priceyVoiceName: modelFact(priceyVoice, (m) => m.name),
-    priceyVoiceCredits: modelFact(priceyVoice, (m) => fine(m.creditsPer1k)),
+    priceyVoiceCredits: modelFact(priceyVoice, (m) =>
+      formatCreditPrice(m.creditsPer1k, locale),
+    ),
     priceyVoiceMinute: modelFact(priceyVoice, (m) => m.minutePrice),
     cheapSttName: modelFact(cheapStt, (m) => m.name),
-    cheapSttCredits: modelFact(cheapStt, (m) => fine(m.creditsPerMinute)),
+    cheapSttCredits: modelFact(cheapStt, (m) =>
+      formatCreditPrice(m.creditsPerMinute, locale),
+    ),
     cheapSttHour: modelFact(cheapStt, (m) => m.hourPrice),
     priceySttName: modelFact(priceySttRow, (m) => m.name),
-    priceySttCredits: modelFact(priceySttRow, (m) => fine(m.creditsPerMinute)),
+    priceySttCredits: modelFact(priceySttRow, (m) =>
+      formatCreditPrice(m.creditsPerMinute, locale),
+    ),
     priceySttHour: modelFact(priceySttRow, (m) => m.hourPrice),
     charsPerMinute: num(SPOKEN_CHARS_PER_MINUTE),
     ttsMaxChars: num(TTS_MAX_CHARS),
@@ -739,7 +750,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <ArticleHeader
         back={back}
-        category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title", stats)}
@@ -891,7 +901,7 @@ export function TanstackPage({
                         {tierText(row.tier)}
                       </TableCell>
                       <TableCell className="align-top text-sm tabular-nums text-foreground">
-                        {fine(row.creditsPer1k)}
+                        {formatCreditPrice(row.creditsPer1k, locale)}
                       </TableCell>
                       <TableCell className="align-top text-sm tabular-nums font-semibold text-foreground">
                         {row.minutePrice}
@@ -928,7 +938,7 @@ export function TanstackPage({
                       />
                       <Span className="text-sm text-muted-foreground">
                         {t("voices.factLine", {
-                          credits: fine(row.creditsPer1k),
+                          credits: formatCreditPrice(row.creditsPer1k, locale),
                           minute: row.minutePrice,
                           character: voiceText(row),
                         })}
@@ -980,7 +990,7 @@ export function TanstackPage({
                         {tierText(row.tier)}
                       </TableCell>
                       <TableCell className="align-top text-sm tabular-nums text-foreground">
-                        {fine(row.creditsPerMinute)}
+                        {formatCreditPrice(row.creditsPerMinute, locale)}
                       </TableCell>
                       <TableCell className="align-top text-sm tabular-nums font-semibold text-foreground">
                         {row.hourPrice}
@@ -1015,7 +1025,10 @@ export function TanstackPage({
                       />
                       <Span className="text-sm text-muted-foreground">
                         {t("stt.factLine", {
-                          credits: fine(row.creditsPerMinute),
+                          credits: formatCreditPrice(
+                            row.creditsPerMinute,
+                            locale,
+                          ),
                           hour: row.hourPrice,
                         })}
                       </Span>

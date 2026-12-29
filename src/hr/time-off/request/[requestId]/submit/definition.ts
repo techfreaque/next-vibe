@@ -22,7 +22,11 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../../../shared/definition-shared";
-import { timeOffRequestExample, timeOffRequestResponse } from "../../fields";
+import { timeOffMutationOptions } from "../../../shared/refresh";
+import {
+  timeOffRequestExample,
+  timeOffRequestResponse,
+} from "../../shared/fields";
 
 const RequestSubmitWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimeOffRequestSubmitWidget })),
@@ -63,6 +67,7 @@ const { POST } = createEndpoint({
     },
   }),
 
+  options: { mutationOptions: timeOffMutationOptions },
   errorTypes: hrErrorTypes,
 
   successTypes: {

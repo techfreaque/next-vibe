@@ -11,8 +11,8 @@ export const translations: typeof enTranslations = {
     titleShort: "Nueva factura de proveedor",
     description: "Añade el proveedor y las líneas, y guarda el borrador.",
     form: {
-      title: "Nuevo proyecto de ley de proveedores",
-      description: "Introduzca los detalles de la factura que recibió",
+      title: "Nueva factura de proveedor",
+      description: "Introduce los datos de la factura que recibiste",
     },
     errors: {
       purchaseOrder:
@@ -28,15 +28,15 @@ export const translations: typeof enTranslations = {
 
       validation: {
         title: "Error de validación",
-        description: "Revise todos los campos e inténtelo de nuevo",
+        description: "Revisa todos los campos y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para crear facturas",
+        title: "Inicia sesión",
+        description: "Inicia sesión para crear facturas",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Necesitas el papel de contador o de administrador",
+        description: "Necesitas permisos de contabilidad o administración",
       },
       conflict: {
         title: "Conflicto",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "No podía crear la cuenta. probar de nuevo",
+        description: "No se pudo crear la factura. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Bill Created",
-      description: "Factura de proveedor registrada con éxito",
+      title: "Factura creada",
+      description: "Factura de proveedor registrada",
     },
     widget: {
       more: "Pedido, NIF-IVA y notas",
@@ -86,9 +86,8 @@ export const translations: typeof enTranslations = {
       lineTotal: "Total de la línea",
       addItem: "Añadir línea",
       removeItem: "Eliminar línea",
-      itemError: "Revisa la descripción, la cantidad, el precio y el IVA.",
       supplierTotalReview:
-        "Compare este total con la factura del proveedor. Si difiere, revise el documento original antes de guardar.",
+        "Compara el total con la factura del proveedor. Si no coincide, revisa el documento original antes de guardar.",
       summary: "Resumen de la factura",
       net: "Base imponible",
       tax: "IVA",
@@ -101,21 +100,21 @@ export const translations: typeof enTranslations = {
 
       back: "Atrás",
       submit: "Guardar borrador",
-      viewButton: "Ver Bill",
-      addAnotherButton: "Añadir otro",
+      viewButton: "Ver factura",
+      addAnotherButton: "Añadir otra",
     },
     response: {
-      id: "Bill ID",
-      companyId: "Company ID",
+      id: "ID de factura",
+      companyId: "ID de empresa",
       supplierName: "Proveedor",
-      billNumber: "Número de facturas",
-      billDate: "Fecha del proyecto",
-      dueDate: "Fecha prevista",
+      billNumber: "Número de factura",
+      billDate: "Fecha de factura",
+      dueDate: "Vencimiento",
       currency: "Moneda",
       subtotal: "Subtotal",
       taxAmount: "Impuestos",
       total: "Total",
-      status: "Situación",
+      status: "Estado",
       createdAt: "Creado",
       updatedAt: "Actualizado",
     },
@@ -123,17 +122,17 @@ export const translations: typeof enTranslations = {
   enums: {
     billStatus: {
       DRAFT: "Borrador",
-      RECEIVED: "Recibidos",
-      APPROVED: "Aprobados",
-      PAID: "Pagado",
+      RECEIVED: "Recibida",
+      APPROVED: "Aprobada",
+      PAID: "Pagada",
       DISPUTED: "Controversias",
       VOIDED: "Anulada",
     },
   },
   companyId: {
-    label: "Company",
-    description: "La empresa que recibe este proyecto de ley",
-    placeholder: "Company UUID",
+    label: "Empresa",
+    description: "Empresa que recibe la factura",
+    placeholder: "UUID de la empresa",
   },
   purchaseOrderId: {
     label: "Pedido de compra",
@@ -150,23 +149,23 @@ export const translations: typeof enTranslations = {
     placeholder: "Acme GmbH",
   },
   supplierVatNumber: {
-    label: "Proveedor VAT Número",
-    description: "Proveedor VAT / número de identificación",
+    label: "NIF-IVA del proveedor",
+    description: "Número de identificación fiscal del proveedor",
     placeholder: "DE123456789",
   },
   billNumber: {
-    label: "Número de facturas",
-    description: "Número de referencia de factura/bill del proveedor",
+    label: "Número de factura",
+    description: "Número que figura en la factura del proveedor",
     placeholder: "INV-2024-001",
   },
   billDate: {
-    label: "Fecha del proyecto",
-    description: "Fecha de emisión del proyecto de ley",
+    label: "Fecha de factura",
+    description: "Fecha de emisión de la factura",
     placeholder: "Elegir fecha de factura",
   },
   dueDate: {
-    label: "Fecha prevista",
-    description: "Fecha de pago",
+    label: "Vencimiento",
+    description: "Fecha límite de pago",
     placeholder: "Elegir fecha de vencimiento",
   },
   currency: {

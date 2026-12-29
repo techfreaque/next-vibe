@@ -9,9 +9,14 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  isApiCallable,
+  modelHref,
+  uncensoredKind,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import {
   type CountryLanguage,
   LanguagesArr,
@@ -58,13 +63,6 @@ import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { listModelFacts } from "@/_pages/models/_shared/model-facts";
-import {
-  isApiCallable,
-  modelHref,
-  uncensoredKind,
-} from "@/_pages/models/_shared/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,
@@ -76,18 +74,19 @@ import {
   API_KEY_MAX_ACTIVE,
   API_KEYS_PAGE_PATH,
 } from "@/api-keys/constants";
+import { ContactEndpointForm } from "@/contact/contact-endpoint-form";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { formatCreditUnitPrice } from "@/products/credit-money";
-
-import { CodeTabs } from "../../docs/api/_components/code-tabs";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { CodeTabs } from "@/v1/reference/_components/code-tabs";
 import {
   QuickStep,
   renderRich,
   UrlRow,
-} from "../../docs/api/_components/doc-blocks";
-import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "../../docs/api/snippets";
-import { ContactFormSection } from "../_components/contact-form-section";
+} from "@/v1/reference/_components/doc-blocks";
+import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "@/v1/reference/snippets";
+
 import {
   CardLink,
   CONTAINER,
@@ -308,7 +307,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("meta.title"),
     category: t("meta.category"),
     description: t("meta.description"),
-    image: `${envClient.NEXT_PUBLIC_APP_URL}/images/home-hero.jpg`,
     imageAlt: t("meta.imageAlt"),
     keywords: [t("meta.keywords")],
   });
@@ -853,7 +851,7 @@ export function TanstackPage({
                       </Span>
                     </Div>
                     <Div className="p-4 md:p-5">
-                      <ContactFormSection
+                      <ContactEndpointForm
                         locale={locale}
                         user={publicUser}
                         platform={platform}

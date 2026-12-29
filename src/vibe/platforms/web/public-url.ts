@@ -30,13 +30,19 @@ export function patchPublicUrlPort(
     }
     return;
   }
+  Object.assign(process.env, { [ENV_NAME]: withLocalPort(current, port) });
+}
+
+/** `url` on `port` if it is a localhost URL, otherwise unchanged. */
+export function withLocalPort(url: string, port: number): string {
   try {
-    const parsed = new URL(current);
+    const parsed = new URL(url);
     if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
       parsed.port = String(port);
-      Object.assign(process.env, { [ENV_NAME]: parsed.toString() });
+      return parsed.toString().replace(/\/$/, "");
     }
   } catch {
     // Not a valid URL - leave it as-is
   }
+  return url;
 }

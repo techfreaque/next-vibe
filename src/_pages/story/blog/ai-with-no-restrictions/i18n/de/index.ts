@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "KI ohne Grenzen (2026): Unzensierter Chat gratis online",
     description:
       "KI ohne Grenzen und Einschränkungen: Unzensierte Modelle antworten direkt, wo ChatGPT blockiert. Was wirklich wegfällt und wo du gratis ohne Konto startest.",
-    category: "Unzensierte KI",
     imageAlt: "Ein KI-Chat ohne Themenverbote",
     keywords:
       "KI ohne Einschränkungen, KI ohne Grenzen, KI ohne Limits, uneingeschränkte KI, KI ohne Beschränkungen, KI App ohne Einschränkungen, KI ohne Zensur, ChatGPT Alternative ohne Einschränkungen, KI mit den wenigsten Einschränkungen, AI with no restrictions, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Unzensierte KI",
     readTime: "7 Min. Lesezeit",
     title: "KI ohne Einschränkungen: Diese Modelle antworten wirklich",
     subtitle:

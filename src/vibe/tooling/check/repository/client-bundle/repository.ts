@@ -1,6 +1,7 @@
 /**
  * Client bundle check: the `vibe check` leg that fails on server-only modules
- * reachable from the client bundle (see ./graph.ts for the walk).
+ * reachable from the client bundle and on functions that supported browsers do
+ * not have (see ./graph.ts for the walk).
  */
 
 import "server-only";
@@ -17,6 +18,7 @@ import { findClientServerOnlyViolations, isNodeOnlySpecifier } from "./graph";
 
 export const CLIENT_BUNDLE_RULE = "client-bundle/no-server-only";
 export const NODE_BUILTIN_RULE = "client-bundle/no-node-builtin";
+export const NEWER_FUNCTION_RULE = "client-bundle/no-newer-function";
 
 export interface ClientBundleIssue {
   file: string;
@@ -56,6 +58,15 @@ export class ClientBundleRepository {
         `[CLIENT-BUNDLE] ${result.rootCount} client roots, ${result.moduleCount} modules, ${result.violations.length} violation(s)`,
       );
       const items = result.violations.map((violation): ClientBundleIssue => {
+        if (violation.clientReference) {
+          return {
+            file: violation.importer,
+            line: violation.line,
+            rule: "client-bundle/no-client-value-on-server",
+            severity: "error",
+            message: `"${violation.clientReference}" from "${violation.specifier}" is used as a value on the server. Render a client component to do the work inside the client boundary. Import trace: ${violation.trace.join(" -> ")}.`,
+          };
+        }
         if (isNodeOnlySpecifier(violation.serverOnlyModule)) {
           return {
             file: violation.importer,
@@ -66,16 +77,25 @@ export class ClientBundleRepository {
           };
         }
         return {
-        file: violation.importer,
-        line: violation.line,
-        rule: CLIENT_BUNDLE_RULE,
-        severity: "error",
-        message:
-          violation.importer === violation.serverOnlyModule
-            ? `Client module imports "server-only"; the Next.js production build fails on it. Client path: ${violation.trace.join(" -> ")}`
-            : `"${violation.specifier}" imports "server-only" but is reachable from the client bundle; the Next.js production build fails on it. Import trace: ${violation.trace.join(" -> ")}. Move what the client needs into a module without "server-only", or keep this import out of client code.`,
+          file: violation.importer,
+          line: violation.line,
+          rule: CLIENT_BUNDLE_RULE,
+          severity: "error",
+          message:
+            violation.importer === violation.serverOnlyModule
+              ? `Client module imports "server-only"; the Next.js production build fails on it. Client path: ${violation.trace.join(" -> ")}`
+              : `"${violation.specifier}" imports "server-only" but is reachable from the client bundle; the Next.js production build fails on it. Import trace: ${violation.trace.join(" -> ")}. Move what the client needs into a module without "server-only", or keep this import out of client code.`,
         };
       });
+      for (const { file, line, name } of result.newerFunctions) {
+        items.push({
+          file,
+          line,
+          rule: NEWER_FUNCTION_RULE,
+          severity: "error",
+          message: `"${name}" does not exist in every browser we support and this module reaches the browser. Use an older function (for an iterator: a list first), or add it to src/vibe/ui/web/lib/polyfills.ts.`,
+        });
+      }
       return success({
         items,
         totalIssues: items.length,

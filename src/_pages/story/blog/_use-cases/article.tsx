@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Image } from "next-vibe/ui/components/icons/Image";
@@ -8,9 +10,7 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
 
 import {
   ArticleBody,
@@ -22,6 +22,7 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { CardLink, Cta, Step, StepList } from "../../_shared/marketing";
+import { blogPostCategoryTitle } from "../posts-cards";
 import {
   CHAT_PICKS,
   subjectModelName,
@@ -95,7 +96,7 @@ const IN_ARTICLE_LINKS: Partial<
   wan30: [
     { path: "/story/blog/wan-video-model-guide", key: "wanGuide" },
     { path: "/story/blog/seedance-2-5-uncensored", key: "seedanceGuide" },
-    { path: "/create/video", key: "createVideo" },
+    { path: "/media-studio/video", key: "createVideo" },
   ],
   nsfwLlm: [
     { path: "/story/blog/ai-roleplay-without-filter", key: "roleplayGuide" },
@@ -118,7 +119,7 @@ const IN_ARTICLE_LINKS: Partial<
       path: "/story/blog/uncensored-ai-image-generator",
       key: "imageGenerator",
     },
-    { path: "/create/image", key: "createImage" },
+    { path: "/media-studio/image", key: "createImage" },
   ],
 };
 
@@ -137,12 +138,12 @@ export async function buildUseCaseMetadata(
   { params }: UseCaseProps,
 ): Promise<Metadata> {
   const { locale } = await params;
-  const { title, excerpt, category } = getUseCaseSummary(subject, locale);
+  const { title, excerpt } = getUseCaseSummary(subject, locale);
   return metadataGenerator(locale, {
     path: `story/blog/${USE_CASE_SLUGS[subject]}`,
     title,
     description: excerpt,
-    category,
+    category: blogPostCategoryTitle(USE_CASE_SLUGS[subject], locale),
     imageAlt: title,
     keywords: [],
   });
@@ -155,10 +156,7 @@ export function UseCaseArticle({
   promptModel,
 }: UseCasePageData & { subject: UseCase }): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
-  const { title, excerpt, category, readTime } = getUseCaseSummary(
-    subject,
-    locale,
-  );
+  const { title, excerpt, readTime } = getUseCaseSummary(subject, locale);
   const post = { slug: USE_CASE_SLUGS[subject], locale };
   const back = { href: `/${locale}/story/blog`, label: t("common.back") };
   const primary = models[0];
@@ -181,7 +179,6 @@ export function UseCaseArticle({
         post={post}
         title={title}
         subtitle={excerpt}
-        category={category}
         readTime={readTime}
       />
       <ArticleBody>

@@ -741,7 +741,7 @@ export const translations: typeof enTranslations = {
     },
     tagline: "Discutez, créez, partagez : texte, images, vidéo et musique",
     privacyTagline:
-      "Une IA qui respecte votre vie privée, avec {{modelCount}} modèles : chat, images, vidéo et musique",
+      "Une IA qui respecte votre vie privée : {{modelCount}} modèles de chat, plus des images, de la vidéo et de la musique.",
     platform: {
       title: "Plateforme",
       features: "Fonctionnalités",

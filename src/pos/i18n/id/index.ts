@@ -38,15 +38,13 @@ export const translations: typeof enTranslations = {
     paymentMethod: {
       cash: "Tunai",
       card: "Kartu",
-      transfer: "Transfer",
+      transfer: "Transfer bank",
       other: "Lainnya",
     },
   },
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Kembali ke pesanan sesi",
-    receiptTitle: "Struk",
     amountDue: "Sisa tagihan",
     ledgerCurrencyMismatch:
       "Mata uang pesanan ini berbeda dari mata uang buku besar perusahaan. Gunakan terminal atau pesanan dengan mata uang buku besar sebelum menerima pembayaran.",
@@ -71,117 +69,13 @@ export const translations: typeof enTranslations = {
     stockUnavailable:
       "Stok tidak tersedia di gudang terminal ini. Cek stok yang tersedia sebelum menyelesaikan penjualan.",
   },
-  dashboard: {
-    get: {
-      title: "Kasir dan penjualan harian",
-      titleShort: "Ringkasan",
-      description:
-        "Buka atau tutup kasir, periksa sif, dan lihat penjualan serta pengembalian dana per mata uang.",
-      widget: {
-        title: "Kasir dan penjualan harian",
-        subtitle:
-          "Buka kasir, catat penjualan, lalu hitung uang tunai saat menutup sif.",
-        salesHistory: "Penjualan dan struk",
-        newTill: "Kasir baru",
-        kpiSalesToday: "Penjualan bruto",
-        kpiSalesCount: "Penjualan: {{count}}",
-        kpiOpenTills: "Kasir terbuka",
-        kpiTillsTotal: "{{active}} aktif dari {{total}}",
-        kpiRefunds: "Pengembalian dana hari ini",
-        kpiRefundsCount: "Pengembalian dana: {{count}}",
-        netUnavailable: "Tidak tersedia",
-        kpiNet: "Penjualan setelah pengembalian dana",
-        kpiNetHint:
-          "Penjualan yang selesai dikurangi pengembalian dana yang tercatat pada hari itu.",
-        salesDayLabel: "Tanggal penjualan",
-        salesDay: "Penjualan tanggal {{date}} (UTC)",
-        viewDaySales: "Lihat penjualan harian",
-        tillsTitle: "Kasir",
-        manageTills: "Kelola kasir",
-        emptyTitle: "Belum ada kasir",
-        emptyMessage:
-          "Tambahkan kasir untuk mulai melayani penjualan di konter.",
-        createTill: "Tambah kasir",
-        tillSelling: "Sedang melayani",
-        tillReady: "Siap",
-        tillInactive: "Nonaktif",
-        openRegister: "Buka layar kasir",
-        openTill: "Buka kasir",
-        closeTill: "Tutup kasir",
-        loading: "Memuat dasbor...",
-        loadingHint: "Mengambil data POS.",
-        kpiTerminals: "Terminal (aktif / total)",
-        kpiOpenSessions: "Sesi terbuka",
-        kpiTodayOrders: "Pesanan hari ini",
-        kpiTodaySales: "Pendapatan hari ini",
-        terminalsHeading: "Terminal",
-        refresh: "Muat ulang",
-        openSession: "Buka sesi",
-        viewOrders: "Lihat pesanan",
-        viewSession: "Periksa sif",
-        allTerminals: "Semua terminal",
-        statusActive: "Aktif",
-        statusInactive: "Nonaktif",
-        statusSessionOpen: "Sesi terbuka",
-        emptyTerminals: "Belum ada terminal yang disiapkan.",
-        emptyTerminalsHint: "Hubungi admin untuk menyiapkan terminal POS.",
-      },
-      errors: {
-        validation: {
-          title: "Validasi gagal",
-          description: "Periksa kolom wajib",
-        },
-        unauthorized: {
-          title: "Belum masuk",
-          description: "Masuk untuk melihat dasbor POS",
-        },
-        forbidden: {
-          title: "Akses ditolak",
-          description: "Anda tidak punya akses ke data POS",
-        },
-        conflict: { title: "Konflik", description: "Konflik data" },
-        server: {
-          title: "Gangguan server",
-          description: "Dasbor gagal dimuat",
-        },
-        unknown: {
-          title: "Kesalahan tidak diketahui",
-          description: "Terjadi kesalahan tak terduga",
-        },
-        network: {
-          title: "Gangguan jaringan",
-          description: "Periksa koneksi, lalu coba lagi",
-        },
-        notFound: {
-          title: "Tidak ditemukan",
-          description: "Data POS tidak ditemukan",
-        },
-        unsavedChanges: {
-          title: "Perubahan belum disimpan",
-          description: "Ada perubahan yang belum disimpan",
-        },
-      },
-      success: {
-        title: "Dasbor dimuat",
-        description: "Ringkasan POS berhasil dimuat",
-      },
-      response: {
-        terminalsTotal: "Total terminal",
-        terminalsActive: "Terminal aktif",
-        openSessionsCount: "Sesi terbuka",
-        todayOrderCount: "Pesanan hari ini",
-        todaySalesTotal: "Pendapatan hari ini",
-        refundsToday: "Pengembalian dana hari ini",
-        currency: "Mata uang",
-        terminalId: "ID terminal",
-        terminalName: "Nama terminal",
-        terminalLocation: "Lokasi",
-        terminalCurrency: "Mata uang",
-        terminalIsActive: "Aktif",
-        terminalHasOpenSession: "Sesi terbuka",
-        terminalOpenSessionId: "ID sesi terbuka",
-      },
-    },
+  shared: {
+    currency: "Mata uang",
+    salesDate: "Tanggal penjualan",
+    salesOfDay: "Penjualan tanggal {{date}} (UTC)",
+    openTill: "Buka kasir",
+    openRegister: "Buka layar kasir",
+    reviewShift: "Periksa sif",
   },
 
   // Terminal create
@@ -386,6 +280,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Ubah kasir",
+    description:
+      "Ubah nama, lokasi, akun kas, atau gudang, atau nonaktifkan kasir.",
+    active: "Dipakai",
+    activeHint:
+      "Kasir yang nonaktif tidak bisa dibuka siapa pun. Penjualan dan sifnya tetap tersimpan.",
+    save: "Simpan kasir",
+    saved: "Kasir tersimpan",
+    openShift: "Tutup dulu sif yang masih terbuka di kasir ini.",
+    switchedOff: "Kasir ini nonaktif.",
+    notSaved: "Kasir tidak tersimpan",
+    adminsOnly: "Hanya admin perusahaan yang bisa mengubah kasir.",
+  },
+
+  shiftList: {
+    title: "Sif",
+    description:
+      "Setiap sif kasir: siapa yang menjual, berapa, dan apakah uang tunainya cocok.",
+    salesTotal: "Penjualan",
+    difference: "Selisih kas",
+    empty: "Belum ada sif",
+    emptyHint: "Buka kasir dan sifnya akan muncul di sini.",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -509,6 +428,7 @@ export const translations: typeof enTranslations = {
         short: "Kurang {{amount}}",
         openSaleBlocks:
           "Ada penjualan yang masih terbuka di kasir ini. Selesaikan atau batalkan di layar kasir, lalu tutup kasir.",
+        noOpenTills: "Semua kasir sudah tutup",
         backToPos: "Kembali ke POS",
       },
       sessionId: { label: "ID sesi", description: "Sesi yang akan ditutup" },

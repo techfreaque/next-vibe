@@ -365,12 +365,11 @@ describe("E2E: approval card for a file change", () => {
       expect(await page.getByText(/\d+ failed/).count()).toBe(0);
 
       // The user's own file list shows the new folder and the text.
-      await gotoReady("/cortex", async () => {
-        await page.getByText("documents", { exact: true }).first().waitFor();
+      await gotoReady("/cortex?folder=/documents", async () => {
+        await page.getByText("Receipts", { exact: true }).waitFor();
       });
-      await page.getByText("documents", { exact: true }).first().click();
-      await page.getByText("receipts", { exact: true }).first().waitFor();
-      await page.getByText("travel.md", { exact: true }).first().click();
+      await page.getByRole("option", { name: "Travel" }).click();
+      await page.getByRole("heading", { name: "Travel", exact: true }).waitFor();
       await page.getByText("Hotel up to 120 euros.").first().waitFor();
     },
     240_000,

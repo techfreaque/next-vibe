@@ -269,10 +269,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Nemerané",
     title: "Štatistiky e-mailov",
     total: "Spolu",
     sent: "Odoslané",
-    delivered: "Doručené",
+    delivered: "Potvrdené doručenie",
     opened: "Otvorené",
     clicked: "S kliknutím na odkaz",
     bounced: "Vrátené",
@@ -330,5 +331,16 @@ export const translations: typeof enTranslations = {
       asc: "Vzostupne",
       desc: "Zostupne",
     },
+  },
+  figures: {
+    title: "Odosielanie e-mailov",
+    description:
+      "Odoslané, nedoručiteľné a neúspešné e-maily v porovnaní s predchádzajúcim obdobím.",
+    sent: "Odoslané e-maily",
+    bounced: "Nedoručiteľné e-maily",
+    bounceRate: "Podiel nedoručiteľných e-mailov",
+    failed: "E-maily, ktoré sa nepodarilo odoslať",
+    overTime: "E-maily v čase",
+    byType: "E-maily podľa typu",
   },
 };

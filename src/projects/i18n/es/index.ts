@@ -78,12 +78,12 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Buscar",
-      description: "Busque por nombre, código, cliente o descripción.",
+      description: "Busca por nombre, código, cliente o descripción.",
       placeholder: "Buscar",
     },
     scope: {
       label: "De quién",
-      description: "Los registros de todo el equipo, o solo los suyos.",
+      description: "Los registros de todo el equipo o solo los tuyos.",
     },
     page: { label: "Página", description: "Número de página." },
     pageSize: { label: "Por página", description: "Filas por página." },
@@ -231,20 +231,20 @@ export const translations: typeof enTranslations = {
     links: {
       label: "Enlaces",
       description:
-        'Uno por línea: una URL, un commit o un número de ticket. Añada un nombre con "Nombre | enlace".',
+        'Pon una URL, un commit o un número de ticket por línea. Para ponerle un nombre, usa "Nombre | enlace".',
       placeholder: "https://",
     },
     agent: {
       label: "Agente",
       description:
-        "Nombre del agente de IA o script que hace el cambio. Déjelo vacío cuando actúa una persona: solo los cambios de personas aparecen en Novedades de personas.",
+        "Nombre del agente de IA o script que hace el cambio. Si lo hace una persona, deja el campo vacío. Solo esos cambios aparecen en Novedades de personas.",
       placeholder: "p. ej. Release bot",
     },
     comment: {
       label: "Comentario",
       description:
         "Admite Markdown. Quien siga la tarea lo verá en el historial.",
-      placeholder: "Escriba un comentario",
+      placeholder: "Escribe un comentario",
     },
     inbox: {
       label: "Mostrar",
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
     entryEmployee: {
       empty: "Yo",
       description:
-        "Quién trabajó. Si se deja vacío, usted. Los propietarios y administradores pueden registrar horas de cualquiera.",
+        "Quién trabajó. Si lo dejas vacío, las horas se registran a tu nombre. Los propietarios y administradores pueden registrar horas de cualquier persona.",
     },
     entryDate: {
       label: "Fecha",
@@ -297,8 +297,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Horas",
       description:
-        "Tiempo dedicado, por ejemplo 1.5 para 90 minutos. Máximo 24 por día.",
-      placeholder: "1.5",
+        "Tiempo dedicado, por ejemplo 1,5 para 90 minutos. Máximo 24 por día.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Trabajo realizado",
@@ -344,7 +344,7 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Tipo de IVA",
       description:
-        "En decimales, 0.21 para el 21 %. Si se deja vacío, se aplica el tipo general de su país, o 0 si su actividad está exenta de IVA.",
+        "En decimales, 0.21 para el 21 %. Si lo dejas vacío, se aplica el tipo general de tu país, o 0 si tu actividad está exenta de IVA.",
       placeholder: "0.21",
     },
     milestoneAmount: {
@@ -418,20 +418,20 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Faltan campos o alguno no es válido.",
     },
     network: {
       title: "Sin conexión",
-      description: "No se pudo contactar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para trabajar con proyectos.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para trabajar con proyectos.",
     },
     forbidden: {
       title: "No permitido",
-      description: "Su rol en esta empresa no lo permite.",
+      description: "Tu rol en esta empresa no permite esta acción.",
     },
     notFound: {
       title: "No encontrado",
@@ -439,66 +439,67 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Algo ha fallado por nuestra parte. Inténtelo de nuevo.",
+      description: "Ha fallado algo de nuestro lado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo ha salido mal. Inténtelo de nuevo.",
+      description: "Algo ha salido mal. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Ahora no es posible",
       description: "El registro ha cambiado o entra en conflicto con otro.",
     },
-    nameRequired: "Introduzca un nombre.",
-    titleRequired: "Introduzca un título.",
+    nameRequired: "Pon un nombre.",
+    titleRequired: "Pon un título.",
     invalidDates: "La fecha de fin es anterior a la de inicio.",
-    unknownPartner: "Elija un contacto de esta empresa.",
-    unknownEmployee: "Elija un empleado de esta empresa.",
-    unknownProject: "Elija un proyecto de esta empresa.",
-    unknownTask: "Elija una tarea de este proyecto.",
+    unknownPartner: "Elige un contacto de esta empresa.",
+    unknownEmployee: "Elige a una persona de esta empresa.",
+    unknownProject: "Elige un proyecto de esta empresa.",
+    unknownTask: "Elige una tarea de este proyecto.",
     unknownParentTask: "La tarea principal debe ser del mismo proyecto.",
     taskCycle:
       "Una tarea no puede depender de sí misma ni de una de sus subtareas.",
     duplicateCode: "El código {{code}} ya lo usa {{name}}.",
     hoursToInvoice:
-      "Hay {{hours}} horas facturables sin facturar. Factúrelas o márquelas como no facturables antes.",
+      "Quedan {{hours}} horas por facturar. Factúralas o márcalas como no facturables antes de continuar.",
     noLinkedEmployee:
-      "Su usuario no está vinculado a ningún empleado. Pida a un administrador que lo vincule en Empleados, o elija el empleado.",
+      "Tu cuenta no está vinculada a ningún empleado. Pide a un administrador que la vincule en Empleados o elige al empleado.",
     employeeInactive: "{{name}} está archivado.",
     rateManagersOnly:
       "Solo los propietarios, los administradores y el responsable del proyecto pueden fijar una tarifa por hora en las horas. Déjalo vacío para usar la tarifa del proyecto.",
     projectClosed:
-      "{{name}} está cerrado. Vuelva a abrirlo para registrar horas.",
+      "{{name}} está cerrado. Vuelve a abrirlo para registrar horas.",
     dayFull:
       "El {{date}} ya tiene {{logged}} horas. Caben como máximo {{left}} más en el día.",
     entryInvoiced:
-      "Estas horas están en la factura {{invoice}}. Anule esa factura para modificarlas.",
+      "Estas horas están en la factura {{invoice}}. Anula la factura para poder cambiarlas.",
     noPartner: "Asigne primero un cliente al proyecto.",
     notBillable: "Este proyecto no se factura.",
     fixedPriceUseMilestone:
-      "Es un proyecto de precio cerrado. Facture un hito en lugar de horas.",
+      "Este proyecto tiene un precio cerrado. Factura un hito en lugar de las horas.",
     milestoneNeedsFixedPrice:
-      "Los hitos son para proyectos de precio cerrado. Facture las horas registradas.",
-    milestoneRequired: "Indique el hito y su importe.",
+      "Los hitos son para proyectos de precio cerrado. Factura las horas registradas.",
+    milestoneRequired: "Indica el hito y su importe.",
     nothingToInvoice: "No quedan horas facturables por facturar.",
     selectionNotBillable:
       "Algunas horas seleccionadas ya están facturadas, no son facturables o son de otro proyecto.",
     noRate:
-      "Indique primero una tarifa por hora en el proyecto o en las horas.",
+      "Fija primero una tarifa por hora en el proyecto o en el registro de horas.",
     alreadyInvoiced:
-      "Otra persona ha facturado parte de estas horas al mismo tiempo. Su borrador se ha anulado. Recargue la página e inténtelo de nuevo.",
+      "Otra persona ha facturado parte de estas horas al mismo tiempo. Tu borrador se ha anulado. Recarga la página e inténtalo de nuevo.",
   },
   projectCreate: {
     title: "Nuevo proyecto",
     titleShort: "Nuevo proyecto",
-    description: "Abra un proyecto para un cliente y decida cómo se factura.",
+    description:
+      "Abre un proyecto para un cliente y decide cómo lo vas a facturar.",
     success: {
       title: "Proyecto creado",
-      description: "Añada tareas y empiece a registrar horas.",
+      description: "Añade tareas y empieza a registrar horas.",
     },
   },
   projectList: {
@@ -525,7 +526,7 @@ export const translations: typeof enTranslations = {
     title: "Editar proyecto",
     titleShort: "Editar proyecto",
     description:
-      "Cambie el cliente, el jefe de proyecto, la facturación, el presupuesto o las fechas.",
+      "Cambia el cliente, el responsable, la facturación, el presupuesto o las fechas.",
     success: {
       title: "Proyecto guardado",
       description: "Los cambios se han guardado.",
@@ -535,25 +536,25 @@ export const translations: typeof enTranslations = {
     title: "Cerrar proyecto",
     titleShort: "Cerrar proyecto",
     description:
-      "Marque un proyecto como terminado o cancelado. Antes hay que facturar las horas pendientes.",
+      "Marca el proyecto como terminado o cancelado. Factura primero las horas pendientes.",
     success: {
       title: "Proyecto cerrado",
       description: "Ya no se pueden registrar horas en él.",
     },
     widget: {
       consequence:
-        "Nadie puede registrar horas en un proyecto cerrado. Puede reabrirlo cambiando su estado.",
+        "Mientras el proyecto esté cerrado, nadie puede registrar horas. Para reabrirlo, cambia su estado.",
     },
   },
   projectInvoice: {
     title: "Facturar proyecto",
     titleShort: "Facturar",
     description:
-      "Convierta las horas facturables en un borrador de factura para el cliente, o facture un hito de precio cerrado.",
+      "Crea un borrador de factura para el cliente con las horas facturables o factura un hito de precio cerrado.",
     success: {
       title: "Borrador de factura creado",
       description:
-        "Revise el borrador y envíelo. Si lo anula, las horas vuelven a ser facturables.",
+        "Revisa el borrador y envíalo. Si lo anulas, podrás volver a facturar las horas.",
     },
     widget: {
       hoursHint:
@@ -566,7 +567,7 @@ export const translations: typeof enTranslations = {
     title: "Comentar tarea",
     titleShort: "Comentar",
     description:
-      "Añade un comentario al historial de la tarea. Si elige una etapa, la mueve en el mismo paso.",
+      "Añade un comentario al historial de la tarea. Si eliges otra etapa, la tarea se mueve en el mismo paso.",
     success: {
       title: "Comentario publicado",
       description: "El comentario está en el historial de la tarea.",
@@ -575,7 +576,7 @@ export const translations: typeof enTranslations = {
   taskCreate: {
     title: "Nueva tarea",
     titleShort: "Nueva tarea",
-    description: "Añada una tarea a un proyecto.",
+    description: "Añade una tarea al proyecto.",
     success: {
       title: "Tarea creada",
       description: "Aparece en el tablero del proyecto.",
@@ -585,7 +586,7 @@ export const translations: typeof enTranslations = {
     title: "Tareas",
     titleShort: "Tareas",
     description:
-      "Tareas por fase en un tablero, en un calendario por fecha límite, o solo las suyas.",
+      "Consulta las tareas por etapa en el tablero, por fecha límite en el calendario o filtra solo las tuyas.",
     success: {
       title: "Tareas cargadas",
       description: "La lista de tareas está al día.",
@@ -602,10 +603,12 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Usa la fecha y hora de la última actualización para rechazar cambios basados en una versión anterior.",
     title: "Editar tarea",
     titleShort: "Editar tarea",
     description:
-      "Cambie el título, la persona asignada, la fecha límite o las horas previstas.",
+      "Cambia el título, la persona asignada, la fecha límite o las horas previstas.",
     success: {
       title: "Tarea guardada",
       description: "Los cambios se han guardado.",
@@ -615,7 +618,7 @@ export const translations: typeof enTranslations = {
     title: "Mover tarea",
     titleShort: "Mover",
     description:
-      "Pase una tarea a otra fase del tablero. Hecha registra cuándo se terminó.",
+      "Mueve una tarea a otra etapa del tablero. Al marcarla como hecha, se guarda cuándo terminó.",
     success: {
       title: "Tarea movida",
       description: "El tablero está al día.",
@@ -624,7 +627,7 @@ export const translations: typeof enTranslations = {
   timesheetCreate: {
     title: "Registrar horas",
     titleShort: "Registrar horas",
-    description: "Apunte las horas trabajadas en un proyecto.",
+    description: "Apunta las horas que se han trabajado en un proyecto.",
     success: {
       title: "Horas registradas",
       description: "Cuentan para el presupuesto y la facturación del proyecto.",
@@ -634,7 +637,7 @@ export const translations: typeof enTranslations = {
     title: "Partes de horas",
     titleShort: "Partes de horas",
     description:
-      "Horas registradas por proyecto y empleado: esta semana, las suyas o las pendientes de facturar.",
+      "Consulta las horas por proyecto y empleado. Filtra por las de esta semana, las tuyas o las que quedan por facturar.",
     success: {
       title: "Horas cargadas",
       description: "El parte de horas está al día.",
@@ -644,7 +647,7 @@ export const translations: typeof enTranslations = {
     title: "Corregir horas",
     titleShort: "Corregir horas",
     description:
-      "Corrija la fecha, las horas o la descripción. Las horas facturadas están bloqueadas.",
+      "Corrige la fecha, las horas o la descripción. Las horas facturadas están bloqueadas.",
     success: {
       title: "Horas corregidas",
       description: "El cambio se ha guardado.",
@@ -654,7 +657,7 @@ export const translations: typeof enTranslations = {
     title: "Eliminar horas",
     titleShort: "Eliminar horas",
     description:
-      "Elimine horas registradas por error. Las horas facturadas están bloqueadas.",
+      "Borra las horas registradas por error. Las horas facturadas están bloqueadas.",
     success: {
       title: "Horas eliminadas",
       description: "Ya no cuentan para el proyecto.",
@@ -716,7 +719,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Horas",
     postComment: "Publicar comentario",
     quickAdd: "Añadir tarea",
-    quickAddPlaceholder: "Nueva tarea: escriba un título y pulse Intro",
+    quickAddPlaceholder: "Nueva tarea: escribe un título y pulsa Intro",
     quickAddHint:
       "Las palabras con # se convierten en etiquetas. La tarea va al proyecto y la etapa filtrados, si no a Pendiente.",
     addSubtask: "Añadir subtarea",
@@ -729,15 +732,15 @@ export const translations: typeof enTranslations = {
     activityLog: "Historial",
     noActivity: "Todavía no hay movimientos.",
     commentPlaceholder:
-      "Escriba un comentario. Admite Markdown, Ctrl+Intro lo publica.",
+      "Escribe un comentario. Puedes usar Markdown. Pulsa Ctrl+Intro para publicarlo.",
     sectionHistory: "Historial",
     noValue: "Sin definir",
     emptyProjects: "Todavía no hay proyectos",
     emptyProjectsHint:
-      "Cree un proyecto para un cliente para planificar tareas y registrar horas.",
+      "Crea un proyecto para un cliente, planifica las tareas y registra las horas.",
     emptyTasks: "No hay tareas aquí",
     emptyTasksHint: "Las tareas pertenecen a un proyecto.",
     emptyTimesheets: "No hay horas registradas",
-    emptyTimesheetsHint: "Registre horas en un proyecto o cambie el periodo.",
+    emptyTimesheetsHint: "Registra horas en un proyecto o cambia el periodo.",
   },
 };

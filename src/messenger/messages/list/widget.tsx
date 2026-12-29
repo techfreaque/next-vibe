@@ -3,6 +3,8 @@
  */
 
 "use client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -13,25 +15,32 @@ import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { MessageCircle } from "next-vibe/ui/components/icons/MessageCircle";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Send } from "next-vibe/ui/components/icons/Send";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetContext,
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
-  useWidgetOnSubmit,
+  useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
+import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
+import { CollectionWorkspace } from "next-vibe/unified-ui/templates/collection/workspace";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import React, { useCallback, useMemo } from "react";
 
 import { scopedTranslation as messagesScopedTranslation } from "@/messenger/messages/i18n";
@@ -49,6 +58,7 @@ import {
   MessageTypeFilter,
   MessageTypeFilterOptions,
 } from "../enum";
+import { MESSENGER_MESSAGES_ALIAS } from "./constants";
 import type definition from "./definition";
 import type { EmailsListResponseOutput } from "./definition";
 
@@ -123,13 +133,21 @@ export function EmailsListContainer({
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
   const value = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const collectionPage = useCollectionPage();
   const messagesT = messagesScopedTranslation.scopedT(locale).t;
   const { push: navigate, pop } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
-  const onSubmit = useWidgetOnSubmit();
+  const saveDirectoryHistory = useDirectoryHistory(
+    MESSENGER_MESSAGES_ALIAS,
+    form.getValues,
+  );
 
   const onPick = usePickerCallback<EmailItem>();
   const isPickerMode = !!onPick;
+  const showControls = interactive && !responseOnly && !isPickerMode;
 
   const activeStatus: typeof MessageStatusFilterValue =
     form.watch("filters.status") ?? MessageStatusFilter.ANY;
@@ -137,15 +155,6 @@ export function EmailsListContainer({
   const emails = useMemo(() => value?.emails ?? [], [value?.emails]);
   const pagination = value?.pagination;
   const isLoading = value === null || value === undefined;
-
-  const statusCounts = useMemo((): Record<string, number> => {
-    const counts: Record<string, number> = {};
-    for (const email of emails) {
-      const s = email.emailCore.status;
-      counts[s] = (counts[s] ?? 0) + 1;
-    }
-    return counts;
-  }, [emails]);
 
   const handleView = useCallback(
     (email: EmailItem): void => {
@@ -156,12 +165,13 @@ export function EmailsListContainer({
       }
       void (async (): Promise<void> => {
         const msgDef = await import("../[id]/definition");
+        saveDirectoryHistory();
         navigate(msgDef.default.GET, {
           urlPathParams: { id: email.emailCore.id },
         });
       })();
     },
-    [isPickerMode, onPick, pop, navigate],
+    [isPickerMode, onPick, pop, navigate, saveDirectoryHistory],
   );
 
   const handleRefresh = useCallback((): void => {
@@ -188,42 +198,33 @@ export function EmailsListContainer({
     (
       status: (typeof MessageStatusFilter)[keyof typeof MessageStatusFilter],
     ): void => {
-      form.setValue("filters.status", status);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("filters.status", status, { shouldDirty: true });
+      form.setValue("displayOptions.page", 1, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const handlePageChange = useCallback(
     (newPage: number): void => {
-      form.setValue("displayOptions.page", newPage);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("displayOptions.page", newPage, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const handleTypeFilter = useCallback(
     (typeVal: typeof MessageTypeFilterValue): void => {
-      form.setValue("filters.type", typeVal);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("filters.type", typeVal, { shouldDirty: true });
+      form.setValue("displayOptions.page", 1, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const handleChannelFilter = useCallback(
     (channelVal: typeof MessengerChannelFilterValue): void => {
-      form.setValue("filters.channel", channelVal);
-      if (onSubmit) {
-        onSubmit();
-      }
+      form.setValue("filters.channel", channelVal, { shouldDirty: true });
+      form.setValue("displayOptions.page", 1, { shouldDirty: true });
     },
-    [form, onSubmit],
+    [form],
   );
 
   const activeChannel: typeof MessengerChannelFilterValue =
@@ -232,12 +233,19 @@ export function EmailsListContainer({
   const activeType: typeof MessageTypeFilterValue =
     form.watch("filters.type") ?? MessageTypeFilter.ANY;
 
+  const search = form.watch("filters.search") ?? "";
+  const searchId = React.useId();
+  const updateSearch = (searchText: string): void => {
+    form.setValue("displayOptions.page", 1, { shouldDirty: true });
+    form.setValue("filters.search", searchText, { shouldDirty: true });
+  };
+
   const currentPage = pagination?.page ?? 1;
   const totalPages = pagination?.totalPages ?? 1;
   const total = pagination?.total ?? 0;
 
-  const headerActions = !isPickerMode ? (
-    <Div className="flex items-center gap-1">
+  const headerActions = showControls ? (
+    <Div className="flex flex-wrap items-center gap-1">
       <Button
         type="button"
         variant="ghost"
@@ -245,14 +253,14 @@ export function EmailsListContainer({
         onClick={handleStats}
         className="gap-1"
       >
-        <Span className="hidden @sm:inline">{t("widget.stats")}</Span>
+        {t("widget.stats")}
       </Button>
       <Button
         type="button"
         variant="ghost"
         size="sm"
         onClick={handleGraphs}
-        title={t("widget.graphs")}
+        aria-label={t("widget.graphs")}
         className="gap-1"
       >
         <GitBranch className="h-4 w-4" />
@@ -263,134 +271,241 @@ export function EmailsListContainer({
         variant="ghost"
         size="sm"
         onClick={handleRefresh}
-        title={t("widget.refresh")}
+        aria-label={t("widget.refresh")}
       >
         <RefreshCw className="h-4 w-4" />
       </Button>
     </Div>
   ) : undefined;
 
+  const filters = (
+    <Div className="flex min-w-0 flex-col gap-2">
+      {/* Status filter tabs - scrollable */}
+      <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+        {STATUS_TABS.map((tab) => {
+          const isActive = activeStatus === tab.value;
+          return (
+            <Button
+              key={tab.value}
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={isActive}
+              onClick={() => handleStatusTab(tab.value)}
+              className={cn(
+                "flex-shrink-0 inline-flex items-center gap-1 px-3 py-1 h-7 rounded-full text-xs font-medium transition-colors border",
+                isActive
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-transparent text-muted-foreground border-border hover:bg-accent",
+              )}
+            >
+              {t(tab.label)}
+            </Button>
+          );
+        })}
+      </Div>
+
+      {/* Type filter chips - scrollable */}
+      <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+        {MessageTypeFilterOptions.map((tab) => {
+          const isActive = activeType === tab.value;
+          return (
+            <Button
+              key={tab.value}
+              type="button"
+              variant="ghost"
+              aria-pressed={isActive}
+              size="sm"
+              onClick={() => handleTypeFilter(tab.value)}
+              className={cn(
+                "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-transparent text-muted-foreground border-border hover:bg-accent",
+              )}
+            >
+              {messagesT(tab.label)}
+            </Button>
+          );
+        })}
+      </Div>
+
+      {/* Channel filter chips - scrollable */}
+      <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+        {MessengerChannelFilterOptions.map((tab) => {
+          const isActive = activeChannel === tab.value;
+          return (
+            <Button
+              key={tab.value}
+              type="button"
+              variant="ghost"
+              aria-pressed={isActive}
+              size="sm"
+              onClick={() => handleChannelFilter(tab.value)}
+              className={cn(
+                "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-transparent text-muted-foreground border-border hover:bg-accent",
+              )}
+            >
+              {t(tab.label)}
+            </Button>
+          );
+        })}
+      </Div>
+
+      <Div className="grid gap-2 @sm:grid-cols-2">
+        <SelectFieldWidget
+          fieldName="displayOptions.sortBy"
+          field={field.children.displayOptions.children.sortBy}
+        />
+        <SelectFieldWidget
+          fieldName="displayOptions.sortOrder"
+          field={field.children.displayOptions.children.sortOrder}
+        />
+      </Div>
+    </Div>
+  );
+  const filtered =
+    Boolean(search.trim()) ||
+    activeStatus !== MessageStatusFilter.ANY ||
+    activeChannel !== MessengerChannelFilter.ANY ||
+    activeType !== MessageTypeFilter.ANY;
+  const title = `${t("title")}${total > 0 ? ` (${total.toLocaleString(stableIntlLocale(locale))})` : ""}`;
+
+  if (collectionPage && showControls) {
+    const columns = [
+      { id: "subject", label: t("response.emails.item.subject") },
+      { id: "recipient", label: t("response.emails.item.recipientEmail") },
+      { id: "status", label: t("response.emails.item.status") },
+      { id: "channel", label: t("response.emails.item.channel") },
+      { id: "type", label: t("response.emails.item.type") },
+    ];
+    return (
+      <CollectionWorkspace
+        viewId={MESSENGER_MESSAGES_ALIAS}
+        scopeKey={JSON.stringify([activeStatus, activeChannel, activeType])}
+        locale={locale}
+        question={title}
+        summary=""
+        scope={[]}
+        views={[]}
+        buttons={headerActions}
+        filters={filters}
+        columns={columns}
+        identityColumn="subject"
+        capabilities={{ sort: false, columns: false, export: false }}
+        rows={emails.map((email) => {
+          const { id, subject, status, channel } = email.emailCore;
+          const { recipientEmail } = email.emailParties.recipient;
+          const { type } = email.emailMetadata;
+          const cells = {
+            subject,
+            recipient: recipientEmail,
+            status: messagesT(status),
+            channel: t(channel ?? MessageChannel.EMAIL),
+            type: type ? messagesT(type) : null,
+          };
+          const { retryCount } = email.technicalDetails;
+          const { openedAt, clickedAt } = email.emailEngagement;
+          const statusBadge = (
+            <StatusPill
+              status={cells.status}
+              variant={STATUS_VARIANT[status] ?? "default"}
+            />
+          );
+          return {
+            record: { id, recordOf: "outgoing-message" },
+            title: subject,
+            detail: recipientEmail,
+            compactSummary: statusBadge,
+            facts: [
+              { label: t("response.emails.item.status"), value: cells.status },
+              {
+                label: t("response.emails.item.channel"),
+                value: cells.channel,
+              },
+              { label: t("response.emails.item.type"), value: cells.type },
+              { label: t("widget.retries"), value: retryCount },
+              ...(openedAt
+                ? [
+                    {
+                      label: t("widget.opened"),
+                      value: formatSimpleDate(openedAt, locale),
+                    },
+                  ]
+                : []),
+              ...(clickedAt
+                ? [
+                    {
+                      label: t("widget.clicked"),
+                      value: formatSimpleDate(clickedAt, locale),
+                    },
+                  ]
+                : []),
+            ],
+            table: { key: id, cells },
+            open: () => handleView(email),
+          };
+        })}
+        result={{ total }}
+        pageSize={pagination?.limit ?? 20}
+        query={{ search, page: form.watch("displayOptions.page") ?? 1 }}
+        onQueryChange={(query) => {
+          if ((query.search ?? "") !== search) {
+            updateSearch(query.search ?? "");
+          } else if (query.page !== undefined && query.page !== currentPage) {
+            handlePageChange(query.page);
+          }
+        }}
+        searchField={{
+          label: t("fields.search.label"),
+          placeholder: t("fields.search.placeholder"),
+        }}
+        loading={endpointMutations?.read?.isFetching}
+      />
+    );
+  }
+
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={`${t("title")}${total > 0 ? ` (${total})` : ""}`}
+        title={title}
         actions={headerActions}
         border={false}
       />
 
-      {/* Status/type/channel filter tabs + search + sort — full mode only */}
-      {!isPickerMode && (
+      {showControls && (
         <>
-          {/* Status filter tabs - scrollable */}
-          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-            {STATUS_TABS.map((tab) => {
-              const isActive = activeStatus === tab.value;
-              const count =
-                tab.value === MessageStatusFilter.ANY
-                  ? emails.length
-                  : (statusCounts[tab.value] ?? 0);
-              return (
-                <Button
-                  key={tab.value}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleStatusTab(tab.value)}
-                  className={cn(
-                    "flex-shrink-0 inline-flex items-center gap-1 px-3 py-1 h-7 rounded-full text-xs font-medium transition-colors border",
-                    isActive
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-transparent text-muted-foreground border-border hover:bg-accent",
-                  )}
-                >
-                  {t(tab.label)}
-                  {count > 0 && (
-                    <Span
-                      className={cn(
-                        "inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-semibold",
-                        isActive
-                          ? "bg-primary-foreground/20 text-primary-foreground"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {count}
-                    </Span>
-                  )}
-                </Button>
-              );
-            })}
-          </Div>
-
-          {/* Type filter chips - scrollable */}
-          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-            {MessageTypeFilterOptions.map((tab) => {
-              const isActive = activeType === tab.value;
-              return (
-                <Button
-                  key={tab.value}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleTypeFilter(tab.value)}
-                  className={cn(
-                    "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-transparent text-muted-foreground border-border hover:bg-accent",
-                  )}
-                >
-                  {messagesT(tab.label)}
-                </Button>
-              );
-            })}
-          </Div>
-
-          {/* Channel filter chips - scrollable */}
-          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-            {MessengerChannelFilterOptions.map((tab) => {
-              const isActive = activeChannel === tab.value;
-              return (
-                <Button
-                  key={tab.value}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleChannelFilter(tab.value)}
-                  className={cn(
-                    "flex-shrink-0 inline-flex items-center px-2.5 py-1 h-7 rounded-full text-xs font-medium border transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-transparent text-muted-foreground border-border hover:bg-accent",
-                  )}
-                >
-                  {t(tab.label)}
-                </Button>
-              );
-            })}
-          </Div>
-
-          {/* Search + sort */}
-          <Div className="grid grid-cols-1 @sm:grid-cols-3 gap-2 border-b pb-3">
-            <TextFieldWidget
-              fieldName="filters.search"
-              field={field.children.filters.children.search}
-            />
-            <SelectFieldWidget
-              fieldName="displayOptions.sortBy"
-              field={field.children.displayOptions.children.sortBy}
-            />
-            <SelectFieldWidget
-              fieldName="displayOptions.sortOrder"
-              field={field.children.displayOptions.children.sortOrder}
+          <Div className="flex flex-col gap-1">
+            <Label htmlFor={searchId}>{t("fields.search.label")}</Label>
+            <Input
+              id={searchId}
+              value={search}
+              placeholder={t("fields.search.placeholder")}
+              onChangeText={updateSearch}
             />
           </Div>
+          {filters}
         </>
       )}
 
       {/* Email list */}
       <Div>
-        {isLoading ? (
+        {response?.success === false ? (
+          <EmptyBlock
+            title={response.message}
+            action={
+              showControls &&
+              endpointMutations?.read &&
+              canRetryRecordRead(response.errorType.errorCode)
+                ? { label: t("widget.refresh"), onClick: handleRefresh }
+                : undefined
+            }
+          />
+        ) : isLoading ? (
           <LoadingBlock />
         ) : emails.length > 0 ? (
           <Div className="flex flex-col gap-2">
@@ -442,7 +557,7 @@ export function EmailsListContainer({
                   }
                   subtitle={subtitle}
                   meta={meta}
-                  onClick={() => handleView(email)}
+                  onClick={interactive ? () => handleView(email) : undefined}
                 />
               );
             })}
@@ -450,16 +565,22 @@ export function EmailsListContainer({
         ) : (
           <EmptyBlock
             title={
-              activeStatus !== MessageStatusFilter.ANY
-                ? t("widget.emptyFiltered")
-                : t("widget.emptyState")
+              filtered ? t("widget.emptyFiltered") : t("widget.emptyState")
+            }
+            action={
+              showControls && search.trim()
+                ? {
+                    label: t("widget.clearSearch"),
+                    onClick: () => updateSearch(""),
+                  }
+                : undefined
             }
           />
         )}
       </Div>
 
       {/* Pagination — full mode only */}
-      {!isPickerMode && totalPages > 1 && (
+      {showControls && totalPages > 1 && (
         <Div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
           <Span>
             {t("widget.page")} {currentPage} / {totalPages}

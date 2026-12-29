@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { ChatModelId, getChatModelById } from "next-vibe/agent/ai-stream/models";
-import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timing";
+import { TurnTiming } from "next-vibe/agent/ai-stream/repository/timing/turn-timing";
 import * as intake from "next-vibe/agent/ai-stream/repository/intake/messages";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
 import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";

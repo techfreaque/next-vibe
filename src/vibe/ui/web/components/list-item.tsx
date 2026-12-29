@@ -14,6 +14,8 @@ export type ListItemProps = {
   actions?: React.ReactNode;
   onClick?: () => void;
   selected?: boolean;
+  /** Shows a long title on several lines, for a sentence instead of a name. */
+  wrapTitle?: boolean;
 } & StyleType;
 
 /** The buttons of a row act alone; only the rest of the row opens the record. */
@@ -30,6 +32,7 @@ export function ListItem({
   actions,
   onClick,
   selected = false,
+  wrapTitle = false,
   className,
   style,
 }: ListItemProps): React.JSX.Element {
@@ -67,7 +70,11 @@ export function ListItem({
       {avatar ? <div className="flex-shrink-0">{avatar}</div> : null}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-sm truncate">{title}</span>
+          <span
+            className={cn("font-semibold text-sm", !wrapTitle && "truncate")}
+          >
+            {title}
+          </span>
           {badges}
         </div>
         {subtitle ? (

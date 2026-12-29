@@ -21,7 +21,7 @@ import {
   deserializeNavigationData,
   navigationField,
   serializeNavigationData,
-} from "./use-url-nav-stack";
+} from "./navigation-data";
 
 /** Search param carrying the active stacked endpoint. */
 export const NAV_VIEW_PARAM = "view";
@@ -212,6 +212,27 @@ export function buildViewUrl(
   }
   const query = stringifySearch(next);
   return `${pathname}${query ? `?${query}` : ""}`;
+}
+
+/**
+ * Where a row that opens `endpoint` links to: the endpoint's own page, else
+ * this page with the view open. As a link it also works before the page's
+ * script runs, where a button swallows the click. Null when the data cannot go
+ * into a URL.
+ */
+export function getEndpointHref(
+  endpoint: CreateApiEndpointAny,
+  params: NavigationStackEntry["params"],
+  { pathname, locale }: { pathname: string; locale: string },
+): string | null {
+  const page = getEndpointPageHref(endpoint, params, locale);
+  if (page !== null) {
+    return page;
+  }
+  const encoded = encodeNavigationParams(endpoint, params);
+  return (
+    encoded && buildViewUrl(pathname, "", [], { endpoint, params: encoded })
+  );
 }
 
 /**

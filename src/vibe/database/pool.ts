@@ -1,7 +1,8 @@
 import "server-only";
 
-import { Pool, type PoolClient, type PoolConfig } from "pg";
+import { defaults, Pool, type PoolClient, type PoolConfig } from "pg";
 
+import { parseError } from "../core/utils/parse-error";
 import { recordCheckoutTimeoutEvidence } from "./checkout-evidence";
 import { databaseEnv } from "./env";
 import {
@@ -9,7 +10,11 @@ import {
   getActivePgQuery,
   observePgResultDecoding,
 } from "./pg-result-diagnostics";
-import { currentPgQueryContext } from "./query-context";
+import { currentPgQueryContext, type PgPoolLane } from "./query-context";
+
+// A bare Date inside `sql` skips Drizzle's encoding. pg would write it in the
+// host's zone and a `timestamp` column would keep the shifted clock time.
+defaults.parseInputDatesAsUTC = true;
 
 /**
  * Real-Postgres pool factory (never PGlite). Side-effect free, so tests can
@@ -45,6 +50,12 @@ export const QUERY_TIMEOUT_MARGIN_MS = 5_000;
  * starve it. Sized for one admin dashboard section's parallel aggregates.
  */
 export const LONG_RUNNING_POOL_MAX = 5;
+
+/**
+ * Queries one report or dashboard runs at the same time. The rest of the pool
+ * stays free for the next viewer.
+ */
+export const REPORT_PARALLEL_QUERIES = 2;
 
 /**
  * Heavy admin reads queue here instead of failing when every slot is busy:
@@ -127,6 +138,8 @@ export interface ConnectRetryOptions {
   random: () => number;
   onRetry?: (error: Error, attempt: number, delayMs: number) => void;
   recover?: (error: Error) => Promise<void>;
+  /** Until it aborts, an outage never uses up the retries. */
+  outlast?: AbortSignal;
 }
 
 export const CONNECT_RETRY_MAX_DELAY_MS = 2_000;
@@ -161,6 +174,58 @@ const TRANSIENT_CONNECT_CODES: ReadonlySet<string> = new Set([
 
 const PG_STARTUP_TIMEOUT = "Connection terminated due to connection timeout";
 
+/** pg's answers for a statement whose connection was already gone. */
+const LOST_CONNECTION_MESSAGES: ReadonlySet<string> = new Set([
+  "Connection terminated",
+  "Client was closed and is not queryable",
+  "Client has encountered a connection error and is not queryable",
+]);
+
+/** The statement ended without an answer: it may or may not have run. */
+export function isConnectionLoss(error: Error): boolean {
+  const driver = error.cause instanceof Error ? error.cause : error;
+  return (
+    isTransientConnectError(driver) ||
+    LOST_CONNECTION_MESSAGES.has(driver.message)
+  );
+}
+
+/** Failures of one statement that the same statement can survive later. */
+const PASSING_CODES: ReadonlySet<string> = new Set([
+  "40001", // serialization_failure
+  "40P01", // deadlock_detected
+  "53300", // too_many_connections
+  "55P03", // lock_not_available
+]);
+
+const POOL_SLOT_TIMEOUT = "timeout exceeded when trying to connect";
+const QUERY_CANCELED = "57014"; // server statement timeout
+const QUERY_READ_TIMEOUT = "Query read timeout"; // client side of the same
+
+function driverFailureOf(error: Error): { code?: string; message: string } {
+  const driver = error.cause instanceof Error ? error.cause : error;
+  return {
+    message: driver.message,
+    ...("code" in driver &&
+      typeof driver.code === "string" && { code: driver.code }),
+  };
+}
+
+/** The database is busy, not broken. Repeat only with pauses. */
+export function isPassingFailure(error: Error): boolean {
+  const { code, message } = driverFailureOf(error);
+  return (
+    message === POOL_SLOT_TIMEOUT ||
+    (code !== undefined && PASSING_CODES.has(code))
+  );
+}
+
+/** The statement reached the database and took too long there. */
+export function isStatementTimeout(error: Error): boolean {
+  const { code, message } = driverFailureOf(error);
+  return code === QUERY_CANCELED || message === QUERY_READ_TIMEOUT;
+}
+
 /**
  * A failed new connection can be retried before a query reaches PostgreSQL.
  * The pool-slot wait error "timeout exceeded when trying to connect" stays
@@ -180,7 +245,10 @@ export function isTransientConnectError(error: Error): boolean {
   );
 }
 
-function connectRetryDelay(attempt: number, opts: ConnectRetryOptions): number {
+export function connectRetryDelay(
+  attempt: number,
+  opts: ConnectRetryOptions,
+): number {
   const exp = Math.min(opts.maxDelayMs, opts.baseDelayMs * 2 ** attempt);
   // Half fixed, half jitter: N pooled connects after an outage do not all
   // hit the recovering server in the same millisecond.
@@ -204,10 +272,12 @@ export async function retryTransientConnect<T>(
       const error =
         caught instanceof Error ? caught : new Error(String(caught));
       const startupTimedOut = error.message === PG_STARTUP_TIMEOUT;
+      const outlasting = opts.outlast?.aborted === false;
       if (
-        attempt >= opts.retries ||
         !isTransientConnectError(error) ||
-        (startupTimedOut && retriedStartupTimeout)
+        (!outlasting &&
+          (attempt >= opts.retries ||
+            (startupTimedOut && retriedStartupTimeout)))
       ) {
         // eslint-disable-next-line restricted/restricted-syntax -- propagate the original pg error unchanged; callers (drizzle, pg-pool) expect a rejection
         throw error;
@@ -216,9 +286,20 @@ export async function retryTransientConnect<T>(
       // fresh checkout without extending the existing fast-failure budget.
       retriedStartupTimeout ||= startupTimedOut;
       const delayMs = connectRetryDelay(attempt, opts);
-      opts.onRetry?.(error, attempt + 1, delayMs);
-      // eslint-disable-next-line no-await-in-loop -- recovery must finish before the next connection attempt
-      await opts.recover?.(error);
+      // A long outage reports attempts 1, 2, 4, 8, ... instead of every one.
+      if (attempt < opts.retries || Number.isInteger(Math.log2(attempt + 1))) {
+        opts.onRetry?.(error, attempt + 1, delayMs);
+      }
+      try {
+        // eslint-disable-next-line no-await-in-loop -- recovery must finish before the next connection attempt
+        await opts.recover?.(error);
+      } catch (recoveryFailure) {
+        if (!outlasting) {
+          // eslint-disable-next-line restricted/restricted-syntax -- pg connect must reject with the recovery failure
+          throw recoveryFailure;
+        }
+        opts.onRetry?.(parseError(recoveryFailure), attempt + 1, delayMs);
+      }
       await opts.sleep(delayMs);
     }
   }
@@ -333,50 +414,53 @@ export class ResilientPool extends Pool {
     if (lane && lane.from === this && !lane.to.ending && !lane.to.ended) {
       // pool.query() checks out through here too, so plain queries and
       // transactions both move. Each client releases to its own pool.
-      return callback ? lane.to.connect(callback) : lane.to.connect();
+      return answerCheckout(connectOnLane(lane), callback);
     }
     const caller = context?.caller;
     const requestedAt = performance.now();
     let attempts = 0;
     let lastAttemptAt = requestedAt;
     let lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
-    const connected = retryTransientConnect(async () => {
-      attempts++;
-      lastAttemptAt = performance.now();
-      lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
-      const client = await (globalThis.__vibeRootAsyncSnapshot ||
-      this.idleCount === 0
-        ? runDetachedFromAsyncContext(() => super.connect())
-        : super.connect());
-      const { stream } = client.connection;
-      const connectionError =
-        this.connectionErrors.get(client) ?? stream.errored;
-      if (
-        !connectionError &&
-        !stream.destroyed &&
-        !stream.readableEnded &&
-        !stream.writableEnded
-      ) {
-        // pg-pool installs a fresh `client.release` per acquire; wrap it so
-        // its 30s idle timer and `_pulseQueue()` -> `newClient()` never bind
-        // to the releasing request's AsyncLocalStorage context.
-        recordPgClientCaller(client, caller);
-        const originalRelease = client.release.bind(client);
-        client.release = (releaseErr?: Error | boolean): void => {
-          runSyncDetached(() => {
-            originalRelease(releaseErr);
+    const connected = retryTransientConnect(
+      async () => {
+        attempts++;
+        lastAttemptAt = performance.now();
+        lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
+        const client = await (globalThis.__vibeRootAsyncSnapshot ||
+        this.idleCount === 0
+          ? runDetachedFromAsyncContext(() => super.connect())
+          : super.connect());
+        const { stream } = client.connection;
+        const connectionError =
+          this.connectionErrors.get(client) ?? stream.errored;
+        if (
+          !connectionError &&
+          !stream.destroyed &&
+          !stream.readableEnded &&
+          !stream.writableEnded
+        ) {
+          // pg-pool installs a fresh `client.release` per acquire; wrap it so
+          // its 30s idle timer and `_pulseQueue()` -> `newClient()` never bind
+          // to the releasing request's AsyncLocalStorage context.
+          recordPgClientCaller(client, caller);
+          const originalRelease = client.release.bind(client);
+          client.release = (releaseErr?: Error | boolean): void => {
+            runSyncDetached(() => {
+              originalRelease(releaseErr);
+            });
+          };
+          return client;
+        }
+        const error =
+          connectionError ??
+          Object.assign(new Error("Database socket closed during checkout"), {
+            code: "08003",
           });
-        };
-        return client;
-      }
-      const error =
-        connectionError ??
-        Object.assign(new Error("Database socket closed during checkout"), {
-          code: "08003",
-        });
-      client.release(error);
-      return Promise.reject(error);
-    }, this.connectRetry).catch((caught: Error) => {
+        client.release(error);
+        return Promise.reject(error);
+      },
+      { ...this.connectRetry, outlast: context?.outlast },
+    ).catch((caught: Error) => {
       if (PG_CHECKOUT_FAILURE_MESSAGES.has(caught.message)) {
         const now = performance.now();
         recordCheckoutTimeoutEvidence(caught, {
@@ -393,27 +477,60 @@ export class ResilientPool extends Pool {
       }
       return Promise.reject(caught);
     });
-    if (!callback) {
-      return connected;
-    }
-    void (async (): Promise<void> => {
-      let client: PoolClient;
-      try {
-        client = await connected;
-      } catch (error) {
-        callback(
-          error instanceof Error ? error : new Error(String(error)),
-          undefined,
-          () => undefined,
-        );
-        return;
-      }
-      callback(undefined, client, (release?: Error | boolean) => {
-        client.release(release);
-      });
-    })();
-    return undefined;
+    return answerCheckout(connected, callback);
   }
+}
+
+/** A client of the lane's pool, once the work on this lane has a turn left. */
+async function connectOnLane({ to, turns }: PgPoolLane): Promise<PoolClient> {
+  if (!turns) {
+    return await to.connect();
+  }
+  await turns.take();
+  let client: PoolClient;
+  try {
+    client = await to.connect();
+  } catch (error) {
+    turns.give();
+    return Promise.reject(error);
+  }
+  const release = client.release.bind(client);
+  let held = true;
+  client.release = (error?: Error | boolean): void => {
+    release(error);
+    if (held) {
+      held = false;
+      turns.give();
+    }
+  };
+  return client;
+}
+
+/** Hand a checkout over the way it was asked for: promise or callback. */
+function answerCheckout(
+  connected: Promise<PoolClient>,
+  callback: PoolConnectCallback | undefined,
+): Promise<PoolClient> | void {
+  if (!callback) {
+    return connected;
+  }
+  void (async (): Promise<void> => {
+    let client: PoolClient;
+    try {
+      client = await connected;
+    } catch (error) {
+      callback(
+        error instanceof Error ? error : new Error(String(error)),
+        undefined,
+        () => undefined,
+      );
+      return;
+    }
+    callback(undefined, client, (release?: Error | boolean) => {
+      client.release(release);
+    });
+  })();
+  return undefined;
 }
 
 /** pg reports queue expiry, startup expiry and a peer closing during startup separately. */

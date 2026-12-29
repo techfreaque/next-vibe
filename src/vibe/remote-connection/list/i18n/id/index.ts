@@ -72,7 +72,8 @@ export const translations: typeof enTranslations = {
       title: "Koneksi",
       subtitle:
         "Koneksi bermasalah tampil dulu, lalu diurutkan menurut kontak terbaru.",
-      empty: "Tidak ada koneksi dengan status ini.",
+      empty: "Tidak ada koneksi yang cocok dengan filter ini.",
+      clearFilters: "Hapus filter",
       emptyAll: "Belum ada instans yang tertaut ke server ini.",
       count: "{{shown}} dari {{total}}",
     },
@@ -141,10 +142,10 @@ export const translations: typeof enTranslations = {
       no: "Tidak",
       none: "Tidak ada",
       unknown: "Tidak diketahui",
-      openOwner: "Lihat pemilik",
-      openDetail: "Pengaturan koneksi Anda",
-      showDetails: "Detail",
-      hideDetails: "Sembunyikan",
+      openOwner: "Lihat akun pemilik",
+      openDetail: "Pengaturan koneksi",
+      showDetails: "Lihat diagnostik",
+      hideDetails: "Sembunyikan diagnostik",
     },
     scope: {
       memories: "Memori",
@@ -171,7 +172,7 @@ export const translations: typeof enTranslations = {
       count: "Peristiwa",
       recent: "Peristiwa terbaru",
       empty: "Tidak ada peristiwa audit pada periode ini.",
-      openRecent: "Lihat audit",
+      openRecent: "Lihat aktivitas koneksi",
     },
     action: {
       registered: "Terdaftar",
@@ -197,6 +198,10 @@ export const translations: typeof enTranslations = {
     description:
       "Lihat instans yang Anda tautkan. Admin juga bisa melihat kondisi semua koneksi di server ini.",
     fields: {
+      fleetSearch: {
+        label: "Cari koneksi",
+        description: "Cari berdasarkan ID instans atau pemilik",
+      },
       activeOnly: {
         label: "Hanya yang aktif",
         description: "Tampilkan hanya koneksi aktif",

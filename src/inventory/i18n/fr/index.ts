@@ -3,6 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Stocks",
   shared: {
+    search: "Rechercher",
+    clearFilters: "Effacer les filtres",
     errors: {
       failedToRecordMovement: "Échec de l'enregistrement du mouvement de stock",
       failedToApplyMovement: "Échec de l'application du mouvement de stock",
@@ -187,6 +189,10 @@ export const translations: typeof enTranslations = {
         viewStock: "Voir le stock",
         selectCompany:
           "Saisissez un ID d'entreprise pour charger les entrepôts.",
+      },
+      search: {
+        placeholder: "Rechercher par nom, code ou adresse",
+        empty: "Aucun entrepôt ne correspond à la recherche.",
       },
       companyId: {
         label: "Entreprise",
@@ -421,8 +427,8 @@ export const translations: typeof enTranslations = {
     get: {
       search: {
         label: "Rechercher",
-        description: "Produit, référence ou entrepôt",
-        placeholder: "Chercher un produit ou un entrepôt",
+        description: "Produit, référence, entrepôt ou coût unitaire",
+        placeholder: "Produit, référence, entrepôt ou coût unitaire",
       },
       status: {
         label: "État du stock",
@@ -434,7 +440,7 @@ export const translations: typeof enTranslations = {
         "Voir les niveaux de stock d'un entrepôt, avec disponibilité et alertes de stock bas.",
       widget: {
         unnamedProduct: "Nom du produit indisponible",
-        search: "Rechercher un produit ou un entrepôt",
+        search: "Produit, référence, entrepôt ou coût unitaire",
         stockStatus: "État du stock",
         actions: "Actions",
         noMatches: "Aucun stock correspondant",
@@ -952,9 +958,8 @@ export const translations: typeof enTranslations = {
         arrowSeparator: "→",
       },
       search: {
-        label: "Rechercher",
-        description: "Référence ou nom de l'entrepôt",
-        placeholder: "Rechercher par référence ou entrepôt",
+        placeholder: "Rechercher par référence, nom ou code d’entrepôt",
+        empty: "Aucun transfert ne correspond aux filtres.",
       },
       companyId: {
         label: "Entreprise",
@@ -1292,89 +1297,9 @@ export const translations: typeof enTranslations = {
   },
 
   // Inventory Dashboard
-  dashboard: {
-    get: {
-      title: "Vue d'ensemble des stocks",
-      titleShort: "Vue d'ensemble",
-      description:
-        "État des stocks en temps réel : santé du stock, transferts en cours et nombre d'entrepôts.",
-      widget: {
-        navStockLevelsHint:
-          "Quantités, valeur et seuils de réapprovisionnement",
-        noWarehousesHint:
-          "Créez un entrepôt pour recevoir et déplacer du stock.",
-        navTransfersHint: "En transit : {{count}}",
-        navWarehousesHint: "Sites : {{count}}",
-        noWarehouses: "Aucun entrepôt pour l'instant",
-        kpiInStock: "En stock",
-        kpiOutOfStock: "En rupture",
-        kpiLowStock: "Stock bas",
-        kpiWarehouses: "Entrepôts",
-        attention: "Stocks à surveiller",
-        noAttention: "Aucun article à réapprovisionner.",
-        newPurchaseOrder: "Nouvelle commande",
-        kpiTransfersInTransit: "Transferts en transit",
-        alertOutOfStock: "{{count}} produit en rupture de stock",
-        alertOutOfStockPlural: "{{count}} produits en rupture de stock",
-        navStockLevels: "Niveaux de stock",
-        navTransfers: "Transferts",
-        navWarehouses: "Entrepôts",
-        loading: "Chargement…",
-        pendingTransfers: "{{count}} transfert en transit",
-        pendingTransfersPlural: "{{count}} transferts en transit",
-        openReorder: "À réapprovisionner",
-      },
-      companyId: {
-        label: "Entreprise",
-        description:
-          "Entreprise dont afficher les statistiques de stock (facultatif)",
-      },
-      errors: {
-        validation: {
-          title: "Erreur de validation",
-          description: "Vérifiez les champs obligatoires",
-        },
-        unauthorized: {
-          title: "Non connecté",
-          description: "Connectez-vous pour voir la vue d'ensemble des stocks",
-        },
-        forbidden: {
-          title: "Accès refusé",
-          description: "Aucun accès à cette entreprise",
-        },
-        conflict: { title: "Conflit", description: "Conflit de données" },
-        server: {
-          title: "Erreur serveur",
-          description: "Échec du chargement de la vue d'ensemble des stocks",
-        },
-        unknown: {
-          title: "Erreur inconnue",
-          description: "Une erreur inattendue s'est produite",
-        },
-        network: {
-          title: "Erreur réseau",
-          description: "Vérifiez votre connexion et réessayez",
-        },
-        notFound: {
-          title: "Introuvable",
-          description: "Entreprise introuvable",
-        },
-        unsavedChanges: {
-          title: "Modifications non enregistrées",
-          description: "Vous avez des modifications non enregistrées",
-        },
-      },
-      success: {
-        title: "Tableau de bord chargé",
-        description: "Vue d'ensemble des stocks récupérée",
-      },
-      response: {
-        inStockCount: "En stock",
-        outOfStockCount: "En rupture",
-        lowStockCount: "Stock bas",
-        pendingTransferCount: "Transferts en cours",
-        warehouseCount: "Entrepôts",
-      },
-    },
+  company: {
+    label: "Entreprise",
+    description:
+      "Entreprise dont afficher les statistiques de stock (facultatif)",
   },
 };

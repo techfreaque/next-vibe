@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       creditLines:
         "Masukkan item yang dikreditkan dengan jumlah positif dan tarif PPN sesuai faktur asal.",
       creditLimit:
-        "Kredit ini akan melebihi sisa nilai neto, PPN, atau total pada faktur asal.",
+        "Ini melebihi nilai yang masih bisa dikreditkan pada faktur ini.",
       originalPosting:
         "Rekonsiliasi jurnal faktur asal sebelum menerbitkan nota kredit.",
       posting:
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Nota kredit tidak bisa dibuat",
         description:
-          "Nota kredit hanya bisa dibuat untuk faktur berstatus OPEN atau PAID",
+          "Nota kredit hanya dapat diterbitkan untuk faktur yang belum atau sudah dibayar",
       },
       unsavedChanges: {
         title: "Perubahan belum disimpan",
@@ -97,13 +97,26 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Ganti faktur",
       openNamedNote: "Buka nota kredit {{reference}}",
       openNote: "Buka nota kredit",
+      itemsHint:
+        "Ubah jumlah atau harga sesuai yang Anda kreditkan. Anda memeriksa semuanya sebelum diterbitkan.",
+      remainsAfter: "Setelah ini tersisa {{amount}} dari faktur.",
+      settleCredit: "Kembalikan atau simpan",
       reviewCredit: "Tinjau nota kredit",
       backToItems: "Kembali ke daftar item",
       reviewStep: "Item yang dikreditkan",
       openNamedSource: "Buka faktur {{reference}}",
       openSource: "Buka faktur asal",
       chooseInvoice: "Pilih faktur yang sudah terbit",
-      full: "Seluruh faktur",
+      modes: {
+        amount: "Jumlah uang",
+        items: "Item yang dipilih",
+        full: "Seluruh faktur",
+      },
+      amountQuestion: "Berapa kelebihannya?",
+      amountHint: "Termasuk PPN. Pajaknya ikut dikoreksi.",
+      amountLimit:
+        "Paling banyak {{amount}} yang bisa dikreditkan. Masukkan jumlah yang lebih kecil.",
+      amountLine: "Koreksi harga untuk {{reference}}",
       partial: "Item yang dipilih",
       creditTotal: "Jumlah yang akan dikreditkan",
       unavailable:

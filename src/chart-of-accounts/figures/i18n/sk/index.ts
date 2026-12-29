@@ -1,0 +1,237 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    accounting: "Účtovníctvo",
+  },
+  get: {
+    title: "Čísla z účtovníctva",
+    titleShort: "Čísla",
+    description:
+      "Stav pokladnice a bánk, zisk a stav kníh ako čísla pre prehľady.",
+    fields: {
+      companyId: {
+        label: "Firma",
+        description: "Firma, ktorej prehľad sa má zobraziť",
+      },
+      range: "Obdobie",
+      figures: "Len tieto čísla",
+    },
+    figures: {
+      cashBalance: {
+        label: "Pokladnica a bankové účty",
+        description:
+          "Zaúčtovaný stav všetkých pokladníc a bankových účtov k dnešku",
+        lastPosted:
+          "Posledný zaúčtovaný pokladničný/bankový zápis: {{timestamp}}",
+      },
+      profit: {
+        label: "Zisk",
+        description: "Výnosy mínus náklady zo zaúčtovaných zápisov do dneška",
+      },
+      income: {
+        label: "Výnosy",
+        description: "Zaúčtované výnosy do dneška",
+      },
+      costs: {
+        label: "Náklady",
+        description: "Zaúčtované náklady do dneška",
+      },
+      resultByMonth: {
+        label: "Výnosy a náklady po mesiacoch",
+        description: "Zaúčtované výnosy, náklady a zisk za každý mesiac",
+      },
+      receivablesByAge: {
+        label: "Neuhradené faktúry podľa omeškania",
+        description: "Koľko dlhujú zákazníci, podľa dní po splatnosti",
+        age: "Po splatnosti",
+        amount: "Suma",
+      },
+      payablesByAge: {
+        label: "Nezaplatené faktúry dodávateľov",
+        description: "Schválené faktúry dodávateľov, podľa dní po splatnosti",
+      },
+      cashIn30Days: {
+        label: "Peniaze o 30 dní",
+        description: "Pokladnica a banka dnes a očakávané príjmy a výdavky",
+      },
+      cashForecast: {
+        label: "Očakávané peniaze",
+        description: "Pokladnica a banka dnes a o 30, 60 a 90 dní",
+        date: "Dátum",
+        cash: "Peniaze",
+      },
+      planAndActual: {
+        label: "Plán a skutočnosť",
+        description: "Výnosy, náklady a zisk aktívneho rozpočtu",
+        plan: "Plán",
+        actual: "Skutočnosť",
+        difference: "Rozdiel",
+      },
+      cashFlow: {
+        label: "Peňažné toky",
+        description: "Peniaze z podnikania, investícií a financovania",
+        operating: "Bežná činnosť",
+        investing: "Investície",
+        financing: "Financovanie",
+        other: "Nezaradené",
+        change: "Zmena stavu peňazí",
+      },
+      auditFindings: {
+        label: "Zistenia na kontrolu",
+        description:
+          "Označené zápisy a platby, ktoré ešte nikto neskontroloval",
+      },
+      expensesToApprove: {
+        label: "Výdavky na schválenie",
+        description: "Vyúčtovania, ktoré čakajú na tvoje rozhodnutie",
+        link: "Vyúčtovania výdavkov",
+      },
+      expensesToReimburse: {
+        label: "Výdavky na preplatenie",
+        description:
+          "Zaúčtované vyúčtovania, ktoré zamestnanec ešte nedostal preplatené",
+      },
+      debtLeft: {
+        label: "Zostávajúci dlh",
+        description: "Koľko ešte treba splatiť z úverov a lízingov, bez úrokov",
+      },
+      nextInstalments: {
+        label: "Najbližšie splátky",
+        description: "Ďalšia splátka každého úveru a lízingu",
+        loan: "Úver",
+        due: "Splatnosť",
+      },
+      quickRatio: {
+        label: "Bežná likvidita",
+        description:
+          "Peniaze a pohľadávky voči krátkodobým dlhom. Pod 1 je to napäté",
+      },
+      grossMargin: {
+        label: "Hrubá marža",
+        description: "Podiel tržieb po odpočítaní nákladov na tovar",
+      },
+      netMargin: {
+        label: "Čistá marža",
+        description: "Podiel tržieb, ktorý zostane ako zisk",
+      },
+      equityRatio: {
+        label: "Podiel vlastného kapitálu",
+        description: "Časť majetku, ktorá patrí samotnej firme",
+      },
+      books: {
+        label: "Stav kníh",
+        description:
+          "Dnes otvorené obdobie a zápisy, ktoré ešte nie sú zaúčtované",
+        currentPeriod: "Aktuálne obdobie",
+        noPeriod: "Nie je otvorené žiadne obdobie",
+        noPeriodHint: "Pred zaúčtovaním zápisov otvorte účtovné obdobie.",
+        reviewPeriods: "Skontrolovať a uzavrieť",
+        drafts: "Nezaúčtované návrhy",
+      },
+      openBankLines: {
+        label: "Otvorené bankové pohyby",
+        description: "Pohyby, ku ktorým ešte nie je priradený zápis",
+      },
+      cashDesks: {
+        label: "Hotovosť podľa pokladne",
+        description:
+          "Koľko je podľa pokladničnej knihy teraz v každej pokladni",
+        desk: "Pokladňa",
+      },
+      resultForecast: {
+        label: "Očakávaný zisk podľa mesiacov",
+        description:
+          "Príjmy, náklady a zisk ďalších šiestich mesiacov podľa zaúčtovaných mesiacov",
+      },
+      breakEven: {
+        label: "Tržby do bodu zvratu",
+        description: "Koľko treba v období predať, kým zostane zisk",
+      },
+      safetyMargin: {
+        label: "Bezpečnostná rezerva",
+        description: "O koľko môžu tržby klesnúť, kým vznikne strata",
+      },
+      resultByDimension: {
+        label: "Zisk podľa stredísk",
+        description: "Príjmy a náklady strediska, oddelenia alebo projektu",
+        name: "Stredisko",
+      },
+      equity: {
+        label: "Vlastné imanie",
+        description:
+          "Čo patrí vlastníkom na konci obdobia v porovnaní so začiatkom",
+      },
+      currentRatio: {
+        label: "Bežná likvidita",
+        description:
+          "Krátkodobý majetok vrátane zásob voči krátkodobým záväzkom",
+      },
+      debtToEquity: {
+        label: "Dlh k vlastnému imaniu",
+        description: "Koľko firma dlhuje na jednotku vlastného imania",
+      },
+      daysToCollect: {
+        label: "Dni do úhrady od zákazníkov",
+        description: "Priemerný čas od faktúry po prijatie peňazí",
+      },
+      returnOnEquity: {
+        label: "Návratnosť vlastného imania",
+        description: "Zisk v pomere k vlastnému imaniu",
+      },
+      marginsByMonth: {
+        label: "Marže podľa mesiacov",
+        description:
+          "Hrubá marža, čistá marža a podiel vlastného imania za dvanásť mesiacov",
+        month: "Mesiac",
+      },
+      postingProblems: {
+        label: "Problémy so zaúčtovaním",
+        description:
+          "Doklady bez zaúčtovania a zápisy, ktoré nesedia s dokladom",
+      },
+    },
+    errors: {
+      unauthorized: {
+        title: "Vyžaduje sa prihlásenie",
+        description: "Vyžaduje sa prihlásenie",
+      },
+      validation: {
+        title: "Neplatné údaje",
+        description: "Skontrolujte zadané údaje.",
+      },
+      forbidden: {
+        title: "Prístup zamietnutý",
+        description: "K tejto spoločnosti nemáte prístup.",
+      },
+      server: {
+        title: "Chyba servera",
+        description: "Prehľad sa nepodarilo načítať.",
+      },
+      unknown: {
+        title: "Neznáma chyba",
+        description: "Nastala neočakávaná chyba",
+      },
+      conflict: {
+        title: "Konflikt",
+        description: "Konflikt údajov",
+      },
+      network: {
+        title: "Chyba siete",
+        description: "Server sa nepodarilo kontaktovať",
+      },
+      notFound: {
+        title: "Nenašlo sa",
+        description: "Firma sa nenašla",
+      },
+      unsavedChanges: {
+        title: "Neuložené zmeny",
+        description: "Máte neuložené zmeny",
+      },
+    },
+    success: {
+      title: "Úspech",
+      description: "Údaje prehľadu boli načítané.",
+    },
+  },
+};

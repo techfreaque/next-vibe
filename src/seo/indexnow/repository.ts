@@ -6,7 +6,8 @@ import "server-only";
  * incremental batches (prioritizing dated blog posts, skills and changelog
  * ahead of bulk compare pages). Idempotent; submits on production only.
  */
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { warmModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,10 +18,9 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
-import { listSitemapUrls } from "@/_pages/_root/sitemap.xml/build-sitemap";
-import { loadSitemapInputs } from "@/_pages/_root/sitemap.xml/sitemap-source";
-import { warmModelFacts } from "@/_pages/models/_shared/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
+import { listSitemapUrls } from "@/seo/sitemap/build-sitemap";
+import { loadSitemapInputs } from "@/seo/sitemap/sitemap-source";
 
 import {
   INDEXNOW_MAX_URLS_PER_REQUEST,
@@ -40,7 +40,7 @@ import {
   prioritizePendingUrls,
   withContentRevisions,
 } from "./diff";
-import { IndexNowStatus } from "./enum";
+import { IndexNowStatus, IndexNowUrlStatus } from "./enum";
 import type { IndexNowT } from "./i18n";
 import { checkIndexNowKey, indexNowKeyUrl } from "./key-check";
 import {
@@ -96,6 +96,16 @@ export class IndexNowRepository {
       const { t: configT } = configScopedTranslation.scopedT("en-GLOBAL");
       const baseUrl = configT("websiteUrl").replace(/\/+$/, "");
       const host = new URL(baseUrl).host;
+      const inspected = data.url ? URL.parse(data.url, baseUrl) : null;
+      if (data.url && !inspected) {
+        return fail({
+          message: t("post.errors.validation.description"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (inspected) {
+        inspected.hash = "";
+      }
 
       const { availability, skillPages } = await observeSitemapPhase(
         "read-inputs",
@@ -114,12 +124,11 @@ export class IndexNowRepository {
       const fingerprints = await observeSitemapPhase("fingerprint-urls", () =>
         fingerprintUrls(urls, INDEXNOW_URL_SLICE),
       );
-      const current = new Set(fingerprints);
       const previous = await readSubmittedFingerprints();
       await pause(0);
       const pending = await observeSitemapPhase("prioritize-urls", () =>
         prioritizePendingUrls(
-          pendingUrls(urls, previous, data.force, fingerprints),
+          pendingUrls(urls, previous, data.force && !inspected, fingerprints),
         ),
       );
 
@@ -128,6 +137,25 @@ export class IndexNowRepository {
         totalUrls: urls.length,
         pendingUrls: pending.length,
       };
+
+      if (inspected) {
+        const checkedUrl = inspected.href;
+        const index = urls.findIndex(({ url }) => url === checkedUrl);
+        const fingerprint = fingerprints[index];
+        const urlStatus = fingerprint
+          ? previous.has(fingerprint)
+            ? IndexNowUrlStatus.SENT
+            : IndexNowUrlStatus.PENDING
+          : IndexNowUrlStatus.NOT_LISTED;
+        return success({
+          ...base,
+          status: IndexNowStatus.DRY_RUN,
+          checkedUrl,
+          urlStatus,
+          submittedUrls: 0,
+          requests: 0,
+        });
+      }
 
       if (pending.length === 0) {
         logger.debug("IndexNow: sitemap unchanged, nothing to submit", base);
@@ -170,6 +198,7 @@ export class IndexNowRepository {
       }
 
       // Keep only fingerprints still in the sitemap, so the row stays small.
+      const current = new Set(fingerprints);
       const submitted = new Set(
         [...previous].filter((fingerprint) => current.has(fingerprint)),
       );

@@ -16,18 +16,16 @@ import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { documentPage } from "@/finance/document-list";
 
 import { auditControlFindings } from "../db";
 import { scopedTranslation } from "../i18n";
 import { resolveAuditProfileState } from "../profile";
-import { loadSeveritySummary, toFindingDto } from "../shared";
+import { loadSeveritySummary, toFindingDto } from "../shared/findings";
 import type {
   AuditControlsListRequest,
   AuditControlsListResponse,
 } from "./definition";
-
-/** The list shows at most this many findings; `total` reports the full count. */
-export const AUDIT_LIST_LIMIT = 500;
 
 export class AuditControlsListRepository {
   static async list(
@@ -82,20 +80,27 @@ export class AuditControlsListRepository {
           : undefined,
       );
 
-      const [rows, [totalRow], summary] = await Promise.all([
-        db
-          .select()
-          .from(auditControlFindings)
-          .where(filter)
-          .orderBy(
-            sql`case ${auditControlFindings.severity} when 'HIGH' then 0 when 'MEDIUM' then 1 else 2 end`,
-            desc(auditControlFindings.detectedAt),
-            desc(auditControlFindings.id),
-          )
-          .limit(AUDIT_LIST_LIMIT),
+      const [[totalRow], summary] = await Promise.all([
         db.select({ total: count() }).from(auditControlFindings).where(filter),
         loadSeveritySummary(db, data.companyId),
       ]);
+      const total = totalRow?.total ?? 0;
+      const { currentPage, pageSizeApplied } = documentPage(
+        total,
+        data.page,
+        data.pageSize,
+      );
+      const rows = await db
+        .select()
+        .from(auditControlFindings)
+        .where(filter)
+        .orderBy(
+          sql`case ${auditControlFindings.severity} when 'HIGH' then 0 when 'MEDIUM' then 1 else 2 end`,
+          desc(auditControlFindings.detectedAt),
+          desc(auditControlFindings.id),
+        )
+        .limit(pageSizeApplied)
+        .offset((currentPage - 1) * pageSizeApplied);
 
       return success({
         scopeCompanyId: data.companyId,
@@ -106,8 +111,27 @@ export class AuditControlsListRepository {
           ? null
           : profileState.reason,
         summary,
-        total: totalRow?.total ?? 0,
-        findings: rows.map((row) => toFindingDto(row, t, locale)),
+        statusCounts: {
+          OPEN: summary.openTotal,
+          INVESTIGATING: summary.investigatingTotal,
+          RESOLVED_VALID: summary.resolvedValidTotal,
+          CONFIRMED_ISSUE: summary.confirmedIssueTotal,
+        },
+        total,
+        currentPage,
+        pageSizeApplied,
+        findings: rows.map((row) => {
+          const finding = toFindingDto(row, t, locale);
+          return {
+            id: finding.id,
+            title: finding.title,
+            summary: finding.summary,
+            ruleCode: finding.ruleCode,
+            severity: finding.severity,
+            status: finding.status,
+            detectedAt: finding.detectedAt,
+          };
+        }),
       });
     } catch (error) {
       logger.error("Error listing audit control findings", parseError(error));

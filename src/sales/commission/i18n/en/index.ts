@@ -9,7 +9,7 @@ export const translations = {
       paid: "When paid",
     },
     source: {
-      opportunity: "CRM opportunity owner",
+      opportunity: "CRM deal owner",
       salesOrder: "Sales order creator",
       none: "No salesperson",
     },
@@ -26,10 +26,10 @@ export const translations = {
     submit: "Calculate commissions",
     success: "Commissions calculated",
     howItWorks:
-      "The salesperson is the owner of the CRM opportunity, else whoever created the sales order. Credit notes reduce the original seller's commission in the month they are issued. Amounts are net of VAT.",
+      "The salesperson is the owner of the CRM deal, else whoever created the sales order. Credit notes reduce the original seller's commission in the month they are issued. Amounts are net of VAT.",
     ownOnly: "You see your own commission only.",
     unattributedNote:
-      "{{count}} invoices have no salesperson. Create them from a CRM opportunity or a sales order to assign one.",
+      "{{count}} invoices have no salesperson. Create them from a CRM deal or a sales order to assign one.",
     withoutPlanNote:
       "{{count}} salespeople have no commission plan and no company default. Their commission shows as 0.",
     noSales: "No invoices or credit notes in this period.",

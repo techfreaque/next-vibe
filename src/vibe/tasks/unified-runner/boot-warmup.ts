@@ -15,13 +15,12 @@ export interface BootWarmup {
   run: () => Promise<readonly string[] | void>;
 }
 
-/**
- * The English tool metadata (a ~1.9 MB generated module) is first imported by
- * the help tool when the first scheduled AI run lists tools. Prod 5UNrcYvC
- * (2026-12-15 01:28, uptime 2205 s): importing it held the main thread 129 ms
- * (158 ms thread CPU, 4% steal, hot frame help-tool/repository.ts metadata
- * import), with HTTP and WS waiting behind it.
- */
+type CronRouteWarmupFailure =
+  | "unknown-route"
+  | "excluded-from-build"
+  | "missing-handler"
+  | "import-failed";
+
 /**
  * The first pulse after boot imports the route module of every DB cron task
  * it runs (`cron-route-import:*`). Prod M6a3zrltE9lLTrr4 (2026-12-15 01:39,
@@ -30,17 +29,21 @@ export interface BootWarmup {
  * uptime 41 s): the stall's timer-aligned stack was the module evaluation of
  * execute-tool/db.ts under stale-run-reaper. Import each enabled task's route
  * once before the node serves, one module per event-loop turn.
- * Returns the routes that could not be loaded.
+ * Returns each failed route with the reason that prevented warm-up.
  */
 export async function warmCronRouteHandlers(
   listRouteIds: () => Promise<readonly string[]> = enabledCronRouteIds,
-  load: (routeId: string) => Promise<boolean> = loadCronRouteHandler,
+  load: (
+    routeId: string,
+  ) => Promise<CronRouteWarmupFailure | null> = loadCronRouteHandler,
 ): Promise<string[]> {
   const failed: string[] = [];
   for (const routeId of new Set(await listRouteIds())) {
-    const loaded = await load(routeId).catch(() => false);
-    if (!loaded) {
-      failed.push(routeId);
+    const failure = await load(routeId).catch(
+      (): CronRouteWarmupFailure => "import-failed",
+    );
+    if (failure !== null) {
+      failed.push(`${routeId} (${failure})`);
     }
     await yieldToEventLoop();
   }
@@ -60,13 +63,20 @@ async function enabledCronRouteIds(): Promise<string[]> {
   return rows.map(({ routeId }) => routeId);
 }
 
-async function loadCronRouteHandler(routeId: string): Promise<boolean> {
-  const [{ getFullPath }, { getRouteHandler }] = await Promise.all([
-    import("../../core/core-utils/path"),
-    import("@/generated/routes/handlers"),
-  ]);
+async function loadCronRouteHandler(
+  routeId: string,
+): Promise<CronRouteWarmupFailure | null> {
+  const { getFullPath } = await import("../../core/core-utils/path");
   const path = getFullPath(routeId);
-  return path !== null && (await getRouteHandler(path)) !== null;
+  if (path === null) {
+    return "unknown-route";
+  }
+  const { getRouteHandler, isRouteExcludedFromBuild } =
+    await import("@/generated/routes/handlers");
+  if (isRouteExcludedFromBuild(path)) {
+    return "excluded-from-build";
+  }
+  return (await getRouteHandler(path)) === null ? "missing-handler" : null;
 }
 
 export const DEFAULT_BOOT_WARMUPS: readonly BootWarmup[] = [

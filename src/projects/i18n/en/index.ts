@@ -591,6 +591,8 @@ export const translations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Use the task’s last updated timestamp to reject changes based on an older version.",
     title: "Edit task",
     titleShort: "Edit task",
     description: "Change title, assignee, deadline or planned hours.",

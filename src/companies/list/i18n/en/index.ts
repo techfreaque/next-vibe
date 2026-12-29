@@ -77,21 +77,16 @@ export const translations = {
     },
     widget: {
       noMembership: "No membership",
-      back: "Back",
-      loading: "Loading companies...",
       title: "Companies",
       create: "New company",
       previous: "Previous",
       next: "Next",
-      total: "companies",
-      totalSingular: "company",
       inactive: "Inactive",
       searchPlaceholder: "Filter companies by name, country or currency...",
       selectedWorkspace: "Active",
       empty: {
         title: "No companies yet",
         hint: "Create a company to start managing your accounting, invoicing, and team.",
-        cta: "Create your first company",
       },
     },
     response: {
@@ -103,8 +98,6 @@ export const translations = {
       isActive: "Active",
       country: "Country",
       currency: "Currency",
-      email: "Email",
-      createdAt: "Created",
     },
   },
 };

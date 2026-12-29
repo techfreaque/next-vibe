@@ -299,4 +299,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}} g",
     },
   },
+  figures: {
+    title: "Attività pianificate",
+    description:
+      "Come sono andate le attività pianificate, rispetto al periodo precedente.",
+    runs: "Esecuzioni di attività",
+    failedRuns: "Esecuzioni di attività fallite",
+    timedOut: "Esecuzioni oltre il tempo limite",
+    successRate: "Esecuzioni di attività riuscite",
+    slowRuns: "Il 95% delle esecuzioni finisce entro",
+    runsOverTime: "Esecuzioni di attività nel tempo",
+    failuresByTask: "Esecuzioni fallite per attività",
+    enabledOnly: "Solo attività attive",
+  },
 };

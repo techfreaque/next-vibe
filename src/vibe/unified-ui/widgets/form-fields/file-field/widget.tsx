@@ -15,7 +15,6 @@ import {
 } from "next-vibe/ui/components/form/form";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Info } from "next-vibe/ui/components/icons/Info";
-import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
@@ -36,6 +35,7 @@ import { FieldInfoTooltip } from "../_shared/field-info-tooltip";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
+import { FileBox } from "./file-box";
 import type { FileFieldWidgetConfig } from "./types";
 
 export function FileFieldWidget<
@@ -82,10 +82,14 @@ export function FileFieldWidget<
 
         return (
           <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+            className={cn(
+              styleClassName.containerClassName,
+              "min-w-0 space-y-0 gap-1.5",
+              field.className,
+            )}
           >
             <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
+              <Div className="flex min-h-6 flex-row items-center gap-1.5">
                 <FormLabel
                   className={cn(
                     styleClassName.labelClassName,
@@ -120,45 +124,44 @@ export function FileFieldWidget<
               )}
             </Div>
 
-            <FormControl>
-              {field.prefillDisplay &&
-              formField.value &&
-              !fieldState.isDirty ? (
-                renderPrefillDisplay(
+            {field.prefillDisplay && formField.value && !fieldState.isDirty ? (
+              <FormControl>
+                {renderPrefillDisplay(
                   formField.value,
                   field.label,
                   field.prefillDisplay,
                   tField,
-                )
-              ) : (
-                <Input
+                )}
+              </FormControl>
+            ) : (
+              <FormControl>
+                <FileBox
                   ref={formField.ref}
-                  type="file"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      const reader = new FileReader();
-                      reader.addEventListener("load", (): void => {
-                        const base64 =
-                          typeof reader.result === "string"
-                            ? reader.result.split(",")[1]
-                            : undefined;
-                        formField.onChange(base64);
-                      });
-                      reader.readAsDataURL(file);
-                    } else {
+                  className={styleClassName.inputClassName}
+                  empty={!formField.value}
+                  onFiles={([file]) => {
+                    if (!file) {
                       formField.onChange(null);
+                      return;
                     }
+                    const reader = new FileReader();
+                    reader.addEventListener("load", (): void => {
+                      const base64 =
+                        typeof reader.result === "string"
+                          ? reader.result.split(",")[1]
+                          : undefined;
+                      formField.onChange(base64);
+                    });
+                    reader.readAsDataURL(file);
                   }}
                   onBlur={formField.onBlur}
                   accept={field.accept}
                   multiple={field.multiple}
                   disabled={isDisabled || field.disabled || field.readonly}
-                  className={styleClassName.inputClassName}
                   name={formField.name}
                 />
-              )}
-            </FormControl>
+              </FormControl>
+            )}
 
             {fieldState.error && (
               <Div className={styleClassName.errorClassName}>

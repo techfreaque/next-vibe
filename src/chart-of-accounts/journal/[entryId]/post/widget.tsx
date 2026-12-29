@@ -18,6 +18,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { JournalEntryPreview } from "../../shared/entry-preview";
+import journalEntry from "../get/definition";
 import type definition from "./definition";
 
 export function CoaJournalPostWidget({
@@ -45,10 +47,7 @@ export function CoaJournalPostWidget({
     if (!entryId) {
       return;
     }
-    void (async (): Promise<void> => {
-      const mod = await import("../get/definition");
-      navigation.push(mod.default.GET, { urlPathParams: { entryId } });
-    })();
+    navigation.push(journalEntry.GET, { urlPathParams: { entryId } });
   };
 
   return (
@@ -109,6 +108,9 @@ export function CoaJournalPostWidget({
       )}
       {showActions && !entryId && (
         <EntityPickerFieldWidget fieldName="entryId" field={children.entryId} />
+      )}
+      {showActions && entryId && !data?.posted && (
+        <JournalEntryPreview entryId={entryId} />
       )}
     </WidgetShell>
   );

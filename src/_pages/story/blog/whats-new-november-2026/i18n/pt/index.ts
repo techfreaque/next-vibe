@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Novidades: seis meses numa página ({{appName}})",
     description:
       "Parar é parar. Voz funciona no iPhone. Sua IA roda nas suas máquinas. Hospedagem própria sem Docker. Oito falhas de segurança fechadas desde maio.",
-    category: "Novidades do produto",
     imageAlt: "{{appName}}: novidades do produto de novembro de 2026",
     keywords:
       "{{appName}}, novidades do produto, Hermes, Thea, PGlite, hospedagem própria, fala para texto, testes E2E, segurança",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Novidades do produto",
     readTime: "6 min de leitura",
     title:
       "Seis meses numa página: mais rápido, mais seguro, roda em qualquer lugar.",

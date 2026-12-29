@@ -17,7 +17,10 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -86,10 +89,7 @@ export function CoaLedgerWidget(): JSX.Element {
   };
 
   const formatLocale = locale.replace(/-GLOBAL$/, "");
-  const date = new Intl.DateTimeFormat(formatLocale, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
+  const date = documentDateFormatter(locale, { timeZone: "UTC" });
 
   return (
     <WidgetShell layout="page">

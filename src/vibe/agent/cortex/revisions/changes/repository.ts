@@ -12,9 +12,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { cronTasks } from "next-vibe/tasks/cron/db";
 
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { requestKey } from "../../_shared/change-request";
+import { writtenTitle } from "../../_shared/text-utils";
 import { type CortexNodeRevision, cortexNodeRevisions } from "../../db";
 import {
   CortexRevisionOperation,
@@ -102,9 +104,19 @@ export class CortexChangesRepository {
           path: cortexNodeRevisions.path,
           previousPath: cortexNodeRevisions.previousPath,
           operation: cortexNodeRevisions.operation,
+          // Only as much as holds the heading.
+          start: sql<string>`LEFT(COALESCE(NULLIF(${cortexNodeRevisions.afterContent}, ''), ${cortexNodeRevisions.beforeContent}), 600)`,
           source: cortexNodeRevisions.source,
+          taskName: cronTasks.displayName,
         })
         .from(cortexNodeRevisions)
+        .leftJoin(
+          cronTasks,
+          and(
+            eq(cronTasks.id, cortexNodeRevisions.taskId),
+            eq(cronTasks.userId, user.id),
+          ),
+        )
         .where(and(mine, inArray(requestKey, ids)))
         .orderBy(
           asc(cortexNodeRevisions.createdAt),
@@ -132,6 +144,7 @@ export class CortexChangesRepository {
           return [
             {
               path: last.path,
+              title: writtenTitle(last.start, last.path),
               previousPath: from === last.path ? null : from,
               operation,
               revisionId: last.id,
@@ -143,6 +156,8 @@ export class CortexChangesRepository {
           changedAt,
           source: own.at(-1)?.source ?? null,
           chatTitle: titles.get(id) ?? null,
+          taskName:
+            own.findLast((version) => version.taskName)?.taskName ?? null,
           fileCount: files.length,
           files: files.slice(0, FILES_SHOWN),
         };

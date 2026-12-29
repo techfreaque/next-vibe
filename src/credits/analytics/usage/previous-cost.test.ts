@@ -1,3 +1,4 @@
+import type { PGlite } from "@electric-sql/pglite";
 /**
  * Credit usage report on production-shaped ledger rows:
  * - provider cost is only recorded since mid-Nov 2026, so a previous period
@@ -6,10 +7,10 @@
  *   stable id new rows store, and the report labels it in the viewer's locale.
  */
 
-import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
@@ -17,8 +18,7 @@ import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import { CreditFundingType, CreditTransactionType } from "../../enum";
 import { UsageActor, UsageCreditKind } from "./enum";
 
-const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+let pg: PGlite;
 
 const id = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
@@ -29,38 +29,30 @@ const win = resolveAnalyticsWindow(
 );
 
 beforeAll(async () => {
-  await pg.exec(`
-    CREATE TABLE credit_wallets (id uuid PRIMARY KEY, user_id uuid, lead_id uuid);
-    CREATE TABLE credit_packs (id uuid PRIMARY KEY, type text);
-    CREATE TABLE credit_transactions (
-      id serial, wallet_id uuid, pack_id uuid, type text, amount numeric,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb, funding_type text,
-      model_id text, feature text, created_at timestamp
-    );
-    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, linked_at timestamp);
-    CREATE TABLE user_roles (user_id uuid, role text);
-    CREATE TABLE users (id uuid PRIMARY KEY, email text);
-  `);
+  pg = await createTestDatabase();
+  mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
   const usage = CreditTransactionType.USAGE;
   const free = CreditFundingType.FREE_ALLOWANCE;
   await pg.exec(`
-    INSERT INTO credit_wallets VALUES ('${id(1)}', NULL, '${id(11)}');
-    INSERT INTO credit_transactions (wallet_id, type, amount, metadata, funding_type, model_id, feature, created_at) VALUES
+    INSERT INTO leads (id, business_name, country, language, source)
+      VALUES ('${id(11)}', 'Fixture', 'US', 'en', 'enums.leadSource.website');
+    INSERT INTO credit_wallets (id, user_id, lead_id) VALUES ('${id(1)}', NULL, '${id(11)}');
+    INSERT INTO credit_transactions (wallet_id, type, amount, metadata, funding_type, model_id, feature, created_at, balance_after) VALUES
       -- previous period (Nov 8-14): real usage, no provider cost recorded yet
-      ('${id(1)}', '${usage}', -500, '{"upstreamCostUsd": null}', '${free}', 'kimi-k3', NULL, '2026-11-10 10:00:00'),
-      ('${id(1)}', '${usage}', -2, '{}', '${free}', NULL, 'Search the Web', '2026-11-10 11:00:00'),
+      ('${id(1)}', '${usage}', -500, '{"upstreamCostUsd": null}', '${free}', 'kimi-k3', NULL, '2026-11-10 10:00:00', 0),
+      ('${id(1)}', '${usage}', -2, '{}', '${free}', NULL, 'Search the Web', '2026-11-10 11:00:00', 0),
       -- current period: half the usage has provider cost
-      ('${id(1)}', '${usage}', -400, '{"upstreamCostUsd": 3}', '${free}', 'kimi-k3', NULL, '2026-11-18 10:00:00'),
-      ('${id(1)}', '${usage}', -400, '{}', '${free}', 'kimi-k3', NULL, '2026-11-18 11:00:00'),
-      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Search the Web', '2026-11-18 12:00:00'),
-      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Im Web suchen', '2026-11-18 12:01:00'),
-      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Rechercher sur le web', '2026-11-18 12:02:00'),
-      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, '${WEB_SEARCH_ALIAS}', '2026-11-19 12:00:00');
+      ('${id(1)}', '${usage}', -400, '{"upstreamCostUsd": 3}', '${free}', 'kimi-k3', NULL, '2026-11-18 10:00:00', 0),
+      ('${id(1)}', '${usage}', -400, '{}', '${free}', 'kimi-k3', NULL, '2026-11-18 11:00:00', 0),
+      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Search the Web', '2026-11-18 12:00:00', 0),
+      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Im Web suchen', '2026-11-18 12:01:00', 0),
+      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Rechercher sur le web', '2026-11-18 12:02:00', 0),
+      ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, '${WEB_SEARCH_ALIAS}', '2026-11-19 12:00:00', 0);
   `);
-});
+}, 60_000);
 
 afterAll(async () => {
-  await pg.close();
+  await pg?.close();
 });
 
 test("previous period without cost data has no cost comparison", async () => {
@@ -96,12 +88,43 @@ test("previous period without cost data has no cost comparison", async () => {
   });
 });
 
+test("the overview summary uses only the totals and trend queries", async () => {
+  const { db } = await import("next-vibe/database");
+  const { CreditUsageReportRepository } = await import("./repository");
+  const filters = {
+    actor: UsageActor.ALL,
+    creditKind: UsageCreditKind.ALL,
+    includeInternal: false,
+  };
+  const { report, guestSpendUsd } = await CreditUsageReportRepository.build(
+    win,
+    filters,
+  );
+  const execute = spyOn(db, "execute");
+  try {
+    const summary = await CreditUsageReportRepository.summarize(win, filters);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(summary).toEqual({
+      kpis: report.kpis,
+      spendByActor: report.spendByActor,
+      spendByFunding: report.spendByFunding,
+      spendByKind: report.spendByKind,
+      costVsSpend: report.costVsSpend,
+      guestSpendUsd,
+    });
+  } finally {
+    execute.mockRestore();
+  }
+});
+
 test("guest spend rounds the ledger total once, independently of the guest share", async () => {
   await pg.exec(`
-    INSERT INTO credit_wallets VALUES ('${id(2)}', '${id(12)}', NULL);
-    INSERT INTO credit_transactions (wallet_id, type, amount, metadata, funding_type, created_at) VALUES
-      ('${id(1)}', '${CreditTransactionType.USAGE}', -10000.6, '{}', '${CreditFundingType.FREE_ALLOWANCE}', '2026-11-25 01:00:00'),
-      ('${id(2)}', '${CreditTransactionType.USAGE}', -9999.4, '{}', '${CreditFundingType.FREE_ALLOWANCE}', '2026-11-25 01:00:00');
+    INSERT INTO users (id, email, password, private_name, public_name, locale)
+      VALUES ('${id(12)}', 'member@synthetic-market.acme', 'x', 'Fixture', 'Fixture', 'en-GLOBAL');
+    INSERT INTO credit_wallets (id, user_id, lead_id) VALUES ('${id(2)}', '${id(12)}', NULL);
+    INSERT INTO credit_transactions (wallet_id, type, amount, metadata, funding_type, created_at, balance_after) VALUES
+      ('${id(1)}', '${CreditTransactionType.USAGE}', -10000.6, '{}', '${CreditFundingType.FREE_ALLOWANCE}', '2026-11-25 01:00:00', 0),
+      ('${id(2)}', '${CreditTransactionType.USAGE}', -9999.4, '{}', '${CreditFundingType.FREE_ALLOWANCE}', '2026-11-25 01:00:00', 0);
   `);
   const { CreditUsageReportRepository } = await import("./repository");
   const day = resolveAnalyticsWindow({
@@ -109,11 +132,14 @@ test("guest spend rounds the ledger total once, independently of the guest share
     from: "2026-11-25",
     to: "2026-11-25",
   });
-  const { report, guestSpendUsd } = await CreditUsageReportRepository.build(day, {
-    actor: UsageActor.ALL,
-    creditKind: UsageCreditKind.ALL,
-    includeInternal: false,
-  });
+  const { report, guestSpendUsd } = await CreditUsageReportRepository.build(
+    day,
+    {
+      actor: UsageActor.ALL,
+      creditKind: UsageCreditKind.ALL,
+      includeInternal: false,
+    },
+  );
   expect(report.kpis.spendUsd.value).toBe(200);
   expect(report.kpis.guestShare.value).toBe(0.5);
   expect(guestSpendUsd.value).toBe(100.01);

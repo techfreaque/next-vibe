@@ -18,6 +18,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import { documentPage } from "@/finance/document-list";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
@@ -31,6 +32,7 @@ import {
 } from "../calculator";
 import { customerCreditLimits } from "../db";
 import { scopedTranslation } from "../i18n";
+import type { creditLimitItemSchema } from "./[id]/shared/fields";
 import type {
   CreditLimitsGetRequest,
   CreditLimitsGetResponse,
@@ -62,6 +64,57 @@ export class CreditControlLimitsRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<CreditLimitsGetResponse>> {
+    const result = await CreditControlLimitsRepository.readLimits(
+      userId,
+      data,
+      logger,
+      locale,
+    );
+    if (!result.success) {
+      return result;
+    }
+    const total = result.data.items.length;
+    const pageSize = data.pageSize ?? 20;
+    const page = documentPage(total, data.page ?? 1, pageSize);
+    const offset = (page.currentPage - 1) * pageSize;
+    return success({
+      selectedCompanyId: result.data.selectedCompanyId,
+      canManage: result.data.canManage,
+      summary: result.data.summary,
+      ...page,
+      total,
+      items: result.data.items.slice(offset, offset + pageSize).map((item) => ({
+        asOfDate: result.data.evaluatedAsOfDate,
+        id: item.id,
+        customerEmail: item.customerEmail,
+        customerName: item.customerName,
+        displayName: item.customerName || item.customerEmail,
+        currency: item.currency,
+        creditLimit: item.creditLimit,
+        openExposure: item.openExposure,
+        utilizationPercent: item.utilizationPercent,
+        alertStatus: item.alertStatus,
+      })),
+    });
+  }
+
+  static async readLimits(
+    userId: string,
+    data: CreditLimitsGetRequest,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    limitId?: string,
+  ): Promise<
+    ResponseType<
+      Pick<
+        CreditLimitsGetResponse,
+        "selectedCompanyId" | "canManage" | "summary"
+      > & {
+        evaluatedAsOfDate: string;
+        items: (typeof creditLimitItemSchema)["_output"][];
+      }
+    >
+  > {
     const { t } = scopedTranslation.scopedT(locale);
     const auth = await CompanyAuthRepository.requireMember(
       userId,
@@ -94,6 +147,7 @@ export class CreditControlLimitsRepository {
           .where(
             and(
               eq(customerCreditLimits.companyId, data.companyId),
+              limitId ? eq(customerCreditLimits.id, limitId) : undefined,
               data.currency
                 ? eq(customerCreditLimits.currency, data.currency.toUpperCase())
                 : undefined,
@@ -277,6 +331,7 @@ export class CreditControlLimitsRepository {
 
       return success({
         selectedCompanyId: data.companyId,
+        evaluatedAsOfDate: asOfDate,
         canManage,
         summary: {
           totalCustomers: limitRows.length,

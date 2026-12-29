@@ -5,21 +5,36 @@
  * Server-rendered "Launchpad" landing: who the skill is on the left, a start
  * card with model, real per-message price and content tier on the right,
  * first messages that open the chat, related skills. Everything a crawler
- * needs is in the initial HTML. Data + metadata live in ./loader.ts; this
+ * needs is in the initial HTML. The skills module owns the data and metadata; this
  * file stays thin so the client bundle never sees server code.
  */
 
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import type {
+  SkillLandingPageData,
+  SkillPageProps,
+} from "next-vibe/agent/skills/[id]/landing/loader";
 import type { JSX } from "react";
 
-import { TanstackPage as SiteLayoutPage } from "../../story/layout";
-import type { SkillLandingPageData, SkillPageProps } from "./loader";
-import { loadSkillLandingPage, loadSkillPageMetadata } from "./loader";
+import {
+  type SiteLayoutData,
+  tanstackLoader as loadSiteLayout,
+  TanstackPage as SiteLayoutPage,
+} from "../../story/layout";
+import {
+  loadSkillLandingPage,
+  loadSkillPageMetadata,
+  resolveSkillLandingRequest,
+} from "./loader";
 import { SkillLandingPage } from "./page-client";
 
-export type { SkillLandingPageData } from "./loader";
+export type { SkillLandingPageData };
+
+interface SkillRouteData extends SkillLandingPageData {
+  layout: Omit<SiteLayoutData, "children">;
+}
 
 export async function generateMetadata({
   params,
@@ -30,11 +45,16 @@ export async function generateMetadata({
 export async function tanstackLoader({
   params,
   searchParams,
-}: SkillPageProps): Promise<SkillLandingPageData> {
-  return loadSkillLandingPage({ params, searchParams });
+}: SkillPageProps): Promise<SkillRouteData> {
+  const context = await resolveSkillLandingRequest({ params, searchParams });
+  const [layout, data] = await Promise.all([
+    loadSiteLayout({ params: Promise.resolve({ locale: context.locale }) }),
+    loadSkillLandingPage(context),
+  ]);
+  return { ...data, layout };
 }
 
-export function TanstackPage(data: SkillLandingPageData): JSX.Element {
+export function TanstackPage(data: SkillRouteData): JSX.Element {
   return (
     <SiteLayoutPage
       {...data.layout}

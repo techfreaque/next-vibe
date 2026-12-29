@@ -5,14 +5,14 @@
 
 import "server-only";
 
+import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import {
-  ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
   filterChatModels,
   isChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ApiProvider, filterRoleModels } from "next-vibe/agent/models/models";
 import { ModelSelectionType } from "next-vibe/agent/skills/enum";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";

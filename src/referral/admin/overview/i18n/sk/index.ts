@@ -186,4 +186,19 @@ export const translations: typeof enTranslations = {
     title: "Načítané",
     description: "Prehľad odporúčaní sa načítal",
   },
+  figures: {
+    title: "Program odporúčaní",
+    description:
+      "Čo prinášajú a koľko stoja kódy odporúčaní v porovnaní s predchádzajúcim obdobím.",
+    clicks: "Kliknutia na odkazy odporúčaní",
+    leads: "Kontakty z odporúčaní",
+    signups: "Registrácie z odporúčaní",
+    payers: "Platiaci zákazníci z odporúčaní",
+    revenue: "Tržby z odporúčaní",
+    commission: "Získaná provízia za odporúčania",
+    payoutsPaid: "Vyplatené provízie",
+    openPayouts: "Čakajúce výplaty partnerom",
+    conversionsOverTime: "Registrácie a platiaci z odporúčaní",
+    moneyOverTime: "Tržby a provízie z odporúčaní",
+  },
 };

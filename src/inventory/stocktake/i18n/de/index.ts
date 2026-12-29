@@ -8,32 +8,26 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Entwurf",
-    COUNTING: "In Zählung",
-    POSTED: "Gebucht",
+    COUNTING: "Gezählt",
+    POSTED: "Korrigiert",
     CANCELLED: "Storniert",
   },
   list: {
     title: "Inventuren",
     titleShort: "Inventuren",
     description:
-      "Zählen Sie, was wirklich im Regal liegt, und korrigieren Sie Bestand und Buchhaltung.",
+      "Zähle, was wirklich im Regal liegt, und korrigiere Bestand und Buchhaltung.",
     success: "Inventuren geladen",
-    empty: "Noch keine Inventur erfasst.",
-    pickCompany: "Wählen Sie ein Unternehmen aus, um Inventuren anzuzeigen.",
+    empty: "Noch keine Inventur",
     createAction: "Neue Inventur",
-    postAction: "Bestand und Buchhaltung korrigieren",
-    openJournal: "Journal öffnen",
-    allStatuses: "Alle Status",
     back: "Zurück",
-    totalLabel: "Inventuren",
-    postedLabel: "Gebuchte Inventuren",
-    openLabel: "Offene Inventuren",
+    openLabel: "Gezählt, Bestand noch offen",
   },
   create: {
     title: "Neue Inventur",
     titleShort: "Neue Inventur",
     description:
-      "Zählen Sie ein Lager. Leer gelassene Produkte bleiben unverändert.",
+      "Zähle die Ware in einem Lager. Bei Produkten ohne Eingabe bleibt der Bestand unverändert.",
     success: "Zählung gespeichert",
     createdNotice:
       "{{sessionNumber}}: {{lineCount}} Produkt(e) gezählt, Wert der Differenz {{netVariance}}. Der Bestand ändert sich erst mit der Korrektur.",
@@ -44,13 +38,15 @@ export const translations: typeof enTranslations = {
     addLine: "Weiteres Produkt hinzufügen",
     removeLine: "Entfernen",
     countHint:
-      "Tragen Sie die gezählte Menge ein. Nicht gezählte Produkte lassen Sie leer.",
+      "Trag die gezählte Menge ein. Lass das Feld bei Produkten leer, die du nicht gezählt hast.",
     allMatch: "Alles stimmt",
     summary: "{{count}} von {{total}} Produkten gezählt, Differenz {{value}}",
-    pickWarehouse: "Wählen Sie ein Lager, um seine Produkte zu sehen.",
+    pickWarehouse: "Wähle ein Lager, um seine Produkte zu sehen.",
     noStock:
-      "In diesem Lager liegt noch nichts. Fügen Sie die gefundenen Produkte hinzu.",
+      "In diesem Lager liegt noch nichts. Füge die Produkte hinzu, die du gefunden hast.",
     defaultAccount: "Standardkonto",
+    uncountedOnly: "Nur noch nicht gezählte Produkte",
+    noMatchingRows: "Keine Produkte entsprechen diesen Filtern.",
     searchProducts: "Produkt oder Artikelnummer suchen",
   },
   post: {
@@ -118,17 +114,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um auf Inventuren zuzugreifen.",
+      description: "Melde dich an, um auf die Inventuren zuzugreifen.",
     },
     validation: {
       title: "Ungültige Inventurdaten",
       description:
-        "Prüfen Sie Lager, Stichtag, Zählmengen und Hauptbuchkonten.",
+        "Prüfe Lager, Stichtag, gezählte Mengen und Hauptbuchkonten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, Inventuren dieses Unternehmens zu verwalten.",
+        "Du darfst die Inventuren dieses Unternehmens nicht verwalten.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -154,13 +150,13 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen in diesem Formular.",
+      description: "Du hast ungespeicherte Änderungen in diesem Formular.",
     },
-    invalidDate: "Geben Sie einen gültigen Stichtag (JJJJ-MM-TT) ein.",
+    invalidDate: "Gib einen gültigen Stichtag (JJJJ-MM-TT) ein.",
     invalidAccount:
       "Bestands- und Differenzkonto müssen aktive, bebuchbare Konten dieses Unternehmens sein.",
     missingAccounts:
-      "Das Unternehmen hat kein Konto für Bestand oder Wareneinsatz. Wählen Sie beide Konten aus oder legen Sie sie im Kontenplan an.",
+      "Das Unternehmen hat kein Konto für Bestand oder Wareneinsatz. Wähle beide Konten aus oder lege sie im Kontenplan an.",
     periodClosed:
       "Keine offene Buchungsperiode deckt den Inventur-Stichtag ab.",
     alreadyPosted: "Diese Inventursitzung wurde bereits gebucht.",

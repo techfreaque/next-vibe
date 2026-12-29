@@ -6,13 +6,14 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
 
 import { CrmFormPage } from "../../shared/form-page";
-import { OpportunityFormFields } from "../opportunity-form-fields";
+import { OpportunityFormFields } from "../shared/form-fields";
 import type definition from "./definition";
 
 export function CrmOpportunityCreateWidget({
@@ -35,9 +36,11 @@ export function CrmOpportunityCreateWidget({
       return;
     }
     void import("../[opportunityId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { opportunityId } }),
+      navigation.replace(def.default.GET, { urlPathParams: { opportunityId } }),
     );
   };
+
+  useOpenSaved(opportunityId, openOpportunity);
 
   return (
     <CrmFormPage

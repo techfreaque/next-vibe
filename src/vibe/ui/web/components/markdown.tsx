@@ -1,6 +1,10 @@
 "use client";
 
-import { displayReasoningText } from "next-vibe/agent/chat/reasoning-content";
+import { displayReasoningText } from "next-vibe/agent/chat/threads/[threadId]/messages/reasoning-content";
+import {
+  mediaDownloadHref,
+  sanitizeDownloadName,
+} from "next-vibe/agent/chat/storage/download-name";
 import { withAttachmentLinkVia } from "next-vibe/agent/chat/storage/signed-file-url-params";
 import {
   isStorageUrl,
@@ -8,7 +12,7 @@ import {
 } from "next-vibe/agent/chat/storage/storage-url";
 import { SignedChatFileLink } from "next-vibe/agent/chat/storage/use-signed-file-url";
 import { useImageLoadRetry } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/use-image-load-retry";
-import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media-studio/history/i18n";
+import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media/media-studio/history/i18n";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { recordMarkdownImageFallback } from "next-vibe/logger/client-context";
 import { LoggerContext } from "next-vibe/logger/context";
@@ -17,6 +21,7 @@ import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
+import { Download } from "next-vibe/ui/components/icons/Download";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { ExternalLink as ExternalLinkComponent } from "next-vibe/ui/components/link";
 import { Video } from "next-vibe/ui/components/video";
@@ -63,6 +68,7 @@ import {
   CortexMarkdownFiles,
   CortexMarkdownLink,
 } from "./markdown-cortex-links";
+import { SaveChatAnswerFiles } from "./save-chat-answer-files";
 
 // Constants for non-translatable values
 const DECORATIVE_QUOTE = String.fromCodePoint(0x201c); // Left double quotation mark
@@ -311,9 +317,29 @@ export function ServerRenderBudget({
 }
 const attachmentThreadIdSchema = z.uuid();
 
+export interface ChatAnswerFilesProps {
+  children: ReactNode;
+  enabled: boolean;
+}
+
+export function ChatAnswerFiles({
+  children,
+  enabled,
+}: ChatAnswerFilesProps): JSX.Element {
+  const content = useRef<HTMLDivElement>(null);
+  const isChat = useContext(MarkdownFileLinkContext);
+  return (
+    <>
+      <div ref={content}>{children}</div>
+      {enabled && isChat && <SaveChatAnswerFiles content={content} />}
+    </>
+  );
+}
+
 export type MarkdownProps = {
   content: string;
   messageId?: string;
+  saveAnswerFiles?: boolean;
   hasContentAfter?: boolean;
   /** When true, this specific message is still streaming. Think tags stay expanded until it becomes false. */
   isMessageStreaming?: boolean;
@@ -418,7 +444,10 @@ function MarkdownBlocks({
   children,
   components,
   rehypePlugins,
-}: Pick<ComponentProps<typeof ReactMarkdown>, "components" | "rehypePlugins"> & {
+}: Pick<
+  ComponentProps<typeof ReactMarkdown>,
+  "components" | "rehypePlugins"
+> & {
   children: string;
 }): JSX.Element {
   return (
@@ -442,6 +471,7 @@ export const Markdown = memo(function Markdown({
   className,
   style,
   messageId,
+  saveAnswerFiles = false,
   hasContentAfter = false,
   isMessageStreaming = false,
   collapseState,
@@ -475,6 +505,7 @@ export const Markdown = memo(function Markdown({
   const hasContent = contentWithoutThinking.length > 0;
 
   // Server render budget (ServerRenderBudget): plain text until mounted.
+  const answerContent = useRef<HTMLDivElement>(null);
   const mounted = useMounted();
   const chatFileLinks = useContext(MarkdownFileLinkContext);
   const origin = mounted && chatFileLinks ? getCurrentOrigin() : undefined;
@@ -655,32 +686,35 @@ export const Markdown = memo(function Markdown({
 
         if (isTaskListItem) {
           return (
-            <li className="flex items-start gap-2.5 my-1.5 list-none -ml-6">
-              {React.Children.map(children, (child, index) => {
-                if (
-                  React.isValidElement<{
-                    type?: string;
-                    checked?: boolean;
-                    disabled?: boolean;
-                  }>(child) &&
-                  child.type === "input"
-                ) {
-                  const props = child.props;
-                  if (props.type === "checkbox") {
-                    return (
-                      <input
-                        key={index}
-                        type="checkbox"
-                        checked={props.checked}
-                        disabled={props.disabled}
-                        className="mt-1 h-4 w-4 rounded border-2 border-slate-300 dark:border-slate-600 text-primary dark:text-primary focus:ring-primary focus:ring-2 cursor-pointer disabled:cursor-not-allowed accent-primary dark:accent-primary transition-colors"
-                        readOnly
-                      />
-                    );
+            <li className="my-1.5 list-none -ml-6">
+              {/* The label names the box after its task. */}
+              <label className="flex items-start gap-2.5">
+                {React.Children.map(children, (child, index) => {
+                  if (
+                    React.isValidElement<{
+                      type?: string;
+                      checked?: boolean;
+                      disabled?: boolean;
+                    }>(child) &&
+                    child.type === "input"
+                  ) {
+                    const props = child.props;
+                    if (props.type === "checkbox") {
+                      return (
+                        <input
+                          key={index}
+                          type="checkbox"
+                          checked={props.checked}
+                          disabled={props.disabled}
+                          className="mt-1 h-4 w-4 rounded border-2 border-slate-300 dark:border-slate-600 text-primary dark:text-primary focus:ring-primary focus:ring-2 cursor-pointer disabled:cursor-not-allowed accent-primary dark:accent-primary transition-colors"
+                          readOnly
+                        />
+                      );
+                    }
                   }
-                }
-                return <span key={index}>{child}</span>;
-              })}
+                  return <span key={index}>{child}</span>;
+                })}
+              </label>
             </li>
           );
         }
@@ -923,17 +957,26 @@ export const Markdown = memo(function Markdown({
 
       {/* Render main content */}
       {parseNow ? (
-        <MarkdownBlocks
-          components={mainComponents}
-          rehypePlugins={cortexPlugins}
-        >
-          {contentWithoutThinking}
-        </MarkdownBlocks>
+        <div ref={answerContent}>
+          <MarkdownBlocks
+            components={mainComponents}
+            rehypePlugins={cortexPlugins}
+          >
+            {contentWithoutThinking}
+          </MarkdownBlocks>
+        </div>
       ) : (
         <div className="whitespace-pre-wrap wrap-break-word">
           {contentWithoutThinking}
         </div>
       )}
+      {parseNow &&
+        chatFileLinks &&
+        saveAnswerFiles &&
+        !isMessageStreaming &&
+        contentWithoutThinking.includes("/files/") && (
+          <SaveChatAnswerFiles content={answerContent} />
+        )}
     </div>
   );
 });
@@ -1362,6 +1405,7 @@ const MarkdownImage = memo(function MarkdownImage({
     null,
   );
   const reportedInvalidSrc = useRef<string | null>(null);
+  const chatFileLinks = useContext(MarkdownFileLinkContext);
 
   const trimmedSrc = src?.trim() ?? "";
   // A video player can fetch outside the page's session (iOS/WebKit): it
@@ -1371,6 +1415,10 @@ const MarkdownImage = memo(function MarkdownImage({
   const isLocalStorageUrl =
     trimmedSrc.startsWith("/") && isStorageUrl(trimmedSrc);
   const storageRef = isLocalStorageUrl ? parseStorageFileRef(trimmedSrc) : null;
+  const downloadName =
+    chatFileLinks && storageRef
+      ? sanitizeDownloadName(alt?.trim() || "image", storageRef.filename)
+      : null;
   const invalidStorageThreadLength =
     storageRef &&
     !attachmentThreadIdSchema.safeParse(storageRef.threadId).success
@@ -1611,6 +1659,25 @@ const MarkdownImage = memo(function MarkdownImage({
               />
             </svg>
           </button>
+          {downloadName && (
+            <MarkdownFileLink src={trimmedSrc}>
+              {(link) =>
+                link ? (
+                  <a
+                    href={mediaDownloadHref(link, downloadName)}
+                    download={downloadName}
+                    onClick={(event) => event.stopPropagation()}
+                    className="absolute top-4 right-16 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs text-white hover:bg-white/20"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {mediaHistoryTranslation
+                      .scopedT(locale)
+                      .t("widget.download")}
+                  </a>
+                ) : null
+              }
+            </MarkdownFileLink>
+          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={trimmedSrc}

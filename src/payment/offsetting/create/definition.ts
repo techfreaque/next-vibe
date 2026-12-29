@@ -26,7 +26,7 @@ import { z } from "zod";
 
 import { MUTUAL_OFFSET_SIDES, MUTUAL_OFFSET_STATUSES } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { NETTING_NOTICE_DISCLAIMER } from "../model";
+import { EXAMPLE_DISCLAIMER, EXAMPLE_LETTER } from "../shared/examples";
 
 const MutualOffsetCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MutualOffsetCreateWidget })),
@@ -67,6 +67,14 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
   ui: { kind: "action", job: "pay-bills", scope: "company" },
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshOffsets } = await import("../shared/refresh");
+        await refreshOffsets(logger);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: MutualOffsetCreateWidgetLazy,
@@ -280,7 +288,7 @@ const { POST } = createEndpoint({
             }),
             allocatedCents: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
-              label: "list.response.allocatedCents" as const,
+              label: "list.response.allocatedFormatted" as const,
               schema: z.number().int().positive(),
             }),
             allocatedFormatted: responseField(scopedTranslation, {
@@ -387,8 +395,8 @@ const { POST } = createEndpoint({
         arAccountIdResponse: "44444444-4444-4444-8444-444444444444",
         apAccountIdResponse: "55555555-5555-4555-8555-555555555555",
         idempotentReplay: false,
-        noticeDisclaimer: NETTING_NOTICE_DISCLAIMER,
-        noticeMarkdown: `# Draft Bilateral Netting Notice — OFF-2026-0001\n\n> ${NETTING_NOTICE_DISCLAIMER}`,
+        noticeDisclaimer: EXAMPLE_DISCLAIMER,
+        noticeMarkdown: EXAMPLE_LETTER,
         allocations: [
           {
             id: "66666666-6666-4666-8666-666666666666",

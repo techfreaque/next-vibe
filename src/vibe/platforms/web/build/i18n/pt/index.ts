@@ -11,6 +11,14 @@ export const translations: typeof enTranslations = {
   tags: {
     build: "Build",
   },
+  widget: {
+    complete: "Build concluído",
+    failed: "O build falhou",
+    run: "Iniciar build",
+    runAgain: "Iniciar novamente",
+    errors: "Erros:",
+    skipped: "ignorado",
+  },
   post: {
     title: "Gerar build do aplicativo",
     titleShort: "Gerar build",

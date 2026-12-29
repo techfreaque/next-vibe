@@ -28,7 +28,7 @@ import {
   Notice,
   ScreenShell,
 } from "../components";
-import { appAddress, appLoginUrl, useInstaller } from "../store";
+import { appAddress, DEFAULT_PORT, useInstaller } from "../store";
 
 /**
  * Canonical version shown in the launcher: prefers the installed copy's
@@ -55,7 +55,7 @@ export function LauncherScreen(): JSX.Element {
   } = useInstaller();
   const existing = info.existing;
   const installDir = existing?.installDir ?? "";
-  const port = installState?.port ?? existing?.port ?? 3000;
+  const port = installState?.port ?? existing?.port ?? DEFAULT_PORT;
   const [installedVersion, setInstalledVersion] = useState(
     () => existing?.version?.trim() || "",
   );
@@ -90,6 +90,14 @@ export function LauncherScreen(): JSX.Element {
     };
   }, [refresh]);
 
+  const openApp = (nextPort: number): Promise<void> =>
+    bridge.openApp({
+      installDir,
+      port: nextPort,
+      locale,
+      email: existing?.adminEmail,
+    });
+
   const start = async (): Promise<void> => {
     setBusy(true);
     setFailure(null);
@@ -98,7 +106,7 @@ export function LauncherScreen(): JSX.Element {
     if (result.ok) {
       setRunning(true);
       const nextPort = result.state?.port ?? port;
-      await bridge.openUrl(appLoginUrl(nextPort, locale, existing?.adminEmail));
+      await openApp(nextPort);
       return;
     }
     setFailure({
@@ -262,9 +270,7 @@ export function LauncherScreen(): JSX.Element {
                 <Button
                   className="gap-2"
                   onClick={() => {
-                    void bridge.openUrl(
-                      appLoginUrl(port, locale, existing?.adminEmail),
-                    );
+                    void openApp(port);
                   }}
                 >
                   <ExternalLink className="h-4 w-4" />

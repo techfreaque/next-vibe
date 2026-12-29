@@ -6,6 +6,8 @@
  * their own tests; here they are fixed per company.
  */
 
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -79,7 +81,7 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, owner_user_id uuid, currency text, country text, name text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid, role text, is_active boolean);
-    CREATE TABLE accounting_periods (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, name text NOT NULL, start_date timestamp NOT NULL, end_date timestamp NOT NULL, status text NOT NULL);
+    ${looseTable(accountingPeriods)}
   `);
   await pg.query(
     `INSERT INTO companies (id, currency, country, name) VALUES

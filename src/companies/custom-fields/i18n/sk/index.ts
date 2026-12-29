@@ -25,12 +25,13 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Nastavenia poľa",
     companyId: "Firma",
     entity: "Druh záznamu",
     entityHint:
       "Kde sa pole zobrazí: pri kontaktoch, produktoch alebo projektoch.",
     status: "Stav",
-    label: "Názov",
+    label: "Názov poľa",
     labelHint:
       "Zobrazí sa v zázname a ako stĺpec zoznamu presne tak, ako ho napíšete.",
     labelPlaceholder: "napr. Kraj, Číslo zmluvy, Typ stroja",
@@ -39,7 +40,7 @@ export const translations: typeof enTranslations = {
     optionsHint: "Pri zozname možností: jedna možnosť na riadok.",
     optionsPlaceholder: "Sever\nJuh\nExport",
     required: "Povinné",
-    requiredHint: "Bez hodnoty sa záznam nedá uložiť.",
+    requiredHint: "Pred uložením vlastných polí zadaj hodnotu.",
     showInList: "Zobraziť ako stĺpec zoznamu",
     showInListHint: "Pridá do zoznamu stĺpec a do vyhľadávania filter.",
     position: "Poradie",

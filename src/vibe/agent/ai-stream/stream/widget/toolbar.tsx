@@ -16,7 +16,7 @@ import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-
 import { ViewModeToggle } from "../../../chat/threads/[threadId]/messages/widget/view-mode-toggle";
 import { ReportThreadButton } from "../../../chat/threads/[threadId]/report/report-button";
 import { ThreadHeaderVote } from "../../../chat/threads/[threadId]/vote/widget";
-import { useProviderAvailability } from "../../../env-availability-store";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 
 interface ChatToolbarProps {
   locale: CountryLanguage;

@@ -243,7 +243,7 @@ export function RecordFieldGroup({
       <Div className="grid min-w-0 grid-cols-[minmax(7rem,38%)_minmax(0,1fr)] gap-x-4">
         {fields.map((field) => (
           <Div key={field.id} className="contents">
-            <Span className="py-1.5 text-sm font-medium text-foreground/80">
+            <Span className="min-w-0 py-1.5 text-sm font-medium wrap-anywhere hyphens-auto text-foreground/80">
               {field.label}
             </Span>
             <Div className="min-w-0 py-1.5 text-sm [overflow-wrap:anywhere]">

@@ -335,5 +335,8 @@ describe("pre-capture attempt snapshot", () => {
 
 it("links the review alert to the account's dossier", () => {
   const url = new URL(dossierUrl("3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47"));
-  expect(url.pathname).toEndWith("/ops/payment-risk/3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47");
+  expect(url.pathname).toEndWith("/tools/payment-attempt-dossier");
+  expect(url.searchParams.get("arg.userId")).toBe(
+    "3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+  );
 });

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Discutez et créez dans la même conversation",
     description:
       "Nouveautés d'avril sur unbottled.ai : modèles multimodaux image et audio, compagnons IA avec de la répartie et création d'images, vidéos et musique.",
-    category: "Mise à jour produit",
     imageAlt: "unbottled.ai : mise à jour produit d'avril 2026",
     keywords:
       "unbottled ai, IA multimodale, catalogue de modèles IA, compagnons IA, économie des compétences, génération d'images, IA liberté d'expression, Thea, Hermes",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Retour au blog",
-    category: "Mise à jour produit",
     readTime: "7 min de lecture",
     title: "Discutez et créez dans la même conversation",
     subtitle:

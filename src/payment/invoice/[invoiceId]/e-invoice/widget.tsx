@@ -122,7 +122,8 @@ function MissingDetails({
       key: "invoice",
       title: t("widget.groupInvoice"),
       rows: fields.filter(
-        ({ field }) => !COMPANY_FIELDS.has(field) && !CUSTOMER_FIELDS.has(field),
+        ({ field }) =>
+          !COMPANY_FIELDS.has(field) && !CUSTOMER_FIELDS.has(field),
       ),
       action: "",
       open: undefined,

@@ -10,7 +10,11 @@
 
 import "server-only";
 
-import type { ModelMessage, streamText as aiStreamText } from "ai";
+import type {
+  LanguageModel,
+  ModelMessage,
+  streamText as aiStreamText,
+} from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -18,23 +22,23 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import type { PacingRunKey } from "../../../usage-policy/reservations";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
-import type { OpenUncensoredCharge } from "../../providers/openuncensored";
-import type { RouteFailoverCharge } from "../../providers/route-failover";
+import type { OpenUncensoredCharge } from "../../providers/openuncensored/openuncensored";
+import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
+import type { CreateRunMeter, RunMeter } from "../billing/run-meter";
+import type { TokenCounters } from "../billing/token-accumulator";
 import type { DecideCompaction } from "../compacting/notice";
-import type { ProviderFactory } from "../core/infra";
-import type { NativeRunMeter } from "../core/native-run-meter";
-import type { ToolExecutionContextImpl } from "../core/stream";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
-import type { TurnTiming } from "../core/turn-timing";
-import type { FallbackToolOutputs } from "./fallback-tool-outputs";
+import type { ProviderFactory } from "../model-choice/infra";
+import type { ReasoningEffort } from "../reasoning-effort";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
+import type { TurnTiming } from "../timing/turn-timing";
+import type { FallbackToolOutputs } from "../tools/fallback-tool-outputs";
+import type { TruncatedToolCalls } from "../tools/truncated-tool-calls";
 import type { onStepFinish } from "./steps";
-import type { TokenCounters } from "./token-accumulator";
-import type { TruncatedToolCalls } from "./truncated-tool-calls";
 
 export type ModelStepUsage = Pick<
   Parameters<typeof onStepFinish>[1],
@@ -84,14 +88,8 @@ export interface StreamLoopParams {
   dailyLimitMessage?: TranslatedKeyType;
   /** Flat pre-check cost of the model (0 = free model: never capped). */
   modelCost: number;
-  /**
-   * Usage meter of a native agent turn (core/native-run-meter.ts): the same
-   * object the provider reports to. Its measured usage is the turn's model
-   * charge and sizes the turn-wide credit grant. Absent for other models.
-   */
-  nativeMeter?: NativeRunMeter | null;
-  /** Present only after this loop owns a durable native source reservation. */
-  nativePacingReservation?: PacingRunKey;
+  /** The meter of this run's route; by default the loop's own requests. */
+  createMeter?: CreateRunMeter;
   /** Receives the SDK's final step usage, including steps with no visible output. */
   onModelStepUsage?:
     | ((step: ModelStepUsage, requestStartedAt: number | undefined) => void)
@@ -110,6 +108,8 @@ export interface StreamLoopParams {
   } | null>;
   /** Explicit ai-run maxTurns override, including its final answer step. */
   maxToolCalls?: number;
+  /** The effort this run was started with; undefined = the model's default. */
+  reasoningEffort?: ReasoningEffort;
   imageSize?: string;
   imageQuality?: string;
   musicDuration?: string;
@@ -135,6 +135,13 @@ export interface StreamLoopParams {
     providerModel: Parameters<typeof aiStreamText>[0]["model"];
     t: AiStreamT;
   };
+}
+
+/** The most recent model request, sized and summarised for the log. */
+export interface SentPrompt {
+  messages: readonly ModelMessage[];
+  step: number;
+  system: string;
 }
 
 /** The turn left `modelConfig` for the next route after these counters. */
@@ -164,6 +171,10 @@ export interface StreamLoopState {
   readonly fallbackToolOutputs: FallbackToolOutputs;
   /** Tool calls cut off at the output limit this run (truncated-tool-calls.ts). */
   readonly truncatedToolCalls: TruncatedToolCalls;
+  /** What the run may spend, spends and is charged. */
+  readonly meter?: RunMeter;
+  /** The model whose wire receipts set the charge, when its route has them. */
+  readonly wireBillingModel?: LanguageModel;
   takeWireCharge?(): Promise<OpenUncensoredCharge | null>;
   /**
    * Charge rows of the requests a step-billed model (NanoGPT) failed over to

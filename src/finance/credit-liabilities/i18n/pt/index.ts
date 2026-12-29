@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     "O relatório inclui apenas lançamentos vinculados de venda, reembolso, reconhecimento e estorno. Créditos em carteira e valores sem vínculo confirmado com a empresa ficam de fora.",
   ledgerScope:
     "Abra uma conta para ver todos os seus lançamentos, inclusive os que estão fora deste relatório.",
-  supplierLink: "Consultar saldos pré-pagos com fornecedores",
   errors: {
     validation: {
       title: "Confira a empresa selecionada",

@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -16,6 +17,10 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { recurringInvoiceSchedules } from "@/payment/db";
 
 import { scopedTranslation } from "../i18n";
+import {
+  prepareRecurringSchedule,
+  switchOnWithFirstSchedule,
+} from "../shared/schedule";
 import type {
   RecurringCreateRequest,
   RecurringCreateResponse,
@@ -23,15 +28,16 @@ import type {
 
 export class RecurringCreateRepository {
   static async createSchedule(
-    userId: string,
+    user: { id: string; roles: readonly UserRoleValue[] },
     data: RecurringCreateRequest,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<RecurringCreateResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const { companyId, isEnabled } = data;
     const auth = await CompanyAuthRepository.requireMember(
-      userId,
-      data.companyId,
+      user.id,
+      companyId,
       CompanyMemberRole.ACCOUNTANT,
       logger,
       locale,
@@ -40,36 +46,37 @@ export class RecurringCreateRepository {
       return auth;
     }
     try {
-      const [created] = await db
-        .insert(recurringInvoiceSchedules)
-        .values({
-          companyId: data.companyId,
-          title: data.title.trim(),
-          customerName: data.customerName.trim(),
-          customerEmail: data.customerEmail?.trim() || null,
-          frequency: data.frequency,
-          nextRunDate: data.nextRunDate,
-          endDate: data.endDate ?? null,
-          dueDays: data.dueDays,
-          currency: data.currency,
-          notes: data.notes?.trim() || null,
-          lineTemplates: [
-            {
-              description: data.lineDescription.trim(),
-              quantity: data.lineQuantity,
-              unitPrice: data.lineUnitPrice,
-              taxRate: data.lineTaxRate,
-            },
-          ],
-          isEnabled: data.isEnabled,
-          autoIssue: data.autoIssue,
-          autoSendEmail: data.autoSendEmail,
-          createdByUserId: userId,
-        })
-        .returning({ id: recurringInvoiceSchedules.id });
-      return success({ scheduleId: created.id });
+      return await db.transaction(async (tx) => {
+        const prepared = await prepareRecurringSchedule(tx, {
+          companyId,
+          userId: user.id,
+          callerRoles: user.roles,
+          data,
+          locale,
+        });
+        if (!prepared.success) {
+          return prepared;
+        }
+        const [created] = await tx
+          .insert(recurringInvoiceSchedules)
+          .values({
+            ...prepared.data,
+            companyId,
+            isEnabled,
+            createdByUserId: user.id,
+          })
+          .returning({ id: recurringInvoiceSchedules.id });
+        if (isEnabled) {
+          await switchOnWithFirstSchedule(tx, {
+            companyId,
+            scheduleId: created.id,
+            member: auth.data,
+          });
+        }
+        return success({ scheduleId: created.id });
+      });
     } catch (error) {
-      logger.error("Failed to create recurring schedule", parseError(error));
+      logger.error("Failed to create the recurring invoice", parseError(error));
       return fail({
         message: t("errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

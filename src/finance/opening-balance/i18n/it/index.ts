@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Saldi di apertura",
   title: "Saldi di apertura",
   description:
-    "Riporti saldi e fatture aperte dal gestionale precedente. Una sola scrittura di apertura alla data di avvio, partite aperte pronte per l'incasso o il pagamento.",
+    "Importa i saldi e le fatture aperte dal tuo vecchio gestionale. Avrai una sola scrittura di apertura alla data di avvio e potrai incassare o pagare le partite aperte.",
   previewTitle: "Verifica saldi di apertura",
   previewDescription:
     "Confronta il bilancio di verifica e le partite aperte con il piano dei conti. Non viene salvato nulla.",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     "Una riga per conto: accountCode, debit, credit. CSV separato da virgola, punto e virgola o tabulazione, oppure array JSON.",
   openItems: "Fatture attive e passive aperte",
   openItemsHelp:
-    "Fatture clienti e fornitori non saldate al giorno precedente l'avvio. Lasci vuoto se non ce ne sono.",
+    "Fatture di clienti e fornitori ancora aperte il giorno prima dell'avvio. Lascia vuoto il campo se non ce ne sono.",
   acceptDifference: "Accetta una differenza di quadratura",
   acceptDifferenceHelp:
     "Registra anche se il totale delle partite aperte non quadra con il saldo crediti o debiti.",
@@ -36,18 +36,18 @@ export const translations: typeof enTranslations = {
   editor: {
     manual: "Inserisci i saldi",
     paste: "Incolla o carica un file",
-    help: "Inserisca il saldo di ogni conto al giorno prima dell'avvio. Banca, crediti e altre attività vanno di solito in Dare; finanziamenti, debiti e patrimonio netto in Avere. Le due colonne devono dare lo stesso totale.",
+    help: "Inserisci il saldo di ogni conto al giorno prima dell'avvio. Banca, crediti e altre attività vanno di solito in Dare. Finanziamenti, debiti e patrimonio netto vanno in Avere. Le due colonne devono avere lo stesso totale.",
     account: "Conto",
-    chooseAccount: "Scelga un conto",
+    chooseAccount: "Scegli un conto",
     noAccounts:
-      "Non ci sono ancora conti movimentabili. Imposti prima il piano dei conti.",
+      "Non ci sono ancora conti su cui registrare movimenti. Imposta prima il piano dei conti.",
     addRow: "Aggiungi conto",
     remove: "Rimuovi riga",
     balanced: "Dare e Avere quadrano",
   },
   template: {
     title: "Formato del file",
-    help: "Separatore decimale . o , senza separatore delle migliaia. Date nel formato YYYY-MM-DD. Mantenga i nomi delle colonne in inglese.",
+    help: "Usa il punto o la virgola come separatore decimale, senza separatore delle migliaia. Scrivi le date nel formato YYYY-MM-DD e mantieni i nomi delle colonne in inglese.",
     trialBalance: "Scarica modello bilancio di verifica",
     openItems: "Scarica modello partite aperte",
   },
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
   },
   result: {
     label: "Storno",
-    help: "La scrittura di apertura è stornata e i documenti importati sono annullati. Può ripetere l'import.",
+    help: "La scrittura di apertura è stornata e i documenti importati sono annullati. Puoi ripetere l'importazione.",
     entry: "Scrittura di storno",
     voidedInvoices: "Fatture annullate",
     removedBills: "Fatture fornitori annullate",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Importo non valido: serve un numero non negativo con al massimo due decimali.",
     unknownAccount: "Questo codice conto non esiste nel piano dei conti.",
     notPostable:
-      "Conto di raggruppamento o non attivo. Registri su un conto movimentabile.",
+      "Il conto è di raggruppamento o non è attivo. Scegli un conto su cui puoi registrare movimenti.",
     emptyTrialBalance:
       "Il bilancio di verifica deve contenere almeno due conti con saldo.",
     unbalanced: "Il totale dare non quadra con il totale avere.",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       "La data di emissione deve essere valida e anteriore alla data di avvio. La scadenza deve essere valida o vuota.",
     itemCurrency: "Valuta non supportata.",
     itemRate:
-      "Nessun cambio disponibile per questa valuta al giorno precedente l'avvio. Aggiunga una colonna exchangeRate.",
+      "Non c'è un tasso di cambio per questa valuta nel giorno precedente l'avvio. Aggiungi una colonna exchangeRate.",
     itemDuplicate: "Lo stesso documento compare due volte nel file.",
     itemAccount:
       "L'accountCode non è un conto crediti (fatture) o debiti verso fornitori (fatture passive) su cui registrare.",
@@ -145,34 +145,34 @@ export const translations: typeof enTranslations = {
       "Il totale delle fatture clienti aperte non quadra con il saldo crediti del bilancio di verifica.",
     payableMismatch:
       "Il totale delle fatture fornitori aperte non quadra con il saldo debiti del bilancio di verifica.",
-    reasonRequired: "Indichi il motivo della differenza accettata.",
+    reasonRequired: "Indica perché accetti la differenza.",
     noReceivableAccount:
       "Il piano dei conti non ha un conto crediti verso clienti movimentabile.",
     noPayableAccount:
       "Il piano dei conti non ha un conto debiti verso fornitori movimentabile.",
     noOpenPeriod:
-      "Nessun periodo contabile aperto alla data di avvio. Ne apra prima uno.",
+      "Nessun periodo contabile è aperto alla data di avvio. Apri prima il periodo corrispondente.",
     alreadyImported:
-      "I saldi di apertura di questa azienda sono già registrati. Storni prima quell'import.",
+      "I saldi di apertura di questa azienda sono già registrati. Storna prima quell'importazione.",
   },
   errors: {
-    validation: "Controlli i campi evidenziati.",
+    validation: "Controlla i campi evidenziati.",
     format:
-      "Impossibile leggere la tabella. Controlli la riga di intestazione e i separatori.",
+      "Impossibile leggere la tabella. Controlla la riga d'intestazione e i separatori.",
     forbidden:
       "Solo titolari, amministratori e contabili dell'azienda possono registrare i saldi di apertura.",
     notFound: "Questo import di saldi di apertura non esiste.",
     conflict:
-      "I saldi di apertura sono stati modificati nel frattempo. Ripeta la verifica.",
-    server: "Impossibile elaborare i saldi di apertura. Riprovi.",
-    confirm: "Confermi di aver controllato l'anteprima.",
+      "I saldi di apertura sono cambiati nel frattempo. Controllali di nuovo.",
+    server: "Impossibile elaborare i saldi di apertura. Riprova.",
+    confirm: "Conferma di aver controllato l'anteprima.",
     notReady:
-      "L'import presenta ancora problemi. Ripeta la verifica e li corregga.",
+      "L'importazione contiene ancora errori. Correggili e ripeti la verifica.",
     posting:
-      "Impossibile registrare la scrittura. Controlli i conti e il periodo contabile.",
+      "Impossibile registrare la scrittura. Controlla i conti e il periodo contabile.",
     alreadyReversed: "Questo import è già stornato.",
     hasPayments:
-      "Almeno un documento importato ha un pagamento o una nota di credito. Li storni prima.",
+      "Almeno un documento importato ha un pagamento o una nota di credito. Storna prima il pagamento o la nota di credito.",
     unsaved: "Ci sono modifiche non salvate.",
   },
 };

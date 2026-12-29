@@ -45,6 +45,7 @@ import {
 } from "@/products/repository-client";
 
 import { SubscriptionAutoRenewSwitch } from "./cancel/widget";
+import { PlannedSubscriptionChange } from "./create/plan-timing";
 import { CheckoutProcessing } from "./checkout-processing";
 import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
@@ -369,6 +370,13 @@ export function SubscriptionOverviewContainer(_props: {
               )}
             </Div>
           )}
+
+          <PlannedSubscriptionChange
+            subscription={subscription}
+            locale={locale}
+            user={user}
+            logger={logger}
+          />
 
           {/* Cancellation Warning */}
           {isCanceling && (

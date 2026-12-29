@@ -7,45 +7,45 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import {
-  metadataGenerator,
-  NOINDEX_FOLLOW_ROBOTS,
-} from "next-vibe/core/i18n/core/metadata";
-import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
-import { notFound } from "next-vibe/ui/lib/not-found";
-import type { JSX } from "react";
-
-import { ModelSearchTopics } from "@/_pages/story/_shared/search-topics/content";
-import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
-import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
-import { configScopedTranslation } from "@/env/i18n";
-
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type {
   CompareLink,
   CompareVerdict,
-} from "../../../_shared/model-compare";
+} from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   buildComparePickers,
   canonicalComparisonPath,
   isIndexableComparison,
   type ModelFacts,
-} from "../../../_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   buildComparePageSeo,
-  resolveComparePair,
-} from "../../../_shared/model-page-loaders";
-import { compareMeta } from "../../../_shared/model-seo";
-import {
   type ModelSeoContent,
-  ModelSeoSections,
-} from "../../../_shared/model-seo-sections";
-import { scopedTranslation } from "../../../i18n";
+  resolveComparePair,
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import { compareMeta } from "next-vibe/agent/models/public-catalog/model-seo";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  metadataGenerator,
+  NOINDEX_FOLLOW_ROBOTS,
+} from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
+import { notFound } from "next-vibe/ui/lib/not-found";
+import type { JSX } from "react";
+
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
+import type { AnswerAverages } from "@/credits/answer-averages";
+import { configScopedTranslation } from "@/env/i18n";
+import { ModelSearchTopics } from "@/seo/search-topics/content";
+import { searchTopicCopy } from "@/seo/search-topics/copy";
+import { isSearchTopicPath } from "@/seo/search-topics/paths";
+
+import { ModelSeoSections } from "../../../_shared/model-seo-sections";
 import { ComparePageClient } from "./page-client";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; a: string; b: string }>;
@@ -89,6 +89,7 @@ export interface ComparePageData {
   left: ModelFacts;
   right: ModelFacts;
   pickers: ReturnType<typeof buildComparePickers>;
+  averages: AnswerAverages | null;
   verdict: CompareVerdict;
   moreLeft: CompareLink[];
   moreRight: CompareLink[];
@@ -107,9 +108,29 @@ export async function tanstackLoader({
   if (pair === null) {
     notFound();
   }
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const latest = await readAnswerAverages(createEndpointLogger(false, locale));
+  const averages =
+    latest === null
+      ? null
+      : Object.fromEntries(
+          [pair.left, pair.right].flatMap(({ id }) => {
+            const average = latest[id];
+            return average === undefined ? [] : [[id, average]];
+          }),
+        );
   return {
     locale,
-    ...buildComparePageSeo(pair.left, pair.right, locale, availability),
+    averages,
+    ...buildComparePageSeo(
+      pair.left,
+      pair.right,
+      locale,
+      availability,
+      getBlogPostCard,
+      averages,
+    ),
     left: pair.left,
     right: pair.right,
     pickers: buildComparePickers(pair.left, pair.right, availability),
@@ -127,6 +148,7 @@ export function TanstackPage(data: ComparePageData): JSX.Element {
         right={data.right}
         pickers={data.pickers}
         verdict={data.verdict}
+        averages={data.averages}
         moreLeft={data.moreLeft}
         moreRight={data.moreRight}
         sections={

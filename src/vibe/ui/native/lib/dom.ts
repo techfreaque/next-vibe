@@ -33,6 +33,11 @@ export function getHistoryPosition(): {
   return { length: null, index: null, entryKey: null };
 }
 
+/** No page history here. */
+export function getPreviousPaths(): string[] {
+  return [];
+}
+
 export function getDocumentScrollHeight(): number {
   return 0;
 }
@@ -99,6 +104,11 @@ export function getDocumentHasFocus(): boolean | null {
   return null;
 }
 
+/** Whether the keys go into a field right now. No page, no field. */
+export function isTextEntryFocused(): boolean {
+  return false;
+}
+
 /** Whether the page holds unsaved typed text; null where there is no document. */
 export function hasUnsavedTextInput(): boolean | null {
   return null;
@@ -148,6 +158,13 @@ export const prefetchAsset: (
   limitMs: number,
 ) => Promise<"load" | "error" | "limit" | "unsupported"> = (): Promise<
   "load" | "error" | "limit" | "unsupported"
+> => Promise.resolve("unsupported");
+
+export const loadStylesheetUnapplied: (
+  href: string,
+  onLink: (link: EventTarget) => void,
+) => Promise<"load" | "error" | "unsupported"> = (): Promise<
+  "load" | "error" | "unsupported"
 > => Promise.resolve("unsupported");
 
 export const refreshCachedAsset: (

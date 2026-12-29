@@ -18,7 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentTransactions } from "../db";
 import { PaymentStatus } from "../enum";
-import { voidAbandonedCheckoutDrafts } from "../invoice/checkout-drafts";
+import { voidAbandonedCheckoutDrafts } from "../invoice/shared/checkout-drafts";
 import type {
   PaymentExpirePendingRequestOutput,
   PaymentExpirePendingResponseOutput,

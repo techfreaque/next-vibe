@@ -3,7 +3,7 @@ export const translations = {
     title: "Reconcile subscriptions",
     titleShort: "Reconcile Plans",
     description:
-      "Re-read Stripe and Whop subscriptions that stayed active past their end date from the provider and apply the answer through the webhook path.",
+      "Re-read Stripe and Whop subscriptions that stayed active past their end date from the provider and apply the answer through the webhook path. Also stops plans we ended that the provider still renews.",
     tag: "Payments",
     container: {
       title: "Reconcile subscriptions",
@@ -58,6 +58,6 @@ export const translations = {
   task: {
     name: "Reconcile subscriptions",
     description:
-      "Daily: Stripe and Whop plans still active after their end date are re-read from the provider",
+      "Hourly: re-reads Stripe and Whop plans still active after their end date and stops plans we ended that still renew",
   },
 };

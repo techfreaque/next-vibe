@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "NanoGPT के विकल्प: पे-पर-यूज़ और अनसेंसर्ड AI (2026)",
     description:
       "NanoGPT ने PRO पर सीमा लगाई, दाम बढ़ाए और प्रोवाइडर्स पर डेटा एक्सपोज़र माना। {{appName}}, OpenRouter, Venice, Featherless, Arli AI, Infermatic की तुलना।",
-    category: "तुलना",
     imageAlt: "पे-पर-यूज़ और अनसेंसर्ड मॉडल के लिए NanoGPT के विकल्प",
     keywords:
       "NanoGPT के विकल्प, NanoGPT alternative, nano-gpt alternative, sites like NanoGPT, NanoGPT vs OpenRouter, pay as you go AI, अनसेंसर्ड AI API, abliterated models API, Featherless alternative, NanoGPT PRO, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
     title: "पे-पर-यूज़ और अनसेंसर्ड मॉडल के लिए NanoGPT के विकल्प",
     subtitle:

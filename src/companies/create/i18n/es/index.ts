@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
   tags: {
@@ -18,23 +18,25 @@ export const translations: typeof enTranslations = {
     create: "Crear",
   },
   post: {
-    title: "Create Company",
-    titleShort: "New Company",
+    title: "Crear empresa",
+    titleShort: "Nueva empresa",
     description:
-      "Registre una nueva empresa. Te conviertes en su dueño automáticamente.",
+      "Da de alta una empresa. Se te asignará el rol de propietario.",
     name: {
       label: "Nombre de la empresa",
-      description: "Nombre legal de la empresa",
+      description: "Razón social de la empresa.",
       placeholder: "Acme GmbH",
     },
     type: {
       label: "Tipo de empresa",
-      description: "Modelo de negocio: B2B, B2C o individual",
-      placeholder: "Seleccione el tipo",
+      description:
+        "Indica si vendes a empresas o a particulares, o si te das de alta como persona física.",
+      placeholder: "Elige un tipo",
     },
     vatNumber: {
-      label: "Número de VAT",
-      description: "Número de identificación VAT con fines fiscales",
+      label: "NIF-IVA",
+      description:
+        "Número de identificación a efectos del IVA, con el prefijo del país si corresponde.",
       placeholder: "DE123456789",
     },
     sections: {
@@ -89,44 +91,44 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Moneda por defecto",
-      description: "Moneda primaria para facturación",
+      description: "Moneda habitual de facturación.",
       placeholder: "EUR",
     },
     email: {
-      label: "Company Email",
-      description: "Dirección de correo electrónico de negocios primario",
+      label: "Correo de la empresa",
+      description: "Dirección de correo principal de la empresa.",
       placeholder: "contact@company.com",
     },
     phone: {
-      label: "Company Phone",
+      label: "Teléfono de la empresa",
       description: "Número de teléfono principal",
       placeholder: "+43 1 234 5678",
     },
     website: {
       label: "Sitio web",
-      description: "Sitio web de la empresa URL",
+      description: "Dirección web de la empresa.",
       placeholder: "https://company.com",
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos del formulario e inténtelo de nuevo",
+        description: "Revisa los campos del formulario e inténtalo de nuevo",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para crear una empresa",
+        title: "Inicia sesión",
+        description: "Inicia sesión para crear una empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para crear una empresa",
+        description: "No tienes permiso para crear una empresa",
       },
       conflict: {
-        title: "Ya existe.",
+        title: "Nombre de empresa ya en uso",
         description: "Una empresa con este nombre ya existe",
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal en nuestro extremo. inténtalo de nuevo",
+        description: "No se ha podido crear la empresa. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -134,7 +136,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
         title: "No encontrado",
@@ -146,16 +148,17 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Empresa Creada",
-      description: "Su compañía está lista. Añadir miembros para empezar.",
+      title: "Empresa creada",
+      description:
+        "Tu empresa está lista. Ya puedes añadir miembros al equipo.",
     },
     response: {
-      id: "Company ID",
+      id: "ID de empresa",
       name: "Nombre de la empresa",
     },
     widget: {
       setupAccounting: "Configurar la contabilidad",
-      viewCompany: "View Company",
+      viewCompany: "Ver empresa",
       back: "Volver a la lista",
     },
   },

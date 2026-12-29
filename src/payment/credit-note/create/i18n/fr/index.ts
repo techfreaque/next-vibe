@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       creditLines:
         "Saisissez des quantités positives et utilisez les taux de TVA de la facture d’origine.",
       creditLimit:
-        "L’avoir dépasse le montant hors taxe, la TVA ou le total restant de la facture d’origine.",
+        "C'est plus que ce que vous pouvez encore créditer sur cette facture.",
       originalPosting:
         "Rapprochez l’écriture de la facture d’origine avant d’émettre un avoir.",
       posting:
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Avoir impossible",
         description:
-          "Seules les factures OPEN ou PAID peuvent faire l'objet d'un avoir",
+          "Seules les factures en attente de règlement ou déjà réglées peuvent faire l’objet d’un avoir",
       },
       unsavedChanges: {
         title: "Modifications non enregistrées",
@@ -97,13 +97,26 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Changer de facture",
       openNamedNote: "Ouvrir l’avoir {{reference}}",
       openNote: "Ouvrir l’avoir",
+      itemsHint:
+        "Modifiez la quantité ou le prix selon ce que vous créditez. Vous vérifierez tout avant l'émission.",
+      remainsAfter: "Il restera ensuite {{amount}} de la facture.",
+      settleCredit: "Rembourser ou conserver",
       reviewCredit: "Vérifier l’avoir",
       backToItems: "Retour aux articles",
       reviewStep: "Articles à créditer",
       openNamedSource: "Ouvrir la facture {{reference}}",
       openSource: "Ouvrir la facture d’origine",
       chooseInvoice: "Choisir une facture émise",
-      full: "Facture entière",
+      modes: {
+        amount: "Un montant",
+        items: "Lignes sélectionnées",
+        full: "Facture entière",
+      },
+      amountQuestion: "Combien était en trop ?",
+      amountHint: "TVA comprise. Elle est corrigée en même temps.",
+      amountLimit:
+        "Vous pouvez créditer {{amount}} au maximum. Saisissez un montant plus petit.",
+      amountLine: "Correction de prix pour {{reference}}",
       partial: "Lignes sélectionnées",
       creditTotal: "Montant de l’avoir",
       unavailable: "Aucun montant ne peut être crédité sur cette facture.",

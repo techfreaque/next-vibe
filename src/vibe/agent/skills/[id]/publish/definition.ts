@@ -175,8 +175,6 @@ const { PATCH } = createEndpoint({
 
   events: {
     "skill-updated": {
-      remoteEvent: true as const,
-      syncDomain: "skills" as const,
       operation: "merge" as const,
       allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
       requestFields: ["status"] as const,

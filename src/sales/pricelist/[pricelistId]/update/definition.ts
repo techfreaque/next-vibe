@@ -18,14 +18,14 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../../i18n";
 import {
   examplePricelist,
   PRICELIST_EXAMPLE_IDS,
   pricelistAllowedRoles,
   pricelistErrorTypes,
   pricelistSummaryResponse,
-} from "../../definition-shared";
-import { scopedTranslation } from "../../i18n";
+} from "../../shared/endpoint-basics";
 
 const PricelistUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PricelistUpdateWidget })),
@@ -55,7 +55,7 @@ const { PATCH } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshPricelists } = await import("../../cache");
+        const { refreshPricelists } = await import("../../shared/refresh");
         await refreshPricelists(data.logger, data.pathParams.pricelistId);
       },
     },

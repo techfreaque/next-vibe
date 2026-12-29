@@ -21,7 +21,7 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
-import { commitCortex, cortexCaller } from "../store";
+import { commitCortex, cortexCaller } from "../store/store";
 import type { CortexPinResponseOutput } from "./definition";
 import type { CortexPinT } from "./i18n";
 
@@ -35,7 +35,10 @@ export class CortexPinRepository {
     platform,
     logger,
     t,
+    changeId,
   }: {
+    /** Calls made together share it. */
+    changeId?: string | undefined;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
@@ -59,6 +62,7 @@ export class CortexPinRepository {
 
     try {
       const caller = await cortexCaller({
+        changeId,
         userId: user.id,
         user,
         locale,
@@ -91,10 +95,7 @@ export class CortexPinRepository {
       });
       return success({ responsePath: path, responsePinned: isPinned, ...fit });
     } catch (error) {
-      logger.error(
-        "Failed to change a Cortex pin",
-        parseError(error),
-      );
+      logger.error("Failed to change a Cortex pin", parseError(error));
       return fail({
         message: t("post.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

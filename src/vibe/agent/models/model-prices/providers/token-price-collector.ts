@@ -10,7 +10,7 @@ import "server-only";
 import { chatModelDefinitions, ChatModelId } from "../../../ai-stream/models";
 import type { Modality } from "../../enum";
 import type { ApiProvider } from "../../models";
-import type { TokenTariff } from "../../token-tariffs";
+import type { TokenTariff } from "../../pricing/token-tariffs";
 import type {
   ModalityUpdate,
   PriceFailure,

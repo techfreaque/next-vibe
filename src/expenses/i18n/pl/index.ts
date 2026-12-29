@@ -261,6 +261,7 @@ export const translations: typeof enTranslations = {
       description: "Sumy rozliczenia zostały przeliczone.",
     },
     widget: {
+      chooseExpense: "Otwórz zestawienie i wybierz wydatek do usunięcia.",
       consequence: "Pozycja zostanie usunięta, a sumy przeliczone.",
       submit: "Usuń pozycję",
     },
@@ -403,8 +404,7 @@ export const translations: typeof enTranslations = {
     colTax: "VAT",
     colAmount: "Kwota",
     refusedTitle: "Odrzucone",
-    receiptsMissing:
-      "Przed wysłaniem załącz co najmniej jeden paragon.",
+    receiptsMissing: "Przed wysłaniem załącz co najmniej jeden paragon.",
     blocked: "Ten krok nie jest teraz możliwy dla tego rozliczenia.",
   },
   errors: {

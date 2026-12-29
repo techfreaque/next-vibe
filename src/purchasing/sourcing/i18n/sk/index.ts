@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Požiadavky",
       description: "Čo chce tím kúpiť, kto to schvaľuje a ako to dopadlo.",
       success: "Požiadavky na nákup načítané",
-      show: "Zobraziť požiadavky",
+      toOrder: "Schválené, treba objednať",
       new: "Nová požiadavka",
       empty: "Žiadne požiadavky na nákup",
       emptyMessage:
@@ -107,7 +107,6 @@ export const translations: typeof enTranslations = {
       description:
         "Opýtajte sa viacerých dodávateľov na ceny, porovnajte ponuky a objednajte u najlepšieho.",
       success: "Dopyty načítané",
-      show: "Zobraziť dopyty",
       new: "Nový dopyt",
       empty: "Žiadne dopyty",
       emptyMessage:
@@ -197,7 +196,7 @@ export const translations: typeof enTranslations = {
     rulesSummary:
       "Načas {{onTime}}, kompletne {{fill}}, faktúry {{bill}}, ponuky {{response}}",
     thresholds: "Rizikový pod {{atRisk}}, sledovať pod {{watch}}",
-    filter: "Filter",
+    filter: "Filtrovať",
   },
   rules: {
     title: "Pravidlá hodnotenia dodávateľov",

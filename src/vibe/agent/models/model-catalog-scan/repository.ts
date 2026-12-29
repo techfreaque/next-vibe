@@ -20,42 +20,31 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+import { creditTransactions } from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { chatMessages } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { PRICE_FETCHERS } from "../model-prices/fetchers";
+import { hostTariffCatalogChanges } from "../model-prices/host-tariffs";
 import type {
   PriceFetcher,
   ProviderPriceResult,
 } from "../model-prices/providers/base";
-import { DeepgramPriceFetcher } from "../model-prices/providers/deepgram";
-import { EdenAiPriceFetcher } from "../model-prices/providers/eden-ai";
-import { ElevenLabsPriceFetcher } from "../model-prices/providers/elevenlabs";
-import { FalAiPriceFetcher } from "../model-prices/providers/fal-ai";
-import { FreedomGptPriceFetcher } from "../model-prices/providers/freedomgpt";
-import { GabAiPriceFetcher } from "../model-prices/providers/gab-ai";
-import { ModelslabPriceFetcher } from "../model-prices/providers/modelslab";
-import { NanoGptPriceFetcher } from "../model-prices/providers/nano-gpt";
-import { OpenAiImagePriceFetcher } from "../model-prices/providers/openai-images";
-import { OpenRouterImagePriceFetcher } from "../model-prices/providers/openrouter-image";
-import { OpenRouterTokenPriceFetcher } from "../model-prices/providers/openrouter-token";
-import { OpenRouterVideoPriceFetcher } from "../model-prices/providers/openrouter-video";
-import { ReplicatePriceFetcher } from "../model-prices/providers/replicate";
-import { UncensoredAiPriceFetcher } from "../model-prices/providers/uncensored-ai";
-import { VenicePriceFetcher } from "../model-prices/providers/venice-ai";
-import { WebSearchToolPriceFetcher } from "../model-prices/providers/web-search-tools";
 import { toolPriceCatalogChanges } from "../model-prices/tool-prices";
 import { ApiProvider } from "../models";
 import {
+  EARLIER_SCANS_COMPARED,
   FIRST_SCAN_LOOKBACK_DAYS,
   HISTORY_LIMIT,
   LOOKBACK_MARGIN_HOURS,
-  EARLIER_SCANS_COMPARED,
   MODEL_CATALOG_REPORT_RECIPIENTS,
   OBSERVED_COST_MAX_ROWS,
   OBSERVED_COST_WINDOW_DAYS,
+  PRICE_RISE_USE_DAYS,
   SCAN_INTERVAL_DAYS,
   SCAN_INTERVAL_GRACE_HOURS,
   SOURCE_TIMEOUT_MS,
@@ -75,7 +64,10 @@ import {
   findNewModels,
   findObservedCostGaps,
   findPriceChanges,
+  findPriceRises,
+  hasNews,
   type ObservedCostSample,
+  routeUseKey,
 } from "./diff";
 import type { ModelCatalogScanT } from "./i18n";
 import { buildModelCatalogScanMail } from "./report-email";
@@ -89,31 +81,6 @@ import { fetchUpstreamListings } from "./sources";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const observedCostProviderSchema = z.enum(ApiProvider);
-
-/**
- * Price fetchers that are plain HTTP and safe on prod. The Playwright-based
- * OpenAI TTS/STT scrapers and the Unbottled self-fetcher stay dev-only.
- */
-function createPriceFetchers(): PriceFetcher[] {
-  return [
-    new OpenRouterTokenPriceFetcher(),
-    new OpenRouterImagePriceFetcher(),
-    new OpenRouterVideoPriceFetcher(),
-    new ReplicatePriceFetcher(),
-    new OpenAiImagePriceFetcher(),
-    new FalAiPriceFetcher(),
-    new ElevenLabsPriceFetcher(),
-    new DeepgramPriceFetcher(),
-    new EdenAiPriceFetcher(),
-    new ModelslabPriceFetcher(),
-    new UncensoredAiPriceFetcher(),
-    new FreedomGptPriceFetcher(),
-    new GabAiPriceFetcher(),
-    new VenicePriceFetcher(),
-    new NanoGptPriceFetcher(),
-    new WebSearchToolPriceFetcher(),
-  ];
-}
 
 async function runFetcher(
   fetcher: PriceFetcher,
@@ -145,6 +112,49 @@ async function runFetcher(
 
 function finiteOrZero(value: number | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/** What each model's use costs at its provider a day, from the ledger. */
+async function loadProviderUsdPerDay(
+  now: Date,
+  logger: EndpointLogger,
+): Promise<Map<string, number> | null> {
+  const apiProvider = sql<string>`${creditTransactions.metadata}->>'apiProvider'`;
+  try {
+    const rows = await db
+      .select({
+        modelId: creditTransactions.modelId,
+        apiProvider,
+        usd: sql<number>`SUM(COALESCE((${creditTransactions.metadata}->>'upstreamCostUsd')::numeric, 0) + COALESCE((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0))`.mapWith(
+          Number,
+        ),
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          isNotNull(creditTransactions.modelId),
+          isNotNull(apiProvider),
+          gte(
+            creditTransactions.createdAt,
+            new Date(now.getTime() - PRICE_RISE_USE_DAYS * DAY_MS),
+          ),
+        ),
+      )
+      .groupBy(creditTransactions.modelId, apiProvider);
+    return new Map(
+      rows.map((row) => [
+        routeUseKey(row.modelId ?? "", row.apiProvider),
+        row.usd / PRICE_RISE_USE_DAYS,
+      ]),
+    );
+  } catch (error) {
+    logger.error(
+      "Model catalog scan: use per model could not be read",
+      parseError(error),
+    );
+    return null;
+  }
 }
 
 /**
@@ -296,13 +306,16 @@ export class ModelCatalogScanRepository {
           )
         : new Date(now.getTime() - FIRST_SCAN_LOOKBACK_DAYS * DAY_MS);
 
-      const [listings, priceResults, costSamples] = await Promise.all([
-        fetchUpstreamListings(logger),
-        Promise.all(
-          createPriceFetchers().map((fetcher) => runFetcher(fetcher, logger)),
-        ),
-        loadObservedCostSamples(now, logger),
-      ]);
+      const [listings, priceResults, costSamples, dailyUse] = await Promise.all(
+        [
+          fetchUpstreamListings(logger),
+          Promise.all(
+            PRICE_FETCHERS.map((fetcher) => runFetcher(fetcher, logger)),
+          ),
+          loadObservedCostSamples(now, logger),
+          loadProviderUsdPerDay(now, logger),
+        ],
+      );
 
       const refs = collectCatalogRefs();
       const sources: CatalogSourceStatus[] = [
@@ -319,16 +332,21 @@ export class ModelCatalogScanRepository {
           error: r.error ?? null,
         })),
       ];
+      const priceChanges = findPriceChanges(
+        priceResults.flatMap((r) => r.updates),
+        refs,
+      );
       const report: CatalogReport = {
         newSince: since.toISOString(),
         newModels: findNewModels(listings, refs, since),
+        priceRises: findPriceRises(priceChanges, refs, costSamples, dailyUse),
         priceChanges: [
-          ...findPriceChanges(
-            priceResults.flatMap((r) => r.updates),
-            refs,
-          ),
+          ...priceChanges,
           ...toolPriceCatalogChanges(
             priceResults.flatMap((r) => r.toolPriceUpdates ?? []),
+          ),
+          ...hostTariffCatalogChanges(
+            priceResults.flatMap((r) => r.hostTariffUpdates ?? []),
           ),
         ],
         missingUpstream: findMissingUpstream(listings, refs),
@@ -372,9 +390,13 @@ export class ModelCatalogScanRepository {
 
       const text = composeReportText(report, inserted.createdAt, locale);
       let row = inserted;
-      if (data.sendEmail) {
+      if (data.sendEmail && (data.force || hasNews(report, previous?.report))) {
         const mailLocale = getInternalMailLocale();
-        const mail = buildModelCatalogScanMail(report, inserted.createdAt, mailLocale);
+        const mail = buildModelCatalogScanMail(
+          report,
+          inserted.createdAt,
+          mailLocale,
+        );
         const emailedTo: string[] = [];
         const errors: string[] = [];
         for (const to of MODEL_CATALOG_REPORT_RECIPIENTS) {

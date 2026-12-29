@@ -13,10 +13,9 @@ import { db } from "next-vibe/database";
 import { TASK_TIMEOUTS } from "next-vibe/tasks/constants";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
-import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import { chatFolders } from "../../db";
+import { ensureStandardFolder } from "../../folders/standard";
 import type { ChatSettings } from "../db";
 import {
   AUTOPILOT_DEFAULT_SCHEDULE,
@@ -34,51 +33,6 @@ export {
   DREAM_DEFAULT_SCHEDULE,
   MAMA_DEFAULT_SCHEDULE,
 };
-
-/**
- * Find or create a background subfolder for a pulse task.
- * Returns the UUID of the (possibly newly created) folder.
- * Folders are user-scoped under the BACKGROUND root.
- */
-async function ensurePulseSubFolder(
-  userId: string,
-  name: string,
-  icon: IconKey,
-  color: string,
-): Promise<string | null> {
-  const [existing] = await db
-    .select({ id: chatFolders.id })
-    .from(chatFolders)
-    .where(
-      and(
-        eq(chatFolders.userId, userId),
-        eq(chatFolders.rootFolderId, DefaultFolderId.BACKGROUND),
-        eq(chatFolders.name, name),
-        isNull(chatFolders.parentId),
-      ),
-    )
-    .limit(1);
-
-  if (existing) {
-    return existing.id;
-  }
-
-  const [created] = await db
-    .insert(chatFolders)
-    .values({
-      userId,
-      rootFolderId: DefaultFolderId.BACKGROUND,
-      name,
-      icon,
-      color,
-      expanded: true,
-      sortOrder: 0,
-      pinned: true,
-    })
-    .returning({ id: chatFolders.id });
-
-  return created?.id ?? null;
-}
 
 /** Stable task ID prefix for dreaming tasks */
 const DREAM_TASK_PREFIX = "dream-";
@@ -189,12 +143,7 @@ export async function ensureDreamTask(
       : undefined;
   const prompt = settings.dreamerPrompt ?? DREAM_DEFAULT_PROMPT;
 
-  const subFolderId = await ensurePulseSubFolder(
-    userId,
-    "Dreams",
-    "moon",
-    "#6366f1",
-  );
+  const { id: subFolderId } = await ensureStandardFolder(userId, "dreams");
 
   const taskInput: Record<string, WidgetData> = {
     favoriteId: favoriteId ?? undefined,
@@ -268,12 +217,7 @@ export async function ensureAutopilotTask(
       : undefined;
   const prompt = settings.autopilotPrompt ?? AUTOPILOT_DEFAULT_PROMPT;
 
-  const subFolderId = await ensurePulseSubFolder(
-    userId,
-    "Autopilot",
-    "zap",
-    "#f59e0b",
-  );
+  const { id: subFolderId } = await ensureStandardFolder(userId, "autopilot");
 
   const taskInput: Record<string, WidgetData> = {
     favoriteId: favoriteId ?? undefined,
@@ -353,12 +297,7 @@ export async function ensureMamaTask(
   const schedule = settings.mamaSchedule ?? MAMA_DEFAULT_SCHEDULE;
   const prompt = settings.mamaPrompt ?? MAMA_DEFAULT_PROMPT;
 
-  const subFolderId = await ensurePulseSubFolder(
-    userId,
-    "Mama",
-    "heart",
-    "#ec4899",
-  );
+  const { id: subFolderId } = await ensureStandardFolder(userId, "mama");
 
   const taskInput: Record<string, WidgetData> = {
     skill: "thea-mama",

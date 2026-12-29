@@ -5,12 +5,12 @@ import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   buildBlogPostStructuredData,
   pageUrl,
-} from "../../_components/structured-data";
-import { buildLlmsTxt } from "../../_root/llms.txt/build-llms";
-import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
+} from "@/seo/page-structured-data";
+import { buildLlmsTxt } from "@/seo/llms/build-llms";
+import { PRIORITY_SKILL_IDS } from "next-vibe/agent/skills/[id]/landing/seo-titles";
 import { guideCards, skillCards } from "./guide-cards";
 import { getBlogPostCard, listBlogPostCards } from "./posts-cards";
-import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "./posts-meta";
+import { BLOG_POSTS, GUIDES_PENDING_PT_ID } from "@/seo/blog-posts";
 import {
   BUSINESS_HUB_SKILLS,
   CURATED_SKILLS,
@@ -85,10 +85,10 @@ test.each(locales)(
             "@type": "BlogPosting",
             headline: card.title,
             description: card.excerpt,
-            articleSection: card.category,
+            articleSection: card.categoryTitle,
             inLanguage: language,
             mainEntityOfPage: url,
-            datePublished: BLOG_POST_DATES[card.slug],
+            datePublished: BLOG_POSTS[card.slug].date,
           },
           { "@type": "BreadcrumbList" },
         ],

@@ -67,14 +67,13 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useModelSelectorState } from "../chat/model-selector-state";
+import { useProviderAvailability } from "../availability/env-availability-store";
+import { useModelSelectorState } from "../chat/hooks/model-selector-state";
 import { useChatSettings } from "../chat/settings/hooks";
 import { parseSkillId } from "../chat/slugify";
-import { useProviderAvailability } from "../env-availability-store";
 import { getAvailableChatModelCount } from "../models/all-models";
 import { ViewerModelCreditDisplay } from "../models/widget/model-credit-display";
 import skillDetailDefinitions from "./[id]/definition";
-import { useSkillCreateActionRef } from "./create-action-context";
 import type definition from "./definition";
 import type { SkillListItem } from "./definition";
 import { SkillOwnershipType, SkillSourceFilter, SkillTrustLevel } from "./enum";
@@ -82,7 +81,8 @@ import { getBestChatModelForFavorite } from "./favorites/[id]/definition";
 import { useAddToFavorites, useFavoriteCreate } from "./favorites/create/hooks";
 import { useChatFavorites } from "./favorites/hooks/hooks";
 import type { SkillsT } from "./i18n";
-import { pickSkillVariant } from "./pick-variant";
+import { useSkillCreateActionRef } from "./list/create-action-context";
+import { pickSkillVariant } from "./variants/pick-variant";
 
 /**
  * Props for custom widget
@@ -1345,6 +1345,7 @@ export function VariantRow({
               <ViewerModelCreditDisplay
                 modelId={char.modelId}
                 variant="text"
+                perAnswer
                 className="text-xs text-muted-foreground"
                 locale={locale}
                 user={user}
@@ -1637,6 +1638,7 @@ export function SkillCard({
                 <ViewerModelCreditDisplay
                   modelId={char.modelId}
                   variant="text"
+                  perAnswer
                   className="text-xs text-muted-foreground"
                   locale={locale}
                   user={user}
@@ -2490,6 +2492,7 @@ export function FavoritesList({
                     <ViewerModelCreditDisplay
                       modelId={fav.modelId}
                       variant="text"
+                      perAnswer
                       className="text-xs"
                       locale={locale}
                       user={user}

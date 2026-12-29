@@ -2,24 +2,22 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chatbot de IA imparcial (2026): compare sem censura",
+    title: "Qual chatbot de IA tem menos viés?",
     description:
-      "Procurando um chatbot de IA imparcial? Compare no {{appName}} como modelos convencionais, abliterados e o UncensoredLM respondem à mesma pergunta lado a lado.",
-    category: "Guia",
+      "Nenhum chatbot é neutro em todos os assuntos. Compare respostas à mesma pergunta para detectar evidências omitidas e dois pesos e duas medidas.",
     imageAlt: "Uma balança pesando as respostas de vários chatbots de IA",
     keywords:
       "chatbot de IA imparcial, IA sem viés político, IA politicamente neutra, IA imparcial, o ChatGPT é tendencioso, viés político em chatbots de IA, chatbot de IA conservador, IA com opiniões contrárias, IA política sem censura, ouvir os dois lados com IA, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia",
     readTime: "7 min de leitura",
     title: "Não existe chatbot de IA imparcial. Pergunte a vários.",
     subtitle:
       "Por que todo modelo pende para um lado, como {{count}} modelos enquadram a mesma pergunta de formas diferentes e um método de quatro passos para ouvir todos os lados num só chat.",
   },
   intro: {
-    lead: "Todo chatbot diz que é equilibrado. Aí responde a pergunta de um lado e dá sermão no outro. Você percebe. Todo mundo percebe. A maioria conclui que precisa da única IA imparcial.",
+    lead: "Não existe um chatbot com menos viés em todos os assuntos. Faça a mesma pergunta a vários modelos e veja quais evidências eles citam, o que deixam de fora e se aplicam o mesmo critério a posições opostas.",
     p2: "Ela não existe. O que existe: modelos com enquadramentos diferentes, lado a lado. No {{appName}} você faz a mesma pergunta a um modelo popular, a um abliterado e a um modelo com opiniões políticas contrárias, num só chat, e julga por conta própria.",
   },
   neutral: {

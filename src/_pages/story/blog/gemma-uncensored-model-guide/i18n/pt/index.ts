@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 sem censura: original vs modificado | {{appName}}",
     description:
       "O Google não lança Gemma 4 sem censura. Como versões abliteradas, heretic e fine-tune diferem dos pesos originais, quais rodam aqui e uma tarefa para cada uma.",
-    category: "Guia de modelos",
     imageAlt:
       "Pesos originais do Gemma 4 ao lado de versões sem censura modificadas por terceiros",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia de modelos",
     readTime: "7 min de leitura",
     title: "Gemma 4 sem censura: o que o Google lança e o que os outros mudam",
     subtitle:

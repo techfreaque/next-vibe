@@ -76,10 +76,7 @@ describe("isLivePlan", () => {
     ).toBe(false);
     // Renewal webhook still on its way: one day over is still live
     expect(
-      isLivePlan(
-        { ...activeCard, currentPeriodEnd: new Date(NOW - DAY) },
-        NOW,
-      ),
+      isLivePlan({ ...activeCard, currentPeriodEnd: new Date(NOW - DAY) }, NOW),
     ).toBe(true);
   });
 });
@@ -109,7 +106,10 @@ describe("getPlanOfferState", () => {
   });
 
   it("sells nothing while the plan is not known", () => {
-    const state = getPlanOfferState({ isPublic: false, subscription: undefined });
+    const state = getPlanOfferState({
+      isPublic: false,
+      subscription: undefined,
+    });
     expect(state.mode).toBe("unknown");
     expect(state.canSwitchTier).toBe(false);
   });
@@ -279,10 +279,16 @@ describe("getPlanChangePath", () => {
 
   it("starts checkout upgrades today, the rest at period end", () => {
     expect(
-      planChangeStartsNow(ProductIds.SUBSCRIPTION, ProductIds.SUBSCRIPTION_PLUS),
+      planChangeStartsNow(
+        ProductIds.SUBSCRIPTION,
+        ProductIds.SUBSCRIPTION_PLUS,
+      ),
     ).toBe(true);
     expect(
-      planChangeStartsNow(ProductIds.SUBSCRIPTION_PLUS, ProductIds.SUBSCRIPTION),
+      planChangeStartsNow(
+        ProductIds.SUBSCRIPTION_PLUS,
+        ProductIds.SUBSCRIPTION,
+      ),
     ).toBe(false);
     // Same tier, other interval: carries over to the period end.
     expect(
@@ -330,7 +336,9 @@ describe("tier changes", () => {
       isPublic: false,
       subscription: { hasSubscription: false },
     });
-    expect(getDefaultPickedTier(tiers, plans.currentTier)).toBe(RECOMMENDED_TIER);
+    expect(getDefaultPickedTier(tiers, plans.currentTier)).toBe(
+      RECOMMENDED_TIER,
+    );
     const onPlus = getPlanOfferState({
       isPublic: false,
       subscription: activeCard,

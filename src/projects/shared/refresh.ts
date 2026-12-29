@@ -1,12 +1,11 @@
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-/**
- * After a project, task or time entry changed: load every open record and
- * list again that shows it, so no old value stays in view.
- */
-export async function refreshProjectViews(
-  logger: EndpointLogger,
-): Promise<void> {
+/** Refresh open project, task and time views after a successful write. */
+async function refreshProjectViews({
+  logger,
+}: {
+  logger: EndpointLogger;
+}): Promise<void> {
   const [{ apiClient }, ...views] = await Promise.all([
     import("next-vibe/unified-ui/hooks/store"),
     import("../project/[projectId]/get/definition"),
@@ -21,3 +20,5 @@ export async function refreshProjectViews(
     ),
   );
 }
+
+export const projectViewMutationOptions = { onSuccess: refreshProjectViews };

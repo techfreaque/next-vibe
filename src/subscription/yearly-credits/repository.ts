@@ -34,6 +34,7 @@ import { CreditRepository } from "@/credits/repository";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
+import { whopCheckoutIdSql } from "@/payment/providers/whop/api";
 import {
   getTierCredits,
   getTierProductForPlan,
@@ -129,7 +130,7 @@ async function liveYearlySubscriptions(): Promise<
           and ${paymentWebhooks.processed}
           and ${whopPayment}->>'id' = ${paymentTransactions.providerPaymentIntentId}
           and ${whopPayment}->>'membership_id' = ${subscriptions.providerSubscriptionId}
-          and coalesce(${whopPayment}->>'checkout_configuration_id', ${paymentTransactions.providerPaymentIntentId}) = ${paymentTransactions.providerSessionId}
+          and coalesce(${whopCheckoutIdSql(whopPayment)}, ${paymentTransactions.providerPaymentIntentId}) = ${paymentTransactions.providerSessionId}
           and ${whopPayment} #>> '{metadata,userId}' = ${subscriptions.userId}::text
           and ${whopPayment} #>> '{metadata,type}' = 'subscription'
           and case when pg_input_is_valid(${whopPaidAt}, 'timestamp with time zone')

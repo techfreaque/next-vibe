@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       checkoutReference: "Referência da página de pagamento",
       checkoutCredits: "Créditos incluídos",
       oneTime: "Preço de compra avulsa",
-      searchPage: "Busque por nome ou SKU",
+      searchPage: "Nome, código do produto ou preço base",
       noMatches: "Nenhum produto nesta página corresponde à busca.",
       retry: "Tentar de novo",
       previous: "Anterior",

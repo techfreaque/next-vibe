@@ -1,10 +1,30 @@
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import {
+  modelCopy,
+  modelFact,
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import {
+  canonicalComparisonPath,
+  FEATURED_COMPARISON_PAIRS,
+  isIndexableComparison,
+  listModelFacts,
+  type ModelRef,
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  chatHref,
+  formatNumber,
+  modelHref,
+  type UncensoredKind,
+  uncensoredKind,
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
@@ -12,30 +32,17 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import {
-  canonicalComparisonPath,
-  FEATURED_COMPARISON_PAIRS,
-  isIndexableComparison,
-  listModelFacts,
-  type ModelRef,
-} from "@/_pages/models/_shared/model-facts";
-import {
-  chatHref,
-  formatNumber,
-  modelHref,
-  type UncensoredKind,
-  uncensoredKind,
-} from "@/_pages/models/_shared/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
+import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditPrice } from "@/products/credit-money";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
+import { SearchTopicLinks } from "@/seo/search-topics/content";
 
 import { ArticleList } from "../_shared/article";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";
@@ -43,7 +50,6 @@ import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
-import { SearchTopicLinks } from "../_shared/search-topics/content";
 import { GuideCardGrid, SkillCardGrid } from "../blog/guide-links";
 import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
 import { getBlogPostCard } from "../blog/posts-cards";
@@ -60,8 +66,7 @@ import { loadUsFacts } from "../compare/_shared/us-facts";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -82,7 +87,6 @@ interface Comparison {
 /** Live plan and pack prices for the cost answer (same source as the price list). */
 interface Pricing {
   planList: string;
-  subPrice: string;
   subCredits: number;
   packPrice: string;
   packCredits: number;
@@ -91,6 +95,7 @@ interface Pricing {
 interface PageData {
   locale: CountryLanguage;
   pricing: Pricing;
+  averages: AnswerAverages | null;
   models: ChatChoice[];
   comparisons: Comparison[];
   /** The shared "{{appName}} in N facts" block, same text as /llms.txt. */
@@ -99,14 +104,16 @@ interface PageData {
 
 export async function tanstackLoader({ params }: Props): Promise<PageData> {
   const { locale } = await params;
-  const [availability, keyFacts, usFacts] = await Promise.all([
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [availability, keyFacts, usFacts, averages] = await Promise.all([
     getEnvAvailability(),
     loadKeyFacts(locale),
     loadUsFacts(locale),
+    readAnswerAverages(createEndpointLogger(false, locale)),
   ]);
   const pricing: Pricing = {
     planList: usFacts.planList,
-    subPrice: usFacts.subPrice,
     subCredits: usFacts.subCredits,
     // Whole prices read cleaner in one sentence ("$5", not "$5.00").
     packPrice: getApiAccessPrices(locale).packPrice,
@@ -146,7 +153,7 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
       creditsPerMessage: model.creditsPerMessage,
       kind: uncensoredKind(model) ?? "unlisted",
     }));
-  return { locale, pricing, models, comparisons, keyFacts };
+  return { locale, pricing, models, comparisons, keyFacts, averages };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -166,6 +173,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export function TanstackPage({
   locale,
   pricing,
+  averages,
   models,
   comparisons,
   keyFacts,
@@ -195,6 +203,16 @@ export function TanstackPage({
     model: modelFact(worldviewModel, (m) => m.name),
   };
   const appName = configT("appName");
+  const measured = models
+    .flatMap((model) => {
+      const average = averages?.[model.id];
+      return average === undefined ? [] : [{ name: model.name, average }];
+    })
+    .toSorted((a, b) => a.average - b.average)[0];
+  const count =
+    measured === undefined
+      ? 0
+      : averageUses(pricing.subCredits, measured.average);
   const costAnswer = [
     t("faq.cost.a", {
       planList: pricing.planList,
@@ -206,13 +224,25 @@ export function TanstackPage({
       ? [
           t("faq.cost.cheapest", {
             model: firstModel.name,
-            credits: formatNumber(firstModel.creditsPerMessage, locale),
-            subPrice: pricing.subPrice,
-            messages: formatNumber(
-              Math.floor(pricing.subCredits / firstModel.creditsPerMessage),
-              locale,
-            ),
+            credits: formatCreditPrice(firstModel.creditsPerMessage, locale),
           }),
+        ]
+      : []),
+    ...(measured !== undefined
+      ? [
+          modelsT("plans.averageModelPrice", {
+            model: measured.name,
+            credits: formatNumber(measured.average, locale),
+          }),
+          ...(count > 0
+            ? [
+                modelsT("plans.averageAllowance", {
+                  credits: formatNumber(pricing.subCredits, locale),
+                  count: formatNumber(count, locale),
+                  model: measured.name,
+                }),
+              ]
+            : []),
         ]
       : []),
   ].join(" ");
@@ -402,7 +432,7 @@ export function TanstackPage({
               </P>
               <P className="text-sm text-muted-foreground">
                 {t("price", {
-                  credits: formatNumber(model.creditsPerMessage, locale),
+                  credits: formatCreditPrice(model.creditsPerMessage, locale),
                 })}
               </P>
               <Cta

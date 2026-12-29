@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Generator Video AI Terbaik (2026): Kling, Seedance, Veo",
     description:
       "Bandingkan {{modelCount}} model video AI langsung: {{kling}}, {{seedance25}}, {{veo}}, dan {{wan30Uncensored}}. Harga per klip, audio, tanpa watermark.",
-    category: "Perbandingan model",
     imageAlt: "{{appName}}: generator video AI dibandingkan berdampingan",
     keywords:
       "generator video AI tanpa sensor, generator video AI terbaik, generator video AI, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, AI gambar ke video, AI teks ke video, generator video AI tanpa watermark, harga generator video AI per detik, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan model",
     readTime: "10 menit baca",
     title: "Perbandingan generator video AI terbaik: {{modelCount}} model",
     subtitle:
@@ -125,8 +123,7 @@ export const translations: typeof enTranslations = {
         body: "Klip langsung diputar di chat dan tersimpan di penyimpanan Anda sendiri. Chat incognito mengikatnya ke sesi browser Anda. Perkirakan sekitar satu menit hingga beberapa menit per klip.",
       },
     },
-    toolPage:
-      "{{chatSettings}}",
+    toolPage: "{{chatSettings}}",
     toolLink: "Buka generator video",
   },
   pricing: {

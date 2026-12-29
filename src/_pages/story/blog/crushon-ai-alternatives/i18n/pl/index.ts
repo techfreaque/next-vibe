@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla CrushOn AI: czat z postaciami 18+ (2026)",
     description:
       "CrushOn.AI sprzedaje pięć planów do 199,99 USD miesięcznie i może trenować na twoich czatach. Porównaj {{appName}}, Janitor AI, SpicyChat, Chub, Nomi.",
-    category: "Porównanie",
     imageAlt: "Alternatywy dla CrushOn AI do czatu z postaciami dla dorosłych",
     keywords:
       "alternatywy dla CrushOn AI, alternatywa dla CrushOn AI, strony jak CrushOn AI, alternatywa crushon.ai, czat NSFW z postaciami, AI dziewczyna bez cenzury, roleplay AI dla dorosłych, CrushOn vs Janitor AI, CrushOn vs SpicyChat, CrushOn AI alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "9 min czytania",
     title: "Alternatywy dla CrushOn AI do czatu z postaciami dla dorosłych",
     subtitle:

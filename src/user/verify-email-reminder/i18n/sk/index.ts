@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     tag: "Pripomenúť overenie",
     container: {
       title: "Pripomienka overenia e-mailu",
-      description: "Stále neoverené účty vytvorené pred 24 až 25 hodinami",
+      description: "Stále neoverené účty vytvorené pred 24 až 48 hodinami",
     },
     fields: {
       batchSize: {

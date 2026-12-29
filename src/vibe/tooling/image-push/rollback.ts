@@ -23,6 +23,9 @@ import {
   type RollNodes,
 } from "./pair-roll";
 
+/** Runs on a node; `--inspect` only reads. */
+export const ROLLBACK_SCRIPT = "scripts/ha-rollback-app.sh";
+
 export type RollbackRefusal =
   | "nodeUnavailable"
   | "noRollbackImage"

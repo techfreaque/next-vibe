@@ -2,6 +2,15 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} gagal melalui {{provider}}",
+    outageEvidence:
+      "Dalam {{hours}} jam tercatat {{count}} permintaan gagal dan tidak ada penyelesaian yang terkonfirmasi pada rute ini.",
+    outageConcurrency:
+      "HTTP 429 dari layanan hulu. Batas permintaan serentak tercapai.",
+    outageContext: "HTTP 400. Permintaan melampaui jendela konteks penyedia.",
+    outageWorker: "HTTP 546. Penyedia mencapai batas proses pekerja.",
+    outageStream: "Respons penyedia berakhir dengan kesalahan streaming.",
+    outageHttp: "Penyedia mengembalikan HTTP {{status}}.",
     action: "Yang perlu dilakukan",
     dailySpend: "Pengeluaran hari ini",
     dailyCap: "Batas harian",
@@ -170,5 +179,19 @@ export const translations: typeof enTranslations = {
       title: "Konflik",
       description: "Datanya sudah berubah sementara itu.",
     },
+  },
+  figures: {
+    title: "Keandalan API",
+    description:
+      "Berapa permintaan API yang masuk, berapa yang berhasil, dan berapa lama prosesnya.",
+    requests: "Permintaan API",
+    successRate: "Permintaan API yang berhasil",
+    slowRequests: "95% permintaan API selesai dalam",
+    firstToken: "95% jawaban API dimulai dalam",
+    overTime: "Permintaan API dari waktu ke waktu",
+    byModel: "Permintaan API menurut model",
+    succeeded: "Berhasil",
+    failed: "Gagal",
+    callerError: "Kesalahan pemanggil",
   },
 };

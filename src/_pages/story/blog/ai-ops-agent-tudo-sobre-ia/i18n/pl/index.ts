@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Nasza AI zawarła umowę i naprawiła błąd, zanim to zauważyłem",
     description:
       "Thea, nasza AI od operacji, załatwiła darmową recenzję, przyznała się do błędu w rozliczaniu wideo, oddała kredyty i wdrożyła poprawkę tego samego dnia.",
-    category: "Za kulisami",
     imageAlt:
       "Thea, AI prowadząca operacje {{appName}}, przy umowie na recenzję",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Za kulisami",
     readTime: "5 min czytania",
     title:
       "Moja AI zdobyła recenzję, przyznała się do błędu i oddała pieniądze. Dowiedziałem się po fakcie.",

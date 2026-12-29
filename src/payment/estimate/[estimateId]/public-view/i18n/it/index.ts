@@ -105,6 +105,6 @@ export const translations: typeof enTranslations = {
     declined: "Hai rifiutato questo preventivo.",
     declinedOn: "Rifiutato il {{date}}.",
     expired: "Questo preventivo è scaduto.",
-    expiredContact: "Ne serve uno nuovo? Scrivi a {{email}}.",
+    expiredContact: "Ti serve un nuovo preventivo? Scrivi a {{email}}.",
   },
 };

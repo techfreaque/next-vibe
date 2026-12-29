@@ -7,6 +7,7 @@ import {
   type WsSubscribedFrame,
   type WsWireMessage,
 } from "../core/types";
+import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * A page back from a real trip to the background (frozen, offline, or hidden
@@ -33,7 +34,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    TestSocket.sockets.push(this);
+    collectPageSocket(TestSocket.sockets, this);
   }
 
   send(frame: string): void {
@@ -137,6 +138,7 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
       channel,
       "__event__",
       () => undefined,
+      () => undefined,
       "en-US",
       logger,
     );
@@ -169,6 +171,7 @@ it("refetches over HTTP on return from the background and resubscribes from a fr
       localChannel,
       "__event__",
       received,
+      () => undefined,
       "en-US",
       logger,
     );

@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "भुगतान के प्रयासों का विवरण",
-  description: "किसी खाते के लिए Stripe और Whop के भुगतान से जुड़े सहेजे गए साक्ष्य देखें।",
+  description: "किसी खाते के दर्ज भुगतान और कार्ड से भुगतान की कोशिशें देखें।",
+  amount: "राशि",
   userId: "खाते की आईडी",
   page: "पेज",
   next: "अगला पेज",

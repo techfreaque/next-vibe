@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
         ownerRecommendedLabel: "Eigentümer-Empfehlung",
         unavailable: "Nicht verfügbar",
         usedTargetSummary: "{{used}} % verbraucht / Soll {{target}} %",
-        usedNoTargetSummary: "{{used}} % verbraucht (Soll unbekannt)",
+        usedNoTargetSummary: "{{used}} % verbraucht",
         ceilingSummary: "Autonome Obergrenze {{ceiling}} %",
         reserveValue: "{{percent}} % Reserve",
         resetDayReserveValue: "{{percent}} % Rücksetztag-Reserve",
@@ -321,11 +321,7 @@ export const translations: typeof enTranslations = {
         "Das {{window}}-Kontingent von {{model}} ({{source}}) ist erschöpft ({{used}} % verbraucht, Rücksetzung {{resetsAt}}). {{details}}",
       reserve:
         "Das {{window}}-Kontingent von {{model}} ({{source}}) hat die Eigentümer-Reserve erreicht ({{used}} % verbraucht, {{reserve}} % Reserve, Soll {{target}}, Rücksetzung {{resetsAt}}). Direkte interaktive Eigentümer-Anfragen dürfen die Reserve weiterhin nutzen. {{details}}",
-      pace: "Das {{window}}-Kontingent von {{model}} ({{source}}) liegt über dem Soll-Tempo ({{used}} % verbraucht vs. {{target}} Soll, {{reserve}} % Reserve, Rücksetzung {{resetsAt}}). {{details}}",
-      unknown:
-        "Für {{model}} ({{source}}) liegt kein aktueller Kontingent-Stand für autonome Steuerung vor ({{reserve}} % Reserve). Kontingente aktualisieren oder interaktiv als Eigentümer ausführen. {{details}}",
-      probeFailed:
-        "Für {{model}} ({{source}}) fehlt ein aktueller Kontingent-Stand für die autonome Steuerung ({{reserve}} % Reserve): Die Live-Prüfung ist mit {{error}} gescheitert. Interaktiv als Eigentümer ausführen oder die CLI reparieren. {{details}}",
+      pace: "Das {{window}}-Kontingent von {{model}} ({{source}}) liegt über dem Soll-Tempo ({{used}} % verbraucht vs. {{target}} Soll, {{reserve}} % Reserve, Rücksetzung {{resetsAt}}). Neue autonome Läufe starten wieder ab {{resumesAt}}. {{details}}",
       sourceWeeklyBudget:
         "{{model}} ({{source}}) hat das Wochenbudget erreicht ({{usedUsd}} / {{budgetUsd}}). {{details}}",
       sourceRunBudget:

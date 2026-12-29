@@ -48,6 +48,11 @@ export const translations = {
         title: "Database Setup",
         description: "Run database setup and migrations on startup",
       },
+      taskStandby: {
+        title: "Standby for tasks",
+        description:
+          "Take over scheduled tasks another server has left overdue. Has no effect while the task runner is on",
+      },
       taskRunner: {
         title: "Task Runner",
         description: "Start the task runner system",

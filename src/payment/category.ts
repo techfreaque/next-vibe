@@ -74,7 +74,7 @@ export const category: CategoryDefinition = {
       de: {
         title: "Zahlungen und Transaktionen",
         description:
-          "Zahlungen bei Whop und anderen Anbietern suchen und ihren Status prüfen.",
+          "Finde Zahlungen bei Whop und anderen Anbietern und prüfe ihren Status.",
       },
       pl: {
         title: "Płatności i transakcje",
@@ -208,14 +208,14 @@ export const category: CategoryDefinition = {
   description: {
     "en-US": "Track payments, refunds and processor settlement.",
     "de-DE":
-      "Prüfen Sie Zahlungen, Erstattungen und Abrechnungen der Zahlungsanbieter.",
+      "Prüfe Zahlungen, Erstattungen und Abrechnungen der Zahlungsanbieter.",
     "pl-PL": "Śledź płatności, zwroty i rozliczenia operatorów płatności.",
     "fr-FR":
       "Suivez les paiements, les remboursements et les règlements des prestataires.",
     "it-IT":
-      "Controlli i pagamenti, i rimborsi e gli accrediti dei gestori di pagamento.",
+      "Controlla pagamenti, rimborsi e accrediti dei gestori di pagamento.",
     "es-ES":
-      "Revise los pagos, los reembolsos y las liquidaciones de los procesadores.",
+      "Revisa los pagos, los reembolsos y las liquidaciones de los proveedores de pagos.",
     "sk-SK": "Sledujte platby, refundácie a zúčtovanie platieb.",
     "hi-IN": "पेमेंट, रिफ़ंड और प्रोसेसर सेटलमेंट ट्रैक करें।",
     "pt-BR": "Acompanhe pagamentos, reembolsos e repasses dos processadores.",
@@ -309,9 +309,9 @@ export const category: CategoryDefinition = {
         "fr-FR":
           "Rapprochez versements et frais des prestataires avec votre comptabilité.",
         "it-IT":
-          "Riconcili versamenti e commissioni dei processori con la contabilità.",
+          "Riconcilia i versamenti e le commissioni dei gestori di pagamento con la contabilità.",
         "es-ES":
-          "Concilie liquidaciones y comisiones de los procesadores con la contabilidad.",
+          "Concilia los abonos y las comisiones de los proveedores de pagos con tu contabilidad.",
         "sk-SK": "Spárujte výplaty a poplatky spracovateľov s účtovníctvom.",
         "hi-IN": "प्रोसेसर पेआउट और फ़ीस को अपने खातों से मिलाएँ।",
         "pt-BR":
@@ -322,11 +322,11 @@ export const category: CategoryDefinition = {
       "products-catalog-list": {
         "en-US": "Plans, credit packs and goods you sell.",
         "en-GLOBAL": "Plans, credit packs and goods you sell.",
-        "de-DE": "Tarife, Credit-Pakete und Waren, die Sie verkaufen.",
+        "de-DE": "Tarife, Guthabenpakete und Waren, die du verkaufst.",
         "pl-PL": "Plany, pakiety kredytów i towary, które sprzedajesz.",
         "fr-FR": "Offres, packs de crédits et produits que vous vendez.",
-        "it-IT": "Piani, pacchetti di crediti e prodotti che vende.",
-        "es-ES": "Planes, paquetes de créditos y productos que vende.",
+        "it-IT": "Piani, pacchetti di crediti e prodotti che vendi.",
+        "es-ES": "Planes, paquetes de créditos y productos que vendes.",
         "sk-SK": "Plány, balíky kreditov a tovar, ktorý predávate.",
         "hi-IN": "आपके बेचे जाने वाले प्लान, क्रेडिट पैक और सामान।",
         "pt-BR": "Planos, pacotes de créditos e produtos que você vende.",

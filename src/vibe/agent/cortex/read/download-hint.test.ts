@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { translations as fetchUrlEn } from "../../fetch-url-content/i18n/en";
-import { translations as runCodeEn } from "../../run-code/i18n/en";
+import { translations as fetchUrlEn } from "../../tools/fetch-url-content/i18n/en";
+import { translations as runCodeEn } from "../../tools/run-code/i18n/en";
 import { translations as readEn } from "./i18n/en";
 
 const LINK_RULE = "[filename](url)";

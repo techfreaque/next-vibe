@@ -3,19 +3,18 @@
  * Test skill data for dev environment - used to test creator page and skill page layouts
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { db } from "next-vibe/database";
-import { Environment } from "next-vibe/env/env-util";
+import { Environment, VibeMode } from "next-vibe/env/env-util";
 import { identityEnv } from "next-vibe/identity/env";
 import { users } from "next-vibe/identity/user/db";
 import { formatDatabase } from "next-vibe/logger/formatters";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ensureUniqueSlug, generateSlug } from "../chat/slugify";
-import { TEST_SKILL_NAME_PREFIX } from "./constants";
 import type { SkillVariantData } from "./db";
-import { customSkills, type NewCustomSkill } from "./db";
+import { customSkills, type NewCustomSkill, TEST_SKILL_NAMES } from "./db";
 import {
   ModelSelectionType,
   SkillCategory,
@@ -27,14 +26,12 @@ import {
 
 export const priority = 40;
 
-const TEST_SKILL_MARKER = TEST_SKILL_NAME_PREFIX;
-
 /**
  * Test skills seeded for the admin user to test creator/skill page layouts
  */
 const TEST_SKILLS: Omit<NewCustomSkill, "userId">[] = [
   {
-    name: `${TEST_SKILL_MARKER} Layout Preview Bot`,
+    name: TEST_SKILL_NAMES.layoutPreview,
     tagline: "A test skill. Ignore this. It exists to test the UI.",
     description:
       "This is a placeholder skill seeded for development. It exists purely to test how the creator profile page and skill detail page render user-created skills. Nothing to see here.",
@@ -96,7 +93,7 @@ const testSkill = { name: "Layout Preview Bot", status: "just vibing" };
     updatedAt: new Date("2026-01-15T10:00:00Z"),
   },
   {
-    name: `${TEST_SKILL_MARKER} Minimal Draft`,
+    name: TEST_SKILL_NAMES.minimalDraft,
     tagline: "Bare minimum skill. Checking draft state rendering.",
     description:
       "A draft skill with minimal fields filled in. Tests how the creator page renders unpublished skills.",
@@ -112,7 +109,7 @@ const testSkill = { name: "Layout Preview Bot", status: "just vibing" };
     updatedAt: new Date("2026-02-01T12:00:00Z"),
   },
   {
-    name: `${TEST_SKILL_MARKER} High-Vote Published`,
+    name: TEST_SKILL_NAMES.highVote,
     tagline: "Popular test skill. Verify verified badge threshold.",
     description:
       "A published test skill with a high vote count to test the VERIFIED trust level badge and anything that changes visually based on popularity.",
@@ -148,7 +145,7 @@ This skill has 999 votes. Test that the verified badge renders correctly, vote c
     updatedAt: new Date("2025-12-01T09:00:00Z"),
   },
   {
-    name: `${TEST_SKILL_MARKER} Unlisted Skill`,
+    name: TEST_SKILL_NAMES.unlisted,
     tagline: "Unlisted. Visible only via direct link.",
     description:
       "Tests the UNLISTED status - should not appear in public skill listings but should be accessible via direct URL.",
@@ -182,10 +179,12 @@ This skill has 999 votes. Test that the verified badge renders correctly, vote c
 ];
 
 export async function dev(logger: EndpointLogger): Promise<void> {
-  // Test skills are UI-preview fixtures: never create them on a production
-  // build, even if the dev seed set is invoked there by mistake.
-  if (coreEnv.NODE_ENV === Environment.PRODUCTION) {
-    logger.warn("Skipping test skill seeds in production");
+  if (
+    coreEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.DEV ||
+    (coreEnv.NODE_ENV !== Environment.DEVELOPMENT &&
+      coreEnv.NODE_ENV !== Environment.TEST)
+  ) {
+    logger.info("Skipping test skill seeds outside development");
     return;
   }
   try {
@@ -221,7 +220,12 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         const existing = await db
           .select({ id: customSkills.id, variants: customSkills.variants })
           .from(customSkills)
-          .where(eq(customSkills.name, skillData.name))
+          .where(
+            and(
+              eq(customSkills.userId, adminId),
+              eq(customSkills.name, skillData.name),
+            ),
+          )
           .limit(1);
 
         if (existing.length > 0) {

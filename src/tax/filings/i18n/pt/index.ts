@@ -7,13 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Consulte as entregas obrigatórias e os comprovantes originais por empresa e período.",
     empty: "Nenhuma entrega para esta seleção.",
-    chooseCompany: "Selecione uma empresa para consultar as entregas.",
-    loading: "Carregando o histórico de entregas…",
     clearPeriod: "Todos os períodos",
-    previous: "Anterior",
-    page: "Página {{page}}",
-    next: "Próxima",
     total: "Entregas",
+  },
+  record: {
+    title: "Entrega",
+    description:
+      "O que foi entregue, de qual período, e se o órgão confirmou o recebimento.",
+    file: "O arquivo",
+    history: "Histórico",
   },
   draft: {
     title: "Novo rascunho de entrega",
@@ -21,8 +23,6 @@ export const translations: typeof enTranslations = {
       "Selecione o tipo de entrega, o período e o modo. O registro conserva uma cópia fixa do arquivo.",
     save: "Salvar rascunho",
     saved: "Rascunho registrado",
-    statementDates: "Informe as duas datas no formato AAAA-MM-DD.",
-    vatPeriod: "Use AAAA-MM, AAAA-Q1 a AAAA-Q4 ou AAAA para uma entrega anual.",
     controlHelp:
       "Deixe o arquivo em branco para gerar um KVDPH normal a partir do relatório. Anexe o XML oficial para retificar ou substituir uma entrega confirmada.",
     attachmentHelp:
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Uma pessoa responsável registrou o comprovante de recebimento da autoridade indicada.",
     receiptHelp:
-      "Informe as datas no formato AAAA-MM-DD e anexe o comprovante de recebimento original em PDF ou XML, até 2 MiB.",
+      "Anexe o comprovante de recebimento original em PDF ou XML, até 2 MiB.",
     attest:
       "Conferi que o comprovante da autoridade corresponde a esta empresa, ao período e ao arquivo exato entregue.",
     saveOriginal: "Salvar arquivo original",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     platform: "Canal de acesso",
     downloaded: "Download disponibilizado em",
     resolved: "Resultado registrado em",
-    successor: "ID da entrega posterior",
+    successor: "Entrega seguinte",
     simulation: "Referência da simulação",
     reference: "Referência do comprovante",
     issuer: "Autoridade emissora",
@@ -102,13 +102,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Entrega manual",
-    sandbox: "Ambiente de testes local",
+    sandbox: "Ensaio",
   },
   statuses: {
     draft: "Rascunho",
     downloaded: "Baixado",
-    simulated: "Simulado",
-    confirmed: "Confirmado pelo operador",
+    simulated: "Ensaio concluído",
+    confirmed: "Recebimento confirmado",
   },
   relations: {
     correction: "Retificação de",

@@ -4,73 +4,73 @@ export const translations: typeof enTranslations = {
   category: "Impuestos",
   endpointCategories: {
     tax: "Impuestos",
-    taxRates: "Tasas impositivas",
+    taxRates: "Tipos impositivos",
     taxReports: "Informes fiscales",
   },
 
   rate: {
     details: "Datos del tipo impositivo",
     create: {
-      title: "Crear tasa de impuestos",
-      titleShort: "Crear tarifas",
-      description: "Añada una tasa de impuestos para su empresa",
+      title: "Crear tipo impositivo",
+      titleShort: "Crear tipo",
+      description: "Añade un tipo impositivo para tu empresa",
       widget: {
         save: "Crear tipo impositivo",
-        backToList: "Volver a Tasas Fiscales",
+        backToList: "Volver a los tipos impositivos",
       },
       companyId: {
-        label: "Company",
-        description: "La empresa esta tasa tributaria pertenece a",
+        label: "Empresa",
+        description: "Empresa a la que pertenece el tipo impositivo",
         placeholder: "Elegir empresa",
       },
       name: {
         label: "Nombre",
-        description: "Nombre descriptivo para la tasa tributaria",
-        placeholder: "Por ejemplo. VAT 20%",
+        description: "Nombre descriptivo del tipo impositivo",
+        placeholder: "P. ej., IVA 20 %",
       },
       code: {
         label: "Código",
-        description: "Identificador corto para esta tasa de impuestos",
-        placeholder: "Por ejemplo. AT -VAT20",
+        description: "Identificador corto del tipo impositivo",
+        placeholder: "P. ej., AT-VAT20",
       },
       type: {
         label: "Tipo de impuesto",
         description: "La categoría de impuestos",
-        placeholder: "Seleccione tipo de impuesto",
+        placeholder: "Elige el tipo de impuesto",
       },
       rate: {
-        label: "Tasa",
-        description: "Tasa fiscal como decimal (0,2 = 20%)",
+        label: "Tipo impositivo",
+        description: "Tipo impositivo en formato decimal (0,2 = 20%)",
         placeholder: "0.2000",
       },
       country: {
         label: "País",
-        description: "País en el que se aplica esta tasa tributaria (opcional)",
-        placeholder: "Por ejemplo. AT",
+        description: "País donde se aplica este tipo impositivo (opcional)",
+        placeholder: "P. ej., AT",
       },
       region: {
         label: "Región",
-        description: "Región o estado donde esta tasa se aplica (opcional)",
-        placeholder: "Por ejemplo. Viena",
+        description:
+          "Región o estado donde se aplica este tipo impositivo (opcional)",
+        placeholder: "P. ej., Viena",
       },
       isDefault: {
-        label: "Tasa de incumplimiento",
-        description:
-          "Utilice esta tasa como predeterminado para nuevos elementos",
+        label: "Tipo predeterminado",
+        description: "Usa este tipo por defecto en los nuevos artículos",
       },
       response: {
-        id: "Tasa de impuestos ID",
-        code: "Código de Tasa de Impuestos",
-        name: "Tasa de impuestos",
+        id: "ID del tipo impositivo",
+        code: "Código del tipo impositivo",
+        name: "Nombre del tipo impositivo",
       },
       success: {
-        title: "Tasa de impuestos creada",
-        description: "La tasa de impuestos se ha añadido a su empresa",
+        title: "Tipo impositivo creado",
+        description: "El tipo impositivo se ha añadido a tu empresa",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprueba tus entradas e intenta de nuevo",
+          description: "Revisa los datos e inténtalo de nuevo",
         },
         unauthorized: {
           title: "Se requiere autenticación",
@@ -78,16 +78,15 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Acceso denegado",
-          description:
-            "Usted no tiene permiso para gestionar las tasas de impuestos",
+          description: "No tienes permiso para gestionar los tipos impositivos",
         },
         notFound: {
           title: "No encontrado",
-          description: "Compañía no encontrada",
+          description: "No se encontró la empresa",
         },
         conflict: {
-          title: "Código Duplicado",
-          description: "Una tasa de impuestos con este código ya existe",
+          title: "Código duplicado",
+          description: "Ya existe un tipo impositivo con este código",
         },
         server: {
           title: "Error del servidor",
@@ -108,49 +107,47 @@ export const translations: typeof enTranslations = {
       },
     },
     list: {
-      title: "Tasas impositivas",
-      titleShort: "Tasas impositivas",
-      description:
-        "Todas las tarifas de impuestos configuradas para su empresa",
+      title: "Tipos impositivos",
+      titleShort: "Tipos impositivos",
+      description: "Todos los tipos impositivos configurados para tu empresa",
       widget: {
         actions: "Acciones",
         retry: "Volver a intentar",
         previous: "Anterior",
         next: "Siguiente",
-        addRate: "Tasa",
+        addRate: "Añadir tipo impositivo",
         labelDefault: "Predeterminado",
-        labelActive: "Activa",
+        labelActive: "Activo",
         labelInactive: "Inactivo",
         labelEdit: "Editar",
         labelDelete: "Desactivar",
         anyCountry: "Cualquier país",
         labelCompound: "Compuesto",
-        empty:
-          "No hay tasas de impuestos configuradas. Agregue su primera tasa para empezar.",
+        empty: "Aún no hay tipos impositivos",
         emptySetup:
           "Configura los tipos impositivos que aplica tu empresa en sus facturas.",
-        columnRate: "Tasa de impuestos",
-        columnTypeRateActions: "Tipo / Tasa / Estado",
+        columnRate: "Tipo impositivo",
+        columnTypeRateActions: "Impuesto / Tipo impositivo / Estado",
         backToCatalog: "← Productos",
       },
       companyId: {
-        label: "Company",
-        description: "Compañía para enumerar los impuestos",
+        label: "Empresa",
+        description: "Empresa cuyos tipos impositivos quieres consultar",
         placeholder: "Elegir empresa",
       },
       country: {
         label: "Filtro del país",
         description: "Filtro por código de país (opcional)",
-        placeholder: "Por ejemplo. AT",
+        placeholder: "P. ej., AT",
       },
       type: {
-        label: "Tipo Filtro",
+        label: "Filtro por tipo de impuesto",
         description: "Filtro por tipo de impuesto (opcional)",
-        placeholder: "Seleccione tipo de impuesto",
+        placeholder: "Elige el tipo de impuesto",
       },
       page: {
         label: "Página",
-        description: "Número de página (fotos a 1)",
+        description: "Número de página (empieza en 1)",
       },
       pageSize: {
         label: "Por página",
@@ -158,18 +155,18 @@ export const translations: typeof enTranslations = {
       },
       response: {
         total: "Total",
-        rates: "Tasas impositivas",
+        rates: "Tipos impositivos",
         rate: {
           id: "ID",
           company: "Empresa",
           name: "Nombre",
           code: "Código",
           type: "Tipo",
-          rate: "Tasa",
+          rate: "Tipo impositivo",
           country: "País",
           region: "Región",
           isDefault: "Predeterminado",
-          isActive: "Activa",
+          isActive: "Activo",
           isCompound: "Compuesto",
           createdAt: "Creado",
           updatedAt: "Actualizado",
@@ -178,13 +175,13 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Tasas de impuestos cargadas",
-        description: "Tasas de impuestos recuperadas con éxito",
+        title: "Tipos impositivos cargados",
+        description: "Se han cargado los tipos impositivos",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprueba tus entradas e intenta de nuevo",
+          description: "Revisa los datos e inténtalo de nuevo",
         },
         unauthorized: {
           title: "Se requiere autenticación",
@@ -192,11 +189,11 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "Usted no tiene permiso para ver las tasas de impuestos",
+          description: "No tienes permiso para consultar los tipos impositivos",
         },
         notFound: {
           title: "No encontrado",
-          description: "Compañía no encontrada",
+          description: "No se encontró la empresa",
         },
         conflict: {
           title: "Conflicto",
@@ -225,12 +222,12 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
-      title: "Tasa de impuestos de actualización",
-      titleShort: "Tasa de actualización",
-      description: "Modificar la tasa tributaria existente",
+      title: "Editar tipo impositivo",
+      titleShort: "Editar tipo",
+      description: "Cambia un tipo impositivo",
       widget: {
         save: "Guardar tipo impositivo",
-        backToList: "Volver a Tasas Fiscales",
+        backToList: "Volver a los tipos impositivos",
         failed: "No se guardó el tipo",
         subtitle: "{{company}} · {{code}}",
         notFoundTitle: "Este tipo impositivo ya no existe",
@@ -239,40 +236,40 @@ export const translations: typeof enTranslations = {
         loadErrorTitle: "No se pudo cargar el tipo impositivo",
       },
       rateId: {
-        label: "Tasa de impuestos ID",
-        description: "El ID de la tasa tributaria para actualizar",
+        label: "ID del tipo impositivo",
+        description: "ID del tipo impositivo que quieres actualizar",
         placeholder: "Elegir tipo impositivo",
       },
       name: {
         label: "Nombre",
-        description: "Nombre actualizado para la tasa de impuestos",
-        placeholder: "Por ejemplo. VAT 20%",
+        description: "Nombre actualizado del tipo impositivo",
+        placeholder: "P. ej., IVA 20 %",
       },
       rate: {
-        label: "Tasa",
-        description: "Tasa de impuestos actualizada como decimal (0.2 = 20%)",
+        label: "Tipo impositivo",
+        description:
+          "Tipo impositivo actualizado en formato decimal (0.2 = 20%)",
         placeholder: "0.2000",
       },
       isDefault: {
-        label: "Tasa de incumplimiento",
-        description:
-          "Utilice esta tasa como predeterminado para nuevos elementos",
+        label: "Tipo predeterminado",
+        description: "Usa este tipo por defecto en los nuevos artículos",
       },
       isActive: {
-        label: "Activa",
-        description: "Si esta tasa de impuestos está activa",
+        label: "Activo",
+        description: "Indica si el tipo impositivo está activo",
       },
       response: {
         updated: "Actualizado",
       },
       success: {
-        title: "Tasa de impuestos actualizada",
-        description: "La tasa de impuestos se ha actualizado",
+        title: "Tipo impositivo actualizado",
+        description: "Se ha actualizado el tipo impositivo",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprueba tus entradas e intenta de nuevo",
+          description: "Revisa los datos e inténtalo de nuevo",
         },
         unauthorized: {
           title: "Se requiere autenticación",
@@ -280,12 +277,11 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Acceso denegado",
-          description:
-            "Usted no tiene permiso para gestionar las tasas de impuestos",
+          description: "No tienes permiso para gestionar los tipos impositivos",
         },
         notFound: {
           title: "No encontrado",
-          description: "Tasa de impuestos no encontrada",
+          description: "No se encontró el tipo impositivo",
         },
         conflict: {
           title: "Conflicto",
@@ -310,35 +306,36 @@ export const translations: typeof enTranslations = {
       },
     },
     delete: {
-      title: "Suprimir la tasa de impuestos",
-      titleShort: "Tasa de eliminación",
-      description: "Desactivar una tasa de impuestos",
+      title: "Desactivar tipo impositivo",
+      titleShort: "Desactivar tipo",
+      description:
+        "Deja de usar un tipo impositivo. Los documentos existentes lo conservan.",
       widget: {
-        backToList: "Volver a Tasas Fiscales",
+        backToList: "Volver a los tipos impositivos",
         warning:
-          "Esto desactivará la tasa tributaria. Esta acción no se puede deshacer.",
-        confirmTitle: "¿Desactivar esta tasa de impuestos?",
+          "Vas a desactivar este tipo impositivo. No puedes deshacer esta acción.",
+        confirmTitle: "¿Quieres desactivar este tipo impositivo?",
         confirmDescription:
-          "Las tasas desactivadas ya no se pueden aplicar a las facturas. Las líneas de facturas existentes no se ven afectadas.",
-        confirmButton: "Sí, desactivado.",
+          "Los tipos desactivados ya no se pueden aplicar a las facturas. Las líneas de las facturas existentes conservan el tipo.",
+        confirmButton: "Sí, desactivar",
         cancelButton: "Cancelar",
       },
       rateId: {
-        label: "Tasa de impuestos ID",
-        description: "El ID de la tasa tributaria para desactivar",
+        label: "ID del tipo impositivo",
+        description: "ID del tipo impositivo que quieres desactivar",
         placeholder: "Elegir tipo impositivo",
       },
       response: {
         deleted: "Desactivado",
       },
       success: {
-        title: "Tasa de impuestos desactivada",
-        description: "La tasa de impuestos ha sido desactivada",
+        title: "Tipo impositivo desactivado",
+        description: "Se ha desactivado el tipo impositivo",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprueba tus entradas e intenta de nuevo",
+          description: "Revisa los datos e inténtalo de nuevo",
         },
         unauthorized: {
           title: "Se requiere autenticación",
@@ -346,12 +343,11 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Acceso denegado",
-          description:
-            "Usted no tiene permiso para gestionar las tasas de impuestos",
+          description: "No tienes permiso para gestionar los tipos impositivos",
         },
         notFound: {
           title: "No encontrado",
-          description: "Tasa de impuestos no encontrada",
+          description: "No se encontró el tipo impositivo",
         },
         conflict: {
           title: "Conflicto",
@@ -377,21 +373,32 @@ export const translations: typeof enTranslations = {
     },
   },
 
-  report: {
-    title: "Impuestos por tasa",
-    titleShort: "Impuestos por tasa",
+  figures: {
+    title: "Indicadores fiscales",
     description:
-      "Consulta los impuestos registrados en facturas de venta, notas de crédito, facturas de compra y ventas en caja.",
+      "Indicadores para paneles: IVA a pagar, impuestos sobre ventas y compras y desglose por tipo impositivo.",
+    only: "Solo estas cifras",
+    vatDue: {
+      label: "IVA a pagar",
+      description: "De la declaración de IVA del período o del mes pasado",
+    },
+    byRate: "Impuesto contabilizado por tipo de impuesto y porcentaje",
+  },
+  report: {
+    title: "Impuestos por tipo impositivo",
+    titleShort: "Impuestos por tipo impositivo",
+    description:
+      "Consulta los impuestos registrados en facturas de venta, notas de crédito, facturas de proveedor y ventas en caja.",
     widget: {
       retry: "Volver a cargar el informe",
       scope:
         "Las facturas de venta usan la fecha del asiento asociado o la fecha de creación. Las compras usan la fecha de la factura. Las ventas en caja usan su fecha de cierre (UTC) e incluyen las líneas con un tipo positivo o un importe de impuesto registrado. Si una factura emitida comparte el asiento, representa esa venta.",
       empty:
-        "Aquí aparecen las facturas emitidas, notas de crédito, facturas de compra y ventas en caja con impuestos, agrupadas por tipo.",
+        "Aquí aparecen las facturas emitidas, las notas de crédito, las facturas de proveedor y las ventas en caja sujetas a impuestos, agrupadas por tipo impositivo.",
       range: "Del {{from}} al {{to}}",
       total: "Total",
       previousMonth: "Ver el mes anterior",
-      unknownRate: "Tasa indeterminada",
+      unknownRate: "Tipo impositivo sin determinar",
       run: "Generar informe",
       running: "Generando informe…",
       scopeHint:
@@ -412,9 +419,9 @@ export const translations: typeof enTranslations = {
       },
       kpi: {
         salesTax: "IVA repercutido",
-        salesBase: "Ventas sujetas",
+        salesBase: "Ventas sujetas a IVA",
         purchaseTax: "IVA soportado",
-        purchaseBase: "Compras sujetas",
+        purchaseBase: "Compras sujetas a IVA",
       },
     },
     currency: {
@@ -424,9 +431,9 @@ export const translations: typeof enTranslations = {
     },
     currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
-      label: "Company",
-      description: "Empresa para generar el informe de impuestos",
-      placeholder: "Company ID",
+      label: "Empresa",
+      description: "Empresa para la que quieres generar el informe fiscal",
+      placeholder: "ID de la empresa",
     },
     dateFrom: {
       label: "Desde",
@@ -439,17 +446,17 @@ export const translations: typeof enTranslations = {
       placeholder: "Hoy",
     },
     response: {
-      rows: "Report Rows",
+      rows: "Líneas del informe",
       row: {
         direction: "Tipo de documento",
-        rate: "Tasa de impuesto",
-        taxableAmount: "Cuantía fiscal",
-        taxAmount: "Cuantía fiscal",
+        rate: "Tipo impositivo",
+        taxableAmount: "Base imponible",
+        taxAmount: "Importe del impuesto",
       },
     },
     success: {
-      title: "Informe tributario generado",
-      description: "Informe fiscal recuperado con éxito",
+      title: "Informe fiscal generado",
+      description: "Ya puedes consultar el informe fiscal",
     },
     errors: {
       validation: {
@@ -468,7 +475,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "No encontrado",
-        description: "Compañía no encontrada",
+        description: "No se encontró la empresa",
       },
       conflict: { title: "Conflicto", description: "Se produjo un conflicto" },
       server: {
@@ -497,24 +504,24 @@ export const translations: typeof enTranslations = {
       posSales: "Ventas en caja",
       sales: "Facturas de venta",
       creditNotes: "Notas de crédito de ventas",
-      purchases: "Facturas de compra",
+      purchases: "Facturas de proveedor",
     },
     taxType: {
-      vat: "VAT",
+      vat: "IVA",
       gst: "GST",
-      sales: "Impuestos de ventas",
-      withholding: "Retención de impuestos",
-      none: "Sin impuestos / Exento",
+      sales: "Impuesto sobre las ventas",
+      withholding: "Retención fiscal",
+      none: "Sin impuesto o exento",
     },
   },
 
   tags: {
     tax: "impuesto fiscal",
-    rate: "Tasa",
+    rate: "tipo impositivo",
     create: "crear",
     list: "lista",
     update: "actualización",
-    delete: "Borrador",
+    delete: "desactivar",
     report: "informe",
   },
 };

@@ -24,7 +24,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
+import { AbortReason } from "../../agent/ai-stream/repository/run-state/constants";
 import { chatMessages } from "../../agent/chat/db";
 import { cronTasks } from "../cron/db";
 import { maxDurationFor, TASK_WATCHDOG_CONFIG } from "./config";

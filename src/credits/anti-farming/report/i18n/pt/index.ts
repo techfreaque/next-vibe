@@ -103,4 +103,11 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "Novas contas por sub-rede a cada 24 h",
     },
   },
+  figures: {
+    title: "Abuso de créditos grátis",
+    description: "Tentativas bloqueadas de obter créditos grátis várias vezes.",
+    blocked: "Tentativas de abuso bloqueadas",
+    overTime: "Tentativas de abuso bloqueadas por motivo",
+    other: "Outros motivos",
+  },
 };

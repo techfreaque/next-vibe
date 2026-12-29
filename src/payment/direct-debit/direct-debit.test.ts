@@ -1,3 +1,4 @@
+import { applyTestMigrationStatements } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * SEPA direct debit (r128) on isolated PGlite with the real migration SQL:
  * creditor id check, mandates (one active per partner and scheme), the
@@ -13,7 +14,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { LEDGER_TEST_TABLES_SQL } from "@/inventory/stock/ledger-test-schema";
 import { InvoiceStatus } from "@/payment/enum";
@@ -30,8 +31,9 @@ import {
   addBusinessDays,
   directDebitProfile,
   isValidCreditorId,
-} from "./profile";
-import { buildSepaPain008Xml } from "./sepa-pain008";
+} from "./shared/profile";
+import { notAvailableReason } from "./shared/not-available";
+import { buildSepaPain008Xml } from "./shared/sepa-pain008";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -76,6 +78,12 @@ describe("SEPA rules, pure", () => {
     expect(directDebitProfile("ch").available).toBe(true);
     expect(directDebitProfile("US").available).toBe(false);
     expect(directDebitProfile(null).available).toBe(false);
+    expect(notAvailableReason(directDebitProfile("US"), "en-US")).toContain(
+      "United States",
+    );
+    expect(notAvailableReason(directDebitProfile(null), "en-US")).toContain(
+      "no country",
+    );
   });
 
   it("builds one payment block per scheme and sequence", () => {
@@ -128,17 +136,11 @@ describe("SEPA rules, pure", () => {
 });
 
 async function runDirectDebitMigration(): Promise<void> {
-  const file = new URL(
-    "../../../drizzle/20261211173519_landed_costs_direct_debit_cash_reserve_ratios.sql",
-    import.meta.url,
+  await applyTestMigrationStatements(
+    pg,
+    "20261211173519_landed_costs_direct_debit_cash_reserve_ratios",
+    (statement) => /sepa_mandates|direct_debit_/.test(statement),
   );
-  for (const statement of (await Bun.file(file).text()).split(
-    "--> statement-breakpoint",
-  )) {
-    if (/sepa_mandates|direct_debit_/.test(statement)) {
-      await pg.exec(statement);
-    }
-  }
 }
 
 beforeAll(async () => {
@@ -382,24 +384,41 @@ describe("direct debit on the ledger tables", () => {
       expect(reasons).toContain(SkipReason.ALREADY_SUBMITTED);
     }
 
-    // The stored file can be fetched again without collecting twice.
-    const reopened = await DirectDebitCollectionRepository.create(
-      {
-        companyId: company,
-        collectionDate,
-        preview: true,
-        existingCollectionId: created.data.collectionId ?? undefined,
-      },
+    // The stored file can be opened again without collecting twice.
+    const { CollectionRecordRepository } =
+      await import("./collection/[collectionId]/repository");
+    const collectionId = created.data.collectionId ?? "";
+    const record = await CollectionRecordRepository.get(
+      collectionId,
       owner,
       logger,
       locale,
     );
-    expect(reopened.success && reopened.data.content).toBe(
-      created.data.content,
+    expect(record.success).toBe(true);
+    if (record.success) {
+      expect(record.data.content).toBe(created.data.content);
+      expect(record.data.collectionNumber).toBe(
+        created.data.collectionNumber ?? "",
+      );
+      expect(
+        record.data.items.map((row) => row.invoiceNumber).toSorted(),
+      ).toEqual(["INV-1", "INV-2"]);
+    }
+    // A plain member sees the collection but never the file with the accounts.
+    const readOnly = await CollectionRecordRepository.get(
+      collectionId,
+      member,
+      logger,
+      locale,
     );
-    expect(reopened.success && reopened.data.collectionNumber).toBe(
-      created.data.collectionNumber,
+    expect(readOnly.success && readOnly.data.content).toBeNull();
+    const stranger = await CollectionRecordRepository.get(
+      collectionId,
+      customerUser,
+      logger,
+      locale,
     );
+    expect(stranger.success).toBe(false);
 
     // A new invoice for Anna now goes out as RCUR.
     await pg.query(
@@ -429,6 +448,18 @@ describe("direct debit on the ledger tables", () => {
        JOIN sepa_mandates m ON m.id = i.mandate_id WHERE m.reference = 'M-BEN'`,
     );
     const itemId = item.rows[0]?.id ?? "";
+    const elsewhere = await DirectDebitReturnRepository.markReturned(
+      {
+        companyId: company,
+        collectionId: crypto.randomUUID(),
+        itemId,
+        reasonCode: "MD01",
+      },
+      owner,
+      logger,
+      locale,
+    );
+    expect(elsewhere.success).toBe(false);
     const result = await DirectDebitReturnRepository.markReturned(
       { companyId: company, itemId, reasonCode: "MD01" },
       owner,
@@ -439,10 +470,118 @@ describe("direct debit on the ledger tables", () => {
     if (result.success) {
       expect(result.data.status).toBe(DirectDebitItemStatus.RETURNED);
       expect(result.data.mandateRevoked).toBe(true);
+      expect(result.data.invoicePaid).toBe(false);
     }
     const mandate = await pg.query<{ status: string }>(
       `SELECT status FROM sepa_mandates WHERE reference = 'M-BEN'`,
     );
     expect(mandate.rows[0]?.status).toBe(MandateStatus.REVOKED);
+  });
+
+  it("lists the files with returns and what is still missing", async () => {
+    const { DirectDebitRepository } = await import("./repository");
+    const load = (
+      userId: string,
+      withReturns?: boolean,
+    ): ReturnType<typeof DirectDebitRepository.overview> =>
+      DirectDebitRepository.overview(
+        { companyId: company, withReturns },
+        userId,
+        logger,
+        locale,
+      );
+    const [all, returns, reader] = await Promise.all([
+      load(owner),
+      load(owner, true),
+      load(member),
+    ]);
+    expect(all.success && returns.success && reader.success).toBe(true);
+    if (!all.success || !returns.success || !reader.success) {
+      return;
+    }
+    expect(all.data.collections).toHaveLength(1);
+    expect(all.data.collections[0]?.returnedCount).toBe(1);
+    expect(all.data.withReturnsCount).toBe(1);
+    expect(returns.data.collections).toEqual(all.data.collections);
+    expect(all.data.activeMandates).toBe(1);
+    expect(all.data.canSetup).toBe(true);
+    expect(reader.data.canSetup).toBe(false);
+    expect(reader.data.canManage).toBe(false);
+  });
+
+  it("filters mandates, clears a note and replaces a lapsed mandate", async () => {
+    const { DirectDebitMandateRepository } =
+      await import("./mandate/repository");
+    const { MandateListRepository } = await import("./mandate/list/repository");
+    const { MandateRecordRepository } =
+      await import("./mandate/[mandateId]/repository");
+    const anna = await pg.query<{ id: string }>(
+      `SELECT id FROM sepa_mandates WHERE reference = 'M-ANNA'`,
+    );
+    const mandateId = anna.rows[0]?.id ?? "";
+    const note = async (text: string): Promise<string | null | undefined> => {
+      const saved = await DirectDebitMandateRepository.save(
+        {
+          companyId: company,
+          action: MandateAction.SAVE,
+          mandateId,
+          scheme: MandateScheme.CORE,
+          note: text,
+        },
+        owner,
+        logger,
+        locale,
+      );
+      return saved.success ? saved.data.mandate.note : undefined;
+    };
+    expect(await note("Signed at the counter")).toBe("Signed at the counter");
+    expect(await note("")).toBeNull();
+
+    // Four years without a collection: lapsed, so a new signature may follow.
+    await pg.query(
+      `UPDATE sepa_mandates SET signed_on = $1, last_collection_on = NULL WHERE id = $2`,
+      [day(-4 * 366), mandateId],
+    );
+    const lapsed = await MandateListRepository.list(
+      { companyId: company, status: MandateStatus.EXPIRED },
+      owner,
+      logger,
+      locale,
+    );
+    expect(lapsed.success).toBe(true);
+    if (lapsed.success) {
+      expect(lapsed.data.mandates.map((row) => row.id)).toEqual([mandateId]);
+      expect(lapsed.data.expiredCount).toBe(1);
+      expect(lapsed.data.revokedCount).toBe(1);
+      expect(lapsed.data.activeCount).toBe(0);
+    }
+    const renewed = await DirectDebitMandateRepository.save(
+      {
+        companyId: company,
+        action: MandateAction.SAVE,
+        partnerId: partnerA,
+        scheme: MandateScheme.CORE,
+        reference: "M-ANNA-NEW",
+        signedOn: day(0),
+        iban: IBAN_B,
+      },
+      owner,
+      logger,
+      locale,
+    );
+    expect(renewed.success && renewed.data.mandate.status).toBe(
+      MandateStatus.ACTIVE,
+    );
+    const old = await MandateRecordRepository.get(
+      mandateId,
+      owner,
+      logger,
+      locale,
+    );
+    expect(old.success).toBe(true);
+    if (old.success) {
+      expect(old.data.mandate.status).toBe(MandateStatus.EXPIRED);
+      expect(old.data.items.map((row) => row.invoiceNumber)).toEqual(["INV-1"]);
+    }
   });
 });

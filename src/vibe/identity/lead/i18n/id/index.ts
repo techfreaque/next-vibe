@@ -115,6 +115,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "Penolakan Anda tidak dapat disimpan. Muat ulang halaman dan coba lagi.",
     cannotLinkLeadToItself: "Prospek tidak bisa ditautkan ke dirinya sendiri",
     linkFailed: "Gagal menautkan prospek",
   },

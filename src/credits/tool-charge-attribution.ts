@@ -1,20 +1,20 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
-import { BRAVE_SEARCH_ALIAS } from "next-vibe/agent/web-search/brave/constants";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
+import { BRAVE_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/brave/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import {
   SearchProviderDB,
   type SearchProviderValue,
-} from "next-vibe/agent/web-search/enum";
-import { KAGI_ALIAS } from "next-vibe/agent/web-search/kagi/constants";
-import { MOJEEK_SEARCH_ALIAS } from "next-vibe/agent/web-search/mojeek/constants";
+} from "next-vibe/agent/tools/web-search/enum";
+import { KAGI_ALIAS } from "next-vibe/agent/tools/web-search/kagi/constants";
+import { MOJEEK_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/mojeek/constants";
 import {
   resolveSearchProvider,
   SEARCH_PROVIDER_REGISTRY,
-} from "next-vibe/agent/web-search/provider";
-import { YEP_SEARCH_ALIAS } from "next-vibe/agent/web-search/yep/constants";
+} from "next-vibe/agent/tools/web-search/provider";
+import { YEP_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/yep/constants";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";

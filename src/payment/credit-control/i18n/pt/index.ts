@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     invoiceNotFound: "Fatura não encontrada na empresa selecionada.",
     planNotFound: "Plano de parcelas não encontrado na empresa selecionada.",
     invoiceNotOpen:
-      "Acordos de parcelamento só podem ser criados para faturas ABERTAS.",
+      "Só é possível criar um plano de parcelamento para faturas em aberto.",
     invoiceAlreadySettled: "A fatura não possui saldo aberto restante.",
     duplicateActivePlan:
       "Esta fatura já possui um plano de parcelamento ativo.",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     summaryWaived: "Não cobrados",
     summaryOverdueInvoices: "Faturas vencidas",
     invoiceNotOpen:
-      "Encargos por atraso só podem ser calculados para faturas ABERTAS.",
+      "Só é possível calcular encargos por atraso para faturas em aberto.",
     invoiceNotOverdue:
       "A fatura ainda não está vencida na data selecionada (ou não possui data de vencimento).",
     invoiceAlreadySettled:

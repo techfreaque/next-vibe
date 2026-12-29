@@ -6,6 +6,7 @@ import * as React from "react";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
 import { useTouchDismiss } from "../hooks/use-touch-dismiss";
+import { isTextEntryFocused } from "../lib/dom";
 import type { StyleType } from "../utils/style-type";
 
 // Cross-platform types
@@ -259,15 +260,6 @@ export function PopoverPortal({
   );
 }
 PopoverPortal.displayName = PopoverPrimitive.Portal.displayName;
-
-/** Typing in the composer must not end because an info box opened. */
-function isTextEntryFocused(): boolean {
-  const active = document.activeElement;
-  return (
-    active instanceof HTMLElement &&
-    (active.isContentEditable || active.matches("input, textarea, select"))
-  );
-}
 
 function HintPopoverContent({
   hint,

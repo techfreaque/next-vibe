@@ -33,6 +33,7 @@ import { preloadAllLazyWidgets } from "next-vibe/unified-ui/_shared/lazy-widget"
 import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
+import { RETIRED_SHARE_IMAGE_PATHS } from "@/seo/retired-images";
 
 // ANSI helpers (inline - avoid importing heavy logger chain at middleware level)
 const C = {
@@ -207,7 +208,11 @@ const proxyMiddleware = createMiddleware().server(async ({ next, request }) => {
     : rawPath;
 
   // Skip logging for Vite internals and static assets
-  if (shouldSkipLog(url.pathname)) {
+  // Retired preview pictures have no file any more: the proxy redirects them.
+  if (
+    shouldSkipLog(url.pathname) &&
+    !RETIRED_SHARE_IMAGE_PATHS.has(url.pathname)
+  ) {
     return next();
   }
 

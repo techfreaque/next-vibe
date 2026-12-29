@@ -1,11 +1,5 @@
 "use client";
 
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "next-vibe/ui/components/accordion";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -28,11 +22,13 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
 import { ReportRangeControl } from "@/finance/report-period-control";
+import { exactVatPeriod } from "@/tax/vat-return/period";
 
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import {
@@ -41,6 +37,8 @@ import {
   ReportReadState,
 } from "../balance-sheet/report-controls";
 import { reportAmountClass } from "../report-amount-class";
+import { buildPeriodReportCsv } from "../report-csv";
+import { AccountingReportCsvButton } from "../report-csv-button";
 import type definition from "./definition";
 import type { TaxReportResponseOutput } from "./definition";
 
@@ -93,20 +91,82 @@ export function TaxReportWidget({
   const requestedCurrency = form.watch("currency")?.trim().toUpperCase();
   const from = formatAccountingDateInput(form.watch("from"));
   const to = formatAccountingDateInput(form.watch("to"));
+  const reportFrom = formatAccountingDateInput(data?.fromResponse);
+  const reportTo = formatAccountingDateInput(data?.toResponse);
   const ready =
     response?.success !== false &&
     (!showInputs ||
       ((!companyId || data?.reportCompanyId === companyId) &&
-        (!from || from === formatAccountingDateInput(data?.fromResponse)) &&
-        (!to || to === formatAccountingDateInput(data?.toResponse)) &&
+        (!from || from === reportFrom) &&
+        (!to || to === reportTo) &&
         (!requestedCurrency || data?.reportCurrency === requestedCurrency)));
   const formatAmount = (value: number): string =>
     formatMoney(value, data?.reportCurrency, locale);
 
+  const vatLabel = (direction: TaxLine["direction"]): string =>
+    t(
+      direction === "output"
+        ? "taxReport.response.vatCollected"
+        : "taxReport.response.vatReclaimable",
+    );
+  const csvExport =
+    ready &&
+    data?.vatCollected !== undefined &&
+    data.reportCurrency &&
+    reportFrom &&
+    reportTo
+      ? buildPeriodReportCsv({
+          report: "ledger-tax",
+          companyName: data.reportCompanyName,
+          fromDate: reportFrom,
+          toDate: reportTo,
+          currency: data.reportCurrency,
+          headers: {
+            company: t("taxReport.companyId.label"),
+            from: t("taxReport.from.label"),
+            to: t("taxReport.to.label"),
+            currency: t("reports.currency"),
+            section: t("reports.widget.section"),
+            code: t("taxReport.response.taxRateCode"),
+            account: t("taxReport.response.taxRateName"),
+            amount: t("taxReport.response.taxAmount"),
+          },
+          sections: [
+            ...(["output", "input"] as const).map((direction) => ({
+              label: vatLabel(direction),
+              rows: (data.lines ?? [])
+                .filter((line) => line.direction === direction)
+                .map((line) => ({
+                  code: line.taxRateCode,
+                  label: line.taxRateName,
+                  amount: line.taxAmount,
+                })),
+            })),
+            {
+              label: t("reports.widget.summary"),
+              rows: [
+                { label: vatLabel("output"), amount: data.vatCollected },
+                { label: vatLabel("input"), amount: data.vatReclaimable ?? 0 },
+                {
+                  label: t("taxReport.response.netVatPayable"),
+                  amount: data.netVatPayable ?? 0,
+                },
+              ],
+            },
+          ],
+        })
+      : null;
+
   const handleOpenVatReturn = (): void => {
     void import("@/tax/vat-return/definition").then((mod) =>
       navigation.push(mod.default.GET, {
-        data: { companyId: companyId || data?.reportCompanyId },
+        data: {
+          companyId: companyId || data?.reportCompanyId,
+          period:
+            reportFrom && reportTo
+              ? exactVatPeriod(reportFrom, reportTo)
+              : undefined,
+        },
       }),
     );
   };
@@ -132,60 +192,56 @@ export function TaxReportWidget({
         }
         actions={
           interactive && (
-            <ReportMenu
-              current="taxReport"
-              companyId={companyId || data?.reportCompanyId}
-            />
+            <>
+              <AccountingReportCsvButton report={csvExport} />
+              <ReportMenu
+                current="taxReport"
+                companyId={companyId || data?.reportCompanyId}
+                from={reportFrom}
+                through={reportTo}
+                currency={requestedCurrency || undefined}
+              />
+            </>
           )
         }
       />
       {showInputs && (
-        <ReportCompanyPicker
-          selectedId={companyId}
-          reportId={data?.reportCompanyId}
-          reportName={data?.reportCompanyName}
-          onChange={(id) => {
-            form.setValue("companyId", id, { shouldDirty: true });
-          }}
-        />
-      )}
-      {showInputs && hasCompany && (
-        <Accordion collapsible className="rounded-md border bg-card px-3">
-          <AccordionItem value="filters" className="border-0">
-            <AccordionTrigger
-              headingLevel={2}
-              className="min-h-10 py-2 text-sm"
-            >
-              {t("taxReport.widget.filters")}
-            </AccordionTrigger>
-            <AccordionContent>
-              <Div className="flex flex-wrap items-end gap-2">
-                <Div className="w-32">
-                  <CurrencySelectFieldWidget
-                    emptyIsCompanyCurrency
-                    fieldName="currency"
-                    field={{
-                      ...children.currency,
-                      description: undefined,
-                      placeholder: "reports.widget.autoCurrency",
-                    }}
-                  />
-                </Div>
-                <ReportRangeControl
-                  fromLabel={t("taxReport.from.label")}
-                  toLabel={t("taxReport.to.label")}
-                  from={from ?? formatAccountingDateInput(data?.fromResponse)}
-                  to={to ?? formatAccountingDateInput(data?.toResponse)}
-                  defaultPreset="yearToDate"
-                  onChange={({ from: start, to: end }) => {
-                    form.setValue("from", start, { shouldDirty: true });
-                    form.setValue("to", end, { shouldDirty: true });
+        <ReportControls collapsible={false}>
+          <ReportCompanyPicker
+            selectedId={companyId}
+            reportId={data?.reportCompanyId}
+            reportName={data?.reportCompanyName}
+            onChange={(id) =>
+              form.setValue("companyId", id, { shouldDirty: true })
+            }
+          />
+          {hasCompany && (
+            <>
+              <ReportRangeControl
+                fromLabel={t("taxReport.from.label")}
+                toLabel={t("taxReport.to.label")}
+                from={from ?? reportFrom}
+                to={to ?? reportTo}
+                defaultPreset="yearToDate"
+                onChange={({ from: start, to: end }) => {
+                  form.setValue("from", start, { shouldDirty: true });
+                  form.setValue("to", end, { shouldDirty: true });
+                }}
+              />
+              <Div className="w-52 max-w-full">
+                <CurrencySelectFieldWidget
+                  emptyIsCompanyCurrency
+                  fieldName="currency"
+                  field={{
+                    ...children.currency,
+                    description: undefined,
+                    placeholder: "reports.widget.autoCurrency",
                   }}
                 />
               </Div>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+            </>
+          )}
+        </ReportControls>
       )}
       {hasCompany && response?.success !== false && (
         <FormAlertWidget field={{}} />
@@ -245,6 +301,21 @@ export function TaxReportWidget({
             </Div>
           </Div>
 
+          {showInputs && (
+            <Div className="flex flex-wrap items-center gap-2">
+              <Span className="text-sm text-muted-foreground">
+                {t("taxReport.widget.vatReturnHint")}
+              </Span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleOpenVatReturn}
+              >
+                {t("reports.nav.vatReturn")}
+              </Button>
+            </Div>
+          )}
           {data.lines?.length ? (
             <Div className="max-w-4xl overflow-hidden rounded-md border">
               <H2 className="border-b bg-muted/50 px-3 py-2 text-sm font-semibold">
@@ -254,11 +325,7 @@ export function TaxReportWidget({
                 <TaxLineRow
                   key={line.accountId}
                   line={line}
-                  direction={t(
-                    line.direction === "output"
-                      ? "taxReport.response.vatCollected"
-                      : "taxReport.response.vatReclaimable",
-                  )}
+                  direction={vatLabel(line.direction)}
                   formatAmount={formatAmount}
                 />
               ))}
@@ -268,15 +335,6 @@ export function TaxReportWidget({
               size="compact"
               className="rounded-md border border-dashed"
               title={t("taxReport.widget.noData")}
-              action={
-                showInputs
-                  ? {
-                      label: t("reports.nav.vatReturn"),
-                      onClick: handleOpenVatReturn,
-                      variant: "outline",
-                    }
-                  : undefined
-              }
             />
           )}
         </Div>

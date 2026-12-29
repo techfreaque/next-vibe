@@ -27,6 +27,14 @@ export const translations = {
       background: "Background",
       remote: "Remote",
     },
+    folderTitles: {
+      private: "Private Threads",
+      incognito: "Incognito Threads",
+      shared: "Shared Threads",
+      public: "Public 1A Threads",
+      background: "Background",
+      remote: "Remote",
+    },
     foldersShort: {
       private: "Private",
       shared: "Shared",
@@ -234,6 +242,7 @@ export const translations = {
     creditsSingle: "1 credit",
     creditsExact: "{{cost}} credits",
     modelOnly: "Model Only",
+    chooseModel: "Choose a model",
     editModelSettings: "Edit model settings",
     editSettings: "Edit settings",
     switchSkill: "Switch Skill",
@@ -283,7 +292,6 @@ export const translations = {
     newChat: "New Chat",
     publicThreadCategoryRequired:
       "Choose a category folder for public threads.",
-    privateChats: "Private Chats",
     search: "Search",
     delete: "Delete",
     cancel: "Cancel",
@@ -475,7 +483,14 @@ export const translations = {
       "failed-to-generate": "Failed to generate audio",
     },
   },
+  timestamp: {
+    justNow: "just now",
+    minutesAgo: "{{count}}m ago",
+    hoursAgo: "{{count}}h ago",
+    daysAgo: "{{count}}d ago",
+  },
   post: {
+    number: "No.{{number}}",
     title: "Chat",
     description: "Chat interface",
   },

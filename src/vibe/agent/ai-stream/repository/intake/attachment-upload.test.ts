@@ -180,7 +180,7 @@ test("infers allowlisted MIME type from extension on server intake and reports e
 test("the turn names each file by its stored path before the upload ends", async () => {
   const { MessagesRepository } =
     await import("../../../chat/threads/[threadId]/messages/repository");
-  const { FileAttachmentHandler } = await import("../handlers/attachments");
+  const { FileAttachmentHandler } = await import("../attachments/attachments");
   const storage = (await import("../../../chat/storage")).getStorageAdapter();
   const insert = spyOn(
     MessagesRepository,

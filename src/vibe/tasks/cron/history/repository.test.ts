@@ -43,12 +43,18 @@ beforeAll(async () => {
       task_name text NOT NULL, execution_id text NOT NULL UNIQUE,
       status text NOT NULL, priority text NOT NULL, started_at timestamp NOT NULL,
       completed_at timestamp, duration_ms integer, error jsonb, result jsonb,
-      environment text, config jsonb NOT NULL, created_at timestamp NOT NULL DEFAULT now()
+      environment text, triggered_by text, config jsonb NOT NULL, created_at timestamp NOT NULL DEFAULT now()
     );
   `);
   await pg.query(
     "INSERT INTO cron_tasks (id, user_id, display_name, route_id, priority) VALUES ($1, $2, $3, $4, $5)",
-    [taskId, ownerId, "Audit preview", "vibe.tasks.audit-preview", CronTaskPriority.LOW],
+    [
+      taskId,
+      ownerId,
+      "Audit preview",
+      "vibe.tasks.audit-preview",
+      CronTaskPriority.LOW,
+    ],
   );
   await pg.query(
     `INSERT INTO cron_tasks (id, user_id, hidden, enabled, display_name, route_id, priority)
@@ -112,7 +118,9 @@ it("counts the same owner-scoped runs matched by display name and execution prio
   expect(result.success && result.data.statusCounts.failed).toBe(1);
   expect(result.success && result.data.hasMore).toBe(true);
   expect(result.success && result.data.executions[0]?.taskId).toBe(taskId);
-  expect(result.success && result.data.executions[0]?.priority).toBe(CronTaskPriority.HIGH);
+  expect(result.success && result.data.executions[0]?.priority).toBe(
+    CronTaskPriority.HIGH,
+  );
 });
 
 it("keeps task identity in a filtered run view and does not reveal another owner's task", async () => {
@@ -160,9 +168,9 @@ it("matches report scope, including hidden enabled tasks and optionally disabled
     run(TaskHistoryScope.ENABLED),
     run(TaskHistoryScope.ALL),
   ]);
-  expect(enabled.success && enabled.data.executions.map((r) => r.taskId)).toEqual([
-    "hidden-active",
-  ]);
+  expect(
+    enabled.success && enabled.data.executions.map((r) => r.taskId),
+  ).toEqual(["hidden-active"]);
   expect(all.success && all.data.totalCount).toBe(2);
 });
 
@@ -214,6 +222,14 @@ it("gives an admin the numbers of another person's run, not its content", async 
     messages: 12,
     files: 1,
     changed: ["/memories/health.md", "/documents/plan.md"],
+    lines: [
+      {
+        id: crypto.randomUUID(),
+        text: "Private appointment",
+        source: "According to a private chat",
+        target: "/memories/health.md",
+      },
+    ],
     more: false,
   };
   const result = { text: "Private", creditCost: 3.5, memoryRun: run };
@@ -243,6 +259,12 @@ it("gives an admin the numbers of another person's run, not its content", async 
   expect(await seenBy(ownerId)).toEqual(result);
   expect(await seenBy(otherOwnerId)).toEqual({
     creditCost: 3.5,
-    memoryRun: { ...run, changeId: null, changed: [], changedCount: 2 },
+    memoryRun: {
+      ...run,
+      changeId: null,
+      changed: [],
+      lines: [],
+      changedCount: 2,
+    },
   });
 });

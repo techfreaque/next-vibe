@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Duas formas de ganhar. Você não precisa escolher.",
     description:
       "O programa de indicação do {{appName}} sem complicação. Compartilhe um link e ganhe {{directPct}}. Crie uma skill e ganhe {{skillBonusPct}} mesmo quando outros a divulgam.",
-    category: "Programa de afiliados",
     imageAlt:
       "Uma pessoa compartilhando um link e ganhando dinheiro de forma passiva",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Para iniciantes",
     readTime: "5 min de leitura",
     title: "Duas formas de ganhar. Você não precisa escolher.",
     subtitle:

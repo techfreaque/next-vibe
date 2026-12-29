@@ -24,7 +24,7 @@ import {
   loadPaymentPlan,
   planRowOut,
   todayIso,
-} from "../server";
+} from "../shared/load-plan";
 import type {
   PaymentPlanScheduleRequest,
   PaymentPlanScheduleResponse,

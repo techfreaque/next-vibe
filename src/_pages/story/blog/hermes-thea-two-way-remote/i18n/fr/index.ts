@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Hermes et Thea : fils distants bilatéraux | {{appName}}",
     description:
       "Votre IA locale et votre IA cloud exécutent des fils l'une pour l'autre. Pas de clé API sur l'instance ? L'appelant reprend la boucle et la termine.",
-    category: "Hermes & Thea",
     imageAlt: "Hermes et Thea : deux instances next-vibe connectées",
     keywords:
       "Hermes, Thea, next-vibe, fils distants, IA auto-hébergée, websocket inversé, clé API de secours, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Hermes & Thea",
     readTime: "6 min de lecture",
     title: "Deux IA. Une conversation. Dans les deux sens.",
     subtitle:

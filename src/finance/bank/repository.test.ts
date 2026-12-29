@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -5,10 +6,14 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { AccountSubtype, JournalEntryStatus, LineType } from "@/chart-of-accounts/enum";
+import {
+  AccountSubtype,
+  JournalEntryStatus,
+  LineType,
+} from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { BANK_STATEMENT_HEADER } from "./csv";
+import { BANK_STATEMENT_HEADER } from "./statement/csv";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./tests/split-ledger-ddl";
 import listDefinition, { type BankListRequest } from "./list/definition";
 
@@ -78,11 +83,7 @@ beforeAll(async () => {
       ('${secondAccountId}', '${companyId}', '1210', 'Secondary bank', '${AccountSubtype.BANK}', true, true),
       ('${foreignAccountId}', '${otherCompanyId}', '1200', 'Foreign bank', '${AccountSubtype.BANK}', true, true);
   `);
-  await pg.exec(
-    await Bun.file(
-      new URL("../../../drizzle/20261125195059_broad_lyja.sql", import.meta.url),
-    ).text(),
-  );
+  await applyTestMigrations(pg, "20261125195059_broad_lyja");
   await pg.exec(`
     ALTER TABLE bank_statement_lines
       ADD COLUMN value_date date,
@@ -125,11 +126,7 @@ beforeAll(async () => {
       fee_account_id uuid, configured_by_user_id uuid, updated_at timestamp
     );
   `);
-  await pg.exec(
-    await Bun.file(
-      new URL("../../../drizzle/20261207105600_bank_statements.sql", import.meta.url),
-    ).text(),
-  );
+  await applyTestMigrations(pg, "20261207105600_bank_statements");
   // Bill candidates subtract bank-split allocations and supplier credit notes.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
@@ -142,17 +139,31 @@ function csv(...rows: string[]): string {
 it("imports exact rows once per bank account and rolls back conflicting batches", async () => {
   const { BankReconciliationRepository: Bank } = await import("./repository");
   const submit = (text: string, account = accountId, user = accountantId) =>
-    Bank.importStatement(user, { companyId, accountId: account, csv: text }, logger, defaultLocale);
+    Bank.importStatement(
+      user,
+      { companyId, accountId: account, csv: text },
+      logger,
+      defaultLocale,
+    );
   const one = csv("bank:stable,2026-11-25,+12.3456,EUR");
   expect((await submit(one, foreignAccountId)).success).toBe(false);
   expect((await submit(one, accountId, viewerId)).success).toBe(false);
   const imports = await Promise.all([submit(one), submit(one)]);
-  expect(imports.filter((result) => result.success && result.data.imported === 1)).toHaveLength(1);
-  expect(imports.filter((result) => result.success && result.data.skipped === 1)).toHaveLength(1);
+  expect(
+    imports.filter((result) => result.success && result.data.imported === 1),
+  ).toHaveLength(1);
+  expect(
+    imports.filter((result) => result.success && result.data.skipped === 1),
+  ).toHaveLength(1);
 
-  const conflict = csv("bank:fresh,2026-11-26,12.3456,EUR", "bank:stable,2026-11-25,12.3457,EUR");
+  const conflict = csv(
+    "bank:fresh,2026-11-26,12.3456,EUR",
+    "bank:stable,2026-11-25,12.3457,EUR",
+  );
   expect((await submit(conflict)).success).toBe(false);
-  expect((await submit(csv("bank:currency,2026-11-25,4,USD"))).success).toBe(false);
+  expect((await submit(csv("bank:currency,2026-11-25,4,USD"))).success).toBe(
+    false,
+  );
   expect((await submit(one, secondAccountId)).success).toBe(true);
 
   const list = await Bank.listOpen(
@@ -177,7 +188,9 @@ it("imports exact rows once per bank account and rolls back conflicting batches"
     "SELECT account_id, imported_by_user_id FROM bank_statement_lines WHERE transaction_id = 'bank:stable'",
   );
   expect(rows).toHaveLength(2);
-  expect(rows.every((row) => row.imported_by_user_id === accountantId)).toBe(true);
+  expect(rows.every((row) => row.imported_by_user_id === accountantId)).toBe(
+    true,
+  );
   await expect(
     pg.query(
       `INSERT INTO bank_statement_lines (company_id, account_id, transaction_id, booked_date, amount, currency)
@@ -237,7 +250,11 @@ it("matches only an equal signed bank leg and records confirmation without writi
   expect(outbound?.id).toBeDefined();
   const inboundLeg = await addJournalLeg("JE-inbound", LineType.DEBIT);
   const outboundLeg = await addJournalLeg("JE-outbound", LineType.CREDIT);
-  const wrongScope = await addJournalLeg("JE-other-company", LineType.DEBIT, otherCompanyId);
+  const wrongScope = await addJournalLeg(
+    "JE-other-company",
+    LineType.DEBIT,
+    otherCompanyId,
+  );
   const wrongAccount = await addJournalLeg(
     "JE-other-account",
     LineType.DEBIT,
@@ -278,7 +295,9 @@ it("matches only an equal signed bank leg and records confirmation without writi
     "-24.1234",
   );
   const before = await pg.query("SELECT * FROM journal_entries ORDER BY id");
-  const beforeLines = await pg.query("SELECT * FROM journal_entry_lines ORDER BY id");
+  const beforeLines = await pg.query(
+    "SELECT * FROM journal_entry_lines ORDER BY id",
+  );
 
   const matches = await Bank.findCandidates(
     viewerId,
@@ -295,8 +314,19 @@ it("matches only an equal signed bank leg and records confirmation without writi
     expect(matches.data.matches).toHaveLength(1);
   }
 
-  const match = (lineId: string, journalLineId: string, confirm = true, user = accountantId) =>
-    Bank.match(user, { companyId, journalLineId, confirm }, { lineId }, logger, defaultLocale);
+  const match = (
+    lineId: string,
+    journalLineId: string,
+    confirm = true,
+    user = accountantId,
+  ) =>
+    Bank.match(
+      user,
+      { companyId, journalLineId, confirm },
+      { lineId },
+      logger,
+      defaultLocale,
+    );
   for (const candidate of [
     outboundLeg,
     wrongScope,
@@ -308,9 +338,14 @@ it("matches only an equal signed bank leg and records confirmation without writi
     expect((await match(first.id, candidate)).success).toBe(false);
   }
   expect((await match(first.id, inboundLeg, false)).success).toBe(false);
-  expect((await match(first.id, inboundLeg, true, viewerId)).success).toBe(false);
+  expect((await match(first.id, inboundLeg, true, viewerId)).success).toBe(
+    false,
+  );
 
-  const concurrent = await Promise.all([match(first.id, inboundLeg), match(second.id, inboundLeg)]);
+  const concurrent = await Promise.all([
+    match(first.id, inboundLeg),
+    match(second.id, inboundLeg),
+  ]);
   expect(concurrent.filter((result) => result.success)).toHaveLength(1);
   const winner = concurrent[0]?.success ? first.id : second.id;
   const original = concurrent[0].success ? concurrent[0] : concurrent[1];
@@ -321,23 +356,30 @@ it("matches only an equal signed bank leg and records confirmation without writi
   const audit = await pg.query<{
     matched_by_user_id: string;
     matched_at: string;
-  }>("SELECT matched_by_user_id, matched_at FROM bank_statement_lines WHERE id IN ($1, $2)", [
-    winner,
-    outbound.id,
-  ]);
+  }>(
+    "SELECT matched_by_user_id, matched_at FROM bank_statement_lines WHERE id IN ($1, $2)",
+    [winner, outbound.id],
+  );
   expect(audit.rows).toHaveLength(2);
   expect(
-    audit.rows.every((row) => row.matched_by_user_id === accountantId && Boolean(row.matched_at)),
+    audit.rows.every(
+      (row) =>
+        row.matched_by_user_id === accountantId && Boolean(row.matched_at),
+    ),
   ).toBe(true);
-  expect(await pg.query("SELECT * FROM journal_entries ORDER BY id")).toEqual(before);
-  expect(await pg.query("SELECT * FROM journal_entry_lines ORDER BY id")).toEqual(beforeLines);
+  expect(await pg.query("SELECT * FROM journal_entries ORDER BY id")).toEqual(
+    before,
+  );
+  expect(
+    await pg.query("SELECT * FROM journal_entry_lines ORDER BY id"),
+  ).toEqual(beforeLines);
 
   const loser = winner === first.id ? second.id : first.id;
   await expect(
-    pg.query("UPDATE bank_statement_lines SET matched_journal_line_id = $1 WHERE id = $2", [
-      inboundLeg,
-      loser,
-    ]),
+    pg.query(
+      "UPDATE bank_statement_lines SET matched_journal_line_id = $1 WHERE id = $2",
+      [inboundLeg, loser],
+    ),
   ).rejects.toThrow();
 });
 
@@ -389,7 +431,9 @@ it("paginates company close evidence with both booking days included", async () 
   } satisfies BankListRequest;
   const list = (data: BankListRequest, actor = viewerId) =>
     Bank.listOpen(actor, data, logger, defaultLocale);
-  expect(listDefinition.GET.requestSchema.safeParse(request).success).toBe(true);
+  expect(listDefinition.GET.requestSchema.safeParse(request).success).toBe(
+    true,
+  );
   expect(
     listDefinition.GET.requestSchema.safeParse({
       ...request,
@@ -442,7 +486,11 @@ it("paginates company close evidence with both booking days included", async () 
   );
   expect(evidence.every(({ isMatched }) => isMatched === false)).toBe(true);
   expect(evidence.map(({ transactionId }) => transactionId)).toEqual(
-    expect.arrayContaining(["close-first-day", "close-last-day", "close-archived"]),
+    expect.arrayContaining([
+      "close-first-day",
+      "close-last-day",
+      "close-archived",
+    ]),
   );
   expect(await list({ ...request, status: "matched" })).toMatchObject({
     success: true,
@@ -458,11 +506,16 @@ it("paginates company close evidence with both booking days included", async () 
     success: true,
     data: { total: 31 },
   });
-  expect(await list({ companyId, bookedThrough: "2026-10-01", page: 1 })).toMatchObject({
+  expect(
+    await list({ companyId, bookedThrough: "2026-10-01", page: 1 }),
+  ).toMatchObject({
     success: true,
     data: {
       total: 2,
-      lines: [{ transactionId: "close-before" }, { transactionId: "close-first-day" }],
+      lines: [
+        { transactionId: "close-before" },
+        { transactionId: "close-first-day" },
+      ],
     },
   });
   expect(await list({ ...request, bookedFrom: "2026-10-31" })).toMatchObject({
@@ -477,10 +530,12 @@ it("paginates company close evidence with both booking days included", async () 
     success: false,
     errorType: ErrorResponseTypes.FORBIDDEN,
   });
-  expect(await list({ ...request, accountId: foreignAccountId })).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.NOT_FOUND,
-  });
+  expect(await list({ ...request, accountId: foreignAccountId })).toMatchObject(
+    {
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    },
+  );
   expect(await list({ ...request, bookedFrom: "2026-11-01" })).toMatchObject({
     success: false,
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -500,7 +555,10 @@ it("paginates company close evidence with both booking days included", async () 
      VALUES ($1, $2, 'close-invalid-account-link', '2026-10-31', 1, 'EUR')`,
     [companyId, foreignAccountId],
   );
-  expect(await list(request)).toMatchObject({ success: true, data: { total: 29 } });
+  expect(await list(request)).toMatchObject({
+    success: true,
+    data: { total: 29 },
+  });
 
   const statementId = crypto.randomUUID();
   await pg.query(
@@ -518,7 +576,9 @@ it("paginates company close evidence with both booking days included", async () 
     success: true,
     data: { total: 19, statementComparison: undefined },
   });
-  expect(await list({ companyId, accountId, page: 1, statementId })).toMatchObject({
+  expect(
+    await list({ companyId, accountId, page: 1, statementId }),
+  ).toMatchObject({
     success: true,
     data: {
       total: 1,
@@ -572,10 +632,22 @@ it("accepts only selected, current suggestions backed by a document reference", 
   if (!list.success) {
     return;
   }
-  const exact = list.data.lines.find((line) => line.transactionId === "selected-strong")?.suggestion;
-  const review = list.data.lines.find((line) => line.transactionId === "selected-weak")?.suggestion;
-  expect(exact).toMatchObject({ targetId: strong, canAccept: true, basis: "reference" });
-  expect(review).toMatchObject({ targetId: weak, canAccept: false, basis: "amount_date" });
+  const exact = list.data.lines.find(
+    (line) => line.transactionId === "selected-strong",
+  )?.suggestion;
+  const review = list.data.lines.find(
+    (line) => line.transactionId === "selected-weak",
+  )?.suggestion;
+  expect(exact).toMatchObject({
+    targetId: strong,
+    canAccept: true,
+    basis: "reference",
+  });
+  expect(review).toMatchObject({
+    targetId: weak,
+    canAccept: false,
+    basis: "amount_date",
+  });
   if (!exact || !review) {
     return;
   }
@@ -588,7 +660,9 @@ it("accepts only selected, current suggestions backed by a document reference", 
   );
   expect(skipped).toMatchObject({ success: true, data: { matchedCount: 0 } });
 
-  const before = await pg.query("SELECT * FROM journal_entry_lines ORDER BY id");
+  const before = await pg.query(
+    "SELECT * FROM journal_entry_lines ORDER BY id",
+  );
   const applied = await Bank.autoMatchAccount(
     accountantId,
     { ...scope, selected: [exact] },
@@ -597,7 +671,10 @@ it("accepts only selected, current suggestions backed by a document reference", 
   );
   expect(applied).toMatchObject({
     success: true,
-    data: { matchedCount: 1, items: [{ lineId: exact.lineId, targetId: strong, applied: true }] },
+    data: {
+      matchedCount: 1,
+      items: [{ lineId: exact.lineId, targetId: strong, applied: true }],
+    },
   });
   const result = await pg.query(
     "SELECT transaction_id, matched_journal_line_id FROM bank_statement_lines WHERE id IN ($1, $2) ORDER BY transaction_id",
@@ -607,5 +684,7 @@ it("accepts only selected, current suggestions backed by a document reference", 
     { transaction_id: "selected-strong", matched_journal_line_id: strong },
     { transaction_id: "selected-weak", matched_journal_line_id: null },
   ]);
-  expect(await pg.query("SELECT * FROM journal_entry_lines ORDER BY id")).toEqual(before);
+  expect(
+    await pg.query("SELECT * FROM journal_entry_lines ORDER BY id"),
+  ).toEqual(before);
 });

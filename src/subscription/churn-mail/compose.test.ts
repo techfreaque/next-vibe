@@ -108,15 +108,20 @@ describe("churn alert rules", () => {
     expect(alert.next).toContain("No follow-up");
     expect(alert.subject).not.toContain("Customer Request");
     expect(alert.body).not.toContain("sub_fixture");
-    expect(new URL(alert.actions[0]?.href ?? "").pathname).toContain(
-      `/ops/account/${subscription.userId}`,
+    const userLink = new URL(alert.actions[0]?.href ?? "");
+    expect(userLink.pathname).toBe("/en-US/tools/users-view");
+    expect(userLink.searchParams.get("arg.userId")).toBe(subscription.userId);
+    const billingLink = new URL(alert.actions[1]?.href ?? "");
+    expect(billingLink.pathname).toBe("/en-US/tools/users-view");
+    expect(billingLink.searchParams.get("arg.userId")).toBe(
+      subscription.userId,
     );
-    expect(new URL(alert.actions[1]?.href ?? "").searchParams.get("tab")).toBe(
-      "billing",
+    expect(billingLink.searchParams.get("arg.tab")).toBe("billing");
+    const ticketsLink = new URL(alert.actions[2]?.href ?? "");
+    expect(ticketsLink.pathname).toBe("/en-US/tools/support-tickets-admin");
+    expect(ticketsLink.searchParams.get("arg.customerId")).toBe(
+      subscription.userId,
     );
-    expect(
-      new URL(alert.actions[2]?.href ?? "").searchParams.get("customer"),
-    ).toBe(subscription.userId);
   });
 
   it("prioritizes observed errors for an active account and shows the fix date", () => {
@@ -250,7 +255,7 @@ describe("churn alert rules", () => {
     expect(alert.body).toContain("Model changes within chats: 3");
     expect(alert.body).toContain("Additional answers to the same prompt: 2");
     expect(alert.body).toContain("Projects task for T-42");
-    expect(alert.body).toContain(`/ops/project-task/${taskId}`);
+    expect(alert.body).toContain(`/tools/projects-task?arg.taskId=${taskId}`);
   });
 
   it("uses net revenue and keeps issuer refund references out of the notice", () => {

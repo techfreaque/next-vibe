@@ -22,12 +22,12 @@ import {
   clearRouteStalls,
   isRouteStalled,
   recordProviderAccountHold,
-} from "../../providers/route-stall-breaker";
-import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
+} from "../../providers/routing/route-stall-breaker";
+import { markProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import { scopedTranslation } from "../../stream/i18n";
-import { StreamErrorType } from "../core/constants";
-import { MessageDbWriter } from "../core/message-db-writer";
-import { TurnTiming } from "../core/turn-timing";
+import { StreamErrorType } from "../run-state/constants";
+import { MessageDbWriter } from "../messages/message-db-writer";
+import { TurnTiming } from "../timing/turn-timing";
 import { StreamErrorHandler, TimeoutErrorHandler } from "./errors";
 
 const THREAD_ID = "00000000-0000-4000-8000-0000000000c1";
@@ -153,7 +153,10 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       // T-204: a refusal was stored as status 500 of an external service.
       expect(emitted?.error.errorType).toEqual(ErrorResponseTypes.CONTENT_REFUSED);
       // A refused turn has no debit: its reason is kept on the error message.
-      expect(emitted?.refusal).toEqual(REFUSAL);
+      expect(emitted?.refusal).toMatchObject({
+        ...REFUSAL,
+        providerRoute: { model: ChatModelId.CLAUDE_SONNET_5_5, ...route },
+      });
       // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
       // of the account, so the next turn must take the model's next route.
       // One thread's refusal holds the route for that thread only; others
@@ -169,7 +172,12 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
         expect.objectContaining({ providerErrorKey: "errors.contentFiltered" }),
       );
       expect(emitted?.errorType).toBe(StreamErrorType.STREAM_ERROR);
-      expect(emitted?.refusal).toBeUndefined();
+      // The provider's own words stay in the error row.
+      expect(emitted?.refusal).toEqual({
+        code: REFUSAL.code,
+        type: REFUSAL.type,
+        providerRoute: { model: ChatModelId.CLAUDE_SONNET_5_5, ...route },
+      });
       expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(false);
     }
   }
@@ -226,6 +234,66 @@ it("preserves the provider failure when the SDK result has no completed step", a
   expect(emitted?.causeKey).toBe(
     "errors.upstreamConnectionClosed",
   );
+});
+
+// Prod 2026-12-28: NanoGPT ended a free offer and every turn on it read
+// "unknown error", with nothing on the message that named the cause.
+it.each([
+  ["free_tier_ended", "errors.modelUnavailable"],
+  ["some_new_refusal", "errors.streamError"],
+])("names a provider's %s refusal on the message", async (code, causeKey) => {
+  const dbWriter = makeWriter();
+  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+  await StreamErrorHandler.handleStreamError({
+    error: markProviderFailureLogged(
+      new APICallError({
+        message: "This offer is over",
+        url: "https://provider.example/v1/chat/completions",
+        requestBodyValues: {},
+        statusCode: 400,
+      }),
+    ),
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    modelConfig: {
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "example/model:free",
+    },
+    providerErrorText: null,
+    providerFailure: {
+      code,
+      type: "invalid_request_error",
+      message: "This offer is over",
+      requestId: "req_1",
+    },
+    streamFailureEvidence: {
+      streamRunId: null,
+      providerRequestIds: [],
+      streamedChars: 0,
+      completedSteps: 0,
+      finishFailure: null,
+    },
+    threadId: THREAD_ID,
+    user,
+    lastParentId: null,
+    lastSequenceId: null,
+    dbWriter,
+    logger,
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  });
+  const emitted = emit.mock.calls[0]?.[0];
+  expect(emitted?.causeKey).toBe(causeKey);
+  expect(emitted?.error.errorType).toEqual(
+    ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  );
+  expect(emitted?.refusal).toEqual({
+    code,
+    type: "invalid_request_error",
+    requestId: "req_1",
+  });
+  // The provider wrapper wrote the row; the turn adds no second one.
+  expect(logError).not.toHaveBeenCalled();
 });
 
 it.each([true, false])(
@@ -344,7 +412,10 @@ it("keeps the refusal reason on the stored error message", async () => {
   const timing = new TurnTiming(Date.now());
   timing.startStep(0);
   timing.startAttempt()?.headers(403, "req_refused", undefined, REFUSAL);
-  expect(timing.latestProviderFailure()).toEqual(REFUSAL);
+  expect(timing.latestProviderFailure()).toEqual({
+    ...REFUSAL,
+    requestId: "req_refused",
+  });
   // A later answered request is not the refused one.
   timing.startAttempt()?.headers(200, "req_answered");
   expect(timing.latestProviderFailure()).toBeUndefined();

@@ -11,6 +11,7 @@ import { describe, expect } from "vitest";
 import { z } from "zod";
 
 import {
+  getAtlasFixture,
   postAtlas,
   prepareAtlasCompany,
   saveAdminViewMatrix,
@@ -18,7 +19,7 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import inventoryDashboard from "@/inventory/dashboard/definition";
 import { stockLevels, stockMovements, warehouses } from "@/inventory/db";
-import { scopedTranslation as inventoryTranslation } from "@/inventory/i18n";
+import { scopedTranslation as inventoryTranslation } from "@/inventory/figures/i18n";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { catalogProducts } from "@/products/db";
@@ -28,6 +29,7 @@ import { purchaseOrderLines, purchaseOrders, purchaseReceipts } from "../db";
 import { scopedTranslation } from "../i18n";
 import orderDetails from "../order/[poId]/get/definition";
 import receiveDefinition from "../order/[poId]/receive/definition";
+import orderList from "../order/list/definition";
 import { contactPartners } from "@/contacts/db";
 
 describe("Purchasing receipt and supplier bill", () => {
@@ -36,7 +38,7 @@ describe("Purchasing receipt and supplier bill", () => {
   e2e.it(
     "receives stock in two partial shipments before converting exactly one supplier bill",
     async (fixtures) => {
-      const { companyId, userId } = await prepareAtlasCompany(
+      const { companyId, userId, headers } = await prepareAtlasCompany(
         fixtures,
         "E2E Purchasing Company",
       );
@@ -144,6 +146,21 @@ describe("Purchasing receipt and supplier bill", () => {
           ...(receiptId ? { receiptId } : {}),
           lines: [{ poLineId, quantityReceived }],
         });
+      const readyToBill = async (): Promise<string[]> => {
+        const response = await getAtlasFixture(
+          `${fixtures.baseUrl}/api/${E2E_LOCALE}/purchasing/order/list`,
+          { companyId, readyToBill: "true" },
+          headers,
+        );
+        expect(response.ok).toBe(true);
+        const { data } = z
+          .object({
+            success: z.literal(true),
+            data: orderList.GET.responseSchema,
+          })
+          .parse(await response.json());
+        return data.result?.map((row) => row.id) ?? [];
+      };
       const openOrder = () =>
         fixtures.gotoReady(
           `/tools/${getPreferredToolName(orderDetails.GET)}?${new URLSearchParams({ "arg.poId": poId })}`,
@@ -196,7 +213,7 @@ describe("Purchasing receipt and supplier bill", () => {
       };
       const visitInventory = async (low: number): Promise<void> => {
         const quantity = page
-          .getByText(inventoryT("dashboard.get.widget.kpiInStock"), {
+          .getByText(inventoryT("get.figures.productsInStock.label"), {
             exact: true,
           })
           .locator("../following-sibling::*[1]")
@@ -207,7 +224,7 @@ describe("Purchasing receipt and supplier bill", () => {
           () => quantity.waitFor(),
         );
         await page
-          .getByText(inventoryT("dashboard.get.widget.kpiLowStock"), {
+          .getByText(inventoryT("get.figures.productsLowOnStock.label"), {
             exact: true,
           })
           .locator("../following-sibling::*[1]")
@@ -240,6 +257,7 @@ describe("Purchasing receipt and supplier bill", () => {
         .last()
         .click();
       expect((await confirmed).ok()).toBe(true);
+      expect(await readyToBill()).toEqual([]);
       const partialId = await submitReceipt("2");
       expect(partialId).toBeTruthy();
       expect((await receive(2, partialId)).ok).toBe(true);
@@ -257,6 +275,8 @@ describe("Purchasing receipt and supplier bill", () => {
           .from(paymentBills)
           .where(eq(paymentBills.companyId, companyId)),
       ).toHaveLength(0);
+
+      expect(await readyToBill()).toEqual([poId]);
 
       // Received goods can be billed before the rest arrives (three-way match);
       // this flow waits for the full delivery and bills it once.
@@ -305,7 +325,7 @@ describe("Purchasing receipt and supplier bill", () => {
       await page
         .locator("#admin-tool-inventory-dashboard")
         .getByRole("button", {
-          name: inventoryT("dashboard.get.widget.navStockLevels"),
+          name: inventoryT("get.links.stock"),
           exact: true,
         })
         .click();
@@ -343,6 +363,7 @@ describe("Purchasing receipt and supplier bill", () => {
         .last()
         .click();
       expect((await converted).ok()).toBe(true);
+      expect(await readyToBill()).toEqual([]);
       const duplicates = await Promise.all([convert(), convert()]);
       expect(duplicates.every((response) => !response.ok)).toBe(true);
       const bills = await db
@@ -359,24 +380,11 @@ describe("Purchasing receipt and supplier bill", () => {
         taxAmount: 10,
         journalEntryId: null,
       });
-      const billRead = page.waitForResponse(
-        (reply) =>
-          reply.ok() &&
-          new URL(reply.url()).pathname.endsWith(
-            `/payment/bill/${bill?.id}/get`,
-          ),
+      await page.waitForURL(
+        (url) => url.searchParams.get("arg.billId") === bill?.id,
       );
       await page
-        .getByRole("button", {
-          name: t("orderConvertToBill.post.widget.viewBill"),
-          exact: true,
-        })
-        .click();
-      await billRead;
-      await page
-        .getByText("E2E Stock Vendor, E2E Purchasing Company", { exact: true })
-        .filter({ visible: true })
-        .first()
+        .getByRole("heading", { name: "E2E Stock Vendor", exact: true })
         .waitFor();
       if (process.env["PURCHASING_WORKFLOW_SHOTS"] === "1") {
         await saveAdminViewMatrix(

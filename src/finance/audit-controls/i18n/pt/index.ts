@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Escore Z",
   },
   fields: {
+    details: "Detalhes",
+    page: "Página",
+    pageSize: "Achados por página",
     approvalThreshold: "Limite de aprovação",
     companyId: "Empresa",
     currency: "Moeda",
@@ -206,22 +209,14 @@ export const translations: typeof enTranslations = {
     description:
       "Varre a contabilidade atrás de lançamentos no fim de semana, contas bancárias de fornecedores trocadas, contas fracionadas, obrigações registradas tarde e margens em queda. Cada achado leva às suas provas.",
     success: "Achados carregados",
-    pickCompany: "Escolha uma empresa para ver os achados dela.",
     scanAction: "Rodar verificação",
     reviewAction: "Analisar",
-    back: "Voltar",
-    allRules: "Todas as verificações",
-    allSeverities: "Todas as gravidades",
-    allStatuses: "Todos os status",
     openHigh: "Abertos, altos",
     openMedium: "Abertos, médios",
     openLow: "Abertos, baixos",
-    investigating: "Em análise",
-    resolvedValid: "Verificados, tudo certo",
-    confirmedIssues: "Problemas confirmados",
-    empty: "Nenhum achado. Rode uma verificação para um período.",
-    truncatedNotice:
-      "Mostrando {{shown}} de {{total}} achados. Refine os filtros para ver o resto.",
+    empty: "Nenhum achado",
+    emptyHint:
+      "Rode uma verificação para um período. O que fugir do normal nos livros aparece aqui.",
     draftTitle: "Limites em rascunho",
     draftNotice:
       "Os limites destas verificações são um rascunho para o seu país. Peça ao seu contador que os confirme antes de confiar em um resultado limpo.",
@@ -238,6 +233,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Observação da análise",
     affectedAccountsTitle: "Contas por trás da variação",
     deltaLabel: "Variação",
+  },
+  record: {
+    title: "Achado",
+    description: "O que chamou a atenção, com todos os números.",
+    openDocument: "Abrir o documento",
   },
   scan: {
     title: "Rodar verificação",

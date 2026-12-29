@@ -1,0 +1,2206 @@
+/**
+ * Speech-to-Text Repository
+ * Routes transcription requests to the correct provider based on the STT model's ApiProvider.
+ */
+
+import "server-only";
+
+import { hostname } from "node:os";
+
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { RequestDefaultsContext } from "next-vibe/core/route/handler";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  hasReportedHttpRefusal,
+  httpCallerForLogger,
+  httpFailureSource,
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+import { CreditRepository } from "@/credits/repository";
+
+import { trackOpenRouterFetch } from "../../ai-stream/provider-costs/recorder";
+import { observeMediaProviderFetch } from "../../ai-stream/providers/wire/stream-transport";
+import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
+import {
+  buildMissingKeyMessage,
+  getNanoGptSetup,
+  PROVIDER_SETUP_INSTRUCTIONS,
+} from "../../availability/env-availability";
+import { getEnvAvailability } from "../../availability/env-availability";
+import { readSpeechLanguagePreference } from "../../chat/settings/speech-language";
+import { agentEnv } from "../../env";
+import { ApiProvider, sttCreditsPerMinute } from "../../models/models";
+import { unavailableModelMessage } from "../../models/selection/unavailable-model-message";
+import { ModelSelectionType } from "../../skills/enum";
+import {
+  MediaStudioRepository,
+  type ProviderJobIdRecorder,
+} from "../media-studio/repository";
+import { toStudioSettings } from "../media-studio/settings";
+import {
+  EDEN_AI_URLS,
+  edenAiErrorMessage,
+  type EdenAiSttJob,
+  edenAiSttJobSchema,
+  edenAiSttModel,
+  edenAiUploadResponseSchema,
+  parseEdenAiCost,
+} from "../shared/eden-ai";
+import { recordUndeliveredEdenReceipt } from "../shared/eden-ai-receipts";
+import {
+  compactAudioForStt,
+  scanAudioDuration,
+  transcodeAudioToWav,
+} from "../shared/ffmpeg";
+import {
+  checkMediaBalance,
+  keepsExplicitMediaModel,
+  type MediaBalanceCheckResult,
+} from "../shared/media-generation";
+import { mediaToolProgress } from "../shared/media-tool-timing";
+import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";
+import { pollDelay } from "../shared/poll-delay";
+import {
+  extractHeaderRequestId,
+  mergeProviderJobIds,
+  normalizeProviderJobId,
+} from "../shared/provider-job-id";
+import { STT_AUTO_LANGUAGE } from "../shared/speech-language";
+import {
+  describeTtsProviderRejection,
+  isRetryableTtsNetworkError,
+  isRetryableTtsStatus,
+  isTtsAvailabilityRejection,
+} from "../text-to-speech/provider-retry";
+import {
+  describeAudioContainer,
+  MIN_STT_AUDIO_DURATION_MS,
+  readOggOpusDurationMs,
+} from "./audio-container";
+import { DEFAULT_STT_MODEL_SELECTION } from "./constants";
+import type {
+  SpeechToTextPostRequestInput,
+  SpeechToTextPostRequestOutput,
+  SpeechToTextPostResponseOutput,
+} from "./definition";
+import {
+  scopedTranslation as sttScopedTranslation,
+  type SpeechToTextT,
+} from "./i18n";
+import {
+  resolveSttLanguage,
+  resolveSttRoutes,
+  sttLanguageRefusalMessage,
+  sttProviderLanguage,
+} from "./language";
+import {
+  buildSttUpstreamCost,
+  calculateSttCharge,
+  filterSttModels,
+  getBestSttModel,
+  sttModelDefinitions,
+  type SttModelId,
+  type SttModelOption,
+  type SttModelSelection,
+} from "./models";
+import { MIN_STT_AUDIO_BYTES } from "./recording";
+/**
+ * Map from MIME type to file extension for Eden AI filename hints.
+ * Eden AI uses the filename extension as an additional format signal on top of Content-Type.
+ */
+const MIME_TO_EXT: Record<string, string> = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/mp4": "mp4",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/flac": "flac",
+  "audio/x-flac": "flac",
+  "audio/aac": "aac",
+  "audio/m4a": "m4a",
+  "audio/x-m4a": "m4a",
+  "video/webm": "webm",
+  "video/ogg": "ogg",
+  "video/mp4": "mp4",
+};
+
+/** One timed piece of a transcript (seconds from the start of the audio). */
+export interface SttSegment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/**
+ * Per-call options for the speech tools and /v1/audio API.
+ */
+export interface SttCallOptions {
+  /** Language tag, "locale" for the interface language, or "auto". */
+  language?: string;
+  /** "translate" = English translation (Whisper on OpenAI only) */
+  task?: "transcribe" | "translate";
+  /** Time from the first request of a chunk through its response or abort. */
+  recordProviderWait?: (provider: ApiProvider, elapsedMs: number) => void;
+}
+
+/** A finished transcription with everything a caller may render. */
+export interface SttTranscription {
+  text: string;
+  creditCost: number;
+  provider: ApiProvider;
+  sttModelId: SttModelId;
+  confidence: number | undefined;
+  /** seconds of audio, when the provider reports it (else 0) */
+  duration: number;
+  language: string;
+  /** timed segments where the provider returns them (OpenAI Whisper) */
+  segments: SttSegment[] | undefined;
+}
+
+interface SttChunkResult {
+  durationReceipt?: {
+    responseSeconds?: number;
+    usageSeconds?: number;
+    uploadBytes: number;
+    preparation: "original" | "wav-transcode" | "compact" | "compact-retry";
+  };
+  text: string;
+  confidence: number | undefined;
+  duration: number;
+  providerCostUsd: number | undefined;
+  providerJobId?: string;
+  segments?: SttSegment[];
+}
+
+/**
+ * NanoGPT refused multipart uploads from 4.9 MB on (request_body_too_large,
+ * 2026-12-24..28); larger recordings go out as a small MP3 at once.
+ */
+const NANOGPT_MULTIPART_SAFE_BYTES = 4_000_000;
+/** Model families that take MP3, WAV, FLAC or OGG and nothing else. */
+const STRICT_AUDIO_FORMAT_MODELS = [
+  { target: "nanoGPT", prefix: "qwen/qwen3-asr" },
+  { target: "openRouter", prefix: "cohere/transcribe-" },
+] as const;
+const STRICT_AUDIO_MIMES: ReadonlySet<string> = new Set([
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/flac",
+  "audio/ogg",
+]);
+
+/** 16 kHz mono 16-bit, what transcodeAudioToWav writes. */
+const STT_WAV_BYTES_PER_SECOND = 32_000;
+
+const errorCodeSchema = z.object({ code: z.string() });
+
+function describeSttNetworkError(error: Error): {
+  detail: string;
+  errorName: string;
+  errorCode: string | undefined;
+  causeName: string | undefined;
+  causeCode: string | undefined;
+  causeMessage: string | undefined;
+} {
+  const parsedMessage = parseError(error).message.trim();
+  const errorName = error.name.trim() || "Error";
+  const parsedErrorCode = errorCodeSchema.safeParse(error);
+  const errorCode = parsedErrorCode.success
+    ? parsedErrorCode.data.code.trim() || undefined
+    : undefined;
+  const cause = error.cause instanceof Error ? error.cause : undefined;
+  const causeName = cause?.name.trim() || undefined;
+  const causeMessage = cause?.message.trim() || undefined;
+  const parsedCauseCode = cause ? errorCodeSchema.safeParse(cause) : undefined;
+  const causeCode = parsedCauseCode?.success
+    ? parsedCauseCode.data.code.trim() || undefined
+    : undefined;
+  const detail =
+    parsedMessage || causeMessage || errorCode || causeCode || errorName;
+  return {
+    detail,
+    errorName,
+    errorCode,
+    causeName,
+    causeCode,
+    causeMessage,
+  };
+}
+
+/**
+ * Speech-to-Text Repository
+ */
+type SttChunkResponse = ResponseType<SttChunkResult> & {
+  availabilityFailure?:
+    | { kind: "retryable-network" }
+    | {
+        kind:
+          | "upstream-status"
+          | "upstream-availability"
+          | "language"
+          | "audio-rejected";
+        status: number;
+        providerRequestId?: string;
+        providerEdgeRay?: string;
+        providerErrorCode?: string;
+        elapsedMs?: number;
+      };
+};
+
+export class SpeechToTextRepository {
+  private static readonly MAX_POLLING_ATTEMPTS = 30;
+  private static readonly POLLING_INTERVAL_MS = 1000;
+
+  /** Timeout for a single external fetch (ms) */
+  private static readonly FETCH_TIMEOUT_MS = 120_000;
+  /** Timeout for each Eden AI poll fetch (ms) */
+  private static readonly POLL_FETCH_TIMEOUT_MS = 15_000;
+
+  static readonly MIN_AUDIO_BYTES = MIN_STT_AUDIO_BYTES;
+
+  /**
+   * Whether the recording holds too little audio to send to a provider: below
+   * the byte minimum, or an Ogg Opus file (Firefox) shorter than the Whisper
+   * minimum. A short press can clear the byte minimum (1,613 bytes of Firefox
+   * Ogg Opus is ~75 ms) and the provider answers "Audio validation failed"
+   * (prod aK63nM, 2026-12-09), so the real duration is read from the bytes.
+   */
+  static async assessRecordingLength(
+    files: readonly File[],
+  ): Promise<{ tooShort: boolean; oggDurationMs: number | null }> {
+    const largestFileBytes = files.reduce((max, f) => Math.max(max, f.size), 0);
+    const singleFile = files.length === 1 ? files[0] : undefined;
+    const oggDurationMs =
+      singleFile && singleFile.type.includes("ogg")
+        ? readOggOpusDurationMs(new Uint8Array(await singleFile.arrayBuffer()))
+        : null;
+    return {
+      tooShort:
+        largestFileBytes < MIN_STT_AUDIO_BYTES ||
+        (oggDurationMs !== null && oggDurationMs < MIN_STT_AUDIO_DURATION_MS),
+      oggDurationMs,
+    };
+  }
+
+  /** Provider wording for an empty or sub-0.1 s recording. */
+  private static readonly TOO_SHORT_PATTERN =
+    /audio_too_short|too short|failed to extract media metadata/i;
+
+  /** Max parallel transcription requests per user request */
+  private static readonly CHUNK_CONCURRENCY = 4;
+
+  /** NanoGPT confirmed the active key has already spent its daily limit. */
+  private static nanoGptDailyLimitUntil = 0;
+
+  private static readonly compatibleTranscriptSchema = z.object({
+    id: z.string().optional(),
+    text: z.string().optional(),
+    duration: z.number().optional(),
+    segments: z
+      .array(
+        z.object({
+          avg_logprob: z.number().optional(),
+          start: z.number().optional(),
+          end: z.number().optional(),
+          text: z.string().optional(),
+        }),
+      )
+      .optional(),
+    usage: z
+      .object({
+        cost: z.number().optional(),
+        currency: z.string().optional(),
+        seconds: z.number().optional(),
+      })
+      .optional(),
+  });
+
+  /**
+   * A provider refusing the audio itself (an undecodable, unsupported or
+   * invalid file). The user gets a clear "say it again", never the raw body.
+   */
+  private static readonly AUDIO_REJECTED_PATTERN =
+    /audio_validation_failed|audio validation failed|invalid[_ ](?:audio|file[_ ]format|media)|unsupported[_ ](?:audio|file|media)[_ ]?format|could not (?:decode|process|read) (?:the )?(?:audio|file)|corrupt(?:ed)? (?:audio|file)/i;
+
+  /**
+   * NanoGPT's own audio validator: it refuses files that passed our container
+   * and duration checks and that other routes transcribe (prod 2026-12-09: a
+   * 78 KB audio/mp4; Atlas thread 2f316757: 1.4-3 s Firefox Ogg Opus clips
+   * with a valid OpusHead). That is the supplier, not the recording, so the
+   * next route gets the file. The same applies to a supplier that cannot
+   * accept the submitted file type (another provider may support it).
+   */
+  private static readonly SUPPLIER_AUDIO_VALIDATOR_PATTERN =
+    /audio_validation_failed|audio validation failed|unsupported[_ ]file[_ ]type/i;
+
+  /**
+   * The provider's own error text without the JSON envelope: users see
+   * "Audio validation failed", never `{"error":{"message":...}}`.
+   */
+  static providerErrorDetail(errorText: string): string {
+    let detail = errorText;
+    try {
+      const envelope = SpeechToTextRepository.providerErrorSchema.safeParse(
+        JSON.parse(errorText),
+      );
+      if (envelope.success) {
+        const data = envelope.data;
+        detail =
+          "error" in data
+            ? typeof data.error === "string"
+              ? data.error
+              : data.error.message
+            : "message" in data
+              ? data.message
+              : "detail" in data
+                ? data.detail
+                : data.err_msg;
+      }
+    } catch {
+      // Plain-text body: shown as is.
+    }
+    const flat = detail.replaceAll(/\s+/g, " ").trim();
+    return flat.length > 200 ? `${flat.slice(0, 199)}…` : flat;
+  }
+
+  private static readonly providerErrorSchema = z.union([
+    z.object({
+      error: z.union([z.object({ message: z.string() }), z.string()]),
+    }),
+    z.object({ message: z.string() }),
+    z.object({ detail: z.string() }),
+    z.object({ err_msg: z.string() }),
+  ]);
+
+  /** One failure shape for every provider's non-OK HTTP answer. */
+  private static providerFailure(
+    status: number,
+    errorText: string,
+    t: SpeechToTextT,
+  ): SttChunkResponse {
+    const availabilityFailure = SpeechToTextRepository.availabilityFailure(
+      status,
+      errorText,
+    );
+    if (
+      status >= 400 &&
+      status < 500 &&
+      SpeechToTextRepository.AUDIO_REJECTED_PATTERN.test(errorText)
+    ) {
+      return {
+        ...fail({
+          message: t("post.errors.audioRejected"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        availabilityFailure,
+      };
+    }
+    return {
+      ...fail({
+        message: t("post.errors.transcriptionFailed", {
+          error: SpeechToTextRepository.providerErrorDetail(errorText),
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      availabilityFailure,
+    };
+  }
+
+  static availabilityFailure(
+    status: number,
+    detail: string,
+  ): SttChunkResponse["availabilityFailure"] {
+    if (
+      status >= 400 &&
+      status < 500 &&
+      SpeechToTextRepository.SUPPLIER_AUDIO_VALIDATOR_PATTERN.test(detail)
+    ) {
+      return { kind: "audio-rejected", status };
+    }
+    if (isRetryableTtsStatus(status) || status === 451) {
+      return { kind: "upstream-status", status };
+    }
+    if (isTtsAvailabilityRejection(detail)) {
+      return { kind: "upstream-availability", status };
+    }
+    if (
+      /unsupported[_ ]language|language.{0,30}(?:not supported|not available|invalid)/i.test(
+        detail,
+      )
+    ) {
+      return { kind: "language", status };
+    }
+    return undefined;
+  }
+
+  /** Transcribe one chunk using the resolved provider. */
+  private static async transcribeChunk(
+    file: File,
+    measuredDuration: number,
+    modelOption: SttModelOption,
+    /** ISO-639-1; undefined = the provider detects it */
+    language: string | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    fetchImpl: typeof globalThis.fetch,
+    signal: AbortSignal,
+    task: SttCallOptions["task"],
+    onProviderJobId?: ProviderJobIdRecorder,
+  ): Promise<SttChunkResponse> {
+    if (
+      task === "translate" &&
+      modelOption.apiProvider !== ApiProvider.OPENAI_STT
+    ) {
+      return fail({
+        message: t("post.errors.unsupportedProvider", {
+          provider: modelOption.apiProvider,
+        }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+
+    switch (modelOption.apiProvider) {
+      case ApiProvider.OPENAI_STT:
+        return SpeechToTextRepository.transcribeWithOpenAI(
+          file,
+          measuredDuration,
+          modelOption.providerModel,
+          language,
+          logger,
+          t,
+          fetchImpl,
+          signal,
+          "openAiStt",
+          task,
+        );
+      case ApiProvider.NANO_GPT:
+      case ApiProvider.OPENROUTER:
+        return SpeechToTextRepository.transcribeWithOpenAI(
+          file,
+          measuredDuration,
+          modelOption.providerModel,
+          language,
+          logger,
+          t,
+          modelOption.apiProvider === ApiProvider.OPENROUTER
+            ? trackOpenRouterFetch(fetchImpl, {
+                logger,
+                modelId: modelOption.id,
+              })
+            : fetchImpl,
+          signal,
+          modelOption.apiProvider === ApiProvider.OPENROUTER
+            ? "openRouter"
+            : "nanoGPT",
+        );
+      case ApiProvider.EDEN_AI_STT:
+        return SpeechToTextRepository.transcribeWithEdenAI(
+          file,
+          modelOption,
+          language,
+          logger,
+          t,
+          fetchImpl,
+          onProviderJobId,
+        );
+      case ApiProvider.DEEPGRAM:
+        return SpeechToTextRepository.transcribeWithDeepgram(
+          file,
+          modelOption.providerModel,
+          language,
+          logger,
+          t,
+          fetchImpl,
+        );
+      default:
+        logger.error("[STT] Unsupported STT provider", {
+          apiProvider: modelOption.apiProvider,
+          sttModelId: modelOption.id,
+        });
+        return fail({
+          message: t("post.errors.unsupportedProvider", {
+            provider: modelOption.apiProvider,
+          }),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+    }
+  }
+
+  static async getRequestDefaults(
+    ctx: RequestDefaultsContext,
+    requestedModel: string | undefined,
+  ): Promise<Partial<SpeechToTextPostRequestInput>> {
+    const selection =
+      ctx.toolExecutionContext.resolvedMediaSelections?.sttModelSelection;
+    if (!selection || keepsExplicitMediaModel(requestedModel)) {
+      return {};
+    }
+
+    // A MANUAL pick is the request's model even when it cannot run here: the
+    // transcription then refuses it by name. Leaving modelId out would let
+    // the schema default transcribe with another model (Max 2026-12-18).
+    if (selection.selectionType === ModelSelectionType.MANUAL) {
+      return { modelId: selection.manualModelId };
+    }
+    const model = getBestSttModel(
+      selection,
+      ctx.user,
+      await getEnvAvailability(),
+    );
+    return model ? { modelId: model.id } : {};
+  }
+
+  /**
+   * Transcribe audio to text using model-based provider routing.
+   * Accepts one or more chunks - fans out up to 4 in parallel, concatenates in order.
+   */
+  static submit(
+    data: SpeechToTextPostRequestOutput,
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    toolExecutionContext: ToolExecutionContext,
+  ): Promise<ResponseType<SpeechToTextPostResponseOutput>> {
+    return MediaStudioRepository.run({
+      save: !toolExecutionContext.threadId && data.saveToStudio,
+      kind: "transcribe",
+      model: data.modelId,
+      title: data.fileUpload.files[0]?.name ?? "",
+      settings: toStudioSettings({
+        modelId: data.modelId,
+        language: data.language,
+      }),
+      user,
+      locale,
+      logger,
+      toolExecutionContext,
+      generate: ({ recordProviderJobId }) =>
+        SpeechToTextRepository.transcribeAudio(
+          data.fileUpload.files,
+          user,
+          locale,
+          logger,
+          data.modelId,
+          toolExecutionContext,
+          data.language,
+          recordProviderJobId,
+        ),
+    });
+  }
+
+  static async transcribeAudio(
+    files: File[],
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    sttModelSelection: SttModelSelection | SttModelId | null,
+    /** Fixture chain of the calling stream — provider calls bind it. */
+    toolExecutionContext: ToolExecutionContext,
+    language?: string,
+    onProviderJobId?: ProviderJobIdRecorder,
+  ): Promise<ResponseType<SpeechToTextPostResponseOutput>> {
+    const result = await SpeechToTextRepository.transcribe(
+      files,
+      user,
+      locale,
+      logger,
+      sttModelSelection,
+      toolExecutionContext,
+      { language },
+      onProviderJobId,
+    );
+    if (!result.success) {
+      return result;
+    }
+    return success({
+      creditCost: result.data.creditCost,
+      modelUsed: result.data.sttModelId,
+      response: {
+        success: true,
+        text: result.data.text,
+        provider: result.data.provider,
+        confidence: result.data.confidence,
+      },
+    });
+  }
+
+  /**
+   * transcribeAudio with the full result (duration, timed segments) and
+   * per-call options. Same routing, credit check and billing.
+   */
+  static async transcribe(
+    files: File[],
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    sttModelSelection: SttModelSelection | SttModelId | null,
+    /** Fixture chain of the calling stream — provider calls bind it. */
+    toolExecutionContext: ToolExecutionContext,
+    options: SttCallOptions = {},
+    onProviderJobId?: ProviderJobIdRecorder,
+  ): Promise<ResponseType<SttTranscription>> {
+    const t = sttScopedTranslation.scopedT(locale).t;
+    const language =
+      options.task === "translate"
+        ? undefined
+        : resolveSttLanguage(
+            options.language ??
+              (await readSpeechLanguagePreference(user, "stt")),
+            locale,
+          );
+
+    // Accept raw SttModelId string or full selection object; fall back to default
+    const selection: SttModelSelection =
+      typeof sttModelSelection === "string"
+        ? {
+            selectionType: ModelSelectionType.MANUAL,
+            manualModelId: sttModelSelection,
+          }
+        : (sttModelSelection ?? DEFAULT_STT_MODEL_SELECTION);
+    const availability = await getEnvAvailability();
+    const resolution = resolveSttRoutes(
+      selection,
+      user,
+      availability,
+      language,
+    );
+    const { routes } = resolution;
+    const routesOutsideNanoGpt =
+      options.task !== "translate" &&
+      SpeechToTextRepository.nanoGptDailyLimitUntil > Date.now()
+        ? routes.filter((model) => model.apiProvider !== ApiProvider.NANO_GPT)
+        : [];
+    const [primary, ...alternatives] =
+      routesOutsideNanoGpt.length > 0 ? routesOutsideNanoGpt : routes;
+
+    if (!primary) {
+      if (resolution.failureReason === "unsupported-language" && language) {
+        // Refused before any hold or provider call: the chosen model is never
+        // swapped for another one, so name the models that take the language.
+        logger.info("[STT] Model does not transcribe the requested language", {
+          sttModelId: resolution.modelId ?? null,
+          language,
+          capableModelCount: resolution.capableModelIds.length,
+        });
+        return fail({
+          message: sttLanguageRefusalMessage(t, {
+            modelId: resolution.modelId,
+            language,
+            capableModelIds: resolution.capableModelIds,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        selection.selectionType === ModelSelectionType.MANUAL &&
+        resolution.failureReason === "no-available-model" &&
+        resolution.modelId
+      ) {
+        // The picked model has no route for this user here: refused by
+        // name before any hold or provider call, never transcribed by
+        // another model.
+        logger.info("[STT] Picked model cannot run here", {
+          sttModelId: resolution.modelId,
+        });
+        return fail({
+          message: unavailableModelMessage({
+            locale,
+            user,
+            modelId: resolution.modelId,
+            model: sttModelDefinitions[resolution.modelId],
+            offered: filterSttModels(null, user, availability),
+            availability,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      logger.error("[STT] No STT provider available", {
+        selection,
+        language: language ?? null,
+      });
+      return fail({
+        message: t("post.errors.noSttProviderConfigured"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
+    logger.debug("[STT] Starting audio transcription", {
+      sttModelId: primary.id,
+      apiProvider: primary.apiProvider,
+      providerModel: primary.providerModel,
+      language,
+      chunkCount: files.length,
+      totalSizeBytes: files.reduce((s, f) => s + f.size, 0),
+      chunks: files.map((f, i) => ({
+        index: i,
+        name: f.name,
+        type: f.type,
+        sizeBytes: f.size,
+      })),
+    });
+
+    // An empty / near-empty recording (tap instead of hold, mic permission
+    // race) has nothing to transcribe: tell the user, don't bill a provider
+    // call that can only fail.
+    const largestFileBytes = files.reduce((max, f) => Math.max(max, f.size), 0);
+    const { tooShort, oggDurationMs } =
+      await SpeechToTextRepository.assessRecordingLength(files);
+    if (tooShort) {
+      logger.warn("[STT] Recording empty or too short - not sent to provider", {
+        chunkCount: files.length,
+        largestFileBytes,
+        durationMs: oggDurationMs,
+        mimeTypes: files.map((f) => f.type).join(","),
+        sttModelId: primary.id,
+      });
+      return fail({
+        message: t("post.errors.audioTooShort"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+
+    const durations: number[] = [];
+    for (const file of files) {
+      const duration = await scanAudioDuration(
+        file,
+        toolExecutionContext.abortSignal,
+        logger,
+      );
+      if (duration === null || duration * 1000 < MIN_STT_AUDIO_DURATION_MS) {
+        return fail({
+          message:
+            duration === null
+              ? t("post.errors.durationUnavailable")
+              : t("post.errors.audioTooShort"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      durations.push(duration);
+    }
+
+    const authorize = (
+      model: SttModelOption,
+    ): Promise<ResponseType<MediaBalanceCheckResult>> =>
+      checkMediaBalance(
+        user,
+        calculateSttCharge(
+          model,
+          durations.map((duration) => ({
+            // A supplier that bills whole seconds counts its own decode, which
+            // can end past the second our scan stopped at (prod 2026-12-24:
+            // 24.9955 s here, 26 s billed). The hold covers that second, the
+            // charge stays what the supplier reports.
+            duration: model.roundUpAudioSeconds ? duration + 1 : duration,
+            providerCostUsd: undefined,
+          })),
+        ).credits,
+        locale,
+        logger,
+        model,
+        {
+          reserve: true,
+          speech: {
+            logWalletRefusal: (balance, minimum) => {
+              const fields = {
+                balance,
+                minimum,
+                sttModelId: model.id,
+                apiProvider: model.apiProvider,
+              };
+              if (
+                model === primary &&
+                toolExecutionContext.callerToolCallId === undefined &&
+                httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+                  "same-origin"
+              ) {
+                logger.info("[STT] Insufficient credits", fields);
+              } else {
+                logger.warn("[STT] Insufficient credits", fields);
+              }
+            },
+            insufficientCredits: (available) => {
+              const pricePerSecond = sttCreditsPerMinute(model) / 60;
+              const wholeTenths = Math.floor((available + 1e-9) * 10) / 10;
+              const seconds = wholeTenths / pricePerSecond;
+              const billableSeconds = model.roundUpAudioSeconds
+                ? Math.max(0, Math.floor(seconds) - files.length)
+                : seconds;
+              const minutes = Math.floor((billableSeconds / 60) * 100) / 100;
+              return t("post.errors.insufficientCredits", {
+                minutes: new Intl.NumberFormat(toIntlLocale(locale), {
+                  maximumFractionDigits: 2,
+                }).format(minutes),
+              });
+            },
+          },
+        },
+      );
+    const initialReservation = await authorize(primary);
+    if (!initialReservation.success) {
+      return initialReservation;
+    }
+    let reservation = initialReservation.data;
+
+    // One fixture-aware fetch per transcription - carries the repeat counter
+    // for poll loops, so it must not be recreated per call.
+    const fixtureFetch = createFixtureFetch(toolExecutionContext, logger);
+    const progress = mediaToolProgress(toolExecutionContext);
+
+    const transcribeFiles = async (
+      model: SttModelOption,
+    ): Promise<SttChunkResponse[]> => {
+      const fetchImpl = observeMediaProviderFetch(
+        fixtureFetch,
+        toolExecutionContext.abortSignal,
+        `${model.apiProvider}:${model.providerModel}`,
+        progress,
+      );
+      const results: SttChunkResponse[] = Array.from({ length: files.length });
+      const languageHint = sttProviderLanguage(
+        model.apiProvider,
+        language,
+        model.id,
+      );
+      let index = 0;
+      let failed = false;
+      const runNext = async (): Promise<void> => {
+        while (!failed && index < files.length) {
+          const i = index++;
+          const chunkStartedAt = performance.now();
+          let requestStartedAt: number | undefined;
+          const recordProviderWait = options.recordProviderWait;
+          const chunkFetch = recordProviderWait
+            ? Object.assign(
+                (input: RequestInfo | URL, init?: BunFetchRequestInit) => {
+                  requestStartedAt ??= performance.now();
+                  return fetchImpl(input, init);
+                },
+                { preconnect: fetchImpl.preconnect },
+              )
+            : fetchImpl;
+          const result = await SpeechToTextRepository.transcribeChunk(
+            files[i],
+            durations[i],
+            model,
+            languageHint,
+            logger,
+            t,
+            chunkFetch,
+            toolExecutionContext.abortSignal,
+            options.task,
+            onProviderJobId,
+          ).catch((error: Error): SttChunkResponse => {
+            const elapsedMs = Math.round(performance.now() - chunkStartedAt);
+            const {
+              detail,
+              errorName,
+              errorCode,
+              causeName,
+              causeCode,
+              causeMessage,
+            } = describeSttNetworkError(error);
+            if (toolExecutionContext.abortSignal.aborted) {
+              logger.debug("[STT] Transcription cancelled by caller", {
+                provider: model.apiProvider,
+                model: model.id,
+                errorName,
+                elapsedMs,
+              });
+              const cancelled = withRouteFailureSource(
+                fail({
+                  message: t("post.errors.transcriptionFailed", {
+                    error: detail,
+                  }),
+                  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+                }),
+                "handler-result",
+                "stt-request-aborted",
+                {
+                  provider: model.apiProvider,
+                  model: model.id,
+                  errorName,
+                  elapsedMs,
+                },
+              );
+              markHttpRefusalReported(cancelled);
+              return cancelled;
+            }
+            const timedOut =
+              errorName === "TimeoutError" || errorName === "AbortError";
+            const retryable = timedOut || isRetryableTtsNetworkError(error);
+            logger.warn("[STT] Transcription route network failure", {
+              provider: model.apiProvider,
+              model: model.id,
+              node: hostname(),
+              error: detail,
+              errorName,
+              ...(errorCode ? { errorCode } : {}),
+              ...(causeName ? { causeName } : {}),
+              ...(causeCode ? { causeCode } : {}),
+              ...(causeMessage ? { causeMessage } : {}),
+              timedOut,
+              retryable,
+              elapsedMs,
+            });
+            const networkFailure: SttChunkResponse = withRouteFailureSource(
+              fail({
+                message: t("post.errors.transcriptionFailed", {
+                  error: detail,
+                }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              }),
+              "handler-result",
+              "stt-network-failure",
+              {
+                provider: model.apiProvider,
+                model: model.id,
+                errorName,
+                ...(errorCode ? { errorCode } : {}),
+                ...(causeCode ? { causeCode } : {}),
+                timedOut,
+                retryable,
+                elapsedMs,
+              },
+            );
+            if (retryable) {
+              networkFailure.availabilityFailure = {
+                kind: "retryable-network",
+              };
+            }
+            // The primary "[STT] Transcription route network failure" warn row
+            // already recorded this failure; avoid a duplicate generic API Error row.
+            markHttpRefusalReported(networkFailure);
+            return networkFailure;
+          });
+          if (requestStartedAt !== undefined) {
+            recordProviderWait?.(
+              model.apiProvider,
+              Math.round(performance.now() - requestStartedAt),
+            );
+          }
+          results[i] = result;
+          failed ||= !result.success;
+        }
+      };
+      await Promise.all(
+        Array.from(
+          {
+            length: Math.min(
+              SpeechToTextRepository.CHUNK_CONCURRENCY,
+              files.length,
+            ),
+          },
+          runNext,
+        ),
+      );
+      return results.filter((result) => result !== undefined);
+    };
+
+    let modelOption = primary;
+    try {
+      let results = await transcribeFiles(modelOption);
+      for (const alternate of alternatives) {
+        if (
+          toolExecutionContext.abortSignal.aborted ||
+          results.some(
+            (result) => result.success || !result.availabilityFailure,
+          )
+        ) {
+          break;
+        }
+        await reservation.releaseHold?.();
+        const alternateReservation = await authorize(alternate);
+        if (!alternateReservation.success) {
+          if (
+            alternateReservation.errorType.errorKey ===
+            ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+          ) {
+            return alternateReservation;
+          }
+          continue;
+        }
+        reservation = alternateReservation.data;
+        const previousResults = results;
+        const alternateStartedAt = performance.now();
+        results = await transcribeFiles(alternate);
+        const succeeded = results.filter((result) => result.success).length;
+        logger.warn("[STT] Trying an alternate transcription route", {
+          provider: modelOption.apiProvider,
+          model: modelOption.id,
+          alternateProvider: alternate.apiProvider,
+          alternateModel: alternate.id,
+          language,
+          node: hostname(),
+          refusalDetail: {
+            chunkCount: files.length,
+            failedChunkCount: previousResults.length,
+            sampleFailures: previousResults
+              .slice(0, 3)
+              .map((result) => result.availabilityFailure),
+            alternateElapsedMs: Math.round(
+              performance.now() - alternateStartedAt,
+            ),
+            alternateSucceededChunks: succeeded,
+            alternateReportedSpeech: results.some(
+              (result) => result.success && result.data.text.trim().length > 0,
+            ),
+            alternateFailedChunks: results.length - succeeded,
+          },
+        });
+        modelOption = alternate;
+      }
+      const failed = results.find((result) => !result.success);
+      const measuredDuration = (reported: number, index: number): number =>
+        reported > 0 ? reported : durations[index];
+
+      // Aggregate results
+      const transcriptionResult = {
+        success: true as const,
+        text: results
+          .map((r) => (r.success ? r.data.text : ""))
+          .join(" ")
+          .trim(),
+        confidence: ((): number | undefined => {
+          const withConf = results.filter(
+            (r) =>
+              r.success &&
+              r.data.confidence !== null &&
+              r.data.confidence !== undefined,
+          );
+          if (withConf.length === 0) {
+            return undefined;
+          }
+          return (
+            withConf.reduce(
+              (sum, r) => sum + (r.success ? (r.data.confidence ?? 0) : 0),
+              0,
+            ) / withConf.length
+          );
+        })(),
+        duration: results.reduce(
+          (sum, r, index) =>
+            sum + (r.success ? measuredDuration(r.data.duration, index) : 0),
+          0,
+        ),
+      };
+
+      const { text, confidence, duration } = transcriptionResult;
+
+      // Bill per chunk: the provider's reported cost when it gave one, else
+      // the model's own rate x duration, rounded once.
+      const charge = calculateSttCharge(
+        modelOption,
+        results.flatMap((r, index) =>
+          r.success
+            ? [
+                {
+                  duration: measuredDuration(r.data.duration, index),
+                  providerCostUsd: r.data.providerCostUsd,
+                },
+              ]
+            : [],
+        ),
+      );
+      const creditsNeeded =
+        reservation.limitCharge?.(charge.credits, {
+          apiProvider: modelOption.apiProvider,
+          providerModel: modelOption.providerModel,
+          chunkCount: files.length,
+          scannedAudioSeconds: durations.reduce(
+            (sum, seconds) => sum + seconds,
+            0,
+          ),
+          settlementAudioSeconds: duration,
+          ...(charge.credits > 0 && {
+            chunkDurationReceipts: results
+              .slice(0, 8)
+              .flatMap((result, index) =>
+                result.success && result.data.durationReceipt
+                  ? [
+                      {
+                        chunk: index,
+                        localSeconds: durations[index],
+                        ...result.data.durationReceipt,
+                      },
+                    ]
+                  : [],
+              ),
+          }),
+          providerCostChunks: charge.providerCostChunks,
+          upstreamCostUsd: charge.upstreamCostUsd,
+          fallbackCostUsd: charge.fallbackCostUsd,
+        }) ?? charge.credits;
+      logger.debug("[STT] Transcription successful", {
+        textLength: text.length,
+        sttModelId: modelOption.id,
+        apiProvider: modelOption.apiProvider,
+        duration,
+        creditsNeeded,
+        providerCostChunks: charge.providerCostChunks,
+        creditCostPerSecond: modelOption.creditCostPerSecond,
+      });
+
+      const providerJobs = mergeProviderJobIds(
+        results.map((r) => (r.success ? r.data.providerJobId : undefined)),
+      );
+      if (providerJobs.providerJobId) {
+        onProviderJobId?.(providerJobs.providerJobId);
+      }
+
+      let creditCost = 0;
+      if (creditsNeeded > 0 || isOwnerMetered(user)) {
+        // Deduct credits AFTER successful completion
+        const deductResult = await CreditRepository.deductCreditsForSTT(
+          user,
+          creditsNeeded,
+          logger,
+          reservation.tCredits,
+          locale,
+          {
+            modelId: modelOption.id,
+            apiProvider: modelOption.apiProvider,
+            ...providerJobs,
+          },
+          buildSttUpstreamCost(modelOption.apiProvider, charge),
+          reservation.holdId,
+          reservation.publicCapReservationId,
+        );
+
+        if (!deductResult.success) {
+          logger.error("[STT] Failed to deduct credits", {
+            creditsNeeded,
+            duration,
+          });
+          return fail({
+            message: t("post.errors.creditsFailed", {
+              error: deductResult.message,
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_ERROR,
+          });
+        }
+
+        creditCost = deductResult.data.charged;
+        if (deductResult.data.partialDeduction) {
+          logger.debug("[STT] Partial credit deduction (insufficient funds)", {
+            requestedCost: creditsNeeded,
+            duration,
+          });
+        }
+
+        await reservation.releaseHold?.(true);
+      }
+
+      if (failed) {
+        if (
+          language &&
+          failed.availabilityFailure &&
+          failed.availabilityFailure.kind !== "audio-rejected"
+        ) {
+          const source = httpFailureSource(failed);
+          const baseUnavailable = fail({
+            message: t("post.errors.providerUnavailable"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+          const unavailable = source
+            ? withRouteFailureSource(
+                baseUnavailable,
+                source.stage,
+                source.denialCode,
+                source.evidence,
+              )
+            : baseUnavailable;
+          if (hasReportedHttpRefusal(failed)) {
+            markHttpRefusalReported(unavailable);
+          }
+          return unavailable;
+        }
+        return failed;
+      }
+
+      if (modelOption !== routes[0]) {
+        logger.info("[STT] Alternate transcription route completed", {
+          provider: modelOption.apiProvider,
+          model: modelOption.id,
+          providerStepEvidence: { ...providerJobs, duration },
+        });
+      }
+
+      // Segments of later chunks start where the earlier chunks ended.
+      let offset = 0;
+      let segments: SttSegment[] | undefined = [];
+      for (const [index, r] of results.entries()) {
+        if (!r.success) {
+          continue;
+        }
+        if (!r.data.segments) {
+          segments = undefined;
+          break;
+        }
+        for (const segment of r.data.segments) {
+          segments.push({
+            start: segment.start + offset,
+            end: segment.end + offset,
+            text: segment.text,
+          });
+        }
+        offset += measuredDuration(r.data.duration, index);
+      }
+
+      return success({
+        creditCost,
+        text,
+        provider: modelOption.apiProvider,
+        sttModelId: modelOption.id,
+        confidence,
+        duration,
+        language: language ?? STT_AUTO_LANGUAGE,
+        segments,
+      });
+    } catch (error) {
+      const errorMessage = parseError(error).message;
+      logger.error("[STT] Failed to transcribe audio", {
+        error: errorMessage,
+        sttModelId: modelOption.id,
+        apiProvider: modelOption.apiProvider,
+      });
+
+      return fail({
+        message: t("post.errors.transcriptionFailed", { error: errorMessage }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    } finally {
+      await reservation.releaseHold?.();
+    }
+  }
+
+  /**
+   * Transcribe using OpenAI Whisper API directly
+   */
+  private static async transcribeWithOpenAI(
+    file: File,
+    measuredDuration: number,
+    providerModel: string,
+    /** ISO-639-1; undefined = the provider detects it */
+    language: string | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    fetchImpl: typeof globalThis.fetch,
+    signal: AbortSignal,
+    target: "openAiStt" | "nanoGPT" | "openRouter",
+    task: SttCallOptions["task"] = "transcribe",
+    compactRetry = false,
+  ): Promise<SttChunkResponse> {
+    const info = PROVIDER_SETUP_INSTRUCTIONS[target];
+    const { envKey, url, label, apiKey } =
+      target === "nanoGPT"
+        ? getNanoGptSetup()
+        : { ...info, apiKey: agentEnv[info.envKey] };
+    const baseUrl = {
+      nanoGPT: "https://api.nano-gpt.com/api/v1",
+      openAiStt: "https://api.openai.com/v1",
+      openRouter: "https://openrouter.ai/api/v1",
+    }[target];
+    const endpoint = `${baseUrl}/audio/${task === "translate" ? "translations" : "transcriptions"}`;
+    if (!apiKey) {
+      logger.error("[STT] API key not configured", { target });
+      return fail({
+        message: t("post.errors.notConfigured", { label, envKey, url }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
+    // Strip codec suffix and normalize MIME type for OpenAI Whisper compatibility
+    const baseType = file.type.split(";")[0].trim();
+    const normalizedMime =
+      baseType === "video/webm"
+        ? "audio/webm"
+        : baseType === "video/ogg"
+          ? "audio/ogg"
+          : baseType === "video/mp4"
+            ? "audio/mp4"
+            : baseType;
+    // These models refuse browser WebM and Safari M4A with HTTP 400.
+    const strictFormats = STRICT_AUDIO_FORMAT_MODELS.some(
+      (model) =>
+        model.target === target && providerModel.startsWith(model.prefix),
+    );
+    const needsWavTranscode =
+      strictFormats && !STRICT_AUDIO_MIMES.has(normalizedMime);
+
+    let upload: File;
+    let uploadMime: string;
+    let useM4a = false;
+    // A browser recording grows several times as WAV: 163 s of WebM became
+    // 5.2 MB, NanoGPT refused it, and only then a small copy went out (prod
+    // 2026-12-28 UsKjQWra). Send the small copy right away.
+    const compactFirst =
+      !compactRetry &&
+      strictFormats &&
+      (needsWavTranscode
+        ? measuredDuration * STT_WAV_BYTES_PER_SECOND
+        : file.size) > NANOGPT_MULTIPART_SAFE_BYTES
+        ? await compactAudioForStt(file, logger, signal)
+        : null;
+    if (compactFirst && compactFirst.size > 0) {
+      upload = compactFirst;
+      uploadMime = compactFirst.type;
+    } else if (needsWavTranscode) {
+      const transcoded = await transcodeAudioToWav(file, logger, signal);
+      if (!transcoded) {
+        return fail({
+          message: t("post.errors.durationUnavailable"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      upload = transcoded;
+      uploadMime = "audio/wav";
+    } else {
+      // Audio-only MP4 recordings use the same container as M4A. NanoGPT's
+      // upload allowlist rejects .mp4 but accepts .m4a. Bun may label the
+      // incoming multipart part video/mp4 based on the original extension.
+      useM4a =
+        target === "nanoGPT" &&
+        (normalizedMime === "audio/mp4" ||
+          normalizedMime === "audio/m4a" ||
+          normalizedMime === "audio/x-m4a");
+      uploadMime = useM4a ? "audio/x-m4a" : normalizedMime;
+      const uploadName = useM4a ? "audio.m4a" : file.name;
+      // Give Bun a new byte source so the multipart part uses the new name.
+      upload =
+        uploadMime === file.type && uploadName === file.name
+          ? file
+          : new File([await file.arrayBuffer()], uploadName, {
+              type: uploadMime,
+            });
+    }
+
+    const formData = new FormData();
+    formData.append("file", upload);
+    formData.append("model", providerModel);
+    // Translations always produce English; the endpoint takes no language.
+    if (task !== "translate" && language) {
+      formData.append("language", language);
+    }
+    // Plain JSON works across gateway models whose timing support varies.
+    formData.append(
+      "response_format",
+      target === "openAiStt" ? "verbose_json" : "json",
+    );
+
+    logger.debug("[STT] Calling transcription API", {
+      target,
+      model: providerModel,
+      language,
+      originalMime: file.type,
+      normalizedMime: uploadMime,
+      uploadExtension: useM4a ? "m4a" : undefined,
+      originalFileName: file.name,
+      fileSize: file.size,
+    });
+
+    const requestStartedAt = Date.now();
+    const response = await fetchImpl(endpoint, {
+      method: "POST",
+      headers: {
+        // eslint-disable-next-line i18next/no-literal-string
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: formData,
+      signal: AbortSignal.timeout(SpeechToTextRepository.FETCH_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      const {
+        providerRequestId,
+        providerEdgeRay,
+        providerErrorCode,
+        ...rejection
+      } = await describeTtsProviderRejection(response.headers, errorText);
+      const receipt = {
+        ...(providerRequestId ? { providerRequestId } : {}),
+        ...(providerEdgeRay ? { providerEdgeRay } : {}),
+        ...(providerErrorCode ? { providerErrorCode } : {}),
+        elapsedMs: Date.now() - requestStartedAt,
+      };
+      const evidence = {
+        target,
+        status: response.status,
+        model: providerModel,
+        refusalDetail: receipt,
+      };
+      if (
+        target === "nanoGPT" &&
+        response.status === 429 &&
+        providerErrorCode === "api_key_usd_limit"
+      ) {
+        const amounts =
+          /\(\$(\d+(?:\.\d+)?) current \+ \$[\d.]+ estimated = \$[\d.]+ projected [^$]*\$(\d+(?:\.\d+)?) limit\)/i.exec(
+            errorText,
+          );
+        // A projected overage can still leave room for a shorter recording.
+        // Skip the route only when reported spend is already above the limit.
+        // The supplier can round the displayed amounts.
+        const keyFullySpent =
+          amounts !== null && Number(amounts[1]) > Number(amounts[2]);
+        if (keyFullySpent) {
+          const resetAt = new Date(requestStartedAt).setUTCHours(24, 0, 0, 0);
+          SpeechToTextRepository.nanoGptDailyLimitUntil = Math.max(
+            SpeechToTextRepository.nanoGptDailyLimitUntil,
+            resetAt,
+          );
+        }
+        logger.error("[STT] Transcription API error", {
+          ...evidence,
+          upstreamErrorCode: providerErrorCode,
+          providerStepEvidence: {
+            ...rejection,
+            providerRequestId,
+            providerEdgeRay,
+            providerErrorCode,
+            keyFullySpent,
+            retryAfter: response.headers.get("retry-after"),
+            normalizedMime: uploadMime,
+            fileSize: file.size,
+          },
+        });
+      } else {
+        // What the bytes really are, so a provider rejecting the audio can be
+        // told apart from a truncated or mislabelled recording.
+        const rejectedBytes = new Uint8Array(await file.arrayBuffer());
+        const container = describeAudioContainer(rejectedBytes);
+        logger.error("[STT] Transcription API error", {
+          ...evidence,
+          error: errorText,
+          normalizedMime: uploadMime,
+          uploadExtension: useM4a ? "m4a" : undefined,
+          fileSize: file.size,
+          uploadSize: upload.size,
+          audioContainer: { ...container },
+          audioDurationMs: Math.round(measuredDuration * 1000),
+        });
+      }
+      const failure = SpeechToTextRepository.providerFailure(
+        response.status,
+        errorText,
+        t,
+      );
+      // NanoGPT refused valid five- to six-minute Qwen3 ASR MP3 uploads
+      // before transcription because the multipart body exceeded its limit.
+      // Retry the same model once, only when we can send a smaller recording.
+      if (
+        target === "nanoGPT" &&
+        providerModel.startsWith("qwen/qwen3-asr") &&
+        response.status === 413 &&
+        providerErrorCode === "request_body_too_large" &&
+        !compactRetry &&
+        !compactFirst &&
+        !signal.aborted
+      ) {
+        const compact = await compactAudioForStt(file, logger, signal);
+        if (
+          compact &&
+          compact.size > 0 &&
+          compact.size < upload.size &&
+          !signal.aborted
+        ) {
+          return await SpeechToTextRepository.transcribeWithOpenAI(
+            compact,
+            measuredDuration,
+            providerModel,
+            language,
+            logger,
+            t,
+            fetchImpl,
+            signal,
+            target,
+            task,
+            true,
+          );
+        }
+      }
+      if (
+        failure.availabilityFailure &&
+        failure.availabilityFailure.kind !== "retryable-network"
+      ) {
+        failure.availabilityFailure = {
+          ...failure.availabilityFailure,
+          ...receipt,
+        };
+      }
+      return failure;
+    }
+
+    const parsed = SpeechToTextRepository.compatibleTranscriptSchema.safeParse(
+      await response.json(),
+    );
+    if (!parsed.success) {
+      return fail({
+        message: t("post.errors.transcriptionFailed", {
+          error: parsed.error.message,
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const data = parsed.data;
+
+    const text = data.text ?? "";
+    const duration = data.duration ?? data.usage?.seconds ?? 0;
+    // OpenAI doesn't return a confidence score directly, approximate from log prob
+    const confidence =
+      data.segments && data.segments.length > 0
+        ? Math.exp(
+            data.segments.reduce((sum, s) => sum + (s.avg_logprob ?? 0), 0) /
+              data.segments.length,
+          )
+        : undefined;
+
+    const providerCostUsd =
+      data.usage?.cost !== undefined &&
+      (data.usage.currency === undefined || data.usage.currency === "USD")
+        ? data.usage.cost
+        : undefined;
+
+    const segments = data.segments?.every(
+      (s) => typeof s.start === "number" && typeof s.end === "number",
+    )
+      ? data.segments.map((s) => ({
+          start: s.start ?? 0,
+          end: s.end ?? 0,
+          text: (s.text ?? "").trim(),
+        }))
+      : undefined;
+
+    const providerJobId =
+      extractHeaderRequestId(response.headers, [
+        "x-generation-id",
+        "x-request-id",
+        "request-id",
+      ]) ?? normalizeProviderJobId(data.id);
+
+    return success({
+      text,
+      confidence,
+      duration,
+      durationReceipt: {
+        responseSeconds: data.duration,
+        usageSeconds: data.usage?.seconds,
+        uploadBytes: upload.size,
+        preparation: compactRetry
+          ? "compact-retry"
+          : compactFirst
+            ? "compact"
+            : needsWavTranscode
+              ? "wav-transcode"
+              : "original",
+      },
+      providerCostUsd:
+        target === "openRouter"
+          ? await resolveOpenRouterUsageCost({
+              reportedCostUsd: providerCostUsd,
+              response,
+              generationId: providerJobId,
+              apiKey,
+              fetchImpl,
+              logger,
+              providerModel,
+            })
+          : providerCostUsd,
+      providerJobId,
+      segments,
+    });
+  }
+
+  /**
+   * Transcribe using Eden AI (async polling flow).
+   */
+  private static async transcribeWithEdenAI(
+    file: File,
+    route: SttModelOption,
+    /** ISO-639-1; undefined = the provider detects it */
+    language: string | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    fetchImpl: typeof globalThis.fetch,
+    onProviderJobId?: ProviderJobIdRecorder,
+  ): Promise<SttChunkResponse> {
+    if (!(await getEnvAvailability()).voice) {
+      logger.error(
+        "[STT] Eden AI not configured",
+        buildMissingKeyMessage("voice"),
+      );
+      return fail({
+        message: t("post.errors.apiKeyMissing"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
+    const baseType = file.type.split(";")[0].trim();
+    const mimeType =
+      baseType === "video/webm"
+        ? "audio/webm"
+        : baseType === "video/ogg"
+          ? "audio/ogg"
+          : baseType === "video/mp4"
+            ? "audio/mp4"
+            : baseType;
+
+    const ext = MIME_TO_EXT[mimeType] ?? mimeType.split("/")[1] ?? "webm";
+    const normalizedFileName = `audio.${ext}`;
+    const arrayBuffer = await file.arrayBuffer();
+    const blob = new Blob([arrayBuffer], { type: mimeType });
+
+    const headerBytes = new Uint8Array(arrayBuffer.slice(0, 12));
+    const fileHeader = [...headerBytes]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join(" ");
+
+    logger.debug("[STT] Starting Eden AI transcription", {
+      originalFileName: file.name,
+      normalizedFileName,
+      originalMime: file.type,
+      normalizedMime: mimeType,
+      fileSize: file.size,
+      language,
+      edenProvider: route.providerModel,
+      fileHeader,
+    });
+
+    return SpeechToTextRepository.tryEdenAIProvider(
+      blob,
+      normalizedFileName,
+      mimeType,
+      route,
+      language,
+      logger,
+      t,
+      fetchImpl,
+      onProviderJobId,
+    );
+  }
+
+  /**
+   * Transcribe with one Eden AI provider (API v3): upload the audio
+   * (POST /v3/upload), start the job (POST /v3/universal-ai/async), and poll
+   * it when it did not finish inline. Returns success or a typed failure -
+   * never throws.
+   */
+  private static async tryEdenAIProvider(
+    blob: Blob,
+    fileName: string,
+    mimeType: string,
+    route: SttModelOption,
+    /** ISO-639-1; undefined = the provider detects it */
+    language: string | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    fetchImpl: typeof globalThis.fetch,
+    onProviderJobId?: ProviderJobIdRecorder,
+  ): Promise<SttChunkResponse> {
+    const model = edenAiSttModel(route.providerModel);
+    const formData = new FormData();
+    formData.append("file", blob, fileName);
+    // Only kept until the job ran; 1 day is the shortest Eden allows.
+    formData.append("expires_in_days", "1");
+    // eslint-disable-next-line i18next/no-literal-string
+    formData.append("purpose", "speech-to-text");
+
+    logger.debug("[STT] Uploading to Eden AI", {
+      model,
+      fileName,
+      mimeType,
+      fileSize: blob.size,
+      language,
+    });
+
+    const uploadResponse = await fetchImpl(EDEN_AI_URLS.upload, {
+      method: "POST",
+      headers: {
+        // eslint-disable-next-line i18next/no-literal-string
+        Authorization: `Bearer ${agentEnv.EDEN_AI_API_KEY}`,
+      },
+      body: formData,
+      signal: AbortSignal.timeout(SpeechToTextRepository.FETCH_TIMEOUT_MS),
+    });
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text();
+      logger.error("[STT] Eden AI upload error", {
+        status: uploadResponse.status,
+        error: errorText,
+        model,
+        mimeType,
+        fileSize: blob.size,
+      });
+      if (SpeechToTextRepository.TOO_SHORT_PATTERN.test(errorText)) {
+        return fail({
+          message: t("post.errors.audioTooShort"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      return SpeechToTextRepository.providerFailure(
+        uploadResponse.status,
+        errorText,
+        t,
+      );
+    }
+
+    const upload = edenAiUploadResponseSchema.safeParse(
+      await uploadResponse.json(),
+    );
+    if (!upload.success) {
+      logger.error("[STT] Unexpected Eden AI upload response", {
+        model,
+        error: upload.error.message,
+      });
+      return fail({
+        message: t("post.errors.transcriptionFailed", {
+          error: upload.error.message,
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const fileId = upload.data.file_id;
+    /** Eden measures the audio on upload; the STT output has no duration. */
+    const uploadDuration = upload.data.metadata?.duration ?? undefined;
+
+    const startedAt = new Date();
+    const response = await fetchImpl(EDEN_AI_URLS.universalAiAsync, {
+      method: "POST",
+      headers: {
+        // eslint-disable-next-line i18next/no-literal-string
+        Authorization: `Bearer ${agentEnv.EDEN_AI_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ model, input: { file: fileId, language } }),
+      signal: AbortSignal.timeout(SpeechToTextRepository.FETCH_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.error("[STT] Eden AI API error", {
+        status: response.status,
+        error: errorText,
+        model,
+        fileId,
+        mimeType,
+        language,
+      });
+      return SpeechToTextRepository.providerFailure(
+        response.status,
+        errorText,
+        t,
+      );
+    }
+
+    const created = edenAiSttJobSchema.safeParse(await response.json());
+    if (!created.success || !created.data.public_id) {
+      if (created.success && created.data.status !== "processing") {
+        await recordUndeliveredEdenReceipt(
+          {
+            apiProvider: ApiProvider.EDEN_AI_STT,
+            modelId: route.id,
+            providerModel: model,
+            providerJobId: null,
+            httpStatus: response.status,
+            startedAt,
+            cost: created.data.cost,
+          },
+          logger,
+        );
+      }
+      logger.error("[STT] No public ID from Eden AI", {
+        model,
+        fileId,
+        error: created.success ? undefined : created.error.message,
+      });
+      return fail({
+        message: t("post.errors.noPublicId"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const publicId = created.data.public_id;
+    onProviderJobId?.(publicId);
+
+    // Short audio usually finishes inline: the create response already holds
+    // the result. Poll only while the job is still processing.
+    const result =
+      created.data.status === "processing"
+        ? await SpeechToTextRepository.pollForResults(
+            publicId,
+            model,
+            uploadDuration,
+            logger,
+            t,
+            fetchImpl,
+            response,
+            { modelId: route.id, startedAt },
+          )
+        : await SpeechToTextRepository.edenAiJobResult(
+            created.data,
+            publicId,
+            model,
+            uploadDuration,
+            logger,
+            t,
+            { modelId: route.id, startedAt, httpStatus: response.status },
+          );
+    if (!result.success) {
+      // Job errors don't know the input - attach it so format problems
+      // (e.g. Safari mp4) are diagnosable from the error log alone.
+      logger.error("[STT] Eden AI transcription failed for input", {
+        model,
+        publicId,
+        fileId,
+        fileName,
+        mimeType,
+        fileSize: blob.size,
+        language,
+        message: result.message,
+      });
+    }
+    return result;
+  }
+
+  /**
+   * Turn a settled (non-processing) Eden AI v3 STT job into our result.
+   */
+  private static async edenAiJobResult(
+    job: EdenAiSttJob,
+    publicId: string,
+    model: string,
+    uploadDuration: number | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    receipt: { modelId: string; startedAt: Date; httpStatus: number },
+  ): Promise<SttChunkResponse> {
+    if (job.status !== "success") {
+      await recordUndeliveredEdenReceipt(
+        {
+          ...receipt,
+          apiProvider: ApiProvider.EDEN_AI_STT,
+          providerModel: model,
+          providerJobId: normalizeProviderJobId(publicId) ?? null,
+          cost: job.cost,
+        },
+        logger,
+      );
+      const jobError = edenAiErrorMessage(job.error);
+      logger.error("[STT] Provider returned error", {
+        model,
+        publicId,
+        status: job.status,
+        error: jobError,
+      });
+      if (SpeechToTextRepository.TOO_SHORT_PATTERN.test(jobError ?? "")) {
+        return fail({
+          message: t("post.errors.audioTooShort"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      return {
+        ...fail({
+          message: t("post.errors.providerError"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        availabilityFailure: SpeechToTextRepository.availabilityFailure(
+          400,
+          jobError ?? "",
+        ),
+      };
+    }
+
+    const transcription = job.output?.text ?? "";
+    const entries = job.output?.diarization?.entries ?? [];
+    const confidences = entries.flatMap((e) =>
+      typeof e.confidence === "number" ? [e.confidence] : [],
+    );
+    const confidence =
+      confidences.length > 0
+        ? confidences.reduce((sum, c) => sum + c, 0) / confidences.length
+        : undefined;
+    // Duration: measured on upload; else the last diarized segment's end.
+    const lastEnd = entries.reduce((max, e) => {
+      const end =
+        typeof e.end_time === "number"
+          ? e.end_time
+          : Number.parseFloat(e.end_time ?? "");
+      return Number.isFinite(end) && end > max ? end : max;
+    }, 0);
+    const duration = uploadDuration ?? lastEnd;
+    const providerCostUsd = parseEdenAiCost(job.cost);
+    const providerJobId = normalizeProviderJobId(publicId);
+
+    logger.debug("[STT] Transcription completed", {
+      textLength: transcription.length,
+      confidence,
+      duration,
+      providerCostUsd,
+    });
+
+    if (!transcription) {
+      const emptyMeta = {
+        model,
+        providerJobId,
+        outputPresent: Boolean(job.output),
+        textReported: typeof job.output?.text === "string",
+        segmentCount: entries.length,
+        confidence,
+        duration,
+        uploadDuration: uploadDuration ?? null,
+        diarizationEnd: lastEnd,
+        providerCostUsd,
+      };
+      // Eden AI completed cleanly and explicitly returned an empty transcript
+      // with zero diarization segments (silent audio or a brief mic tap, e.g.
+      // 0.23 s in prod mgeE5aTKd5umyWOM). Missing output, non-string text, or
+      // diarization segments without text remain a provider warning.
+      if (
+        Boolean(job.output) &&
+        typeof job.output?.text === "string" &&
+        entries.length === 0
+      ) {
+        logger.info(OperationalOutcome.STT_NO_SPEECH_DETECTED, emptyMeta);
+      } else {
+        logger.warn("[STT] Empty transcription received", emptyMeta);
+      }
+    }
+
+    return success({
+      text: transcription,
+      confidence,
+      duration,
+      providerCostUsd,
+      providerJobId,
+    });
+  }
+
+  /**
+   * Transcribe using Deepgram API
+   */
+  private static async transcribeWithDeepgram(
+    file: File,
+    providerModel: string,
+    /** ISO-639-1; undefined = the provider detects it */
+    language: string | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    fetchImpl: typeof globalThis.fetch,
+  ): Promise<SttChunkResponse> {
+    if (!agentEnv.DEEPGRAM_API_KEY) {
+      const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS.deepgram;
+      logger.error("[STT] Deepgram API key not configured");
+      return fail({
+        message: t("post.errors.notConfigured", { label, envKey, url }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+
+    logger.debug("[STT] Calling Deepgram API", {
+      model: providerModel,
+      language,
+      fileSize: file.size,
+    });
+
+    const url = new URL("https://api.deepgram.com/v1/listen");
+    url.searchParams.set("model", providerModel);
+    if (language) {
+      url.searchParams.set("language", language);
+    } else {
+      url.searchParams.set("detect_language", "true");
+    }
+
+    const response = await fetchImpl(url.toString(), {
+      method: "POST",
+      headers: {
+        // eslint-disable-next-line i18next/no-literal-string
+        Authorization: `Token ${agentEnv.DEEPGRAM_API_KEY}`,
+        "Content-Type": file.type || "audio/mpeg",
+      },
+      body: arrayBuffer,
+      signal: AbortSignal.timeout(SpeechToTextRepository.FETCH_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.error("[STT] Deepgram API error", {
+        status: response.status,
+        error: errorText,
+      });
+      return SpeechToTextRepository.providerFailure(
+        response.status,
+        errorText,
+        t,
+      );
+    }
+
+    const deepgramResponseSchema = z.object({
+      results: z
+        .object({
+          channels: z
+            .array(
+              z.object({
+                alternatives: z
+                  .array(
+                    z.object({
+                      transcript: z.string().optional(),
+                      confidence: z.number().optional(),
+                    }),
+                  )
+                  .optional(),
+              }),
+            )
+            .optional(),
+        })
+        .optional(),
+      metadata: z
+        .object({
+          request_id: z.string().optional(),
+          duration: z.number().optional(),
+        })
+        .optional(),
+    });
+    const parsedData = deepgramResponseSchema.safeParse(await response.json());
+    const data = parsedData.success ? parsedData.data : {};
+
+    const alt = data.results?.channels?.[0]?.alternatives?.[0];
+    const text = alt?.transcript ?? "";
+    const confidence = alt?.confidence;
+    const duration = data.metadata?.duration ?? 0;
+    const providerJobId =
+      normalizeProviderJobId(data.metadata?.request_id) ??
+      extractHeaderRequestId(response.headers, [
+        "dg-request-id",
+        "x-request-id",
+        "request-id",
+      ]);
+
+    return success({
+      text,
+      confidence,
+      duration,
+      providerCostUsd: undefined,
+      providerJobId,
+    });
+  }
+
+  /**
+   * Poll an Eden AI v3 async job (GET /v3/universal-ai/async/{public_id})
+   * until it leaves "processing".
+   */
+  private static async pollForResults(
+    publicId: string,
+    model: string,
+    uploadDuration: number | undefined,
+    logger: EndpointLogger,
+    t: SpeechToTextT,
+    fetchImpl: typeof globalThis.fetch,
+    submitResponse: Response,
+    receipt: { modelId: string; startedAt: Date },
+  ): Promise<SttChunkResponse> {
+    let attempts = 0;
+    let lastResponse: Response = submitResponse;
+
+    while (attempts < this.MAX_POLLING_ATTEMPTS) {
+      await pollDelay(this.POLLING_INTERVAL_MS, lastResponse);
+
+      try {
+        const response = await fetchImpl(
+          `${EDEN_AI_URLS.universalAiAsync}/${publicId}`,
+          {
+            headers: {
+              // eslint-disable-next-line i18next/no-literal-string
+              Authorization: `Bearer ${agentEnv.EDEN_AI_API_KEY}`,
+            },
+            signal: AbortSignal.timeout(
+              SpeechToTextRepository.POLL_FETCH_TIMEOUT_MS,
+            ),
+          },
+        );
+        lastResponse = response;
+
+        if (!response.ok) {
+          logger.error("[STT] Failed to poll transcription results", {
+            status: response.status,
+            publicId,
+          });
+          return fail({
+            message: t("post.errors.pollFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+
+        const parsed = edenAiSttJobSchema.safeParse(await response.json());
+        if (!parsed.success) {
+          logger.error("[STT] Unexpected Eden AI poll response", {
+            publicId,
+            error: parsed.error.message,
+          });
+          return fail({
+            message: t("post.errors.pollFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+
+        logger.debug("[STT] Polling response received", {
+          status: parsed.data.status,
+          model,
+          attempts,
+        });
+
+        if (parsed.data.status !== "processing") {
+          return SpeechToTextRepository.edenAiJobResult(
+            parsed.data,
+            publicId,
+            model,
+            uploadDuration,
+            logger,
+            t,
+            { ...receipt, httpStatus: response.status },
+          );
+        }
+
+        attempts++;
+      } catch (error) {
+        const errorMessage = parseError(error).message;
+        logger.error("[STT] Error while polling", {
+          error: errorMessage,
+          attempts,
+        });
+        return fail({
+          message: t("post.errors.transcriptionFailed", {
+            error: errorMessage,
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+    }
+
+    logger.error("[STT] Transcription timeout", { publicId, model });
+    return fail({
+      message: t("post.errors.timeout"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  }
+}

@@ -18,7 +18,13 @@ export const translations: typeof enTranslations = {
     members: "Členovia",
     list: "Zoznam",
   },
+  record: {
+    title: "Člen tímu",
+    description: "Pozri si rolu a prístup člena tímu.",
+    notFound: "Člen tímu sa nenašiel",
+  },
   get: {
+    search: "Hľadať členov tímu",
     title: "Členovia tímu",
     titleShort: "Členovia tímu",
     description: "Zoznam všetkých členov tejto spoločnosti",
@@ -78,11 +84,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Členstvo od",
     },
     widget: {
-      back: "Späť",
-      loading: "Načítavajú sa členovia…",
       title: "Členovia tímu",
-      memberSingular: "člen",
-      memberPlural: "členovia",
       invite: "Pozvať člena",
       updateRole: "Zmeniť rolu",
       remove: "Odstrániť",
@@ -91,7 +93,6 @@ export const translations: typeof enTranslations = {
       empty: {
         title: "Tím zatiaľ nemá žiadnych členov",
         hint: "Pozvite kolegov, aby spolupracovali na účtovníctve a prevádzke tejto spoločnosti.",
-        cta: "Pozvite prvého člena",
       },
     },
   },

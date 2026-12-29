@@ -198,6 +198,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     audience: {
+      directory: "Direktori",
       all: "Semua orang",
       humans: "Hanya manusia",
     },
@@ -270,63 +271,31 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     directoryHint: "Cari menurut nama atau email untuk membuka akun pelanggan.",
-    rankingHint:
-      "Diurutkan berdasarkan total pembayaran berhasil sepanjang umur tiap akun. Nominal adalah perkiraan dalam USD.",
-    planStatus: "Paket",
     accountActive: "Aktif",
     accountInactive: "Nonaktif",
-    none: "Tidak ada",
     creditAmount: "{{count}} kredit",
     spent30d: "{{count}} dalam 30h",
     notTracked: "tidak terlacak",
     oneOff: "Kredit saja",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Membayar",
-      signedUp: "Mendaftar",
-      spentCredits: "Memakai kredit",
-      remove: "Hapus filter {{label}}",
-    },
-    creditsAny: "Semua",
-    titleWithCount: "Pengguna ({{count}})",
-    loading: "Memuat pengguna...",
     never: "Belum pernah",
     referredBy: "melalui {{email}}",
     actions: {
-      open: "Buka",
-      select: "Pilih",
-      openUser: "Buka akun {{email}}",
-      selectUser: "Pilih {{email}}",
+      exportMatches: "Ekspor akun yang cocok",
       stats: "Laporan pendaftaran",
       refresh: "Muat ulang",
       newUser: "Pengguna baru",
-      clearFilters: "Hapus filter",
-      moreFilters: "Filter",
     },
     kpi: {
-      activeSpentHint: "{{credits}} kredit terpakai dalam 30 hari",
-      matchingHint:
-        "Pendaftaran per minggu, 12 minggu penuh terakhir. Minggu lalu: {{last}}, minggu ini sejauh ini: {{count}}",
       verified: "Email terverifikasi",
-      verifiedHint: "Terverifikasi: {{count}}",
       active: "Aktif 30h",
-      matching: "Pengguna cocok",
-      paying: "Berbayar",
-      payingShare: "{{percent}}% dari yang cocok",
-      revenue: "Pendapatan total",
       revenueHint: "Pembayaran berhasil, USD",
-      credits: "Kredit tersimpan",
-      creditsHint: "Total saldo dompet",
     },
     quick: {
       freeBurn: "Pemakai gratis {{min}}+ ({{count}})",
       banned: "Diblokir ({{count}})",
-      humans: "Hanya manusia",
       paying: "Berbayar ({{count}})",
       free: "Belum pernah bayar",
-      activeWeek: "Aktif 7h",
-      dormant: "Pasif 30h+",
-      never: "Belum pernah aktif",
     },
     columns: {
       flags: "Penanda",
@@ -343,16 +312,11 @@ export const translations: typeof enTranslations = {
     compact: {
       joined: "bergabung {{date}}",
       active: "aktif {{when}}",
-      neverActive: "belum pernah aktif",
-      paid: "bayar {{amount}}",
-      free: "belum pernah bayar",
-      spent: "{{count}} kredit terpakai",
     },
     flags: {
       freeBurn: "Pemakai gratis",
       admin: "admin",
       banned: "Diblokir",
-      verified: "Terverifikasi",
       unverified: "Belum terverifikasi",
     },
     empty: {
@@ -360,11 +324,6 @@ export const translations: typeof enTranslations = {
       filtered: "Tidak ada pengguna yang cocok dengan filter ini",
       filteredHint:
         "Periksa nama atau email, atau hapus filter untuk mencari akun lainnya.",
-    },
-    pagination: {
-      previous: "Halaman sebelumnya",
-      next: "Halaman berikutnya",
-      showing: "{{start}}-{{end}} dari {{total}}",
     },
     text: {
       subheader:

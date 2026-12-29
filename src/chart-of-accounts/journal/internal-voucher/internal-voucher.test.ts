@@ -4,6 +4,8 @@
  * Closed Period 409, RBAC/Tenant 403, and A09 Journal CSV Export Tie-Out).
  */
 
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { asc, eq } from "drizzle-orm";
@@ -78,18 +80,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true,
       is_postable boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE IF NOT EXISTS accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL,
-      closed_at timestamp,
-      closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,
@@ -484,6 +475,18 @@ describe("InternalVoucherRepository", () => {
     if (viewerRead.success) {
       expect(viewerRead.data.canWrite).toBe(false);
       expect(viewerRead.data.vouchers).toHaveLength(1);
+      const row = viewerRead.data.vouchers[0];
+      expect(row).toBeDefined();
+      if (row) {
+        const { InternalVoucherRecordRepository } = await import("./[id]/repository");
+        const visible = await InternalVoucherRecordRepository.get(row.id, viewerA, logger, defaultLocale);
+        expect(visible.success).toBe(true);
+        const foreign = await InternalVoucherRecordRepository.get(row.id, accountantB, logger, defaultLocale);
+        expect(foreign.success).toBe(false);
+        if (!foreign.success) {
+          expect(foreign.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+        }
+      }
     }
 
     const viewerWrite = await InternalVoucherRepository.create(

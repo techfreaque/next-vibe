@@ -21,10 +21,10 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
 
-import { buildBusinessStructuredData } from "@/_pages/_components/structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildBusinessStructuredData } from "@/seo/page-structured-data";
 import { PROFILE_COUNTRIES } from "@/tax/compliance/profiles";
 
 import { ContactFormSection } from "../_components/contact-form-section";

@@ -24,7 +24,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { REMINDER_STAGES } from "@/payment/invoice/reminders/enum";
+import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import {
@@ -93,6 +95,11 @@ const { GET } = createEndpoint({
         label: "get.response.companyId",
         schema: z.string().nullable(),
       }),
+      mailGap: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.status" as const,
+        schema: z.object({ retryId: z.uuid().nullable() }).optional(),
+      }),
       canManage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -133,6 +140,18 @@ const { GET } = createEndpoint({
         label: "widget.sourceQuote",
         hidden: true,
         schema: z.object({ id: z.uuid(), number: z.string() }).optional(),
+      }),
+      creditedInvoice: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.creditedInvoice",
+        hidden: true,
+        schema: z
+          .object({
+            id: z.uuid(),
+            number: z.string().nullable(),
+            amountDue: z.number().nonnegative(),
+          })
+          .optional(),
       }),
       invoiceSequenceNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -175,6 +194,40 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.number().nonnegative().optional(),
       }),
+      customerCredit: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.settleCredit",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
+      customerOpen: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.customerOpen",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
+      availableAdvance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.useAdvance",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
+      refunds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.refunded",
+        hidden: true,
+        schema: z
+          .array(
+            z.object({
+              entryId: z.uuid(),
+              entryNumber: z.string(),
+              date: dateSchema,
+              amount: z.number(),
+              keptAsAdvance: z.boolean(),
+            }),
+          )
+          .optional(),
+      }),
       amountDue: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.amountDue",
@@ -199,6 +252,22 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.notes" as const,
         schema: z.string().nullable(),
+      }),
+      paymentTermsId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.paymentTermsId" as const,
+        hidden: true,
+        schema: z.uuid().nullable().optional(),
+      }),
+      supplyDate: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.supplyDate" as const,
+        schema: accountingDateSchema.optional(),
+      }),
+      vatTreatment: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.vatTreatment" as const,
+        schema: z.enum(VatTreatmentDB).optional(),
       }),
       journalEntryId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

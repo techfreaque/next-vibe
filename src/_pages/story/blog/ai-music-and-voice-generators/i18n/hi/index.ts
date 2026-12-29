@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI म्यूज़िक जनरेटर, वॉइस और ट्रांसक्रिप्शन | {{appName}}",
     description:
       "{{musicCount}} AI म्यूज़िक मॉडल, {{voiceCount}} टेक्स्ट टू स्पीच वॉइस, {{sttCount}} ट्रांसक्रिप्शन मॉडल। Suno के विकल्प, हर क्लिप और मिनट की असली कीमत के साथ। फ़्री क्रेडिट।",
-    category: "मॉडल तुलना",
     imageAlt: "{{appName}}: AI म्यूज़िक, वॉइस और ट्रांसक्रिप्शन मॉडल की तुलना",
     keywords:
       "AI म्यूज़िक जनरेटर, Suno alternative, AI गाना जनरेटर, AI बीट जनरेटर, Lyria 3, ElevenLabs Music, Sonauto, MusicGen, AI टेक्स्ट टू स्पीच, AI वॉइस जनरेटर, फ़्री AI वॉइस जनरेटर, टेक्स्ट टू स्पीच वॉइस, ElevenLabs alternative, Kokoro TTS, Gemini TTS, स्पीच टू टेक्स्ट, AI ट्रांसक्रिप्शन, Whisper, Whisper Large V3, Deepgram Nova-2, GPT-4o Mini Transcribe, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल तुलना",
     readTime: "11 मिनट में पढ़ें",
     title: "गाने, बीट, वॉइस, ट्रांसक्रिप्ट। एक अकाउंट।",
     subtitle:

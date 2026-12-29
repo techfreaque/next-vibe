@@ -21,7 +21,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
-import { ProjectFormFields } from "../../project-form-fields";
+import { ProjectFormFields } from "../../shared/project-form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 

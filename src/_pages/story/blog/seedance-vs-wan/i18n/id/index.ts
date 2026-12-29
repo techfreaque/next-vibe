@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Seedance 2.5 vs Wan 3.0: Pilih yang Mana? | {{appName}}",
     description:
       "Seedance 2.5, Seedance 2.5 Flash, atau Wan 3.0? Harga pekerjaan yang sama berdampingan, durasi, resolusi, kontrol frame, aturan penyedia, dan mana yang cocok.",
-    category: "Perbandingan Model",
     imageAlt: "{{appName}}: perbandingan Seedance 2.5 vs Wan 3.0",
     keywords:
       "Seedance vs Wan, Seedance 2.5 vs Wan 3.0, Wan 3.0 vs Seedance 2.5, perbandingan Wan 3.0 Seedance 2.5, Seedance 2.5, Seedance 2.5 Flash, Wan 3.0, Seedance 2.5 uncensored, Wan 3 uncensored, model video AI terbaik, harga video AI per detik, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan Model",
     readTime: "8 menit baca",
     title: "Seedance 2.5 vs Wan 3.0: mana yang pas untuk shot Anda",
     subtitle:
@@ -126,8 +124,7 @@ export const translations: typeof enTranslations = {
       "OpenRouter (Seedance 2.5 lewat ByteDance Seed, Wan 3.0 lewat Alibaba): syaratnya mewajibkan Anda mengikuti syarat model dan penyedia, dan mengizinkan OpenRouter menyaring input.",
     venice:
       "Venice.ai (rute kami untuk Seedance 2.5 Flash): daftar model publiknya menandai varian Wan 3.0 sendiri sebagai uncensored, tetapi varian Seedance tidak. {{appName}} menyediakan versi Wan itu secara terpisah sebagai {{wan30Uncensored}}.",
-    takeaway:
-      "{{videoTiers}}",
+    takeaway: "{{videoTiers}}",
     lustifyLink: "Panduan Lustify v8: gambar fotorealistis tanpa sensor",
   },
   limits: {

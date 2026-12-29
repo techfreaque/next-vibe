@@ -3,14 +3,12 @@ export const translations = {
     title: "Uncensored AI Roleplay: Zero Refusals, Try Free Online",
     description:
       "Run uncensored AI roleplay in your browser with zero refusals. Compare the uncensored models on memory, character voice and price. No sign-up.",
-    category: "Guide",
     imageAlt: "{{appName}}: uncensored AI roleplay",
     keywords:
       "AI roleplay without filter, Character AI alternative, Character AI alternative without filter, uncensored AI roleplay, unfiltered AI chat, NSFW AI roleplay, dark roleplay AI, AI roleplay no restrictions, AI character chat uncensored, {{ownName}}, {{roleplayName}}, {{tuneName}}, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "8 min read",
     title: "Uncensored AI roleplay. The story goes where you take it.",
     subtitle:
@@ -54,7 +52,7 @@ export const translations = {
     no: "No",
     credits: "{{credits}} credits",
     footnote:
-      "Price per reply assumes a long scene: a large chunk of story in, a full reply out. Short exchanges cost less. Prices include our markup and come from the cheapest provider for each model.",
+      "The table uses the cheapest provider for a short reply without history. Members’ averages include conversation history and tools.",
   },
   models: {
     uncensoredLm: "Dark and taboo, its own worldview",
@@ -139,9 +137,9 @@ export const translations = {
     title: "What uncensored roleplay costs",
     intro: "Credits per reply. One balance for every model.",
     perReply:
-      "Each reply costs credits based on the model and the length of the scene. The table shows a long scene. 1 credit = {{creditValue}}.",
-    cheapest:
-      "Cheapest reply: {{cheapestName}} at {{cheapestPrice}}, about {{cheapestPerUnit}} replies per {{unit}}. Cheapest uncensored: {{uncensoredName}} at {{uncensoredPrice}}, about {{uncensoredPerUnit}} replies per {{unit}}.",
+      "A reply’s cost depends on the model and conversation length. One credit is worth {{creditValue}}.",
+    averagePerUnit:
+      "With {{model}}, {{unit}} covers about {{count}} answers at the members’ average.",
     free: "Free: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. Enough for a long first campaign on a cheap model.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
     pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
@@ -167,7 +165,7 @@ export const translations = {
     },
     free: {
       q: "Is uncensored AI roleplay free?",
-      a: "You can start free: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. A reply on {{uncensoredName}} costs about {{uncensoredCredits}} credits in a long scene. After that: a plan, from {{subPrice}} a month.",
+      a: "Start with {{guestCredits}} credits a month as a guest, {{freeCredits}} with a free account, or {{maxCredits}} with the newsletter. A short reply without history on {{uncensoredName}} costs about {{uncensoredCredits}} credits. Plans start at {{subPrice}} a month.",
     },
     nsfw: {
       q: "Can I do NSFW roleplay?",

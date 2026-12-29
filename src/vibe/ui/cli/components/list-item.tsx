@@ -11,6 +11,7 @@ export function ListItem({
   subtitle,
   badges,
   meta,
+  trailing,
 }: ListItemProps): JSX.Element {
   const isMcp = useIsMcp();
 
@@ -22,6 +23,7 @@ export function ListItem({
           {subtitle ? ` \u2014 ${subtitle}` : ""}
         </Text>
         {badges}
+        {trailing}
       </Box>
     );
   }
@@ -32,6 +34,7 @@ export function ListItem({
         <Text>{"\u2022"}</Text>
         <Text bold>{title}</Text>
         {badges}
+        {trailing}
       </Box>
       {subtitle ? (
         <Box paddingLeft={2}>

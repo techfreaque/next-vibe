@@ -22,7 +22,6 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { assignUrl } from "next-vibe/ui/lib/location";
 import {
   useWidgetEndpoint,
   useWidgetForm,
@@ -52,6 +51,7 @@ import {
   cryptoAmountUsd,
 } from "@/payment/checkout/crypto-coins";
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import { getTierProductForPlan } from "@/products/repository-client";
 
 import { PlanProviderDialog } from "../create/plan-provider-dialog";
@@ -222,7 +222,7 @@ function ProviderSwitchCard(): JSX.Element {
       requestData: { provider, prefillPaymentEmail },
     });
     if (result.success) {
-      assignUrl(result.data.checkoutUrl);
+      navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
     if (isCardPaymentsBlockedError(result)) {

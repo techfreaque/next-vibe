@@ -24,7 +24,9 @@
  *   imports a Node builtin. next.config.ts turns `node:` imports into a plain
  *   `require()`, also for the client: the build stays green and the page fails
  *   in the browser when the chunk loads (2026-12-26: ops/deploy/definition.ts
- *   -> image-push/rollback.ts -> migrate/journal.ts -> node:fs).
+ *   -> image-push/rollback.ts -> migrate/journal.ts -> node:fs);
+ * - newer functions: what these modules call and older supported browsers do
+ *   not have (./newer-functions.ts).
  *
  * Packages are not entered: a dependency that needs Node itself is not found.
  *
@@ -36,11 +38,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { join, relative, resolve as resolvePath, sep } from "node:path";
 
+import { type ESTree, parseSync, Visitor } from "vite";
+
 import {
   clearServerOnlyRuleCaches,
   isClientModuleFilename,
   resolveModuleSpecifier,
 } from "../oxlint/plugins/restricted-syntax/src/index";
+import { findNewerFunctions, type NewerFunctionUse } from "./newer-functions";
 
 export const SERVER_ONLY_SPECIFIER = "server-only";
 
@@ -98,12 +103,14 @@ export interface ServerOnlyViolation {
   specifier: string;
   /** Client root -> ... -> importer -> serverOnlyModule, project-relative. */
   trace: string[];
+  clientReference?: string;
 }
 
 export type ServerOnlyGraphResult =
   | {
       status: "done";
       violations: ServerOnlyViolation[];
+      newerFunctions: (NewerFunctionUse & { file: string })[];
       rootCount: number;
       moduleCount: number;
     }
@@ -268,6 +275,177 @@ function inScope(file: string, scope: string[]): boolean {
   );
 }
 
+interface ClientValueUse {
+  name: string;
+  specifier: string;
+  offset: number;
+  boundary: string[];
+}
+
+/** Client references can cross the server boundary as component types. */
+function clientValueUses(
+  file: string,
+  source: string,
+  resolveReference: (specifier: string, name: string) => string[] | undefined,
+): ClientValueUse[] {
+  const { program, errors } = parseSync(file, source);
+  if (errors.length > 0) {
+    return [];
+  }
+  const bindings = new Map<
+    string,
+    { specifier: string; boundary: string[]; namespace: boolean }
+  >();
+  const reactFactories = new Set<string>();
+  const reactNamespaces = new Set<string>();
+  const ignored: { start: number; end: number }[] = [];
+  for (const statement of program.body) {
+    if (
+      statement.type !== "ImportDeclaration" ||
+      statement.importKind === "type"
+    ) {
+      continue;
+    }
+    const specifier = statement.source.value;
+    for (const binding of statement.specifiers) {
+      if (binding.type === "ImportSpecifier" && binding.importKind === "type") {
+        continue;
+      }
+      const name = binding.local.name;
+      if (specifier === "react") {
+        if (binding.type !== "ImportSpecifier") {
+          reactNamespaces.add(name);
+        } else if (
+          binding.imported.type === "Identifier" &&
+          binding.imported.name === "createElement"
+        ) {
+          reactFactories.add(name);
+        }
+      }
+      const namespace = binding.type === "ImportNamespaceSpecifier";
+      const exported = namespace
+        ? "*"
+        : binding.type === "ImportSpecifier"
+          ? binding.imported.type === "Identifier"
+            ? binding.imported.name
+            : binding.imported.value
+          : "default";
+      const boundary = resolveReference(specifier, exported);
+      if (boundary) {
+        bindings.set(name, { specifier, boundary, namespace });
+      }
+    }
+  }
+  if (bindings.size === 0) {
+    return [];
+  }
+  const uses = new Map<string, ClientValueUse>();
+  const report = (name: string, offset: number): void => {
+    const binding = bindings.get(name);
+    if (
+      binding &&
+      !uses.has(name) &&
+      !ignored.some(({ start, end }) => offset >= start && offset < end)
+    ) {
+      uses.set(name, {
+        specifier: binding.specifier,
+        boundary: binding.boundary,
+        name,
+        offset,
+      });
+    }
+  };
+  const permit = (node: { start: number; end: number }): void => {
+    ignored.push(node);
+  };
+  const permitTag = ({
+    name,
+  }: ESTree.JSXOpeningElement | ESTree.JSXClosingElement): void => {
+    if (name.type === "JSXIdentifier" && !bindings.get(name.name)?.namespace) {
+      permit(name);
+    } else if (
+      name.type === "JSXMemberExpression" &&
+      name.object.type === "JSXIdentifier" &&
+      bindings.get(name.object.name)?.namespace
+    ) {
+      permit(name);
+    }
+  };
+  new Visitor({
+    ImportDeclaration: permit,
+    ExportNamedDeclaration(node): void {
+      if (node.exportKind === "type" || !node.declaration) {
+        permit(node);
+      }
+    },
+    VariableDeclarator({ id, init }): void {
+      if (id.type !== "Identifier" || init?.type !== "Identifier") {
+        return;
+      }
+      const binding = bindings.get(init.name);
+      if (binding && !bindings.has(id.name)) {
+        bindings.set(id.name, binding);
+        permit(id);
+        permit(init);
+      }
+    },
+    TSTypeQuery: permit,
+    TSTypeReference: permit,
+    TSInterfaceHeritage: permit,
+    JSXOpeningElement: permitTag,
+    JSXClosingElement: permitTag,
+    JSXAttribute({ value }): void {
+      // Flight can serialize a client reference as a prop. The callback or
+      // component will run inside the client receiving it.
+      if (
+        value?.type === "JSXExpressionContainer" &&
+        value.expression.type === "Identifier"
+      ) {
+        permit(value.expression);
+      }
+    },
+    JSXMemberExpression(node): void {
+      permit(node.property);
+    },
+    MemberExpression(node): void {
+      if (!node.computed) {
+        permit(node.property);
+      }
+    },
+    Property(node): void {
+      if (!node.computed && !node.shorthand) {
+        permit(node.key);
+      }
+    },
+    CallExpression({ callee, arguments: args }): void {
+      if (
+        (callee.type === "Identifier" && reactFactories.has(callee.name)) ||
+        (callee.type === "MemberExpression" &&
+          !callee.computed &&
+          callee.object.type === "Identifier" &&
+          reactNamespaces.has(callee.object.name) &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "createElement")
+      ) {
+        const [component] = args;
+        if (
+          component?.type === "Identifier" &&
+          !bindings.get(component.name)?.namespace
+        ) {
+          permit(component);
+        }
+      }
+    },
+    Identifier({ name, start }): void {
+      report(name, start);
+    },
+    JSXIdentifier({ name, start }): void {
+      report(name, start);
+    },
+  }).visit(program);
+  return [...uses.values()];
+}
+
 /**
  * Walk the client graph of the project at `projectRoot` and return every edge
  * from a client-reachable module into a server-only module.
@@ -324,10 +502,7 @@ export async function findClientServerOnlyViolations(
     if (source === null) {
       return info;
     }
-    if (readDirectives(source).includes("use server")) {
-      info.useServer = true;
-      return info;
-    }
+    info.useServer = readDirectives(source).includes("use server");
     for (const specifier of await scan(source, file)) {
       if (specifier === SERVER_ONLY_SPECIFIER) {
         info.serverOnly = true;
@@ -360,6 +535,8 @@ export async function findClientServerOnlyViolations(
 
   // ── Roots ────────────────────────────────────────────────────────────────
   const roots: string[] = [];
+  const clientBoundaries = new Set<string>();
+  const serverRoots: string[] = [];
   for (const file of files) {
     if (!(await breathe())) {
       return { status: "aborted" };
@@ -370,7 +547,6 @@ export async function findClientServerOnlyViolations(
     const rel = toPosix(relative(root, file));
     if (rel === ENDPOINT_REGISTRY_FILE || isClientModuleFilename(rel)) {
       roots.push(file);
-      continue;
     }
     let head: string;
     try {
@@ -379,13 +555,23 @@ export async function findClientServerOnlyViolations(
       continue;
     }
     if (readDirectives(head).includes("use client")) {
-      roots.push(file);
+      clientBoundaries.add(file);
+      if (roots.at(-1) !== file) {
+        roots.push(file);
+      }
+    } else if (
+      /^src\/(?:app|_pages)\/(?:.*\/)?(?:page|layout|template|loading|not-found)\.[jt]sx?$/.test(
+        rel,
+      )
+    ) {
+      serverRoots.push(file);
     }
   }
 
   // ── Multi-source BFS: parent pointers give the shortest trace per module ──
   const bfs = async (
     starts: string[],
+    server = false,
   ): Promise<Map<string, string | null> | null> => {
     const parent = new Map<string, string | null>();
     const queue: string[] = [];
@@ -401,7 +587,9 @@ export async function findClientServerOnlyViolations(
       }
       const file = queue[head];
       const info = await loadModule(file);
-      if (info.serverOnly || info.useServer) {
+      if (
+        server ? clientBoundaries.has(file) : info.serverOnly || info.useServer
+      ) {
         continue;
       }
       for (const edge of info.edges) {
@@ -448,6 +636,7 @@ export async function findClientServerOnlyViolations(
   };
 
   const violations: ServerOnlyViolation[] = [];
+  const newerFunctions: (NewerFunctionUse & { file: string })[] = [];
   for (const [importer, parentFile] of fromRoots) {
     const info = await loadModule(importer);
     if (info.serverOnly && parentFile === null) {
@@ -469,6 +658,12 @@ export async function findClientServerOnlyViolations(
     }
     if (info.serverOnly || info.useServer) {
       continue;
+    }
+    if (!absScope || inScope(importer, absScope)) {
+      const file = toPosix(relative(root, importer));
+      for (const use of findNewerFunctions(readSource(importer) ?? "")) {
+        newerFunctions.push({ file, ...use });
+      }
     }
     for (const specifier of info.nodeOnly) {
       const chain = traceTo(importer);
@@ -513,9 +708,121 @@ export async function findClientServerOnlyViolations(
       a.serverOnlyModule.localeCompare(b.serverOnlyModule),
   );
 
+  const serverPaths = await bfs(serverRoots, true);
+  if (!serverPaths) {
+    return { status: "aborted" };
+  }
+  const reexports = new Map<string, ESTree.Program["body"]>();
+  const exportedBoundary = (
+    file: string,
+    name: string,
+    visited: Set<string>,
+  ): string[] | undefined => {
+    if (clientBoundaries.has(file)) {
+      return [file];
+    }
+    const key = `${file}#${name}`;
+    if (name === "*" || visited.has(key)) {
+      return undefined;
+    }
+    visited.add(key);
+    let statements = reexports.get(file);
+    if (!statements) {
+      const source = readSource(file);
+      statements =
+        source && /\bexport\s*(?:\{|\*)/.test(source)
+          ? parseSync(file, source).program.body
+          : [];
+      reexports.set(file, statements);
+    }
+    for (const statement of statements) {
+      if (
+        (statement.type !== "ExportNamedDeclaration" &&
+          statement.type !== "ExportAllDeclaration") ||
+        statement.exportKind === "type" ||
+        !statement.source
+      ) {
+        continue;
+      }
+      const target = resolveModuleSpecifier(statement.source.value, file);
+      if (!target || isNullLoaded(target)) {
+        continue;
+      }
+      if (statement.type === "ExportAllDeclaration") {
+        if (!statement.exported && name !== "default") {
+          const boundary = exportedBoundary(target, name, visited);
+          if (boundary) {
+            return [file, ...boundary];
+          }
+        }
+        continue;
+      }
+      for (const specifier of statement.specifiers) {
+        const exported =
+          specifier.exported.type === "Identifier"
+            ? specifier.exported.name
+            : specifier.exported.value;
+        if (specifier.exportKind !== "type" && exported === name) {
+          const local =
+            specifier.local.type === "Identifier"
+              ? specifier.local.name
+              : specifier.local.value;
+          const boundary = exportedBoundary(target, local, visited);
+          return boundary && [file, ...boundary];
+        }
+      }
+    }
+    return undefined;
+  };
+  for (const importer of serverPaths.keys()) {
+    if (!(await breathe())) {
+      return { status: "aborted" };
+    }
+    if (clientBoundaries.has(importer)) {
+      continue;
+    }
+    const { edges } = await loadModule(importer);
+    // Inspect only modules that could reach a client export directly or via
+    // a barrel. Most of the server graph has no such imports.
+    const candidates = new Map(
+      edges
+        .filter(
+          ({ target }) =>
+            clientBoundaries.has(target) ||
+            /\bexport\s*(?:\{|\*)/.test(readSource(target) ?? ""),
+        )
+        .map(({ specifier, target }) => [specifier, target]),
+    );
+    if (candidates.size === 0) {
+      continue;
+    }
+    const chain = pathTo(serverPaths, importer);
+    const source = readSource(importer) ?? "";
+    const uses = clientValueUses(importer, source, (specifier, name) => {
+      const target = candidates.get(specifier);
+      return target ? exportedBoundary(target, name, new Set()) : undefined;
+    });
+    for (const { specifier, name, offset, boundary } of uses) {
+      const trace = [...chain, ...boundary];
+      const target = trace[trace.length - 1];
+      if (absScope && !trace.some((file) => inScope(file, absScope))) {
+        continue;
+      }
+      violations.push({
+        importer: toPosix(relative(root, importer)),
+        serverOnlyModule: toPosix(relative(root, target)),
+        line: source.slice(0, offset).split("\n").length,
+        specifier,
+        trace: trace.map((file) => toPosix(relative(root, file))),
+        clientReference: name,
+      });
+    }
+  }
+
   return {
     status: "done",
     violations,
+    newerFunctions,
     rootCount: roots.length,
     moduleCount: fromRoots.size,
   };

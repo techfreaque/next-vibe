@@ -1,7 +1,5 @@
 /**
- * Direct-HTTP transport leg — the synchronous control-plane POST to the peer's
- * execute-tool endpoint (result IS the response). AI tool dispatch never rides
- * this: it uses the tool-execute-request event protocol on every transport.
+ * Direct HTTP POST to the peer's execute-tool endpoint.
  */
 import "server-only";
 
@@ -12,6 +10,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import { endpointHttpPath } from "../../../core/definition/http-address";
 import type { ToolExecutionContext } from "../../../core/execution-context";
 import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -21,12 +20,14 @@ import {
   success,
   translatedMessageSchema,
 } from "../../../core/route/response.schema";
+import { combineAbortSignals } from "../../../core/utils/combine-abort-signals";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { mintRequestId } from "../../../logger/with-log-context";
 import type { AiT } from "../../../platforms/ai/i18n";
 import { RemoteTransport } from "../../../remote-connection/transport";
 import {
+  type CallbackModeValue,
   REMOTE_FILE_WORD_HEADER,
   REMOTE_ORIGIN_INSTANCE_HEADER,
   REMOTE_TOOL_CONFIRMED_HEADER,
@@ -56,7 +57,7 @@ const RemoteSuccessBodySchema = z.object({
  * Synchronous direct-http remote call: POST the target tool to the peer's
  * execute-tool endpoint and return its response. Wire plumbing only — it does
  * NOT re-enter the local execute() dispatch (which would recurse). Used solely
- * by the direct-http WAIT/END_LOOP leg.
+ * by direct HTTP callers.
  */
 export async function callToolDirect(params: {
   connectionId?: string;
@@ -71,6 +72,8 @@ export async function callToolDirect(params: {
   logger: RouteExecuteContext["logger"];
   t: AiT;
   toolTimeoutMs?: number;
+  callbackMode?: CallbackModeValue;
+  abortSignal?: AbortSignal;
   /** The caller already cleared the target's confirmation gate (see
    *  REMOTE_TOOL_CONFIRMED_HEADER). */
   confirmed: boolean;
@@ -91,7 +94,7 @@ export async function callToolDirect(params: {
     confirmed,
     callerFileWord,
   } = params;
-  const url = `${remoteUrl}/api/${locale}/${executeDefinition.POST.path.join("/")}`;
+  const url = remoteUrl + endpointHttpPath(executeDefinition.POST, locale);
   const timeoutMs =
     params.toolTimeoutMs === 0 ? 600_000 : (params.toolTimeoutMs ?? 90_000);
   // The dev HTTP layer (vite/nitro) flakily drops multi-MB request bodies
@@ -140,8 +143,14 @@ export async function callToolDirect(params: {
         body: JSON.stringify({
           toolName,
           input: input ?? {},
+          callbackMode: params.callbackMode,
         }),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: params.abortSignal
+          ? combineAbortSignals([
+              params.abortSignal,
+              AbortSignal.timeout(timeoutMs),
+            ])
+          : AbortSignal.timeout(timeoutMs),
       });
       if (!resp.ok) {
         // Surface the peer's real error (e.g. "Read-Only" from a forbidden cortex

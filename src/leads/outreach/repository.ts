@@ -100,12 +100,12 @@ export class OutreachContactStore {
     return next;
   }
 
-  /** The id when a campaign link with it exists on this instance, else null. */
+  /** Validate a selected link before any outreach writes, preserving omitted and cleared values. */
   static async resolveLinkId(
     linkId: string | null | undefined,
-  ): Promise<string | null> {
+  ): Promise<string | null | undefined> {
     if (!linkId) {
-      return null;
+      return linkId;
     }
     const [link] = await db
       .select({ id: growthCampaignLinks.id })

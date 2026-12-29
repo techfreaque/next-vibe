@@ -1,7 +1,6 @@
 export const translations = {
   meta: {
     title: "One Codebase. 13 Platforms. Zero Compromises.",
-    category: "Architecture",
     description:
       "How the Unified Surface principle turns three files into a web app, CLI command, MCP tool, native screen, and cron job automatically.",
     imageAlt: "next-vibe Unified Surface Architecture",
@@ -9,7 +8,6 @@ export const translations = {
       "next-vibe, unified surface, endpoint pattern, MCP, CLI, TypeScript, SaaS framework, full-stack",
   },
   readingTime: "12 min read",
-  category: "Architecture",
   backToBlog: "Back to Blog",
 
   hero: {

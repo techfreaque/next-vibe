@@ -9,12 +9,16 @@ export const translations: typeof enTranslations = {
       SK: "Eslovaquia (SK)",
     },
   },
-  tags: { companies: "empresas", onboard: "a bordo", setup: "Configuración" },
+  tags: {
+    companies: "empresas",
+    onboard: "puesta en marcha",
+    setup: "Configuración",
+  },
   post: {
     title: "Configurar la contabilidad",
     titleShort: "Configurar la contabilidad",
     description:
-      "Instala el plan contable y prepara las cuentas de caja y banco para contabilizar movimientos.",
+      "Configura el plan contable y prepara las cuentas de caja y banco para registrar los primeros movimientos.",
     companyId: { label: "Empresa", description: "Empresa" },
     country: {
       genericPreview:
@@ -30,7 +34,7 @@ export const translations: typeof enTranslations = {
       title: "Primer periodo contable",
       open: "Abrir este periodo durante la configuración",
       description:
-        "Se propone el mes actual. Cambia las fechas para un periodo personalizado o anual.",
+        "Te proponemos el mes en curso. Cambia las fechas si quieres abrir un ejercicio completo u otro periodo.",
       name: "Nombre del periodo",
       start: "Fecha de inicio",
       end: "Fecha de fin",
@@ -41,20 +45,22 @@ export const translations: typeof enTranslations = {
       opened: "El periodo {{name}} está abierto para contabilizar.",
       view: "Ver periodos contables",
       viewHint: "Revisa el calendario contable.",
-      createHint: "Elige las fechas antes de registrar el primer asiento.",
+      createHint:
+        "Elige las fechas antes de registrar el primer asiento contable.",
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Ver todos los campos",
+        description: "Revisa los campos del formulario.",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión a bordo de una empresa",
+        title: "Inicia sesión",
+        description: "Inicia sesión para configurar una empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Función de personal necesaria",
+        description:
+          "Necesitas permisos de personal para configurar la empresa.",
       },
       conflict: {
         title: "El plan contable existente usa una plantilla de otro país",
@@ -65,7 +71,7 @@ export const translations: typeof enTranslations = {
         "Elige la plantilla que corresponda al país del perfil de la empresa.",
       server: {
         title: "Error del servidor",
-        description: "No se puede completar a bordo",
+        description: "No se pudo terminar la configuración inicial",
       },
       unknown: {
         title: "Error desconocido",
@@ -73,8 +79,8 @@ export const translations: typeof enTranslations = {
       },
       network: { title: "Error de red", description: "Comprueba tu conexión" },
       notFound: {
-        title: "Company Not Found",
-        description: "Esta compañía no existe",
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -88,7 +94,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       books: "Configuración contable",
-      setupCounts: "Cuentas listas {{accounts}} · Tipos añadidos {{rates}}",
+      setupCounts:
+        "Cuentas listas: {{accounts}} · Tipos impositivos añadidos: {{rates}}",
       invoiceHint:
         "Prepara un borrador para esta empresa y revísalo antes de emitirlo.",
       submit: "Configurar la contabilidad",
@@ -96,7 +103,7 @@ export const translations: typeof enTranslations = {
       back: "Volver",
       cashAndBankReady:
         "Las cuentas de caja y banco están listas para contabilizar movimientos.",
-      nextHint: "Abre un periodo contable antes de contabilizar asientos.",
+      nextHint: "Abre un periodo contable antes de registrar asientos.",
       period: "Crear un periodo",
       invoice: "Crear borrador de factura",
     },
@@ -104,8 +111,8 @@ export const translations: typeof enTranslations = {
       accountsCreated: "Cuentas añadidas",
       accountsSkipped: "Cuentas existentes",
       taxRatesCreated: "Tipos impositivos añadidos",
-      cashAccountId: "Cuenta de efectivo ID",
-      bankAccountId: "Cuenta bancaria ID",
+      cashAccountId: "ID de la cuenta de caja",
+      bankAccountId: "ID de la cuenta bancaria",
       success: "Operación completada",
     },
   },

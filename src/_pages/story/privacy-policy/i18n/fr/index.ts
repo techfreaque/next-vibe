@@ -294,6 +294,8 @@ export const translations: typeof enTranslations = {
         leads:
           "Dossiers des visiteurs sans compte (identifiant du navigateur, données de mesure des visites, langue et renseignements fournis si vous avez utilisé le formulaire de contact) : aucun délai de suppression automatique n’a encore été fixé. Écrivez-nous par e-mail pour demander leur suppression.",
         logs: "Journaux d'erreurs, qui peuvent contenir l'identifiant de votre compte : 180 jours. Quand vous supprimez votre compte, votre identifiant y est remplacé par un pseudonyme aléatoire.",
+        fetchReceipts:
+          "Signalements d’abus liés à la consultation de pages web : Pour examiner les signalements de nos prestataires, nous conservons uniquement leur identifiant de requête, la date et l’heure de la requête et l’identifiant du compte ou du visiteur associé. Cet enregistrement est supprimé automatiquement au bout de 30 jours.",
         billing:
           "Nos prestataires de paiement et notre comptabilité conservent les factures et les justificatifs de paiement pendant la durée prévue par le droit fiscal et commercial. Nous les conservons 8 ans. Après la suppression du compte, une référence pseudonymisée remplace son identifiant dans nos dossiers.",
         idCheck:

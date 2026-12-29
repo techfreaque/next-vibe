@@ -30,7 +30,7 @@ import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { monthRange, monthStart } from "@/finance/ledger-trends/model";
 import { loadLedgerMonthSeries } from "@/finance/ledger-trends/series";
 import { PlanStatus } from "@/payment/bill/payment-plan/enum";
-import { loadPaymentPlan } from "@/payment/bill/payment-plan/server";
+import { loadPaymentPlan } from "@/payment/bill/payment-plan/shared/load-plan";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 

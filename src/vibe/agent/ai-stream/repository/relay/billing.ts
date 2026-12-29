@@ -11,7 +11,7 @@ import {
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 
-import { ApiProvider, chargeForProviderCredits } from "../../../models/models";
+import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelId } from "../../models";
 
 /** Return the caller's settled charge for all upstream steps, including its markup. */
@@ -49,7 +49,7 @@ export async function settleInferenceRelay(params: {
   }
   const charge =
     providerCredits > 0
-      ? chargeForProviderCredits(providerCredits)
+      ? upstreamCostToCredits(providerCredits * CREDIT_VALUE_USD)
       : listedCost;
   if (charge <= 0) {
     return 0;

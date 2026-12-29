@@ -18,11 +18,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { verificationErrorTypes } from "../errors";
-import { EXAMPLE_COMPANY_ID, EXAMPLE_RESULTS } from "../examples";
 import { scopedTranslation } from "../i18n";
-import { VERIFICATION_STALE_DAYS } from "../profile";
-import { verificationResultSchema } from "../schema";
+import { verificationErrorTypes } from "../shared/errors";
+import { EXAMPLE_COMPANY_ID, EXAMPLE_RESULTS } from "../shared/examples";
+import { VERIFICATION_STALE_DAYS } from "../shared/profile";
+import { verificationResultSchema } from "../shared/schema";
 
 const VerificationRecheckWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VerificationRecheckWidget })),
@@ -59,11 +59,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, listDef] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(listDef.default.GET, logger);
+        const { refreshVerifications } = await import("../shared/refresh");
+        await refreshVerifications(logger);
       },
     },
   },

@@ -10,6 +10,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { endpointHttpPath } from "../../core/definition/http-address";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -109,7 +110,7 @@ export class TaskSyncRepository {
     remoteBaseUrl: string,
     endpoint: CreateApiEndpointAny,
   ): string {
-    return `${remoteBaseUrl}/api/${defaultLocale}/${endpoint.path.join("/")}`;
+    return remoteBaseUrl + endpointHttpPath(endpoint, defaultLocale);
   }
 
   /**

@@ -147,7 +147,10 @@ describe("chunk load retry", () => {
       otherResourceTimingsPresent: true,
     });
     try {
-      const flaky = flakyEnsureChunk([chunkError("error"), chunkError("error")]);
+      const flaky = flakyEnsureChunk([
+        chunkError("error"),
+        chunkError("error"),
+      ]);
       const waitForTransport = mock(async () => undefined);
       const waitForReachable = mock(async () => undefined);
       const ensure = withChunkLoadRetry(flaky.ensureChunk, {
@@ -190,20 +193,27 @@ describe("chunk load retry", () => {
       responseSource: "never-sent",
     });
     try {
-      const flaky = flakyEnsureChunk([chunkError("error"), chunkError("error")]);
+      const flaky = flakyEnsureChunk([
+        chunkError("error"),
+        chunkError("error"),
+      ]);
       const gate: { open: (() => void) | null } = { open: null };
       const freshUrls: number[] = [];
-      const ensure = withChunkLoadRetry(flaky.ensureChunk, {
-        ...readyEnvironment(),
-        waitForTransport: async () => undefined,
-        waitForReachable: () =>
-          new Promise<void>((resolve) => {
-            gate.open = resolve;
-          }),
-      }, () => {
-        freshUrls.push(flaky.calls());
-        return () => undefined;
-      });
+      const ensure = withChunkLoadRetry(
+        flaky.ensureChunk,
+        {
+          ...readyEnvironment(),
+          waitForTransport: async () => undefined,
+          waitForReachable: () =>
+            new Promise<void>((resolve) => {
+              gate.open = resolve;
+            }),
+        },
+        () => {
+          freshUrls.push(flaky.calls());
+          return () => undefined;
+        },
+      );
       const load = ensure(111787);
       for (let i = 0; i < 10 && gate.open === null; i++) {
         await Promise.resolve();
@@ -371,20 +381,46 @@ describe("chunk load retry", () => {
     expect(flaky.calls()).toBe(4);
   });
 
-  it("leaves loader timeouts and other errors to chunk reload", async () => {
-    for (const failure of [
-      chunkError("timeout"),
-      new TypeError("Cannot read properties of undefined"),
-    ]) {
-      const flaky = flakyEnsureChunk([failure]);
-      const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
-      await expect(ensure(111787)).rejects.toBe(failure);
-      expect(flaky.calls()).toBe(1);
-    }
+  it("leaves other errors to chunk reload", async () => {
+    const failure = new TypeError("Cannot read properties of undefined");
+    const flaky = flakyEnsureChunk([failure]);
+    const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
+    await expect(ensure(111787)).rejects.toBe(failure);
+    expect(flaky.calls()).toBe(1);
     expect(chunkRetryFor(CHUNK_PATH)).toBeNull();
   });
 
-  it("retries a visible loader timeout only with a unique undispatched transfer", async () => {
+  it("loads a chunk that never came again under a new URL once the line works (prod ziWYYq4JzxoT_IZi)", async () => {
+    const order: string[] = [];
+    const flaky = flakyEnsureChunk([chunkError("timeout")]);
+    const ensure = withChunkLoadRetry(
+      flaky.ensureChunk,
+      {
+        ...readyEnvironment(),
+        waitForTransport: async (_failedAt, isLineSuspect) => {
+          order.push(`waited:${isLineSuspect}`);
+        },
+      },
+      () => {
+        order.push("new URL");
+        return () => undefined;
+      },
+    );
+    await expect(ensure(111787)).resolves.toBeUndefined();
+    expect(flaky.calls()).toBe(2);
+    expect(order).toEqual(["waited:true", "new URL"]);
+  });
+
+  it("asks only once more for a chunk that times out twice", async () => {
+    const second = chunkError("timeout");
+    const flaky = flakyEnsureChunk([chunkError("timeout"), second]);
+    const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
+    await expect(ensure(111787)).rejects.toBe(second);
+    expect(flaky.calls()).toBe(2);
+    expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(false);
+  });
+
+  it("retries a visible loader timeout the browser never dispatched", async () => {
     const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockReturnValue({
       chunkUrl: CHUNK_PATH,
       chunkFailKind: "timeout",
@@ -499,19 +535,21 @@ describe("chunk load retry", () => {
   it("keeps bypassing the bad cache after the first fresh download is interrupted", async () => {
     const first = chunkError("missing");
     const interrupted = chunkError("error");
-    const timings = spyOn(diagnostics, "chunkLoadDiagnostics").mockImplementation(
-      (message) =>
-        message === first.message
-          ? {
-              chunkUrl: CHUNK_PATH,
-              chunkFailKind: "missing",
-              resourceOrigin: "same-origin",
-              resourceTimingInitiator: "script",
-              resourceTimingCandidateCount: 1,
-              responseStatus: 200,
-              deliveryType: "cache",
-            }
-          : { chunkUrl: CHUNK_PATH, chunkFailKind: "error" },
+    const timings = spyOn(
+      diagnostics,
+      "chunkLoadDiagnostics",
+    ).mockImplementation((message) =>
+      message === first.message
+        ? {
+            chunkUrl: CHUNK_PATH,
+            chunkFailKind: "missing",
+            resourceOrigin: "same-origin",
+            resourceTimingInitiator: "script",
+            resourceTimingCandidateCount: 1,
+            responseStatus: 200,
+            deliveryType: "cache",
+          }
+        : { chunkUrl: CHUNK_PATH, chunkFailKind: "error" },
     );
     try {
       let connectivityEpoch = 0;
@@ -573,12 +611,12 @@ describe("chunk load retry", () => {
     }
   });
 
-  it("preserves the rejected timeout's original loader interval without a resource entry", async () => {
+  it("preserves the first timeout's original loader interval without a resource entry", async () => {
     const timeout = chunkError("timeout");
     const flaky = flakyEnsureChunk([timeout]);
     const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
 
-    await expect(ensure(111787)).rejects.toBe(timeout);
+    await expect(ensure(111787)).resolves.toBeUndefined();
     expect(chunkAttemptEvidence(timeout)).toEqual({
       webpackFirstLoadStartedAtMs: expect.any(Number),
       webpackFirstLoadFailedAtMs: expect.any(Number),
@@ -586,7 +624,7 @@ describe("chunk load retry", () => {
       webpackFirstLoadVisibilityAtFailure: null,
       webpackLastVisibilityChangeAtMs: null,
       webpackFirstLoadReadyAtFailure: true,
-      webpackRetryStartedAtMs: null,
+      webpackRetryStartedAtMs: expect.any(Number),
     });
     expect(chunkAttemptEvidence(chunkError("timeout"))).toBeUndefined();
   });
@@ -618,9 +656,9 @@ describe("chunk load retry", () => {
     });
   });
 
-  it("names the chunk path only for a no-response ChunkLoadError or hidden timeout", () => {
+  it("names the chunk path only for a no-response ChunkLoadError or a timeout", () => {
     expect(retryableChunkPath(chunkError("error"))).toBe(CHUNK_PATH);
-    expect(retryableChunkPath(chunkError("timeout"), true)).toBeNull();
+    expect(retryableChunkPath(chunkError("timeout"), true)).toBe(CHUNK_PATH);
     expect(retryableChunkPath(chunkError("timeout"), false)).toBe(CHUNK_PATH);
     const plain = new Error("Loading chunk 111787 failed.");
     expect(retryableChunkPath(plain)).toBeNull();
@@ -672,13 +710,19 @@ describe("chunk load retry", () => {
       installChunkLoadRetry(runtime, readyEnvironment());
       await expect(runtime.e(111787)).resolves.toBeUndefined();
       expect(urls[0]).toBe("static/chunks/111787.js?dpl=abc");
-      expect(urls[1]).toMatch(/^static\/chunks\/111787\.js\?dpl=abc&vibe-retry=[0-9a-z]+$/);
+      expect(urls[1]).toMatch(
+        /^static\/chunks\/111787\.js\?dpl=abc&vibe-retry=[0-9a-z]+$/,
+      );
       // Only that one download was busted.
       expect(runtime.u?.(111787)).toBe("static/chunks/111787.js?dpl=abc");
       expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
 
       // A 5xx our edge answered is a server error chunk-reload owns.
-      timings.mockReturnValue({ ...gateway, edgeRequestId: "e1", responseSource: "edge" });
+      timings.mockReturnValue({
+        ...gateway,
+        edgeRequestId: "e1",
+        responseSource: "edge",
+      });
       expect(retryableChunkPath(chunkError("error"))).toBeNull();
       timings.mockReturnValue({ ...gateway, responseStatus: 404 });
       expect(retryableChunkPath(chunkError("error"))).toBeNull();

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Escritor de Histórias IA Sem Censura (2026): Ficção & Contos",
     description:
       "Escreva romances, ficção sombria e cenas adultas sem suavizar. Compare GLM 5.3, Kimi K3.1 Pro e DeepSeek com contexto de 1M e créditos grátis online.",
-    category: "Guia de escrita",
     imageAlt:
       "Um escritor de IA sem censura rascunhando uma cena de ficção sombria",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Guia de escrita",
     readTime: "8 min de leitura",
     title: "Escritor de histórias IA sem censura: suas cenas sem filtro.",
     subtitle:

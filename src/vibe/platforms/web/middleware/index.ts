@@ -22,7 +22,15 @@ import {
   SHORT_LINK_HOP_COOKIE,
 } from "@/leads/growth/attribution";
 import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
-import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
+import {
+  legacyRedirectIsPermanent,
+  legacyRedirectPath,
+  pathAfterLocale,
+} from "@/seo/legacy-routes";
+import {
+  RETIRED_SHARE_IMAGE_PATHS,
+  RETIRED_SHARE_IMAGE_TARGET,
+} from "@/seo/retired-images";
 import { authPageHref } from "@/user/public/login/callback-url";
 
 import {
@@ -88,6 +96,8 @@ import {
   getVisitorTelemetryEndpoint,
   GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
+  GUEST_RENEWAL_DOCUMENT_HEADER,
+  GUEST_RENEWAL_WITH_PROBE,
   IDENTITY_RENEWED_HEADER,
   readDocumentLeadState,
   readTelemetryProxyCookieState,
@@ -332,6 +342,14 @@ export async function middleware(
     );
   }
 
+  // Link previews of old shares still ask for pictures we removed.
+  if (RETIRED_SHARE_IMAGE_PATHS.has(path)) {
+    return NextResponseClass.redirect(
+      new URL(RETIRED_SHARE_IMAGE_TARGET, publicOrigin),
+      301,
+    );
+  }
+
   // Skip for static files — Next.js serves these directly.
   // For bare-root paths with a file extension (e.g. /favicon.png, /logo.jpg) that
   // have no locale prefix, return 404 immediately: they matched the [locale] catch-all
@@ -557,8 +575,12 @@ export async function middleware(
     const canonicalPrefix = `/${canonicalSeoLocale(localeRedirect.locale)}/`;
     const isCanonicalTarget =
       legacyTarget !== null && legacyTarget.startsWith(canonicalPrefix);
+    const permanentLegacyRoute =
+      legacyTarget !== null && legacyRedirectIsPermanent(destinationRest);
     const permanent =
-      localeRedirect.permanent || (sameLanguage && isCanonicalTarget);
+      localeRedirect.permanent ||
+      (sameLanguage && isCanonicalTarget) ||
+      permanentLegacyRoute;
     const targetPath = legacyTarget ?? destination;
     const redirectUrl = new URL(targetPath, publicOrigin);
     redirectUrl.search = request.nextUrl.search;
@@ -566,6 +588,9 @@ export async function middleware(
       redirectUrl,
       permanent ? 308 : 307,
     );
+    if (permanentLegacyRoute && !localeRedirect.permanent) {
+      response.headers.set("Cache-Control", "private, no-store");
+    }
     return isCanonicalTarget
       ? withCanonicalHeader(response, targetPath)
       : response;
@@ -747,10 +772,9 @@ export async function middleware(
         );
       }
     }
-    const { scopedTranslation } =
-      await import("@/_pages/story/privacy-policy/i18n");
+    const { scopedTranslation } = await import("../../../identity/lead/i18n");
     return new NextResponseClass(
-      scopedTranslation.scopedT(locale).t("sections.visitMeasurement.error"),
+      scopedTranslation.scopedT(locale).t("errors.visitObjectionFailed"),
       {
         status: 503,
         headers: {
@@ -2250,6 +2274,9 @@ export async function middleware(
       newLeadId &&
       isFramePath(path) &&
       (request.headers.get("sec-fetch-site") === "cross-site" ||
+        (request.headers.get("sec-fetch-site") === "same-origin" &&
+          request.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER) ===
+            GUEST_RENEWAL_WITH_PROBE) ||
         request.cookies.has(FRAME_LEAD_ID_COOKIE_NAME))
     ) {
       // Browsers drop a SameSite=Lax cookie inside another site's page.

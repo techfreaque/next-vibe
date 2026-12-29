@@ -1,0 +1,264 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  meta: {
+    category: "Génération IA",
+    imageAlt: "{{appName}} {{title}}",
+  },
+  studio: "Studio de création",
+  navName: "Studio",
+  hub: {
+    metaTitle: "Studio IA sans censure : image, vidéo, voix et musique",
+    metaDescription:
+      "Créez images IA, vidéos, musique, sons, voix et transcriptions dans un seul studio. Comparez modèles sans censure et classiques avec tarif par résultat.",
+    keywords:
+      "studio média IA, générateur d'images IA non censuré, générateur vidéo IA, générateur de musique IA, synthèse vocale, transcription audio",
+    title: "Studio média",
+    subtitle:
+      "{{count}} outils. Tous les grands modèles, non censurés compris. Vous payez au résultat et gardez tout ce que vous créez.",
+    from: "Dès {{price}}",
+    free: "Gratuit",
+    models: "{{count}} modèles",
+    voices: "{{count}} voix",
+    open: "Ouvrir",
+  },
+  responseLostRunKept:
+    "La connexion a coupé avant l'arrivée de la réponse, mais votre demande nous est bien parvenue. Le résultat apparaîtra dans votre historique.",
+  asyncProgress:
+    "En cours. La vidéo, la musique et les effets sonores prennent souvent une à trois minutes. La progression s'affiche aussi dans votre historique.",
+  ooc: {
+    title: "Pas assez de crédits gratuits",
+    need: "Cette génération coûte {{amount}} crédits.",
+    description:
+      "Un compte gratuit reçoit {{signedIn}} crédits par mois, {{max}} avec la newsletter. Après l'inscription, vous revenez ici avec vos réglages intacts.",
+    signUp: "Créer un compte gratuit",
+    defaults: "Réglages moins chers",
+    haveAccount: "Déjà un compte ?",
+    logIn: "Se connecter",
+  },
+  moreOptions: "Plus d’options",
+  modelDefault: "Auto",
+  ratioAuto: "Non défini (le modèle décide)",
+  defaults: {
+    save: "Définir par défaut",
+    isDefault: "Votre réglage par défaut",
+    reset: "Retirer le défaut",
+  },
+  model: "Modèle",
+  voice: "Voix",
+  estimate: "Coût estimé",
+  credits: "{{amount}} crédits",
+  failed: "La création a échoué",
+  runContinues:
+    "Cette création prend plus de temps que d’habitude. Elle continue et apparaîtra dans l’historique de Studio dès qu’elle sera prête. Tu peux déjà lancer la suivante. Tu ne paies que si elle arrive.",
+  videoStillProcessing:
+    "Ta vidéo est toujours en cours de traitement. Suis son état dans l’historique de Studio.",
+  historyError: "Impossible d’ouvrir l’historique du studio. Réessayez.",
+  requestedModelUnavailable: "{{model}} est indisponible pour le moment.",
+  requestedModelUnknown: "Nous ne reconnaissons pas « {{model}} ».",
+  chooseAvailableModel: "Choisissez une option disponible dans la liste.",
+  unavailable: "Aucun modèle n’est disponible pour ce format pour le moment.",
+  file: "Fichier audio",
+  language: "Langue de l’enregistrement",
+  languageAuto: "Détection automatique",
+  needsImage: "Nécessite une image source",
+  commercialUse: {
+    compare: "Tous les modèles par licence",
+    title: "Usage commercial par modèle",
+    intro:
+      "La licence de chaque modèle fixe ce que vous pouvez faire du résultat, par exemple dans une pub ou un projet client. Vérifiez le statut avant de publier.",
+    showAll:
+      "Les {{count}} modèles par licence ({{allowed}} autorisent l'usage commercial)",
+  },
+  referenceAudio: "URL de l’extrait de référence",
+  durationSeconds: "Durée de l’enregistrement en secondes",
+  duration: "Durée",
+  ratio: "Format",
+  size: "Taille",
+  quality: "Qualité",
+  reference: "URL de l’image de référence",
+  startImageRequired:
+    "Ce modèle anime une image. Ajoutez une image de départ pour générer.",
+  lastFrame: "URL de la dernière image",
+  creating: "Création en cours · {{seconds}} s",
+  submitImage: "Créer une image",
+  submitVideo: "Créer une vidéo",
+  videoQuote: "{{resolution}} · {{seconds}} s · {{price}}",
+  videoConfirmTitle: "Confirmer la création de la vidéo",
+  cancel: "Annuler",
+  submitMusic: "Créer un morceau",
+  submitSound: "Créer un son",
+  submitEdit: "Retoucher l'image",
+  submitUpscale: "Agrandir l'image",
+  imageModes: {
+    label: "Outils d'image",
+    generate: "Créer",
+    edit: "Retoucher",
+    upscale: "Agrandir",
+  },
+  editSource: "Image à retoucher",
+  upscaleSource: "Image à agrandir",
+  sourceHint:
+    "Collez un lien direct vers un fichier PNG, JPEG ou WebP, ou ouvrez un résultat dans votre historique et touchez Retoucher ou Agrandir.",
+  sourcePreviewFailed:
+    "L'aperçu n'a pas pu charger. Collez un lien direct vers un fichier image (PNG, JPEG ou WebP), pas une page web ni un lien de partage.",
+  noEditModels:
+    "Aucun modèle de retouche d'image n'est disponible pour le moment.",
+  submitSpeech: "Générer la voix",
+  submitTranscribe: "Transcrire l’audio",
+  meteredCost:
+    "Le coût final dépend de la consommation mesurée par le fournisseur.",
+  estimatePending: "Ajoutez un enregistrement pour estimer son coût.",
+  needsCredits: "Requiert {{amount}} crédits",
+  lowestAmount: "dès {{amount}}",
+  units: {
+    image: "{{amount}} crédits / image",
+    video: "{{amount}} crédits / s",
+    music: "{{amount}} crédits / morceau",
+    sound: "{{amount}} crédits / s",
+    speech: "{{amount}} crédits / 1 000 caractères",
+    transcribe: "{{amount}} crédits / min",
+    tokenImage: "≈ {{amount}} crédits / image",
+  },
+  kinds: {
+    image: {
+      label: "Image",
+      tab: "Image",
+      pitch:
+        "Du texte à l'image, une photo retouchée ou agrandie 4x. Photoréaliste, anime, art : tout ce que vous décrivez.",
+      title: "Créer une image",
+      metaTitle: "Générateur d'images IA non censuré | {{appName}}",
+      metaDescription:
+        "Générez des images à partir d'un texte ou retouchez vos photos avec des modèles non censurés, ouverts et grand public côte à côte. Paiement à l'image.",
+      description:
+        "Générez des images à partir d'un texte, retouchez une photo ou agrandissez-la avec des modèles non censurés, ouverts et grand public, sur un seul solde de crédits.",
+      keywords:
+        "générateur d'images IA non censuré, générateur d'images IA sans censure, art IA, texte vers image",
+    },
+    video: {
+      label: "Vidéo",
+      tab: "Vidéo",
+      pitch:
+        "Un texte ou une première image devient un clip. Vous choisissez durée, format et résolution.",
+      title: "Créer une vidéo",
+      metaTitle: "Générateur vidéo IA : les modèles actuels | {{appName}}",
+      metaDescription:
+        "Transformez un prompt ou une première image en clip vidéo avec les meilleurs modèles, sans filigrane de notre part. Durée, format et résolution au choix.",
+      description:
+        "Transformez un prompt ou une image de référence en clip vidéo, avec un contrôle total sur la durée, le format et la résolution.",
+      keywords:
+        "générateur vidéo IA, générateur vidéo IA non censuré, texte vers vidéo, image vers vidéo",
+    },
+    music: {
+      label: "Musique",
+      tab: "Musique",
+      pitch:
+        "Un morceau complet à partir d'un prompt : ambiance, genre, instruments, durée.",
+      title: "Composer un morceau",
+      metaTitle: "Générateur de musique IA : {{appName}}",
+      metaDescription:
+        "Un morceau complet à partir d'un prompt : ambiance, genre, instruments et durée. Plusieurs modèles musicaux dans un seul studio. Paiement au résultat.",
+      description:
+        "Choisissez l’ambiance, les instruments et la durée de votre morceau.",
+      keywords: "générateur de musique IA, texte vers musique, chanson IA",
+    },
+    sound: {
+      label: "Son",
+      tab: "Son",
+      pitch:
+        "Pas, pluie, explosions, clics d'interface. Décrivez un son, recevez le clip.",
+      title: "Créer un effet sonore",
+      metaTitle: "Générateur d'effets sonores IA | {{appName}}",
+      metaDescription:
+        "Décrivez un son, recevez le clip en quelques secondes : bruitages, ambiances, impacts, clics d'interface. ElevenLabs et modèles ouverts côte à côte. Paiement à la seconde.",
+      description: "Décrivez le son, choisissez la durée, téléchargez le clip.",
+      keywords:
+        "générateur d'effets sonores IA, texte vers effet sonore, générateur SFX, bruitage",
+    },
+    speech: {
+      label: "Voix",
+      tab: "Voix",
+      pitch:
+        "Votre texte lu par des voix naturelles, dans de nombreuses langues.",
+      title: "Donner voix à un texte",
+      metaTitle: "Synthèse vocale IA : {{appName}}",
+      metaDescription:
+        "Collez un texte, choisissez une voix, téléchargez l'audio. Des voix IA naturelles dans de nombreuses langues. Paiement au résultat.",
+      description: "Choisissez la voix qui lira votre texte à haute voix.",
+      keywords: "synthèse vocale, voix IA, TTS",
+    },
+    transcribe: {
+      label: "Transcription",
+      tab: "Texte",
+      pitch:
+        "Envoyez un enregistrement, récupérez un texte propre. Téléchargez-le en fichier.",
+      title: "Transcrire un enregistrement",
+      metaTitle: "Transcrire audio en texte par IA en ligne | {{appName}}",
+      metaDescription:
+        "Importez un audio et transcrivez la voix en texte propre dans des dizaines de langues. Modèles Whisper et Deepgram en ligne, paiement à l'usage.",
+      description: "Transformez un enregistrement en texte à télécharger.",
+      keywords: "transcription audio, transcription IA, audio vers texte",
+    },
+  },
+  answer: {
+    faqTitle: "Questions fréquentes",
+    table: {
+      colModel: "Modèle",
+      colTier: "Niveau de filtre",
+      colInput: "Entrée",
+      colCost: "Prix",
+      imageRequired: "Image requise",
+      textOnly: "Prompt texte",
+      textOrImage: "Texte ou image",
+    },
+    links: {
+      abliterated:
+        "Modèles ablitérés en ligne : testez-les dans votre navigateur",
+      noSignUp: "Chat IA non censuré sans inscription : crédits invités",
+      api: "API IA non censurée : compatible OpenAI et Anthropic",
+      faq: "FAQ IA non censurée : réponses directes",
+    },
+    image: {
+      heading: "Générateur d'images IA non censuré : modèles, niveaux et prix",
+      lead: "{{appName}} fait tourner {{uncensoredCount}} modèles d'images IA non censurés à côté de modèles ouverts et grand public, {{modelCount}} au total, dès {{uncensoredPrice}} l'image non censurée. Aucun flou. Commencez avec {{guestCredits}} crédits invités gratuits par mois, sans inscription, ou appelez les mêmes modèles via l'API images /v1 avec n'importe quel forfait dès {{subPrice}} par mois. Sur le même solde, le chat propose des modèles ablitérés et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      tableTitle: "Les {{modelCount}} modèles d'images actuels, comparés",
+      guideLink:
+        "Guide complet du générateur d'images IA non censuré : le bon modèle pour chaque usage",
+      faq: {
+        uncensored: {
+          q: "Quels modèles d'images sont vraiment non censurés ?",
+          a: "Les {{uncensoredCount}} modèles marqués Non censuré dans le tableau ci-dessus. Le moins cher est {{uncensoredName}}, à {{uncensoredPrice}} l'image. Ils se débloquent après une confirmation 18+ unique.",
+        },
+        free: {
+          q: "Puis-je utiliser le générateur d'images non censuré sans inscription ?",
+          a: "Oui. Les invités reçoivent {{guestCredits}} crédits gratuits par mois, sans compte. Avec un compte gratuit, vous montez jusqu'à {{freeCredits}} crédits par mois ({{maxCredits}} avec la newsletter).",
+        },
+        api: {
+          q: "Ces modèles d'images sont-ils accessibles via API ?",
+          a: "Oui. Les mêmes modèles d'images tournent sur nos endpoints /v1/images/generations et /v1/images/edits, compatibles OpenAI. Tout achat débloque les clés API, forfaits dès {{subPrice}} par mois.",
+        },
+      },
+    },
+    video: {
+      heading: "Existe-t-il ici un générateur vidéo IA non censuré ?",
+      lead: "Oui. {{videoTiers}} Tous les autres modèles vidéo passent par les filtres de leurs labos et de leurs fournisseurs. La vidéo démarre à {{cheapestPrice}} la seconde avec {{cheapestName}}, et sans censure à {{uncensoredPrice}} avec {{uncensoredName}}, sans filigrane de notre part. Le même solde vous ouvre les images non censurées et le chat non censuré : modèles abliterés et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      tableTitle: "Les {{modelCount}} modèles vidéo actuels, comparés",
+      guideLink:
+        "Comparatif complet des générateurs vidéo IA : durée des clips, son et images clés",
+      faq: {
+        uncensored: {
+          q: "Y a-t-il un générateur vidéo IA non censuré sur {{appName}} ?",
+          a: "Oui. {{videoTiers}} Tous les autres modèles vidéo passent par les filtres de leur fournisseur.",
+        },
+        free: {
+          q: "Puis-je essayer la génération vidéo IA sans compte ?",
+          a: "Oui. Les invités ont {{guestCredits}} crédits gratuits par mois, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. Le modèle le moins cher en ce moment est {{cheapestName}}, à {{cheapestCredits}} crédits la seconde.",
+        },
+        api: {
+          q: "Puis-je générer des vidéos via l'API ?",
+          a: "Oui. Les mêmes modèles vidéo tournent en asynchrone sur POST /v1/videos, facturés sur les mêmes crédits. Tout achat débloque les clés API, forfaits dès {{subPrice}} par mois.",
+        },
+      },
+    },
+  },
+};

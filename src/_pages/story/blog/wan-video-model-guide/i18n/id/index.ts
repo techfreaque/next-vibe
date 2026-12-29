@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Panduan Wan 3.0: Cara Pakai, Harga, Batas | {{appName}}",
     description:
       "Wan 3.0 di {{appName}}: dari storyboard ke klip, input yang berfungsi, biaya per detik dan per klip, dan kenapa filternya tergantung penyedia.",
-    category: "Panduan Model",
     imageAlt: "{{appName}}: panduan model video Wan 3.0",
     keywords:
       "Wan 3.0, Wan 3.0 uncensored, Wan 3.0 tanpa sensor, Wan 3 uncensored, Wan video, Alibaba Wan 3.0, cara pakai Wan 3.0, harga Wan 3.0, Wan 3.0 image to video, durasi Wan 3.0, Wan 3.0 first last frame, storyboard ke video AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "8 menit baca",
     title: "Wan 3.0: dari storyboard ke video",
     subtitle:
@@ -35,8 +33,7 @@ export const translations: typeof enTranslations = {
       "Venice.ai: daftar model publiknya menandai varian Wan 3.0 milik Venice sendiri sebagai uncensored. {{appName}} menyediakan versi itu sebagai {{wan30Uncensored}}, di samping versi standar.",
     takeaway:
       "Jadi “Wan 3.0 uncensored” adalah sifat sebuah layanan, bukan sifat nama modelnya. Cek siapa yang sebenarnya menjalankan job Anda.",
-    uncensoredHere:
-      "{{videoTiers}} {{wanSpecs}}",
+    uncensoredHere: "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Panduan Lustify v8: gambar fotorealistis tanpa sensor",
   },
   inputs: {

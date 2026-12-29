@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     thankYou:
       "Gracias por suscribirte a unbottled.ai. Tu apoyo financia directamente el desarrollo y nos mantiene independientes.",
     valueSummary:
-      "Como suscriptor, tienes acceso prioritario a los {{modelCount}} modelos, límites de uso más altos y acceso anticipado a las nuevas funciones.",
+      "Como suscriptor, tienes acceso prioritario a los {{modelCount}} modelos de chat, límites de uso más altos y acceso anticipado a las nuevas funciones.",
     whatIsNext:
       "Te escribiremos de vez en cuando con trucos, novedades destacadas y actualizaciones. Nada excesivo: solo lo que de verdad merece tu tiempo.",
     signature: "El equipo de unbottled.ai",

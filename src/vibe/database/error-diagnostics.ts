@@ -86,3 +86,10 @@ export function databaseFailureDiagnostics(error: Error): {
     ...(checkoutFailure && { checkoutFailure }),
   };
 }
+
+/** The shortest name of a database failure, for a person and for a log. */
+export function databaseFailureName(error: Error): string {
+  const { driverFailure, databaseCode, errorType } =
+    databaseFailureDiagnostics(error);
+  return driverFailure ?? databaseCode ?? errorType;
+}

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Zosúladiť predplatné",
     titleShort: "Zosúladiť plány",
     description:
-      "Znova načítať od poskytovateľa predplatné Stripe a Whop, ktoré zostalo aktívne po dátume skončenia, a použiť odpoveď rovnakou cestou ako webhook.",
+      "Znova načítať od poskytovateľa predplatné Stripe a Whop, ktoré zostalo aktívne po dátume skončenia, a použiť odpoveď rovnakou cestou ako webhook. Zastaví aj plány, ktoré sme ukončili a poskytovateľ ich stále obnovuje.",
     tag: "Platby",
     container: {
       title: "Zosúladiť predplatné",
@@ -60,6 +60,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Zosúladiť predplatné",
     description:
-      "Denne: plány Stripe a Whop, ktoré sú po dátume skončenia stále aktívne, sa znova načítajú od poskytovateľa",
+      "Každú hodinu: znova načíta plány Stripe a Whop aktívne po dátume skončenia a zastaví ukončené plány, ktoré sa stále obnovujú",
   },
 };

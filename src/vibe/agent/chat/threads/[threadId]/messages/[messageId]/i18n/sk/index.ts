@@ -320,7 +320,7 @@ export const translations: typeof enTranslations = {
         description: "Parametre požiadavky sú neplatné",
       },
       network: {
-        title: "Chyba siete",
+        title: "Správa sa nezmazala",
         description: "Nepodarilo sa pripojiť k serveru",
       },
       unauthorized: {

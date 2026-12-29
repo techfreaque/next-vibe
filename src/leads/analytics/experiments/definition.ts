@@ -226,7 +226,7 @@ const { GET } = createEndpoint({
         schema: z
           .string()
           .refine((val) => !Number.isNaN(Date.parse(val)), {
-            message: "Invalid ISO-8601 date",
+            message: "get.errors.validation.description",
           })
           .default(DEFAULT_EXPERIMENTS_STARTED_AT),
       }),

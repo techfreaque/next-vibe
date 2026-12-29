@@ -7,6 +7,7 @@ export const translations = {
   enums: {
     recordType: {
       company: "General company file",
+      privateCompany: "Private company file",
       invoice: "Invoice",
       estimate: "Quote",
       bill: "Vendor bill",
@@ -110,7 +111,8 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "File name or note.",
+      description:
+        "Find a file by its name, note, or the linked record’s name or number.",
       placeholder: "Search files",
     },
     includeDeleted: {
@@ -156,6 +158,8 @@ export const translations = {
       description: "The file is stored on the record.",
     },
     widget: {
+      destination: "Attach to",
+      privateFileHint: "Only company owners and admins can open this file.",
       chooseTypeHint:
         "Upload a general company file or choose the record it belongs to.",
       pick: "Choose file",
@@ -225,7 +229,8 @@ export const translations = {
       back: "Back",
       openPdf: "Open PDF",
       details: "File details",
-      previewExcerpt: "This preview shows the beginning. Download the file to read the rest.",
+      previewExcerpt:
+        "This preview shows the beginning. Download the file to read the rest.",
       previewAlt: "Preview of {{filename}}",
     },
   },

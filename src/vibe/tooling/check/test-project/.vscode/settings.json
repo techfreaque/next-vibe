@@ -15,6 +15,7 @@
   "typescript.validate.enable": true,
   "typescript.suggest.autoImports": true,
   "typescript.preferences.preferTypeOnlyAutoImports": true,
+  "typescript.native-preview.tsdk": "../../../../../node_modules/tsrs/tsdk",
   "js/ts.experimental.useTsgo": true,
   "files.eol": "\n",
   "search.exclude": {

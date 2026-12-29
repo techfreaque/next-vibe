@@ -3,6 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "यह हिस्सा लोड नहीं हुआ",
+      notLoadedOffline: "आप ऑफ़लाइन हैं। कनेक्शन लौटते ही यह लोड हो जाएगा।",
+      notLoadedOnline: "दोबारा कोशिश करें। फिर भी न हो, तो पेज रीलोड करें।",
+      retry: "दोबारा कोशिश करें",
       title: "कुछ गड़बड़ हो गई",
       defaultMessage: "कोई अनपेक्षित एरर हुआ",
       errorDetails: "एरर की जानकारी",
@@ -49,9 +53,9 @@ export const translations: typeof enTranslations = {
       showMeFirst: "पहले दिखाएँ",
     },
     toolUnavailable: {
-      permissionTitle: "आपको इस टूल का एक्सेस नहीं है",
+      permissionTitle: "आपके पास इसका एक्सेस नहीं है",
       permissionMessage:
-        "आपका रोल इसे नहीं खोल सकता। इस वर्कस्पेस के किसी मालिक से एक्सेस माँगें।",
+        "यह किसी दूसरी कंपनी का है, या आपकी भूमिका इसे नहीं खोल सकती। मालिक से एक्सेस माँगें।",
       instanceTitle: "यह टूल इस इंस्टेंस पर नहीं है",
       instanceMessage:
         "यह किसी दूसरे जुड़े हुए इंस्टेंस पर चलता है। इसे खोलने के लिए साइडबार में इंस्टेंस बदलें।",
@@ -131,6 +135,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "फ़ाइल चुनें",
         enterPhoneNumber: "फ़ोन नंबर लिखें",
         required: "ज़रूरी",
         selectDate: "तारीख़ चुनें",
@@ -210,6 +215,8 @@ export const translations: typeof enTranslations = {
       signedOut: "आप यहाँ से साइन आउट हो चुके हैं। पेज रीलोड करें और फिर से साइन इन करें।",
       cookiesBlocked:
         "आपका ब्राउज़र या उसका कोई एक्सटेंशन इस साइट की कुकीज़ रोक रहा है। इनके बिना कुछ भी भेजा नहीं जा सकता। इस साइट के लिए कुकीज़ चालू करें और पेज रीलोड करें।",
+      frameCookiesBlocked:
+        "चैट अपना सत्र बनाए नहीं रख पाई। चैट सीधे नए टैब में खोलें या चैट साइट की कुकीज़ चालू करके यह पेज फिर से लोड करें।",
       connectionLost: "आपका कनेक्शन टूट गया। उसे जाँचें और दोबारा कोशिश करें।",
       requestFailed: "{{path}} की रिक्वेस्ट विफल रही: {{error}}",
       endpointFailed: "{{reason}}, {{path}}: {{error}}",

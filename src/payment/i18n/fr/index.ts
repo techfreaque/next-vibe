@@ -32,8 +32,10 @@ export const translations: typeof enTranslations = {
   },
   reviewMail: {
     action: "Que faire",
-    decide: "Ouvrez la page de vérification et décidez quels paiements conserver ou rembourser.",
-    verifyOutcome: "Ouvrez le dossier du paiement et vérifiez le résultat consigné.",
+    decide:
+      "Ouvrez la page de vérification et décidez quels paiements conserver ou rembourser.",
+    verifyOutcome:
+      "Ouvrez le dossier du paiement et vérifiez le résultat consigné.",
     reviewList: "Paiements à vérifier",
     automaticRefunds: "Remboursements automatiques",
     amount: "Montant",

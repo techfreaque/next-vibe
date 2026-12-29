@@ -22,7 +22,8 @@ import { z } from "zod";
 
 import { ExecBackend, ExecBackendDB } from "@/ssh/enum";
 
-import { CORTEX_EXEC_ALIAS, resolveCortexIcon } from "../constants";
+import { resolveCortexIcon } from "../_shared/roots";
+import { CORTEX_EXEC_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexExecWidget = lazyWidget(() =>

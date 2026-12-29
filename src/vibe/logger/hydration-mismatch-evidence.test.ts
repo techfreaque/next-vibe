@@ -65,7 +65,45 @@ describe("compareRejectedText", () => {
         page(header("example.com")),
         firefox,
       ),
-    ).toMatchObject({ rejectedCount: 1, serverCount: 1, changed: [] });
+    ).toMatchObject({
+      rejectedCount: 1,
+      serverCount: 1,
+      changed: [],
+      restructured: [],
+    });
+  });
+
+  it("names a node without text beside or inside the rejected element", () => {
+    const links = (beside: string, inside: string): string =>
+      `<div><p><!--$-->${beside}<a href="/login"><svg></svg>Log in${inside}</a></p></div>`;
+    const compare = (beside: string, inside: string): string[][][] | undefined =>
+      compareRejectedText(
+        [...page(links(beside, inside)).body.children],
+        page(links("", "").replace("<!--$-->", "")),
+        "\n    at a (<anonymous>)\n    at p (<anonymous>)",
+      )?.restructured.map((found) => [found.beside, found.inside]);
+    const link = "a[href]";
+    expect(compare("", "")).toEqual([]);
+    expect(compare("", '<img data-tool="secret">')).toEqual([
+      [[link], ["svg[]", "#text", "img[data-tool]"]],
+    ]);
+    expect(compare("<tool-icon></tool-icon>", "")).toEqual([
+      [["tool-icon[]", link], ["svg[]", "#text"]],
+    ]);
+  });
+
+  it("reports a changed link even if another link has the same structure", () => {
+    const links = (loginIcon: string): string =>
+      `<main><p><a><svg></svg>Log in${loginIcon}</a></p><p><a><svg></svg>Sign up<img data-other="private"></a></p></main>`;
+    const result = compareRejectedText(
+      [...page(links('<img data-added="secret">')).body.children],
+      page(links("")),
+      "\n    at a (<anonymous>)\n    at p (<anonymous>)",
+    );
+    expect(result?.changed).toEqual([]);
+    expect(result?.restructured).toEqual([
+      { path: "p>a", inside: ["svg[]", "#text", "img[data-added]"], beside: ["a[]"] },
+    ]);
   });
 });
 

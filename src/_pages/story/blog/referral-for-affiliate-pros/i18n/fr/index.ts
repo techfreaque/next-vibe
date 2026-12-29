@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Affiliation IA : ce qui change avec les abonnements",
     description:
       "Affiliés aguerris : pourquoi recommander des abonnements IA rapporte plus sur la durée que la plupart des programmes d'affiliation classiques.",
-    category: "Programme d'affiliation",
     imageAlt:
       "Un graphique montrant la croissance des revenus récurrents dans le temps",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Pour les pros de l'affiliation",
     readTime: "6 min de lecture",
     title: "Je suis affilié. Qu'est-ce qui change avec les abonnements IA ?",
     subtitle:

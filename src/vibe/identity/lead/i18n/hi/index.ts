@@ -115,6 +115,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    visitObjectionFailed:
+      "हम आपकी आपत्ति सहेज नहीं सके। पेज फिर से लोड करके दोबारा कोशिश करें।",
     cannotLinkLeadToItself: "लीड को खुद से लिंक नहीं कर सकते",
     linkFailed: "लीड्स लिंक नहीं हो पाईं",
   },

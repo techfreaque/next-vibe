@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API compatible con OpenAI y Anthropic | {{appName}}",
     description:
       "Compara {{appName}} con OpenRouter: una API compatible con OpenAI y Anthropic para {{modelCount}} modelos de chat, {{mediaModelCount}} multimedia e IA sin censura.",
-    category: "Guía para desarrolladores",
     imageAlt: "{{appName}}: un endpoint de API para todos los modelos",
     keywords:
       "{{appName}}, alternativa a OpenRouter, una API para GPT Claude Gemini, API compatible con OpenAI, API compatible con OpenAI con muchos modelos, endpoint compatible con la API de Anthropic, API Anthropic Messages, API Responses, usar Claude Code con otros modelos, proveedor personalizado en Codex CLI, pasarela de API para LLM, API de modelos sin censura, API de imágenes compatible con OpenAI, API de texto a voz, API Whisper, API de generación de vídeo, API de generación de música",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía para desarrolladores",
     readTime: "11 min de lectura",
     title: "Una clave de API. {{modelCount}} modelos. Tres formatos.",
     subtitle:
@@ -151,16 +149,16 @@ export const translations: typeof enTranslations = {
     title: "Lo que cuesta",
     intro: "Créditos, cobrados por token. Sin cuotas por usuario.",
     price:
-      "La mayoría de los modelos se cobran a su precio por token publicado más nuestro margen. Los tokens de entrada en caché se cobran al precio de caché del modelo. Los modelos servidos a través de OpenRouter se cobran al coste real que OpenRouter cobró por la llamada, más el mismo margen.",
+      "El precio de la página de un modelo es lo máximo que pagas por token. Nuestro margen ya está incluido. Los tokens de entrada en caché se cobran al precio de caché del modelo. Si el proveedor nos cobra menos por una llamada, tú también pagas menos.",
     reported:
       "Cada respuesta indica usage.credits_charged. Nunca tienes que adivinar cuánto costó una llamada.",
     preflight:
       "Antes de ejecutar una llamada, comprobamos tu saldo frente a una estimación del peor caso. Si no alcanza, recibes HTTP 402 insufficient_credits: no se ejecuta nada y no se cobra nada.",
     abort:
       "Streaming: cierra la conexión y la generación se detiene. Solo pagas lo que llegó a ejecutarse. Igual si el proveedor falla a mitad del stream.",
-    chat: "El chat y la API se cobran igual. OpenRouter reparte un modelo entre varios hosts, y algunos cobran más que el más barato que listamos. Por eso, en esos modelos el precio publicado es una estimación, y usage.credits_charged es la cifra real. Si OpenRouter no informa de ningún coste para una llamada, se cobra al precio publicado.",
+    chat: "El chat y la API se cobran igual. OpenRouter reparte un modelo entre varios hosts, y algunos cobran más que el que listamos. Esa diferencia la pagamos nosotros, no tú. usage.credits_charged muestra lo que te ha costado la llamada.",
     media:
-      "La multimedia se cobra igual: el coste real del proveedor más nuestro margen cuando el proveedor lo informa, y si no, el precio publicado por modelo. Imágenes por imagen, voz por carácter, transcripción por segundo de audio, vídeo y música cuando el archivo está listo.",
+      "La multimedia se cobra por trabajo: el coste real del proveedor más nuestro margen cuando el proveedor lo informa, y si no, el precio publicado por modelo. Imágenes por imagen, voz por carácter, transcripción por segundo de audio, vídeo y música cuando el archivo está listo.",
     paid: "El mismo saldo de créditos que la app de chat. La API en sí necesita una cuenta de pago: cualquier plan. Los créditos gratis no la desbloquean.",
     sub: "Planes mensuales: cuatro tamaños, desde {{subCredits}} créditos por {{subPrice}}.",
     pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Ahora mismo aceptamos: {{payment}}.",
@@ -239,7 +237,7 @@ export const translations: typeof enTranslations = {
     },
     pricing: {
       q: "¿El precio publicado es lo que pago?",
-      a: "En la mayoría de los modelos, sí: precio por token publicado más nuestro margen. Los modelos servidos a través de OpenRouter se cobran al coste real que OpenRouter cobró por la llamada, más el mismo margen, tanto en la app de chat como en la API. Su precio publicado es una estimación. Cada respuesta indica el cargo exacto en usage.credits_charged.",
+      a: "Sí, y el precio publicado es el tope. Si un proveedor nos cobra más por una llamada, la diferencia la pagamos nosotros. Si cobra menos, pagas menos. La app de chat y la API siguen la misma regla. Cada respuesta indica el cargo exacto en usage.credits_charged.",
     },
     models: {
       q: "¿Qué modelos puedo llamar?",

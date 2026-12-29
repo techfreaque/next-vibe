@@ -13,9 +13,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
-import { bankLinePickerField } from "../line-picker-field";
+import { bankErrorTypes } from "../shared/endpoint-errors";
+import { bankLinePickerField } from "../shared/line-picker-field";
 
 const BankSplitWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankSplitWidget })),

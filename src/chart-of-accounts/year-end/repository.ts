@@ -672,8 +672,8 @@ export class YearEndRepository {
           and(
             eq(journalEntries.companyId, companyId),
             sql`(${journalEntries.periodId} = ${opening.id}
-            or (${journalEntries.date} >= ${dates.next}
-              and ${journalEntries.date} < ${nextAccountingDay(opening.end)}))`,
+            or (${gte(journalEntries.date, dates.next)}
+              and ${lt(journalEntries.date, nextAccountingDay(opening.end))}))`,
           ),
         )
         .limit(1);

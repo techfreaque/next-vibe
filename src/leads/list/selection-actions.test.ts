@@ -7,7 +7,7 @@ import {
   LeadStatus,
   LeadStatusFilter,
 } from "next-vibe/identity/lead/enum";
-import { deserializeNavigationData } from "next-vibe/unified-ui/hooks/use-url-nav-stack";
+import { deserializeNavigationData } from "next-vibe/unified-ui/hooks/navigation-data";
 
 import { TrafficFilter } from "../analytics/enum";
 import { AcquisitionSourceFilter } from "../growth/acquisition";

@@ -5,8 +5,11 @@ export const translations: typeof enTranslations = {
     noCompany:
       "Erlöskonten und Kostenstellen gibt es nur bei Belegen eines Unternehmens.",
     revenueAccount:
-      "Wählen Sie ein aktives, bebuchbares Erlöskonto dieses Unternehmens.",
+      "Wähle ein aktives, bebuchbares Erlöskonto dieses Unternehmens.",
     dimension:
-      "Wählen Sie eine aktive Kostenstelle oder ein aktives Projekt dieses Unternehmens.",
+      "Wähle eine aktive Kostenstelle oder ein aktives Projekt dieses Unternehmens.",
+    product: "Wähle ein Produkt aus der Produktliste dieses Unternehmens.",
+    noPrice: "Für „{{item}}“ fehlt noch der Preis. Trage ihn hier ein.",
+    amount: "Prüfe Menge und Preis dieser Position.",
   },
 };

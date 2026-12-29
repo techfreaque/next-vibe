@@ -30,7 +30,10 @@ import {
   LINE_CHECK_STREAM_ID,
 } from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
-import { startWebSocketServer, type WebSocketServerHandle } from "../server/server";
+import {
+  startWebSocketServer,
+  type WebSocketServerHandle,
+} from "../server/server";
 
 const LEAD_ID = crypto.randomUUID();
 const PAGE_ENTRY = `${import.meta.dir}/blocked-network-recovery.page.ts`;
@@ -120,6 +123,10 @@ interface Job {
   reads: number;
   polls: number;
 }
+
+/** The question to the hub has a socket of its own and replaces nothing. */
+const isLineCheck = (url: string): boolean =>
+  new URL(url).searchParams.get("streamId") === LINE_CHECK_STREAM_ID;
 
 describe("E2E: a job that ends unheard still shows as done", () => {
   let browser: Browser;
@@ -340,6 +347,9 @@ describe("E2E: a job that ends unheard still shows as done", () => {
       // and either can win. These cases are about a WebSocket.
       await blockEventStreamTransport(target);
       target.on("websocket", (socket) => {
+        if (isLineCheck(socket.url())) {
+          return;
+        }
         sockets++;
         socket.on("framesent", ({ payload }) => frames.push(`> ${payload}`));
         socket.on("framereceived", ({ payload }) =>
@@ -387,8 +397,10 @@ describe("E2E: a job that ends unheard still shows as done", () => {
       // An HTTP answer during the upgrade starts an event stream next to it,
       // and either can win. These cases are about a WebSocket.
       await blockEventStreamTransport(target);
-      target.on("websocket", () => {
-        sockets++;
+      target.on("websocket", (socket) => {
+        if (!isLineCheck(socket.url())) {
+          sockets++;
+        }
       });
     });
     await page.waitForSelector('body[data-transport="websocket"]');

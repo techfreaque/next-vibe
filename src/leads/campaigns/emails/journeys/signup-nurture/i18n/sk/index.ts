@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     firstSteps:
       "Skús zadanie, ktoré si odkladal, pretože ho iné nástroje AI odmietali. Vyber model bez cenzúry a začni rovno pracovať.",
     modelChoice:
-      "Máš prístup k ponuke {{modelCount}} modelov. Ak nevieš, ktorý zvoliť, skús predvolený. Kedykoľvek môžeš prepnúť.",
+      "Máš prístup k ponuke {{modelCount}} četových modelov. Ak nevieš, ktorý zvoliť, skús predvolený. Kedykoľvek môžeš prepnúť.",
     signature: "Tím unbottled.ai",
   },
   followup1: {

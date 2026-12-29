@@ -238,8 +238,8 @@ export function classifyFile(filename: string): FileClass | null {
     return { promptFragments: true };
   }
 
-  // skill.ts anywhere in api/ (default-skills or module-level)
-  if (base === "skill.ts") {
+  // skill.ts and its skill.prompt.ts anywhere in api/ (default-skills or module-level)
+  if (base === "skill.ts" || base === "skill.prompt.ts") {
     return { skillsIndex: true };
   }
 
@@ -483,6 +483,11 @@ export function updateLiveIndex(
       index.promptFragmentFiles.delete(normalized);
     }
     index.dirty.promptFragments = true;
+    return;
+  }
+
+  if (base === "skill.prompt.ts") {
+    index.dirty.skillsIndex = true;
     return;
   }
 

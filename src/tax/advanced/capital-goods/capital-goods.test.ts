@@ -1,3 +1,4 @@
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -70,15 +71,11 @@ beforeAll(async () => {
       joined_at timestamp, created_at timestamp, updated_at timestamp
     );
   `);
-  const migration = new URL(
-    "../../../../drizzle/20261206223246_fixed_asset_register.sql",
-    import.meta.url,
+  await applyTestMigrations(pg, "20261206223246_fixed_asset_register");
+  await pg.query(
+    "INSERT INTO companies (id, country) VALUES ($1, 'SK'), ($2, 'SK')",
+    [companyId, otherCompanyId],
   );
-  await pg.exec(await Bun.file(migration).text());
-  await pg.query("INSERT INTO companies (id, country) VALUES ($1, 'SK'), ($2, 'SK')", [
-    companyId,
-    otherCompanyId,
-  ]);
   await pg.query(
     "INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3)",
     [companyId, user.id, CompanyMemberRole.VIEWER],
@@ -102,7 +99,14 @@ beforeAll(async () => {
        ($6, $4, 'FA-0016', 'Warehouse', 100000, 'EUR',
         '2024-12-18', 'Industrial estate', 'Asset team', 'status.commissioned',
         '2025-01-15', '2025-02-01', 240, 0, 1, 'daily-straight-line-v1')`,
-    [assetId, uncommissionedId, otherAssetId, companyId, otherCompanyId, buildingId],
+    [
+      assetId,
+      uncommissionedId,
+      otherAssetId,
+      companyId,
+      otherCompanyId,
+      buildingId,
+    ],
   );
 });
 
@@ -118,11 +122,20 @@ function worksheet(input: typeof worksheetDefinition.POST.types.RequestInput) {
 }
 
 it("uses the registered first-use year and returns the canonical asset detail reference", async () => {
-  const result = await worksheet({ ...request, assetId, acquisitionYear: 2024 });
+  const result = await worksheet({
+    ...request,
+    assetId,
+    acquisitionYear: 2024,
+  });
   expect(result).toMatchObject({
     success: true,
     data: {
-      asset: { id: assetId, companyId, acquiredOn: "2024-12-18", commissionedOn: "2025-01-15" },
+      asset: {
+        id: assetId,
+        companyId,
+        acquiredOn: "2024-12-18",
+        commissionedOn: "2025-01-15",
+      },
       profileId: "SK_ADVANCED_TAX_DRAFT_2026",
       periodYears: 5,
       yearNumber: 2,
@@ -139,15 +152,22 @@ it("uses the registered first-use year and returns the canonical asset detail re
     return;
   }
   const asset = result.data.asset;
-  expect(await runEndpoint({
-    ...context,
-    definition: assetDefinition.GET,
-    handler: assetDetailHandler,
-    urlPathParams: { assetId: asset.id },
-    input: { companyId: asset.companyId },
-  })).toMatchObject({
+  expect(
+    await runEndpoint({
+      ...context,
+      definition: assetDefinition.GET,
+      handler: assetDetailHandler,
+      urlPathParams: { assetId: asset.id },
+      input: { companyId: asset.companyId },
+    }),
+  ).toMatchObject({
     success: true,
-    data: { id: assetId, name: "Packaging machine", acquiredOn: "2024-12-18", commissionedOn: "2025-01-15" },
+    data: {
+      id: assetId,
+      name: "Packaging machine",
+      acquiredOn: "2024-12-18",
+      commissionedOn: "2025-01-15",
+    },
   });
 });
 
@@ -170,20 +190,31 @@ it("uses the existing immovable period for an asset-linked worksheet", async () 
 });
 
 it("preserves standalone calculation and requires a first-use source", async () => {
-  expect(await worksheet({ ...request, acquisitionYear: 2024 }))
-    .toMatchObject({ success: true, data: { yearNumber: 3, adjustment: -1_840 } });
-  expect(await worksheet(request))
-    .toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+  expect(await worksheet({ ...request, acquisitionYear: 2024 })).toMatchObject({
+    success: true,
+    data: { yearNumber: 3, adjustment: -1_840 },
+  });
+  expect(await worksheet(request)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
 });
 
 it("rejects foreign, missing and uncommissioned assets", async () => {
   for (const id of [otherAssetId, crypto.randomUUID()]) {
-    expect(await worksheet({ ...request, assetId: id }))
-      .toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(await worksheet({ ...request, assetId: id })).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
   }
-  expect(await worksheet({
-    ...request,
-    assetId: uncommissionedId,
-    acquisitionYear: 2024,
-  })).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+  expect(
+    await worksheet({
+      ...request,
+      assetId: uncommissionedId,
+      acquisitionYear: 2024,
+    }),
+  ).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
 });

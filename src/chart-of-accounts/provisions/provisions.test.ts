@@ -3,7 +3,7 @@
  *
  * Covers:
  * - Pure integer-cent math & status derivation
- * - AR aging bad-debt allowance suggestions (default + custom tiers + statutory disclaimer)
+ * - AR aging bad-debt allowance suggestions (default + custom tiers)
  * - Draft creation with sequential PRV-YYYY-NNNN numbering
  * - POST -> balanced GL entry (Dr expense / Cr provision)
  * - Idempotency on (companyId, idempotencyKey) replay without double-posting
@@ -11,9 +11,11 @@
  * - Over-release / over-utilize rejection with zero DB mutation
  * - Closed-period rejection with zero DB mutation
  * - Cross-company & RBAC isolation
- * - List endpoint with includeAgingPreview=true using document-balance open invoices
+ * - Suggestion from unpaid invoices using document-balance open amounts
  */
 
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { asc, eq } from "drizzle-orm";
@@ -36,7 +38,6 @@ import {
 } from "../enum";
 import { accountingProvisionEvents, accountingProvisions } from "./db";
 import {
-  BAD_DEBT_STATUTORY_DISCLAIMER,
   buildBadDebtAgingTiers,
   computeBadDebtAgingSuggestion,
   computeRemainingProvisionCents,
@@ -52,6 +53,8 @@ mock.module("next-vibe/database", () => ({ db: testDb }));
 
 let ProvisionsCreateRepository: (typeof import("./create/repository"))["ProvisionsCreateRepository"];
 let ProvisionsListRepository: (typeof import("./list/repository"))["ProvisionsListRepository"];
+let ProvisionRepository: (typeof import("./[provisionId]/repository"))["ProvisionRepository"];
+let BadDebtRepository: (typeof import("./bad-debt/repository"))["BadDebtRepository"];
 let ProvisionActionRepository: (typeof import("./[provisionId]/action/repository"))["ProvisionActionRepository"];
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -120,18 +123,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true,
       is_postable boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE IF NOT EXISTS accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL,
-      closed_at timestamp,
-      closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,
@@ -310,6 +302,8 @@ beforeAll(async () => {
 
   ({ ProvisionsCreateRepository } = await import("./create/repository"));
   ({ ProvisionsListRepository } = await import("./list/repository"));
+  ({ ProvisionRepository } = await import("./[provisionId]/repository"));
+  ({ BadDebtRepository } = await import("./bad-debt/repository"));
   ({ ProvisionActionRepository } = await import(
     "./[provisionId]/action/repository"
   ));
@@ -349,7 +343,7 @@ describe("Pure provision math & AR bad-debt aging suggestions", () => {
     );
   });
 
-  it("computes AR aging bad-debt allowance tiers with statutory disclaimer and custom rate overrides", () => {
+  it("computes AR aging bad-debt allowance tiers with custom rate overrides", () => {
     const invoices = [
       {
         invoiceId: crypto.randomUUID(),
@@ -387,10 +381,6 @@ describe("Pure provision math & AR bad-debt aging suggestions", () => {
 
     const suggestion = computeBadDebtAgingSuggestion(invoices, "2026-12-31");
     expect(suggestion.asOfDate).toBe("2026-12-31");
-    expect(suggestion.disclaimer).toBe(BAD_DEBT_STATUTORY_DISCLAIMER);
-    expect(suggestion.disclaimer).toContain(
-      "statutory tax deductibility of bad-debt allowances and provisions varies by jurisdiction and requires accountant review",
-    );
     expect(suggestion.totalOverdueInvoiceCount).toBe(3);
     expect(suggestion.totalOverdueAmountCents).toBe(350_000);
     expect(suggestion.totalSuggestedAllowanceCents).toBe(170_000);
@@ -800,7 +790,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     // Check mid-lifecycle GL reconciliation (register remaining 50_000 === GL net credit 50_000)
     const midList = await ProvisionsListRepository.list(
-      { companyId: companyA, currency: undefined },
+      { companyId: companyA },
       accountantA,
       logger,
       defaultLocale,
@@ -862,7 +852,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     // Verify final GL reconciliation shows 0 active remaining and 0 GL net credit (variance 0)
     const finalList = await ProvisionsListRepository.list(
-      { companyId: companyA, currency: undefined },
+      { companyId: companyA },
       accountantA,
       logger,
       defaultLocale,
@@ -876,11 +866,37 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
         finalList.data.reconciliationByCurrency[0]?.glPostedNetCreditCents,
       ).toBe(0);
       expect(finalList.data.reconciliationByCurrency[0]?.varianceCents).toBe(0);
-      expect(finalList.data.provisions[0]?.events).toHaveLength(4);
+      expect(finalList.data.provisions[0]?.remainingAmount).toBe("0.00");
+    }
+
+    const record = await ProvisionRepository.get(
+      provisionId,
+      accountantA,
+      logger,
+      defaultLocale,
+    );
+    expect(record).toMatchObject({
+      success: true,
+      data: {
+        status: "RELEASED",
+        originalAmount: "1200.00",
+        utilizedAmount: "700.00",
+        releasedAmount: "500.00",
+        remainingAmount: "0.00",
+      },
+    });
+    if (record.success) {
+      expect(record.data.events.map(({ eventType }) => eventType)).toEqual([
+        "POST",
+        "INCREASE",
+        "UTILIZE",
+        "RELEASE",
+      ]);
+      expect(record.data.events[2]?.counterAccount).toBeTruthy();
     }
   });
 
-  it("6. includes AR bad-debt aging preview from open overdue payment_invoices net of AR payments", async () => {
+  it("6. suggests a bad-debt provision from open overdue payment_invoices net of AR payments", async () => {
     const overdueInvId = crypto.randomUUID();
     await pg.query(
       `INSERT INTO payment_invoices (
@@ -924,7 +940,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
       ],
     );
 
-    // Seed an additional overdue USD invoice to prove single-currency isolation in DB list aging preview
+    // Seed an additional overdue USD invoice to prove single-currency isolation in the suggestion
     const overdueUsdInvId = crypto.randomUUID();
     await pg.query(
       `INSERT INTO payment_invoices (
@@ -936,73 +952,54 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
       [overdueUsdInvId, companyA, InvoiceStatus.OPEN],
     );
 
-    const listWithAging = await ProvisionsListRepository.list(
-      {
-        currency: undefined,
-        companyId: companyA,
-        includeAgingPreview: true,
-        asOfDate: "2026-01-31", // 244 days overdue -> 181-365d tier at 50% of 800.00 EUR = 400.00 EUR
-      },
+    const euros = await BadDebtRepository.suggest(
+      // 244 days overdue: half of the open 800.00 EUR
+      { currency: undefined, companyId: companyA, asOfDate: "2026-01-31" },
       accountantA,
       logger,
       defaultLocale,
     );
-
-    expect(listWithAging.success).toBe(true);
-    if (!listWithAging.success) {
-      return;
-    }
-    expect(listWithAging.data.agingPreview).not.toBeNull();
-    expect(listWithAging.data.agingPreview?.currency).toBe("EUR");
-    expect(listWithAging.data.agingPreview?.excludedOtherCurrencyCount).toBe(1);
-    expect(listWithAging.data.agingPreview?.totalOverdueInvoiceCount).toBe(1);
-    expect(listWithAging.data.agingPreview?.totalOverdueAmountCents).toBe(
-      80_000,
-    );
-    expect(
-      listWithAging.data.agingPreview?.totalSuggestedAllowanceCents,
-    ).toBe(40_000);
-    expect(listWithAging.data.agingPreview?.invoices[0]?.invoiceNumber).toBe(
-      "INV-2025-900",
-    );
-    expect(
-      listWithAging.data.agingPreview?.invoices[0]?.counterpartyName,
-    ).toBe("Overdue Buyer AG");
-
-    // Explicitly querying currency="USD" isolates the USD aging preview without summing EUR
-    const listUsdAging = await ProvisionsListRepository.list(
-      {
-        companyId: companyA,
-        includeAgingPreview: true,
-        currency: "USD",
-        asOfDate: "2026-01-31",
+    expect(euros).toMatchObject({
+      success: true,
+      data: {
+        canWrite: true,
+        scopeCurrency: "EUR",
+        otherCurrencyCount: 1,
+        total: 1,
+        suggestedAllowanceCents: 40_000,
+        invoices: [
+          {
+            invoiceNumber: "INV-2025-900",
+            customer: "Overdue Buyer AG",
+            openAmount: "800.00",
+            suggestedAmount: "400.00",
+          },
+        ],
       },
+    });
+
+    // Another currency is its own suggestion, never added to the first.
+    const dollars = await BadDebtRepository.suggest(
+      { companyId: companyA, currency: "USD", asOfDate: "2026-01-31" },
       accountantA,
       logger,
       defaultLocale,
     );
-    expect(listUsdAging.success).toBe(true);
-    if (!listUsdAging.success) {
-      return;
-    }
-    expect(listUsdAging.data.agingPreview?.currency).toBe("USD");
-    expect(listUsdAging.data.agingPreview?.excludedOtherCurrencyCount).toBe(1);
-    expect(listUsdAging.data.agingPreview?.totalOverdueInvoiceCount).toBe(1);
-    expect(listUsdAging.data.agingPreview?.totalOverdueAmountCents).toBe(
-      500_000,
-    );
-    expect(
-      listUsdAging.data.agingPreview?.totalSuggestedAllowanceCents,
-    ).toBe(250_000);
-    expect(listUsdAging.data.agingPreview?.invoices[0]?.invoiceNumber).toBe(
-      "INV-2025-USD-901",
-    );
+    expect(dollars).toMatchObject({
+      success: true,
+      data: {
+        scopeCurrency: "USD",
+        otherCurrencyCount: 1,
+        suggestedAllowanceCents: 250_000,
+        invoices: [{ invoiceNumber: "INV-2025-USD-901" }],
+      },
+    });
   });
 
   it("7. enforces cross-company isolation and VIEWER vs ACCOUNTANT RBAC", async () => {
     // Foreign user cannot list companyA
     const foreignList = await ProvisionsListRepository.list(
-      { companyId: companyA, currency: undefined },
+      { companyId: companyA },
       accountantB,
       logger,
       defaultLocale,
@@ -1010,6 +1007,17 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     expect(foreignList.success).toBe(false);
     if (!foreignList.success) {
       expect(foreignList.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    const foreignRecord = await ProvisionRepository.get(
+      provisionId,
+      accountantB,
+      logger,
+      defaultLocale,
+    );
+    expect(foreignRecord.success).toBe(false);
+    if (!foreignRecord.success) {
+      expect(foreignRecord.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
     }
 
     // Foreign user cannot run action on companyA provision (even without passing companyId)
@@ -1057,7 +1065,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     // VIEWER can read list (canWrite: false) but is denied create & action
     const viewerList = await ProvisionsListRepository.list(
-      { companyId: companyA, currency: undefined },
+      { companyId: companyA },
       viewerA,
       logger,
       defaultLocale,

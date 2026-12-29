@@ -30,7 +30,7 @@ import { applyStockMovement } from "@/inventory/stock/shared-helpers";
 import {
   buildPosCogsLines,
   hasCogsAndInventoryAccounts,
-} from "@/pos/order/stock";
+} from "@/pos/order/shared/stock";
 
 import {
   salesDeliveries,
@@ -48,7 +48,7 @@ import {
   physicalProductIds,
   refreshInvoiceStatus,
   toUnits,
-} from "../../shared";
+} from "../../shared/orders";
 import type {
   SalesOrderDeliverRequestOutput,
   SalesOrderDeliverResponseOutput,

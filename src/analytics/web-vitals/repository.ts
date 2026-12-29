@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -85,6 +85,49 @@ export class WebVitalsRepository {
     }
   }
 
+  static async byPageType(
+    condition: SQL | undefined,
+  ): Promise<(WebVitalsGetResponse["rows"][number] & { device: string })[]> {
+    const result = await db
+      .select({
+        device: webVitals.device,
+        pageType: webVitals.pageType,
+        metric: webVitals.metric,
+        samples: sql<number>`count(*)::int`,
+        p75: sql<
+          string | number
+        >`percentile_cont(0.75) within group (order by ${webVitals.value})`,
+        good: sql<number>`count(*) filter (where ${webVitals.rating} = ${WebVitalRating.GOOD})::int`,
+        poor: sql<number>`count(*) filter (where ${webVitals.rating} = ${WebVitalRating.POOR})::int`,
+      })
+      .from(webVitals)
+      .where(condition)
+      .groupBy(webVitals.device, webVitals.pageType, webVitals.metric);
+
+    return result
+      .filter((r) => isPageType(r.pageType) && isMetric(r.metric))
+      .map((r) => {
+        const p75 = Number(r.p75);
+        return {
+          device: r.device,
+          pageType: r.pageType,
+          metric: r.metric,
+          samples: r.samples,
+          p75,
+          goodShare: r.samples > 0 ? r.good / r.samples : 0,
+          poorShare: r.samples > 0 ? r.poor / r.samples : 0,
+          rating: rateWebVital(r.metric, p75),
+        };
+      })
+      .toSorted(
+        (a, b) =>
+          WebVitalPageTypeDB.indexOf(a.pageType) -
+            WebVitalPageTypeDB.indexOf(b.pageType) ||
+          WebVitalMetricDB.indexOf(a.metric) -
+            WebVitalMetricDB.indexOf(b.metric),
+      );
+  }
+
   static async report(
     data: WebVitalsGetRequest,
     locale: CountryLanguage,
@@ -93,52 +136,35 @@ export class WebVitalsRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const since = new Date(Date.now() - data.days * DAY_MS);
-      const result = await db
-        .select({
-          pageType: webVitals.pageType,
-          metric: webVitals.metric,
-          samples: sql<number>`count(*)::int`,
-          p75: sql<
-            string | number
-          >`percentile_cont(0.75) within group (order by ${webVitals.value})`,
-          good: sql<number>`count(*) filter (where ${webVitals.rating} = ${WebVitalRating.GOOD})::int`,
-          poor: sql<number>`count(*) filter (where ${webVitals.rating} = ${WebVitalRating.POOR})::int`,
-        })
-        .from(webVitals)
-        .where(
-          and(
-            gte(webVitals.recordedAt, since),
-            eq(webVitals.device, data.device),
-          ),
-        )
-        .groupBy(webVitals.pageType, webVitals.metric);
-
-      const rows = result
-        .filter((r) => isPageType(r.pageType) && isMetric(r.metric))
-        .map((r) => {
-          const p75 = Number(r.p75);
-          return {
-            pageType: r.pageType,
-            metric: r.metric,
-            samples: r.samples,
-            p75,
-            goodShare: r.samples > 0 ? r.good / r.samples : 0,
-            poorShare: r.samples > 0 ? r.poor / r.samples : 0,
-            rating: rateWebVital(r.metric, p75),
-          };
-        })
-        .toSorted(
-          (a, b) =>
-            WebVitalPageTypeDB.indexOf(a.pageType) -
-              WebVitalPageTypeDB.indexOf(b.pageType) ||
-            WebVitalMetricDB.indexOf(a.metric) -
-              WebVitalMetricDB.indexOf(b.metric),
-        );
+      const rows = await WebVitalsRepository.byPageType(
+        and(
+          gte(webVitals.recordedAt, since),
+          eq(webVitals.device, data.device),
+        ),
+      );
 
       return success({
         since: since.toISOString(),
         total: rows.reduce((sum, r) => sum + r.samples, 0),
-        rows,
+        rows: rows.map(
+          ({
+            pageType,
+            metric,
+            samples,
+            p75,
+            goodShare,
+            poorShare,
+            rating,
+          }) => ({
+            pageType,
+            metric,
+            samples,
+            p75,
+            goodShare,
+            poorShare,
+            rating,
+          }),
+        ),
       });
     } catch (error) {
       logger.error("Failed to load web vitals report", parseError(error));

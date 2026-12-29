@@ -10,7 +10,7 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
@@ -25,6 +25,7 @@ import {
   type ResponseType,
   success,
 } from "../../../core/route/response.schema";
+import { allowProcessExit } from "../../../core/utils/allow-process-exit";
 import { parseError } from "../../../core/utils/parse-error";
 import { databaseEnv, usesPglite } from "../../../database/env";
 import { readProcMeminfo } from "../../../database/health/repository";
@@ -70,7 +71,10 @@ import { resolveLogTarget } from "../../../logger/log-target";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { redactLogLine } from "../../../logger/telemetry-privacy";
 import type { EndpointLogger } from "../../../logger/types";
-import { takeWsActivitySummary } from "../../../realtime/server/activity";
+import {
+  summarizeWsNativeUpgrades,
+  takeWsActivitySummary,
+} from "../../../realtime/server/activity";
 import {
   lastUpstreamResponseAt,
   noteRendererProcess,
@@ -85,6 +89,7 @@ import {
   stallTimerOccurrence,
 } from "../../../tasks/watchdog/phase-profiler";
 import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
+import { NEXT_PROFILE_DIR, TANSTACK_BUILD_DIR } from "../../../working-paths";
 import { ServerFramework } from "../enum";
 import {
   buildSupervisedChildEnv,
@@ -246,6 +251,7 @@ const TASK_RESTART_DELAYS_MS = [5000, 10000, 30000, 60000];
  * the first cron pulse warms task modules (prod [EventLoop] n2Mk2s/09gYt8/IkPlZi).
  */
 const TASK_RUNNER_STARTUP_DELAY_MS = 5_000;
+const TASK_SILENCE_CHECK_MS = 60_000;
 
 /**
  * Upper bound for the deferred task runner start when the web server never
@@ -902,6 +908,7 @@ export class ServerStartRepository {
         inFlightRequestsAtRecovery: string;
         largeResponses: string | undefined;
         nativeBodyReads: string | undefined;
+        nativeWsUpgrades: ReturnType<typeof summarizeWsNativeUpgrades>;
         pgResultDecodes: ReturnType<typeof summarizePgResultDecodes>;
       } | null = null;
       setInterval(() => {
@@ -1005,6 +1012,7 @@ export class ServerStartRepository {
               inFlightRequestsAtRecovery: summarizeInFlightRequests(),
               largeResponses: summarizeLargeResponses(startedAt, endedAt),
               nativeBodyReads: summarizeNativeBodyReads(startedAt, endedAt),
+              nativeWsUpgrades: summarizeWsNativeUpgrades(startedAt, endedAt),
               pgResultDecodes: summarizePgResultDecodes(startedAt, endedAt),
             };
             // Close the sampling window that covered the stall now, so its
@@ -1392,6 +1400,7 @@ export class ServerStartRepository {
             // Multi-MB proxied bodies near the stall (route + bytes, no URL)
             largeResponses: stall?.largeResponses,
             nativeBodyReads: stall?.nativeBodyReads,
+            nativeWsUpgrades: stall?.nativeWsUpgrades,
             largePgDispatches: stall
               ? largePgDispatchesDuring(stall.startedAt, stall.endedAt)
               : undefined,
@@ -1556,7 +1565,7 @@ export class ServerStartRepository {
       );
     }
     ServerStartRepository.log(
-      `  ${formatConfig("Task Runner", runTasks ? "ENABLED" : "DISABLED")}`,
+      `  ${formatConfig("Task Runner", !runTasks ? "DISABLED" : data.taskRunner ? "ENABLED" : "STANDBY")}`,
     );
     ServerStartRepository.log(
       `  ${formatConfig("Next.js", runNext ? "ENABLED" : "DISABLED")}`,
@@ -1609,7 +1618,7 @@ export class ServerStartRepository {
       logger.info(formatDatabase("Database ready", "🗄️ "));
       void trackStartupPhase("native-chat-recovery", async () => {
         const { recoverNativeChatsAtBoot } =
-          await import("../../../agent/ai-stream/repository/core/native-chat-lifecycle/recovery");
+          await import("../../../agent/ai-stream/providers/native-agent/chat-lifecycle/recovery");
         await recoverNativeChatsAtBoot(locale, logger);
       }).catch((error: Error) => {
         logger.error("[NativeChat] Boot scan failed", {
@@ -1762,7 +1771,8 @@ export class ServerStartRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
-    skipDataflowSeed = false,
+    standby: boolean,
+    skipDataflowSeed: boolean,
   ): Promise<void> {
     try {
       logger.debug(formatTask("Starting task runner"));
@@ -1772,6 +1782,7 @@ export class ServerStartRepository {
       );
 
       UnifiedTaskRunnerRepository.environment = "production";
+      UnifiedTaskRunnerRepository.standby = standby;
       const { RunningTaskRegistry } =
         await import("../../../tasks/watchdog/registry");
       // What this process was executing at a stall. The pulse runner itself is
@@ -1898,7 +1909,9 @@ export class ServerStartRepository {
     // Mode-based process splitting: "all" (default), "web", "tasks"
     const mode = data.mode ?? "all";
     const runDb = data.dbSetup && (mode === "all" || mode === "tasks");
-    const runTasks = data.taskRunner && (mode === "all" || mode === "tasks");
+    const standby = !data.taskRunner && data.taskStandby;
+    const runTasks =
+      (data.taskRunner || standby) && (mode === "all" || mode === "tasks");
     const runSeed = data.seed && (mode === "all" || mode === "tasks");
     const runNext = data.nextServer && (mode === "all" || mode === "web");
 
@@ -2005,7 +2018,9 @@ export class ServerStartRepository {
             locale,
             logger,
             data.framework !== ServerFramework.TANSTACK,
-            skipDataflowSeed,
+            standby,
+            // The main node keeps the seeded graphs current.
+            skipDataflowSeed || standby,
           ),
         );
         if (
@@ -2242,14 +2257,14 @@ export class ServerStartRepository {
               const { default: open } = await import("open");
               const { resolve } = await import("node:path");
 
-              const cpuProfiles = readdirSync(process.cwd()).filter(
+              const cpuProfiles = readdirSync(NEXT_PROFILE_DIR).filter(
                 (f: string) => f.endsWith(".cpuprofile"),
               );
               if (cpuProfiles.length > 0) {
                 const latest = cpuProfiles.toSorted().at(-1)!;
                 // eslint-disable-next-line i18next/no-literal-string
                 process.stdout.write(`🔥 Opening CPU profile: ${latest}\n`);
-                await open(resolve(latest));
+                await open(resolve(NEXT_PROFILE_DIR, latest));
               } else {
                 process.stdout.write(
                   // eslint-disable-next-line i18next/no-literal-string
@@ -2322,7 +2337,7 @@ export class ServerStartRepository {
   }
 
   /**
-   * Start TanStack Start production server (.dist-tanstack/server/index.mjs).
+   * Start the built TanStack Start production server.
    * Serves the Nitro artifact through the same HTTP and WebSocket proxy as Next.
    */
   private static async startTanstackServer(
@@ -2332,8 +2347,7 @@ export class ServerStartRepository {
   ): Promise<ResponseType<void>> {
     const { existsSync: fsExistsSync } = await import("node:fs");
     // Use join to prevent Turbopack from statically analyzing this as a module import
-    const distDir = [".dist-tanstack"].join("");
-    const outputFile = [distDir, "server", "index.mjs"].join("/");
+    const outputFile = [TANSTACK_BUILD_DIR, "server", "index.mjs"].join("/");
     if (!fsExistsSync(outputFile)) {
       return fail({
         message: t("post.errors.tanstackBuildNotFound"),
@@ -2342,7 +2356,7 @@ export class ServerStartRepository {
     }
 
     const { resolveWebProxyPorts, startWebProxy } = await import("../proxy");
-    const { appPort, wsPort, disableProxy } = await resolveWebProxyPorts(port);
+    const { appPort, wsPort, disableProxy } = resolveWebProxyPorts(port);
     ServerStartRepository.killProcessOnPort(appPort, logger);
     if (disableProxy) {
       ServerStartRepository.killProcessOnPort(wsPort, logger);
@@ -2352,7 +2366,7 @@ export class ServerStartRepository {
       "bun",
       [
         "--preload",
-        "./src/vibe/agent/ai-stream/providers/shared/debug-file-logger.ts",
+        "./src/vibe/agent/ai-stream/providers/wire/debug-file-logger.ts",
         outputFile,
       ],
       {
@@ -2503,7 +2517,7 @@ export class ServerStartRepository {
         appPort: nextPort,
         wsPort,
         disableProxy,
-      } = await resolveWebProxyPorts(port);
+      } = resolveWebProxyPorts(port);
       // Load the WS server + Redis client now, in slices, while the Next.js
       // child boots; startWebProxy awaits the same promise before it binds.
       void warmRealtimeModules(logger);
@@ -2728,6 +2742,9 @@ export class ServerStartRepository {
         }
       }
       const nextBin = resolveNextBin(process.cwd());
+      if (profile) {
+        mkdirSync(NEXT_PROFILE_DIR, { recursive: true });
+      }
 
       /** Spawn Next.js, wire stdio, register exit→restart handler. Returns the child process. */
       const spawnNextProcess = (startupGraceMs: number): ChildProcess => {
@@ -3169,7 +3186,7 @@ export class ServerStartRepository {
   /** In-flight AI runs + task attempts held by this (server) process. */
   private static async localBusyCount(): Promise<number> {
     const { activeLoopCount, activeRunCount } =
-      await import("../../../agent/ai-stream/repository/loop/active-loops");
+      await import("../../../agent/ai-stream/repository/run-state/active-loops");
     const { RunningTaskRegistry } =
       await import("../../../tasks/watchdog/registry");
     return activeLoopCount() + activeRunCount() + RunningTaskRegistry.size();
@@ -3204,8 +3221,27 @@ export class ServerStartRepository {
     logger: EndpointLogger,
   ): Promise<void> {
     const { startDrainWatcher } = await import("../drain");
+    const { startDrainReferee } = await import("../drain-referee");
+    startDrainReferee(logger);
+    if (
+      isErrorLogAlertEnabled(
+        coreEnv.NODE_ENV,
+        coreEnv.IS_PREVIEW_MODE,
+        isDevCommand,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      )
+    ) {
+      const { checkScheduledTaskSilence } =
+        await import("../../../logger/error-monitor/alert/repository");
+      allowProcessExit(
+        setInterval(
+          () => void checkScheduledTaskSilence(logger),
+          TASK_SILENCE_CHECK_MS,
+        ),
+      );
+    }
     const { activeLoopCount, activeRunCount } =
-      await import("../../../agent/ai-stream/repository/loop/active-loops");
+      await import("../../../agent/ai-stream/repository/run-state/active-loops");
     const { RunningTaskRegistry } =
       await import("../../../tasks/watchdog/registry");
     startDrainWatcher({

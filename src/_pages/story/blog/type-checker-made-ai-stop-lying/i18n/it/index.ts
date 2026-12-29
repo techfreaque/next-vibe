@@ -5,13 +5,11 @@ export const translations: typeof enTranslations = {
     title: "Un type-checker per fermare le bugie dell'IA | next-vibe",
     description:
       "L'IA usa `any` per aggirare gli errori di tipo, aggiunge eslint-disable e ti mente. Ecco come abbiamo corretto il feedback loop con @next-vibe/checker.",
-    category: "TypeScript",
     imageAlt: "Il type checker che ha fatto smettere di mentire l'IA",
     keywords:
       "TypeScript, type checker, programmare con l'IA, ESLint, Oxlint, tipo any, type safety, Claude Code, next-vibe",
   },
   hero: {
-    label: "TypeScript",
     readTime: "10 min di lettura",
     title:
       "Ho scritto un controllore di tipi che ha fatto smettere l’IA di mentirmi",

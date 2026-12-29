@@ -1,6 +1,11 @@
 export const translations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "This part did not load",
+      notLoadedOffline:
+        "You are offline. It loads as soon as the connection is back.",
+      notLoadedOnline: "Try it again. If it stays like this, reload the page.",
+      retry: "Try again",
       title: "Something went wrong",
       defaultMessage: "An unexpected error occurred",
       errorDetails: "Error details",
@@ -47,9 +52,9 @@ export const translations = {
       showMeFirst: "Show me first",
     },
     toolUnavailable: {
-      permissionTitle: "You do not have access to this tool",
+      permissionTitle: "You do not have access to this",
       permissionMessage:
-        "Your role cannot open it. Ask an owner of this workspace for access.",
+        "It belongs to another company, or your role cannot open it. Ask the owner for access.",
       instanceTitle: "This tool is not on this instance",
       instanceMessage:
         "It runs on another connected instance. Switch the instance in the sidebar to open it.",
@@ -130,6 +135,7 @@ export const translations = {
     },
     formFields: {
       common: {
+        chooseFile: "Choose a file",
         enterPhoneNumber: "Enter phone number",
         required: "Required",
         selectDate: "Select date",
@@ -212,6 +218,8 @@ export const translations = {
         "You are no longer signed in here. Reload the page and sign in again.",
       cookiesBlocked:
         "Your browser or one of its add-ons is blocking this site's cookies, so nothing can be sent. Allow them for this site, then reload the page.",
+      frameCookiesBlocked:
+        "This chat could not keep its session. Open the chat directly in a new tab, or allow cookies for the chat site and reload this page.",
       connectionLost: "Your connection dropped. Check it and try again.",
       requestFailed: "Request to {{path}} failed: {{error}}",
       /**

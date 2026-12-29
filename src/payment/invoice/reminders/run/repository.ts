@@ -15,8 +15,12 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { type ReminderEmailTransport, runDueInvoiceReminders } from "../engine";
+import { reportInvoiceMailGaps } from "../../../document-delivery/mail-state";
 import { scopedTranslation } from "../i18n";
+import {
+  type ReminderEmailTransport,
+  runDueInvoiceReminders,
+} from "../shared/engine";
 import type {
   InvoiceRemindersRunRequest,
   InvoiceRemindersRunResponse,
@@ -72,6 +76,9 @@ export class InvoiceRemindersRunRepository {
     }
 
     try {
+      if (params.platform === Platform.CRON && !params.data.dryRun) {
+        await reportInvoiceMailGaps(params.logger);
+      }
       const summary = await runDueInvoiceReminders({
         companyId: params.data.companyId,
         asOfDate: params.data.asOfDate,

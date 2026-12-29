@@ -4,10 +4,10 @@ export const translations: typeof enTranslations = {
   tag: "Eröffnungsbilanz",
   title: "Eröffnungsbilanz",
   description:
-    "Übernehmen Sie Salden und offene Posten aus Ihrem bisherigen System. Eine Eröffnungsbuchung zum Stichtag, die offenen Rechnungen sind sofort zahlbar.",
+    "Übernimm Salden und offene Posten aus deinem bisherigen System. Du erhältst eine Eröffnungsbuchung zum Stichtag und kannst offene Rechnungen sofort bezahlen.",
   previewTitle: "Eröffnungsbilanz prüfen",
   previewDescription:
-    "Gleicht Saldenliste und offene Posten mit Ihrem Kontenplan ab. Es wird nichts gespeichert.",
+    "Die Vorschau gleicht Saldenliste und offene Posten mit deinem Kontenplan ab. Sie speichert nichts.",
   applyTitle: "Eröffnungsbilanz buchen",
   applyDescription:
     "Bucht die Eröffnungsbuchung und legt die offenen Ausgangs- und Eingangsrechnungen in einem Schritt an.",
@@ -36,11 +36,11 @@ export const translations: typeof enTranslations = {
   editor: {
     manual: "Salden eingeben",
     paste: "Datei einfügen oder hochladen",
-    help: "Tragen Sie für jedes Konto den Saldo vom Tag vor dem Start ein. Bank, Forderungen und andere Vermögenswerte stehen meist im Soll, Darlehen, Verbindlichkeiten und Eigenkapital im Haben. Beide Spalten müssen dieselbe Summe ergeben.",
+    help: "Trag für jedes Konto den Saldo vom Tag vor dem Start ein. Bank, Forderungen und andere Vermögenswerte stehen meist im Soll, Darlehen, Verbindlichkeiten und Eigenkapital im Haben. Beide Spalten müssen dieselbe Summe ergeben.",
     account: "Konto",
     chooseAccount: "Konto wählen",
     noAccounts:
-      "Noch keine bebuchbaren Konten. Legen Sie zuerst Ihren Kontenplan an.",
+      "Es gibt noch keine bebuchbaren Konten. Lege zuerst deinen Kontenplan an.",
     addRow: "Konto hinzufügen",
     remove: "Zeile entfernen",
     balanced: "Soll und Haben stimmen überein",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
   preview: {
     label: "Prüfergebnis",
     ready: "Bereit zum Buchen",
-    notReady: "Beheben Sie vor dem Buchen die folgenden Fehler",
+    notReady: "Behebe diese Fehler vor dem Buchen",
     alreadyApplied:
       "Genau dieser Import ist bereits gebucht. Erneutes Buchen liefert den bestehenden Import zurück.",
     accounts: "Konten",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
   },
   result: {
     label: "Storno",
-    help: "Die Eröffnungsbuchung ist storniert, die importierten Belege sind ungültig. Sie können erneut importieren.",
+    help: "Die Eröffnungsbuchung ist storniert und die importierten Belege sind ungültig. Du kannst den Import wiederholen.",
     entry: "Stornobuchung",
     voidedInvoices: "Stornierte Rechnungen",
     removedBills: "Stornierte Eingangsrechnungen",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Betrag ist keine gültige, nicht negative Zahl mit höchstens zwei Nachkommastellen.",
     unknownAccount: "Diese Kontonummer gibt es im Kontenplan nicht.",
     notPostable:
-      "Dieses Konto ist ein Sammel- oder inaktives Konto. Buchen Sie auf ein bebuchbares Konto.",
+      "Dieses Konto ist ein Sammelkonto oder inaktiv. Wähle ein Konto, auf das du buchen kannst.",
     emptyTrialBalance:
       "Die Saldenliste braucht mindestens zwei Konten mit Saldo.",
     unbalanced: "Soll- und Habensumme weichen voneinander ab.",
@@ -135,47 +135,45 @@ export const translations: typeof enTranslations = {
       "Das Belegdatum muss ein gültiges Datum vor dem Stichtag sein. Das Fälligkeitsdatum muss gültig oder leer sein.",
     itemCurrency: "Diese Währung wird nicht unterstützt.",
     itemRate:
-      "Für diese Währung fehlt der Kurs zum Vortag des Stichtags. Ergänzen Sie eine Spalte exchangeRate.",
+      "Für diese Währung fehlt der Kurs zum Vortag des Stichtags. Füge eine Spalte exchangeRate hinzu.",
     itemDuplicate: "Derselbe Beleg steht zweimal in der Datei.",
     itemAccount:
       "Der accountCode ist kein bebuchbares Forderungskonto (Rechnungen) oder Verbindlichkeitenkonto (Eingangsrechnungen).",
     itemAccountRequired:
-      "Die Saldenliste verteilt Forderungen oder Verbindlichkeiten auf mehrere Konten. Ergänzen Sie die Spalte accountCode und geben Sie für jeden Posten das Konto an.",
+      "Die Saldenliste verteilt Forderungen oder Verbindlichkeiten auf mehrere Konten. Füge die Spalte accountCode hinzu und gib für jeden Posten das Konto an.",
     itemExists:
       "Ein Beleg mit dieser Nummer existiert in diesem Unternehmen bereits.",
     receivableMismatch:
       "Die offenen Ausgangsrechnungen stimmen nicht mit dem Forderungssaldo der Saldenliste überein.",
     payableMismatch:
       "Die offenen Eingangsrechnungen stimmen nicht mit dem Verbindlichkeitensaldo der Saldenliste überein.",
-    reasonRequired:
-      "Geben Sie eine Begründung an, wenn Sie eine Differenz akzeptieren.",
+    reasonRequired: "Gib einen Grund an, wenn du eine Differenz akzeptierst.",
     noReceivableAccount: "Der Kontenplan hat kein bebuchbares Forderungskonto.",
     noPayableAccount:
       "Der Kontenplan hat kein bebuchbares Verbindlichkeitenkonto.",
     noOpenPeriod:
-      "Zum Stichtag gibt es keine offene Buchungsperiode. Eröffnen Sie zuerst eine.",
+      "Zum Stichtag gibt es keine offene Buchungsperiode. Öffne zuerst die passende Periode.",
     alreadyImported:
-      "Für dieses Unternehmen ist bereits eine Eröffnungsbilanz gebucht. Stornieren Sie zuerst diesen Import.",
+      "Für dieses Unternehmen ist bereits eine Eröffnungsbilanz gebucht. Storniere zuerst den früheren Import.",
   },
   errors: {
-    validation: "Prüfen Sie die markierten Felder.",
+    validation: "Prüfe die markierten Felder.",
     format:
-      "Die Tabelle konnte nicht gelesen werden. Prüfen Sie Kopfzeile und Trennzeichen.",
+      "Die Tabelle ließ sich nicht lesen. Prüfe die Kopfzeile und die Trennzeichen.",
     forbidden:
       "Nur Inhaber, Administratoren und Buchhalter dieses Unternehmens dürfen die Eröffnungsbilanz buchen.",
     notFound: "Dieser Import der Eröffnungsbilanz existiert nicht.",
     conflict:
-      "Die Eröffnungsbilanz wurde zwischenzeitlich geändert. Prüfen Sie erneut.",
+      "Die Eröffnungsbilanz wurde inzwischen geändert. Prüfe sie erneut.",
     server:
-      "Die Eröffnungsbilanz konnte nicht verarbeitet werden. Versuchen Sie es erneut.",
-    confirm: "Bestätigen Sie, dass Sie die Vorschau geprüft haben.",
-    notReady:
-      "Der Import enthält noch Fehler. Prüfen Sie erneut und beheben Sie sie.",
+      "Die Eröffnungsbilanz ließ sich nicht verarbeiten. Versuch es erneut.",
+    confirm: "Bestätige, dass du die Vorschau geprüft hast.",
+    notReady: "Behebe die verbleibenden Fehler und prüfe den Import erneut.",
     posting:
-      "Die Buchung konnte nicht erfolgen. Prüfen Sie die Konten und die Buchungsperiode.",
+      "Die Buchung ist fehlgeschlagen. Prüfe die Konten und die Buchungsperiode.",
     alreadyReversed: "Dieser Import ist bereits storniert.",
     hasPayments:
-      "Mindestens ein importierter Beleg hat eine Zahlung oder Gutschrift. Stornieren Sie diese zuerst.",
-    unsaved: "Sie haben ungespeicherte Änderungen.",
+      "Mindestens ein importierter Beleg hat eine Zahlung oder Gutschrift. Storniere zuerst die Zahlung oder Gutschrift.",
+    unsaved: "Du hast ungespeicherte Änderungen.",
   },
 };

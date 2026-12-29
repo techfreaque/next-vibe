@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
 import type { EdgeServedStore } from "../../../realtime/server/edge-served";
+import {
+  recordRequestReceipt,
+  type RequestReceiptStore,
+} from "../../../realtime/server/request-receipts";
 import type { WidgetData } from "../../../core/utils/json";
 import { checkVisitorNetworkOutage } from "./visitor-network-outage";
 
@@ -77,6 +81,37 @@ describe("visitor network outage check", () => {
         },
       },
     });
+  });
+
+  it("takes Chromium's placeholder for an unmeasured link as unknown, not as a good one", async () => {
+    const link = (rtt: number): { [key: string]: WidgetData } => ({
+      handshakeContext: {
+        connectionRttMs: rtt,
+        connectionDownlinkMbps: 10,
+        connectionEffectiveType: "4g",
+        documentEdgeTimingNode: "s2",
+      },
+    });
+    expect(
+      (await checkVisitorNetworkOutage(report(link(0)), store(null))).verdict,
+    ).toBe("visitor-network");
+    // Unknown is no excuse once the line has worked meanwhile.
+    expect(
+      await checkVisitorNetworkOutage(
+        report({
+          ...link(0),
+          httpAfterClose: {
+            lastFailureRequestId: "8e29bcce-f20f-4247-b928-56668b3afc92",
+            edgeAnsweredSinceClose: true,
+          },
+        }),
+        store(null),
+      ),
+    ).toMatchObject({ evidence: { reason: "line-worked-and-link-unknown" } });
+    // A measured good link stays one.
+    expect(
+      await checkVisitorNetworkOutage(report(link(50)), store(null)),
+    ).toMatchObject({ evidence: { reason: "link-not-weak" } });
   });
 
   it("keeps the error when our edge had a gap minute in the window", async () => {
@@ -175,25 +210,42 @@ describe("visitor network outage check", () => {
       });
     });
 
-    it("is no proof once any request reached our edge, or none failed", async () => {
-      for (const httpAfterClose of [
-        { ...afterClose.httpAfterClose, edgeAnsweredSinceClose: true },
-        {
-          lastFailureRequestId: null,
-          lastFailureAfterCloseMs: null,
-          edgeAnsweredSinceClose: false,
-        },
-      ]) {
+    it("is no proof when none failed, or when others got through on a link nobody measured", async () => {
+      const answered = {
+        ...afterClose.httpAfterClose,
+        edgeAnsweredSinceClose: true,
+      };
+      const cases: Array<[{ [key: string]: WidgetData }, string]> = [
+        [
+          { httpAfterClose: { ...answered, lastFailureRequestId: null } },
+          "no-http-failure-across-close",
+        ],
+        [
+          {
+            httpAfterClose: answered,
+            handshakeContext: { documentEdgeTimingNode: "s2" },
+          },
+          "line-worked-and-link-unknown",
+        ],
+      ];
+      for (const [overrides, reason] of cases) {
         expect(
           await checkVisitorNetworkOutage(
-            report({ httpAcrossClose: null, httpAfterClose }),
+            report({ httpAcrossClose: null, ...overrides }),
             store(null),
           ),
-        ).toMatchObject({
-          verdict: "kept-error",
-          evidence: { reason: "no-http-failure-across-close" },
-        });
+        ).toMatchObject({ verdict: "kept-error", evidence: { reason } });
       }
+      // The same on a line the browser itself measured as weak.
+      expect(
+        await checkVisitorNetworkOutage(
+          report({ httpAcrossClose: null, httpAfterClose: answered }),
+          store(null),
+        ),
+      ).toMatchObject({
+        verdict: "visitor-network",
+        evidence: { edgeAnswered: true },
+      });
     });
   });
 
@@ -259,6 +311,276 @@ describe("visitor network outage check", () => {
     expect(check.verdict).toBe("visitor-network");
   });
 
+  describe("an outage of 48 minutes (prod ah0xWjUkCzjp7TgO 12-27)", () => {
+    const attempt = "c26f7a63-9721-486e-8a26-b35a11884a7e";
+    const long = {
+      reportedAtMs: CLOSED_AT + 48 * 60_000,
+      retryHandshakes: [{ requestId: attempt, startedAtMs: CLOSED_AT + 400 }],
+    };
+
+    it("is judged by its proof, not by its length", async () => {
+      expect(
+        await checkVisitorNetworkOutage(report(long), store(null)),
+      ).toMatchObject({
+        verdict: "visitor-network",
+        evidence: { attemptsNotReceived: 2 },
+      });
+      expect(
+        await checkVisitorNetworkOutage(report(long), store(30)),
+      ).toMatchObject({
+        verdict: "kept-error",
+        evidence: { reason: "edge-gap-minute" },
+      });
+    });
+
+    it("stays the error when we answered one of its attempts late", async () => {
+      const receipts = new Map<string, string>();
+      const receiptStore: RequestReceiptStore = {
+        put: (key, value) => {
+          receipts.set(key, value);
+          return Promise.resolve();
+        },
+        get: (key) => Promise.resolve(receipts.get(key) ?? null),
+      };
+      await recordRequestReceipt(
+        attempt,
+        {
+          outcome: "event-stream-opened",
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs: 5_200,
+          at: CLOSED_AT + 5_700,
+        },
+        receiptStore,
+        "websocket",
+      );
+      expect(
+        await checkVisitorNetworkOutage(
+          report(long),
+          store(null),
+          receiptStore,
+        ),
+      ).toMatchObject({
+        verdict: "kept-error",
+        evidence: {
+          reason: "attempt-reached-server",
+          arrived: { requestId: attempt, outcome: "event-stream-opened" },
+        },
+      });
+    });
+
+    it("counts an answer that was ready at once and never arrived on a weak link (prod 3thVegwKB6zS4A8T)", async () => {
+      const receipts = new Map<string, string>();
+      const receiptStore: RequestReceiptStore = {
+        put: (key, value) => {
+          receipts.set(key, value);
+          return Promise.resolve();
+        },
+        get: (key) => Promise.resolve(receipts.get(key) ?? null),
+      };
+      await recordRequestReceipt(
+        attempt,
+        {
+          outcome: "long-poll-opened",
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs: 0,
+          at: CLOSED_AT + 7_000,
+        },
+        receiptStore,
+        "websocket",
+      );
+      // No request failed: one was answered after 25 s, so only the receipt
+      // shows where the time went.
+      const crawling = {
+        ...long,
+        httpAcrossClose: {
+          requestId: "cffc85af-5903-4d30-bab3-8ee405068bc5",
+          startedBeforeCloseMs: 8_219,
+          settledAfterCloseMs: 17_424,
+          responded: true,
+          edgeAnsweredSinceClose: true,
+        },
+      };
+      expect(
+        await checkVisitorNetworkOutage(
+          report(crawling),
+          store(null),
+          receiptStore,
+        ),
+      ).toMatchObject({
+        verdict: "visitor-network",
+        evidence: { attemptsAnsweredAtOnce: 1, edgeAnswered: true },
+      });
+      expect(
+        await checkVisitorNetworkOutage(
+          report({
+            ...crawling,
+            handshakeContext: {
+              connectionRttMs: 50,
+              connectionDownlinkMbps: 10,
+              connectionEffectiveType: "4g",
+              documentEdgeTimingNode: "s2",
+            },
+          }),
+          store(null),
+          receiptStore,
+        ),
+      ).toMatchObject({ evidence: { reason: "link-not-weak" } });
+    });
+  });
+
+  describe("a line that shows its speed only by what reached us", () => {
+    const late = "1470caea-42d0-4ae0-985a-e7c7bdd9d85f";
+    const receiptsAt = async (
+      requestId: string,
+      at: number,
+      elapsedMs = 29,
+    ): Promise<RequestReceiptStore> => {
+      const receipts = new Map<string, string>();
+      const receiptStore: RequestReceiptStore = {
+        put: (key, value) => {
+          receipts.set(key, value);
+          return Promise.resolve();
+        },
+        get: (key) => Promise.resolve(receipts.get(key) ?? null),
+      };
+      await recordRequestReceipt(
+        requestId,
+        {
+          outcome: "websocket-retry-upgraded",
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs,
+          at,
+        },
+        receiptStore,
+        "websocket",
+      );
+      return receiptStore;
+    };
+
+    it("takes 20 s on the way as proof where the browser has no link data (prod AtUmUIinIZ14q4I0)", async () => {
+      // The page's clock is a day behind ours: only its own times compare.
+      const reportedAt = Date.now() - 86_400_000;
+      const firefox = report({
+        closedAtMs: reportedAt - 60_000,
+        reportedAtMs: reportedAt,
+        handshakeContext: { documentEdgeTimingNode: "s1" },
+        retryHandshakes: [
+          { requestId: late, startedAtMs: reportedAt - 20_855 },
+        ],
+      });
+      expect(
+        await checkVisitorNetworkOutage(
+          firefox,
+          store(null),
+          await receiptsAt(late, Date.now() - 896),
+        ),
+      ).toMatchObject({
+        verdict: "visitor-network",
+        evidence: { attemptsAnsweredAtOnce: 1 },
+      });
+      // It was with us within a second: the wait came after that.
+      expect(
+        await checkVisitorNetworkOutage(
+          firefox,
+          store(null),
+          await receiptsAt(late, Date.now() - 20_000),
+        ),
+      ).toMatchObject({ evidence: { reason: "line-worked-and-link-unknown" } });
+    });
+
+    it("counts the attempt that got through after the deadline (prod uFAUD0NKlji0i3rS 12-28)", async () => {
+      const recovered = {
+        reconnectRequestId: late,
+        httpAcrossClose: null,
+        httpAfterClose: {
+          lastFailureRequestId: null,
+          edgeAnsweredSinceClose: true,
+        },
+      };
+      expect(
+        (
+          await checkVisitorNetworkOutage(
+            report(recovered),
+            store(null),
+            await receiptsAt(late, REPORTED_AT - 312, 18),
+          )
+        ).verdict,
+      ).toBe("visitor-network");
+      // Our hub took its time: ours to explain.
+      expect(
+        await checkVisitorNetworkOutage(
+          report(recovered),
+          store(null),
+          await receiptsAt(late, REPORTED_AT - 312, 9_000),
+        ),
+      ).toMatchObject({ verdict: "kept-error" });
+    });
+  });
+
+  describe("subscriptions that wait on a crawling line (prod qaTnZ_kQ_hOiOdeF, NBnaqMnnL8IChVd_)", () => {
+    const stream = "14310cc9-2593-4cad-8e7b-ed934d424533";
+    const post = "a4f72b38-d5ce-4ac8-a746-ba80296b71de";
+    const waiting = {
+      requestId: stream,
+      httpAcrossClose: null,
+      httpAfterClose: {
+        lastFailureRequestId: null,
+        lastFailureAfterCloseMs: null,
+        edgeAnsweredSinceClose: true,
+      },
+      streamSend: { pendingPostMs: 15_000, startupPostRequestIds: [post] },
+    };
+    const judge = async (
+      responseStatus: number,
+      postAfterOpenMs: number,
+    ): Promise<string> => {
+      const receipts = new Map<string, string>();
+      const receiptStore: RequestReceiptStore = {
+        put: (key, value) => {
+          receipts.set(key, value);
+          return Promise.resolve();
+        },
+        get: (key) => Promise.resolve(receipts.get(key) ?? null),
+      };
+      const receipt = { receivedBytes: null, contentLength: null, elapsedMs: 9 };
+      await recordRequestReceipt(
+        stream,
+        { ...receipt, outcome: "long-poll-opened", at: CLOSED_AT },
+        receiptStore,
+        "websocket",
+      );
+      await recordRequestReceipt(
+        post,
+        {
+          ...receipt,
+          outcome: "event-stream-post-returned",
+          responseStatus,
+          at: CLOSED_AT + postAfterOpenMs,
+        },
+        receiptStore,
+      );
+      const check = await checkVisitorNetworkOutage(
+        report(waiting),
+        store(null),
+        receiptStore,
+      );
+      return String(check.evidence["reason"] ?? check.verdict);
+    };
+
+    it("is the line when the post was answered at once, or came after the stream's whole idle time", async () => {
+      expect(await judge(204, 6_000)).toBe("visitor-network");
+      expect(await judge(404, 36_000)).toBe("visitor-network");
+    });
+
+    it("stays ours when a live stream was not found, or the post was refused", async () => {
+      expect(await judge(404, 6_000)).toBe("no-http-failure-across-close");
+      expect(await judge(403, 6_000)).toBe("no-http-failure-across-close");
+    });
+  });
+
   /** Prod iIHsrs2ZhZxkFPH7 12-27: closed at the S2 swap, hidden until the wake. */
   const hiddenDrop = {
     httpAcrossClose: null,
@@ -290,6 +612,18 @@ describe("visitor network outage check", () => {
       verdict: "kept-error",
       evidence: { reason: "edge-gap-minute" },
     });
+  });
+
+  it("starts at the last wake when the device slept (prod AtUmUIinIZ14q4I0)", async () => {
+    const reportedAtMs = CLOSED_AT + 15 * 3_600_000;
+    const lastWakeAtMs = reportedAtMs - 130_000;
+    const slept = report({ reportedAtMs, lastWakeAtMs });
+    expect(
+      (await checkVisitorNetworkOutage(slept, gapAt(CLOSED_AT))).verdict,
+    ).toBe("visitor-network");
+    expect(
+      await checkVisitorNetworkOutage(slept, gapAt(lastWakeAtMs + 60_000)),
+    ).toMatchObject({ evidence: { reason: "edge-gap-minute" } });
   });
 
   it("starts at the close when the tab was visible", async () => {

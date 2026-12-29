@@ -10,7 +10,9 @@
  */
 
 import type { Metadata } from "next";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -30,12 +32,12 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX, ReactNode } from "react";
 
-import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { formatNumber, modelHref } from "@/_pages/models/_shared/model-format";
-import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { formatCreditPrice } from "@/products/credit-money";
+import type { BlogPostSlug } from "@/seo/blog-posts";
+import { buildFaqStructuredData } from "@/seo/faq-structured-data";
+import { buildBreadcrumbList } from "@/seo/page-structured-data";
 
 import {
   ArticleBody,
@@ -52,7 +54,6 @@ import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { Callout, CardLink, Cta } from "../_shared/marketing";
 import { getBlogPostCard } from "../blog/posts-cards";
-import type { BlogPostSlug } from "../blog/posts-meta";
 import { TOPIC_HUB_PATHS, UNCENSORED_AI_FAQ_PATH } from "../blog/topics";
 import {
   buildCompareArticle,
@@ -401,7 +402,7 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
                   model.name,
                   modelsT(`uncensoredKind.${model.kind}.name`),
                   formatContextWindow(model.contextWindow, locale),
-                  formatNumber(model.creditsPerMessage, locale),
+                  formatCreditPrice(model.creditsPerMessage, locale),
                 ],
               }))}
             />

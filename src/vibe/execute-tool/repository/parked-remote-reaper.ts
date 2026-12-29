@@ -52,13 +52,14 @@ import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { CronTaskStatus } from "../../tasks/enum";
 import { EXECUTE_TOOL_ALIAS } from "../constants";
 import { pendingCallResults } from "../db";
-import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
 import { splitToolTarget } from "../tool-target";
+import { TaskCompletion } from "./completion";
 import { pendingResultKey } from "./inbound-guards";
 import { PendingCalls } from "./pending-calls";
 import { RemoteDispatch } from "./remote";
 import { logRemotePeerLost } from "./remote-peer-lost";
 import { settleRemoteCallResult } from "./result-handler";
+import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 
 /** Remote dispatch callIds: generateTaskId("remote-ws", { instanceId }). */
 const REMOTE_CALL_PREFIX = "remote-ws-";

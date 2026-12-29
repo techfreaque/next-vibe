@@ -9,14 +9,14 @@
 
 import type { ModelMessage } from "ai";
 
-import { sniffImageMediaType } from "../context/image-media-type";
-import type { TextComposition } from "../core/token-estimator";
+import type { TextComposition } from "../billing/token-estimator";
 import {
   addTextComposition,
   emptyTextComposition,
   estimateModelMessageTokens,
   estimateSystemPromptTokens,
-} from "../core/token-estimator";
+} from "../billing/token-estimator";
+import { sniffImageMediaType } from "../context/image-media-type";
 
 const CONTEXT_OVERFLOW_PATTERN =
   /context[_ ]length|maximum context|context window|prompt is too long|too many (input )?tokens|reduce the length of/i;

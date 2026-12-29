@@ -296,8 +296,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Godziny",
       description:
-        "Przepracowany czas, np. 1.5 dla 90 minut. Maksymalnie 24 na dzień.",
-      placeholder: "1.5",
+        "Przepracowany czas, np. 1,5 dla 90 minut. Maksymalnie 24 na dzień.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Wykonana praca",
@@ -600,6 +600,8 @@ export const translations: typeof enTranslations = {
     },
   },
   taskUpdate: {
+    expectedUpdatedAt:
+      "Podaj czas ostatniej aktualizacji zadania, aby odrzucić zmiany oparte na starszej wersji.",
     title: "Edytuj zadanie",
     titleShort: "Edytuj zadanie",
     description: "Zmień tytuł, wykonawcę, termin lub planowane godziny.",

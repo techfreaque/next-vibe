@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Buchungsjournal als CSV",
   description:
     "Exportiere gebuchte Journalzeilen samt Stornos für ein Unternehmen in einer Währung.",
+  search: "Buchungsnummer, Beschreibung oder Referenz",
   company: "Unternehmen",
   currency: "Währung",
   currencyHint: "Gib einen dreistelligen Währungscode ein, zum Beispiel EUR.",
@@ -35,7 +36,7 @@ export const translations: typeof enTranslations = {
     "Währung und Zeitraum oben wählen und anschließend den Export vorbereiten, um gebuchte Journalzeilen herunterzuladen oder zu kopieren.",
   emptyTitle: "Keine gebuchten Journalzeilen in diesem Zeitraum",
   emptyMessage:
-    "Für Unternehmen, Währung und Zeitraum wurden keine festgeschriebenen Buchungen gefunden. Prüfen Sie Entwürfe im Journal oder wählen Sie einen anderen Zeitraum.",
+    "Für Unternehmen, Währung und Zeitraum wurden keine festgeschriebenen Buchungen gefunden. Prüfe Entwürfe im Journal oder wähle einen anderen Zeitraum.",
   openJournal: "Journal öffnen",
   headerEntry: "Buchungsnummer",
   headerDate: "Buchungsdatum",
@@ -63,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description: "Vorgang fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      description: "Der Vorgang ist fehlgeschlagen. Versuch es erneut.",
     },
     unknown: {
       title: "Unbekannter Fehler",
@@ -80,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen",
+      description: "Du hast ungespeicherte Änderungen",
     },
   },
   tags: { journal: "journal", export: "export" },

@@ -2,18 +2,18 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   decisionHelp:
-    "Wählen Sie direkt beim Kontoumsatz aus, ob er geschäftlich oder privat ist.",
+    "Entscheide beim Kontoumsatz, ob er geschäftlich oder privat ist.",
   openInbox: "Geschäftlich oder privat zuordnen",
   title: "Privatsphäre bei Bankkonten",
   description:
-    "Prüfen Sie gemischte Kontobewegungen vor der Übernahme in die Buchhaltung.",
+    "Prüfe die Umsätze gemischt genutzter Konten, bevor du sie in die Buchhaltung übernimmst.",
   connection: "Bankverbindung",
   empty: "Für diese Verbindung gibt es keine offenen Prüfungen.",
   selectConnection:
-    "Wählen Sie eine Bankverbindung, um ihre Einstellungen zu öffnen.",
+    "Wähle eine Bankverbindung, um ihre Einstellungen zu öffnen.",
   policy: "Datenschutzeinstellungen",
   policyDescription:
-    "Legen Sie fest, welche Bankbewegungen in die Buchhaltung gelangen.",
+    "Lege fest, welche Kontoumsätze in die Buchhaltung gelangen.",
   mode: "Kontomodus",
   retention: "Aufbewahrung in Tagen",
   rules: "Regeln",
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
   inbox: "Offene Prüfungen",
   decision: "Entscheidung über die Buchung",
   decisionDescription:
-    "Übernehmen Sie die Bewegung als geschäftlich oder löschen Sie die Details als privat.",
+    "Übernimm den Umsatz als geschäftlich oder markiere ihn als privat, um die Einzelheiten zu löschen.",
   operation: "Regelaktion",
   ruleField: "Prüffeld",
   ruleMatch: "Vergleich",
@@ -79,18 +79,18 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     rulesFull:
-      "Für diese Bankverbindung gibt es schon {{max}} Regeln. Löschen Sie Regeln, die Sie nicht mehr brauchen, und legen Sie dann die neue an.",
-    forbidden: "Diese Bankverbindung gehört Ihnen nicht.",
-    invalid: "Prüfen Sie die Eingaben und versuchen Sie es erneut.",
+      "Diese Bankverbindung hat schon {{max}} Regeln. Lösche eine Regel, die du nicht mehr brauchst, bevor du eine neue anlegst.",
+    forbidden: "Diese Bankverbindung gehört dir nicht.",
+    invalid: "Prüfe deine Eingaben und versuch es erneut.",
     conflict: "Die Bewegung wurde geändert oder der Beleg ist abgelaufen.",
     unavailable: "Der Datenschutzvorgang konnte nicht abgeschlossen werden.",
     import: "Die freigegebene Bewegung konnte nicht übernommen werden.",
   },
   firstSetupHint:
-    "Der Privatsphäre-Filter ist an. Umsätze, die zu Ihren Geschäftsregeln passen, kommen ins Hauptbuch. Unbekannte warten 30 Tage im Prüfeingang, private werden gelöscht.",
+    "Der Datenschutzfilter ist an. Umsätze, die zu deinen Geschäftsregeln passen, kommen ins Hauptbuch. Umsätze ohne Zuordnung warten 30 Tage auf deine Prüfung. Private Umsätze werden gelöscht.",
   ruleLiteral: "Erkennen an",
   ruleLiteralHint:
-    "Kürzen Sie auf den Teil, der immer vorkommt, etwa UAI bei einer Kartenzahlung.",
+    "Gib nur den Teil an, der immer vorkommt, etwa UAI bei einer Kartenzahlung.",
   autoMatched: "Einer Rechnung zugeordnet",
   progress: "{{done}} von {{total}} einsortiert",
   sentToBooks: "{{name}} ist in der Buchhaltung",

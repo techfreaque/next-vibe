@@ -172,4 +172,19 @@ export const translations = {
     title: "Stats ready",
     description: "User statistics computed",
   },
+  figures: {
+    title: "Accounts of real people",
+    verifiedRate: "People who confirmed their email",
+    activatedRate: "New people who used credits",
+    paidConversion: "New people who paid",
+    activeAccounts: "Accounts that used credits",
+    freeBurn: "Credits used by people who never paid",
+    bannedSignups: "New accounts banned since",
+    signupOutcomes: "New people by status today",
+    activity: "Accounts using credits over time",
+    byLocale: "New people by language",
+    freeBurners: "Most credits used without paying",
+    ofSignups:
+      "{{count}} of {{total}} new people, admins and test accounts excluded",
+  },
 };

@@ -10,16 +10,60 @@ import {
   AlertDescription,
   AlertTitle,
 } from "next-vibe/ui/components/alert";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Pre } from "next-vibe/ui/components/pre";
 import { LoggerContext } from "next-vibe/ui/hooks/logger-provider";
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import {
+  Component,
+  type ErrorInfo,
+  type JSX,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from "react";
 
+import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { createClientLogger } from "../../../logger/client";
 import { reportRenderError } from "../../../logger/report-render-error";
 import type { EndpointLogger } from "../../../logger/types";
+import { isWidgetLoadFailure } from "../../_shared/lazy-widget";
 import { type WidgetErrorBoundaryProps } from "../../_shared/react-types";
 import { scopedTranslation } from "../../hooks/i18n";
+import { useIsOnline } from "../../hooks/online-manager";
+/** The code of a widget did not arrive. It is asked for again by itself. */
+function NotLoaded({
+  locale,
+  onRetry,
+}: {
+  locale: CountryLanguage;
+  onRetry: () => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const online = useIsOnline();
+  const wasOffline = useRef(!online);
+  useEffect(() => {
+    if (online && wasOffline.current) {
+      onRetry();
+    }
+  }, [online, onRetry]);
+  return (
+    <EmptyBlock
+      title={t("widgets.errorBoundary.notLoaded")}
+      message={t(
+        online
+          ? "widgets.errorBoundary.notLoadedOnline"
+          : "widgets.errorBoundary.notLoadedOffline",
+      )}
+      action={
+        online
+          ? { label: t("widgets.errorBoundary.retry"), onClick: onRetry }
+          : undefined
+      }
+    />
+  );
+}
+
 /**
  * Widget Error Boundary State
  */
@@ -85,6 +129,16 @@ export class WidgetErrorBoundary extends Component<
 
   render(): ReactNode {
     if (this.state.hasError) {
+      if (this.state.error && isWidgetLoadFailure(this.state.error)) {
+        return (
+          <NotLoaded
+            locale={this.props.locale}
+            onRetry={() =>
+              this.setState({ hasError: false, error: null, errorInfo: null })
+            }
+          />
+        );
+      }
       // Use custom fallback if provided
       if (this.props.fallback) {
         return this.props.fallback;

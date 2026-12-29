@@ -20,8 +20,7 @@
  * 2026-12-18 20:41: 504 after exactly 30 s over HTTP/1.1 while the document
  * came through our edge). That retry uses a cache-busting query so the
  * gateway cannot answer from a cached error. A script that loaded without
- * registering its chunk gets the same new URL. A visible
- * loader timeout can retry when a unique timing shows no request started.
+ * registering its chunk and a loader timeout get the same new URL.
  * If a browser suspends the retry, let it make one foreground attempt.
  */
 
@@ -300,10 +299,6 @@ function pathForRetry(
     return diagnostics.chunkUrl;
   }
   const uniqueTransfer = diagnostics.resourceTimingCandidateCount === 1;
-  const noDispatch =
-    uniqueTransfer &&
-    status === 0 &&
-    diagnostics.responseSource === "never-sent";
   const emptyEdgeScript =
     uniqueTransfer &&
     status === 200 &&
@@ -326,14 +321,11 @@ function pathForRetry(
   ) {
     return diagnostics.chunkUrl;
   }
-  // Mobile browsers suspend background network transfers until webpack's 120 s
-  // timeout fires while the tab is hidden or offline (prod B5bUR-h5qBQqXoY3,
-  // Q9Whc_hfXN4zh8n6, anS4k6BnFWfdwg_w). Wait for visible + online and retry
-  // once. A visible timeout is also retryable if the browser never sent it.
-  if (
-    diagnostics.chunkFailKind === "timeout" &&
-    (!readyAtFailure || noDispatch)
-  ) {
+  // A loader timeout is a script that never came: a suspended background tab
+  // (prod B5bUR-h5qBQqXoY3, Q9Whc_hfXN4zh8n6, anS4k6BnFWfdwg_w), a request the
+  // browser never sent, or a connection that died with the tab in front (prod
+  // ziWYYq4JzxoT_IZi: a rating waited 120 s for it and was lost).
+  if (diagnostics.chunkFailKind === "timeout") {
     return diagnostics.chunkUrl;
   }
   return null;
@@ -424,7 +416,9 @@ export function withChunkLoadRetry(
         if (environment.waitForTransport) {
           await environment.waitForTransport(
             failedAt,
-            neverLeftBrowser(diagnostics) || browserInterrupted,
+            neverLeftBrowser(diagnostics) ||
+              browserInterrupted ||
+              diagnostics.chunkFailKind === "timeout",
           );
         }
         await waitUntilReady(environment);
@@ -434,7 +428,9 @@ export function withChunkLoadRetry(
         const connectivityAtRetry = environment.getConnectivityEpoch?.();
         const bypassCache =
           isGatewayChunkFailure(diagnostics) ||
-          isUnregisteredScript(diagnostics);
+          isUnregisteredScript(diagnostics) ||
+          // The first request can still hang and hold this URL in the cache.
+          diagnostics.chunkFailKind === "timeout";
         const downloadAgain = (freshUrl = bypassCache): Promise<void> => {
           // A suspended retry did not replace the bad cache entry. Keep
           // bypassing it when the existing recovery resumes. webpack reads

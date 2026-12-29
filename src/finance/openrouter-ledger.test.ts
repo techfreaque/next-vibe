@@ -18,7 +18,7 @@ import { CreditTransactionType } from "@/credits/enum";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { ApiProvider } from "@/vibe/agent/models/models";
-import { TtsModelId } from "@/vibe/agent/text-to-speech/models";
+import { TtsModelId } from "@/vibe/agent/media/text-to-speech/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 import type { UsageMeterEntry } from "@/vibe/agent/usage-meter/schema";
 

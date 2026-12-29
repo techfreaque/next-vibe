@@ -17,9 +17,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CortexNode } from "../db";
 import {
+  type PinDetail,
   PINNED_RULES_FILE_CHARS,
   PINNED_RULES_TOTAL_CHARS,
-  type PinDetail,
   pinNote,
 } from "./pin-note";
 import { stripFrontmatter, truncateContent } from "./text-utils";

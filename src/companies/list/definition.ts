@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -22,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import companyDetail from "../[companyId]/get/definition";
 import {
   CompanyMemberRole,
   CompanyMemberRoleOptions,
@@ -34,6 +36,108 @@ import { scopedTranslation } from "./i18n";
 const CompanyListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CompanyListContainer })),
 );
+
+const CompanyListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.CompanyListControls })),
+);
+
+const fields = customWidgetObject({
+  usage: { request: "data", response: true },
+  render: CompanyListWidget,
+  children: {
+    includeAll: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "get.includeAll.label",
+      description: "get.includeAll.description",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "get.widget.searchPlaceholder",
+      placeholder: "get.widget.searchPlaceholder",
+      includeInCacheKey: true,
+      schema: z.string().trim().max(120).optional(),
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.page.label",
+      includeInCacheKey: true,
+      description: "get.page.description",
+      schema: z.number().int().min(1).optional(),
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.pageSize.label",
+      includeInCacheKey: true,
+      description: "get.pageSize.description",
+      schema: z.number().int().min(1).max(100).optional(),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.total",
+      schema: z.number(),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number(),
+    }),
+    companies: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID_2_COLUMNS,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.id",
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.name",
+            schema: z.string(),
+          }),
+          type: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            label: "get.response.type",
+            enumOptions: CompanyTypeOptions,
+            schema: z.enum(CompanyType),
+          }),
+          role: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            label: "get.response.role",
+            enumOptions: CompanyMemberRoleOptions,
+            schema: z.enum(CompanyMemberRole).nullable(),
+          }),
+          isActive: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.isActive",
+            schema: z.boolean(),
+          }),
+          country: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.country",
+            schema: z.string().nullable(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.currency",
+            schema: z.string().nullable(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -55,109 +159,32 @@ const { GET } = createEndpoint({
   defaultWebPinned: [UserRole.CUSTOMER, UserRole.ADMIN],
   icon: "building",
 
-  fields: customWidgetObject({
-    usage: { request: "data", response: true },
-    render: CompanyListWidget,
-    children: {
-      includeAll: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "get.includeAll.label",
-        description: "get.includeAll.description",
-        hidden: true,
-        includeInCacheKey: true,
-        schema: z.boolean().optional(),
+  fields,
+  ui: {
+    kind: "collection",
+    recordOf: "company",
+    scope: "self",
+    view: {
+      rows: "companies",
+      identity: "id",
+      title: "name",
+      columns: ["name", "role", "type", "country", "currency", "isActive"],
+      filters: ["search"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPageSize: "pageSizeApplied",
+      },
+      create: false,
+      empty: { title: "get.widget.empty.title", hint: "get.widget.empty.hint" },
+      open: resourceViewRef(fields, "companies", companyDetail.GET, {
+        urlPathParams: { companyId: "id" },
       }),
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.widget.searchPlaceholder",
-        placeholder: "get.widget.searchPlaceholder",
-        includeInCacheKey: true,
-        schema: z.string().trim().max(120).optional(),
-      }),
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.page.label",
-        includeInCacheKey: true,
-        description: "get.page.description",
-        schema: z.number().int().min(1).optional(),
-      }),
-      pageSize: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.pageSize.label",
-        includeInCacheKey: true,
-        description: "get.pageSize.description",
-        schema: z.number().int().min(1).max(100).optional(),
-      }),
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.total",
-        schema: z.number(),
-      }),
-      companies: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID_2_COLUMNS,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.id",
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            name: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.name",
-              schema: z.string(),
-            }),
-            type: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              text: "get.response.type",
-              enumOptions: CompanyTypeOptions,
-              schema: z.enum(CompanyType),
-            }),
-            role: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              text: "get.response.role",
-              enumOptions: CompanyMemberRoleOptions,
-              schema: z.enum(CompanyMemberRole).nullable(),
-            }),
-            isActive: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.isActive",
-              schema: z.boolean(),
-            }),
-            country: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.country",
-              schema: z.string().nullable(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.currency",
-              schema: z.string().nullable(),
-            }),
-            email: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.email",
-              schema: z.string().nullable(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.createdAt",
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date(),
-            }),
-          },
-        }),
-      }),
+      controls: CompanyListControlsLazy,
     },
-  }),
+  },
 
   options: { formOptions: { autoSubmit: true, debounceMs: 0 } },
 
@@ -215,6 +242,7 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         total: 1,
+        pageSizeApplied: 20,
         companies: [
           {
             id: "123e4567-e89b-12d3-a456-426614174000",
@@ -224,8 +252,6 @@ const { GET } = createEndpoint({
             isActive: true,
             country: "DE",
             currency: "EUR",
-            email: "contact@acme.example.com",
-            createdAt: new Date("2024-01-01T00:00:00.000Z"),
           },
         ],
       },

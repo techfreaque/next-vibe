@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Janitor AI czy SillyTavern: konfiguracja, koszty, prywatność",
     description:
       "Janitor AI to hostowana strona z postaciami. SillyTavern to darmowa aplikacja na twoim komputerze plus API modelu. Porównujemy start, koszty i eksport.",
-    category: "Porównanie",
     imageAlt:
       "Janitor AI czy SillyTavern: hostowany czat z postaciami kontra własny frontend",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "8 min czytania",
     title: "Janitor AI czy SillyTavern: wynająć czy zbudować własne",
     subtitle:

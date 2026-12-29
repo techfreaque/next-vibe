@@ -11,11 +11,11 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -50,7 +50,9 @@ describe("credit history filters", () => {
   const ids: Record<string, string> = {};
 
   beforeAll(async () => {
-    const created = await createTestUser(`history-filters-${stamp}@example.com`);
+    const created = await createTestUser(
+      `history-filters-${stamp}@example.com`,
+    );
     expect(created.success).toBe(true);
     if (!created.success) {
       return;
@@ -150,8 +152,7 @@ describe("credit history filters", () => {
           modelId: row.modelId,
           feature: row.feature,
           metadata: "metadata" in row ? row.metadata : {},
-          createdAt:
-            dates[name] ?? new Date(`${DAY}T12:00:00Z`),
+          createdAt: dates[name] ?? new Date(`${DAY}T12:00:00Z`),
         })
         .returning({ id: creditTransactions.id });
       if (inserted) {
@@ -214,9 +215,13 @@ describe("credit history filters", () => {
   });
 
   it("direction splits credits in from usage", async () => {
-    expect(await shown({ direction: CreditHistoryDirection.OUT })).toEqual(
-      ["audio", "image", "message", "tools", "video"],
-    );
+    expect(await shown({ direction: CreditHistoryDirection.OUT })).toEqual([
+      "audio",
+      "image",
+      "message",
+      "tools",
+      "video",
+    ]);
     expect(await shown({ direction: CreditHistoryDirection.IN })).toEqual([
       "bonus",
       "freeGrant",
@@ -242,7 +247,15 @@ describe("credit history filters", () => {
     const totals = { spent: 10, granted: 170 };
     await expectFilteredHistory(
       range,
-      ["message", "image", "video", "audio", "subscription", "bonus", "freeGrant"],
+      [
+        "message",
+        "image",
+        "video",
+        "audio",
+        "subscription",
+        "bonus",
+        "freeGrant",
+      ],
       totals,
     );
     await expectFilteredHistory(
@@ -257,11 +270,10 @@ describe("credit history filters", () => {
       totals,
       7,
     );
-    await expectFilteredHistory(
-      { from: "2025-11-16", to: "2025-11-16" },
-      [],
-      { spent: 0, granted: 0 },
-    );
+    await expectFilteredHistory({ from: "2025-11-16", to: "2025-11-16" }, [], {
+      spent: 0,
+      granted: 0,
+    });
   });
 
   it("intersects dates, direction and usage kind for rows and totals", async () => {

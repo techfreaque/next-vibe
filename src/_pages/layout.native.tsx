@@ -9,8 +9,8 @@
 
 import { PortalHost } from "@rn-primitives/portal";
 import { Slot, useLocalSearchParams } from "expo-router";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Body } from "next-vibe/ui/components/body";
 import type { JSX } from "react";

@@ -69,6 +69,27 @@ it("judges a model NanoGPT delisted by the catalog name its rollup still uses", 
   });
 });
 
+it("reconciles a delisted route under its provider label when the display name differs", () => {
+  const providerModel = "z-ai/glm-5.4-uncensored:free";
+  const label = nanoGptCatalogLabel(providerModel);
+  expect(label).toBe("GLM 5.4 Uncensored (Free)");
+  const delisted: NanoGptDayUsage = {
+    byLabel: new Map([
+      ["GLM 5.4 Uncensored (Free)", { requests: 4, netCostUsd: 0 }],
+    ]),
+    labels: new Map(),
+  };
+  expect(judgeDayTotal(delisted, providerModel, 4, 3, label)).toEqual({
+    kind: "unbilled",
+    billableRequests: 4,
+    knownRequests: 4,
+  });
+  expect(judgeDayTotal(usage, providerModel, 0, 3, label)).toEqual({
+    kind: "unknown-model",
+    providerModel,
+  });
+});
+
 it("reads the day rollup and the model labels", async () => {
   const fetchImpl = mock((input: RequestInfo | URL) =>
     Promise.resolve(

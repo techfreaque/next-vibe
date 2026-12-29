@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {
@@ -60,18 +60,9 @@ export const translations: typeof enTranslations = {
       description: "Buchhaltungsperioden abgerufen",
     },
     widget: {
-      back: "Zurück",
-      loadFailed: "Buchungsperioden konnten nicht geladen werden",
-      retry: "Erneut versuchen",
-      loading: "Perioden werden geladen…",
       empty: "Noch keine Buchungsperioden",
       emptyHint:
-        "Öffnen Sie eine Periode, bevor Sie Buchungen erfassen oder einen Monat abschließen.",
-      emptyFiltered: "Keine Perioden für diesen Filter",
-      emptyFilteredHint:
-        "Setzen Sie Status- oder Unternehmensfilter zurück, um alle Perioden zu sehen.",
-      clearFilters: "Alle Perioden anzeigen",
-      allStatuses: "Alle",
+        "Öffne eine Periode, bevor du Buchungen erfasst oder einen Monat abschließt.",
       createButton: "Periode erstellen",
     },
   },

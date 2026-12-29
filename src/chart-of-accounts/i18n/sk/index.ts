@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Ručný zápis",
       AR_INVOICE: "Vystavená faktúra",
       AR_PAYMENT: "Úhrada od odberateľa",
+      AR_REFUND: "Vrátenie zákazníkovi",
       AP_BILL: "Prijatá faktúra",
       AP_PAYMENT: "Úhrada dodávateľovi",
       SUPPLIER_EVIDENCE: "Doklad od dodávateľa",
@@ -131,6 +132,7 @@ export const translations: typeof enTranslations = {
     optional: "Vybrať účet (voliteľné)",
     loading: "Načítava sa",
     search: "Číslo alebo názov",
+    financialExpenseHint: "Bankové poplatky, vedenie účtu, úroky",
   },
   accountGet: {
     title: "Získať účet",
@@ -635,6 +637,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "Dátum konca musí byť rovnaký ako dátum začiatku alebo neskorší.",
+    partialLedgerTotals: "Súčty pre vybrané účty alebo menu",
     switchReport: "Výkazy",
     currency: "Mena",
     mixedCurrency:
@@ -962,6 +967,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Sumy na podanie si skontroluj v návrhu priznania k DPH.",
       filters: "Obdobie a mena",
       window: "Od {{from}} do {{to}}",
       dateRange: "Obdobie",

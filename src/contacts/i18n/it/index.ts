@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Contatti",
   tags: {
     contacts: "contatti",
-    partner: "partner",
+    partner: "contatto",
     customer: "cliente",
     vendor: "fornitore",
   },
@@ -50,8 +50,8 @@ export const translations: typeof enTranslations = {
     parentId: {
       label: "Collegato a",
       description:
-        "Da compilare per un referente o un indirizzo aggiuntivo di un'azienda.",
-      placeholder: "Nessuna azienda, a sé stante",
+        "Scegli l'azienda a cui appartiene il referente o l'indirizzo.",
+      placeholder: "Nessuna azienda collegata",
     },
     kind: {
       label: "Tipo",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     addressType: {
       label: "Tipo di indirizzo",
       description:
-        "Per referenti e indirizzi di un'azienda: chi sono, oppure dove vanno fatture e merce.",
+        "Indica se è un referente, un indirizzo di fatturazione, di consegna o di altro tipo.",
     },
     name: {
       label: "Nome",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     code: {
       label: "Codice",
       description:
-        "Il Suo codice cliente o fornitore. Univoco all'interno dell'azienda.",
+        "Il codice con cui identifichi il cliente o il fornitore. Usa ogni codice una sola volta nella tua azienda.",
       placeholder: "C-1001",
     },
     jobTitle: {
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "Partita IVA",
       description:
-        "Partita IVA UE con prefisso del Paese. Obbligatoria per le fatture in reverse charge.",
+        "Partita IVA UE con prefisso del Paese. Obbligatoria per le fatture con inversione contabile (reverse charge).",
       placeholder: "IT12345678901",
     },
     taxId: {
@@ -137,7 +137,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Paese",
-      description: "Paese dell'indirizzo, come codice ad esempio DE.",
+      description:
+        "Paese dell'indirizzo (ad esempio DE se inserisci il codice).",
       placeholder: "Scegli un paese",
     },
     language: {
@@ -147,11 +148,11 @@ export const translations: typeof enTranslations = {
     },
     isCustomer: {
       label: "Cliente",
-      description: "Vende a questo contatto.",
+      description: "Vendi a questo contatto.",
     },
     isVendor: {
       label: "Fornitore",
-      description: "Acquista da questo contatto.",
+      description: "Acquisti da questo contatto.",
     },
     defaultCurrency: {
       label: "Valuta",
@@ -159,39 +160,39 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     customerPaymentTermsDays: {
-      label: "Termini di pagamento cliente (giorni)",
+      label: "Termine di pagamento del cliente (giorni)",
       description:
-        "Giorni entro cui il cliente deve pagare la fattura. Se lascia vuota la scadenza, viene calcolata da qui.",
+        "Giorni entro cui il cliente deve pagare. Se lasci vuota la scadenza, si applica questo termine.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
-      label: "Termini di pagamento fornitore (giorni)",
+      label: "Termine di pagamento al fornitore (giorni)",
       description:
-        "Giorni a Sua disposizione per pagare le fatture del fornitore.",
+        "Giorni a disposizione per pagare le fatture di questo fornitore.",
       placeholder: "30",
     },
     pricelistId: {
       label: "Listino prezzi",
       description:
-        "Prezzi cliente per le nuove righe di offerte, ordini e fatture. Vuoto = listino predefinito dell'azienda.",
+        "Listino da applicare alle nuove righe di preventivi, ordini e fatture del cliente. Se lo lasci vuoto, si usa il listino aziendale.",
       placeholder: "Listino predefinito",
     },
     customerPaymentTermsId: {
-      label: "Termini di pagamento cliente",
+      label: "Condizioni di pagamento del cliente",
       description:
-        "Rate e sconto sulle fatture a questo cliente. Sostituiscono i giorni indicati sopra.",
+        "Scadenze e sconto per pagamento anticipato. Si applicano al posto del termine in giorni.",
       placeholder: "Termine in giorni",
     },
     vendorPaymentTermsId: {
-      label: "Termini di pagamento fornitore",
+      label: "Condizioni di pagamento al fornitore",
       description:
-        "Fissano la scadenza delle nuove fatture di questo fornitore. Sostituiscono i giorni indicati sopra.",
+        "Determinano la scadenza delle nuove fatture di questo fornitore al posto del termine in giorni.",
       placeholder: "Termine in giorni",
     },
     iban: {
       label: "IBAN",
       description:
-        "Conto per pagamenti e rimborsi. Viene verificato al salvataggio.",
+        "Conto per incassi, pagamenti e rimborsi. Viene verificato al salvataggio.",
       placeholder: "IT60 X054 2811 1010 0000 0123 456",
     },
     bic: {
@@ -207,7 +208,7 @@ export const translations: typeof enTranslations = {
     },
     notes: {
       label: "Note interne",
-      description: "Visibili solo al Suo team.",
+      description: "Solo il tuo team può vederle.",
       placeholder: "Consegne solo entro mezzogiorno.",
     },
     isActive: {
@@ -217,7 +218,7 @@ export const translations: typeof enTranslations = {
     },
     restore: {
       label: "Ripristina",
-      description: "Riattiva un contatto archiviato invece di archiviarlo.",
+      description: "Riattiva un contatto archiviato.",
     },
     search: {
       label: "Cerca",
@@ -267,7 +268,7 @@ export const translations: typeof enTranslations = {
     total: "Contatti",
     quoteCount: "Preventivi",
     invoiceCount: "Fatture",
-    billCount: "Fatture passive",
+    billCount: "Fatture fornitori",
     vendorId: "Scheda fornitore",
     createdAt: "Creato il",
     updatedAt: "Modificato il",
@@ -280,24 +281,24 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     bulkNotContact:
-      "Account della piattaforma senza scheda contatto: lo modifichi in Utenti.",
-    bulkNoChange: "Scelga un campo da modificare.",
+      "Questo account non ha una scheda contatto. Modificalo in «Utenti».",
+    bulkNoChange: "Scegli il campo da modificare.",
     validation: {
-      title: "Controlli i dati del contatto",
+      title: "Controlla i dati del contatto",
       description: "Alcuni campi mancano o hanno un formato errato.",
     },
     network: {
       title: "Connessione persa",
-      description: "La richiesta non ha raggiunto il server. Riprovi.",
+      description: "La richiesta non è arrivata al server. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire i contatti.",
+      description: "Accedi per gestire i contatti.",
     },
     forbidden: {
       title: "Nessun accesso a questa azienda",
       description:
-        "Non fa parte di questa azienda oppure il Suo ruolo è di sola lettura.",
+        "Non fai parte di questa azienda o hai accesso in sola lettura.",
     },
     notFound: {
       title: "Contatto non trovato",
@@ -305,7 +306,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Impossibile salvare i contatti",
-      description: "Errore del server. Riprovi tra poco.",
+      description: "Errore del server. Riprova tra poco.",
     },
     unknown: {
       title: "Si è verificato un errore",
@@ -314,7 +315,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     conflict: {
       title: "Codice già in uso",
@@ -323,7 +324,7 @@ export const translations: typeof enTranslations = {
     invalidVat:
       "La partita IVA {{value}} non ha il formato previsto per il suo Paese.",
     invalidIban:
-      "L'IBAN {{value}} non supera il controllo. Verifichi eventuali errori di battitura.",
+      "L'IBAN {{value}} non è valido. Controlla di averlo scritto bene.",
     invalidEmail: "{{value}} non è un indirizzo e-mail valido.",
     invalidParent:
       "Il contatto principale deve essere un'azienda della stessa rubrica.",
@@ -339,17 +340,17 @@ export const translations: typeof enTranslations = {
     title: "Nuovo contatto",
     titleShort: "Nuovo contatto",
     description:
-      "Aggiunga un cliente, un fornitore, un referente o un indirizzo alla rubrica della Sua azienda.",
+      "Aggiungi un cliente, un fornitore, un referente o un indirizzo alla rubrica della tua azienda.",
     success: {
       title: "Contatto salvato",
-      description: "Ora può selezionarlo in preventivi, fatture e ordini.",
+      description: "Ora puoi selezionarlo in preventivi, fatture e ordini.",
     },
   },
   list: {
     title: "Contatti",
     titleShort: "Contatti",
     description:
-      "Clienti e fornitori della Sua azienda in un'unica rubrica. Cerchi per nome, codice, e-mail o partita IVA.",
+      "Tutti i clienti e i fornitori della tua azienda in un'unica rubrica. Cerca per nome, codice, email o partita IVA.",
     success: {
       title: "Contatti caricati",
       description: "La rubrica è aggiornata.",
@@ -379,21 +380,22 @@ export const translations: typeof enTranslations = {
     title: "Modifica i contatti selezionati",
     titleShort: "Modifica contatti",
     description:
-      "Imposti un campo su più contatti insieme: cliente o fornitore, valuta, termini di pagamento, listino, paese o lingua.",
+      "Modifica lo stesso campo per più contatti: cliente o fornitore, valuta, termini di pagamento, listino, paese o lingua.",
     success: {
       title: "Contatti aggiornati",
-      description: "Per ogni contatto selezionato vede se è cambiato.",
+      description:
+        "Consulta nell'elenco l'esito per ogni contatto selezionato.",
     },
   },
   archive: {
     title: "Archivia contatto",
     titleShort: "Archivia",
     description:
-      "Toglie il contatto dagli elenchi di selezione. Preventivi e fatture restano invariati.",
+      "Una volta archiviato, il contatto resta nei preventivi e nelle fatture esistenti, ma non puoi più selezionarlo per i nuovi documenti.",
     success: {
       title: "Contatto archiviato",
       description:
-        "Non compare più negli elenchi di selezione. Può ripristinarlo in qualsiasi momento.",
+        "Il contatto non compare più negli elenchi di selezione. Puoi ripristinarlo quando vuoi.",
     },
     restored: {
       title: "Contatto ripristinato",
@@ -403,16 +405,17 @@ export const translations: typeof enTranslations = {
   widget: {
     pickSupplier: "Scegli o aggiungi un fornitore",
     pickChange: "Cambia",
+    pickNone: "Nessun cliente",
     pickNewNamed: "Aggiungi «{{name}}» come nuovo contatto",
     pickSearch: "Nome, email o partita IVA",
     pickCustomer: "Scegli o aggiungi un cliente",
-    openBalance: "Saldo delle fatture aperte",
-    noOpenBalance: "Nessun saldo aperto",
+    openBalance: "Importo delle fatture ancora da incassare",
+    noOpenBalance: "Nessun importo da incassare",
     orders: "Ordini",
     relationship: "Panoramica",
     noRelationship: "Nessuna vendita collegata",
     reviewInvoice: "Controlla la fattura scaduta",
-    documentMail: "Email dei documenti",
+    documentMail: "Storico delle e-mail di fatturazione",
     noDocumentMail: "Nessun invio di fatture registrato",
     writeMail: "Scrivi email",
     mailSent: "Inviata",
@@ -424,7 +427,7 @@ export const translations: typeof enTranslations = {
     newInvoice: "Nuova fattura",
     newQuote: "Nuovo preventivo",
     newOrder: "Nuovo ordine",
-    newBill: "Nuova fattura passiva",
+    newBill: "Nuova fattura fornitore",
     newContact: "Nuovo contatto",
     addPerson: "Aggiungi referente o indirizzo",
     edit: "Modifica",
@@ -438,7 +441,7 @@ export const translations: typeof enTranslations = {
     retry: "Riprova",
     empty: "Ancora nessun contatto",
     emptyHint:
-      "Aggiunga il primo cliente o fornitore. Preventivi e fatture li prendono da qui.",
+      "Aggiungi il tuo primo cliente o fornitore. Potrai sceglierlo nei preventivi e nelle fatture.",
     noMatch: "Nessun contatto corrisponde ai filtri",
     clearFilters: "Rimuovi filtri",
     select: "Apri",
@@ -446,7 +449,7 @@ export const translations: typeof enTranslations = {
     sectionContact: "Recapiti",
     sectionAddress: "Indirizzo",
     sectionTax: "Dati fiscali e registro imprese",
-    sectionTerms: "Pagamenti e banca",
+    sectionTerms: "Condizioni di pagamento e coordinate bancarie",
     sectionMore: "Altri dati",
     sectionNotes: "Note",
     customerBadge: "Cliente",
@@ -460,21 +463,21 @@ export const translations: typeof enTranslations = {
     colRole: "Ruolo",
     address: "Indirizzo",
     terms: "Termini di pagamento",
-    netDays: "{{days}} giorni netti",
-    dueOnReceipt: "Pagamento a vista",
+    netDays: "Pagamento a {{days}} giorni",
+    dueOnReceipt: "Pagamento alla ricezione della fattura",
     noChildren: "Nessun referente o indirizzo aggiuntivo.",
     childrenTitle: "Referenti e indirizzi",
     documentsTitle: "Documenti",
     quotes: "Preventivi",
     invoices: "Fatture",
-    bills: "Fatture passive",
+    bills: "Fatture fornitori",
     supplierSettings: "Impostazioni acquisti",
     archiveTitle: "Archiviare {{name}}?",
     archiveMessage:
-      "Sparisce dagli elenchi di selezione. Preventivi e fatture esistenti lo mantengono.",
+      "Il contatto resta nei preventivi e nelle fatture esistenti. Non potrai più selezionarlo nei nuovi documenti.",
     archiveFailed: "Impossibile archiviare il contatto",
     alreadyArchived: "Questo contatto è già archiviato",
-    restoreHint: "Lo ripristini per usarlo di nuovo nei nuovi documenti.",
+    restoreHint: "Ripristinalo per usarlo di nuovo nei nuovi documenti.",
     count: "{{shown}} di {{total}}",
     pageOf: "Pagina {{page}} di {{pages}}",
     previous: "Precedente",

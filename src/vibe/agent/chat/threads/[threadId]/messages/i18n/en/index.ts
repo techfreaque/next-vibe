@@ -57,6 +57,8 @@ export const translations = {
   },
   generationProgress: {
     thinking: "Thinking…",
+    notArrived:
+      "Your message has not arrived yet. The connection is not responding, we keep trying.",
     receiving: "Receiving response…",
     spentSoFar: "Spent so far: {{cost}} credits",
   },
@@ -97,6 +99,10 @@ export const translations = {
     /** Sent instead when the turn ended right after tools: no replay */
     continueAfterToolsPrompt:
       "You ended your last turn right after running tools. Their results are saved above. Do not run them again. Answer from those results, then continue with the next step.",
+  },
+  answerNotStarted: {
+    label: "No answer started",
+    hint: "Your message is saved. Retry to start the answer.",
   },
   streamInterrupted: {
     label: "Generation stopped",
