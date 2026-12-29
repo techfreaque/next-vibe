@@ -412,7 +412,9 @@ export async function saveWorkspaceFile(params: {
   const namespace = crypto.randomUUID();
   let stored: { url: string; fileId: string };
   try {
-    const uploaded = await getStorageAdapter().uploadFile(Buffer.from(bytes), {
+    // Both adapters read the bytes during this awaited call, so borrow the view.
+    const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const uploaded = await getStorageAdapter().uploadFile(body, {
       filename: basename(path),
       mimeType,
       threadId: namespace,

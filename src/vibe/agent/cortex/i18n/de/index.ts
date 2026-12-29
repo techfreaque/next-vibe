@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
       "{{note}} Alle angehefteten Dateien teilen sich {{totalLimit}} Zeichen, neuere zuerst. Nicht vollständig geladen: {{paths}}.",
     on: "Regel in jedem Chat",
     saveFirst: "Speichere zuerst deine Änderungen",
-    badge: "Regel",
-    badgeCut: "Regel, nur teilweise geladen",
+    badge: "Gilt in jedem Chat",
+    badgeCut: "Zu lang: Nur der Anfang gilt",
     cutByFile:
       "Diese Datei ist angeheftet, aber zu lang: {{chars}} Zeichen, geladen werden höchstens {{fileLimit}} pro Datei. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze die Datei oder verschiebe diese Zeilen in eine zweite angeheftete Datei.",
     cutByTotal:
@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
     ssh: "Rechner",
     identity: "Über dich",
     expertise: "Dein Können",
-    context: "Deine Situation",
+    context: "Vorlieben und Vorhaben",
     life: "Dein Leben",
     inbox: "Eingang",
     projects: "Projekte",
@@ -315,7 +315,7 @@ export const translations: typeof enTranslations = {
       "Cortex steht nur in privaten und geteilten Unterhaltungen zur Verfügung. Starte einen privaten Thread, um dein KI-Gedächtnis zu nutzen.",
   },
   protection: {
-    title: "KI-Schreibschutz",
+    title: "Wer es ändern darf",
   },
   nav: {
     back: "Zurück",

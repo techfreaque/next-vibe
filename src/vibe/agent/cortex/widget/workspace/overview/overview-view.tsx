@@ -2,7 +2,6 @@
 
 import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
-import { PINNED_RULES_TOTAL_CHARS } from "next-vibe/agent/cortex/_shared/pin-note";
 import { RelativeDate } from "next-vibe/agent/cortex/_shared/relative-date";
 import {
   cortexFolderName,
@@ -15,10 +14,6 @@ import { MemoryRunReceipt } from "next-vibe/agent/cortex/dream/receipt";
 import { CortexProtectionMode } from "next-vibe/agent/cortex/enum";
 import { scopedTranslation as cortexTranslation } from "next-vibe/agent/cortex/i18n";
 import overviewDefinitions from "next-vibe/agent/cortex/list/overview/definition";
-import { ChangeList } from "next-vibe/agent/cortex/revisions/changes/change-block";
-import changesDefinitions from "next-vibe/agent/cortex/revisions/changes/definition";
-import { scopedTranslation as revisionsTranslation } from "next-vibe/agent/cortex/revisions/i18n";
-import rulesDefinitions from "next-vibe/agent/cortex/rules/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -29,48 +24,38 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
-import { Pencil } from "next-vibe/ui/components/icons/Pencil";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { History } from "next-vibe/ui/components/icons/History";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
-import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { type JSX, type ReactNode, useId } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { EntryIcon } from "../entry/entry-icon";
 import { Origin } from "../entry/entry-origin";
 import { FileRow } from "../entry/file-row";
+import { useCarriedRules } from "../use-carried-rules";
 import type { Place } from "../workspace-types";
 import { CorrectInPlace, type Correction } from "./correct-in-place";
 import { DREAM, NightBrief, openQuestions, reportOf } from "./night-details";
 
-const SHOWN_CHANGES = 3;
-/** Who may change a file, each with the files it holds for. */
-const GUARDS = [
-  {
-    mode: CortexProtectionMode.BLOCK,
-    label: "enums.protectionMode.block",
-  },
-  {
-    mode: CortexProtectionMode.CONFIRM,
-    label: "enums.protectionMode.confirm",
-  },
-] as const;
-/** Where the assistant notes how the person wants to be answered. */
-const PREFERENCES = `${MEMORIES_PREFIX}/context/preferences.md`;
+/** Who may change a file, as its row says it. */
+const GUARD_LABELS = {
+  [CortexProtectionMode.NONE]: "enums.protectionMode.none",
+  [CortexProtectionMode.CONFIRM]: "enums.protectionMode.confirm",
+  [CortexProtectionMode.BLOCK]: "enums.protectionMode.block",
+} as const;
 
 /** Requests of the start page never change: one object each. */
 export const OVERVIEW = { read: {} };
-const RULES = { read: { initialState: {} } };
-// Several edits of one file are one entry: more than are shown.
-const CHANGES = { read: { initialState: { limit: SHOWN_CHANGES * 4 } } };
 
 /**
- * What the assistant knows about the person, what it follows, what it may not
- * touch and what it changed lately.
+ * What the assistant knows about the person. Beside it only what the last night
+ * brought and what the assistant may not touch.
  */
 export function OverviewView({
   locale,
@@ -82,7 +67,6 @@ export function OverviewView({
   correction,
   corrected,
   onUndoCorrection,
-  onFirstRule,
   onRetry,
 }: {
   locale: CountryLanguage;
@@ -98,24 +82,21 @@ export function OverviewView({
   /** The note that was corrected last. */
   corrected: string | null;
   onUndoCorrection: () => void;
-  /** Make this file a rule for every chat, and write it. */
-  onFirstRule: (path: string) => void;
   onRetry: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: dreamT } = cortexTranslation.scopedT(locale);
-  const sections = useId();
-  const { t: tr } = revisionsTranslation.scopedT(locale);
   const overview = useEndpoint(
     overviewDefinitions,
     OVERVIEW,
     logger,
     user,
   ).read;
-  const rules = useEndpoint(rulesDefinitions, RULES, logger, user).read;
-  const changes = useEndpoint(changesDefinitions, CHANGES, logger, user).read;
+  const carried = useCarriedRules(user, logger) ?? [];
   const dream = useEndpoint(dreamDefinitions, DREAM, logger, user).read;
   const opener = useFileOpener();
+  /** What is folded out where everything stands in one column. */
+  const [unfolded, setUnfolded] = useState<"night" | "guarded" | null>(null);
   const nameOf = (path: string): string =>
     opener?.nameOf(path) ?? readableFileName(path, locale);
   const lastRun = dream?.data?.last;
@@ -153,20 +134,48 @@ export function OverviewView({
     );
   }
 
-  // The receipt already tells what the last night changed.
-  const latest = changes?.data?.changes.filter(
-    ({ changeId }) => changeId !== lastRun?.run.changeId,
-  );
   // The nights have their own place.
   const documents = data.recent.filter(({ path }) => !isRunFile(path));
-  const carried = rules?.data?.rules ?? [];
-  const carriedChars = carried.reduce((sum, { chars }) => sum + chars, 0);
+  // A rule stands at its memory. The ones that are not in view stand below.
+  const inView = new Set(
+    data.topics.flatMap(({ files }) => files.map(({ path }) => path)),
+  );
+  const otherRules = carried.filter(({ path }) => !inView.has(path));
+  const isCut = new Set(
+    carried.filter(({ fits }) => !fits).map(({ path }) => path),
+  );
   const openFile = (path: string): void => onOpen({ view: "file", path });
   const report = lastRun && reportOf(lastRun.run);
   const night = report
     ? readableFileName(report, locale)
     : dreamT("dream.receipt.lastRun");
   const questions = lastRun ? openQuestions(lastRun.run) : 0;
+  const receipt = lastRun ? (
+    <MemoryRunReceipt
+      run={lastRun.run}
+      text={lastRun.text}
+      credits={lastRun.credits}
+      canUndo
+      framed={false}
+    />
+  ) : null;
+  const guarded =
+    data.guarded.length === 0 ? (
+      <Quiet>{t("start.guardedEmpty")}</Quiet>
+    ) : (
+      data.guarded.map(({ path, isFolder, protectionMode }) => (
+        <LineButton
+          key={path}
+          path={path}
+          isFolder={isFolder}
+          label={isFolder ? cortexFolderName(path, locale) : nameOf(path)}
+          end={dreamT(GUARD_LABELS[protectionMode])}
+          onClick={() => onOpen({ view: isFolder ? "folder" : "file", path })}
+        />
+      ))
+    );
+  const unfold = (part: "night" | "guarded"): void =>
+    setUnfolded(unfolded === part ? null : part);
   /** Empty sections would hide the one thing to do first. */
   const isNew = known === 0;
 
@@ -176,9 +185,13 @@ export function OverviewView({
         className={cn(
           "flex w-full flex-col gap-6 px-4 py-6 sm:px-8",
           // The one thing to do first stands in the middle.
-          isNew ? "mx-auto max-w-3xl" : "max-w-[100rem]",
+          isNew ? "mx-auto max-w-3xl" : "max-w-[76rem]",
         )}
       >
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Span needs the role to announce saving */}
+        <Span role="status" className="sr-only">
+          {corrected ? `${t("file.saved")}: ${nameOf(corrected)}` : ""}
+        </Span>
         <Div className="flex flex-wrap items-start justify-between gap-3">
           <Div className="flex min-w-0 flex-col gap-1">
             <H2 className="m-0 border-0 p-0 text-2xl font-semibold tracking-tight">
@@ -208,47 +221,45 @@ export function OverviewView({
         </Div>
 
         {isNew ? null : (
-          // In one column the way to what stands further down.
-          <Div className="-mt-2 flex flex-wrap gap-2 @4xl:hidden">
+          // One column has no place beside the memories: it is one press away.
+          <Div className="flex flex-col divide-y rounded-lg border @4xl:hidden">
             {lastRun ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="unset"
-                onClick={() => goToSection(`${sections}night`)}
-                className="min-h-11 w-full justify-between gap-3 px-3 py-2 text-left text-sm font-medium"
-              >
-                <Span className="min-w-0">{night}</Span>
-                <Span className="flex shrink-0 items-center gap-1 font-normal text-muted-foreground">
-                  {questions > 0
+              <CardRow
+                label={night}
+                value={
+                  questions > 0
                     ? t(
                         questions === 1 ? "start.question" : "start.questions",
-                        {
-                          count: questions,
-                        },
+                        { count: questions },
                       )
-                    : null}
-                  <ChevronDown className="h-4 w-4" />
-                </Span>
-              </Button>
+                    : null
+                }
+                open={report ? undefined : unfolded === "night"}
+                onClick={() => (report ? openFile(report) : unfold("night"))}
+              >
+                {receipt}
+              </CardRow>
             ) : null}
-            <Jump
-              section={`${sections}guarded`}
-              label={t("start.guardedShort")}
-              count={number.format(data.guarded.length)}
-            />
-            <Jump
-              section={`${sections}rules`}
-              label={t("start.rules")}
-              count={number.format(carried.length)}
+            <CardRow
+              label={t("start.guarded")}
+              value={number.format(data.guarded.length)}
+              open={unfolded === "guarded"}
+              onClick={() => unfold("guarded")}
+            >
+              {guarded}
+            </CardRow>
+            <CardRow
+              label={t("start.changes")}
+              value={null}
+              onClick={() => onOpen({ view: "changes" })}
             />
           </Div>
         )}
 
         <Div
           className={cn(
-            "grid grid-cols-1 gap-x-12 gap-y-8",
-            !isNew && "@4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
+            "grid grid-cols-1 gap-x-16 gap-y-8",
+            !isNew && "@4xl:grid-cols-[minmax(0,1fr)_21rem]",
           )}
         >
           <Div className="flex min-w-0 flex-col gap-8">
@@ -298,6 +309,7 @@ export function OverviewView({
                           <FileRow
                             key={file.path}
                             file={file}
+                            fits={!isCut.has(file.path)}
                             locale={locale}
                             onOpen={openFile}
                             onEdit={onEdit}
@@ -327,6 +339,20 @@ export function OverviewView({
                   ),
                 )}
               </Div>
+            )}
+            {otherRules.length === 0 ? null : (
+              <Section title={t("start.rules")}>
+                {otherRules.map((rule) => (
+                  <LineButton
+                    key={rule.path}
+                    path={rule.path}
+                    label={nameOf(rule.path)}
+                    end={rule.fits ? undefined : dreamT("pin.badgeCut")}
+                    warn={!rule.fits}
+                    onClick={() => openFile(rule.path)}
+                  />
+                ))}
+              </Section>
             )}
             {isNew && data.documents === 0 ? null : (
               <Section
@@ -369,10 +395,14 @@ export function OverviewView({
             )}
           </Div>
 
-          <Div className="flex min-w-0 flex-col gap-8">
+          <Div
+            className={cn(
+              "min-w-0 flex-col gap-8",
+              isNew ? "flex" : "hidden @4xl:flex",
+            )}
+          >
             {lastRun ? (
               <Section
-                id={`${sections}night`}
                 title={night}
                 action={
                   report
@@ -393,120 +423,26 @@ export function OverviewView({
                       onOpenReport={() => openFile(report)}
                     />
                   ) : (
-                    <MemoryRunReceipt
-                      run={lastRun.run}
-                      text={lastRun.text}
-                      credits={lastRun.credits}
-                      canUndo
-                      framed={false}
-                    />
+                    receipt
                   )}
                 </Div>
               </Section>
             ) : null}
             {isNew && data.guarded.length === 0 ? null : (
-              <Section id={`${sections}guarded`} title={t("start.guarded")}>
-                {data.guarded.length === 0 ? (
-                  <Quiet>{t("start.guardedEmpty")}</Quiet>
-                ) : (
-                  GUARDS.map(({ mode, label }) => {
-                    const entries = data.guarded.filter(
-                      ({ protectionMode }) => protectionMode === mode,
-                    );
-                    return entries.length === 0 ? null : (
-                      <Group key={mode} title={dreamT(label)}>
-                        {entries.map(({ path, isFolder }) => (
-                          <LineButton
-                            key={path}
-                            path={path}
-                            isFolder={isFolder}
-                            label={
-                              isFolder
-                                ? cortexFolderName(path, locale)
-                                : nameOf(path)
-                            }
-                            onClick={() =>
-                              onOpen({
-                                view: isFolder ? "folder" : "file",
-                                path,
-                              })
-                            }
-                          />
-                        ))}
-                      </Group>
-                    );
-                  })
-                )}
-              </Section>
+              <Section title={t("start.guarded")}>{guarded}</Section>
             )}
-            {isNew && carried.length === 0 ? null : (
-              <Section
-                id={`${sections}rules`}
-                title={t("start.rules")}
-                hint={
-                  carried.length > 0
-                    ? t("start.rulesSize", {
-                        chars: number.format(carriedChars),
-                        limit: number.format(PINNED_RULES_TOTAL_CHARS),
-                      })
-                    : undefined
-                }
+            {isNew ? null : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="unset"
+                onClick={() => onOpen({ view: "changes" })}
+                className="-mx-2 min-h-9 justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal"
               >
-                {carried.length === 0 ? (
-                  <>
-                    <Quiet>{t("start.rulesEmpty")}</Quiet>
-                    {data.paths.some(({ path }) => path === PREFERENCES) ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-1 self-start"
-                        onClick={() => onFirstRule(PREFERENCES)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                        {t("start.firstRule")}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : (
-                  carried.map((rule) => (
-                    <LineButton
-                      key={rule.path}
-                      path={rule.path}
-                      label={nameOf(rule.path)}
-                      end={
-                        rule.fits
-                          ? t("start.chars", {
-                              chars: number.format(rule.chars),
-                            })
-                          : t("start.cut")
-                      }
-                      warn={!rule.fits}
-                      onClick={() => openFile(rule.path)}
-                    />
-                  ))
-                )}
-              </Section>
-            )}
-
-            {isNew && latest?.length === 0 ? null : (
-              <Section
-                title={t("start.changes")}
-                action={
-                  (changes?.data?.changes.length ?? 0) > 0
-                    ? {
-                        label: t("start.allChanges"),
-                        run: () => onOpen({ view: "changes" }),
-                      }
-                    : undefined
-                }
-              >
-                {latest?.length === 0 ? (
-                  <Quiet>{tr("widget.noChangesMessage")}</Quiet>
-                ) : (
-                  <ChangeList changes={latest ?? []} limit={SHOWN_CHANGES} />
-                )}
-              </Section>
+                <History className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <Span className="min-w-0 flex-1">{t("start.changes")}</Span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Button>
             )}
           </Div>
         </Div>
@@ -515,51 +451,64 @@ export function OverviewView({
   );
 }
 
-function goToSection(id: string): void {
-  getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-/** How much there is further down. A click goes to it. */
-function Jump({
-  section,
+/** One line of the card in a single column: it leads on, or folds out. */
+function CardRow({
   label,
-  count,
+  value,
+  open,
+  onClick,
+  children,
 }: {
-  section: string;
   label: string;
-  count?: string;
+  value: string | null;
+  /** Only where it folds out. */
+  open?: boolean;
+  onClick: () => void;
+  children?: ReactNode;
 }): JSX.Element {
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={() => goToSection(section)}
-      className="h-9 gap-1.5 rounded-full px-3 text-xs font-normal"
-    >
-      {label}
-      {count === undefined ? null : (
-        <Span className="font-semibold tabular-nums">{count}</Span>
-      )}
-    </Button>
+    <Div className="flex min-w-0 flex-col">
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        aria-expanded={open}
+        onClick={onClick}
+        className="min-h-11 justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-normal"
+      >
+        <Span className="min-w-0">{label}</Span>
+        <Span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+          {value}
+          {open === undefined ? (
+            <ChevronRight className="h-4 w-4" />
+          ) : (
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          )}
+        </Span>
+      </Button>
+      {open ? <Div className="flex flex-col px-3 pb-2">{children}</Div> : null}
+    </Div>
   );
 }
 
 function Section({
-  id,
   title,
   hint,
   action,
   children,
 }: {
-  id?: string;
   title: string;
   hint?: ReactNode;
   action?: { label: string; run: () => void };
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div id={id} className="flex min-w-0 scroll-mt-4 flex-col gap-1">
+    <Div className="flex min-w-0 flex-col gap-1">
       <Div className="flex flex-wrap items-baseline gap-x-3 border-b pb-1.5">
         <H3 className="m-0 text-sm font-semibold tracking-normal">{title}</H3>
         {action ? (
@@ -578,22 +527,6 @@ function Section({
         ) : null}
       </Div>
       <Div className="flex flex-col">{children}</Div>
-    </Div>
-  );
-}
-
-/** Part of a section: what holds, and for which files. */
-function Group({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <Div className="flex flex-col pt-2">
-      <Span className="text-xs font-medium text-muted-foreground">{title}</Span>
-      {children}
     </Div>
   );
 }

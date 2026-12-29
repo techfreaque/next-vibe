@@ -14,8 +14,8 @@ export const translations = {
       "{{note}} The pinned files share {{totalLimit}} characters, newest first. Not fully loaded: {{paths}}.",
     on: "Rule in every chat",
     saveFirst: "Save your changes first",
-    badge: "Rule",
-    badgeCut: "Rule, partly loaded",
+    badge: "Applies in every chat",
+    badgeCut: "Too long: only its start applies",
     cutByFile:
       "This file is pinned but too long: {{chars}} characters, and each pinned file loads up to {{fileLimit}}. Lines {{from}}-{{to}} are not loaded into conversations. Shorten the file, or move those lines to a second pinned file.",
     cutByTotal:
@@ -263,7 +263,7 @@ export const translations = {
     ssh: "Machines",
     identity: "About you",
     expertise: "What you're good at",
-    context: "Your situation",
+    context: "Preferences and projects",
     life: "Your life",
     inbox: "Inbox",
     projects: "Projects",
@@ -312,7 +312,7 @@ export const translations = {
       "Cortex is only available in private and shared threads. Start a private thread to use your AI memory.",
   },
   protection: {
-    title: "AI write protection",
+    title: "Who may change it",
   },
   nav: {
     back: "Back",

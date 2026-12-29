@@ -16,8 +16,8 @@ export const translations: typeof enTranslations = {
       "{{note}} Les fichiers épinglés se partagent {{totalLimit}} caractères, les plus récents d’abord. Pas entièrement chargés : {{paths}}.",
     on: "Règle dans chaque chat",
     saveFirst: "Enregistrez d’abord vos modifications",
-    badge: "Règle",
-    badgeCut: "Règle, chargée en partie",
+    badge: "Valable dans chaque chat",
+    badgeCut: "Trop long : seul le début compte",
     cutByFile:
       "Ce fichier est épinglé, mais trop long : {{chars}} caractères, alors que chaque fichier épinglé est chargé jusqu’à {{fileLimit}}. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcissez le fichier ou déplacez ces lignes dans un second fichier épinglé.",
     cutByTotal:
@@ -269,7 +269,7 @@ export const translations: typeof enTranslations = {
     ssh: "Machines",
     identity: "Vous",
     expertise: "Votre savoir-faire",
-    context: "Votre situation",
+    context: "Préférences et projets",
     life: "Votre vie",
     inbox: "À trier",
     projects: "Projets",
@@ -319,7 +319,7 @@ export const translations: typeof enTranslations = {
       "Le Cortex n'est disponible que dans les fils privés et partagés. Lancez un fil privé pour utiliser la mémoire de votre IA.",
   },
   protection: {
-    title: "Protection en écriture IA",
+    title: "Qui peut le modifier",
   },
   nav: {
     back: "Retour",

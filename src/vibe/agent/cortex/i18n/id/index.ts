@@ -16,8 +16,8 @@ export const translations: typeof enTranslations = {
       "{{note}} Semua file sematan berbagi {{totalLimit}} karakter, yang terbaru lebih dulu. Tidak dimuat utuh: {{paths}}.",
     on: "Aturan di setiap chat",
     saveFirst: "Simpan dulu perubahan Anda",
-    badge: "Aturan",
-    badgeCut: "Aturan, dimuat sebagian",
+    badge: "Berlaku di setiap obrolan",
+    badgeCut: "Terlalu panjang: hanya awalnya yang berlaku",
     cutByFile:
       "File ini disematkan tapi terlalu panjang: {{chars}} karakter, sedangkan tiap file sematan dimuat paling banyak {{fileLimit}}. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat file ini atau pindahkan baris itu ke file sematan kedua.",
     cutByTotal:
@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
     ssh: "Komputer",
     identity: "Tentang Anda",
     expertise: "Keahlian Anda",
-    context: "Situasi Anda",
+    context: "Preferensi dan proyek",
     life: "Hidup Anda",
     inbox: "Kotak masuk",
     projects: "Proyek",
@@ -316,7 +316,7 @@ export const translations: typeof enTranslations = {
       "Cortex tersedia di utas pribadi dan bersama. Mulai utas pribadi untuk memakai memori AI.",
   },
   protection: {
-    title: "Perlindungan tulis AI",
+    title: "Siapa yang boleh mengubahnya",
   },
   nav: {
     back: "Kembali",

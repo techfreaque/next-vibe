@@ -14,6 +14,7 @@ import {
 } from "next-vibe/ui/components/dropdown-menu";
 import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
@@ -49,6 +50,14 @@ const LOOK = {
   copyText: { icon: "copy", label: "file.copyText" },
   delete: { icon: "trash", label: "actions.delete" },
 } as const satisfies Record<EntryAction, { icon: IconKey; label: string }>;
+
+/** What works on what is loaded already. The rest needs a connection. */
+const WITHOUT_CONNECTION: ReadonlySet<EntryAction> = new Set([
+  "pick",
+  "asText",
+  "copyPath",
+  "copyText",
+]);
 
 /** What a person can do with an entry, in the same order everywhere. */
 export function actionsFor(
@@ -142,11 +151,13 @@ function EntryMenuItem({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { icon, label } = LOOK[action];
+  const connected = useIsOnline();
   return (
     <>
       {action === "delete" ? <DropdownMenuSeparator /> : null}
       <DropdownMenuItem
         onSelect={onSelect}
+        disabled={!connected && !WITHOUT_CONNECTION.has(action)}
         className={cn("gap-2", action === "delete" && "text-destructive")}
       >
         <Icon icon={icon} className="h-4 w-4" />

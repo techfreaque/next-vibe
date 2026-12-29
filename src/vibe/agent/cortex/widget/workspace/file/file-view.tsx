@@ -179,6 +179,8 @@ export function FileView({
   const data = read?.data;
   const response = read?.response;
   const connected = useIsOnline();
+  /** Nothing can be done with a file that is not there. */
+  const isMissing = !data && response?.success === false;
   const realPath = data?.responsePath;
   const wrongPath = realPath !== undefined && realPath !== path;
   useEffect(() => {
@@ -382,7 +384,18 @@ export function FileView({
                       {t("actions.keep")}
                     </Button>
                   ) : null}
-                  {editable && editing ? (
+                  {editable && editing && !isUnsaved ? (
+                    // Nothing waits: what is written is saved.
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditing(false)}
+                    >
+                      <Check className="h-4 w-4" />
+                      {t("file.done")}
+                    </Button>
+                  ) : editable && editing ? (
                     <>
                       <Button
                         type="button"
@@ -393,14 +406,12 @@ export function FileView({
                           setEditing(false);
                         }}
                       >
-                        {t(isUnsaved ? "file.discard" : "dialogs.cancel")}
+                        {t("file.discard")}
                       </Button>
                       <Button
                         type="button"
                         size="sm"
-                        disabled={
-                          !isUnsaved || save.status === "saving" || conflict
-                        }
+                        disabled={save.status === "saving" || conflict}
                         onClick={() => onSave(path)}
                         title={t("done.saveKeys")}
                       >
@@ -419,7 +430,7 @@ export function FileView({
                     </Button>
                   ) : null}
                   {/* What chats make has no versions. */}
-                  {isOwnCortexPath(path) ? (
+                  {isOwnCortexPath(path) && !isMissing ? (
                     <PanelButton
                       label={t("file.history")}
                       pressed={panel === "history"}
@@ -428,13 +439,15 @@ export function FileView({
                       <History className="h-4 w-4" />
                     </PanelButton>
                   ) : null}
-                  <PanelButton
-                    label={t("file.details")}
-                    pressed={panel === "details"}
-                    onClick={() => toggle("details")}
-                  >
-                    <Info className="h-4 w-4" />
-                  </PanelButton>
+                  {isMissing ? null : (
+                    <PanelButton
+                      label={t("file.details")}
+                      pressed={panel === "details"}
+                      onClick={() => toggle("details")}
+                    >
+                      <Info className="h-4 w-4" />
+                    </PanelButton>
+                  )}
                   {data && !isMedia && !fromChat && !narrow ? (
                     <PanelButton
                       label={t("file.copyText")}
@@ -444,18 +457,20 @@ export function FileView({
                       <Copy className="h-4 w-4" />
                     </PanelButton>
                   ) : null}
-                  <EntryMenu
-                    entry={entry}
-                    name={name}
-                    locale={locale}
-                    onAction={onAction}
-                    // A night asks to be read and answered.
-                    onEdit={
-                      isNight && editable && !editing
-                        ? () => setEditing(true)
-                        : undefined
-                    }
-                  />
+                  {isMissing ? null : (
+                    <EntryMenu
+                      entry={entry}
+                      name={name}
+                      locale={locale}
+                      onAction={onAction}
+                      // A night asks to be read and answered.
+                      onEdit={
+                        isNight && editable && !editing
+                          ? () => setEditing(true)
+                          : undefined
+                      }
+                    />
+                  )}
                 </Div>
               </Div>
               {data ? (

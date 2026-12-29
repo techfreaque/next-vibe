@@ -31,7 +31,11 @@ import {
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
-import { Div, type DivRefObject } from "next-vibe/ui/components/div";
+import {
+  Div,
+  type DivKeyboardEvent,
+  type DivRefObject,
+} from "next-vibe/ui/components/div";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,8 +46,6 @@ import {
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
 import { FolderPlus } from "next-vibe/ui/components/icons/FolderPlus";
-import { FolderTree } from "next-vibe/ui/components/icons/FolderTree";
-import { Home } from "next-vibe/ui/components/icons/Home";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { X } from "next-vibe/ui/components/icons/X";
@@ -132,8 +134,11 @@ interface CortexWorkspaceProps {
   onPlace: (place: Place, how?: { replace: boolean }) => void;
   /** The workspace leads somewhere else, e.g. to a chat. */
   onLeave?: () => void;
-  /** Left and right end of the bar: title, way back, full page. */
+  /** Left end of the bar: the way back, or a picture. */
   leading: ReactNode;
+  /** The name of all this. A phone has no room to show it. */
+  heading: ReactNode;
+  /** Right end of the bar. */
   trailing?: ReactNode;
   locale: CountryLanguage;
   user: JwtPayloadType;
@@ -221,6 +226,7 @@ function Workspace({
   onPlace,
   onLeave,
   leading,
+  heading,
   trailing,
   locale,
   user,
@@ -250,7 +256,7 @@ function Workspace({
     logger,
     onShowChanges: showChanges,
   });
-  const { files, change } = useCortexFilesStore();
+  const { files, change, leftFor, setLeftFor } = useCortexFilesStore();
   const [folders, setFolders] = useState<Record<string, FolderState>>({});
   // A reload of this browser tab keeps the open files and folders.
   const sessionKey = workspaceSessionKey(user.id);
@@ -314,17 +320,22 @@ function Workspace({
     ]);
   }, [before, change]);
 
+  /** Back in a search: the result it was left for has the focus again. */
+  const cameFrom =
+    place.view === "search" && leftFor?.query === place.query
+      ? leftFor.path
+      : null;
   // Whoever opens something goes on there. In the tree the next row is next, in
   // the search box the next letter.
   const keepsFocus = useRef(false);
   const placeKey = JSON.stringify(place);
   useEffect(() => {
-    if (!keepsFocus.current && toEdit === null) {
+    if (!keepsFocus.current && toEdit === null && cameFrom === null) {
       getElementById(titleId)?.focus({ preventScroll: true });
     }
     keepsFocus.current = false;
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new place is what it waits for
-  }, [placeKey, titleId, toEdit]);
+  }, [cameFrom, placeKey, titleId, toEdit]);
 
   // For listeners, and for what goes on after a wait.
   const latest = useRef({
@@ -495,6 +506,7 @@ function Workspace({
     setToEdit(how === "edit" ? pathOf(next) : null);
     setCorrecting(null);
     setCorrected(null);
+    setLeftFor(null);
     setFromStart(
       next.view === "file" &&
         (place.view === "start" || (place.view === "file" && fromStart)),
@@ -896,9 +908,6 @@ function Workspace({
               }
             }}
             onRetry={() => void actions.refresh()}
-            onFirstRule={(path) =>
-              void actions.setPinned(path, true).then(() => openToEdit(path))
-            }
           />
         );
       case "browse":
@@ -914,7 +923,11 @@ function Workspace({
             locale={locale}
             user={user}
             logger={logger}
-            onOpenFile={openFile}
+            cameFrom={cameFrom}
+            onOpenFile={(path) => {
+              openFile(path);
+              setLeftFor({ query: place.query, path });
+            }}
           />
         );
       case "folder":
@@ -1042,13 +1055,15 @@ function Workspace({
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size={narrow ? "icon" : "sm"}
           // Nothing can be made without a connection.
           disabled={!online}
-          className={cn("shrink-0", narrow && "h-10")}
+          aria-label={t("create.label")}
+          title={t("create.label")}
+          className="shrink-0"
         >
           <Plus className="h-4 w-4" />
-          {t("create.label")}
+          {narrow ? null : t("create.label")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={narrow ? "end" : "start"} className="w-56">
@@ -1079,6 +1094,31 @@ function Workspace({
     </DropdownMenu>
   );
   const inside = place.view !== "start" && place.view !== "browse";
+  /** On a phone overview and files are two pages. */
+  const switcher = (
+    <Div className="flex min-w-0 flex-1 gap-1 rounded-lg bg-muted p-1">
+      {(["start", "browse"] as const).map((view) => (
+        <Button
+          key={view}
+          type="button"
+          variant="ghost"
+          size="unset"
+          aria-pressed={place.view === view}
+          onClick={() => go({ view })}
+          className={cn(
+            "h-9 min-w-0 flex-1 px-2 text-sm",
+            place.view === view
+              ? "bg-background shadow-sm"
+              : "text-muted-foreground",
+          )}
+        >
+          <Span className="truncate">
+            {t(view === "start" ? "nav.start" : "nav.files")}
+          </Span>
+        </Button>
+      ))}
+    </Div>
+  );
 
   if (width === 0) {
     // The width decides the layout, and only the browser knows it.
@@ -1086,6 +1126,7 @@ function Workspace({
       <Div ref={frame} className="flex h-full flex-col bg-background">
         <Div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
           {leading}
+          {heading}
         </Div>
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div needs the role to announce loading */}
         <Div role="status" className="flex min-h-0 flex-1">
@@ -1166,7 +1207,11 @@ function Workspace({
                 </Span>
               </Button>
             ) : (
-              leading
+              <>
+                {leading}
+                <Div className="sr-only">{heading}</Div>
+                {switcher}
+              </>
             )}
             <Div className="ml-auto flex shrink-0 items-center gap-1">
               {create}
@@ -1174,38 +1219,12 @@ function Workspace({
             </Div>
           </Div>
           {place.view === "file" ? null : search}
-          {inside ? null : (
-            <Div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-              {(["start", "browse"] as const).map((view) => (
-                <Button
-                  key={view}
-                  type="button"
-                  variant="ghost"
-                  size="unset"
-                  aria-pressed={place.view === view}
-                  onClick={() => go({ view })}
-                  className={cn(
-                    "h-9 gap-2 text-sm",
-                    place.view === view
-                      ? "bg-background shadow-sm"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {view === "start" ? (
-                    <Home className="h-4 w-4" />
-                  ) : (
-                    <FolderTree className="h-4 w-4" />
-                  )}
-                  {t(view === "start" ? "nav.start" : "nav.files")}
-                </Button>
-              ))}
-            </Div>
-          )}
         </Div>
       ) : (
         <Div className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
           <Div className="flex w-[16.25rem] shrink-0 items-center gap-2">
             {leading}
+            {heading}
           </Div>
           {/* What was done is said at the right end: nothing to press there. */}
           <Div className="flex min-w-0 max-w-xl flex-1">{search}</Div>
@@ -1447,6 +1466,8 @@ function Workspace({
 }
 
 /** The files opened so far, one click away. */
+const tabId = (path: string): string => `tab:${path}`;
+
 function OpenFiles({
   files,
   active,
@@ -1463,6 +1484,24 @@ function OpenFiles({
   onClose: (file: OpenFile) => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const reachable =
+    files.find(({ path }) => path === active)?.path ?? files[0]?.path;
+  const onKeyDown = (event: DivKeyboardEvent, file: OpenFile): void => {
+    const at = files.indexOf(file);
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      const step = event.key === "ArrowRight" ? 1 : files.length - 1;
+      const next = files[(at + step) % files.length];
+      event.preventDefault();
+      getElementById(tabId(next?.path ?? file.path))?.focus();
+    } else if (event.key === "Delete") {
+      event.preventDefault();
+      const next = files[at + 1] ?? files[at - 1];
+      if (next) {
+        getElementById(tabId(next.path))?.focus();
+      }
+      onClose(file);
+    }
+  };
   return (
     <Div
       role="tablist"
@@ -1476,7 +1515,8 @@ function OpenFiles({
           <Div
             key={file.path}
             role="presentation"
-            title={file.path}
+            title={name}
+            onKeyDown={(event) => onKeyDown(event, file)}
             className={cn(
               "flex shrink-0 items-center border-r text-sm",
               isActive
@@ -1490,6 +1530,9 @@ function OpenFiles({
               size="unset"
               role="tab"
               aria-selected={isActive}
+              id={tabId(file.path)}
+              // One stop for the keyboard. Arrows lead on, Delete closes.
+              tabIndex={file.path === reachable ? 0 : -1}
               onClick={() => onOpen(file.path)}
               className="h-full gap-2 rounded-none pl-3 pr-1 font-[inherit] hover:bg-transparent"
             >
@@ -1505,6 +1548,7 @@ function OpenFiles({
               type="button"
               variant="ghost"
               size="unset"
+              tabIndex={-1}
               onClick={() => onClose(file)}
               aria-label={t("nav.closeFile", { name })}
               title={t("nav.closeFile", { name })}

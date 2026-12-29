@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "Čo vaša AI vie o vás, vaše dokumenty a všetko, čo vzniká z vašich chatov.",
   openFullPage: "Otvoriť na celej stránke",
-  offline: "Ste offline. Vidíte to, čo sa načítalo naposledy.",
+  offline:
+    "Ste offline. Načítané si môžete čítať. Zmeny, nahrávanie a hľadanie v súboroch pôjdu až s pripojením.",
   offlineDraft: "Ste offline. Čo napíšete, zostane tu, kým sa to nedá uložiť.",
   signIn: {
     title: "Tvoja AI si ťa zapamätá, keď ťa spozná.",
@@ -154,6 +155,7 @@ export const translations: typeof enTranslations = {
     siblings: "Aj v priečinku „{{folder}}“",
     similar: "Mysleli ste niektorý z týchto?",
     edit: "Upraviť",
+    done: "Hotovo",
     save: "Uložiť",
     saving: "Ukladá sa",
     saved: "Uložené",
@@ -235,7 +237,6 @@ export const translations: typeof enTranslations = {
     loading: "Načítavajú sa vaše súbory",
     onItsOwn: "Zmenila vaša AI",
     toCheck: "Otázky pre vás",
-    guardedShort: "Chránené",
     title: "Čo vaša AI vie o vás",
     lead: "Siahne po tom, keď sa to hodí k chatu. Ak niečo nesedí, opravte to priamo tu.",
     add: "Pridať spomienku",
@@ -248,17 +249,12 @@ export const translations: typeof enTranslations = {
     more: "Ďalšie spomienky",
     all: "Zobraziť všetko ({{count}})",
     topicEmpty: "Zatiaľ bez poznámok",
-    rules: "Platí v každom čete",
+    rules: "Platí v každom chate",
     rulesSize: "Znaky: {{chars}} z {{limit}}",
-    rulesEmpty:
-      "Zatiaľ žiadne. Povedzte v chate, čo má vaša AI robiť vždy alebo nikdy.",
-    chars: "Znaky: {{chars}}",
-    cut: "Príliš dlhé, skrátené",
     guarded: "Chránené pred vašou AI",
     guardedEmpty:
       "Nič nie je chránené. Chrániť môžete každý súbor aj priečinok.",
     changes: "Čo sa naposledy zmenilo",
-    allChanges: "Zobraziť všetko",
     documents: "Najnovšie dokumenty",
     documentsEmpty: "Zatiaľ žiadne dokumenty",
     questions: "Otázky pre vás: {{count}}",
@@ -267,6 +263,5 @@ export const translations: typeof enTranslations = {
     undoNight: "Vrátiť späť všetko z tejto noci",
     correct: "Opraviť: {{name}}",
     correctIt: "Opraviť",
-    firstRule: "Napísať prvé pravidlo",
   },
 };

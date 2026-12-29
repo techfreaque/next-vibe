@@ -47,7 +47,7 @@ export function CortexModal({
       {open && (
         // The frame is there at once: a press without an answer looks lost.
         // The dialog's own close button takes the size and line of the header.
-        <DialogContent className="block h-dvh max-h-dvh w-full max-w-none overflow-hidden p-0 sm:h-[88dvh] sm:max-w-[min(94vw,80rem)] [&>button]:right-1.5 [&>button]:top-2.5 [&>button]:rounded-md [&>button]:p-2.5 [&>button]:focus:ring-0 [&>button]:focus:ring-offset-0 [&>button]:focus-visible:ring-2 sm:[&>button]:top-1.5">
+        <DialogContent className="block h-dvh max-h-dvh w-full max-w-none overflow-hidden p-0 sm:h-[88dvh] sm:max-w-[min(94vw,80rem)] [&>button]:right-1.5 [&>button]:top-3 [&>button]:rounded-md [&>button]:p-2.5 [&>button]:focus:ring-0 [&>button]:focus:ring-offset-0 [&>button]:focus-visible:ring-2 sm:[&>button]:top-1.5">
           <Suspense fallback={<Opening locale={locale} />}>
             <CortexModalContent
               locale={locale}

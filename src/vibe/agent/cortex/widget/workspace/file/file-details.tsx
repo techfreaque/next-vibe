@@ -25,6 +25,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { Origin } from "../entry/entry-origin";
+import { useCarriedRules } from "../use-carried-rules";
 
 function Section({
   title,
@@ -71,6 +72,11 @@ export function FileDetails({
   // Whether it is pinned stands above, with a way to change it.
   const { meta: fields, body: text } = splitFrontmatter(content.trimEnd());
   const rule = splitFrontmatter(content).body;
+  // How much of what every chat carries is used.
+  const carried = useCarriedRules(user, logger)?.reduce(
+    (sum, { chars }) => sum + chars,
+    0,
+  );
   const meta = fields.filter(({ key }) => key !== "pinned");
   return (
     <Div className="flex flex-col">
@@ -106,6 +112,14 @@ export function FileDetails({
               logger={logger}
             />
           </Div>
+          {file.pinned && carried !== undefined ? (
+            <Span className="text-xs text-muted-foreground">
+              {`${t("start.rules")}: ${t("start.rulesSize", {
+                chars: number.format(carried),
+                limit: number.format(PINNED_RULES_TOTAL_CHARS),
+              })}`}
+            </Span>
+          ) : null}
         </Section>
       )}
       {isOwnCortexPath(path) ? (

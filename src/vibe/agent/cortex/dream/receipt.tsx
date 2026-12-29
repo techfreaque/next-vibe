@@ -149,6 +149,7 @@ export function MemoryRunReceipt({
         <Div className="border-t pt-3">
           <UndoChangeButton
             changeId={run.changeId}
+            prominent
             label={
               undoLabel ??
               (run.changed.length > 1

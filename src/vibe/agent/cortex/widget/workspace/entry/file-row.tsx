@@ -8,6 +8,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import type { JSX, ReactNode } from "react";
 
 import { EntryBadges } from "./entry-badges";
@@ -23,6 +24,7 @@ export function FileRow({
   file,
   name,
   quiet = false,
+  fits = true,
   locale,
   onOpen,
   onEdit,
@@ -34,6 +36,8 @@ export function FileRow({
   name?: string;
   /** Beside something that matters more. */
   quiet?: boolean;
+  /** A rule that is loaded whole. */
+  fits?: boolean;
   locale: CountryLanguage;
   onOpen: (path: string) => void;
   /** Its text becomes a field. */
@@ -44,9 +48,10 @@ export function FileRow({
   onUndo?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const connected = useIsOnline();
   const shown = name ?? file.title ?? readableFileName(file.path, locale);
   const label = (
-    <Span className="flex min-w-0 items-baseline gap-2">
+    <Span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <Span
         className={cn(
           "line-clamp-2 [overflow-wrap:anywhere]",
@@ -57,6 +62,7 @@ export function FileRow({
       </Span>
       <EntryBadges
         pinned={file.pinned === true}
+        fits={fits}
         protectionMode={file.protectionMode}
         locale={locale}
       />
@@ -103,37 +109,31 @@ export function FileRow({
   return (
     <Div
       className={cn(
-        "relative -mx-2 flex max-w-3xl flex-col gap-0.5 rounded-md px-2 py-2",
+        "group relative -mx-2 flex max-w-3xl flex-col gap-0.5 rounded-md px-2 py-2",
         !editor && "hover:bg-accent",
       )}
     >
       <Div className="flex items-start gap-2">
-        <Div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="unset"
-            title={shown}
-            onClick={() => onOpen(file.path)}
-            className={cn(
-              "min-w-0 whitespace-normal text-left font-normal hover:bg-transparent",
-              // The whole row opens the note. The pencil lies on top of it.
-              !editor && "after:absolute after:inset-0 after:rounded-md",
-            )}
-          >
-            {label}
-          </Button>
-          {origin}
-        </Div>
-        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Span needs the role to announce saving */}
-        <Span role="status" className="ml-auto shrink-0 text-xs font-medium">
-          {onUndo && !editor ? (
-            <Span className="flex items-center gap-1 leading-5">
-              <Check className="h-3.5 w-3.5" />
-              {t("file.saved")}
-            </Span>
-          ) : null}
-        </Span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="unset"
+          title={shown}
+          onClick={() => onOpen(file.path)}
+          className={cn(
+            "min-w-0 whitespace-normal text-left font-normal hover:bg-transparent",
+            // The whole row opens the note. The pencil lies on top of it.
+            !editor && "after:absolute after:inset-0 after:rounded-md",
+          )}
+        >
+          {label}
+        </Button>
+        {onUndo && !editor ? (
+          <Span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium leading-5">
+            <Check className="h-3.5 w-3.5" />
+            {t("file.saved")}
+          </Span>
+        ) : null}
         {onUndo && !editor ? (
           <Button
             type="button"
@@ -151,12 +151,21 @@ export function FileRow({
           <Button
             id={correctId(file.path)}
             type="button"
-            variant="ghost"
+            variant="outline"
             size="unset"
+            // What is typed is saved only with a connection.
+            disabled={!connected}
             aria-label={t("start.correct", { name: shown })}
             title={t("start.correct", { name: shown })}
             onClick={() => onEdit(file.path)}
-            className="relative z-10 -my-2 -mr-2 h-9 shrink-0 gap-1.5 px-2 text-xs font-medium text-foreground/80 hover:text-foreground"
+            className={cn(
+              "relative z-10 -mb-0.5 -mt-1.5 h-7 shrink-0 gap-1.5 px-2 text-xs font-medium",
+              !onUndo && "ml-auto",
+              "[@media(hover:none)]:mb-0 [@media(hover:none)]:h-9 [@media(hover:none)]:px-3",
+              // With a mouse only the row it is on shows a whole button.
+              "[@media(hover:hover)]:border-transparent [@media(hover:hover)]:bg-transparent [@media(hover:hover)]:text-muted-foreground",
+              "group-hover:border-input group-hover:bg-background group-hover:text-foreground focus-visible:text-foreground",
+            )}
           >
             <Pencil className="h-3.5 w-3.5" />
             {t("start.correctIt")}
@@ -164,6 +173,7 @@ export function FileRow({
         )}
       </Div>
       {editor ?? excerpt}
+      {editor ? null : origin}
     </Div>
   );
 }

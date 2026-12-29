@@ -16,8 +16,8 @@ export const translations: typeof enTranslations = {
       "{{note}} सभी पिन फ़ाइलों के लिए कुल {{totalLimit}} अक्षर हैं, नई फ़ाइलें पहले। पूरी लोड नहीं हुईं: {{paths}}।",
     on: "हर चैट में नियम",
     saveFirst: "पहले अपने बदलाव सेव करें",
-    badge: "नियम",
-    badgeCut: "नियम, आंशिक लोड",
+    badge: "हर चैट में लागू",
+    badgeCut: "बहुत लंबा: सिर्फ़ शुरुआत लागू",
     cutByFile:
       "यह फ़ाइल पिन है, पर बहुत लंबी है: {{chars}} अक्षर, जबकि हर पिन फ़ाइल से ज़्यादा से ज़्यादा {{fileLimit}} लोड होते हैं। लाइन {{from}}-{{to}} बातचीत में नहीं पहुँचतीं। फ़ाइल छोटी करें या ये लाइनें दूसरी पिन फ़ाइल में रखें।",
     cutByTotal:
@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
     ssh: "कंप्यूटर",
     identity: "आपके बारे में",
     expertise: "आपके हुनर",
-    context: "आपकी स्थिति",
+    context: "पसंद और प्रोजेक्ट",
     life: "आपकी ज़िंदगी",
     inbox: "इनबॉक्स",
     projects: "प्रोजेक्ट",
@@ -310,7 +310,7 @@ export const translations: typeof enTranslations = {
       "Cortex सिर्फ़ प्राइवेट और शेयर्ड थ्रेड में मिलता है। अपनी AI मेमोरी इस्तेमाल करने के लिए प्राइवेट थ्रेड शुरू करें।",
   },
   protection: {
-    title: "AI लेखन सुरक्षा",
+    title: "इसे कौन बदल सकता है",
   },
   nav: {
     back: "वापस",

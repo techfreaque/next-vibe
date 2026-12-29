@@ -22,8 +22,9 @@ import { Search } from "next-vibe/ui/components/icons/Search";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { type JSX, useMemo } from "react";
+import { type JSX, useEffect, useMemo } from "react";
 
 import { EntryIcon } from "../entry/entry-icon";
 import { PlaceTitle } from "../place-title";
@@ -33,6 +34,8 @@ const MAX_RESULTS = 30;
 const MAX_NAMES = 10;
 /** What is only loosely related is no list to work through. */
 const MAX_DISTANT = 3;
+
+const hitId = (path: string): string => `hit:${path}`;
 
 type Hit = Omit<CortexSearchResponseOutput["results"][number], "updatedAt">;
 
@@ -72,6 +75,7 @@ export function SearchView({
   locale,
   user,
   logger,
+  cameFrom,
   onOpenFile,
   onRetry,
 }: {
@@ -83,6 +87,8 @@ export function SearchView({
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
+  /** The result that was opened from here before. */
+  cameFrom: string | null;
   onOpenFile: (path: string) => void;
   onRetry: () => void;
 }): JSX.Element {
@@ -127,6 +133,16 @@ export function SearchView({
   );
   const distant = (found.get("distant") ?? []).slice(0, MAX_DISTANT);
   const nothingFits = words.length === 0 && meaning.length === 0;
+  const isBack =
+    cameFrom !== null &&
+    [...words, ...meaning, ...distant].some(
+      ({ resultPath }) => resultPath === cameFrom,
+    );
+  useEffect(() => {
+    if (isBack && cameFrom !== null) {
+      getElementById(hitId(cameFrom))?.focus();
+    }
+  }, [isBack, cameFrom]);
   const hits = (group: readonly Hit[]): JSX.Element => (
     <HitList hits={group} locale={locale} onOpenFile={onOpenFile} />
   );
@@ -216,10 +232,10 @@ function HitList({
         return (
           <Button
             key={resultPath}
+            id={hitId(resultPath)}
             type="button"
             variant="ghost"
             size="unset"
-            title={resultPath}
             onClick={() => onOpenFile(resultPath)}
             className="-mx-2 items-start justify-start gap-3 whitespace-normal rounded-md px-2 py-3 text-left font-normal"
           >

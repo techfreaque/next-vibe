@@ -16,8 +16,8 @@ export const translations: typeof enTranslations = {
       "{{note}} Pripnuté súbory majú spolu {{totalLimit}} znakov, novšie majú prednosť. Nenačítané celé: {{paths}}.",
     on: "Pravidlo v každom chate",
     saveFirst: "Najprv uložte zmeny",
-    badge: "Pravidlo",
-    badgeCut: "Pravidlo, načítané čiastočne",
+    badge: "Platí v každom chate",
+    badgeCut: "Príliš dlhé: platí len začiatok",
     cutByFile:
       "Tento súbor je pripnutý, ale príliš dlhý: má {{chars}} znakov a z každého pripnutého súboru sa načíta najviac {{fileLimit}}. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráťte súbor alebo presuňte tieto riadky do druhého pripnutého súboru.",
     cutByTotal:
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
     ssh: "Počítače",
     identity: "O vás",
     expertise: "Čo viete",
-    context: "Vaša situácia",
+    context: "Preferencie a plány",
     life: "Váš život",
     inbox: "Na roztriedenie",
     projects: "Projekty",
@@ -337,7 +337,7 @@ export const translations: typeof enTranslations = {
       "Cortex funguje iba v súkromných a zdieľaných vláknach. Ak chceš použiť pamäť AI, otvor súkromné vlákno.",
   },
   protection: {
-    title: "Ochrana zapisu AI",
+    title: "Kto to môže meniť",
   },
   nav: {
     back: "Späť",

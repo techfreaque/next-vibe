@@ -48,13 +48,11 @@ export function CortexModalContent({
         place={place}
         onPlace={setPlace}
         onLeave={() => setOpen(false)}
-        leading={
-          <>
-            <Brain className="h-5 w-5 shrink-0" />
-            <DialogTitle className="truncate text-base font-semibold">
-              {t("title")}
-            </DialogTitle>
-          </>
+        leading={<Brain className="h-5 w-5 shrink-0" />}
+        heading={
+          <DialogTitle className="truncate text-base font-semibold">
+            {t("title")}
+          </DialogTitle>
         }
         trailing={
           <Link

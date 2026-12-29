@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
       "{{note}} Przypięte pliki mają razem {{totalLimit}} znaków, nowsze mają pierwszeństwo. Nie w całości wczytane: {{paths}}.",
     on: "Reguła w każdym czacie",
     saveFirst: "Najpierw zapisz zmiany",
-    badge: "Reguła",
-    badgeCut: "Reguła, wczytana częściowo",
+    badge: "Obowiązuje w każdym czacie",
+    badgeCut: "Za długie: działa tylko początek",
     cutByFile:
       "Ten plik jest przypięty, ale za długi: ma {{chars}} znaków, a z każdego przypiętego pliku wczytuje się najwyżej {{fileLimit}}. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć plik albo przenieś te wiersze do drugiego przypiętego pliku.",
     cutByTotal:
@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
     ssh: "Komputery",
     identity: "O Tobie",
     expertise: "Co umiesz",
-    context: "Twoja sytuacja",
+    context: "Preferencje i plany",
     life: "Twoje życie",
     inbox: "Do uporządkowania",
     projects: "Projekty",
@@ -315,7 +315,7 @@ export const translations: typeof enTranslations = {
       "Korteks działa tylko w prywatnych i udostępnionych wątkach. Utwórz prywatny wątek, żeby używać pamięci AI.",
   },
   protection: {
-    title: "Ochrona zapisu AI",
+    title: "Kto może to zmienić",
   },
   nav: {
     back: "Wstecz",

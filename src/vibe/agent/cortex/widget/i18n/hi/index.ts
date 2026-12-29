@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "आपका AI आपके बारे में क्या जानता है, आपके डॉक्यूमेंट और आपकी चैट से बनी हर चीज़।",
   openFullPage: "पूरे पेज में खोलें",
-  offline: "आप ऑफ़लाइन हैं। आपको पिछली बार लोड हुआ डेटा दिख रहा है।",
+  offline:
+    "आप ऑफ़लाइन हैं। जो लोड हो चुका है उसे पढ़ सकते हैं। बदलाव, अपलोड और फ़ाइलों के अंदर खोज कनेक्शन आने पर ही होंगे।",
   offlineDraft: "आप ऑफ़लाइन हैं। आप जो लिखेंगे वह सेव होने तक यहीं रहेगा।",
   signIn: {
     title: "आपका AI याद रखता है। बस उसे आपको जानने दें।",
@@ -153,6 +154,7 @@ export const translations: typeof enTranslations = {
     siblings: '"{{folder}}" में ये भी हैं',
     similar: "क्या आप इनमें से कोई ढूँढ रहे थे?",
     edit: "बदलें",
+    done: "हो गया",
     save: "सेव करें",
     saving: "सेव हो रहा है",
     saved: "सेव हो गया",
@@ -232,7 +234,6 @@ export const translations: typeof enTranslations = {
     loading: "आपकी फ़ाइलें लोड हो रही हैं",
     onItsOwn: "आपके AI ने बदला",
     toCheck: "आपके लिए सवाल",
-    guardedShort: "सुरक्षित",
     title: "आपका AI आपके बारे में क्या जानता है",
     lead: "चैट से जुड़ा हो तो वह इसे काम में लेता है। कुछ ग़लत हो तो यहीं ठीक कर दें।",
     add: "याद जोड़ें",
@@ -245,15 +246,10 @@ export const translations: typeof enTranslations = {
     topicEmpty: "अभी कुछ नोट नहीं किया गया",
     rules: "हर चैट में लागू",
     rulesSize: "{{limit}} में से {{chars}} अक्षर",
-    rulesEmpty:
-      "अभी कोई नहीं। चैट में बताएँ कि आपके AI को क्या हमेशा करना है, या कभी नहीं।",
-    chars: "{{chars}} अक्षर",
-    cut: "बहुत लंबा, छोटा किया गया",
     guarded: "आपके AI से सुरक्षित",
     guardedEmpty:
       "कुछ भी सुरक्षित नहीं है। आप किसी भी फ़ाइल या फ़ोल्डर को सुरक्षित कर सकते हैं।",
     changes: "हाल में क्या बदला",
-    allChanges: "सभी दिखाएँ",
     documents: "हाल के डॉक्यूमेंट",
     documentsEmpty: "अभी कोई डॉक्यूमेंट नहीं",
     questions: "आपके लिए {{count}} सवाल",
@@ -262,6 +258,5 @@ export const translations: typeof enTranslations = {
     undoNight: "इस रात का सब कुछ वापस लें",
     correct: "सुधारें: {{name}}",
     correctIt: "सुधारें",
-    firstRule: "पहला नियम लिखें",
   },
 };

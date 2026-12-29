@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "Apa yang AI Anda ketahui tentang Anda, dokumen Anda, dan semua yang lahir dari chat Anda.",
   openFullPage: "Buka halaman penuh",
-  offline: "Anda sedang offline. Yang tampil adalah data yang terakhir dimuat.",
+  offline:
+    "Anda sedang offline. Yang sudah dimuat tetap bisa dibaca. Mengubah, mengunggah, dan mencari di dalam file menunggu koneksi kembali.",
   offlineDraft:
     "Anda sedang offline. Tulisan Anda tetap di sini sampai bisa disimpan.",
   signIn: {
@@ -157,6 +158,7 @@ export const translations: typeof enTranslations = {
     siblings: 'Juga di "{{folder}}"',
     similar: "Apakah maksud Anda salah satu dari ini?",
     edit: "Edit",
+    done: "Selesai",
     save: "Simpan",
     saving: "Menyimpan",
     saved: "Tersimpan",
@@ -238,7 +240,6 @@ export const translations: typeof enTranslations = {
     loading: "Memuat file Anda",
     onItsOwn: "Diubah oleh AI Anda",
     toCheck: "Pertanyaan untuk Anda",
-    guardedShort: "Dilindungi",
     title: "Apa yang AI Anda ketahui tentang Anda",
     lead: "Ini dipakai saat cocok dengan obrolan. Kalau ada yang salah, perbaiki langsung di sini.",
     add: "Tambah memori",
@@ -253,15 +254,10 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Belum ada catatan",
     rules: "Berlaku di setiap obrolan",
     rulesSize: "{{chars}} dari {{limit}} karakter",
-    rulesEmpty:
-      "Belum ada. Katakan di chat apa yang harus selalu, atau tidak pernah, dilakukan AI Anda.",
-    chars: "{{chars}} karakter",
-    cut: "Terlalu panjang, dipersingkat",
     guarded: "Dilindungi dari AI Anda",
     guardedEmpty:
       "Tidak ada yang dilindungi. Anda bisa melindungi file atau folder apa pun.",
     changes: "Yang berubah belakangan ini",
-    allChanges: "Tampilkan semua",
     documents: "Dokumen terbaru",
     documentsEmpty: "Belum ada dokumen",
     questions: "{{count}} pertanyaan untuk Anda",
@@ -270,6 +266,5 @@ export const translations: typeof enTranslations = {
     undoNight: "Urungkan semua dari malam ini",
     correct: "Perbaiki: {{name}}",
     correctIt: "Perbaiki",
-    firstRule: "Tulis aturan pertama",
   },
 };

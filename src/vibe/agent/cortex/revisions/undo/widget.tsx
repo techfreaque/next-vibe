@@ -22,6 +22,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { Span } from "next-vibe/ui/components/span";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -91,9 +92,12 @@ export function UndoChangeButton({
   changeId,
   label,
   about,
+  prominent = false,
 }: {
   changeId: string;
   label: string;
+  /** Takes back much at once: a button of its own, not a word in a line. */
+  prominent?: boolean;
   /** The files it takes back, by name: said in the question before it. */
   about?: string;
 }): JSX.Element | null {
@@ -133,15 +137,18 @@ export function UndoChangeButton({
   };
 
   return (
-    <Div className="-ml-2 flex flex-col gap-1.5">
+    <Div className={cn("flex flex-col gap-1.5", !prominent && "-ml-2")}>
       <Button
         type="button"
-        variant="ghost"
+        variant={prominent ? "outline" : "ghost"}
         size="xs"
         disabled={pending}
         aria-label={about && !pending ? `${label}: ${about}` : undefined}
         onClick={() => setAsking(true)}
-        className="h-auto max-w-full gap-1.5 self-start whitespace-normal px-2 py-1.5 text-left text-muted-foreground"
+        className={cn(
+          "h-auto max-w-full gap-1.5 self-start whitespace-normal px-2 py-1.5 text-left",
+          prominent ? "min-h-9 px-3" : "text-muted-foreground",
+        )}
       >
         <RotateCcw className="h-3.5 w-3.5" />
         {pending ? t("undo.submitButton.loadingText") : label}

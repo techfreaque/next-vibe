@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "Was deine KI über dich weiß, deine Dokumente und alles, was aus deinen Chats entsteht.",
   openFullPage: "Vollständige Seite öffnen",
-  offline: "Du bist offline. Du siehst den zuletzt geladenen Stand.",
+  offline:
+    "Du bist offline. Was geladen ist, kannst du lesen. Ändern, Hochladen und die Suche in Dateien gehen erst wieder mit Verbindung.",
   offlineDraft:
     "Du bist offline. Was du schreibst, bleibt hier, bis du es speichern kannst.",
   signIn: {
@@ -39,7 +40,7 @@ export const translations: typeof enTranslations = {
     none: "Nichts gefunden",
     noneHint:
       "Versuch es mit weniger oder anderen Wörtern. Auch der Sinn zählt.",
-    byMeaning: "Passt vom Sinn her",
+    byMeaning: "Ähnliche Bedeutung",
     noneFits: "Dazu passt nichts richtig",
     closest: "Am ehesten verwandt",
     offline:
@@ -160,6 +161,7 @@ export const translations: typeof enTranslations = {
     siblings: "Auch in „{{folder}}“",
     similar: "Meinst du eine davon?",
     edit: "Bearbeiten",
+    done: "Fertig",
     save: "Speichern",
     saving: "Speichert",
     saved: "Gespeichert",
@@ -241,7 +243,6 @@ export const translations: typeof enTranslations = {
     loading: "Deine Dateien werden geladen",
     onItsOwn: "Von deiner KI geändert",
     toCheck: "Fragen an dich",
-    guardedShort: "Geschützt",
     title: "Was deine KI über dich weiß",
     lead: "Darauf greift sie zurück, wenn es zum Chat passt. Stimmt etwas nicht, korrigiere es gleich hier.",
     add: "Erinnerung hinzufügen",
@@ -256,15 +257,10 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Noch nichts notiert",
     rules: "Gilt in jedem Chat",
     rulesSize: "{{chars}} von {{limit}} Zeichen",
-    rulesEmpty:
-      "Noch keine. Sag in einem Chat, was deine KI immer oder nie tun soll.",
-    chars: "{{chars}} Zeichen",
-    cut: "Zu lang, gekürzt",
     guarded: "Vor deiner KI geschützt",
     guardedEmpty:
       "Nichts ist geschützt. Du kannst jede Datei und jeden Ordner schützen.",
     changes: "Was sich zuletzt geändert hat",
-    allChanges: "Alle zeigen",
     documents: "Neueste Dokumente",
     documentsEmpty: "Noch keine Dokumente",
     questions: "{{count}} Fragen an dich",
@@ -273,6 +269,5 @@ export const translations: typeof enTranslations = {
     undoNight: "Alles aus dieser Nacht rückgängig machen",
     correct: "Korrigieren: {{name}}",
     correctIt: "Korrigieren",
-    firstRule: "Erste Regel schreiben",
   },
 };

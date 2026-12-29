@@ -16,8 +16,8 @@ export const translations: typeof enTranslations = {
       "{{note}} Los archivos fijados comparten {{totalLimit}} caracteres, primero los más recientes. No se cargan enteros: {{paths}}.",
     on: "Regla en cada chat",
     saveFirst: "Guarda primero tus cambios",
-    badge: "Regla",
-    badgeCut: "Regla, cargada en parte",
+    badge: "Se aplica en todos los chats",
+    badgeCut: "Demasiado largo: solo vale el principio",
     cutByFile:
       "Este archivo está fijado, pero es demasiado largo: {{chars}} caracteres, y de cada archivo fijado se cargan hasta {{fileLimit}}. Las líneas {{from}}-{{to}} no llegan a las conversaciones. Acorta el archivo o pasa esas líneas a otro archivo fijado.",
     cutByTotal:
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
     ssh: "Equipos",
     identity: "Sobre ti",
     expertise: "Lo que sabes hacer",
-    context: "Tu situación",
+    context: "Preferencias y proyectos",
     life: "Tu vida",
     inbox: "Por ordenar",
     projects: "Proyectos",
@@ -316,7 +316,7 @@ export const translations: typeof enTranslations = {
       "Cortex está disponible en conversaciones privadas y compartidas. Abre una conversación privada para usar la memoria de la IA.",
   },
   protection: {
-    title: "Protección de escritura IA",
+    title: "Quién puede cambiarlo",
   },
   nav: {
     back: "Volver",

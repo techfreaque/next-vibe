@@ -4,7 +4,8 @@ export const translations = {
   description:
     "What your AI knows about you, your documents, and everything built from your chats.",
   openFullPage: "Open full page",
-  offline: "You are offline. You see what was loaded last.",
+  offline:
+    "You are offline. You can read what is loaded. Changing, uploading and searching inside files wait for the connection.",
   offlineDraft:
     "You are offline. What you write stays here until you can save it.",
   signIn: {
@@ -153,6 +154,7 @@ export const translations = {
     siblings: 'Also in "{{folder}}"',
     similar: "Did you mean one of these?",
     edit: "Edit",
+    done: "Done",
     save: "Save",
     saving: "Saving",
     saved: "Saved",
@@ -233,7 +235,6 @@ export const translations = {
     loading: "Loading your files",
     onItsOwn: "Changed by your AI",
     toCheck: "Questions for you",
-    guardedShort: "Protected",
     title: "What your AI knows about you",
     lead: "It draws on this when it fits the chat. If something is wrong, correct it right here.",
     add: "Add a memory",
@@ -248,14 +249,9 @@ export const translations = {
     topicEmpty: "Nothing noted yet",
     rules: "Applies in every chat",
     rulesSize: "{{chars}} of {{limit}} characters",
-    rulesEmpty:
-      "None yet. Say in a chat what your AI should always do, or never.",
-    chars: "{{chars}} characters",
-    cut: "Too long, shortened",
     guarded: "Protected from your AI",
     guardedEmpty: "Nothing is protected. You can protect any file or folder.",
     changes: "What changed lately",
-    allChanges: "Show all",
     documents: "Recent documents",
     documentsEmpty: "No documents yet",
     questions: "{{count}} questions for you",
@@ -264,6 +260,5 @@ export const translations = {
     undoNight: "Undo everything from this night",
     correct: "Correct: {{name}}",
     correctIt: "Correct",
-    firstRule: "Write a first rule",
   },
 };

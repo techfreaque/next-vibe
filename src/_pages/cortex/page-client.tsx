@@ -79,19 +79,19 @@ export function CortexPageClient({
             );
           }}
           leading={
-            <>
-              <Link
-                href={backToChat}
-                aria-label={t("backToChat")}
-                title={t("backToChat")}
-                className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </Link>
-              <H1 className="m-0 truncate text-base font-semibold tracking-normal lg:text-base">
-                {t("title")}
-              </H1>
-            </>
+            <Link
+              href={backToChat}
+              aria-label={t("backToChat")}
+              title={t("backToChat")}
+              className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Link>
+          }
+          heading={
+            <H1 className="m-0 truncate text-base font-semibold tracking-normal lg:text-base">
+              {t("title")}
+            </H1>
           }
           locale={locale}
           user={user}

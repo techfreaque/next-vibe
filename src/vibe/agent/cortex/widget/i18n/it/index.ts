@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "Quello che la tua IA sa di te, i tuoi documenti e tutto ciò che nasce dalle tue chat.",
   openFullPage: "Apri a pagina intera",
-  offline: "Sei offline. Vedi gli ultimi dati caricati.",
+  offline:
+    "Sei offline. Puoi leggere quello che è già caricato. Per modificare, caricare file o cercare al loro interno serve la connessione.",
   offlineDraft:
     "Sei offline. Quello che scrivi resta qui finché non puoi salvarlo.",
   signIn: {
@@ -158,6 +159,7 @@ export const translations: typeof enTranslations = {
     siblings: 'Anche in "{{folder}}"',
     similar: "Cercavi uno di questi?",
     edit: "Modifica",
+    done: "Fatto",
     save: "Salva",
     saving: "Salvataggio",
     saved: "Salvato",
@@ -239,7 +241,6 @@ export const translations: typeof enTranslations = {
     loading: "Caricamento dei tuoi file",
     onItsOwn: "Modificato dalla tua IA",
     toCheck: "Domande per te",
-    guardedShort: "Protetto",
     title: "Quello che la tua IA sa di te",
     lead: "Ne tiene conto quando serve alla chat. Se qualcosa è sbagliato, correggilo direttamente qui.",
     add: "Aggiungi un ricordo",
@@ -254,15 +255,10 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Ancora nessuna nota",
     rules: "Vale in ogni chat",
     rulesSize: "{{chars}} caratteri su {{limit}}",
-    rulesEmpty:
-      "Ancora nessuna. Di’ in una chat cosa la tua IA deve fare sempre, o mai.",
-    chars: "{{chars}} caratteri",
-    cut: "Troppo lunga, abbreviata",
     guarded: "Protetto dalla tua IA",
     guardedEmpty:
       "Niente è protetto. Puoi proteggere qualsiasi file o cartella.",
     changes: "Cosa è cambiato di recente",
-    allChanges: "Mostra tutto",
     documents: "Documenti recenti",
     documentsEmpty: "Ancora nessun documento",
     questions: "{{count}} domande per te",
@@ -271,6 +267,5 @@ export const translations: typeof enTranslations = {
     undoNight: "Annulla tutto ciò che è di questa notte",
     correct: "Correggi: {{name}}",
     correctIt: "Correggi",
-    firstRule: "Scrivi una prima regola",
   },
 };

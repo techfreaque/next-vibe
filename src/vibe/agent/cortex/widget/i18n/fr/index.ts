@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "Ce que votre IA sait de vous, vos documents et tout ce qui naît de vos chats.",
   openFullPage: "Ouvrir en pleine page",
-  offline: "Vous êtes hors ligne. Vous voyez ce qui a été chargé en dernier.",
+  offline:
+    "Vous êtes hors ligne. Vous pouvez lire ce qui est chargé. Modifier, importer et chercher dans les fichiers attendront la connexion.",
   offlineDraft:
     "Vous êtes hors ligne. Ce que vous écrivez reste ici jusqu’à ce que vous puissiez l’enregistrer.",
   signIn: {
@@ -159,6 +160,7 @@ export const translations: typeof enTranslations = {
     siblings: "Aussi dans « {{folder}} »",
     similar: "Cherchiez-vous l'un de ceux-ci ?",
     edit: "Modifier",
+    done: "Terminé",
     save: "Enregistrer",
     saving: "Enregistrement",
     saved: "Enregistré",
@@ -241,10 +243,9 @@ export const translations: typeof enTranslations = {
     loading: "Chargement de vos fichiers",
     onItsOwn: "Modifié par votre IA",
     toCheck: "Questions pour vous",
-    guardedShort: "Protégé",
     title: "Ce que votre IA sait de vous",
     lead: "Elle s’en sert quand le chat s’y prête. Si quelque chose est faux, corrigez-le ici même.",
-    add: "Ajouter un souvenir",
+    add: "Ajouter une information",
     fullEditor: "Ouvrir dans l’éditeur complet",
     nothingTitle: "Votre IA ne vous connaît pas encore",
     nothingText:
@@ -256,15 +257,10 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Rien de noté pour l’instant",
     rules: "Valable dans chaque chat",
     rulesSize: "{{chars}} caractères sur {{limit}}",
-    rulesEmpty:
-      "Aucune pour l’instant. Dites dans un chat ce que votre IA doit toujours faire, ou jamais.",
-    chars: "{{chars}} caractères",
-    cut: "Trop longue, abrégée",
     guarded: "Protégé de votre IA",
     guardedEmpty:
       "Rien n’est protégé. Vous pouvez protéger n’importe quel fichier ou dossier.",
     changes: "Ce qui a changé récemment",
-    allChanges: "Tout afficher",
     documents: "Documents récents",
     documentsEmpty: "Aucun document pour l’instant",
     questions: "{{count}} questions pour vous",
@@ -273,6 +269,5 @@ export const translations: typeof enTranslations = {
     undoNight: "Annuler tout ce qui date de cette nuit",
     correct: "Corriger : {{name}}",
     correctIt: "Corriger",
-    firstRule: "Écrire une première règle",
   },
 };

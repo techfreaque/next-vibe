@@ -6,7 +6,8 @@ export const translations: typeof enTranslations = {
   description:
     "O que sua IA sabe sobre você, seus documentos e tudo o que nasce dos seus chats.",
   openFullPage: "Abrir em página inteira",
-  offline: "Você está offline. O que aparece é o que foi carregado por último.",
+  offline:
+    "Você está sem conexão. Dá para ler o que já foi carregado. Mudar, enviar e buscar dentro dos arquivos só com a conexão de volta.",
   offlineDraft:
     "Você está sem conexão. O que você escrever fica aqui até dar para salvar.",
   signIn: {
@@ -158,6 +159,7 @@ export const translations: typeof enTranslations = {
     siblings: 'Também em "{{folder}}"',
     similar: "Você quis dizer um destes?",
     edit: "Editar",
+    done: "Pronto",
     save: "Salvar",
     saving: "Salvando",
     saved: "Salvo",
@@ -238,7 +240,6 @@ export const translations: typeof enTranslations = {
     loading: "Carregando seus arquivos",
     onItsOwn: "Alterado pela sua IA",
     toCheck: "Perguntas para você",
-    guardedShort: "Protegido",
     title: "O que sua IA sabe sobre você",
     lead: "Ela usa isto quando combina com o chat. Se algo estiver errado, corrija aqui mesmo.",
     add: "Adicionar uma memória",
@@ -253,15 +254,10 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Nada anotado ainda",
     rules: "Vale em todos os chats",
     rulesSize: "{{chars}} de {{limit}} caracteres",
-    rulesEmpty:
-      "Nenhuma ainda. Diga em um chat o que sua IA deve fazer sempre, ou nunca.",
-    chars: "{{chars}} caracteres",
-    cut: "Longa demais, encurtada",
     guarded: "Protegido da sua IA",
     guardedEmpty:
       "Nada está protegido. Você pode proteger qualquer arquivo ou pasta.",
     changes: "O que mudou há pouco",
-    allChanges: "Ver tudo",
     documents: "Documentos recentes",
     documentsEmpty: "Nenhum documento ainda",
     questions: "{{count}} perguntas para você",
@@ -270,6 +266,5 @@ export const translations: typeof enTranslations = {
     undoNight: "Desfazer tudo desta noite",
     correct: "Corrigir: {{name}}",
     correctIt: "Corrigir",
-    firstRule: "Escrever uma primeira regra",
   },
 };

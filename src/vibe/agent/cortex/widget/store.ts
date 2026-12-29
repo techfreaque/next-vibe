@@ -21,10 +21,15 @@ export const useCortexModalStore = create<CortexModalStore>((set) => ({
 
 interface CortexFilesStore {
   files: OpenFile[];
+  /** The result a search was left for, to go on there after Back. */
+  leftFor: { query: string; path: string } | null;
+  setLeftFor: (leftFor: CortexFilesStore["leftFor"]) => void;
   change: (update: (files: OpenFile[]) => OpenFile[]) => void;
 }
 
 export const useCortexFilesStore = create<CortexFilesStore>((set) => ({
   files: [],
+  leftFor: null,
+  setLeftFor: (leftFor): void => set({ leftFor }),
   change: (update): void => set(({ files }) => ({ files: update(files) })),
 }));

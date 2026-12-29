@@ -97,8 +97,6 @@ describe("E2E: the Cortex workspace", () => {
       );
       await page
         .getByRole("button", { name: `${t("done.undo")}: Tea` })
-        // The list of changes offers it too.
-        .first()
         .waitFor();
       await page.keyboard.press("ControlOrMeta+z");
       await until(
