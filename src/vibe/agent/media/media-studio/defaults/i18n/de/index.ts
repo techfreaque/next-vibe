@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           'Standard-Format, z. B. 9:16. "auto" = kein Format senden, das Modell entscheidet (Bearbeitungsmodelle behalten das Format der Vorlage).',
         auto: "Nicht setzen (Modell entscheidet)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (Video)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Größe",
@@ -89,7 +81,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} gilt nicht für {{kind}}-Standards.",
       unknownModel: "{{model}} ist kein {{kind}}-Modell.",
-      ratio: "{{ratio}} gibt es für Bilder nicht.",
     },
   },
 

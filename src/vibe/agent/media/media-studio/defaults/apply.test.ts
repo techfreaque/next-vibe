@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
+import imageDefinitions from "../../image-generation/definition";
 import { ImageQuality, ImageSize } from "../../image-generation/enum";
-import { ImageGenModelId } from "../../image-generation/models";
+import { getImageGenRoutes, ImageGenModelId } from "../../image-generation/models";
+import videoDefinitions from "../../video-generation/definition";
 import { VideoGenModelId } from "../../video-generation/models";
 import {
   fitImageDefaults,
@@ -10,8 +12,50 @@ import {
   parseStudioImageDefaults,
   parseStudioVideoDefaults,
 } from "./apply";
+import defaultsDefinitions from "./definition";
 
 describe("parseStudioImageDefaults", () => {
+  it.each(["4:5", "5:4"])("accepts the catalog's %s image ratio across Studio and the tool", (ratio) => {
+    const model = ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW;
+    expect(
+      getImageGenRoutes(model).some(
+        (route) =>
+          route.creditCostPerImage !== undefined &&
+          route.supportedAspectRatios?.includes(ratio),
+      ),
+    ).toBe(true);
+    expect(
+      defaultsDefinitions.POST.requestSchema.safeParse({
+        kind: "image",
+        model,
+        aspectRatio: ratio,
+      }).success,
+    ).toBe(true);
+    expect(
+      imageDefinitions.POST.requestSchema.safeParse({
+        model,
+        prompt: "A still life",
+        aspectRatio: ratio,
+      }).success,
+    ).toBe(true);
+    expect(
+      videoDefinitions.POST.fields.children.aspectRatio.schema.safeParse(ratio)
+        .success,
+    ).toBe(false);
+    expect(parseStudioImageDefaults({ model, aspectRatio: ratio })).toEqual({
+      model,
+      aspectRatio: ratio,
+    });
+    expect(parseStudioVideoDefaults({ aspectRatio: ratio })).toEqual({});
+  });
+
+  it("still rejects a ratio absent from the image catalog", () => {
+    expect(
+      imageDefinitions.POST.fields.children.aspectRatio.schema.safeParse("3:5")
+        .success,
+    ).toBe(false);
+  });
+
   it("drops a retired model alone and keeps the rest", () => {
     expect(
       parseStudioImageDefaults({

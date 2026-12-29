@@ -16,11 +16,6 @@ import {
   ModelSortField,
 } from "../../../skills/enum";
 import {
-  ASPECT_RATIO_AUTO,
-  IMAGE_ASPECT_RATIO_CHOICES,
-  type ImageAspectRatio,
-} from "../../image-generation/aspect-ratio";
-import {
   ImageQuality,
   type ImageQualityValue,
   ImageSize,
@@ -28,9 +23,12 @@ import {
 } from "../../image-generation/enum";
 import {
   getImageGenModelById,
+  IMAGE_ASPECT_RATIO_CHOICES,
+  type ImageAspectRatio,
   type ImageGenManualModelSelection,
   ImageGenModelId,
 } from "../../image-generation/models";
+import { ASPECT_RATIO_AUTO } from "../../shared/aspect-ratio-presets";
 import {
   VIDEO_ASPECT_RATIO_CHOICES,
   type VideoAspectRatio,

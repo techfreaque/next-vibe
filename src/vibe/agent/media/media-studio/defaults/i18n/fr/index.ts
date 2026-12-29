@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           "Format par défaut, par ex. 9:16. « auto » = aucun format envoyé, le modèle décide (les modèles d'édition gardent la forme de l'image source).",
         auto: "Non défini (le modèle décide)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (vidéo)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Taille",
@@ -90,7 +82,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} ne s'applique pas aux réglages {{kind}}.",
       unknownModel: "{{model}} n'est pas un modèle {{kind}}.",
-      ratio: "Le format {{ratio}} n'existe pas pour les images.",
     },
   },
 

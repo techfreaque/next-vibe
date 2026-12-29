@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           'Domyślne proporcje, np. 9:16. "auto" = bez proporcji, decyduje model (modele edycji zachowują kształt obrazu źródłowego).',
         auto: "Bez ustawienia (decyduje model)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (wideo)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Rozmiar",
@@ -89,7 +81,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} nie dotyczy ustawień typu {{kind}}.",
       unknownModel: "{{model}} to nie jest model typu {{kind}}.",
-      ratio: "Proporcje {{ratio}} nie są dostępne dla obrazów.",
     },
   },
 

@@ -25,10 +25,17 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { IMAGE_ASPECT_RATIO_CHOICES } from "../../image-generation/aspect-ratio";
 import { ImageQuality, ImageSize } from "../../image-generation/enum";
-import { ImageGenModelId } from "../../image-generation/models";
-import { VIDEO_ASPECT_RATIO_CHOICES } from "../../video-generation/aspect-ratio";
+import {
+  IMAGE_ASPECT_RATIO_CHOICES,
+  IMAGE_ASPECT_RATIOS,
+  ImageGenModelId,
+} from "../../image-generation/models";
+import { ASPECT_RATIO_AUTO } from "../../shared/aspect-ratio-presets";
+import {
+  VIDEO_ASPECT_RATIO_CHOICES,
+  VIDEO_ASPECT_RATIOS,
+} from "../../video-generation/aspect-ratio";
 import { VideoGenModelId } from "../../video-generation/models";
 import { STUDIO_DEFAULT_KINDS } from "./apply";
 import { STUDIO_DEFAULTS_ALIAS, STUDIO_DEFAULTS_SAVE_ALIAS } from "./constants";
@@ -40,6 +47,10 @@ const StudioDefaultsViewWidget = lazyWidget(() =>
 const StudioDefaultsSaveWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.StudioDefaultsSaveWidget })),
 );
+
+const STUDIO_ASPECT_RATIOS = [
+  ...new Set([...IMAGE_ASPECT_RATIOS, ...VIDEO_ASPECT_RATIOS]),
+];
 
 const ERROR_TYPES = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
@@ -232,18 +243,14 @@ const { POST } = createEndpoint({
         label: "post.fields.aspectRatio.label",
         description: "post.fields.aspectRatio.description",
         options: [
-          { value: "auto", label: "post.fields.aspectRatio.auto" },
-          { value: "1:1", label: "post.fields.aspectRatio.r1x1" },
-          { value: "16:9", label: "post.fields.aspectRatio.r16x9" },
-          { value: "9:16", label: "post.fields.aspectRatio.r9x16" },
-          { value: "4:3", label: "post.fields.aspectRatio.r4x3" },
-          { value: "3:4", label: "post.fields.aspectRatio.r3x4" },
-          { value: "3:2", label: "post.fields.aspectRatio.r3x2" },
-          { value: "2:3", label: "post.fields.aspectRatio.r2x3" },
-          { value: "21:9", label: "post.fields.aspectRatio.r21x9" },
-          { value: "9:21", label: "post.fields.aspectRatio.r9x21" },
+          { value: ASPECT_RATIO_AUTO, label: "post.fields.aspectRatio.auto" },
+          ...STUDIO_ASPECT_RATIOS.map((value) => ({
+            value,
+            label: "post.fields.aspectRatio.value" as const,
+            labelParams: { ratio: value },
+          })),
         ],
-        schema: z.enum(VIDEO_ASPECT_RATIO_CHOICES).optional(),
+        schema: z.enum([...STUDIO_ASPECT_RATIOS, ASPECT_RATIO_AUTO]).optional(),
       }),
       size: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

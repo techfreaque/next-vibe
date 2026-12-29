@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  aspectRatioToImageSize,
-  IMAGE_ASPECT_RATIOS,
-} from "next-vibe/agent/media/image-generation/aspect-ratio";
+import { aspectRatioToImageSize } from "next-vibe/agent/media/image-generation/aspect-ratio";
 import imageDefinitions from "next-vibe/agent/media/image-generation/definition";
 import {
   ImageQuality,
@@ -12,6 +9,7 @@ import {
 import { scopedTranslation as imageTranslation } from "next-vibe/agent/media/image-generation/i18n";
 import {
   getImageGenModelById,
+  IMAGE_ASPECT_RATIOS,
   ImageGenModelId,
 } from "next-vibe/agent/media/image-generation/models";
 import { getImagePromptLimit } from "next-vibe/agent/media/image-generation/prompt-limits";

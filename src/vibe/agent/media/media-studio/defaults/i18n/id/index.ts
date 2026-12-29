@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           'Rasio default, misalnya 9:16. "auto" = tidak mengirim rasio, model yang menentukan (model edit mempertahankan bentuk gambar sumber).',
         auto: "Tidak diatur (model yang menentukan)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (video)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Ukuran",
@@ -89,7 +81,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} tidak berlaku untuk default {{kind}}.",
       unknownModel: "{{model}} bukan model {{kind}}.",
-      ratio: "Rasio {{ratio}} tidak tersedia untuk gambar.",
     },
   },
 

@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           'Predvolený pomer, napr. 9:16. "auto" = žiadny pomer, rozhodne model (modely na úpravu zachovajú tvar predlohy).',
         auto: "Nenastavené (rozhodne model)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (video)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Veľkosť",
@@ -89,7 +81,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} neplatí pre predvolené nastavenia typu {{kind}}.",
       unknownModel: "{{model}} nie je model typu {{kind}}.",
-      ratio: "Pomer {{ratio}} pre obrázky nie je k dispozícii.",
     },
   },
 

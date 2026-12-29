@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           'Proporción predeterminada, p. ej. 9:16. "auto" = no se envía proporción y decide el modelo (los modelos de edición mantienen la forma de la imagen original).',
         auto: "Sin fijar (decide el modelo)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (vídeo)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Tamaño",
@@ -89,7 +81,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} no se aplica a los predeterminados de {{kind}}.",
       unknownModel: "{{model}} no es un modelo de {{kind}}.",
-      ratio: "{{ratio}} no está disponible para imágenes.",
     },
   },
 

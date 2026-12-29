@@ -38,6 +38,11 @@ import {
   IntelligenceLevel,
   ModelSelectionType,
 } from "../../skills/enum";
+import {
+  ASPECT_RATIO_AUTO,
+  MEDIA_ASPECT_RATIO_PRESETS,
+} from "../shared/aspect-ratio-presets";
+import { parseAspectRatio } from "./aspect-ratio";
 import { ImageSize } from "./enum";
 import {
   FLUX_3_KLEIN_REFERENCE_LIMITS,
@@ -2274,6 +2279,34 @@ function buildImageGenModelOptionsPool(): ImageGenModelOption[] {
 
 const imageGenModelOptionsPool: ImageGenModelOption[] =
   buildImageGenModelOptionsPool();
+
+export type ImageAspectRatio = `${number}:${number}`;
+
+/** Standard format hints plus published ratios on primary and fallback routes. */
+export const IMAGE_ASPECT_RATIOS = [
+  ...new Set<ImageAspectRatio>([
+    ...MEDIA_ASPECT_RATIO_PRESETS,
+    ...imageGenModelOptionsPool
+      .flatMap((route) =>
+        route.creditCostPerImage === undefined
+          ? []
+          : (route.supportedAspectRatios ?? []),
+      )
+      .filter(
+        (ratio): ratio is ImageAspectRatio =>
+          ratio === ratio.trim() && parseAspectRatio(ratio) !== null,
+      ),
+  ]),
+] as const;
+
+export const IMAGE_ASPECT_RATIO_CHOICES = [
+  ...IMAGE_ASPECT_RATIOS,
+  ASPECT_RATIO_AUTO,
+] as const;
+
+export function isImageAspectRatio(ratio: string): ratio is ImageAspectRatio {
+  return IMAGE_ASPECT_RATIOS.some((candidate) => candidate === ratio);
+}
 
 const imageGenModelOptionsIndex: Partial<
   Record<ImageGenModelId, ImageGenModelOption>

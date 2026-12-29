@@ -51,7 +51,6 @@ import {
 } from "../../models/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
-import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -75,6 +74,7 @@ import {
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
 import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
+import { ASPECT_RATIO_AUTO } from "../shared/aspect-ratio-presets";
 import {
   type MediaDownload,
   readDeliveredMedia,

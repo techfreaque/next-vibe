@@ -84,6 +84,8 @@ import {
 } from "./audio/transcriptions/repository";
 import { v1MediaJobs } from "./db";
 import { scopedTranslation } from "./i18n";
+import imageEditsEndpoints from "./images/edits/definition";
+import imageGenerationsEndpoints from "./images/generations/definition";
 import {
   mapImageQuality,
   mapImageShape,
@@ -341,12 +343,27 @@ describe("media mapping helpers", () => {
     expect(mapImageShape("1536x1024", undefined)?.aspectRatio).toBe("3:2");
     expect(mapImageShape("1536x1024", undefined)?.size).toBe("post.size.landscape1792");
     expect(mapImageShape("1024x1792", undefined)?.size).toBe("post.size.portrait1792");
+    expect(mapImageShape("1024x1280", undefined)?.aspectRatio).toBe("3:4");
     expect(mapImageShape("auto", undefined)?.explicit).toBe(false);
     expect(mapImageShape(undefined, "16:9")?.aspectRatio).toBe("16:9");
     expect(mapImageShape("big", undefined)).toBeNull();
     expect(mapImageQuality("hd")).toBe("post.quality.hd");
     expect(mapImageQuality("high")).toBe("post.quality.hd");
     expect(mapImageQuality("auto")).toBe("post.quality.standard");
+  });
+
+  it.each(["4:5", "5:4"])("accepts %s explicitly for both image operations", (ratio) => {
+    const request = {
+      model: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+      prompt: "A still life",
+      aspect_ratio: ratio,
+    };
+    expect(imageGenerationsEndpoints.POST.requestSchema.safeParse(request).success)
+      .toBe(true);
+    expect(imageEditsEndpoints.POST.requestSchema.safeParse({
+      ...request,
+      image_url: "https://example.com/reference.png",
+    }).success).toBe(true);
   });
 
   it("maps video sizes and music lengths", () => {

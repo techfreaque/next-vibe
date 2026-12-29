@@ -49,15 +49,7 @@ export const translations: typeof enTranslations = {
         description:
           'Rapporto predefinito, ad es. 9:16. "auto" = nessun rapporto inviato, decide il modello (i modelli di modifica mantengono la forma dell\'immagine di partenza).',
         auto: "Non impostato (decide il modello)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (video)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Dimensione",
@@ -89,7 +81,6 @@ export const translations: typeof enTranslations = {
     errors: {
       wrongKind: "{{field}} non vale per i predefiniti {{kind}}.",
       unknownModel: "{{model}} non è un modello {{kind}}.",
-      ratio: "{{ratio}} non è disponibile per le immagini.",
     },
   },
 

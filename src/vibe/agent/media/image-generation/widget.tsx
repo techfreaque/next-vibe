@@ -62,12 +62,7 @@ import {
   ModelSelectorTrigger,
 } from "../../models/widget/model-selector";
 import { ModelSelectionType } from "../../skills/enum";
-import {
-  aspectRatioToImageSize,
-  describeAspectRatio,
-  type ImageAspectRatio,
-  isImageAspectRatio,
-} from "./aspect-ratio";
+import { aspectRatioToImageSize, describeAspectRatio } from "./aspect-ratio";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "./constants";
 import type definition from "./definition";
 import { ImageSize } from "./enum";
@@ -76,7 +71,9 @@ import type { ImageGenModelSelection } from "./models";
 import {
   getBestImageGenModel,
   getImageGenModelById,
+  type ImageAspectRatio,
   ImageGenModelId,
+  isImageAspectRatio,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
 import { getImagePromptLimit } from "./prompt-limits";

@@ -10,11 +10,7 @@ import "server-only";
 
 import { createFixtureFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import {
-  IMAGE_ASPECT_RATIOS,
-  type ImageAspectRatio,
-  parseAspectRatio,
-} from "next-vibe/agent/media/image-generation/aspect-ratio";
+import { parseAspectRatio } from "next-vibe/agent/media/image-generation/aspect-ratio";
 import type { ImageGenerationPostRequestOutput } from "next-vibe/agent/media/image-generation/definition";
 import {
   ImageQuality,
@@ -23,8 +19,12 @@ import {
   type ImageSizeValue,
 } from "next-vibe/agent/media/image-generation/enum";
 import { scopedTranslation as imageScopedTranslation } from "next-vibe/agent/media/image-generation/i18n";
-import type { ImageGenModelOption } from "next-vibe/agent/media/image-generation/models";
+import type {
+  ImageAspectRatio,
+  ImageGenModelOption,
+} from "next-vibe/agent/media/image-generation/models";
 import { ImageGenerationRepository } from "next-vibe/agent/media/image-generation/repository";
+import { MEDIA_ASPECT_RATIO_PRESETS } from "next-vibe/agent/media/shared/aspect-ratio-presets";
 import { isModelOptionImageBased } from "next-vibe/agent/models/models";
 import { retiredModelMessage } from "next-vibe/agent/models/unavailable-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -69,7 +69,7 @@ interface ImageShape {
 function nearestAspectRatio(ratio: number): ImageAspectRatio {
   let best: ImageAspectRatio = "1:1";
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (const candidate of IMAGE_ASPECT_RATIOS) {
+  for (const candidate of MEDIA_ASPECT_RATIO_PRESETS) {
     const value = parseAspectRatio(candidate) ?? 1;
     const distance = Math.abs(Math.log(value) - Math.log(ratio));
     if (distance < bestDistance) {

@@ -83,6 +83,7 @@ import {
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
 import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
+import { ASPECT_RATIO_AUTO } from "../shared/aspect-ratio-presets";
 import {
   type MediaDownload,
   readDeliveredMedia,
@@ -115,7 +116,6 @@ import {
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { labelAiGeneratedImage } from "./ai-label";
 import {
-  ASPECT_RATIO_AUTO,
   aspectRatioToImageSize,
   describeAspectRatio,
   parseAspectRatio,

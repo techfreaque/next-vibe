@@ -6,7 +6,7 @@
  * response is nominal.
  */
 
-import { IMAGE_ASPECT_RATIOS } from "next-vibe/agent/media/image-generation/aspect-ratio";
+import { IMAGE_ASPECT_RATIOS } from "next-vibe/agent/media/image-generation/models";
 import { IMAGE_PROMPT_MAX_CHARS } from "next-vibe/agent/media/image-generation/prompt-limits";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {

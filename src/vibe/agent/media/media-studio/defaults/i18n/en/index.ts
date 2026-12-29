@@ -47,15 +47,7 @@ export const translations = {
         description:
           'Default ratio, e.g. 9:16. "auto" = send no ratio, so the model decides (edit models keep the source image\'s shape).',
         auto: "Not set (model decides)",
-        r1x1: "1:1",
-        r16x9: "16:9",
-        r9x16: "9:16",
-        r4x3: "4:3",
-        r3x4: "3:4",
-        r3x2: "3:2",
-        r2x3: "2:3",
-        r21x9: "21:9",
-        r9x21: "9:21 (video)",
+        value: "{{ratio}}",
       },
       size: {
         label: "Size",
@@ -87,7 +79,6 @@ export const translations = {
     errors: {
       wrongKind: "{{field}} does not apply to {{kind}} defaults.",
       unknownModel: "{{model}} is not in the {{kind}} model catalog.",
-      ratio: "{{ratio}} is not available for images.",
     },
   },
 

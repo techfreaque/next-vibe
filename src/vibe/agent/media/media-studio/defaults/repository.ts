@@ -20,8 +20,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { ASPECT_RATIO_AUTO } from "../../image-generation/aspect-ratio";
-import { ImageGenModelId } from "../../image-generation/models";
+import {
+  IMAGE_ASPECT_RATIO_CHOICES,
+  ImageGenModelId,
+} from "../../image-generation/models";
+import { ASPECT_RATIO_AUTO } from "../../shared/aspect-ratio-presets";
+import { VIDEO_ASPECT_RATIO_CHOICES } from "../../video-generation/aspect-ratio";
 import { VideoGenModelId } from "../../video-generation/models";
 import { type StudioSettings, toStudioSettings } from "../settings";
 import {
@@ -148,9 +152,19 @@ export class StudioDefaultsRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    if (data.kind === "image" && data.aspectRatio === "9:21") {
+    const ratios =
+      data.kind === "image"
+        ? IMAGE_ASPECT_RATIO_CHOICES
+        : VIDEO_ASPECT_RATIO_CHOICES;
+    if (
+      data.aspectRatio !== undefined &&
+      !ratios.some((ratio) => ratio === data.aspectRatio)
+    ) {
       return fail({
-        message: t("post.errors.ratio", { ratio: data.aspectRatio }),
+        message: t("post.errors.wrongKind", {
+          field: data.aspectRatio,
+          kind: data.kind,
+        }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }

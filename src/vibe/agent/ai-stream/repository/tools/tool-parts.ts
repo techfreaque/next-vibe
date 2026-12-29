@@ -49,11 +49,9 @@ import {
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
 import { IMAGE_CONCAT_ALIAS } from "../../../media/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../../media/image-crop/constants";
-import {
-  IMAGE_ASPECT_RATIO_CHOICES,
-  parseAspectRatio,
-} from "../../../media/image-generation/aspect-ratio";
+import { parseAspectRatio } from "../../../media/image-generation/aspect-ratio";
 import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { IMAGE_ASPECT_RATIO_CHOICES } from "../../../media/image-generation/models";
 import { imageBackgroundStringFormat } from "../../../media/shared/image-format";
 import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import { ApiProvider } from "../../../models/models";

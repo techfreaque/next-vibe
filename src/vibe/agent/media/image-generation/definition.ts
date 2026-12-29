@@ -25,7 +25,6 @@ import { z } from "zod";
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
 import { getModelPrice, isModelOptionImageBased } from "../../models/models";
 import { unknownModelErrorMap } from "../../models/unavailable-model-message";
-import { IMAGE_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
 import { IMAGE_GEN_ALIAS } from "./constants";
 import {
   ImageQuality,
@@ -36,6 +35,7 @@ import {
 import { scopedTranslation } from "./i18n";
 import {
   getImageGenModelById,
+  IMAGE_ASPECT_RATIO_CHOICES,
   ImageGenModelId,
   ImageGenModelIdOptions,
   imageGenModelOptions,

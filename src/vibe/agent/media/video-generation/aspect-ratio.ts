@@ -5,10 +5,13 @@
 
 import {
   ASPECT_RATIO_AUTO,
-  IMAGE_ASPECT_RATIOS,
-} from "../image-generation/aspect-ratio";
+  MEDIA_ASPECT_RATIO_PRESETS,
+} from "../shared/aspect-ratio-presets";
 
-export const VIDEO_ASPECT_RATIOS = [...IMAGE_ASPECT_RATIOS, "9:21"] as const;
+export const VIDEO_ASPECT_RATIOS = [
+  ...MEDIA_ASPECT_RATIO_PRESETS,
+  "9:21",
+] as const;
 
 export type VideoAspectRatio = (typeof VIDEO_ASPECT_RATIOS)[number];
 
