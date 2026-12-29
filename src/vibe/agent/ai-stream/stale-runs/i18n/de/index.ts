@@ -48,10 +48,8 @@ export const translations: typeof enTranslations = {
     },
   },
   interrupted: {
-    content:
-      "Diese Antwort ist abgebrochen, bevor sie fertig war. Der bisherige Text ist gespeichert. Versuche es erneut, um fortzufahren.",
-    notStarted:
-      "Deine Nachricht ist gespeichert, aber die Antwort wurde nie begonnen. Versuche es erneut, um sie zu starten.",
+    serverLost:
+      "Der Server ist beim Antworten ausgefallen. Versuche es erneut.",
   },
   errors: {
     failed: "Aufräumen hängender Läufe fehlgeschlagen: {{error}}",

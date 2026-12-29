@@ -47,10 +47,8 @@ export const translations: typeof enTranslations = {
     },
   },
   interrupted: {
-    content:
-      "Esta respuesta se cortó antes de terminar. Lo que ya estaba escrito se ha guardado. Reinténtalo para continuar.",
-    notStarted:
-      "Tu mensaje está guardado, pero la respuesta no llegó a empezar. Reinténtalo para iniciarla.",
+    serverLost:
+      "El servidor se detuvo mientras respondía. Vuelve a intentarlo.",
   },
   errors: {
     failed: "El barrido de la correa no pudo: {{error}}",

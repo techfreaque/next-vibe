@@ -14,8 +14,14 @@ export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, user, t, logger }) =>
-      AiStreamResumeRepository.getPendingDelivery(data, user, t, logger),
+    handler: ({ data, user, t, logger, locale }) =>
+      AiStreamResumeRepository.getPendingDelivery(
+        data,
+        user,
+        t,
+        logger,
+        locale,
+      ),
   },
   [Methods.POST]: {
     email: undefined,

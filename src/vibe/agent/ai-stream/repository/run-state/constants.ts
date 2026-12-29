@@ -126,6 +126,7 @@ export enum StreamErrorType {
   TIMEOUT_ERROR = "TIMEOUT_ERROR",
   /** User explicitly cancelled the generation - shown as a neutral "stopped" indicator */
   STREAM_INTERRUPTED = "STREAM_INTERRUPTED",
+  STREAM_OWNER_LOST = "STREAM_OWNER_LOST",
   /** The run ended before it wrote anything: its process died, nobody stopped it. */
   ANSWER_NOT_STARTED = "ANSWER_NOT_STARTED",
   TURN_STEP_LIMIT = "TURN_STEP_LIMIT",

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -10,6 +10,8 @@ import {
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { ChatModelId } from "../../models";
+import { CHAT_RUN_LEASE_MS } from "../../stale-runs/constants";
+import { StreamErrorType } from "../run-state/constants";
 import { scopedTranslation as resumeTranslation } from "../../resume/i18n";
 import { AiStreamResumeRepository } from "../../resume/repository";
 import {
@@ -74,6 +76,51 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
 
   beforeEach(() => {
     resetIncognitoDeliveryStoreForTest(makeMemoryDeliveryStore());
+  });
+
+  it("returns an expired turn with a stable retryable error even before its first token", async () => {
+    const threadId = crypto.randomUUID();
+    const questionId = crypto.randomUUID();
+    const memoryStore = makeMemoryDeliveryStore();
+    const saved = Promise.withResolvers<void>();
+    const store: IncognitoDeliveryStore = {
+      ...memoryStore,
+      setWithTtl: async (key, value, ttlMs) => {
+        await memoryStore.setWithTtl(key, value, ttlMs);
+        saved.resolve();
+      },
+    };
+    resetIncognitoDeliveryStoreForTest(store);
+    const collector = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, store);
+    collector.start(questionId);
+    await saved.promise;
+    const read = () => AiStreamResumeRepository.getPendingDelivery(
+      { threadId }, ownerGuest, t, logger, defaultLocale,
+    );
+    const running = await read();
+    expect(running).toMatchObject({
+      success: true,
+      data: { streamingState: ThreadStreamingState.STREAMING, messages: [] },
+    });
+    const future = Date.now() + CHAT_RUN_LEASE_MS + 1_000;
+    const clock = spyOn(Date, "now").mockReturnValue(future);
+    try {
+      const first = await read();
+      expect(first).toMatchObject({
+        success: true,
+        data: {
+          streamingState: ThreadStreamingState.IDLE,
+          messages: [expect.objectContaining({
+            parentId: questionId,
+            errorType: StreamErrorType.STREAM_OWNER_LOST,
+          })],
+        },
+      });
+      expect(await read()).toEqual(first);
+    } finally {
+      clock.mockRestore();
+      await collector.finish(ThreadStreamingState.IDLE);
+    }
   });
 
   it("coalesces checkpoints even when the mailbox keeps up with the stream", async () => {
@@ -191,6 +238,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       ownerGuest,
       t,
       logger,
+      defaultLocale,
     );
     expect(writes).toBe(2);
     expect(resumed).toMatchObject({
@@ -384,6 +432,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       ownerGuest,
       t,
       logger,
+      defaultLocale,
     );
     expect(resumed.success).toBe(true);
     if (!resumed.success) {
@@ -403,6 +452,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       otherGuest,
       t,
       logger,
+      defaultLocale,
     );
     expect(foreignRead.success).toBe(true);
     if (foreignRead.success) {
@@ -438,6 +488,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       ownerGuest,
       t,
       logger,
+      defaultLocale,
     );
     expect(afterAck.success).toBe(true);
     if (afterAck.success) {
@@ -473,6 +524,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       ownerAccount,
       t,
       logger,
+      defaultLocale,
     );
     expect(firstRead.success).toBe(true);
     const staleDeliveryId = firstRead.success
@@ -515,6 +567,7 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       ownerAccount,
       t,
       logger,
+      defaultLocale,
     );
     expect(secondRead.success).toBe(true);
     if (secondRead.success) {

@@ -30,7 +30,8 @@ export async function createErrorMessage(params: {
   turnCreditLimit?: MessageMetadata["turnCreditLimit"];
   sequenceId?: string | null;
   logger: EndpointLogger;
-}): Promise<void> {
+  ownerRunId?: string;
+}): Promise<boolean> {
   const metadata: MessageMetadata & {
     errorType: string;
     errorDetails?: Record<string, string | number | boolean | null>;
@@ -60,10 +61,10 @@ export async function createErrorMessage(params: {
         // Lock the thread so concurrent deletion either wins before the insert
         // or waits for it to commit instead of hitting a thread_id FK error.
         const [threadExists] = await tx
-          .select({ id: chatThreads.id })
+          .select({ id: chatThreads.id, runId: chatThreads.streamingRunId })
           .from(chatThreads)
           .where(eq(chatThreads.id, params.threadId))
-          .for("key share");
+          .for(params.ownerRunId === undefined ? "key share" : "no key update");
         if (!threadExists) {
           params.logger.warn(
             "createErrorMessage: thread does not exist, dropping ERROR message",
@@ -74,6 +75,13 @@ export async function createErrorMessage(params: {
               errorType: params.errorType,
             },
           );
+          return false;
+        }
+
+        if (
+          params.ownerRunId !== undefined &&
+          threadExists.runId !== params.ownerRunId
+        ) {
           return false;
         }
 
@@ -150,7 +158,7 @@ export async function createErrorMessage(params: {
   );
 
   if (!created) {
-    return;
+    return false;
   }
 
   params.logger.info("Created ERROR message", {
@@ -159,4 +167,5 @@ export async function createErrorMessage(params: {
     errorType: params.errorType,
     userId: params.user.id ?? "public",
   });
+  return true;
 }

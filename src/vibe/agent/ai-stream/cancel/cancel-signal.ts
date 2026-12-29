@@ -7,8 +7,8 @@
  *      controller directly. Confirmed abort, no hub hop, so a stream whose hub
  *      subscription was not live (or was lost) still stops.
  *
- * Plus the incognito fallback reap. Stored threads reap from the DB
- * streaming_state (repository.ts scheduleOrphanReap). Incognito threads have no
+ * Plus the incognito Stop fallback. Saved chats recover through the stale-run
+ * lease worker. Incognito threads have no
  * row, so the reap decides from the local run registry instead: a run that is
  * still registered ORPHAN_REAP_DELAY_MS after the cancel never finalized, and
  * nothing would ever emit the stream-finished the client is waiting for.

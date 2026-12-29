@@ -21,34 +21,20 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { recordStoppedRun } from "next-vibe/realtime/server/request-receipts";
 
-import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { cancelNativeChat } from "../providers/native-agent/chat-lifecycle/cancel";
-import {
-  nativeChatFence,
-  nativeChatTargets,
-  nativeClaimFields,
-} from "../providers/native-agent/chat-lifecycle/claim";
+import { nativeClaimFields } from "../providers/native-agent/chat-lifecycle/claim";
 import { scopedTranslation as nativeLifecycleTranslation } from "../providers/native-agent/chat-lifecycle/i18n";
 import { attachNativeChat } from "../providers/native-agent/chat-lifecycle/recovery";
-import {
-  type LocalCancelResult,
-  LocalStreamRuns,
-} from "../repository/run-state/local-stream-runs";
 import {
   clearStreamingState,
   setStreamingStateAborting,
 } from "../repository/run-state/stream";
 import { stopMessage, turnStoppedAt } from "../repository/setup/early-stop";
 import { withdrawMessage } from "../stream/withdraw-message";
-import {
-  cancelRowlessStream,
-  deliverStreamCancel,
-  localCancelEvidence,
-  ORPHAN_REAP_DELAY_MS,
-} from "./cancel-signal";
+import { cancelRowlessStream, deliverStreamCancel } from "./cancel-signal";
 import type {
   AiStreamCancelPostRequestOutput,
   AiStreamCancelPostResponseOutput,
@@ -114,102 +100,6 @@ export class cancelRepository {
     // runs is not its own. The page sends such a Stop again.
     const stoppedAt = await turnStoppedAt(user, [messageId]);
     return stoppedAt !== null && stoppedAt < newest.createdAt;
-  }
-
-  /**
-   * After a cancel was delivered to a 'streaming' thread, verify a live stream
-   * actually finalized it. Still ABORTING with the SAME run claim after
-   * ORPHAN_REAP_DELAY_MS means no process owns the stream any more: clear the
-   * state (owner-guarded, so a newer stream's claim is never clobbered) and
-   * emit stream-finished so every client unlocks.
-   */
-  private static scheduleOrphanReap(params: {
-    threadId: string;
-    rootFolderId: DefaultFolderId;
-    runId: string | null;
-    localCancel: LocalCancelResult | undefined;
-    cancelledAt: number;
-    user: JwtPayloadType;
-    logger: EndpointLogger;
-  }): void {
-    const {
-      threadId,
-      rootFolderId,
-      runId,
-      localCancel,
-      cancelledAt,
-      user,
-      logger,
-    } = params;
-    setTimeout(() => {
-      void (async (): Promise<void> => {
-        try {
-          const [current] = await db
-            .select(nativeClaimFields)
-            .from(chatThreads)
-            .where(eq(chatThreads.id, threadId))
-            .limit(1);
-          if (
-            !current ||
-            current.streamingState !== ThreadStreamingState.ABORTING ||
-            current.streamingRunId !== runId
-          ) {
-            // Finalized normally (or a newer stream took over) - nothing to do.
-            return;
-          }
-          const nativeFence = nativeChatFence(current);
-          if (nativeFence && nativeChatTargets(nativeFence).length > 0) {
-            return;
-          }
-          const localAtReap = LocalStreamRuns.get(threadId);
-          const matchingAtCancel =
-            localCancel?.run?.runId === runId ? localCancel : undefined;
-          logger.warn(
-            "[Cancel] No live stream finalized the cancel - clearing orphaned streaming state",
-            {
-              threadId,
-              runId,
-              streamFailureEvidence: localCancelEvidence(
-                matchingAtCancel ?? { run: null, abortedNow: false },
-                localAtReap?.runId === runId ? localAtReap : null,
-                cancelledAt,
-              ),
-              elapsedMs: Date.now() - cancelledAt,
-              reapDelayMs: ORPHAN_REAP_DELAY_MS,
-            },
-          );
-          const cleared = await clearStreamingState(
-            threadId,
-            logger,
-            user,
-            runId ?? undefined,
-          );
-          if (cleared.superseded) {
-            return;
-          }
-          const delivery = createMessagesEmitter(logger, user, {
-            threadId,
-            rootFolderId,
-          })("stream-finished", {
-            responseData: { streamingState: cleared.state },
-          });
-          await recordStoppedRun(threadId, {
-            by: "orphan-reap",
-            finalState: cleared.state,
-            superseded: false,
-            messagesPublishScheduled: delivery.delivered,
-            messagesRelayed: delivery.relayed,
-            at: Date.now(),
-          });
-        } catch (error) {
-          logger.error("[Cancel] Orphaned-stream reap failed", {
-            threadId,
-            runId,
-            error: parseError(error).message,
-          });
-        }
-      })();
-    }, ORPHAN_REAP_DELAY_MS);
   }
 
   static async cancelStream(
@@ -317,15 +207,9 @@ export class cancelRepository {
 
       // STREAMING: deliver abort signal immediately — before any DB writes — so
       // the stream loop stops as fast as possible. DB bookkeeping follows.
-      // ABORTING = an earlier cancel is still being finalized by the run (or
-      // its orphan reap is pending). A repeat cancel (double click, or the
-      // client re-sending after an in-flight stream POST) must re-signal the
-      // run, not declare the thread idle under a run that is still saving its
-      // partial answer. Local loops only: the orphan reap below guarantees a
-      // stream-finished; a remote loop keeps the old reset-to-idle unlock.
+      // Repeat Stop re-signals the owner. The lease reaper handles dead owners.
       const isRepeatCancel =
-        thread.streamingState === ThreadStreamingState.ABORTING &&
-        thread.loopInstanceId === null;
+        thread.streamingState === ThreadStreamingState.ABORTING;
       const isStreaming =
         thread.streamingState === ThreadStreamingState.STREAMING ||
         isRepeatCancel;
@@ -334,8 +218,6 @@ export class cancelRepository {
       // a vacuum. Must run the parked-task cancellation path instead.
       const isWaiting = thread.streamingState === ThreadStreamingState.WAITING;
 
-      let localCancel: LocalCancelResult | undefined;
-      let cancelledAt = Date.now();
       if (isStreaming) {
         const native = await cancelNativeChat(
           thread,
@@ -370,10 +252,13 @@ export class cancelRepository {
           // Before the signal: a run that does not listen yet finds this.
           await stopMessage(user, thread.streamingRunId);
         }
-        cancelledAt = Date.now();
-        localCancel = deliverStreamCancel(threadId, user, logger, {
+        deliverStreamCancel(threadId, user, logger, {
           runId: thread.streamingRunId ?? undefined,
         });
+      }
+
+      if (!isStreaming && !isWaiting) {
+        return success({ cancelled: false });
       }
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
@@ -409,45 +294,12 @@ export class cancelRepository {
           threadId,
           repeatCancel: isRepeatCancel,
         });
-        // The control signal is fire-and-forget: if the process that owned
-        // the stream died (deploy/restart mid-turn) the DB still says
-        // 'streaming' but nothing reacts, no stream-finished is ever emitted
-        // and the stop button hangs until the client's 15s safety timeout.
-        // Locally-looped threads only - a remote loop answers via the relay.
-        if (thread.loopInstanceId === null) {
-          cancelRepository.scheduleOrphanReap({
-            threadId,
-            rootFolderId: thread.rootFolderId,
-            runId: thread.streamingRunId,
-            localCancel,
-            cancelledAt,
-            user,
-            logger,
-          });
-        }
         // The abort triggers AbortErrorHandler which handles:
         // - Credit deduction for partial results
         // - DB content save
         // - isStreaming = false (via clearStreamingState in abort handler)
         // - WS error/interruption event
         return success({ cancelled: true });
-      }
-
-      if (!isWaiting) {
-        // Thread is IDLE (or ABORTING under a remote loop) — nothing to cancel.
-        // Reset to IDLE so the frontend unlocks.
-        await clearStreamingState(threadId, logger, user, undefined);
-        createMessagesEmitter(logger, user, {
-          threadId,
-          rootFolderId: thread.rootFolderId,
-        })("stream-finished", {
-          responseData: { streamingState: ThreadStreamingState.IDLE },
-        });
-        logger.info("[Cancel] Thread not streaming - nothing to cancel", {
-          threadId,
-          state: thread.streamingState,
-        });
-        return success({ cancelled: false });
       }
 
       // WAITING state: stream died but a parked escalated task or in-flight remote

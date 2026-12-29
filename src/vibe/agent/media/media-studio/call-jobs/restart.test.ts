@@ -1,3 +1,4 @@
+import { StaleRunReaperRepository } from "../../../ai-stream/stale-runs/repository";
 import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
 
 import { and, eq, sql } from "drizzle-orm";
@@ -160,7 +161,7 @@ async function submitInFirstProcess(leaveGracefully: boolean): Promise<{
     .where(and(eq(mediaCallJobs.threadId, threadId), eq(mediaCallJobs.providerJobId, providerJobId)))
     .returning();
   expect(job).toBeDefined();
-  await db.update(chatThreads).set({ streamingHeartbeatAt: expiredAt })
+  await db.update(chatThreads).set({ streamingHeartbeatAt: expiredAt, streamingHeartbeatRunId: runId })
     .where(eq(chatThreads.id, threadId));
   return { id: job.id, threadId, messageId, providerJobId };
 }
@@ -182,6 +183,9 @@ function fakeProvider(state: "success" | "failed"): typeof fetch {
 for (const state of ["success", "failed", "stopped"] as const) {
   it(`recovers an accepted video across processes when ${state}`, async () => {
     const job = await submitInFirstProcess(state === "failed");
+    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    expect(await db.select({ id: chatMessages.id }).from(chatMessages)
+      .where(and(eq(chatMessages.threadId, job.threadId), eq(chatMessages.role, ChatMessageRole.ERROR)))).toEqual([]);
     const waitingId = crypto.randomUUID();
     await db.insert(chatMessages).values({
       id: waitingId,

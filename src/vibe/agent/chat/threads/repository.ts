@@ -665,6 +665,7 @@ export class ThreadsRepository {
             streamingState: ThreadStreamingState.STREAMING,
             streamingRunId,
             streamingHeartbeatAt: new Date(),
+            streamingHeartbeatRunId: streamingRunId,
           }
         : {}),
       // Thread creation is fixture-agnostic: record/replay bookkeeping lives in

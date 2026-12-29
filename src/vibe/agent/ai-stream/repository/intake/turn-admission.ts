@@ -152,6 +152,7 @@ async function takeThread(
       streamingState: ThreadStreamingState.STREAMING,
       streamingRunId: runId,
       streamingHeartbeatAt: now,
+      streamingHeartbeatRunId: runId,
       updatedAt: now,
     })
     .where(eq(chatThreads.id, threadId));

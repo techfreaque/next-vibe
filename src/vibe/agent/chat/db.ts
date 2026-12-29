@@ -684,6 +684,8 @@ export const chatThreads = pgTable(
     // live (any HA node, shared DB). The stale-run reaper only takes over a
     // claim whose heartbeat stopped. NULL = claimed before heartbeats existed.
     streamingHeartbeatAt: timestamp("streaming_heartbeat_at"),
+    // Only this run advertises the short heartbeat cadence during a rolling release.
+    streamingHeartbeatRunId: text("streaming_heartbeat_run_id"),
 
     // ── Cross-instance identity (placement is DATA — it replicates verbatim; ──
     // ── these columns carry ownership/routing, never the folder path)       ──
@@ -1124,7 +1126,7 @@ export type NewChatFolder = z.infer<typeof insertChatFolderSchema>;
 
 export type ChatThread = Omit<
   z.infer<typeof selectChatThreadSchema>,
-  "legacyRunFolderId" | "placementUpdatedAt"
+  "legacyRunFolderId" | "placementUpdatedAt" | "streamingHeartbeatRunId"
 > & {
   rootFolderId: DefaultFolderId;
   canEdit?: boolean;

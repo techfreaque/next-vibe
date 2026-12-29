@@ -171,6 +171,7 @@ async function claimNextDelivery(
         streamingState: ThreadStreamingState.STREAMING,
         streamingRunId: runId,
         streamingHeartbeatAt: now,
+        streamingHeartbeatRunId: runId,
         updatedAt: now,
       })
       .where(

@@ -24,17 +24,24 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEffect } from "react";
 import { z } from "zod";
 
+import { StreamErrorType } from "../../../../../ai-stream/repository/run-state/constants";
 import resumeDefinition from "../../../../../ai-stream/resume/definition";
+import { CHAT_RUN_SWEEP_MS } from "../../../../../ai-stream/stale-runs/constants";
 import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
-import { ThreadStreamingState } from "../../../../enum";
+import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
 import { useChatStore } from "../../../../hooks/store";
 import { useChatNavigationStoreApi } from "../../../../hooks/use-chat-navigation-store";
 import { finishIncognitoThreadIfIncognito } from "../../../../incognito/event-persist";
 import { saveMessage } from "../../../../incognito/storage";
 import threadsDefinition from "../../../definition";
 import definition from "../definition";
+import { walkToLeaf } from "../live-history";
 import { ChatMessagesRepositoryClient } from "../repository-client";
-import { removeAllOptimistic, upsertMessage } from "./update-messages";
+import {
+  getCachedMessages,
+  removeAllOptimistic,
+  upsertMessage,
+} from "./update-messages";
 
 /** Coalesce simultaneous resync / pageshow / visibilitychange / mount checks. */
 const inFlightRecoveries = new Map<
@@ -73,6 +80,8 @@ export async function recoverIncognitoThreadDelivery(params: {
   freshReadRequired?: boolean;
   /** A completion arrived on the owner channel after the mailbox was written. */
   finishedOnServer?: boolean;
+  /** Routine liveness reads leave live text delivery to the event stream. */
+  onlySettled?: boolean;
 }): Promise<boolean> {
   const { threadId, user, logger, locale, fromReplayGap } = params;
   if (!z.uuid().safeParse(threadId).success) {
@@ -154,12 +163,62 @@ export async function recoverIncognitoThreadDelivery(params: {
       lostMailboxReads.delete(threadId);
 
       if (
+        params.onlySettled &&
+        pending.data.streamingState === ThreadStreamingState.STREAMING
+      ) {
+        return false;
+      }
+      if (
         pending.data.deliveryId !== null ||
         pending.data.messages.length > 0
       ) {
         flushCacheWrites(key);
         const delivered = pending.data.messages;
-        for (const msg of delivered) {
+        const interrupted = delivered.some(
+          ({ errorType }) => errorType === StreamErrorType.STREAM_OWNER_LOST,
+        );
+        if (interrupted && runSettledDuringFetch) {
+          return false;
+        }
+        const cached = interrupted
+          ? getCachedMessages(threadId, rootFolderId, logger)
+          : [];
+        const byId = new Map(cached.map((row) => [row.id, row]));
+        for (const row of delivered) {
+          const seen = byId.get(row.id)?.content;
+          const parentId =
+            row.errorType === StreamErrorType.STREAM_OWNER_LOST && row.parentId
+              ? walkToLeaf(
+                  cached.filter(
+                    ({ role, metadata }) =>
+                      role !== ChatMessageRole.USER &&
+                      role !== ChatMessageRole.ERROR &&
+                      !metadata?.isOptimistic,
+                  ),
+                  row.parentId,
+                )
+              : row.parentId;
+          const parent =
+            parentId && parentId !== row.parentId
+              ? byId.get(parentId)
+              : undefined;
+          if (parent) {
+            // The browser may have received another delta after the last checkpoint.
+            const savedParent = await saveMessage(
+              {
+                ...parent,
+                metadata: { ...parent.metadata, isStreaming: false },
+              },
+              logger,
+            );
+            upsertMessage(threadId, rootFolderId, logger, savedParent);
+          }
+          const msg = {
+            ...row,
+            parentId,
+            content:
+              seen && seen.startsWith(row.content ?? "") ? seen : row.content,
+          };
           upsertMessage(threadId, rootFolderId, logger, msg);
           const stored = await saveMessage(msg, logger);
           if (stored !== msg) {
@@ -413,6 +472,27 @@ export function useIncognitoReplayRecovery(
     // returning to a thread whose turn finished while away).
     recover(false);
 
+    const mailboxTimer = setInterval(() => {
+      const current = apiClient.getEndpointData(definition.GET, logger, {
+        urlPathParams,
+        requestData,
+      });
+      if (
+        hasLocalIncognitoRun(threadId) ||
+        (current?.success &&
+          current.data.streamingState === ThreadStreamingState.STREAMING)
+      ) {
+        void recoverIncognitoThreadDelivery({
+          threadId,
+          user,
+          logger,
+          locale,
+          fromReplayGap: false,
+          onlySettled: true,
+        });
+      }
+    }, CHAT_RUN_SWEEP_MS);
+
     // 1. WS replay gap (>120 s disconnect or resume-reconcile), or a channel
     // that only went live long after the mount read above. The second one says
     // nothing about a run started here, so an empty mailbox must not end it.
@@ -448,6 +528,7 @@ export function useIncognitoReplayRecovery(
     });
 
     return (): void => {
+      clearInterval(mailboxTimer);
       stopPageShow();
       stopVisibility();
       stopRunWatch();

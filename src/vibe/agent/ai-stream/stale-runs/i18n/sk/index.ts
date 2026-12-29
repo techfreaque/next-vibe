@@ -49,10 +49,7 @@ export const translations: typeof enTranslations = {
     },
   },
   interrupted: {
-    content:
-      "Táto odpoveď sa prerušila skôr, než bola hotová. Doterajší text je uložený. Ak chceš pokračovať, skús to znova.",
-    notStarted:
-      "Tvoja správa je uložená, ale odpoveď sa vôbec nezačala. Skús to znova a spustí sa.",
+    serverLost: "Server sa počas odpovede zastavil. Skús to znova.",
   },
   errors: {
     failed: "Obnova zaseknutých vlákien zlyhala: {{error}}",

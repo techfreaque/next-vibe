@@ -2007,6 +2007,17 @@ export class ServerStartRepository {
       logger.vibe(formatSkip("Database setup skipped"));
     }
 
+    if (runNext || runTasks) {
+      // Standbys skip migrations and task execution but still serve chat.
+      void trackStartupPhase("stale-run-worker", async () => {
+        const { startStaleRunWorker } =
+          await import("../../../agent/ai-stream/stale-runs/worker");
+        startStaleRunWorker(locale, logger);
+      }).catch((error: Error) => {
+        logger.error("[StaleRuns] Worker startup failed", parseError(error));
+      });
+    }
+
     if (!runTasks) {
       logger.vibe(formatSkip("Task runner skipped"));
     }

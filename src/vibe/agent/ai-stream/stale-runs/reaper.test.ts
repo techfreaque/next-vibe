@@ -9,6 +9,7 @@
  */
 
 import { and, eq, inArray } from "drizzle-orm";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -19,6 +20,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import messagesDefinition from "../../chat/threads/[threadId]/messages/definition";
 import { StreamErrorType } from "../repository/run-state/constants";
 import {
   beatOwnedRuns,
@@ -30,6 +32,9 @@ import {
   type StaleRunCandidate,
   StaleRunReaperRepository,
 } from "./repository";
+
+import { CHAT_RUN_HEARTBEAT_MS, CHAT_RUN_LEASE_MS } from "./constants";
+import { startStaleRunWorker } from "./worker";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const MIN = 60_000;
@@ -322,7 +327,7 @@ describe("stale-run reaper", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]?.parentId).toBe(assistantIdOf.get(ids.stale));
     // The column is what a reload renders from.
-    expect(errors[0]?.errorType).toBe(StreamErrorType.STREAM_INTERRUPTED);
+    expect(errors[0]?.errorType).toBe(StreamErrorType.STREAM_OWNER_LOST);
 
     // Swept again: nothing left to do.
     expect(await candidateFor(ids.stale)).toBeUndefined();
@@ -501,7 +506,7 @@ describe("stale-run reaper", () => {
     expect(result.outcome).toBe("reaped");
     expect(
       (await interruptions(threadId)).map(({ errorType }) => errorType),
-    ).toEqual([StreamErrorType.ANSWER_NOT_STARTED]);
+    ).toEqual([StreamErrorType.STREAM_OWNER_LOST]);
   });
 
   it("does not replay a queue abandoned long ago", async () => {
@@ -535,3 +540,97 @@ describe("stale-run reaper", () => {
     expect(await candidateFor(ids.beating)).toBeUndefined();
   });
 });
+
+it("a second process serves the partial answer and one error after SIGKILL", async () => {
+  const admin = await resolveTestAdminUser();
+  const threadId = crypto.randomUUID();
+  const questionId = crypto.randomUUID();
+  const answerId = crypto.randomUUID();
+  await db.insert(chatThreads).values({
+    id: threadId,
+    userId: admin.id,
+    title: "Process failure test",
+    rootFolderId: DefaultFolderId.PRIVATE,
+  });
+  const receiver = new AbortController();
+  const writer = Bun.spawn([
+    process.execPath, "--no-env-file", "--preload",
+    "./src/vibe/tooling/testing/child-process-preload.ts", "--eval",
+    `
+      import { db } from "./src/vibe/database";
+      import { chatMessages } from "./src/vibe/agent/chat/db";
+      import { ChatMessageRole } from "./src/vibe/agent/chat/enum";
+      import { admitSend } from "./src/vibe/agent/ai-stream/repository/intake/turn-admission";
+      import { createEndpointLogger } from "./src/vibe/logger/server";
+      import { defaultLocale } from "./src/vibe/core/i18n/core/config";
+      const logger = createEndpointLogger(false, defaultLocale);
+      const threadId = "${threadId}";
+      if (await admitSend(threadId, logger) === "wait") process.exit(1);
+      await db.insert(chatMessages).values([
+        { id: "${questionId}", threadId, role: ChatMessageRole.USER, content: "Question", authorId: "${admin.id}" },
+        { id: "${answerId}", threadId, role: ChatMessageRole.ASSISTANT, parentId: "${questionId}", content: "Part of an answer", isAI: true, metadata: { isStreaming: true } },
+      ]);
+      process.stdout.write("WRITING\\n");
+      setInterval(() => {}, 1_000);
+    `,
+  ], { stdout: "pipe", stderr: "inherit" });
+  try {
+    const reader = writer.stdout.getReader();
+    try {
+      let output = "";
+      while (!output.includes("WRITING\n")) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        output += new TextDecoder().decode(value);
+      }
+      expect(output).toContain("WRITING\n");
+    } finally {
+      reader.releaseLock();
+    }
+
+    startStaleRunWorker(defaultLocale, logger, receiver.signal);
+    await Bun.sleep(CHAT_RUN_LEASE_MS + CHAT_RUN_HEARTBEAT_MS);
+    const readPage = () => sendTestRequest({
+      endpoint: messagesDefinition.GET,
+      user: admin,
+      urlPathParams: { threadId },
+      data: { rootFolderId: DefaultFolderId.PRIVATE },
+      toolExecutionContext: undefined,
+    });
+    expect(await readPage()).toMatchObject({
+      success: true,
+      data: { streamingState: ThreadStreamingState.STREAMING },
+    });
+
+    writer.kill("SIGKILL");
+    await writer.exited;
+    const deadline = Date.now() + CHAT_RUN_LEASE_MS + 2 * CHAT_RUN_HEARTBEAT_MS;
+    let page = await readPage();
+    while (page.success && page.data.streamingState !== ThreadStreamingState.IDLE && Date.now() < deadline) {
+      await Bun.sleep(200);
+      page = await readPage();
+    }
+    expect(page).toMatchObject({
+      success: true,
+      data: {
+        streamingState: ThreadStreamingState.IDLE,
+        messages: expect.arrayContaining([
+          expect.objectContaining({ id: answerId, content: "Part of an answer", metadata: expect.objectContaining({ isStreaming: false }) }),
+          expect.objectContaining({ parentId: answerId, errorType: StreamErrorType.STREAM_OWNER_LOST }),
+        ]),
+      },
+    });
+    const errors = await db.select({ id: chatMessages.id }).from(chatMessages)
+      .where(and(eq(chatMessages.threadId, threadId), eq(chatMessages.role, ChatMessageRole.ERROR)));
+    expect(errors).toHaveLength(1);
+  } finally {
+    receiver.abort();
+    if (writer.exitCode === null) {
+      writer.kill("SIGKILL");
+    }
+    await writer.exited;
+    await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  }
+}, 60_000);

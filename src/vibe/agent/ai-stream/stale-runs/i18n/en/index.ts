@@ -46,10 +46,8 @@ export const translations = {
     },
   },
   interrupted: {
-    content:
-      "This answer broke off before it was finished. What was written is saved. Retry to continue.",
-    notStarted:
-      "Your message is saved, but its answer never started. Retry to start it.",
+    serverLost:
+      "The server stopped while answering. Retry to start the answer again.",
   },
   errors: {
     failed: "Stale run sweep failed: {{error}}",

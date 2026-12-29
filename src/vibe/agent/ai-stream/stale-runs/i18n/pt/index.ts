@@ -48,10 +48,8 @@ export const translations: typeof enTranslations = {
     },
   },
   interrupted: {
-    content:
-      "Esta resposta foi interrompida antes do fim. O que já estava escrito foi salvo. Tente de novo para continuar.",
-    notStarted:
-      "Sua mensagem foi salva, mas a resposta nem chegou a começar. Tente de novo para iniciá-la.",
+    serverLost:
+      "O servidor parou durante a resposta. Tenta novamente para reiniciar a resposta.",
   },
   errors: {
     failed: "Falha ao liberar conversas travadas: {{error}}",

@@ -305,6 +305,7 @@ function VisibleErrorMessageBubble({
       isStepLimit ||
       inferenceAccess.success ||
       reportedErrorMessageIds.has(message.id) ||
+      message.errorType === StreamErrorType.STREAM_OWNER_LOST ||
       CUT_OFF_TURNS.has(message.errorType ?? "")
     ) {
       return;

@@ -451,6 +451,9 @@ export class AiStreamRepository {
         ? undefined
         : (turn): void => {
             answeredBeforeSetup = true;
+            confirmedIncognitoRun?.delivery.start(
+              data.userMessageId ?? data.parentMessageId ?? null,
+            );
             onAccepted?.(turn);
           },
       incognitoConfirmation: confirmedIncognitoRun
@@ -694,6 +697,9 @@ export class AiStreamRepository {
         incognitoRun,
         incognitoDelivery,
       };
+      incognitoDelivery?.start(
+        data.userMessageId ?? data.parentMessageId ?? null,
+      );
       lease.handedOff = true;
       onAccepted?.({
         threadId: threadResultThreadId,

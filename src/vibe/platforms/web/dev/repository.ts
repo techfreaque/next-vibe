@@ -376,6 +376,9 @@ export class DevRepository {
             });
           }
         }
+        const { startStaleRunWorker } =
+          await import("../../../agent/ai-stream/stale-runs/worker");
+        startStaleRunWorker(locale, logger, shutdownController.signal);
         return DevRepository.startTaskRunnerIfEnabled(
           data,
           locale,

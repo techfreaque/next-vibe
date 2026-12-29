@@ -18,8 +18,14 @@
 
 import "server-only";
 
-import { clearTimeout, setTimeout } from "node:timers";
+import {
+  clearInterval,
+  clearTimeout,
+  setInterval,
+  setTimeout,
+} from "node:timers";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
 import {
@@ -35,6 +41,13 @@ import {
   ThreadStreamingStateDB,
 } from "../../../chat/enum";
 import { ChatModelId } from "../../models";
+import {
+  CHAT_RUN_HEARTBEAT_MS,
+  CHAT_RUN_LEASE_MS,
+} from "../../stale-runs/constants";
+import { scopedTranslation } from "../../stale-runs/i18n";
+import { StreamErrorType } from "../run-state/constants";
+import { buildSseMessageRow } from "./db-writer/sse-row";
 
 const KEY_PREFIX = "ai-stream:incognito-delivery:";
 /** Safety TTL so abandoned tabs never leak Redis memory (24 hours). */
@@ -186,6 +199,9 @@ const storedDeliverySchema = z.object({
   threadId: z.string().uuid(),
   streamingState: z.enum(ThreadStreamingStateDB),
   finishedAt: z.string().nullable(),
+  ownerHeartbeatAt: z.number().optional(),
+  turnParentId: z.uuid().nullable().optional(),
+  turnTailId: z.uuid().optional(),
   messages: z.array(storedMessageSchema),
 });
 
@@ -194,6 +210,9 @@ export interface IncognitoPendingDelivery {
   readonly threadId: string;
   readonly streamingState: ThreadStreamingState;
   readonly finishedAt: string | null;
+  readonly ownerHeartbeatAt?: number;
+  readonly turnParentId?: string | null;
+  readonly turnTailId?: string;
   readonly messages: ChatMessage[];
 }
 
@@ -378,6 +397,9 @@ export class IncognitoTurnDeliveryCollector {
   private readonly history: ReadonlyMap<string, ChatMessage>;
   private readonly deliveryId = crypto.randomUUID();
   private finished = false;
+  private ownerTimer: ReturnType<typeof setInterval> | null = null;
+  private turnParentId: string | null = null;
+  private publishedLease = false;
   private checkpointStarted = false;
   private checkpointTimer: ReturnType<typeof setTimeout> | null = null;
   private writeInFlight: Promise<void> | null = null;
@@ -397,6 +419,19 @@ export class IncognitoTurnDeliveryCollector {
     history: readonly ChatMessage[] = [],
   ) {
     this.history = new Map(history.map((message) => [message.id, message]));
+  }
+
+  /** Publish liveness even when the provider has produced no message or token. */
+  start(turnParentId: string | null): void {
+    if (this.finished || this.ownerTimer || this.store === NO_DELIVERY_STORE) {
+      return;
+    }
+    this.turnParentId = turnParentId;
+    this.ownerTimer = setInterval(() => {
+      this.enqueueWrite(ThreadStreamingState.STREAMING, null);
+    }, CHAT_RUN_HEARTBEAT_MS);
+    unrefTimer(this.ownerTimer);
+    this.enqueueWrite(ThreadStreamingState.STREAMING, null);
   }
 
   /** Observe a WS publish on the messages channel (synchronous hook). */
@@ -431,6 +466,10 @@ export class IncognitoTurnDeliveryCollector {
   /** Persist the finalized turn before `stream-finished` is emitted. */
   async finish(streamingState: ThreadStreamingState): Promise<void> {
     this.finished = true;
+    if (this.ownerTimer) {
+      clearInterval(this.ownerTimer);
+      this.ownerTimer = null;
+    }
     if (this.store !== NO_DELIVERY_STORE) {
       if (this.checkpointTimer !== null) {
         clearTimeout(this.checkpointTimer);
@@ -519,6 +558,9 @@ export class IncognitoTurnDeliveryCollector {
         const key = storageKey(this.user, this.threadId);
         const existingRaw = await this.store.get(key);
         const existing = existingRaw ? parseStoredDelivery(existingRaw) : null;
+        if (this.publishedLease && existing?.deliveryId !== this.deliveryId) {
+          continue;
+        }
         const mergedMessages = existing
           ? mergeMessageLists(existing.messages, snapshot)
           : snapshot;
@@ -527,6 +569,13 @@ export class IncognitoTurnDeliveryCollector {
           threadId: this.threadId,
           streamingState: update.streamingState,
           finishedAt: update.finishedAt,
+          ...(update.finishedAt === null && this.ownerTimer
+            ? {
+                ownerHeartbeatAt: Date.now(),
+                turnParentId: this.turnParentId,
+                turnTailId: snapshot.at(-1)?.id,
+              }
+            : {}),
           messages: mergedMessages,
         };
         await this.store.setWithTtl(
@@ -534,6 +583,7 @@ export class IncognitoTurnDeliveryCollector {
           JSON.stringify(payload),
           INCOGNITO_DELIVERY_TTL_MS,
         );
+        this.publishedLease ||= payload.ownerHeartbeatAt !== undefined;
       } catch {
         // Never fail the stream on a delivery mailbox write error.
       }
@@ -553,6 +603,49 @@ export async function readIncognitoDelivery(
     return null;
   }
   return parseStoredDelivery(raw);
+}
+
+/** An expired mailbox is delivered once through the same browser save and ack. */
+export function recoverInterruptedDelivery(
+  pending: IncognitoPendingDelivery,
+  locale: CountryLanguage,
+): IncognitoPendingDelivery {
+  if (
+    pending.streamingState !== ThreadStreamingState.STREAMING ||
+    pending.ownerHeartbeatAt === undefined ||
+    Date.now() - pending.ownerHeartbeatAt <= CHAT_RUN_LEASE_MS
+  ) {
+    return pending;
+  }
+  const createdAt = new Date(pending.ownerHeartbeatAt + CHAT_RUN_LEASE_MS);
+  const messages = pending.messages.map((row) =>
+    row.metadata?.isStreaming
+      ? { ...row, metadata: { ...row.metadata, isStreaming: false } }
+      : row,
+  );
+  const leaf = messages.find(({ id }) => id === pending.turnTailId);
+  if (leaf?.role !== ChatMessageRole.ERROR) {
+    const { t } = scopedTranslation.scopedT(locale);
+    messages.push(
+      buildSseMessageRow({
+        id: pending.deliveryId,
+        threadId: pending.threadId,
+        role: ChatMessageRole.ERROR,
+        parentId: leaf?.id ?? pending.turnParentId ?? null,
+        sequenceId: leaf?.sequenceId,
+        content: t("interrupted.serverLost"),
+        errorType: StreamErrorType.STREAM_OWNER_LOST,
+        createdAt,
+        updatedAt: createdAt,
+      }),
+    );
+  }
+  return {
+    ...pending,
+    streamingState: ThreadStreamingState.IDLE,
+    finishedAt: createdAt.toISOString(),
+    messages,
+  };
 }
 
 /**

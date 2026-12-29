@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { z } from "zod";
 
+import { StreamErrorType } from "../../agent/ai-stream/repository/run-state/constants";
 import type { WidgetData } from "../../core/utils/json";
 import { deltaOffset, LiveTextRuns, snapshotIsSettled } from "./live-text";
 
@@ -74,6 +75,29 @@ describe("live text", () => {
     expect(text(data)).toBe("Hello you");
     expect(text(runs.applyTo(page("Hello")))).toBe("Hello you");
     expect(text(runs.applyTo(page(null)))).toBe("Hello you");
+  });
+
+  it("keeps received text when reconnecting to an interrupted answer", () => {
+    const runs = new LiveTextRuns();
+    runs.receive(delta("lo you"), 3);
+    expect(text(runs.applyTo(page("Hel")))).toBe("Hello you");
+    const interrupted = {
+      streamingState: "idle",
+      messages: [
+        { id: "question", role: "user", content: "?" },
+        { id: ID, parentId: "question", role: "assistant", content: "Hello" },
+        {
+          id: "error", parentId: ID, role: "error", content: "Server stopped",
+          errorType: StreamErrorType.STREAM_OWNER_LOST,
+        },
+      ],
+    };
+    runs.settleSnapshot(interrupted);
+    expect(text(runs.applyTo(interrupted))).toBe("Hello you");
+
+    const completed = { ...interrupted, messages: interrupted.messages.slice(0, 2) };
+    runs.settleSnapshot(completed);
+    expect(text(runs.applyTo(completed))).toBe("Hello");
   });
 
   it("goes on after an accepted hole, and a complete row still heals it", () => {

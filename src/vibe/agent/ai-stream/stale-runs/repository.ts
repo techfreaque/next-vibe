@@ -13,8 +13,8 @@
  * Reaping a thread: compare-and-set the claim to a reaper run id (still stale,
  * same observed claim) so concurrent reapers and a revived owner never both
  * act; clear leftover isStreaming flags (the partial answer itself is already
- * in the DB through the throttled writes); append a STREAM_INTERRUPTED message
- * after the last message (shown as "stopped" with a retry); clear the state
+ * in the DB through the throttled writes); append a STREAM_OWNER_LOST message
+ * after the last message (shown with Retry); clear the state
  * owner-guarded; emit to every view; start the oldest queued message.
  *
  * Two kinds of messages get no answer to interrupt and start again instead: one
@@ -28,13 +28,13 @@ import "server-only";
 import {
   and,
   asc,
-  desc,
   eq,
   gt,
   inArray,
   isNotNull,
   isNull,
   lt,
+  ne,
   notExists,
   or,
   type SQL,
@@ -66,11 +66,18 @@ import {
   recoverNativeChatsAtBoot,
 } from "../providers/native-agent/chat-lifecycle/recovery";
 import { requeueDeadStart } from "../repository/intake/queued-start";
+import { conversationTip } from "../repository/intake/turn-admission";
 import { buildSseMessageRow } from "../repository/messages/db-writer/sse-row";
 import { StreamErrorType } from "../repository/run-state/constants";
+import {
+  registerOwnedRun,
+  releaseOwnedRun,
+} from "../repository/run-state/run-heartbeat";
 import { clearStreamingState } from "../repository/run-state/stream";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
+  CHAT_RUN_LEASE_MS,
+  STALE_RUN_BATCH_SIZE,
   STALE_RUN_QUEUED_MAX_AGE_MS,
   STALE_RUN_REAPER_RUN_PREFIX,
   STALE_RUN_SWEEP_INTERVAL_MINUTES,
@@ -115,6 +122,7 @@ export type ProcessQueuedFn = (params: {
 interface StaleCutoffs {
   local: Date;
   remote: Date;
+  fastOnly?: boolean;
 }
 
 const defaultProcessQueued: ProcessQueuedFn = async ({
@@ -139,6 +147,27 @@ const defaultProcessQueued: ProcessQueuedFn = async ({
 };
 
 export class StaleRunReaperRepository {
+  /** Each serving node checks the same leases. The claim update chooses the winner. */
+  static async reapExpiredLeases(
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const cutoff = new Date(Date.now() - CHAT_RUN_LEASE_MS);
+    const cutoffs = { local: cutoff, remote: cutoff, fastOnly: true };
+    const candidates = await StaleRunReaperRepository.findCandidates(
+      cutoffs,
+      STALE_RUN_BATCH_SIZE,
+    );
+    for (const candidate of candidates) {
+      await StaleRunReaperRepository.reapThread(
+        candidate,
+        cutoffs,
+        locale,
+        logger,
+      );
+    }
+  }
+
   static async reap(
     data: StaleRunReaperPostRequestOutput,
     logger: EndpointLogger,
@@ -299,8 +328,32 @@ export class StaleRunReaperRepository {
           ),
       ),
       or(
-        and(isNull(chatThreads.loopInstanceId), expired(cutoffs.local)),
-        and(isNotNull(chatThreads.loopInstanceId), expired(cutoffs.remote)),
+        and(
+          eq(chatThreads.streamingHeartbeatRunId, chatThreads.streamingRunId),
+          lt(
+            chatThreads.streamingHeartbeatAt,
+            sql`(clock_timestamp() AT TIME ZONE 'UTC') - ${CHAT_RUN_LEASE_MS} * interval '1 millisecond'`,
+          ),
+        ),
+        cutoffs.fastOnly
+          ? undefined
+          : and(
+              or(
+                isNull(chatThreads.streamingHeartbeatRunId),
+                isNull(chatThreads.streamingRunId),
+                ne(
+                  chatThreads.streamingHeartbeatRunId,
+                  chatThreads.streamingRunId,
+                ),
+              ),
+              or(
+                and(isNull(chatThreads.loopInstanceId), expired(cutoffs.local)),
+                and(
+                  isNotNull(chatThreads.loopInstanceId),
+                  expired(cutoffs.remote),
+                ),
+              ),
+            ),
       ),
     );
   }
@@ -509,23 +562,42 @@ export class StaleRunReaperRepository {
       // 1. Compare-and-set: same observed claim, still stale. Exactly one
       //    reaper wins; an owner that beat in between keeps its run. The
       //    state stays as is, so new messages keep queueing until step 5.
-      const [claimed] = await db
-        .update(chatThreads)
-        .set({
-          streamingRunId: reaperRunId,
-          streamingHeartbeatAt: new Date(),
-        })
-        .where(
-          and(
-            eq(chatThreads.id, threadId),
-            eq(chatThreads.streamingState, candidate.streamingState),
-            candidate.streamingRunId === null
-              ? isNull(chatThreads.streamingRunId)
-              : eq(chatThreads.streamingRunId, candidate.streamingRunId),
-            StaleRunReaperRepository.stalePredicate(cutoffs),
-          ),
-        )
-        .returning({ id: chatThreads.id });
+      const claimed = await db.transaction(async (tx) => {
+        const [claim] = await tx
+          .update(chatThreads)
+          .set({
+            streamingRunId: reaperRunId,
+            streamingHeartbeatRunId: reaperRunId,
+            streamingHeartbeatAt: sql`clock_timestamp() AT TIME ZONE 'UTC'`,
+          })
+          .where(
+            and(
+              eq(chatThreads.id, threadId),
+              eq(chatThreads.streamingState, candidate.streamingState),
+              candidate.streamingRunId === null
+                ? isNull(chatThreads.streamingRunId)
+                : eq(chatThreads.streamingRunId, candidate.streamingRunId),
+              StaleRunReaperRepository.stalePredicate(cutoffs),
+            ),
+          )
+          .returning({ id: chatThreads.id });
+        if (!claim) {
+          return null;
+        }
+        // Finalize the saved rows under the same lock as the claim.
+        await tx
+          .update(chatMessages)
+          .set({
+            metadata: sql`${chatMessages.metadata} || '{"isStreaming":false}'::jsonb`,
+          })
+          .where(
+            and(
+              eq(chatMessages.threadId, threadId),
+              sql`${chatMessages.metadata}->>'isStreaming' = 'true'`,
+            ),
+          );
+        return claim;
+      });
       if (!claimed) {
         logger.info("[StaleRuns] Claim lost - thread is live or reaped", {
           threadId,
@@ -533,6 +605,7 @@ export class StaleRunReaperRepository {
         return { outcome: "lost", queuedStarted: false };
       }
 
+      registerOwnedRun(reaperRunId, threadId, logger);
       const identity = await StaleRunReaperRepository.resolveThreadUser(
         candidate,
         locale,
@@ -559,53 +632,28 @@ export class StaleRunReaperRepository {
         ? await requeueDeadStart(threadId, candidate.streamingRunId)
         : null;
 
-      // 2. Partial answer: content is already persisted by the throttled
-      //    writes; only the live-streaming flags are left over.
-      await db
-        .update(chatMessages)
-        .set({
-          metadata: sql`${chatMessages.metadata} || '{"isStreaming":false}'::jsonb`,
-        })
-        .where(
-          and(
-            eq(chatMessages.threadId, threadId),
-            sql`${chatMessages.metadata}->>'isStreaming' = 'true'`,
-          ),
-        );
-
-      // 3. Mark the turn interrupted after its last message (skip when the
-      //    dying process already wrote an error there).
-      const [leaf] = await db
-        .select({
-          id: chatMessages.id,
-          role: chatMessages.role,
-          sequenceId: chatMessages.sequenceId,
-          updatedAt: chatMessages.updatedAt,
-        })
-        .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.threadId, threadId),
-            sql`${chatMessages.metadata}->>'isQueued' IS DISTINCT FROM 'true'`,
-          ),
-        )
-        .orderBy(desc(chatMessages.createdAt))
-        .limit(1);
+      // Follow the same conversation branch as queued-turn admission, including
+      // batches that committed a question and its first reply at the same time.
+      const tipId = await conversationTip(db, threadId, null);
+      const [leaf] = tipId
+        ? await db
+            .select({
+              id: chatMessages.id,
+              role: chatMessages.role,
+              sequenceId: chatMessages.sequenceId,
+              updatedAt: chatMessages.updatedAt,
+            })
+            .from(chatMessages)
+            .where(eq(chatMessages.id, tipId))
+        : [];
       let interruptionRow: ReturnType<typeof buildSseMessageRow> | null = null;
       if (!requeuedId && leaf && leaf.role !== ChatMessageRole.ERROR) {
         const { t } = scopedTranslation.scopedT(identity.locale);
-        const errorType =
-          leaf.role === ChatMessageRole.USER
-            ? StreamErrorType.ANSWER_NOT_STARTED
-            : StreamErrorType.STREAM_INTERRUPTED;
-        const content = t(
-          errorType === StreamErrorType.ANSWER_NOT_STARTED
-            ? "interrupted.notStarted"
-            : "interrupted.content",
-        );
+        const errorType = StreamErrorType.STREAM_OWNER_LOST;
+        const content = t("interrupted.serverLost");
         const messageId = crypto.randomUUID();
         const createdAt = new Date();
-        await MessagesRepository.createErrorMessage({
+        const saved = await MessagesRepository.createErrorMessage({
           messageId,
           threadId,
           content,
@@ -614,7 +662,11 @@ export class StaleRunReaperRepository {
           sequenceId: leaf.sequenceId,
           user,
           logger,
+          ownerRunId: reaperRunId,
         });
+        if (!saved) {
+          return { outcome: "lost", queuedStarted: false };
+        }
         interruptionRow = buildSseMessageRow({
           id: messageId,
           threadId,
@@ -641,7 +693,7 @@ export class StaleRunReaperRepository {
         threadId,
         rootFolderId: candidate.rootFolderId,
       });
-      if (interruptionRow) {
+      if (interruptionRow && !cleared.superseded) {
         emit("message-created", {
           responseData: {
             streamingState: cleared.state,
@@ -711,6 +763,8 @@ export class StaleRunReaperRepository {
         error: parseError(error).message,
       });
       return { outcome: "failed", queuedStarted: false };
+    } finally {
+      releaseOwnedRun(reaperRunId);
     }
   }
 }

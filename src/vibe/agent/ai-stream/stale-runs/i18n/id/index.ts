@@ -49,10 +49,8 @@ export const translations: typeof enTranslations = {
     },
   },
   interrupted: {
-    content:
-      "Jawaban ini terputus sebelum selesai. Bagian yang sudah ditulis tersimpan. Coba lagi untuk melanjutkan.",
-    notStarted:
-      "Pesanmu tersimpan, tetapi jawabannya tidak pernah dimulai. Coba lagi untuk memulainya.",
+    serverLost:
+      "Server berhenti saat menjawab. Coba lagi untuk memulai ulang jawaban.",
   },
   errors: {
     failed: "Gagal memulihkan percakapan yang macet: {{error}}",

@@ -106,7 +106,6 @@ import {
   LIVE_TEXT_WRITE_INTERVAL_MS,
   LiveTextRuns,
   snapshotIsRunning,
-  snapshotIsSettled,
 } from "./live-text";
 import { PageReadTimeContext, readTimeOf } from "./page-read-time";
 import { toCacheKeyParams } from "./query-key-builder";
@@ -1065,11 +1064,8 @@ export function useEndpointSubscription(
             const snapshot = queryClient.getQueryData<CachedEndpointResponse>([
               cacheKey,
             ]);
-            if (
-              snapshot?.success &&
-              snapshotIsSettled(snapshot.data ?? undefined)
-            ) {
-              liveText.settleAll();
+            if (snapshot?.success) {
+              liveText.settleSnapshot(snapshot.data ?? undefined);
             }
             if (writes.length > 0 && snapshot?.success) {
               queryClient.setQueryData<CachedEndpointResponse>(

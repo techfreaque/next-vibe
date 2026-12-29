@@ -855,6 +855,8 @@ async function settleStreamingState(
     .set({
       streamingState: nextState,
       streamingRunId: null,
+      streamingHeartbeatAt: null,
+      streamingHeartbeatRunId: null,
       updatedAt: now,
     })
     .where(
@@ -959,6 +961,7 @@ export async function claimRevivalSlot(
       streamingState: ThreadStreamingState.STREAMING,
       streamingRunId: claimRunId,
       streamingHeartbeatAt: new Date(),
+      streamingHeartbeatRunId: claimRunId,
     })
     .where(
       and(

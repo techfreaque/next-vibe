@@ -186,6 +186,7 @@ export async function claimBackgroundMainStream(params: {
         streamingState: ThreadStreamingState.STREAMING,
         streamingRunId: runId,
         streamingHeartbeatAt: now,
+        streamingHeartbeatRunId: runId,
         updatedAt: now,
       })
       .where(

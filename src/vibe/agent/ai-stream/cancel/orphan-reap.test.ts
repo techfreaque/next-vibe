@@ -5,10 +5,12 @@
  * server mid-turn, the thread row stayed `streaming`, and the stop button
  * delivered a cancel to a stream that no longer existed. Nothing emitted
  * stream-finished, so the client sat in "aborting" until its 15s safety
- * timeout. The cancel path now reaps the orphaned state itself.
+ * timeout. Stop leaves the claim to the shared heartbeat reaper.
  */
 
 import { eq } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -18,9 +20,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { chatThreads } from "../../chat/db";
 import { ThreadStreamingState } from "../../chat/enum";
+import { CHAT_RUN_LEASE_MS } from "../stale-runs/constants";
+import { StaleRunReaperRepository } from "../stale-runs/repository";
 import cancelEndpoints from "./definition";
 
 const endpoint = cancelEndpoints.POST;
+const logger = createEndpointLogger(false, defaultLocale);
 
 async function readState(
   threadId: string,
@@ -51,6 +56,8 @@ describe("POST /agent/ai-stream/cancel - orphaned stream", () => {
       // The DB says a stream is live, but no process owns it.
       streamingState: ThreadStreamingState.STREAMING,
       streamingRunId: `orphan-${threadId}`,
+      streamingHeartbeatRunId: `orphan-${threadId}`,
+      streamingHeartbeatAt: new Date(Date.now() - CHAT_RUN_LEASE_MS - 1000),
     });
   });
 
@@ -74,16 +81,8 @@ describe("POST /agent/ai-stream/cancel - orphaned stream", () => {
       ThreadStreamingState.ABORTING,
     );
 
-    // Reaper fires after 8s; poll a little past that.
-    const deadline = Date.now() + 12_000;
-    let current = await readState(threadId);
-    while (
-      current.state === ThreadStreamingState.ABORTING &&
-      Date.now() < deadline
-    ) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      current = await readState(threadId);
-    }
+    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    const current = await readState(threadId);
     expect(current.state).toBe(ThreadStreamingState.IDLE);
     expect(current.runId).toBeNull();
   }, 20_000);
@@ -109,6 +108,8 @@ describe("POST /agent/ai-stream/cancel - repeat cancel while aborting", () => {
       rootFolderId: DefaultFolderId.PRIVATE,
       streamingState: ThreadStreamingState.ABORTING,
       streamingRunId: `aborting-${threadId}`,
+      streamingHeartbeatRunId: `aborting-${threadId}`,
+      streamingHeartbeatAt: new Date(),
     });
   });
 
@@ -132,16 +133,13 @@ describe("POST /agent/ai-stream/cancel - repeat cancel while aborting", () => {
     expect(afterCancel.state).toBe(ThreadStreamingState.ABORTING);
     expect(afterCancel.runId).toBe(`aborting-${threadId}`);
 
-    // The reap is the existing mechanism (above); allow a loaded event loop.
-    const deadline = Date.now() + 30_000;
-    let current = afterCancel;
-    while (
-      current.state === ThreadStreamingState.ABORTING &&
-      Date.now() < deadline
-    ) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      current = await readState(threadId);
-    }
+    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    expect(await readState(threadId)).toEqual(afterCancel);
+    await db.update(chatThreads)
+      .set({ streamingHeartbeatAt: new Date(Date.now() - CHAT_RUN_LEASE_MS - 1000) })
+      .where(eq(chatThreads.id, threadId));
+    await StaleRunReaperRepository.reapExpiredLeases(defaultLocale, logger);
+    const current = await readState(threadId);
     expect(current.state).toBe(ThreadStreamingState.IDLE);
     expect(current.runId).toBeNull();
   }, 40_000);

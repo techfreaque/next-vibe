@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -13,6 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   acknowledgeIncognitoDelivery,
   readIncognitoDelivery,
+  recoverInterruptedDelivery,
 } from "../repository/messages/incognito-delivery";
 import type {
   ResumeGetRequestOutput,
@@ -28,16 +30,29 @@ export class AiStreamResumeRepository {
     user: JwtPayloadType,
     t: AiStreamResumeT,
     logger: EndpointLogger,
+    locale: CountryLanguage,
   ): Promise<ResponseType<ResumeGetResponseOutput>> {
     try {
-      const pending = await readIncognitoDelivery(user, data.threadId);
-      if (!pending) {
+      const delivery = await readIncognitoDelivery(user, data.threadId);
+      if (!delivery) {
         return success({
           deliveryId: null,
           streamingState: null,
           messages: [],
         });
       }
+      const pending = recoverInterruptedDelivery(delivery, locale);
+      if (pending !== delivery) {
+        logger.warn(
+          "[IncognitoResume] Answer owner stopped renewing its lease",
+          {
+            threadId: data.threadId,
+            deliveryId: delivery.deliveryId,
+            lastHeartbeatAt: delivery.ownerHeartbeatAt,
+          },
+        );
+      }
+
       logger.debug("[IncognitoResume] Returning pending delivery", {
         threadId: data.threadId,
         deliveryId: pending.deliveryId,

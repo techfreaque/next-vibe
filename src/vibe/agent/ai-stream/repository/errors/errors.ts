@@ -28,6 +28,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { REQUEST_ID_HEADER_NAME } from "next-vibe/logger/with-log-context";
+import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
 
 import type { UsageUpstreamCost } from "@/credits/db";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
@@ -143,6 +144,10 @@ class ErrorRouter {
     logger: EndpointLogger;
     cronTaskId?: string;
     cronCreditReason?: string;
+    observePublish?: (
+      event: string,
+      envelope: AnyEndpointEventEnvelope,
+    ) => void;
   }): Promise<void> {
     const {
       threadId,
@@ -215,13 +220,17 @@ class ErrorRouter {
       const privateCreditRefusal =
         creditRefusalIsPrivate(rootFolderId) &&
         errorType === String(ErrorResponseTypes.PAYMENT_REQUIRED.errorCode);
-      const createEmitter = privateCreditRefusal
-        ? createCreditRefusalEmitter
-        : createMessagesEmitter;
-      const emit = createEmitter(logger, user, {
-        threadId,
-        rootFolderId,
-      });
+      const routing = { threadId, rootFolderId };
+      const emit = privateCreditRefusal
+        ? createCreditRefusalEmitter(logger, user, routing)
+        : createMessagesEmitter(logger, user, routing, {
+            observePublish: params.observePublish
+              ? (event, envelope): undefined => {
+                  params.observePublish?.(event, envelope);
+                  return undefined;
+                }
+              : undefined,
+          });
       emit("message-created", {
         responseData: {
           streamingState: ThreadStreamingState.IDLE,
@@ -325,6 +334,7 @@ export async function emitSetupError(params: {
    * gets: it is kept, below the last message the turn wrote.
    */
   acceptedTip?: string;
+  observePublish?: (event: string, envelope: AnyEndpointEventEnvelope) => void;
 }): Promise<void> {
   const { setupResult, data, user, logger, cronTaskId } = params;
   const threadId = data.threadId;
@@ -387,6 +397,7 @@ export async function emitSetupError(params: {
     cronTaskId,
     cronCreditReason:
       cronTaskId && isPaymentRequired ? setupResult.message : undefined,
+    observePublish: params.observePublish,
   });
 }
 

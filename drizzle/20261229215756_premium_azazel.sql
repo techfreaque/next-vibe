@@ -1,0 +1,1 @@
+ALTER TABLE "chat_threads" ADD COLUMN "streaming_heartbeat_run_id" text;

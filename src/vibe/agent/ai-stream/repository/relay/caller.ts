@@ -81,6 +81,7 @@ import {
   conversationTip,
   type TurnLease,
 } from "../intake/turn-admission";
+import { IncognitoTurnDeliveryCollector } from "../messages/incognito-delivery";
 import { controlAbort } from "../run-state/constants";
 import {
   bindOwnedRunController,
@@ -625,6 +626,7 @@ export async function runRelayBranch(
         streamingState: ThreadStreamingState.STREAMING,
         streamingRunId: runId,
         streamingHeartbeatAt: new Date(),
+        streamingHeartbeatRunId: runId,
       })
       .onConflictDoNothing()
       .returning({ id: chatThreads.id });
@@ -846,7 +848,12 @@ export async function runRelayBranch(
       StreamControl.replace(params.lease.claim, user, logger);
     }
   }
+  const incognitoDelivery =
+    accepted && isIncognito
+      ? new IncognitoTurnDeliveryCollector(user, localThreadId)
+      : null;
   if (accepted) {
+    incognitoDelivery?.start(localUserMessageId);
     if (params.lease.claim) {
       const { emitStreamingState } =
         await import("../run-state/streaming-state");
@@ -908,8 +915,13 @@ export async function runRelayBranch(
             ? null
             : await conversationTip(db, localThreadId, localUserMessageId)) ??
           localUserMessageId,
+        observePublish: incognitoDelivery
+          ? (event, envelope): void =>
+              incognitoDelivery.observePublish(event, envelope)
+          : undefined,
       });
     }
+    await incognitoDelivery?.finish(ThreadStreamingState.IDLE);
     if (!skipLocalWrites) {
       await settleThread();
     }
@@ -992,6 +1004,8 @@ export async function runRelayBranch(
     }
     return relayResult;
   }
+
+  await incognitoDelivery?.finish(ThreadStreamingState.IDLE);
 
   // A remote-folder run bills its own instance. An inference relay bills the
   // caller's wallet at this hop's markup on the provider's whole run.

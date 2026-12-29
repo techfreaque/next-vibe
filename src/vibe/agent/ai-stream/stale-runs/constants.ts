@@ -1,13 +1,17 @@
 /**
  * Stale-run reaper thresholds.
  *
- * The owner renews its claim every minute, including while awaiting an answer
- * from a peer. Keep the existing longer window for remote threads so a
- * rolling release also covers older peers that only relay message activity.
+ * The minute-based thresholds apply to claims from older app processes
+ * during a rolling release, including remote mirrors without a local lease.
  */
 export const STALE_RUN_LOCAL_THRESHOLD_MINUTES = 10;
 export const STALE_RUN_REMOTE_THRESHOLD_MINUTES = 30;
 export const STALE_RUN_BATCH_SIZE = 50;
+
+/** A quiet answer keeps its lease by renewing it independently of model output. */
+export const CHAT_RUN_HEARTBEAT_MS = 4_000;
+export const CHAT_RUN_LEASE_MS = 4 * CHAT_RUN_HEARTBEAT_MS;
+export const CHAT_RUN_SWEEP_MS = CHAT_RUN_HEARTBEAT_MS;
 
 /** The reaper runs every 5 minutes (task.ts). */
 export const STALE_RUN_SWEEP_INTERVAL_MINUTES = 5;

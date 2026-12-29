@@ -3,7 +3,7 @@
  *
  * Every process (any HA node, all sharing one DB) keeps a set of the run ids
  * it currently owns and stamps `streaming_heartbeat_at = now()` for them once
- * per RUN_HEARTBEAT_INTERVAL_MS, in ONE update per process. A claim whose
+ * per CHAT_RUN_HEARTBEAT_MS, in ONE update per process. A claim whose
  * heartbeat stopped belongs to a process that died (deploy recreate, OOM,
  * crash): the stale-run reaper (`ai-stream/stale-runs`) takes those over.
  * A live run on the peer node keeps beating into the shared DB, so it is
@@ -15,16 +15,15 @@
 
 import "server-only";
 
-import { inArray } from "drizzle-orm";
-import {
-  onRunHeartbeat,
-  registerRunHeartbeat,
-} from "next-vibe/core/run-liveness";
+import { inArray, sql } from "drizzle-orm";
+import { registerRunHeartbeat } from "next-vibe/core/run-liveness";
+import { allowProcessExit } from "next-vibe/core/utils/allow-process-exit";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../../../chat/db";
+import { CHAT_RUN_HEARTBEAT_MS } from "../../stale-runs/constants";
 import { controlAbort } from "./constants";
 
 interface OwnedRun {
@@ -37,7 +36,7 @@ declare global {
   var __vibeChatRunHeartbeat:
     | {
         ownedRuns: Map<string, OwnedRun>;
-        stop: (() => void) | null;
+        timer: ReturnType<typeof setInterval> | null;
         writing: boolean;
         logger: EndpointLogger | null;
       }
@@ -47,7 +46,7 @@ declare global {
 // Claims, stream loops and finalizers can land in different Next.js bundles.
 const heartbeat = (globalThis.__vibeChatRunHeartbeat ??= {
   ownedRuns: new Map<string, OwnedRun>(),
-  stop: null,
+  timer: null,
   writing: false,
   logger: null,
 });
@@ -65,14 +64,17 @@ export function registerOwnedRun(
     release: registerRunHeartbeat(runId).release,
   });
   heartbeat.logger = logger;
-  heartbeat.stop ??= onRunHeartbeat((at) => {
-    if (!heartbeat.writing) {
-      heartbeat.writing = true;
-      void beatOwnedRuns(at).finally(() => {
-        heartbeat.writing = false;
-      });
-    }
-  });
+  if (!heartbeat.timer) {
+    heartbeat.timer = setInterval(() => {
+      if (!heartbeat.writing) {
+        heartbeat.writing = true;
+        void beatOwnedRuns().finally(() => {
+          heartbeat.writing = false;
+        });
+      }
+    }, CHAT_RUN_HEARTBEAT_MS);
+    allowProcessExit(heartbeat.timer);
+  }
 }
 
 /** Bind the work (local or relayed) once the admitted run starts listening. */
@@ -96,8 +98,10 @@ export function releaseOwnedRun(runId: string): void {
   ownedRuns.get(runId)?.release();
   ownedRuns.delete(runId);
   if (ownedRuns.size === 0) {
-    heartbeat.stop?.();
-    heartbeat.stop = null;
+    if (heartbeat.timer) {
+      clearInterval(heartbeat.timer);
+      heartbeat.timer = null;
+    }
   }
 }
 
@@ -107,7 +111,7 @@ export function ownedRunIds(): string[] {
 }
 
 /** Stamp the claims this process still owns and drop any that ended. */
-export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
+export async function beatOwnedRuns(now?: Date): Promise<number> {
   const snapshot = new Map(ownedRuns);
   const runIds = [...snapshot.keys()];
   if (runIds.length === 0) {
@@ -116,7 +120,10 @@ export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
   try {
     const rows = await db
       .update(chatThreads)
-      .set({ streamingHeartbeatAt: now })
+      .set({
+        streamingHeartbeatAt: now ?? sql`clock_timestamp() AT TIME ZONE 'UTC'`,
+        streamingHeartbeatRunId: chatThreads.streamingRunId,
+      })
       .where(inArray(chatThreads.streamingRunId, runIds))
       .returning({ runId: chatThreads.streamingRunId });
     const stillOwned = new Set(rows.map(({ runId }) => runId));

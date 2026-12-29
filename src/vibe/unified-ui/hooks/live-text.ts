@@ -10,6 +10,7 @@
  * the text is once a row and the deltas meet.
  */
 
+import { StreamErrorType } from "../../agent/ai-stream/repository/run-state/constants";
 import type { WidgetData } from "../../core/utils/json";
 
 /**
@@ -100,9 +101,33 @@ export class LiveTextRuns {
     }
   }
 
-  /** A read says nothing is being written any more: its text is final. */
-  settleAll(): void {
-    this.runs.clear();
+  /** Final reads replace deltas unless the writer died before its last checkpoint. */
+  settleSnapshot(data: WidgetData): void {
+    if (!snapshotIsSettled(data) || this.runs.size === 0) {
+      return;
+    }
+    const rows = messageRecords(data);
+    const byId = new Map(rows.map((row) => [row["id"], row]));
+    const retained = new Set<string>();
+    for (const row of rows) {
+      if (row["errorType"] !== StreamErrorType.STREAM_OWNER_LOST) {
+        continue;
+      }
+      let parentId = row["parentId"];
+      while (typeof parentId === "string" && !retained.has(parentId)) {
+        const parent = byId.get(parentId);
+        if (!parent || parent["role"] === "user") {
+          break;
+        }
+        retained.add(parentId);
+        parentId = parent["parentId"];
+      }
+    }
+    for (const id of this.runs.keys()) {
+      if (!retained.has(id)) {
+        this.runs.delete(id);
+      }
+    }
   }
 
   /**

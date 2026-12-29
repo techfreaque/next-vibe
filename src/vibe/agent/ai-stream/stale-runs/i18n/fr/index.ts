@@ -48,10 +48,8 @@ export const translations: typeof enTranslations = {
     },
   },
   interrupted: {
-    content:
-      "Cette réponse s'est interrompue avant la fin. Le texte déjà écrit est enregistré. Réessayez pour continuer.",
-    notStarted:
-      "Votre message est enregistré, mais la réponse n'a jamais démarré. Réessayez pour la lancer.",
+    serverLost:
+      "Le serveur s’est arrêté pendant la réponse. Réessaie pour relancer la réponse.",
   },
   errors: {
     failed: "Échec du nettoyage des exécutions bloquées : {{error}}",
