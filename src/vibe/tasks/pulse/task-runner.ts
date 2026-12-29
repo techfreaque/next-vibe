@@ -18,6 +18,7 @@ import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 import { RunningTaskRegistry } from "../watchdog/registry";
+import type { DevPulseDispatch, DevPulseSummary } from "./dev-dispatch";
 
 /**
  * Second within the minute at which pulses fire. Host CPU steal on our VMs
@@ -120,15 +121,8 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
   priority: CronTaskPriority.HIGH,
   onStandby: true,
 
-  async run(props: {
-    signal: AbortSignal;
-    standby: boolean;
-    logger: EndpointLogger;
-    systemLocale: CountryLanguage;
-    userLocale: CountryLanguage;
-    cronUser: JwtPrivatePayloadType;
-  }): Promise<void> {
-    const { signal, standby, logger, systemLocale } = props;
+  async run(props): Promise<void> {
+    const { signal, standby, logger, systemLocale, dispatchDevPulse } = props;
     const mainInterval = (tasksEnv.PULSE_INTERVAL_MINUTES ?? 1) * MINUTE_MS;
     const PULSE_INTERVAL = standby ? MINUTE_MS : mainInterval;
     const overdueMs = standby ? standbyOverdueMs(mainInterval) : undefined;
@@ -141,42 +135,40 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
       ),
     );
 
-    // Import once outside the loop in yielded slices to avoid a single
-    // synchronous cold-import stall on the first pulse.
-    await warmPulseRepositoryModules();
-    if (signal.aborted) {
-      logger.info("Pulse task runner stopped");
-      return;
+    let dispatch: DevPulseDispatch;
+    if (dispatchDevPulse) {
+      dispatch = dispatchDevPulse;
+    } else {
+      // Yield between cold imports to keep proxy requests and timers moving.
+      await warmPulseRepositoryModules();
+      if (signal.aborted) {
+        logger.info("Pulse task runner stopped");
+        return;
+      }
+      const finishRepositoryImport = RunningTaskRegistry.beginPhase(
+        "pulse-warmup:pulse-repository",
+      );
+      const { PulseHealthRepository } = await import("./repository").finally(
+        finishRepositoryImport,
+      );
+      await yieldToEventLoop();
+      dispatch = async (input): Promise<DevPulseSummary> => {
+        const result = await PulseHealthRepository.executePulse(
+          { ...input, dryRun: false, force: false },
+          logger,
+          input.systemLocale,
+        );
+        return result.success
+          ? result.data.summary
+          : Promise.reject(new Error(result.message));
+      };
     }
-    const finishRepositoryImport = RunningTaskRegistry.beginPhase(
-      "pulse-warmup:pulse-repository",
-    );
-    const { PulseHealthRepository } = await import("./repository").finally(
-      finishRepositoryImport,
-    );
-    await yieldToEventLoop();
 
     const runPulse = async (pulseNumber: number): Promise<void> => {
       try {
         logger.debug(`Pulse #${pulseNumber} - Triggering task execution...`);
-        const pulseResult = await PulseHealthRepository.executePulse(
-          {
-            dryRun: false,
-            force: false,
-            overdueMs,
-            systemLocale,
-          },
-          logger,
-          systemLocale,
-        );
-
-        if (!pulseResult.success) {
-          logger.error(
-            `Pulse #${pulseNumber} failed`,
-            new Error(pulseResult.message),
-          );
-        } else if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
-          const summary = pulseResult.data.summary;
+        const summary = await dispatch({ overdueMs, systemLocale });
+        if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
           logger.info(
             formatTask(
               `Pulse #${pulseNumber}: ${summary.tasksSucceeded.length} tasks succeeded, ${summary.tasksFailed.length} tasks failed, ${summary.tasksSkipped.length} tasks skipped in ${formatDuration(summary.totalExecutionTimeMs)}`,
@@ -185,7 +177,7 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
           );
         }
       } catch (error) {
-        logger.error("Pulse runner error", parseError(error));
+        logger.error(`Pulse #${pulseNumber} failed`, parseError(error));
       }
     };
 

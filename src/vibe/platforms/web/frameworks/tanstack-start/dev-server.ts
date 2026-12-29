@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { GENERATED_DIR } from "@/env/paths";
 
 import type { EndpointLogger } from "../../../../logger/types";
+import type { DevPulseDispatch } from "../../../../tasks/pulse/dev-dispatch";
 
 export interface TanstackDevHandle {
   port: number;
@@ -23,6 +24,7 @@ export interface TanstackDevHandle {
   isSsrPriming: () => boolean;
   /** Close the current Vite server (tracks restarts via the internal ref). */
   close: () => Promise<void>;
+  dispatchPulse: DevPulseDispatch;
 }
 
 /**
@@ -37,12 +39,14 @@ export async function startTanstackDev({
   internalPort,
   hmrPublicPort,
   watchSources = true,
+  signal,
   logger,
 }: {
   internalPort: number;
   hmrPublicPort: number | undefined;
   /** false: no file watcher, no HMR; code changes need a restart. */
   watchSources?: boolean;
+  signal?: AbortSignal;
   logger: EndpointLogger;
 }): Promise<TanstackDevHandle> {
   const { viteCompiler } =
@@ -85,7 +89,9 @@ export async function startTanstackDev({
   const lifecycleRef: {
     close?: () => Promise<void>;
     isSsrPriming?: () => boolean;
-  } = {};
+    dispatchPulse?: DevPulseDispatch;
+    shutdownSignal?: AbortSignal;
+  } = { shutdownSignal: signal };
   const devResult = await viteCompiler.startTanstackDevServer(
     tanstackEntry,
     internalPort,
@@ -104,5 +110,10 @@ export async function startTanstackDev({
     reportReady: devResult.reportReady,
     isSsrPriming: (): boolean => lifecycleRef.isSsrPriming?.() === true,
     close: (): Promise<void> => lifecycleRef.close?.() ?? Promise.resolve(),
+    dispatchPulse: (input) =>
+      lifecycleRef.dispatchPulse?.(input) ??
+      Promise.reject(
+        new Error("The TanStack process scheduler renderer is unavailable"),
+      ),
   };
 }

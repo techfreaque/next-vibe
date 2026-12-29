@@ -42,6 +42,7 @@ import {
 } from "../../../logger/formatters";
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import { DEV_WATCHER_TASK_NAME } from "../../../tasks/dev-watcher/constants";
+import type { DevPulseDispatch } from "../../../tasks/pulse/dev-dispatch";
 import { UnifiedTaskRunnerRepository } from "../../../tasks/unified-runner/repository";
 import type { Task } from "../../../tasks/unified-runner/types";
 import { ServerFramework } from "../enum";
@@ -363,7 +364,7 @@ export class DevRepository {
       data.profile,
       tanstack,
       shutdownController,
-      async () => {
+      async (dispatchDevPulse) => {
         if (!data.skipDbSetup) {
           try {
             const { recoverNativeChatsAtBoot } =
@@ -380,6 +381,7 @@ export class DevRepository {
           locale,
           logger,
           shutdownController.signal,
+          dispatchDevPulse,
         );
       },
       data.watch,
@@ -482,6 +484,7 @@ export class DevRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     signal: AbortSignal,
+    dispatchDevPulse?: DevPulseDispatch,
   ): Promise<void> {
     if (data.skipTaskRunner) {
       logger.vibe(formatSkip("Task runner disabled"));
@@ -490,7 +493,13 @@ export class DevRepository {
 
     try {
       logger.debug(formatTask("Starting task runner"));
-      await DevRepository.startUnifiedTaskRunner(locale, logger, data, signal);
+      await DevRepository.startUnifiedTaskRunner(
+        locale,
+        logger,
+        data,
+        signal,
+        dispatchDevPulse,
+      );
       logger.debug(formatTask("Task runner started"));
     } catch (error) {
       const parsedError = parseError(error);
@@ -517,7 +526,7 @@ export class DevRepository {
     profile = false,
     tanstack = false,
     shutdownController?: AbortController,
-    startTaskRunner?: () => Promise<void>,
+    startTaskRunner?: (dispatchDevPulse?: DevPulseDispatch) => Promise<void>,
     watchSources = true,
     locale?: CountryLanguage,
   ): Promise<never> {
@@ -612,8 +621,9 @@ export class DevRepository {
       if (message) {
         process.stdout.write(`\n${message}\n`);
       }
-      // Stop Bun WS server (may be undefined if still in Vite startup for TanStack mode)
-      wsHandle?.stop();
+      if (!tanstack) {
+        wsHandle?.stop();
+      }
       // Send SIGINT to Next.js so it does its own graceful cleanup (same signal as Ctrl+C).
       // The child may have already received SIGINT from the OS (same process group) - that's fine.
       const currentNext = nextController?.current();
@@ -639,9 +649,18 @@ export class DevRepository {
       const runnersStopped = taskRunnerStartup?.then(() =>
         UnifiedTaskRunnerRepository.waitForTaskRunners(),
       );
-      const viteClosed = viteClose?.().catch((error) => {
-        logger.error("Failed to close the Vite dev server", parseError(error));
-      });
+      const viteClosed = viteClose?.()
+        .then(() => {
+          return wsHandle?.stop();
+        })
+        .catch((error) => {
+          logger.error(
+            "Failed to drain and close the Vite dev server",
+            parseError(error),
+          );
+          // A missing drain acknowledgement leaves the forced-exit timer in charge.
+          return Promise.withResolvers<void>().promise;
+        });
       const pending = new Set<string>();
       const trackClose = <T>(
         component: string,
@@ -784,6 +803,7 @@ export class DevRepository {
         internalPort: nextPort,
         hmrPublicPort: disableProxy ? undefined : wsPort,
         watchSources,
+        signal: shutdownController?.signal,
         logger,
       });
       viteClose = tanstackHandle.close;
@@ -816,7 +836,7 @@ export class DevRepository {
 
       // The first task pulse can publish events immediately. Wait until the
       // proxy has registered its local broadcast sink before starting it.
-      taskRunnerStartup = startTaskRunner?.();
+      taskRunnerStartup = startTaskRunner?.(tanstackHandle.dispatchPulse);
 
       // Keep the process alive - the Vite/Nitro server runs until SIGINT/SIGTERM
       // oxlint-disable-next-line no-empty-function -- intentional infinite wait; server runs until SIGINT/SIGTERM
@@ -858,6 +878,7 @@ export class DevRepository {
     logger: EndpointLogger,
     data: DevRequestOutput,
     signal: AbortSignal,
+    dispatchDevPulse?: DevPulseDispatch,
   ): Promise<void> {
     try {
       // Load only task runners (cron tasks are dispatched from Postgres by pulse)
@@ -886,6 +907,7 @@ export class DevRepository {
         locale,
         logger,
         data.framework !== ServerFramework.TANSTACK,
+        dispatchDevPulse,
       );
 
       if (startResult.success) {

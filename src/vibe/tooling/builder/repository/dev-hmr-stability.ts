@@ -16,6 +16,13 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 import { parseError } from "../../../core/utils/parse-error";
+import {
+  DEV_PULSE_BARRIER,
+  DEV_PULSE_DRAIN_HEADER,
+  DEV_PULSE_PATH,
+  DEV_PULSE_TOKEN_ENV,
+  DEV_PULSE_TOKEN_HEADER,
+} from "../../../tasks/pulse/dev-dispatch";
 
 export interface SsrEvictUpdate {
   scoped: boolean;
@@ -357,6 +364,64 @@ export async function runBoundedRestart(options: {
   return { status: "failed", message: lastMessage };
 }
 
+// Keep scheduler admission stricter than browser SSR's last-good-entry fallback.
+function patchDevPulseWorker(source: string): string {
+  return source
+    .replace(
+      "    const entry = await this.waitForEntry();",
+      `    const privatePulse = typeof process !== "undefined" &&
+      new URL(req.url).pathname === ${JSON.stringify(DEV_PULSE_PATH)} &&
+      process.env[${JSON.stringify(DEV_PULSE_TOKEN_ENV)}] &&
+      req.headers.get(${JSON.stringify(DEV_PULSE_TOKEN_HEADER)}) === process.env[${JSON.stringify(DEV_PULSE_TOKEN_ENV)}];
+    const drain = privatePulse && req.headers.get(${JSON.stringify(DEV_PULSE_DRAIN_HEADER)}) === "1";
+    const entry = (drain && this.entry) || await this.waitForEntry(Boolean(privatePulse));`,
+    )
+    .replace(
+      "  async waitForEntry() {",
+      "  async waitForEntry(strict = false) {",
+    )
+    .replace(
+      "      if (await withTimeout(reloadPromise, deadline - Date.now())) {",
+      `      if (await withTimeout(reloadPromise, deadline - Date.now())) {
+        if (strict) {
+          throw httpError(503, "The scheduler worker has not accepted its reload");
+        }`,
+    )
+    .replace(
+      "      if (this.entry && !this.entryError) {",
+      `      if (this.entry && !this.entryError) {
+        if (strict && reloadPromise !== this.reloadPromise) {
+          continue;
+        }`,
+    )
+    .replace(
+      '      if (message.event === "nitro:invalidate") {',
+      `      if (message.event === ${JSON.stringify(DEV_PULSE_BARRIER)}) {
+        const { id } = message.data;
+        const reply = (pid) => sendMessage?.({
+          type: "custom", event: ${JSON.stringify(DEV_PULSE_BARRIER)}, data: { id, pid },
+        });
+        const env = envs.nitro;
+        if (env) {
+          void env.waitForEntry(true).then(() => reply(process.pid), () => reply(null));
+        } else {
+          reply(null);
+        }
+        return;
+      }
+      if (message.event === "nitro:invalidate") {`,
+    )
+    .replace(
+      "// Trap unhandled errors to avoid worker crash",
+      `// The CLI owns Ctrl+C; the Bun child stops when its parent closes it.
+if (typeof process !== "undefined" && process.env?.[${JSON.stringify(DEV_PULSE_TOKEN_ENV)}]) {
+  process.on("SIGINT", () => {});
+}
+
+// Trap unhandled errors to avoid worker crash`,
+    );
+}
+
 const RELOAD_ARRAY_PATCH_MARKER = "if (Array.isArray(file)) {";
 const RELOAD_ARRAY_ANCHOR = `    if (file) {
       pending.files.add(file);
@@ -661,6 +726,12 @@ export function patchNitroWorkerStabilitySource(source: string): string {
     if (helperStart !== -1) {
       out = out.slice(0, helperStart) + RETIRED_GENERATION_GC;
     }
+  }
+  if (
+    !out.includes("const privatePulse =") &&
+    out.includes("    const entry = await this.waitForEntry();")
+  ) {
+    out = patchDevPulseWorker(out);
   }
   return out;
 }

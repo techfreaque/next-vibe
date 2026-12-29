@@ -15,6 +15,7 @@ import type { WidgetData } from "../../core/utils/json";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import type { CronTaskPriority, TaskCategory, TaskOutputMode } from "../enum";
+import type { DevPulseDispatch } from "../pulse/dev-dispatch";
 
 /**
  * Derives the taskInput type for a cron task from its endpoint types.
@@ -113,6 +114,7 @@ export interface TaskRunner<TScopedTranslationKey extends string> {
     userLocale: CountryLanguage;
     cronUser: JwtPrivatePayloadType;
     skipTanstack: boolean;
+    dispatchDevPulse?: DevPulseDispatch;
   }) => Promise<void> | void;
   onError?: (props: {
     error: Error;

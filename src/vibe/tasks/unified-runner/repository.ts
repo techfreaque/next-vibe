@@ -24,6 +24,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { TaskCategory } from "../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../i18n";
+import type { DevPulseDispatch } from "../pulse/dev-dispatch";
 import type {
   UnifiedRunnerRequestOutput,
   UnifiedRunnerResponseOutput,
@@ -40,7 +41,7 @@ export class UnifiedTaskRunnerRepository {
    * Only used when a task has no owner - e.g. seeded infrastructure tasks.
    * User-created tasks always execute as their owner's actual roles.
    */
-  private static readonly CRON_SYSTEM_USER: JwtPrivatePayloadType = {
+  static readonly CRON_SYSTEM_USER: JwtPrivatePayloadType = {
     id: "system-cron",
     leadId: "system-cron-lead",
     isPublic: false,
@@ -191,6 +192,7 @@ export class UnifiedTaskRunnerRepository {
     systemLocale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
+    dispatchDevPulse?: DevPulseDispatch,
   ): ResponseType<void> {
     if (signal.aborted) {
       return success();
@@ -209,19 +211,21 @@ export class UnifiedTaskRunnerRepository {
 
       // Runs this node's previous process held when it died (crash, kill)
       // stop now instead of at the watchdog's duration limit.
-      void import("../watchdog/repository")
-        .then(({ TaskWatchdogRepository }) =>
-          TaskWatchdogRepository.recoverOrphanedRuns(
-            UnifiedTaskRunnerRepository.CRON_SYSTEM_USER,
-            logger,
-          ),
-        )
-        .catch((error: Error) => {
-          logger.error(
-            "[TaskWatchdog] Boot recovery of orphaned runs failed",
-            parseError(error),
-          );
-        });
+      if (!dispatchDevPulse) {
+        void import("../watchdog/repository")
+          .then(({ TaskWatchdogRepository }) =>
+            TaskWatchdogRepository.recoverOrphanedRuns(
+              UnifiedTaskRunnerRepository.CRON_SYSTEM_USER,
+              logger,
+            ),
+          )
+          .catch((error: Error) => {
+            logger.error(
+              "[TaskWatchdog] Boot recovery of orphaned runs failed",
+              parseError(error),
+            );
+          });
+      }
 
       // Start all side tasks and task runners in background
       UnifiedTaskRunnerRepository.startTasksInBackground(
@@ -229,6 +233,7 @@ export class UnifiedTaskRunnerRepository {
         signal,
         systemLocale,
         skipTanstack,
+        dispatchDevPulse,
       );
 
       UnifiedTaskRunnerRepository.logger.debug("Task runner startup initiated");
@@ -263,6 +268,7 @@ export class UnifiedTaskRunnerRepository {
     signal: AbortSignal,
     systemLocale: CountryLanguage,
     skipTanstack: boolean,
+    dispatchDevPulse?: DevPulseDispatch,
   ): void {
     try {
       // Start all task runners
@@ -331,6 +337,7 @@ export class UnifiedTaskRunnerRepository {
             userLocale: UnifiedTaskRunnerRepository.systemLocale!,
             cronUser: UnifiedTaskRunnerRepository.systemCronUser,
             skipTanstack,
+            dispatchDevPulse,
           });
 
           UnifiedTaskRunnerRepository.logger!.debug(

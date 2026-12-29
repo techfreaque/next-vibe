@@ -50,6 +50,11 @@ import type { EndpointLogger } from "../../../logger/types";
 import { applyResponseIdentityCookies } from "../../../platforms/web/middleware/utils";
 import { readLeadFailureTimingHeader } from "../../../realtime/core/proxy-timing";
 import {
+  DEV_PULSE_PATH,
+  DEV_PULSE_TOKEN_ENV,
+  type DevPulseDispatch,
+} from "../../../tasks/pulse/dev-dispatch";
+import {
   TANSTACK_ROUTER_TMP_DIR,
   TANSTACK_WORK_DIR,
 } from "../../../working-paths";
@@ -67,6 +72,11 @@ import {
   runBoundedRestart,
   shouldSkipRedundantNitroReload,
 } from "./dev-hmr-stability";
+import {
+  blockPublicDevPulse,
+  createDevPulseRenderer,
+  ownDevServerSignals,
+} from "./dev-pulse-renderer";
 import { batchEnvironmentSsrImports } from "./dev-ssr-import-batch";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import {
@@ -1486,6 +1496,8 @@ class ViteCompiler {
     lifecycleRef?: {
       close?: () => Promise<void>;
       isSsrPriming?: () => boolean;
+      dispatchPulse?: DevPulseDispatch;
+      shutdownSignal?: AbortSignal;
     },
     /** The proxy is already pointing at this port during an in-process restart. */
     fixedPort = false,
@@ -1506,8 +1518,15 @@ class ViteCompiler {
       }
     | { success: false; message: string }
   > {
+    if (lifecycleRef?.shutdownSignal?.aborted) {
+      return {
+        success: false,
+        message: "TanStack dev server is shutting down",
+      };
+    }
     snapshotEnvFile();
     const renderer = new AbortController();
+    let pulseRenderer: ReturnType<typeof createDevPulseRenderer> | undefined;
     const ssrHotChannels = new Map<
       string,
       { send: (payload: NitroReloadPayload) => void }
@@ -1626,7 +1645,11 @@ class ViteCompiler {
       // client route (e.g. an Incognito-only mutation) stayed "unavailable"
       // until a dev restart: HMR only soft-invalidates importers.
       const clientRoutesDirectory = `${sourceWatchPrefix}generated/routes/`;
-      const clientRoutesRegistry = `${clientRoutesDirectory}client.ts`;
+      const watchedRouteRegistries = new Set(
+        ["client", "handlers", "handlers-dev"].map(
+          (name) => `${clientRoutesDirectory}${name}.ts`,
+        ),
+      );
       const endpointRegistryFiles = new Set(
         ["endpoint", "endpoint-dev", "alias-map", "alias-map-dev"].map(
           (name) => `${endpointRegistryDirectory}${name}.ts`,
@@ -1750,6 +1773,16 @@ class ViteCompiler {
         sourcemapIgnoreList: (sourcePath) => sourcePath.includes("drizzle-zod"),
       };
 
+      const pulseToken =
+        process.env["NITRO_DEV_RUNNER"] === "bun-process"
+          ? crypto.randomUUID()
+          : undefined;
+      if (pulseToken) {
+        process.env[DEV_PULSE_TOKEN_ENV] = pulseToken;
+      } else {
+        delete process.env[DEV_PULSE_TOKEN_ENV];
+      }
+      const restoreSignalRegistration = ownDevServerSignals();
       const server = await createServer({
         root: ROOT_DIR,
         customLogger: viteLogger,
@@ -1773,7 +1806,35 @@ class ViteCompiler {
               TANSTACK_WORK_DIR,
               `nitro-${String(publicPort ?? port ?? 3001)}`,
             ),
+            handlers: pulseToken
+              ? [
+                  {
+                    route: DEV_PULSE_PATH,
+                    handler: resolve(
+                      nextVibeDir,
+                      "tasks/pulse/dev-worker-handler.ts",
+                    ),
+                  },
+                ]
+              : [],
           }),
+          {
+            name: "vibe-dev-pulse",
+            configureServer(srv): void {
+              if (!pulseToken) {
+                return;
+              }
+              pulseRenderer = createDevPulseRenderer(srv, pulseToken, () => {
+                for (const name of ssrHotChannels.keys()) {
+                  ssrEvictor.flush(name);
+                }
+              });
+              srv.middlewares.stack.unshift({
+                route: "",
+                handle: blockPublicDevPulse,
+              });
+            },
+          } satisfies Plugin,
           ...(watchSources
             ? []
             : [
@@ -2452,7 +2513,6 @@ class ViteCompiler {
                   serverFileLog(
                     "[env-reload] .env unchanged, skipping server restart",
                   );
-                  restart = undefined;
                   return undefined;
                 }
                 const address = srv.httpServer?.address();
@@ -2461,8 +2521,11 @@ class ViteCompiler {
                 const boundUrls = srv.resolvedUrls;
                 // Bound server.close() so a wedged Nitro worker cannot strand
                 // the internal port on ECONNREFUSED after unbinding it.
+                await pulseRenderer?.drain();
                 const outcome = await runBoundedRestart({
-                  isAborted: () => renderer.signal.aborted,
+                  isAborted: () =>
+                    renderer.signal.aborted ||
+                    lifecycleRef?.shutdownSignal?.aborted === true,
                   closePrevious: () => closeServer(srv),
                   onCloseTimeout: (timeoutMs) => {
                     viteLogger.warn(
@@ -2491,11 +2554,9 @@ class ViteCompiler {
                     ),
                 });
                 if (outcome.status === "aborted") {
-                  restart = undefined;
                   return undefined;
                 }
                 if (outcome.status === "failed") {
-                  restart = undefined;
                   return Promise.reject(
                     new Error(
                       `TanStack dev server failed to restart: ${outcome.message}`,
@@ -2509,7 +2570,10 @@ class ViteCompiler {
                 outcome.reportReady();
                 return undefined;
               };
-              srv.restart = (): Promise<void> => (restart ??= replaceServer());
+              srv.restart = (): Promise<void> =>
+                (restart ??= replaceServer().finally(() => {
+                  restart = undefined;
+                }));
             },
           } as Plugin,
           // Widget HMR self-accept: widget.tsx files are loaded via React.lazy()
@@ -2710,7 +2774,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                     (directoryPath.includes("/generated/") &&
                       filePath !== tanstackRouteTree &&
                       filePath !== categoryRegistry &&
-                      filePath !== clientRoutesRegistry &&
+                      !watchedRouteRegistries.has(filePath) &&
                       !endpointRegistryFiles.has(filePath) &&
                       !endpointMetaDirectory.startsWith(directoryPath) &&
                       !(
@@ -2902,7 +2966,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             "@babel/runtime/regenerator",
           ],
         },
-      });
+      }).finally(restoreSignalRegistration);
 
       try {
         const httpServer = server.httpServer;
@@ -3157,11 +3221,22 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           ssrPriming = false;
         });
 
-      const closeFn = (): Promise<void> => closeServer(server);
+      const closeFn = async (): Promise<void> => {
+        await pulseRenderer?.drain();
+        await closeServer(server);
+      };
       if (lifecycleRef) {
         lifecycleRef.close = closeFn;
+        lifecycleRef.dispatchPulse = pulseRenderer?.dispatch;
         lifecycleRef.isSsrPriming = (): boolean =>
           ssrPriming && !renderer.signal.aborted;
+      }
+      if (lifecycleRef?.shutdownSignal?.aborted) {
+        await closeFn();
+        return {
+          success: false,
+          message: "TanStack dev server is shutting down",
+        };
       }
       return {
         success: true,

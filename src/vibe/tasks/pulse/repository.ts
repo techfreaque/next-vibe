@@ -239,6 +239,7 @@ export class PulseHealthRepository {
     const runs: Promise<void>[] = [];
     const pendingClaims: Array<{ row: CronTaskRow; claimedAt: Date }> = [];
     let activeWorkers = 0;
+    let devBackgroundWork: Promise<void> | undefined;
     try {
       locale = options.systemLocale;
       const startTime = Date.now();
@@ -572,28 +573,35 @@ export class PulseHealthRepository {
             import("../background-agent/deliveries"),
             import("../background-agent/jobs"),
           ]);
-          // A provider or local job can outlive this pulse. Its persisted claim
-          // fences other workers, and subsequent pulses drive pending retries.
-          void deliveries
-            .runNextBackgroundDelivery(
-              backgroundInstanceId,
-              options.systemLocale,
-              logger,
-            )
-            .catch((error: Error) => {
-              logger.error(
-                "Pulse: background agent delivery failed",
-                parseError(error),
+          if (options.drainSignal?.aborted !== true) {
+            // A provider or local job can outlive this pulse. Its persisted claim
+            // fences other workers, and subsequent pulses drive pending retries.
+            const delivery = deliveries
+              .runNextBackgroundDelivery(
+                backgroundInstanceId,
+                options.systemLocale,
+                logger,
+              )
+              .catch((error: Error) => {
+                logger.error(
+                  "Pulse: background agent delivery failed",
+                  parseError(error),
+                );
+              });
+            const job = jobs
+              .runNextBackgroundJob(backgroundInstanceId, logger)
+              .catch((error: Error) => {
+                logger.error(
+                  "Pulse: background agent job worker failed",
+                  parseError(error),
+                );
+              });
+            if (options.drainSignal) {
+              devBackgroundWork = Promise.all([delivery, job]).then(
+                () => undefined,
               );
-            });
-          void jobs
-            .runNextBackgroundJob(backgroundInstanceId, logger)
-            .catch((error: Error) => {
-              logger.error(
-                "Pulse: background agent job worker failed",
-                parseError(error),
-              );
-            });
+            }
+          }
         }
 
         // Every due task in this pass has been dispatched. Await outcomes for
@@ -646,6 +654,9 @@ export class PulseHealthRepository {
       while (runs.length > 0) {
         const batch = runs.splice(0);
         await Promise.allSettled(batch);
+      }
+      if (devBackgroundWork) {
+        await devBackgroundWork;
       }
       endPulsePhase();
     }
