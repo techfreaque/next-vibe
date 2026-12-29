@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       id: "Categoría ID",
       name: "Categoría Nombre",
       parentId: "Categoría de padres",
-      sortOrder: "Ordenar orden",
+      sortOrder: "Orden",
       isActive: "Activa",
       createdAt: "Creado",
       total: "Total",
