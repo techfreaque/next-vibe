@@ -13,6 +13,7 @@ import {
 } from "./pg-result-diagnostics";
 import { startPgliteServer } from "./pglite-server";
 import { createStandardPool, describePgPoolCheckouts } from "./pool";
+import { pgDispatchLogger } from "./recent-dispatches";
 
 it("attributes decoded results and pool checkouts without recording query values", async () => {
   const pg = new PGlite();
@@ -156,4 +157,30 @@ it("identifies large statement dispatches inside the timer interval without SQL 
   ]);
   expect(JSON.stringify(dispatches)).not.toContain("fixture-private-value");
   expect(largePgDispatchesDuring(start - 1, start - 1)).toBeUndefined();
+});
+
+it("keeps sizable renderer dispatches without retaining their SQL or enabling result decoding", () => {
+  const previous = globalThis.__vibePgDecodeDiagnostics;
+  globalThis.__vibePgDecodeDiagnostics = undefined;
+  try {
+    enablePgResultDiagnostics({ dispatchOnly: true });
+    const startedAt = Date.now();
+    pgDispatchLogger.logQuery("SELECT 1", { length: 1 });
+    const statement = "UPDATE leads SET metadata = 'fixture-renderer-value'";
+    pgDispatchLogger.logQuery(statement, { length: 30 });
+    const endedAt = Date.now();
+
+    const dispatches = largePgDispatchesDuring(startedAt, endedAt);
+    expect(dispatches).toEqual([
+      expect.objectContaining({
+        queryName: "UPDATE leads",
+        parameterCount: 30,
+        sqlChars: statement.length,
+      }),
+    ]);
+    expect(JSON.stringify(dispatches)).not.toContain("fixture-renderer-value");
+    expect(summarizePgResultDecodes(startedAt, endedAt)).toBeUndefined();
+  } finally {
+    globalThis.__vibePgDecodeDiagnostics = previous;
+  }
 });
