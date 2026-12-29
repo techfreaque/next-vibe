@@ -1854,6 +1854,7 @@ export function DefinitionWorkspace({
       titleColumn={titleField}
       referenceColumn={referenceField}
       priorityColumns={presentation?.priority}
+      defaultHiddenColumns={presentation?.defaultHidden}
       groupColumn={group?.field}
       rows={rows}
       groups={columnGroups}

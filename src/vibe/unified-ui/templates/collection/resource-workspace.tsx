@@ -156,6 +156,7 @@ export interface ResourceWorkspaceProps {
   titleColumn?: string;
   referenceColumn?: string;
   priorityColumns?: readonly string[];
+  defaultHiddenColumns?: readonly string[];
   /** Column of the group field; kanban columns and card badges already show it. */
   groupColumn?: string;
   rows: readonly ResourceRowView[];
@@ -728,6 +729,7 @@ export function ResourceWorkspace({
   titleColumn,
   referenceColumn,
   priorityColumns,
+  defaultHiddenColumns,
   groupColumn,
   rows,
   groups,
@@ -755,7 +757,9 @@ export function ResourceWorkspace({
   const [selected, setSelected] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(
+    () => new Set(defaultHiddenColumns),
+  );
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(
     () => new Set(),
   );

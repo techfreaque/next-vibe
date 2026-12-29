@@ -179,6 +179,7 @@ export const resourceViewSchema = z.strictObject({
       wrapTitle: z.literal(true).optional(),
       reference: fieldKey.optional(),
       priority: fieldList.optional(),
+      defaultHidden: fieldList.optional(),
     })
     .optional(),
   columns: fieldList.optional(),
@@ -486,6 +487,8 @@ type AuthoredView<
     wrapTitle?: true;
     reference?: VisibleColumnKey<TFields, TRows, TRow>;
     priority?: VisibleColumnKey<TFields, TRows, TRow>[];
+    /** Columns that the reader can enable from the column menu. */
+    defaultHidden?: VisibleColumnKey<TFields, TRows, TRow>[];
   };
   columns?: VisibleColumnKey<TFields, TRows, TRow>[];
   filters?: StringPath<TRequest>[];

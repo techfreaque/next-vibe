@@ -219,7 +219,7 @@ describe("resource view contract", () => {
     const Controls = (): null => null;
     const result = resolveResourceView(
       source,
-      { ...fixtureView, controls: Controls },
+      { ...fixtureView, controls: Controls, presentation: { defaultHidden: ["id"] } },
       findEndpoint,
     );
     expect(result.ok ? [] : result.issues).toEqual([]);
@@ -233,6 +233,7 @@ describe("resource view contract", () => {
       "count",
       "due",
     ]);
+    expect(result.plan.view.presentation?.defaultHidden).toEqual(["id"]);
     expect(result.plan.controls).toBe(Controls);
     expect(result.plan.population).toBe("page");
     expect(result.plan.modes).toEqual(["list", "cards", "group", "calendar"]);

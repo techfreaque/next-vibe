@@ -384,7 +384,8 @@ const { GET } = createEndpoint({
       title: "privateName",
       presentation: {
         reference: "email",
-        priority: ["creditBalance", "totalPaidUsd", "createdAt", "plan"],
+        priority: ["totalPaidUsd", "createdAt", "plan", "creditBalance"],
+        defaultHidden: ["creditsSpent", "source", "id"],
       },
       columns: [
         "privateName",
