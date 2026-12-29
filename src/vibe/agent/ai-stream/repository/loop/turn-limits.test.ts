@@ -1935,6 +1935,46 @@ it("unwraps a discovered tool's fields sent inside input", async () => {
   });
 });
 
+it.each<{ toolName: string; input: Record<string, WidgetData> }>([
+  {
+    toolName: "tool-help",
+    input: { toolName: "generate_video" },
+  },
+  {
+    toolName: "generate_video",
+    input: {
+      prompt: "Animate the bicycle.",
+      model: "veo-3-1",
+      duration: 8,
+      frameReferences: [
+        { url: "https://example.test/fixture.png", role: "first" },
+      ],
+    },
+  },
+])(
+  "dispatches wrapped discovered $toolName arguments",
+  async ({ toolName, input }) => {
+    const { loop } = makeToolLoop({ creditBalance: 100_000 });
+    const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+      success({ result: {} }),
+    );
+    const toolCallId = "fixture-wrapped-discovered";
+    await onToolError(
+      loop,
+      { type: "tool-error", toolName, toolCallId },
+      {
+        messageId: crypto.randomUUID(),
+        toolCallData: {
+          parentId: null,
+          toolCall: { toolName, toolCallId, args: { input } },
+        },
+      },
+    );
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]?.[0]).toMatchObject({ toolName, input });
+  },
+);
+
 it("gives a discovered tool call its own call identity", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
@@ -2648,7 +2688,7 @@ it("corrects a rejected callback mode without rejecting the rename input", async
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
-    "Choose a supported callback mode (wait, endLoop, approve)",
+    "Choose a supported callback mode (wait, approve)",
   );
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).not.toContain(
     "detach",

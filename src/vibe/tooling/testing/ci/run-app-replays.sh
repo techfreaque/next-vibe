@@ -169,6 +169,7 @@ for file in \
   src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts \
   src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts \
   src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
+  src/vibe/agent/ai-stream/run/run.e2e.test.ts \
   src/vibe/agent/skills/favorites/sync-browser.test.ts \
   src/vibe/agent/cortex/tests/cortex-sync.test.ts \
   src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts \

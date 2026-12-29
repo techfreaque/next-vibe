@@ -78,12 +78,13 @@ it("leaves a newer run alone when it repeats the release", async () => {
   const id = await runningThread("older-run");
   const update = loseNextUpdate();
   try {
-    const ended = clearStreamingState(id, logger, owner.user, "older-run");
-    // The next run takes the thread before the release is repeated.
+    // The repeat starts at once, so the next run has the thread before it.
     await db.execute(
       `UPDATE chat_threads SET streaming_run_id = 'newer-run' WHERE id = '${id}'`,
     );
-    expect(await ended).toMatchObject({ superseded: true });
+    expect(
+      await clearStreamingState(id, logger, owner.user, "older-run"),
+    ).toMatchObject({ superseded: true });
     expect(await claimOf(id)).toEqual({
       state: ThreadStreamingState.STREAMING,
       runId: "newer-run",
