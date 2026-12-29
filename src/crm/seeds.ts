@@ -339,6 +339,12 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         lostReason: opportunity.lostReason ?? null,
         wonAt: opportunity.status === OpportunityStatus.WON ? closedAt : null,
         lostAt: opportunity.status === OpportunityStatus.LOST ? closedAt : null,
+        // A closed deal began a month before, else its days to win are negative.
+        ...(opportunity.status === OpportunityStatus.OPEN
+          ? {}
+          : {
+              createdAt: new Date(`${day(opportunity.closeIn - 30)}T09:00:00Z`),
+            }),
         createdByUserId: company.adminId,
       })
       .onConflictDoNothing();
