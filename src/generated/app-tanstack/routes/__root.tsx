@@ -6,7 +6,10 @@ import { rootViewport } from "@root-layout/layout-viewport";
 import { createRootRoute, ErrorComponent, Outlet } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { viewportToHead } from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
+import {
+  resolvePageHead,
+  viewportToHead,
+} from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
 import { Body } from "next-vibe/ui/components/body";
 import { Head } from "next-vibe/ui/components/head";
 import { Html } from "next-vibe/ui/components/html";
@@ -20,10 +23,17 @@ const loadLayout = createServerFn({ method: "GET" })
   .validator((data: { locale: string }) => data)
   .handler(async ({ data }) =>
     runPageLoader(async () => {
-      const { tanstackLoader } = await import("@root-layout/layout");
-      return tanstackLoader({
-        params: Promise.resolve({ locale: data.locale as CountryLanguage }),
+      const { generateMetadata, tanstackLoader } = await import(
+        "@root-layout/layout"
+      );
+      const params = Promise.resolve({
+        locale: data.locale as CountryLanguage,
       });
+      const [layout, head] = await Promise.all([
+        tanstackLoader({ params }),
+        resolvePageHead([() => generateMetadata({ params })]),
+      ]);
+      return { layout, titles: head.meta.filter((tag) => "title" in tag) };
     }),
   );
 
@@ -34,9 +44,14 @@ export const Route = createRootRoute({
     return loadLayout({ data: { locale } });
   },
   // Page-specific title/description/canonical/hreflang/OG/robots come from
-  // each generated page route's head() (resolved from generateMetadata).
-  head: () => ({
-    meta: [{ charSet: "utf-8" }, ...viewportToHead(rootViewport)],
+  // each generated page route's head() (resolved from generateMetadata). The
+  // layout's title stands in when a page reports "not found" and has no head.
+  head: ({ loaderData }) => ({
+    meta: [
+      { charSet: "utf-8" },
+      ...viewportToHead(rootViewport),
+      ...(loaderData?.titles ?? []),
+    ],
     links: [
       { rel: "stylesheet", href: globalsUrl },
       // Google's Inter/Noto files with next/font's @font-face rules: text
@@ -49,9 +64,9 @@ export const Route = createRootRoute({
   }),
   errorComponent: ErrorComponent,
   shellComponent: function ShellComponent({ children }) {
-    const layout = Route.useLoaderData();
-    if (layout) {
-      return <RootLayout {...layout}>{children}</RootLayout>;
+    const loaded = Route.useLoaderData();
+    if (loaded) {
+      return <RootLayout {...loaded.layout}>{children}</RootLayout>;
     }
 
     // The router still renders its error or not-found child if the loader failed.

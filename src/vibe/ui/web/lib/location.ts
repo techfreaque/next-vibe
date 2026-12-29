@@ -171,6 +171,24 @@ export function historyBack(): void {
   window.history.back();
 }
 
+/**
+ * One page back when that page is ours, otherwise to `fallback`: after a link
+ * from a search result or a mail, or in a new tab, back would leave or do nothing.
+ */
+export function historyBackOr(fallback: string): void {
+  const cameFromUs =
+    window.history.length > 1 &&
+    document.referrer.startsWith(`${getCurrentOrigin()}/`);
+  // The Navigation API lists only entries of our origin. Older browsers lack it.
+  const canGoBack =
+    "navigation" in window ? window.navigation.canGoBack : cameFromUs;
+  if (canGoBack) {
+    historyBack();
+  } else {
+    assignUrl(fallback);
+  }
+}
+
 export function replaceUrl(url: string): void {
   window.location.replace(url);
 }

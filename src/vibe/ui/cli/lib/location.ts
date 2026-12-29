@@ -89,6 +89,10 @@ export function historyBack(): void {
   // no-op in terminal
 }
 
+export function historyBackOr(fallback: string): void {
+  openSystemUrl(fallback);
+}
+
 export function replaceUrl(url: string): void {
   openSystemUrl(url);
 }

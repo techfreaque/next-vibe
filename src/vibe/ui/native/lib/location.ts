@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Linking } from "react-native";
 
 import type { EndpointLogger } from "../../../logger/types";
@@ -76,6 +77,15 @@ export const historyGo: (delta: number) => void = (): void => undefined;
 
 export function historyBack(): void {
   // no-op on native
+}
+
+/** One screen back, or to `fallback` when this is the first one. */
+export function historyBackOr(fallback: string): void {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace(fallback);
+  }
 }
 
 export function replaceUrl(url: string): void {
