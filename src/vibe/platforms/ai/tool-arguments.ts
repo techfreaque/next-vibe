@@ -854,6 +854,16 @@ export function unknownToolFields(
             : `Omit ${key} from ${path}`,
         );
       } else if (
+        key === "url" &&
+        properties &&
+        ["query", "includeNews", "freshness"].every((searchField) =>
+          Object.hasOwn(properties, searchField),
+        )
+      ) {
+        hints.push(
+          "Omit url. To search within a site, put site:example.com and the search terms in query. To read a known page, pass its exact URL to the page-reading tool if available",
+        );
+      } else if (
         key === "sourceVideoUrl" &&
         properties &&
         Object.hasOwn(properties, "frameReferences")

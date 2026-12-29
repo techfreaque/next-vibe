@@ -686,6 +686,35 @@ describe("model tool arguments", () => {
     expect(guestArguments.safeParse(renameCall).success).toBe(true);
   });
 
+  it("explains how to correct a Web Search call with an extra URL", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const input = {
+      query: "train schedules",
+      url: "https://example.test/timetable",
+    };
+
+    expect(await modelTargetIssues(WEB_SEARCH_ALIAS, input, user)).toEqual([
+      expect.stringContaining(
+        "Omit url. To search within a site, put site:example.com and the search terms in query. To read a known page",
+      ),
+    ]);
+    expect(
+      await modelTargetIssues(
+        WEB_SEARCH_ALIAS,
+        { query: "site:example.test train schedules" },
+        user,
+      ),
+    ).toEqual([]);
+    expect(
+      await modelTargetIssues(FETCH_URL_ALIAS, { url: input.url }, user),
+    ).toEqual([]);
+  });
+
   it("names required target inputs before dispatching a discovered tool", async () => {
     const signed: JwtPrivatePayloadType = {
       isPublic: false,
