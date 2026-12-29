@@ -35,7 +35,7 @@ import type {
 import { ContactStatus, ContactSubject, ContactSubjectDB } from "./enum";
 import type { ContactT } from "./i18n";
 import { consumePublicContactQuota } from "./intake-rate-limit";
-import { isContactMessageEmpty } from "./message";
+import { isContactMessageMissing } from "./message";
 import { sendContactNotifications } from "./notifications";
 import { withCurrentChatThread } from "./shared-thread";
 import { sendAdminNotificationSms } from "./sms";
@@ -150,8 +150,7 @@ export class ContactRepository {
         "contact-missing-shared-thread",
       );
     }
-    // An attached thread speaks for itself: the message is optional then.
-    if (isContactMessageEmpty(data.message) && !data.shareThread) {
+    if (isContactMessageMissing(data)) {
       logger.warn("Rejected contact form submission with an empty message", {
         leadId: user.leadId,
         subject: data.subject,

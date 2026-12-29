@@ -31,7 +31,7 @@ import {
   ContactSubjectOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { isContactMessageEmpty } from "./message";
+import { isContactMessageEmpty, isContactMessageMissing } from "./message";
 
 const ContactFormWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ContactFormWidget })),
@@ -40,7 +40,7 @@ const ContactFormWidget = lazyWidget(() =>
 /**
  * Contact form endpoint
  */
-const { POST } = createEndpoint({
+const { POST: contactPost } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["contact"],
@@ -118,7 +118,7 @@ const { POST } = createEndpoint({
       }),
       message: requestField(scopedTranslation, {
         schema: z.string().superRefine((message, ctx) => {
-          // Empty messages reach the repository for a localized error and a log entry.
+          // Direct requests can attach a thread without a message.
           if (message.length < 10 && !isContactMessageEmpty(message)) {
             ctx.addIssue({
               code: "too_small",
@@ -295,6 +295,17 @@ const { POST } = createEndpoint({
     description: "success.description",
   },
 });
+
+const POST: typeof contactPost = {
+  ...contactPost,
+  formSchema: contactPost.formSchema.refine(
+    (data) => !isContactMessageMissing(data),
+    {
+      path: ["message"],
+      message: "errors.validation.messageEmpty",
+    },
+  ),
+};
 
 export type ContactRequest = typeof POST.types.RequestOutput;
 export type ContactRequestInput = typeof POST.types.RequestInput;
