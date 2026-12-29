@@ -144,8 +144,11 @@ export function CommandList({
   style,
   children,
 }: CommandListProps): React.JSX.Element {
+  const { locale } = useTranslation();
+  const { t } = scopedTranslation.scopedT(locale);
   return (
     <CommandPrimitive.List
+      label={t("ui.command.suggestions")}
       className={cn(
         "max-h-[300px] overflow-y-auto overflow-x-hidden",
         className,

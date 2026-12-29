@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       noResultsFound: "कोई नतीजा नहीं मिला",
     },
     command: {
+      suggestions: "सुझाव",
       title: "कमांड पैलेट",
       description: "कोई कार्रवाई खोजें और उसे चलाने के लिए चुनें।",
     },

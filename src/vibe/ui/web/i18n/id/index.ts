@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       noResultsFound: "Tidak ada hasil yang ditemukan",
     },
     command: {
+      suggestions: "Saran",
       title: "Palet perintah",
       description: "Cari lalu pilih tindakan untuk menjalankannya.",
     },

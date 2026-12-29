@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       noResultsFound: "Nenhum resultado",
     },
     command: {
+      suggestions: "Sugestões",
       title: "Paleta de comandos",
       description: "Busque uma ação e selecione para executar.",
     },

@@ -70,6 +70,7 @@ export const translations = {
       noResultsFound: "No results found",
     },
     command: {
+      suggestions: "Suggestions",
       title: "Command palette",
       description: "Search for an action and select it to run it.",
     },

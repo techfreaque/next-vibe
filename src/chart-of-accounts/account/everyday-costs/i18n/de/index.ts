@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       "büro papier porto briefmarke paket versand druckerpatrone toner stift schreibwaren",
   },
   software: {
-    examples: "Software, Hosting",
+    examples: "Programme, Speicherplatz für Webseiten",
     words: "software hosting domain lizenz cloud server =app =abo edv",
   },
   meals: {

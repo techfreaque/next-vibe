@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       noResultsFound: "Nenašli sa žiadne výsledky",
     },
     command: {
+      suggestions: "Návrhy",
       title: "Paleta príkazov",
       description: "Vyhľadajte akciu a výberom ju spustite.",
     },

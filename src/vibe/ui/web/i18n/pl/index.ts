@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       noResultsFound: "Nie znaleziono wyników",
     },
     command: {
+      suggestions: "Podpowiedzi",
       title: "Paleta poleceń",
       description: "Wyszukaj polecenie i wybierz je, aby je wykonać.",
     },
