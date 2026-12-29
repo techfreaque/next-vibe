@@ -80,13 +80,21 @@ describe("clientOccurrenceEvidence", () => {
     const pendingHandshakeIngressRequestId =
       "00000000-0000-4000-8000-000000000005";
     expect(
-      clientOccurrenceEvidence([
-        {
-          handshakeContext: { documentEdgeRequestId },
-          pendingHandshakeRequestId,
-          httpAfterClose: { lastFailureRequestId: lastHttpFailureRequestId },
-        },
-        { requestId: "unvalidated client value" },
+      clientOccurrenceEvidence(
+        [
+          {
+            handshakeContext: { documentEdgeRequestId },
+            pendingHandshakeRequestId,
+            httpAfterClose: { lastFailureRequestId: lastHttpFailureRequestId },
+            requestId: "unvalidated client value",
+            websocketServerReceipts: [
+              {
+                serverReceiptRequestId: pendingHandshakeRequestId,
+                serverReceiptIngressRequestId: documentEdgeRequestId,
+              },
+            ],
+          },
+        ],
         {
           websocketServerReceipts: [
             {
@@ -99,7 +107,7 @@ describe("clientOccurrenceEvidence", () => {
             },
           ],
         },
-      ]),
+      ),
     ).toEqual({
       documentEdgeRequestId,
       pendingHandshakeRequestId,
@@ -121,7 +129,8 @@ describe("clientOccurrenceEvidence", () => {
       serverReceiptOutcome: "client-left-before-response",
       handlerReceiptStatus: 402,
     };
-    expect(clientOccurrenceEvidence([upload])).toEqual(upload);
-    expect(clientOccurrenceEvidence([refusal])).toEqual(refusal);
+    expect(clientOccurrenceEvidence([refusal], upload)).toEqual(upload);
+    expect(clientOccurrenceEvidence([upload], refusal)).toEqual(refusal);
+    expect(clientOccurrenceEvidence([upload, refusal])).toBeNull();
   });
 });

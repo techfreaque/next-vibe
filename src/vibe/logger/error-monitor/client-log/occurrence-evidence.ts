@@ -19,9 +19,20 @@ const CORRELATION_KEYS = [
   "responseRequestId",
   "retryRequestId",
   "retryEdgeRequestId",
-  "serverReceiptIngressRequestId",
   "pendingHandshakeRequestId",
   "lastFailedHandshakeRequestId",
+] as const;
+
+const REQUEST_RECEIPT_KEYS = [
+  "serverReceipt",
+  "serverReceiptOutcome",
+  "serverReceiptReceivedBytes",
+  "serverReceiptContentLength",
+  "handlerReceiptStage",
+  "handlerReceiptStatus",
+  "handlerReceiptClientDisconnected",
+  "pendingHandshakeReceiptOutcome",
+  "failedHandshakeReceiptOutcome",
 ] as const;
 
 /** Copied as they are. Ids are ours (request, build), never a person's. */
@@ -56,13 +67,6 @@ const EVIDENCE_KEYS = [
   "lostWriteSettledBy",
   "lostReadSettledBy",
   "lifecycle",
-  "serverReceipt",
-  "serverReceiptOutcome",
-  "serverReceiptReceivedBytes",
-  "serverReceiptContentLength",
-  "handlerReceiptStage",
-  "handlerReceiptStatus",
-  "handlerReceiptClientDisconnected",
   // A realtime outage
   "dropCause",
   "transportMode",
@@ -72,8 +76,6 @@ const EVIDENCE_KEYS = [
   "lastFailedHandshakeCode",
   "failedHandshakesDuringDrop",
   "pendingHandshakeMs",
-  "pendingHandshakeReceiptOutcome",
-  "failedHandshakeReceiptOutcome",
   "lifecycleReason",
   // A stop whose end never reached the page
   "finishEvent",
@@ -161,6 +163,7 @@ function correlationId(value: LoggerMetadata): string | null {
 /** The signals of this occurrence, or null when the report carries none. */
 export function clientOccurrenceEvidence(
   metadata: readonly LoggerMetadata[],
+  requestReceipt?: Readonly<Record<string, LoggerMetadata>> | null,
 ): Record<string, string | number | boolean> | null {
   const evidence: Record<string, string | number | boolean> = {};
   for (const key of EVIDENCE_KEYS) {
@@ -176,6 +179,23 @@ export function clientOccurrenceEvidence(
         break;
       }
     }
+  }
+  // Receipt fields describe the server's observation and must come from its lookup.
+  for (const key of REQUEST_RECEIPT_KEYS) {
+    const value = requestReceipt?.[key];
+    if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      evidence[key] = value;
+    }
+  }
+  const serverIngressId = correlationId(
+    requestReceipt?.["serverReceiptIngressRequestId"],
+  );
+  if (serverIngressId) {
+    evidence["serverReceiptIngressRequestId"] = serverIngressId;
   }
   for (const key of CORRELATION_KEYS) {
     for (const record of metadata) {
@@ -201,19 +221,19 @@ export function clientOccurrenceEvidence(
     if (httpFailureId) {
       evidence["lastHttpFailureRequestId"] ??= httpFailureId;
     }
-    const pendingId = evidence["pendingHandshakeRequestId"];
-    const receipts = metadataField(record, "websocketServerReceipts");
-    if (pendingId && Array.isArray(receipts)) {
-      const receipt = receipts.find(
-        (sample: LoggerMetadata) =>
-          metadataField(sample, "serverReceiptRequestId") === pendingId,
-      );
-      const ingressId = correlationId(
-        metadataField(receipt, "serverReceiptIngressRequestId"),
-      );
-      if (ingressId) {
-        evidence["pendingHandshakeIngressRequestId"] ??= ingressId;
-      }
+  }
+  const pendingId = evidence["pendingHandshakeRequestId"];
+  const receipts = requestReceipt?.["websocketServerReceipts"];
+  if (pendingId && Array.isArray(receipts)) {
+    const receipt = receipts.find(
+      (sample: LoggerMetadata) =>
+        metadataField(sample, "serverReceiptRequestId") === pendingId,
+    );
+    const ingressId = correlationId(
+      metadataField(receipt, "serverReceiptIngressRequestId"),
+    );
+    if (ingressId) {
+      evidence["pendingHandshakeIngressRequestId"] = ingressId;
     }
   }
   return Object.keys(evidence).length > 0 ? evidence : null;

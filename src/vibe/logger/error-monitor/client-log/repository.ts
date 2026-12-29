@@ -265,7 +265,7 @@ export class ClientLogRepository {
         : []),
     ];
 
-    const occurrence = clientOccurrenceEvidence(metadata);
+    const occurrence = clientOccurrenceEvidence(metadata, requestReceipt);
     const persisted = occurrence
       ? [...metadata, { [OCCURRENCE_EVIDENCE_LOG_KEY]: occurrence }]
       : metadata;
