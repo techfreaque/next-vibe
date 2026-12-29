@@ -8,6 +8,7 @@ import { success } from "next-vibe/core/route/response.schema";
 import { beatRunOwners } from "next-vibe/core/run-liveness";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import * as processDrain from "next-vibe/platforms/web/drain";
 import {
   createTestUser,
   deleteTestUser,
@@ -119,7 +120,7 @@ it.each(["video", "music"] as const)(
   },
 );
 
-it("delivers an accepted /v1 video with one debit after the live job hands off", async () => {
+it("keeps an accepted /v1 video with a healthy owner and delivers it once after drain", async () => {
   const account = await createTestUser(`media-api-recovery-${crypto.randomUUID()}@example.com`);
   expect(account.success).toBe(true);
   if (!account.success) {
@@ -143,6 +144,9 @@ it("delivers an accepted /v1 video with one debit after the live job hands off",
     return new Response(null, { status: 404 });
   });
   const adapter = getStorageAdapter();
+  const leaving = vi.spyOn(processDrain, "isProcessLeaving").mockReturnValue(false);
+  const drain = Promise.withResolvers<void>();
+  let livePoll = false;
   try {
     const job = await createMediaJob({
       id,
@@ -160,9 +164,27 @@ it("delivers an accepted /v1 video with one debit after the live job hands off",
       currentMediaCall()?.quoted({ credits: 1, modelId: model });
       await accepted?.(providerJobId, ApiProvider.MODELSLAB);
       await currentMediaCall()?.betweenPolls();
+      livePoll = true;
+      await drain.promise;
+      await currentMediaCall()?.betweenPolls();
       return success({ url: "/wrong-process", creditCost: 1, durationSeconds: undefined });
     }, logger, { storageNamespace: namespace, locale: defaultLocale });
-    const recovered = await waitForJob(id, (row) => row.status === "completed");
+    const healthy = await waitForJob(id, (row) => livePoll && row.receipt !== null);
+    expect(healthy?.heartbeatAt).toBeInstanceOf(Date);
+    expect(await V1MediaRecoveryRepository.poll(id, logger)).toBeUndefined();
+    expect(generated).not.toHaveBeenCalled();
+
+    leaving.mockReturnValue(true);
+    drain.resolve();
+    expect(await waitForJob(id, (row) => row.heartbeatAt === null)).toBeDefined();
+    leaving.mockReturnValue(false);
+    const [first, second] = await Promise.all([
+      V1MediaRecoveryRepository.poll(id, logger),
+      V1MediaRecoveryRepository.poll(id, logger),
+    ]);
+    const recovered = first ?? second;
+    expect(first && second).toBeUndefined();
+    expect(recovered?.status).toBe("completed");
     expect(recovered?.resultUrl).toContain(namespace);
     expect(recovered?.providerJobId).toBe(providerJobId);
     expect(await V1MediaRecoveryRepository.poll(id, logger)).toBeUndefined();
@@ -171,6 +193,8 @@ it("delivers an accepted /v1 video with one debit after the live job hands off",
       .where(eq(creditTransactions.providerJobId, providerJobId));
     expect(charges).toHaveLength(1);
   } finally {
+    drain.resolve();
+    leaving.mockRestore();
     generated.mockRestore();
     for (const file of await adapter.listFilesByThread(namespace)) {
       await adapter.deleteFile(file.id, namespace);

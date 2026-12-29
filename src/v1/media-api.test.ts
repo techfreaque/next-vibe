@@ -42,7 +42,11 @@ import {
 } from "next-vibe/agent/media/text-to-speech/voices/db";
 import { scopedTranslation as voicesScopedTranslation } from "next-vibe/agent/media/text-to-speech/voices/i18n";
 import { VoicesRepository } from "next-vibe/agent/media/text-to-speech/voices/repository";
-import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
+import {
+  getVideoGenRoutes,
+  videoClipCredits,
+  VideoGenModelId,
+} from "next-vibe/agent/media/video-generation/models";
 import {
   makeHeadlessContext,
   rootlessToolExecutionContext,
@@ -1214,10 +1218,18 @@ describe("OpenAI-compatible media API", () => {
     }, 120_000);
 
     it("videos: cheapest model, 1 second, completes and bills only when ready", async () => {
+      const prefix = "v1-media-videos";
       const since = new Date();
       const model = VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE;
+      const route = getVideoGenRoutes(model).find(
+        (option) => option.apiProvider === ApiProvider.OPENROUTER,
+      );
+      if (!route) {
+        expect(route).toBeDefined();
+        return;
+      }
       const created = await V1VideosRepository.create({
-        ...(await call("/videos", aliceKey, await fixtureContext("v1-media-videos"))),
+        ...(await call("/videos", aliceKey, await fixtureContext(prefix))),
         data: {
           model,
           prompt: "A red ball bouncing once on a white floor",
@@ -1227,6 +1239,7 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(created.response.status, await created.response.clone().text()).toBe(200);
       const queued = jobSchema.parse(await created.response.json());
+      expect(queued.status).toBe("queued");
       expect(await chargedSince(alice.user, since, model)).toBe(0);
       const job = await waitForJob(
         async () =>
@@ -1234,7 +1247,14 @@ describe("OpenAI-compatible media API", () => {
         540_000,
       );
       expect(job.status, JSON.stringify(job.error)).toBe("completed");
-      expect(job.credits_charged).toBeGreaterThan(0);
+      const cost = recordedUpstreamCost(prefix);
+      expect(cost).toBe(0.03);
+      expect(job.credits_charged).toBe(
+        toLedgerCredits(
+          resolveMediaCharge(cost, videoClipCredits(route, 1, "720p"), route)
+            .credits * getFreeTierCreditRatio(route.apiProvider),
+        ),
+      );
       expect(await chargedSince(alice.user, since, model)).toBe(job.credits_charged);
       // Submit and terminal poll make one attempt with the job's id and cost.
       expect(
@@ -1250,7 +1270,19 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(content.response.status).toBe(200);
       expect(content.response.headers.get("content-type")).toMatch(/^video\//);
-      expect((await content.response.arrayBuffer()).byteLength).toBeGreaterThan(0);
+      const recorded = z.object({ body: z.string().min(1) }).parse(
+        JSON.parse(
+          readFileSync(
+            join(cacheDir(prefix), "0007-atlas-openrouter-ai-videos-content-res.json"),
+            "utf8",
+          ),
+        ),
+      );
+      expect(
+        Buffer.from(await content.response.arrayBuffer()).compare(
+          Buffer.from(recorded.body, "base64"),
+        ),
+      ).toBe(0);
     }, 600_000);
 
     it("music: cheapest clip model completes and bills", async () => {

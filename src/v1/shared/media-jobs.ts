@@ -29,6 +29,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isProcessLeaving } from "next-vibe/platforms/web/drain";
 
 import { recordKeySpend } from "@/api-keys/spend";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
@@ -88,7 +89,8 @@ export function startMediaJob(
   let releaseHold: Parameters<MediaCallScope["reserved"]>[1] | undefined;
   const handOff = async (): Promise<void> => {
     await write;
-    if (durable) {
+    // Let the live owner finish polling and pricing its own provider attempt.
+    if (durable && isProcessLeaving()) {
       handedOff.resolve(null);
       await new Promise<never>(() => {
         // The worker has the provider job.
@@ -176,6 +178,7 @@ export function startMediaJob(
   };
   const run = async (): Promise<void> => {
     let stopHeartbeat: (() => void) | undefined;
+    let heartbeatWrite: Promise<void> | undefined;
     try {
       const now = new Date();
       const [claimed] = await db
@@ -189,8 +192,8 @@ export function startMediaJob(
         return;
       }
       stopHeartbeat = persistRunHeartbeat(
-        async (at) => {
-          await db
+        (at) => {
+          heartbeatWrite = db
             .update(v1MediaJobs)
             .set({ heartbeatAt: at })
             .where(
@@ -198,7 +201,9 @@ export function startMediaJob(
                 eq(v1MediaJobs.id, job.id),
                 eq(v1MediaJobs.status, "in_progress"),
               ),
-            );
+            )
+            .then(() => undefined);
+          return heartbeatWrite;
         },
         (error) => {
           logger.error("[v1/media-jobs] Owner heartbeat failed", {
@@ -216,6 +221,8 @@ export function startMediaJob(
       await write;
       if (!result) {
         stopHeartbeat?.();
+        // A heartbeat already in flight must finish before the receipt is released.
+        await heartbeatWrite?.catch(() => undefined);
         await releaseHold?.(true);
         await db
           .update(v1MediaJobs)
