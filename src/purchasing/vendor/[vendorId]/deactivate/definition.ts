@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -91,7 +92,7 @@ const { POST } = createEndpoint({
         description: "vendorDeactivate.post.vendorId.description" as const,
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/purchasing/vendor/list/definition")).default.GET,
         labelField: "name",
       }),

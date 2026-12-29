@@ -3,6 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   spend: {
     paidYear: "Bezahlt {{year}}",
+    paid: "Bezahlt im Jahr",
     billsYear: "Rechnungen {{year}}",
     withoutBill: "Zahlungen ohne Beleg",
     colBills: "Rechnungen",
@@ -104,7 +105,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Lieferant anlegen",
       titleShort: "Lieferant erstellen",
-      description: "Neuen Lieferanten für Ihr Unternehmen registrieren.",
+      description: "Einen neuen Lieferanten für deine Firma anlegen.",
       widget: {
         back: "Zurück",
         viewVendor: "Lieferant öffnen",
@@ -134,7 +135,7 @@ export const translations: typeof enTranslations = {
         server: {
           title: "Serverfehler",
           description:
-            "Lieferant konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+            "Der Lieferant wurde nicht angelegt. Versuche es noch einmal.",
         },
         unknown: {
           title: "Unbekannter Fehler",
@@ -150,7 +151,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -169,9 +170,9 @@ export const translations: typeof enTranslations = {
     partnerId: {
       label: "Aus Kontakt",
       description:
-        "Wählen Sie einen bestehenden Kontakt als Lieferanten. Name, Adresse und Steuernummern werden übernommen.",
+        "Mach einen vorhandenen Kontakt zum Lieferanten. Name, Adresse und Steuernummern werden übernommen.",
       nameRequired:
-        "Geben Sie einen Lieferantennamen ein oder wählen Sie einen Kontakt.",
+        "Gib den Namen des Lieferanten ein oder wähle einen Kontakt.",
     },
     companyId: {
       label: "Unternehmen",
@@ -274,8 +275,7 @@ export const translations: typeof enTranslations = {
         paymentTermsPrefix: "Netto",
         paymentTermsSuffix: "T",
         loading: "Wird geladen…",
-        subtitle:
-          "Lieferanten, bei denen Sie einkaufen, mit Konditionen und Kontakt.",
+        subtitle: "Bei wem du einkaufst, wie viel und wann zuletzt.",
         filterAll: "Alle",
         statusFilter: "Lieferantenstatus",
         search: "Name, Kürzel, E-Mail, Telefon oder USt-IdNr.",
@@ -284,7 +284,7 @@ export const translations: typeof enTranslations = {
         colCurrency: "Währung",
         colStatus: "Status",
         emptyHint:
-          "Legen Sie Ihre Lieferanten an. Bestellungen und Eingangsrechnungen wählen sie per Name aus.",
+          "Lege an, bei wem du einkaufst. In Bestellungen und Eingangsrechnungen wählst du sie dann nach Namen.",
         noMatch: "Kein Lieferant passt zu diesem Filter",
         clearFilters: "Filter zurücksetzen",
         count: "{{shown}} von {{total}} Lieferanten",
@@ -321,7 +321,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -409,7 +409,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -579,7 +579,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -615,7 +615,7 @@ export const translations: typeof enTranslations = {
         openVendor: "Lieferant öffnen",
         alreadyInactive: "Dieser Lieferant ist bereits inaktiv",
         reactivateHint:
-          "Um wieder zu bestellen, öffnen Sie den Lieferanten, wählen Lieferant bearbeiten und stellen ihn auf aktiv.",
+          "Willst du wieder bestellen, öffne den Lieferanten, wähle „Lieferant bearbeiten“ und stelle ihn auf aktiv.",
       },
       errors: {
         validation: {
@@ -649,7 +649,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -689,7 +689,7 @@ export const translations: typeof enTranslations = {
         server: {
           title: "Serverfehler",
           description:
-            "Bestellung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+            "Die Bestellung wurde nicht angelegt. Versuche es noch einmal.",
         },
         unknown: {
           title: "Unbekannter Fehler",
@@ -705,7 +705,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -719,10 +719,10 @@ export const translations: typeof enTranslations = {
         viewOrder: "Bestellung öffnen",
         backToList: "Zurück zur Liste",
         subtitle:
-          "Bei wem Sie bestellen, was und wohin. Bis zum Versand bleibt es ein Entwurf.",
+          "Bei wem du bestellst, was und wohin. Bis zum Versand bleibt es ein Entwurf.",
         cancel: "Abbrechen",
         nextStep:
-          "Der Entwurf ist gespeichert. Markieren Sie ihn als gesendet, sobald der Lieferant ihn hat.",
+          "Der Entwurf ist gespeichert. Markiere ihn als gesendet, sobald der Lieferant ihn hat.",
         sectionSupplier: "Lieferant",
         sectionDelivery: "Lieferung",
       },
@@ -870,7 +870,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -958,7 +958,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1005,8 +1005,7 @@ export const translations: typeof enTranslations = {
     patch: {
       title: "Bestellung aktualisieren",
       titleShort: "Bestellung bearbeiten",
-      description:
-        "Bearbeiten Sie die Daten und Positionen des Bestellentwurfs.",
+      description: "Ändere Daten und Positionen des Bestellentwurfs.",
       widget: {
         backToPO: "Zurück zur Bestellung",
         title: "Bestellung bearbeiten",
@@ -1014,7 +1013,7 @@ export const translations: typeof enTranslations = {
         save: "Änderungen speichern",
         lockedTitle: "Nur Entwürfe sind bearbeitbar",
         lockedMessage:
-          "Diese Bestellung wurde bereits versendet. Stornieren Sie sie und legen Sie eine neue an, um Lieferant, Währung oder Lieferung zu ändern.",
+          "Diese Bestellung ist schon versendet. Um Lieferant, Währung oder Lieferung zu ändern, storniere sie und lege eine neue an.",
       },
       poId: { label: "Bestell-ID", description: "Zu bearbeitende Bestellung" },
       vendorId: {
@@ -1111,7 +1110,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1133,14 +1132,14 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Bestellung als gesendet markieren",
       titleShort: "Als gesendet markieren",
-      description: "Halten Sie den Versand der Bestellung fest.",
+      description: "Halte fest, dass die Bestellung beim Lieferanten ist.",
       poId: { label: "Bestell-ID", description: "Zu sendende Bestellung" },
       widget: {
         back: "Zurück",
         consequence:
-          "Die Bestellung wird auf versendet gesetzt. Bestätigen Sie sie nach der Antwort des Lieferanten und buchen Sie dann den Wareneingang.",
+          "Die Bestellung gilt dann als versendet. Bestätige sie, sobald der Lieferant antwortet, und buche danach den Wareneingang.",
         blocked: "Nur Entwürfe können als versendet markiert werden.",
-        noLines: "Fügen Sie vor dem Versand mindestens eine Position hinzu.",
+        noLines: "Füge vor dem Versand mindestens eine Position hinzu.",
         backToPO: "Zur Bestellung",
         warning:
           "Der Status der Bestellung wechselt in diesem Arbeitsbereich zu Gesendet.",
@@ -1180,7 +1179,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1198,7 +1197,8 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Bestellung bestätigen",
       titleShort: "Bestellung bestätigen",
-      description: "Erfassen Sie die Bestellbestätigung des Lieferanten.",
+      description:
+        "Halte fest, dass der Lieferant die Bestellung bestätigt hat.",
       poId: { label: "Bestell-ID", description: "Zu bestätigende Bestellung" },
       widget: {
         back: "Zurück",
@@ -1242,7 +1242,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1328,7 +1328,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1396,7 +1396,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1489,7 +1489,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1520,7 +1520,7 @@ export const translations: typeof enTranslations = {
         cancel: "Abbrechen",
         verifying: "Die ausgewählte Position wird geprüft…",
         unavailable:
-          "Öffnen Sie den Bestellentwurf erneut und wählen Sie die zu entfernende Position aus.",
+          "Öffne den Bestellentwurf noch einmal und wähle die Position, die weg soll.",
         backToOrder: "Zurück zur Bestellung",
         warning:
           "Die Position wird unwiderruflich aus der Bestellung entfernt.",
@@ -1560,7 +1560,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -1624,7 +1624,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description: "Sie haben ungespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {

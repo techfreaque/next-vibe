@@ -1,6 +1,7 @@
 export const translations = {
   spend: {
     paidYear: "Paid in {{year}}",
+    paid: "Paid in the year",
     billsYear: "Bills in {{year}}",
     withoutBill: "Payments without a bill",
     colBills: "Bills",

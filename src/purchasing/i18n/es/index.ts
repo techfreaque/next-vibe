@@ -3,6 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   spend: {
     paidYear: "Pagado en {{year}}",
+    paid: "Pagado en el año",
     billsYear: "Facturas en {{year}}",
     withoutBill: "Pagos sin factura",
     colBills: "Facturas",

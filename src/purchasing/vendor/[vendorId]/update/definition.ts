@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -57,7 +58,7 @@ const { PATCH } = createEndpoint({
         description: "vendorUpdate.patch.vendorId.description" as const,
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/purchasing/vendor/list/definition")).default.GET,
         labelField: "name",
       }),
@@ -232,7 +233,7 @@ const { PATCH } = createEndpoint({
         emptyLabel: "defaultTaxRate.placeholder" as const,
         columns: 6,
         schema: z.uuid().nullable().optional(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/tax/rate/list/definition")).default.GET,
         labelField: "name",
       }),
