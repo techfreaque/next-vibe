@@ -2,6 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} gagal melalui {{provider}}",
+    outageEvidence:
+      "Dalam {{hours}} jam tercatat {{count}} permintaan gagal dan tidak ada penyelesaian yang terkonfirmasi pada rute ini.",
+    outageConcurrency:
+      "HTTP 429 dari layanan hulu. Batas permintaan serentak tercapai.",
+    outageWorker: "HTTP 546. Penyedia mencapai batas proses pekerja.",
+    outageStream: "Respons penyedia berakhir dengan kesalahan streaming.",
+    outageHttp: "Penyedia mengembalikan HTTP {{status}}.",
     action: "Yang perlu dilakukan",
     dailySpend: "Pengeluaran hari ini",
     dailyCap: "Batas harian",

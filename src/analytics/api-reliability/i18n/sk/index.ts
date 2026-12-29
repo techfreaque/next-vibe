@@ -2,6 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} zlyháva u poskytovateľa {{provider}}",
+    outageEvidence:
+      "Za {{hours}} hodiny zlyhalo {{count}} požiadaviek a na tejto trase sa nepotvrdilo dokončenie žiadnej odpovede.",
+    outageConcurrency:
+      "HTTP 429. Poskytovateľ dosiahol limit súbežných požiadaviek.",
+    outageWorker: "HTTP 546. Poskytovateľ dosiahol limit pracovných procesov.",
+    outageStream: "Odpoveď poskytovateľa sa skončila chybou streamovania.",
+    outageHttp: "Poskytovateľ vrátil HTTP {{status}}.",
     action: "Čo urobiť",
     dailySpend: "Dnešné výdavky",
     dailyCap: "Denný limit",

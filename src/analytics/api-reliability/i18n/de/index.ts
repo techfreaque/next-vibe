@@ -2,6 +2,15 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{model}} schlägt bei {{provider}} fehl",
+    outageEvidence:
+      "In {{hours}} Stunden wurden {{count}} fehlgeschlagene Anfragen erfasst. Für diese Route ist kein Abschluss bestätigt.",
+    outageConcurrency:
+      "HTTP 429 beim Anbieter. Das Limit für gleichzeitige Anfragen ist erreicht.",
+    outageWorker: "HTTP 546. Die Worker des Anbieters sind ausgelastet.",
+    outageStream:
+      "Die Antwort des Anbieters endete mit einem Streaming-Fehler.",
+    outageHttp: "Der Anbieter meldet HTTP {{status}}.",
     action: "Was jetzt zu tun ist",
     dailySpend: "Tagesverbrauch",
     dailyCap: "Tageslimit",

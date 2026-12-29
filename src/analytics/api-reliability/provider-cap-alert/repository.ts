@@ -1,15 +1,17 @@
 /**
- * Provider daily-cap alert. Two triggers, one mail per provider, threshold
+ * Provider cap and availability alerts. Cap alerts send once per threshold
  * and UTC day (to hi@ with thea@ in copy, production only):
  *  - check(): cron, today's ledger spend for a capped provider reached 80% or
  *    100% of PROVIDER_DAILY_CAPS.
  *  - notifyExhausted(): a /v1 request just hit the provider's own cap 429
  *    (api_key_usd_limit), whatever the ledger says.
+ *  - check(): one sustained outage mail per model route until it recovers.
  */
 
 import "server-only";
 
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { readGabAccountCredits } from "next-vibe/agent/ai-stream/providers/quota-routes";
 import {
   ApiProvider,
@@ -53,6 +55,11 @@ import {
   PROVIDER_CAP_EXHAUSTED_THRESHOLD,
   PROVIDER_CAP_THRESHOLDS,
   PROVIDER_DAILY_CAPS,
+  PROVIDER_OUTAGE_MIN_FAILURES,
+  PROVIDER_OUTAGE_MIN_SPAN_MS,
+  PROVIDER_OUTAGE_THRESHOLD,
+  PROVIDER_OUTAGE_WINDOW_HOURS,
+  PROVIDER_OUTAGE_WINDOW_MS,
   type ProviderDailyCap,
 } from "./config";
 import { providerCapAlertState } from "./db";
@@ -378,7 +385,174 @@ export class ProviderCapAlertRepository {
     }
   }
 
-  /** Cron: ledger spend vs. cap for every capped provider. */
+  private static async checkOutages(
+    now: Date,
+    logger: EndpointLogger,
+  ): Promise<{ alertsSent: number; failed: boolean }> {
+    const since = new Date(now.getTime() - PROVIDER_OUTAGE_WINDOW_MS);
+    const attempts = providerGenerationAttempts;
+    const route = sql<string>`${attempts.apiProvider} || '/' || ${attempts.modelId}`;
+    const status = attempts.httpStatus;
+    const reason = sql<string | null>`case
+      when ${status} in (400, 429) and ${attempts.lastLookupFailure}
+        ilike '429 rate_limit_exceeded: Concurrent request limit reached%'
+        then 'concurrency'
+      when ${status} = 546 then 'worker'
+      when ${status} = 429 or ${status} >= 500 then ${status}::text
+      when ${status} between 200 and 299 then 'stream'
+    end`;
+    const failedAttempt = sql`(${attempts.endedBy} in ('http-error', 'body-error')
+      or ${attempts.finishReason} = 'error') and (${reason}) is not null`;
+    const completedAttempt = sql`${attempts.endedBy} = 'body'
+      and ${attempts.finishReason} in ('stop', 'length', 'tool_calls', 'tool-calls')`;
+    const [health, active] = await Promise.all([
+      db
+        .select({
+          route,
+          model: attempts.modelId,
+          provider: attempts.apiProvider,
+          failures: sql<number>`count(*) filter (where ${failedAttempt})::int`,
+          spanMs: sql<number | null>`(extract(epoch from (
+            max(${attempts.startedAt}) filter (where ${failedAttempt}) -
+            min(${attempts.startedAt}) filter (where ${failedAttempt})
+          )) * 1000)::float8`,
+          reason: sql<string | null>`mode() within group (order by ${reason})
+            filter (where ${failedAttempt})`,
+          completed: sql<boolean>`coalesce(bool_or(${completedAttempt}), false)`,
+        })
+        .from(attempts)
+        .where(and(gte(attempts.createdAt, since), lt(attempts.createdAt, now)))
+        .groupBy(attempts.apiProvider, attempts.modelId),
+      db
+        .select({ route: providerCapAlertState.apiProvider })
+        .from(providerCapAlertState)
+        .where(eq(providerCapAlertState.threshold, PROVIDER_OUTAGE_THRESHOLD)),
+    ]);
+    const candidates = health.filter(
+      (row) =>
+        row.model !== null &&
+        row.failures >= PROVIDER_OUTAGE_MIN_FAILURES &&
+        (row.spanMs ?? 0) >= PROVIDER_OUTAGE_MIN_SPAN_MS,
+    );
+    const trackedRoutes = [
+      ...new Set([...candidates, ...active].map((row) => row.route)),
+    ];
+    if (trackedRoutes.length === 0) {
+      return { alertsSent: 0, failed: false };
+    }
+
+    // Some adapters only write failed attempts to the cost table. Settlement
+    // records their completed turns, including incognito turns.
+    const metadata = creditTransactions.metadata;
+    const lastAttempt = sql`${metadata}->'turnTiming'->'attempts'->-1`;
+    const billedRoute = sql<string>`coalesce(${lastAttempt}->>'apiProvider',
+      ${metadata}->>'apiProvider') || '/' || ${creditTransactions.modelId}`;
+    const billed = await db
+      .selectDistinct({ route: billedRoute })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          gte(creditTransactions.createdAt, since),
+          lt(creditTransactions.createdAt, now),
+          lt(creditTransactions.amount, 0),
+          notSignupCarryover,
+          sql`${metadata}->>'waived' is null`,
+          sql`coalesce(${lastAttempt}->>'endReason', 'completed') = 'completed'`,
+          sql`${lastAttempt}->>'failure' is null`,
+          inArray(billedRoute, trackedRoutes),
+        ),
+      );
+    const healthy = new Set([
+      ...health.filter((row) => row.completed).map((row) => row.route),
+      ...billed.map((row) => row.route),
+    ]);
+    const recovered = active.filter((row) => healthy.has(row.route));
+    if (recovered.length > 0) {
+      await db.delete(providerCapAlertState).where(
+        and(
+          eq(providerCapAlertState.threshold, PROVIDER_OUTAGE_THRESHOLD),
+          inArray(
+            providerCapAlertState.apiProvider,
+            recovered.map((row) => row.route),
+          ),
+        ),
+      );
+    }
+
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    let alertsSent = 0;
+    let failed = false;
+    for (const row of candidates) {
+      if (row.model === null || row.reason === null || healthy.has(row.route)) {
+        continue;
+      }
+      const [claimed] = await db
+        .insert(providerCapAlertState)
+        .values({
+          apiProvider: row.route,
+          threshold: PROVIDER_OUTAGE_THRESHOLD,
+          utcDay: now.toISOString().slice(0, 10),
+        })
+        .onConflictDoNothing()
+        .returning({ route: providerCapAlertState.apiProvider });
+      if (!claimed) {
+        continue;
+      }
+      const headline = t("providerOpsMail.outage", {
+        model: row.model,
+        provider: providerLabel(row.provider),
+      });
+      const failureReason = t(
+        row.reason === "concurrency"
+          ? "providerOpsMail.outageConcurrency"
+          : row.reason === "worker"
+            ? "providerOpsMail.outageWorker"
+            : row.reason === "stream"
+              ? "providerOpsMail.outageStream"
+              : "providerOpsMail.outageHttp",
+        { status: row.reason },
+      );
+      if (
+        await this.send(
+          `[unbottled] ${headline}`,
+          {
+            locale,
+            headline,
+            sections: [
+              {
+                title: t("providerOpsMail.impact"),
+                paragraphs: [
+                  t("providerOpsMail.outageEvidence", {
+                    count: row.failures,
+                    hours: PROVIDER_OUTAGE_WINDOW_HOURS,
+                  }),
+                  failureReason,
+                ],
+              },
+            ],
+          },
+          logger,
+        )
+      ) {
+        alertsSent++;
+      } else {
+        failed = true;
+        await db
+          .delete(providerCapAlertState)
+          .where(
+            and(
+              eq(providerCapAlertState.threshold, PROVIDER_OUTAGE_THRESHOLD),
+              eq(providerCapAlertState.apiProvider, row.route),
+            ),
+          );
+      }
+    }
+    return { alertsSent, failed };
+  }
+
+  /** Cron: ledger spend vs. cap and sustained model route failures. */
   static async check(
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -475,14 +649,18 @@ export class ProviderCapAlertRepository {
           failed = true;
         }
       }
-      if (failed) {
+      const outages = await this.checkOutages(now, logger);
+      if (failed || outages.failed) {
         const { t } = scopedTranslation.scopedT(locale);
         return fail({
           message: t("errors.server.title"),
           errorType: ErrorResponseTypes.EMAIL_ERROR,
         });
       }
-      return success({ alertsSent, providersChecked: caps.length });
+      return success({
+        alertsSent: alertsSent + outages.alertsSent,
+        providersChecked: caps.length,
+      });
     } catch (error) {
       logger.error("Provider cap alert check failed", parseError(error));
       const { t } = scopedTranslation.scopedT(locale);

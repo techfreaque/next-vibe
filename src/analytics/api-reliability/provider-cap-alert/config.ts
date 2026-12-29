@@ -22,3 +22,10 @@ export const PROVIDER_CAP_THRESHOLDS = [80, 100] as const;
 export const PROVIDER_CAP_EXHAUSTED_THRESHOLD = 100;
 /** Claim key of the once-a-day "balance could not cover a request" mail. */
 export const PROVIDER_BALANCE_EXHAUSTED_THRESHOLD = 0;
+/** Claim key for a model route with a sustained failure and no completions. */
+export const PROVIDER_OUTAGE_THRESHOLD = -1;
+export const PROVIDER_OUTAGE_WINDOW_HOURS = 3;
+export const PROVIDER_OUTAGE_WINDOW_MS =
+  PROVIDER_OUTAGE_WINDOW_HOURS * 60 * 60_000;
+export const PROVIDER_OUTAGE_MIN_SPAN_MS = 60 * 60_000;
+export const PROVIDER_OUTAGE_MIN_FAILURES = 3;

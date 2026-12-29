@@ -2,6 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    outage: "{{provider}} पर {{model}} के अनुरोध विफल हो रहे हैं",
+    outageEvidence:
+      "{{hours}} घंटों में {{count}} अनुरोध विफल दर्ज हुए। इस रूट पर किसी अनुरोध के पूरा होने की पुष्टि नहीं हुई।",
+    outageConcurrency:
+      "अपस्ट्रीम HTTP 429। एक साथ चलने वाले अनुरोधों की सीमा पूरी हो गई।",
+    outageWorker: "HTTP 546। प्रदाता की वर्कर सीमा पूरी हो गई।",
+    outageStream: "प्रदाता का जवाब स्ट्रीमिंग त्रुटि के साथ समाप्त हुआ।",
+    outageHttp: "प्रदाता ने HTTP {{status}} लौटाया।",
     action: "अब क्या करें",
     dailySpend: "आज का खर्च",
     dailyCap: "दैनिक सीमा",

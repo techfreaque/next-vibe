@@ -60,7 +60,7 @@ beforeEach(async () => {
   enabled.mockReturnValue(true);
   send.mockClear();
   await pg.exec(
-    "DELETE FROM credit_transactions; DELETE FROM provider_cap_alert_state",
+    "DELETE FROM credit_transactions; DELETE FROM provider_generation_attempts; DELETE FROM provider_cap_alert_state",
   );
 });
 
@@ -106,7 +106,7 @@ it("runs every 15 minutes, disabled outside production", async () => {
   expect(send).toHaveBeenCalledTimes(0);
 });
 
-it("has no self-imposed NanoGPT cap: the default config checks nothing", async () => {
+it("has no self-imposed NanoGPT cap", async () => {
   expect(
     PROVIDER_DAILY_CAPS.some((cap) => cap.apiProvider === ApiProvider.NANO_GPT),
   ).toBe(false);
@@ -114,6 +114,76 @@ it("has no self-imposed NanoGPT cap: the default config checks nothing", async (
   expect(
     await ProviderCapAlertRepository.check(logger, defaultLocale, now),
   ).toMatchObject({ success: true, data: { alertsSent: 0 } });
+  expect(send).toHaveBeenCalledTimes(0);
+});
+
+const outageModel = "uncensored-lm-v1.2";
+
+async function providerFailure(
+  at: string,
+  status = 400,
+  reason = "429 rate_limit_exceeded: Concurrent request limit reached.",
+): Promise<void> {
+  await pg.query(
+    `INSERT INTO provider_generation_attempts (
+       id, api_provider, model_id, http_status, ended_by,
+       last_lookup_failure, started_at, created_at
+     ) VALUES ($1, $2, $3, $4, 'http-error', $5, $6, $6)`,
+    [crypto.randomUUID(), ApiProvider.UNCENSORED_AI, outageModel, status, reason, at],
+  );
+}
+
+it("alerts once for a sustained outage across midnight and rearms after a completion", async () => {
+  await providerFailure("2026-12-03 21:14");
+  await providerFailure("2026-12-03 22:55");
+  await providerFailure("2026-12-03 23:40");
+  const firstCheck = new Date("2026-12-03T23:55:00Z");
+  await Promise.all([
+    ProviderCapAlertRepository.check(logger, defaultLocale, firstCheck),
+    ProviderCapAlertRepository.check(logger, defaultLocale, firstCheck),
+  ]);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0].subject).toContain(outageModel);
+  expect(send.mock.calls[0]?.[0].subject).toContain("Uncensored.ai");
+  expect(send.mock.calls[0]?.[0].text).toContain("429");
+
+  await ProviderCapAlertRepository.check(logger, defaultLocale, nextDay);
+  expect(send).toHaveBeenCalledTimes(1);
+
+  await pg.query(
+    `INSERT INTO credit_transactions
+       (amount, created_at, metadata, wallet_id, type, balance_after, model_id)
+     VALUES (-1, '2026-12-04 00:15', $1, $2, $3, 0, $4)`,
+    [
+      JSON.stringify({
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        turnTiming: { attempts: [{ endReason: "completed" }] },
+      }),
+      walletId,
+      CreditTransactionType.USAGE,
+      outageModel,
+    ],
+  );
+  await ProviderCapAlertRepository.check(
+    logger, defaultLocale, new Date("2026-12-04T00:25:00Z"),
+  );
+  expect(send).toHaveBeenCalledTimes(1);
+  await providerFailure("2026-12-04 02:05", 200, "premature stream EOF");
+  await providerFailure("2026-12-04 02:50", 200, "premature stream EOF");
+  await providerFailure("2026-12-04 03:20", 200, "premature stream EOF");
+  await ProviderCapAlertRepository.check(
+    logger, defaultLocale, new Date("2026-12-04T03:30:00Z"),
+  );
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+it("leaves isolated capacity errors and invalid-request 400s out of the outage alert", async () => {
+  await providerFailure("2026-12-03 15:10", 400, "maximum context length is 32768 tokens");
+  await providerFailure("2026-12-03 15:18", 400, "invalid parameter");
+  await providerFailure("2026-12-03 16:10");
+  await providerFailure("2026-12-03 16:12");
+  await providerFailure("2026-12-03 16:18");
+  await ProviderCapAlertRepository.check(logger, defaultLocale, now);
   expect(send).toHaveBeenCalledTimes(0);
 });
 
