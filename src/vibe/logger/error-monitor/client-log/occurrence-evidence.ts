@@ -54,6 +54,7 @@ const EVIDENCE_KEYS = [
   "errorKey",
   "errorName",
   "failurePhase",
+  "recordDeadlineState",
   "durationMs",
   "requestTrigger",
   "networkFailureKind",

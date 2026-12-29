@@ -560,6 +560,7 @@ interface CallDiagnostics {
   fetchDispatchEvidence?: BrowserFetchDispatchEvidence;
   serviceWorkerAtDispatch?: ReturnType<typeof serviceWorkerControl>;
   headersReceivedAt?: number;
+  recordDeadlineState?: "active" | "expired";
   bodyReadEvidence?: Record<string, LoggerMetadata>;
   initiatingPage?: string;
   /**
@@ -1134,6 +1135,9 @@ function requestProgress(
       diag.headersReceivedAt !== undefined
         ? Math.max(0, Date.now() - diag.headersReceivedAt)
         : null,
+    ...(diag.recordDeadlineState
+      ? { recordDeadlineState: diag.recordDeadlineState }
+      : {}),
     ...(diag.bodyReadEvidence
       ? { bodyReadEvidence: diag.bodyReadEvidence }
       : {}),
@@ -4271,6 +4275,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // Network failure, timeout, CORS, aborted request or JSON parse error -
     // reported by callApi() with the Error itself (name + stack).
     diag.thrown = error instanceof Error ? error : new Error(String(error));
+    if (recordDeadline) {
+      diag.recordDeadlineState = recordDeadline.aborted ? "expired" : "active";
+    }
     if (
       platform.isBrowser &&
       error instanceof Error &&
@@ -4308,11 +4315,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         hasContentEncoding: Boolean(encoding && encoding !== "identity"),
         responseBodyPresent: readingJsonResponse.body !== null,
         responseBodyUsed: readingJsonResponse.bodyUsed,
-        appDeadline: recordDeadline
-          ? recordDeadline.aborted
-            ? "expired"
-            : "active"
-          : null,
+        appDeadline: diag.recordDeadlineState ?? null,
         pagehideDuringRead:
           diag.headersReceivedAt !== undefined &&
           (pageLifecycle().lastPagehide()?.at ?? -1) >= diag.headersReceivedAt,

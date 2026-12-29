@@ -65,6 +65,14 @@ describe("clientOccurrenceEvidence", () => {
     expect(clientOccurrenceEvidence([{ tabId: "t" }])).toBeNull();
   });
 
+  it("keeps the record deadline state before any response headers", () => {
+    const deadlineEvidence = {
+      failurePhase: "fetch",
+      recordDeadlineState: "expired",
+    };
+    expect(clientOccurrenceEvidence([deadlineEvidence])).toEqual(deadlineEvidence);
+  });
+
   it("keeps the time between a failed load and the page leaving", () => {
     const pageExit = {
       pagehideAfterFailureMs: 1_600,

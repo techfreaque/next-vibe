@@ -140,6 +140,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "claimedChromeMajorsBehind",
   "browserTransportDetail",
   "bodyReadEvidence",
+  "recordDeadlineState",
   "requestPagehide",
   "serverRenderDigestStatus",
   CLIENT_LOG_OCCURRENCES_KEY,

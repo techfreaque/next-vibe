@@ -54,6 +54,7 @@ import { coreClientEnv, platform } from "../../core/env-client";
 import cancelDefinition from "../../agent/ai-stream/cancel/definition";
 import streamDefinition from "../../agent/ai-stream/stream/definition";
 import aiStreamDefinition from "../../agent/ai-stream/stream/definition";
+import favoriteDefinition from "../../agent/skills/favorites/[id]/definition";
 import favoriteDeleteBatchDefinition from "../../agent/skills/favorites/delete-batch/definition";
 import helpDefinition from "../../help-tool/definition";
 import chatSettingsDefinition from "../../agent/chat/settings/definition";
@@ -2401,6 +2402,60 @@ describe("request id propagation", () => {
       );
     } finally {
       fetchFailures = 0;
+    }
+  });
+
+  it("reports the Tools record deadline when it expires before headers", async () => {
+    const { callApi } = await import("./call-api");
+    const previousBrowser = platform.isBrowser;
+    const path = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/tools/favorite",
+    );
+    const origin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const deadline = new AbortController();
+    const timeout = spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    const timeoutError = new DOMException("Record deadline", "TimeoutError");
+    const rows: LogRow[] = [];
+    platform.isBrowser = true;
+    queuedResponses.push(() => {
+      deadline.abort(timeoutError);
+      return Promise.reject(timeoutError);
+    });
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        favoriteDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: false,
+          id: "00000000-0000-4000-8000-000000000001",
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-US",
+        undefined,
+        { id: "test-favorite" },
+      );
+      expect(result.success).toBe(false);
+      expect(timeout).toHaveBeenCalledWith(15_000);
+      const failure = rows.find(
+        ({ level, message }) =>
+          level === "error" &&
+          message === "Endpoint transport failed: vibe/agent/skills/favorites/[id]/GET",
+      );
+      expect(failure?.metadata).toContainEqual(
+        expect.objectContaining({
+          failurePhase: "fetch",
+          recordDeadlineState: "expired",
+          responseReceived: false,
+        }),
+      );
+    } finally {
+      platform.isBrowser = previousBrowser;
+      timeout.mockRestore();
+      origin.mockRestore();
+      path.mockRestore();
     }
   });
 
