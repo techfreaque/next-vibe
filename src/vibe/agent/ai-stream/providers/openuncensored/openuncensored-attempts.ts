@@ -24,24 +24,30 @@ function identifier(value: string | null | undefined): string | null {
   return value && /^[a-z0-9_.:-]{1,128}$/i.test(value) ? value : null;
 }
 
-function outputSize(value: JSONValue | undefined): number {
+function recordOutput(
+  attempt: OpenUncensoredAttempt,
+  value: JSONValue | undefined,
+): void {
   if (!isJsonRecord(value)) {
-    return 0;
+    return;
   }
-  const strings = [value.content, value.reasoning_content ?? value.reasoning];
-  let bytes = strings.reduce<number>(
-    (sum, text) =>
-      sum + (typeof text === "string" ? Buffer.byteLength(text) : 0),
-    0,
-  );
+  const reasoning = value.reasoning_content ?? value.reasoning;
+  const contentBytes =
+    typeof value.content === "string" ? Buffer.byteLength(value.content) : 0;
+  const reasoningBytes =
+    typeof reasoning === "string" ? Buffer.byteLength(reasoning) : 0;
+  attempt.contentBytes += contentBytes;
+  attempt.reasoningBytes += reasoningBytes;
+  attempt.outputBytes += contentBytes + reasoningBytes;
   for (const call of Array.isArray(value.tool_calls) ? value.tool_calls : []) {
+    attempt.toolOutput = true;
     if (isJsonRecord(call) && isJsonRecord(call.function)) {
       for (const field of [call.function.name, call.function.arguments]) {
-        bytes += typeof field === "string" ? Buffer.byteLength(field) : 0;
+        attempt.outputBytes +=
+          typeof field === "string" ? Buffer.byteLength(field) : 0;
       }
     }
   }
-  return bytes;
 }
 
 const requestSchema = z.object({
@@ -180,6 +186,7 @@ export interface OpenUncensoredAttempt {
   headers: Headers;
   status: number | null;
   requestId: string | null;
+  responseId: string | null;
   costUsd: number | null;
   reportedHost?: string;
   attempt: number;
@@ -193,6 +200,8 @@ export interface OpenUncensoredAttempt {
   invalidDataEventCount: number;
   wireBodyBytes: number;
   outputBytes: number;
+  contentBytes: number;
+  reasoningBytes: number;
   toolOutput: boolean;
   estimatedInputTokens: number;
   maxOutputTokens?: number;
@@ -400,6 +409,7 @@ export class OpenUncensoredAttempts {
           headers: new Headers(),
           status: null,
           requestId: null,
+          responseId: null,
           costUsd: null,
           attempt: ++this.attemptNumber,
           usage: {},
@@ -410,6 +420,8 @@ export class OpenUncensoredAttempts {
           invalidDataEventCount: 0,
           wireBodyBytes: 0,
           outputBytes: 0,
+          contentBytes: 0,
+          reasoningBytes: 0,
           toolOutput: false,
           endedBy: "settlement",
           startedAt: Date.now(),
@@ -421,6 +433,9 @@ export class OpenUncensoredAttempts {
             return;
           }
           const { usage, ou, choices, error } = payload;
+          if (typeof payload.id === "string") {
+            attempt.responseId ??= identifier(payload.id);
+          }
           if (isJsonRecord(usage)) {
             attempt.usagePayloadCount++;
             mergeUsageFields(attempt.usage, usage);
@@ -462,12 +477,7 @@ export class OpenUncensoredAttempts {
               attempt.wireFinishReason ??=
                 wireFinishReasonSchema.safeParse(finishReason).data ?? "other";
             }
-            const output = choice.delta ?? choice.message;
-            attempt.outputBytes += outputSize(output);
-            attempt.toolOutput ||=
-              isJsonRecord(output) &&
-              Array.isArray(output.tool_calls) &&
-              output.tool_calls.length > 0;
+            recordOutput(attempt, choice.delta ?? choice.message);
           }
         };
 

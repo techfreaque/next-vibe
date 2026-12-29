@@ -30,6 +30,7 @@ import {
 } from "./openuncensored";
 import { clearRouteStalls, isRouteStalled } from "../routing/route-stall-breaker";
 import { settlePendingProviderReceipt } from "../wire/provider-failure-receipt";
+import { RESPONSE_SHAPE_METADATA_KEY } from "../wire/streaming-tool-call-processor";
 import { takeToolCallWireEvidence } from "../wire/tool-call-delta-buffer";
 import { readOpenUncensoredCostUsd } from "../wire/upstream-cost";
 
@@ -126,6 +127,60 @@ describe("readOpenUncensoredCostUsd", () => {
 });
 
 describe("OpenUncensored chat model", () => {
+  it("reports the wire budget and output shape for a length finish with no output", async () => {
+    const seen: SeenRequest[] = [];
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch(seen, () => {
+        const chunks = [
+          { choices: [{ index: 0, delta: {}, finish_reason: "length" }] },
+          {
+            id: "chatcmpl-length-fixture",
+            choices: [],
+            usage: { prompt_tokens: 18476, completion_tokens: 8030 },
+            ou: {
+              request_id: "req-length-fixture",
+              cost_usd: 0.02,
+              usage_estimated: true,
+            },
+          },
+        ];
+        return new Response(
+          chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("") +
+            "data: [DONE]\n\n",
+          {
+            headers: {
+              "content-type": "text/event-stream",
+              "x-ou-provider": "fixture-host",
+            },
+          },
+        );
+      }),
+    );
+    const result = streamText({
+      model: provider.chat("glm-fixture"),
+      prompt: "Give an answer.",
+      maxOutputTokens: 131072,
+    });
+
+    expect(await result.text).toBe("");
+    expect(await result.finishReason).toBe("length");
+    const metadata = await result.providerMetadata;
+    expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toEqual({
+      requestId: "req-length-fixture",
+      responseId: "chatcmpl-length-fixture",
+      servingHost: "fixture-host",
+      requestedMaxOutputTokens: 131072,
+      reportedOutputTokens: 8030,
+      usageEstimated: true,
+      wireFinishReason: "length",
+      wireContentBytes: 0,
+      wireReasoningBytes: 0,
+      wireToolOutput: false,
+      sdkOutputChars: 0,
+    });
+  });
+
   it("holds the route after one 402 insufficient_quota answer", async () => {
     clearRouteStalls();
     const seen: SeenRequest[] = [];

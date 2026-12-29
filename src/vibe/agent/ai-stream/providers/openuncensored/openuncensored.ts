@@ -100,6 +100,7 @@ import {
 } from "../wire/refusal-field";
 import { wireMediaBytes } from "../wire/request-media";
 import { bindProviderRequestBody } from "../wire/stream-transport";
+import { RESPONSE_SHAPE_METADATA_KEY } from "../wire/streaming-tool-call-processor";
 import {
   classifyRequestAnswer,
   type StreamOutcome,
@@ -1677,6 +1678,26 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                   : streamUsage,
               providerMetadata: {
                 ...part.providerMetadata,
+                ...(part.finishReason.unified === "length" && attempt
+                  ? {
+                      [RESPONSE_SHAPE_METADATA_KEY]: {
+                        requestId: attempt.requestId ?? requestId,
+                        responseId: attempt.responseId,
+                        servingHost: resolvedHost,
+                        requestedMaxOutputTokens:
+                          attempt.maxOutputTokens ?? null,
+                        reportedOutputTokens:
+                          wireTokenCount(attempt.usage.completion_tokens) ??
+                          null,
+                        usageEstimated: attempt.usageEstimated,
+                        wireFinishReason: attempt.wireFinishReason ?? null,
+                        wireContentBytes: attempt.contentBytes,
+                        wireReasoningBytes: attempt.reasoningBytes,
+                        wireToolOutput: attempt.toolOutput,
+                        sdkOutputChars: outputChars,
+                      },
+                    }
+                  : {}),
                 [ApiProvider.OPENUNCENSORED]: {
                   ...part.providerMetadata?.[ApiProvider.OPENUNCENSORED],
                   provider: rates?.name ?? resolvedHost,
