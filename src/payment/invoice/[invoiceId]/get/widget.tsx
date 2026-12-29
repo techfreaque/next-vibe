@@ -55,6 +55,7 @@ import invoiceLineRemoveDefinitions from "@/payment/invoice/line/[lineId]/remove
 import invoiceLineAddDefinitions from "@/payment/invoice/line/add/definition";
 import { scopedTranslation as reminderTranslation } from "@/payment/invoice/reminders/i18n";
 
+import { InvoiceMailGap } from "../../shared/mail-gap-widget";
 import type definition from "./definition";
 
 /** Wall-clock comparison kept outside render so components stay pure. */
@@ -555,7 +556,21 @@ export function InvoiceGetWidget({
                 },
               ]
             : []),
-          { key: "status", label: t("get.response.status"), value: status },
+          {
+            key: "status",
+            label: t("get.response.status"),
+            value: data.mailGap ? (
+              <Div className="flex flex-wrap items-center gap-2">
+                {status}
+                <InvoiceMailGap
+                  invoiceId={data.id}
+                  retryId={data.mailGap.retryId}
+                />
+              </Div>
+            ) : (
+              status
+            ),
+          },
         ]}
         nextAction={nextAction}
         moreActions={moreActions}

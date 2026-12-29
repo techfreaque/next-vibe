@@ -19,6 +19,7 @@ export const invoiceMailClaimSchema = z.object({
 export type InvoiceMailClaim = z.infer<typeof invoiceMailClaimSchema>;
 
 export interface InvoiceMailPayload {
+  invoiceId: string;
   to: string;
   subject: string;
   text: string;

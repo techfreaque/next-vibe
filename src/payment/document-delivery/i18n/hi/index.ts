@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "वापस",
   },
   deliver: {
+    notSent: "ईमेल नहीं भेजा गया",
+    retryAction: "फिर से भेजें",
+    checkOriginal:
+      "हम पुष्टि नहीं कर सकते कि मेल सर्वर ने यह ईमेल स्वीकार किया। दूसरी प्रति भेजने से पहले पहली कोशिश की जाँच करें।",
+    retryUnavailable: "यह ईमेल अभी दोबारा नहीं भेजा जा सकता।",
     logTitle: "ईमेल डिलीवरी लॉग",
     logDescription: "भेजे गए इनवॉइस ईमेल देखें और प्लेटफ़ॉर्म मेलर से PDF अटैचमेंट दोबारा भेजें।",
     logSuccess: "डिलीवरी लॉग लोड हुआ",

@@ -224,6 +224,11 @@ const fields = customWidgetObject({
             label: "companyId.label",
             schema: z.string().nullable(),
           }),
+          mailGap: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.status" as const,
+            schema: z.object({ retryId: z.uuid().nullable() }).optional(),
+          }),
           invoiceNumber: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.invoiceSequenceNumber",

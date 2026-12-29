@@ -191,7 +191,14 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.EMAIL,
         label: "deliver.recipientEmail" as const,
-        schema: z.email(),
+        schema: z.email().optional(),
+      }),
+      retryMailId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "deliver.retryAction" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
       }),
       recipientName: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

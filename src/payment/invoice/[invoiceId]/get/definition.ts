@@ -95,6 +95,11 @@ const { GET } = createEndpoint({
         label: "get.response.companyId",
         schema: z.string().nullable(),
       }),
+      mailGap: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.status" as const,
+        schema: z.object({ retryId: z.uuid().nullable() }).optional(),
+      }),
       canManage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,

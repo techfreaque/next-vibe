@@ -32,6 +32,7 @@ import { DocumentDeliveryService } from "@/payment/document-delivery/service";
 import { InvoiceStatus } from "@/payment/enum";
 import { InvoiceSendRepository } from "@/payment/invoice/[invoiceId]/send/repository";
 
+import { recordRecurringMailIntent } from "../../../document-delivery/mail-state";
 import { prepareInvoiceDraft } from "../../shared/draft";
 import { scopedTranslation } from "../i18n";
 import { advanceRecurringDate, todayIso } from "./schedule-math";
@@ -140,6 +141,16 @@ async function writeInvoice(
     await tx
       .insert(paymentInvoiceLines)
       .values(lines.map((line) => ({ ...line, invoiceId })));
+    if (sched.autoIssue && sched.autoSendEmail && customer.email) {
+      await recordRecurringMailIntent(
+        tx,
+        invoiceId,
+        invoiceNumber,
+        customer.email,
+        customer.name,
+        locale,
+      );
+    }
     await tx
       .update(recurringInvoiceSchedules)
       .set({

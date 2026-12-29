@@ -17,8 +17,18 @@ import {
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 
+import { paymentInvoices } from "@/payment/db";
+import {
+  documentMail,
+  findInvoiceMailGaps,
+  recordRecurringMailIntent,
+  reportInvoiceMailGaps,
+} from "@/payment/document-delivery/mail-state";
+import { InvoiceStatus } from "@/payment/enum";
+
 import * as mailSink from "../mail-sink";
 import { scopedTranslation } from "./i18n";
+import { beginRecoverableSubmission, type RecoverableMail } from "./send-once";
 import { SmtpSendingRepository } from "./sending/repository";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -55,7 +65,8 @@ const sinkSpy = spyOn(mailSink, "createMailSinkTransport").mockImplementation(
 );
 
 function send(
-  onceKey: string,
+  onceKey: string | undefined,
+  recoverableMail?: RecoverableMail,
 ): ReturnType<typeof SmtpSendingRepository.sendEmail> {
   return SmtpSendingRepository.sendEmail(
     {
@@ -65,6 +76,7 @@ function send(
       senderName: "Test",
       requiredAccountId: accountId,
       onceKey,
+      recoverableMail,
       selectionCriteria: {
         campaignType: CampaignType.NOTIFICATION,
         emailJourneyVariant: null,
@@ -170,4 +182,65 @@ it("does not repeat a mail whose sending process ended, and reports it once", as
   }
   expect(submitted).toBe(1);
   expect(await rows()).toMatchObject([{ status: MessageStatus.FAILED }]);
+});
+
+it("reports an interrupted invoice once and submits its prepared mail once", async () => {
+  const invoiceId = crypto.randomUUID();
+  await db.insert(paymentInvoices).values({
+    id: invoiceId,
+    providerInvoiceId: `test-${invoiceId}`,
+    amount: "20.00",
+    currency: "EUR",
+    status: InvoiceStatus.OPEN,
+  });
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    await recordRecurringMailIntent(db, invoiceId, "INV-20", recipient, null, defaultLocale);
+    const [prepared] = await rows();
+    const id = prepared?.id ?? "";
+    expect(prepared?.status).toBe(MessageStatus.PENDING);
+    expect(submitted).toBe(0);
+    expect((await findInvoiceMailGaps([invoiceId])).size).toBe(0);
+
+    await db.update(emails).set({
+      updatedAt: new Date(Date.now() - 11 * 60 * 1000),
+    }).where(eq(emails.id, id));
+    expect((await findInvoiceMailGaps([invoiceId])).get(invoiceId)).toEqual({ retryId: id });
+
+    await Promise.all([reportInvoiceMailGaps(logger), reportInvoiceMailGaps(logger)]);
+    expect(errors.mock.calls.filter(([message]) =>
+      message === "Invoice mail was not confirmed as sent",
+    )).toContainEqual(["Invoice mail was not confirmed as sent", { invoiceId }]);
+
+    const mail = documentMail(invoiceId, recipient, defaultLocale, id);
+    const attempts = await Promise.all([send(undefined, mail), send(undefined, mail)]);
+    expect(attempts.some(({ success }) => success)).toBe(true);
+    expect(submitted).toBe(1);
+    expect(await rows()).toMatchObject([{ id, status: MessageStatus.SENT }]);
+    expect((await findInvoiceMailGaps([invoiceId])).size).toBe(0);
+    await reportInvoiceMailGaps(logger);
+    expect(errors.mock.calls.filter(([message]) =>
+      message === "Invoice mail was not confirmed as sent",
+    )).toHaveLength(1);
+    expect((await send(undefined, mail)).success).toBe(true);
+    expect(submitted).toBe(1);
+  } finally {
+    errors.mockRestore();
+    await db.delete(paymentInvoices).where(eq(paymentInvoices.id, invoiceId));
+  }
+});
+
+it("does not submit a second copy while the first SMTP result is unknown", async () => {
+  const invoiceId = crypto.randomUUID();
+  await recordRecurringMailIntent(db, invoiceId, "INV-20", recipient, null, defaultLocale);
+  const [prepared] = await rows();
+  const id = prepared?.id ?? "";
+  expect(await beginRecoverableSubmission(id, "<original@example.com>", false)).toBe(true);
+  await db.update(emails).set({
+    updatedAt: new Date(Date.now() - 11 * 60 * 1000),
+  }).where(eq(emails.id, id));
+  expect((await findInvoiceMailGaps([invoiceId])).get(invoiceId)).toEqual({ retryId: null });
+  const mail = documentMail(invoiceId, recipient, defaultLocale, id);
+  expect((await send(undefined, mail)).success).toBe(false);
+  expect(submitted).toBe(0);
 });

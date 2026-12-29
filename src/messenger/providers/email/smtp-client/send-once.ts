@@ -6,12 +6,12 @@
 
 import "server-only";
 
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { v5 as uuidv5 } from "uuid";
 
-import { emails, type NewEmail } from "../../../messages/db";
+import { type Email, emails, type NewEmail } from "../../../messages/db";
 import { MessageStatus } from "../../../messages/enum";
 import { classifySmtpSubmissionError } from "./submission";
 
@@ -89,4 +89,164 @@ export function mailWasNotSubmitted(error: Error): boolean {
     ("syscall" in error &&
       (error.syscall === "connect" || error.syscall === "getaddrinfo"))
   );
+}
+
+/** A prepared mail can be recovered. An SMTP attempt with a lost reply cannot. */
+export interface RecoverableMail {
+  key: string;
+  resourceId: string;
+  purpose: string;
+  locale: string;
+  retryId?: string;
+  retryDefinite?: boolean;
+}
+
+export const unconfirmedMailCutoff = (): Date =>
+  new Date(Date.now() - SUBMISSION_ENDED_MS);
+
+export function recoverableMailGap(
+  row: Pick<Email, "messageId" | "sentAt" | "status" | "updatedAt">,
+): "retryable" | "uncertain" | null {
+  if (
+    row.sentAt ||
+    (row.status !== MessageStatus.PENDING &&
+      row.status !== MessageStatus.FAILED)
+  ) {
+    return null;
+  }
+  if (row.updatedAt >= unconfirmedMailCutoff()) {
+    return null;
+  }
+  return row.messageId === null ? "retryable" : "uncertain";
+}
+
+type RecoverableClaim =
+  | { state: "ready"; rowId: string; retry: boolean }
+  | { state: "accepted"; messageId: string }
+  | { state: "unavailable" };
+
+export async function recordRecoverableMail(
+  mail: RecoverableMail,
+  row: NewEmail,
+  tx: Pick<typeof db, "insert"> = db,
+): Promise<string | undefined> {
+  const id = uuidv5(mail.key, uuidv5.URL);
+  const [inserted] = await tx
+    .insert(emails)
+    .values({
+      ...row,
+      id,
+      messageId: null,
+      sentAt: null,
+      status: MessageStatus.PENDING,
+      metadata: {
+        ...row.metadata,
+        recoverableResourceId: mail.resourceId,
+        recoverablePurpose: mail.purpose,
+        recoverableKey: mail.key,
+      },
+      locale: mail.locale,
+    })
+    .onConflictDoNothing({ target: emails.id })
+    .returning({ id: emails.id });
+  return inserted?.id;
+}
+
+export async function prepareRecoverableMail(
+  mail: RecoverableMail,
+  recipient: string,
+): Promise<RecoverableClaim> {
+  const id = uuidv5(mail.key, uuidv5.URL);
+  if (mail.retryId && mail.retryId !== id) {
+    return { state: "unavailable" };
+  }
+
+  const [stored] = await db.select().from(emails).where(eq(emails.id, id));
+  if (
+    !stored ||
+    stored.recipientEmail.toLowerCase() !== recipient.toLowerCase()
+  ) {
+    return { state: "unavailable" };
+  }
+  if (
+    stored.messageId &&
+    (stored.sentAt || stored.status === MessageStatus.BOUNCED)
+  ) {
+    return { state: "accepted", messageId: stored.messageId };
+  }
+  const retry = Boolean(
+    mail.retryId ||
+    (mail.retryDefinite && stored.status === MessageStatus.FAILED),
+  );
+  if (retry && recoverableMailGap(stored) === "retryable") {
+    return { state: "ready", rowId: id, retry: true };
+  }
+  if (
+    !retry &&
+    stored.senderEmail === "" &&
+    stored.status === MessageStatus.PENDING &&
+    stored.messageId === null
+  ) {
+    return { state: "ready", rowId: id, retry: false };
+  }
+  return { state: "unavailable" };
+}
+
+/** Write the Message-ID before crossing the SMTP boundary. Only one caller can do so. */
+export async function beginRecoverableSubmission(
+  id: string,
+  messageId: string,
+  retry: boolean,
+  row?: Pick<
+    NewEmail,
+    | "subject"
+    | "senderEmail"
+    | "senderName"
+    | "accountId"
+    | "bodyText"
+    | "bodyHtml"
+  >,
+): Promise<boolean> {
+  const [claimed] = await db
+    .update(emails)
+    .set({
+      ...row,
+      messageId,
+      status: MessageStatus.PENDING,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(emails.id, id),
+        isNull(emails.sentAt),
+        isNull(emails.messageId),
+        inArray(emails.status, [MessageStatus.PENDING, MessageStatus.FAILED]),
+        retry ? lt(emails.updatedAt, unconfirmedMailCutoff()) : undefined,
+      ),
+    )
+    .returning({ id: emails.id });
+  return claimed !== undefined;
+}
+
+export async function recordRecoverableRejection(
+  id: string,
+  messageId: string,
+  error: string,
+): Promise<void> {
+  await db
+    .update(emails)
+    .set({
+      status: MessageStatus.FAILED,
+      messageId: null,
+      error,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(emails.id, id),
+        eq(emails.messageId, messageId),
+        eq(emails.status, MessageStatus.PENDING),
+        isNull(emails.sentAt),
+      ),
+    );
 }

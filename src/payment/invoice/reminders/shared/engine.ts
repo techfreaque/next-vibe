@@ -14,7 +14,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -41,9 +41,11 @@ import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
+import { unconfirmedMailCutoff } from "@/messenger/providers/email/smtp-client/send-once";
 import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
 import { normalizeCustomerEmail } from "@/payment/credit-control/calculator";
 import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
+import { reminderPurpose } from "@/payment/document-delivery/mail-state";
 import { InvoiceStatus } from "@/payment/enum";
 import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
 import {
@@ -91,6 +93,12 @@ export interface EffectiveReminderPolicy {
 }
 
 export interface ReminderEmailTransportParams {
+  delivery: {
+    invoiceId: string;
+    id: string;
+    retryId?: string;
+    retryDefinite: boolean;
+  };
   toEmail: string;
   toName: string;
   subject: string;
@@ -357,6 +365,14 @@ export const defaultReminderEmailTransport: ReminderEmailTransport = async (
       locale: params.locale,
       senderName: params.senderName,
       campaignType: CampaignType.SYSTEM,
+      recoverableMail: {
+        key: `invoice-reminder:${params.delivery.id}`,
+        resourceId: params.delivery.invoiceId,
+        purpose: reminderPurpose,
+        locale: params.locale,
+        retryId: params.delivery.retryId,
+        retryDefinite: params.delivery.retryDefinite,
+      },
     },
     logger,
     params.locale,
@@ -511,6 +527,7 @@ async function claimDeliveryUnderLock(params: {
   paymentUrl: string | null;
   asOfDate: string;
   expectedOpenAmount?: string;
+  retryDeliveryId?: string;
 }): Promise<ClaimOutcome> {
   const deliveryKey = buildDeliveryKey(
     params.companyId,
@@ -629,7 +646,9 @@ async function claimDeliveryUnderLock(params: {
     if (existingForStage) {
       if (
         existingForStage.status === "sent" ||
-        existingForStage.status === "pending"
+        (params.retryDeliveryId
+          ? params.retryDeliveryId !== existingForStage.id
+          : existingForStage.status === "pending")
       ) {
         return {
           kind: "already_handled",
@@ -654,10 +673,21 @@ async function claimDeliveryUnderLock(params: {
         .where(
           and(
             eq(paymentInvoiceReminderDeliveries.id, existingForStage.id),
-            inArray(paymentInvoiceReminderDeliveries.status, [
-              "failed",
-              "stopped",
-            ]),
+            params.retryDeliveryId
+              ? and(
+                  inArray(paymentInvoiceReminderDeliveries.status, [
+                    "failed",
+                    "pending",
+                  ]),
+                  lt(
+                    paymentInvoiceReminderDeliveries.updatedAt,
+                    unconfirmedMailCutoff(),
+                  ),
+                )
+              : inArray(paymentInvoiceReminderDeliveries.status, [
+                  "failed",
+                  "stopped",
+                ]),
           ),
         )
         .returning({
@@ -677,6 +707,10 @@ async function claimDeliveryUnderLock(params: {
         attemptCount: updated.attemptCount,
         openAmount,
       };
+    }
+
+    if (params.retryDeliveryId) {
+      return { kind: "already_handled", attemptCount: 0 };
     }
 
     const [inserted] = await tx
@@ -724,6 +758,13 @@ export async function runDueInvoiceReminders(params: {
   asOfDate?: string;
   dryRun: boolean;
   approvedMessages?: readonly string[];
+  retry?: {
+    deliveryId: string;
+    mailId: string;
+    recipientEmail: string;
+    subject: string;
+    text: string;
+  };
   logger: EndpointLogger;
   locale?: CountryLanguage;
   sendEmail?: ReminderEmailTransport;
@@ -738,7 +779,7 @@ export async function runDueInvoiceReminders(params: {
   const manual = Boolean(
     params.companyId &&
     params.invoiceIds?.length &&
-    (params.dryRun || approvedMessages),
+    (params.dryRun || approvedMessages || params.retry),
   );
 
   // Strictly opt-in: only active companies with company default policy
@@ -997,6 +1038,9 @@ export async function runDueInvoiceReminders(params: {
         inv.status === InvoiceStatus.UNCOLLECTIBLE;
 
       if (isPaid || isCancelled) {
+        if (params.retry) {
+          continue;
+        }
         const stopReason: ReminderStopReason = isPaid ? "paid" : "cancelled";
         const eligibleForStop = selectEligibleStage(
           daysOverdue,
@@ -1064,9 +1108,11 @@ export async function runDueInvoiceReminders(params: {
         continue;
       }
 
-      const targetStage = manual
-        ? selectManualStage(daysOverdue, highestSentStage)
-        : selectEligibleStage(daysOverdue, effectivePolicy);
+      const targetStage = params.retry
+        ? invDeliveries.find(({ id }) => id === params.retry?.deliveryId)?.stage
+        : manual
+          ? selectManualStage(daysOverdue, highestSentStage)
+          : selectEligibleStage(daysOverdue, effectivePolicy);
       if (!targetStage) {
         if (manual && highestSentStage) {
           skippedCount += 1;
@@ -1118,6 +1164,7 @@ export async function runDueInvoiceReminders(params: {
         );
         const attemptCount =
           params.dryRun ||
+          params.retry ||
           approvedMessages ||
           (alreadyStoppedForStage && !hasUnfinished)
             ? 0
@@ -1192,7 +1239,20 @@ export async function runDueInvoiceReminders(params: {
         );
 
       const reviewed =
-        params.dryRun || approvedMessages ? render(openAmountStr) : undefined;
+        params.dryRun || approvedMessages || params.retry
+          ? render(openAmountStr)
+          : undefined;
+
+      if (
+        params.retry &&
+        (daysOverdue <= 0 ||
+          params.retry.recipientEmail !== recipientEmail ||
+          params.retry.subject !== reviewed?.subject ||
+          params.retry.text !== reviewed?.text)
+      ) {
+        skippedCount += 1;
+        continue;
+      }
       const reviewToken = reviewed
         ? createHash("sha256")
             .update(
@@ -1252,7 +1312,9 @@ export async function runDueInvoiceReminders(params: {
         paymentReference,
         paymentUrl,
         asOfDate,
-        expectedOpenAmount: approvedMessages ? openAmountStr : undefined,
+        expectedOpenAmount:
+          approvedMessages || params.retry ? openAmountStr : undefined,
+        retryDeliveryId: params.retry?.deliveryId,
       });
 
       if (claim.kind === "already_handled") {
@@ -1301,6 +1363,12 @@ export async function runDueInvoiceReminders(params: {
       try {
         const sendResult = await transport(
           {
+            delivery: {
+              invoiceId: inv.id,
+              id: claim.deliveryId,
+              retryId: params.retry?.mailId,
+              retryDefinite: claim.attemptCount > 1,
+            },
             toEmail: recipientEmail,
             toName: customerName || recipientEmail,
             subject: rendered.subject,
@@ -1334,7 +1402,15 @@ export async function runDueInvoiceReminders(params: {
             sentAt: new Date(),
             updatedAt: new Date(),
           })
-          .where(eq(paymentInvoiceReminderDeliveries.id, claim.deliveryId));
+          .where(
+            and(
+              eq(paymentInvoiceReminderDeliveries.id, claim.deliveryId),
+              eq(
+                paymentInvoiceReminderDeliveries.attemptCount,
+                claim.attemptCount,
+              ),
+            ),
+          );
         sentCount += 1;
         items.push({
           companyId,
@@ -1361,7 +1437,15 @@ export async function runDueInvoiceReminders(params: {
             lastError: deliveryError,
             updatedAt: new Date(),
           })
-          .where(eq(paymentInvoiceReminderDeliveries.id, claim.deliveryId));
+          .where(
+            and(
+              eq(paymentInvoiceReminderDeliveries.id, claim.deliveryId),
+              eq(
+                paymentInvoiceReminderDeliveries.attemptCount,
+                claim.attemptCount,
+              ),
+            ),
+          );
         failedCount += 1;
         items.push({
           companyId,

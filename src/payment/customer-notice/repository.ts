@@ -259,6 +259,7 @@ export class CustomerNoticeRepository {
         }),
         logger,
         {
+          documentId: issued.id,
           canSend: async () => {
             const [current] = await db
               .select({ id: paymentInvoices.id })
@@ -628,6 +629,7 @@ export class CustomerNoticeRepository {
     options: {
       canSend?: () => Promise<boolean>;
       onceKey?: string;
+      documentId?: string;
     } = {},
   ): Promise<boolean> {
     try {
@@ -671,6 +673,14 @@ export class CustomerNoticeRepository {
           toName: user.privateName,
           locale,
           onceKey: options.onceKey,
+          recoverableMail: options.documentId
+            ? {
+                key: `billing-notice:${options.documentId}`,
+                resourceId: options.documentId,
+                purpose: "billing-notice",
+                locale,
+              }
+            : undefined,
         },
         logger,
         locale,

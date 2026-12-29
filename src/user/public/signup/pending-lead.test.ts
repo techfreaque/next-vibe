@@ -95,7 +95,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE emails (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
       message_id text, channel text, uid int, sent_at timestamp, delivered_at timestamp, bounced_at timestamp,
-      status text, error text, template_id text, metadata json
+      status text, error text, template_id text, metadata json, updated_at timestamp DEFAULT now()
     );
     CREATE TABLE pending_signups (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, email text,

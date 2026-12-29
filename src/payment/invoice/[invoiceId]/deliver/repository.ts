@@ -45,6 +45,7 @@ export class InvoiceDeliverRepository {
       recipientName: data.recipientName,
       customMessage: data.customMessage,
       isResend: data.isResend,
+      retryMailId: data.retryMailId,
       userId,
       locale,
       logger,

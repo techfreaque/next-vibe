@@ -6,6 +6,7 @@ import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/tes
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { emails } from "@/messenger/messages/db";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -166,6 +167,7 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now()
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(emails)}
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY,
       company_id uuid NOT NULL,

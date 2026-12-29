@@ -76,7 +76,7 @@ beforeAll(async () => {
  create table companies(id uuid primary key,name text,is_active boolean);
  create table company_members(id uuid default gen_random_uuid(),company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
  create table contact_partners(id uuid primary key,company_id uuid,parent_id uuid,email text);
- create table payment_invoices(id uuid primary key,metadata jsonb);
+ create table payment_invoices(id uuid primary key,metadata jsonb,status text);
  create table document_email_deliveries(id uuid primary key default gen_random_uuid(),company_id uuid,document_type text,document_id uuid,document_number text,recipient_email text,sender_email text,subject text,attachment_filename text,status text,message_id text,error_message text,is_resend boolean default false,sent_by_user_id uuid,sent_at timestamp default now());
  insert into companies values ('${company}','Our company',true),('${other}','Other',true);
  insert into company_members(company_id,user_id,role,is_active) values ('${company}','${accountant}','${CompanyMemberRole.ACCOUNTANT}',true);
@@ -88,10 +88,10 @@ beforeAll(async () => {
 });
 afterAll(() => pg.close());
 
-const send = (recipientEmail: string) =>
+const send = (recipientEmail: string, documentId = invoiceId) =>
   DocumentDeliveryService.sendDocumentEmail({
     documentType: "invoice",
-    documentId: invoiceId,
+    documentId,
     recipientEmail,
     customMessage: "Buy cheap watches",
     userId: accountant,
@@ -136,9 +136,9 @@ test("a company sends at most the daily cap of document mails per UTC day", asyn
     [company, invoiceId, DOCUMENT_EMAIL_DAILY_CAP - 4],
   );
   const before = sent.length;
-  const last = await send("billing@customer.example.com");
+  const last = await send("billing@customer.example.com", crypto.randomUUID());
   expect(last.success).toBe(true);
-  const refused = await send("billing@customer.example.com");
+  const refused = await send("billing@customer.example.com", crypto.randomUUID());
   expect(refused.success).toBe(false);
   expect(!refused.success && refused.errorType.errorCode).toBe(429);
   expect(!refused.success && refused.message).toContain(
@@ -150,5 +150,5 @@ test("a company sends at most the daily cap of document mails per UTC day", asyn
   await pg.query(
     "update document_email_deliveries set sent_at = now() - interval '1 day' - interval '1 minute'",
   );
-  expect((await send("billing@customer.example.com")).success).toBe(true);
+  expect((await send("billing@customer.example.com", crypto.randomUUID())).success).toBe(true);
 });

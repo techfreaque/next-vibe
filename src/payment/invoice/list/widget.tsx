@@ -41,6 +41,7 @@ import { documentStatusVariant } from "@/finance/document-status";
 
 import { InvoiceStatus, InvoiceStatusDB } from "../../enum";
 import { scopedTranslation as reminderTranslation } from "../reminders/i18n";
+import { InvoiceMailGap } from "../shared/mail-gap-widget";
 import type definition from "./definition";
 import {
   deriveInvoiceDisplayStatus,
@@ -63,13 +64,18 @@ function InvoiceStatusPill({ row }: { row: Row }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const displayStatus = row.displayStatus ?? deriveInvoiceDisplayStatus(row);
   return (
-    <StatusPill
-      status={t(displayStatus)}
-      variant={documentStatusVariant(row.status, {
-        overdue: displayStatus === InvoiceDisplayStatus.OVERDUE,
-        partialPayment: displayStatus === InvoiceDisplayStatus.PARTLY_PAID,
-      })}
-    />
+    <Div className="flex flex-wrap items-center gap-2">
+      <StatusPill
+        status={t(displayStatus)}
+        variant={documentStatusVariant(row.status, {
+          overdue: displayStatus === InvoiceDisplayStatus.OVERDUE,
+          partialPayment: displayStatus === InvoiceDisplayStatus.PARTLY_PAID,
+        })}
+      />
+      {row.mailGap && (
+        <InvoiceMailGap invoiceId={row.id} retryId={row.mailGap.retryId} />
+      )}
+    </Div>
   );
 }
 

@@ -46,6 +46,7 @@ import {
   paymentInvoiceReceipts,
   paymentInvoices,
 } from "../../../db";
+import { findInvoiceMailGaps } from "../../../document-delivery/mail-state";
 import { EstimateStatus, InvoiceStatus } from "../../../enum";
 import { listSentReminders } from "../../reminders/shared/history";
 import { listInvoiceReminders } from "../send-reminder/history";
@@ -208,8 +209,15 @@ export class InvoiceGetRepository {
           Math.round(Number(invoice.amount) * 100) -
             Math.round(Number(balance?.issuedCredit ?? 0) * 100),
         ) / 100;
+      const mailGap =
+        access.canManage &&
+        (invoice.status === InvoiceStatus.OPEN ||
+          invoice.status === InvoiceStatus.PAID)
+          ? (await findInvoiceMailGaps([invoice.id])).get(invoice.id)
+          : undefined;
       return success({
         id: invoice.id,
+        mailGap,
         invoiceNumber: invoice.invoiceNumber,
         companyName: access.companyName,
         canManage: access.canManage,

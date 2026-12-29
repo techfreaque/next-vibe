@@ -524,7 +524,17 @@ export async function recordOutgoingDeliveryFailures(
       isNull(emails.uid),
       eq(caseFoldedEmailSql(emails.senderEmail), mailbox),
       eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
-      lte(emails.sentAt, new Date(receivedAt.getTime() + 999)),
+      or(
+        lte(emails.sentAt, new Date(receivedAt.getTime() + 999)),
+        ids.length
+          ? and(
+              isNull(emails.sentAt),
+              eq(emails.status, MessageStatus.PENDING),
+              sql`${emails.metadata}->>'recoverableKey' is not null`,
+              lte(emails.updatedAt, new Date(receivedAt.getTime() + 999)),
+            )
+          : undefined,
+      ),
     );
     const identity = ids.length
       ? inArray(emails.messageId, ids)
@@ -608,6 +618,20 @@ export async function recordOutgoingDeliveryFailures(
         marked++;
       }
       continue;
+    }
+    if (!outbound.sentAt) {
+      // An exact delivery report proves the relay accepted a submission whose reply was lost.
+      await db
+        .update(emails)
+        .set({ sentAt: emails.updatedAt, status: MessageStatus.SENT })
+        .where(
+          and(
+            eq(emails.id, outbound.id),
+            isNull(emails.sentAt),
+            eq(emails.status, MessageStatus.PENDING),
+            inArray(emails.messageId, ids),
+          ),
+        );
     }
     // Keep an explicit sender block on the failed message and its provider
     // alert. It does not establish an address-level delivery failure.

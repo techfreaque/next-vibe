@@ -24,6 +24,11 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
   },
   deliver: {
+    notSent: "E-mail não enviado",
+    retryAction: "Enviar novamente",
+    checkOriginal:
+      "Não conseguimos confirmar que o servidor aceitou este e-mail. Verifica o primeiro envio antes de enviar outra cópia.",
+    retryUnavailable: "Não podes voltar a enviar este e-mail neste momento.",
     logTitle: "Histórico de envio por e-mail",
     logDescription:
       "Consulte e-mails de faturas enviados e reenvie o PDF anexo pelo serviço de e-mail da plataforma.",

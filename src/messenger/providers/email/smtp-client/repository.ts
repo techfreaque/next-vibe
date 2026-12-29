@@ -62,8 +62,13 @@ import type { SmtpClientT } from "./i18n";
 import { prepareSmtpEmailLogo } from "./inline-logo";
 import { resolvePlainText } from "./plain-text";
 import {
+  beginRecoverableSubmission,
   claimSendOnce,
   mailWasNotSubmitted,
+  prepareRecoverableMail,
+  recordRecoverableMail,
+  recordRecoverableRejection,
+  type RecoverableMail,
   releaseSendOnce,
 } from "./send-once";
 import { awaitSendSlot } from "./send-pace";
@@ -113,6 +118,7 @@ export interface SmtpSendParams {
   deliveryReportEnvelopeId?: string;
   /** Names a mail that may be sent only once, by any process (send-once.ts). */
   onceKey?: string;
+  recoverableMail?: RecoverableMail;
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -314,6 +320,22 @@ export class SmtpRepository {
         userId: user.id,
       });
 
+      if (data.recoverableMail && !data.recoverableMail.retryId) {
+        await recordRecoverableMail(data.recoverableMail, {
+          recipientEmail: data.to,
+          recipientName: data.toName,
+          senderEmail: "",
+          senderName: data.senderName,
+          type: SmtpRepository.getEmailTypeFromCampaign(
+            data.selectionCriteria.campaignType,
+          ),
+          templateId: data.templateId,
+          subject: data.subject,
+          bodyText: data.text,
+          bodyHtml: data.html,
+        });
+      }
+
       // Every mail waits for its destination group's slot (send-pace.ts), so
       // a mass due event can never burst one provider again.
       if (!isMailSinkActive()) {
@@ -339,7 +361,7 @@ export class SmtpRepository {
         }
       }
 
-      if (data.accountOverride) {
+      if (data.accountOverride && !data.recoverableMail) {
         return await SmtpRepository.sendWithAccountOverride(
           data,
           data.accountOverride,
@@ -367,6 +389,7 @@ export class SmtpRepository {
       if (!primaryAccount) {
         if (
           isMailSinkActive() &&
+          !data.recoverableMail &&
           data.singleAttempt &&
           !data.requiredAccountId &&
           !data.singleAttempt.captureSentCopy
@@ -428,7 +451,7 @@ export class SmtpRepository {
         });
       }
 
-      if (data.singleAttempt) {
+      if (data.singleAttempt || data.recoverableMail) {
         return await SmtpRepository.performEmailSend(
           data,
           primaryAccount,
@@ -1290,6 +1313,8 @@ export class SmtpRepository {
       | "smtp-send"
       | "post-send" = "rate-limit";
     let onceId: string | undefined;
+    let recoverableId: string | undefined;
+    let recoverableMessageId: string | undefined;
     try {
       if (!params.skipRateLimitCheck) {
         const rateLimitCheck = await SmtpRepository.checkRateLimit(
@@ -1339,7 +1364,13 @@ export class SmtpRepository {
 
       const resolvedSenderName = account.fromName ?? params.senderName;
       stage = "compose";
-      const mailOptions = SmtpRepository.buildMailOptions(params, account);
+      const messageId = params.recoverableMail
+        ? `<delivery-${randomUUID()}@${account.fromEmail.split("@").at(-1)}>`
+        : undefined;
+      const mailOptions = SmtpRepository.buildMailOptions(
+        messageId ? { ...params, deliveryReportMessageId: messageId } : params,
+        account,
+      );
       // Compose once so the IMAP copy has the same MIME and Message-ID as SMTP.
       const prepared = params.singleAttempt?.captureSentCopy
         ? await createTransport({
@@ -1380,7 +1411,45 @@ export class SmtpRepository {
             ? `${params.selectionCriteria.emailJourneyVariant}_${params.selectionCriteria.emailCampaignStage}`
             : undefined,
       };
-      if (params.onceKey) {
+      if (params.recoverableMail && messageId) {
+        const claim = await prepareRecoverableMail(
+          params.recoverableMail,
+          params.to,
+        );
+        if (claim.state === "accepted") {
+          return success({
+            messageId: claim.messageId,
+            accountId: account.id,
+            accountName: account.name,
+            accepted: [params.to],
+            rejected: [],
+            response: "",
+          });
+        }
+        if (
+          claim.state !== "ready" ||
+          !(await beginRecoverableSubmission(
+            claim.rowId,
+            messageId,
+            claim.retry,
+            {
+              subject: params.subject,
+              senderEmail: account.fromEmail,
+              senderName: resolvedSenderName,
+              accountId: account.id,
+              bodyText: params.text,
+              bodyHtml: params.html,
+            },
+          ))
+        ) {
+          return fail({
+            message: t("sending.errors.inProgress"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        recoverableId = claim.rowId;
+        recoverableMessageId = messageId;
+      } else if (params.onceKey) {
         const claim = await claimSendOnce(
           params.onceKey,
           SmtpRepository.emailRow(record),
@@ -1416,6 +1485,13 @@ export class SmtpRepository {
           result.messageId,
         ),
       );
+      if (recoverableId && recoverableMessageId && !result.accepted?.length) {
+        await recordRecoverableRejection(
+          recoverableId,
+          recoverableMessageId,
+          result.response,
+        );
+      }
       if (onceId && !result.accepted?.length) {
         await releaseSendOnce(onceId);
       }
@@ -1458,7 +1534,27 @@ export class SmtpRepository {
         });
       }
 
-      if (!params.campaignId || onceId) {
+      if (recoverableId && recoverableMessageId) {
+        const queueId = relayQueueIdFromAcceptance(result.response);
+        await db
+          .update(emails)
+          .set({
+            sentAt: new Date(),
+            status: MessageStatus.SENT,
+            error: null,
+            updatedAt: new Date(),
+            ...(queueId && {
+              metadata: sql`(coalesce(${emails.metadata}::jsonb, '{}'::jsonb) || jsonb_build_object('smtpRelayQueueId', ${queueId}::text))::json`,
+            }),
+          })
+          .where(
+            and(
+              eq(emails.id, recoverableId),
+              eq(emails.messageId, recoverableMessageId),
+              eq(emails.status, MessageStatus.PENDING),
+            ),
+          );
+      } else if (!params.campaignId || onceId) {
         await this.recordEmailInDatabase(
           {
             ...record,
@@ -1491,6 +1587,17 @@ export class SmtpRepository {
     } catch (error) {
       if (stage === "smtp-send" && error instanceof Error) {
         observe?.(classifySmtpSubmissionError(error));
+        if (
+          recoverableId &&
+          recoverableMessageId &&
+          mailWasNotSubmitted(error)
+        ) {
+          await recordRecoverableRejection(
+            recoverableId,
+            recoverableMessageId,
+            error.message,
+          );
+        }
         if (onceId && mailWasNotSubmitted(error)) {
           await releaseSendOnce(onceId);
         }

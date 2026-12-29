@@ -23,6 +23,7 @@ import { z } from "zod";
 import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import {
+  canManageCompanyDocuments,
   canManageDocumentsInCompanySelection,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
@@ -33,6 +34,7 @@ import {
 } from "@/finance/document-list";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
+import { findInvoiceMailGaps } from "../../document-delivery/mail-state";
 import { InvoiceStatus } from "../../enum";
 import type {
   InvoiceListRequestOutput,
@@ -262,6 +264,22 @@ export class InvoiceListRepository {
         userId,
         selectedCompanyId,
       );
+      const manageableCompanies = new Set(
+        selectedCompanies
+          .filter(({ role }) => canManageCompanyDocuments(role))
+          .map(({ id }) => id),
+      );
+      const mailGaps = await findInvoiceMailGaps(
+        rows
+          .filter(
+            (row) =>
+              row.companyId &&
+              manageableCompanies.has(row.companyId) &&
+              (row.status === InvoiceStatus.OPEN ||
+                row.status === InvoiceStatus.PAID),
+          )
+          .map(({ id }) => id),
+      );
       const invoiceList = rows.map(
         ({ recordedPayments, openAmount: balance, ...row }) => {
           const totalAmount = Number(row.amount);
@@ -276,6 +294,7 @@ export class InvoiceListRepository {
 
           return {
             ...row,
+            mailGap: mailGaps.get(row.id),
             invoiceDate: new Date(`${row.invoiceDate}T00:00:00.000Z`),
             companyName: companyNames.get(row.companyId ?? "") ?? null,
             lineCount: lineCounts.get(row.id) ?? 0,
