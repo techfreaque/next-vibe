@@ -16,9 +16,9 @@ import "server-only";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
+import { openLocalSqlite } from "next-vibe/core/utils/local-sqlite";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { spoolDirectory } from "next-vibe/logger/db-persist";
-import { openLocalSqlite } from "next-vibe/logger/error-spool";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";

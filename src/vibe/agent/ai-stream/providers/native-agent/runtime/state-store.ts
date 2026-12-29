@@ -3,55 +3,20 @@
  * the last quota readings and the usage rules. The database of an instance is no
  * place for them, because all instances here share the same subscriptions.
  */
-import { closeSync, mkdirSync, openSync } from "node:fs";
-import { join } from "node:path";
-import type * as NodeSqlite from "node:sqlite";
-
-import type * as BunSqlite from "bun:sqlite";
+import {
+  type LocalSqlite,
+  openLocalSqlite,
+} from "next-vibe/core/utils/local-sqlite";
 import { z } from "zod";
 
-type StateDatabase = BunSqlite.Database | NodeSqlite.DatabaseSync;
 type Parameter = string | number | null;
 
-const loadBuiltin = process
-  .getBuiltinModule("node:module")
-  .createRequire(join(process.cwd(), "package.json"));
-
-const bunSqliteModuleSchema = z.object({
-  Database: z.custom<typeof BunSqlite.Database>(
-    (value): value is typeof BunSqlite.Database => typeof value === "function",
-  ),
-});
-
-const nodeSqliteModuleSchema = z.object({
-  DatabaseSync: z.custom<typeof NodeSqlite.DatabaseSync>(
-    (value): value is typeof NodeSqlite.DatabaseSync =>
-      typeof value === "function",
-  ),
-});
-
-function database(file: string): StateDatabase {
-  // Bun runs the CLI and TanStack. The Next.js renderer runs on Node.
-  if (process.versions.bun) {
-    const { Database } = bunSqliteModuleSchema.parse(loadBuiltin("bun:sqlite"));
-    return new Database(file, { strict: true });
-  }
-  const { DatabaseSync } = nodeSqliteModuleSchema.parse(
-    loadBuiltin("node:sqlite"),
-  );
-  return new DatabaseSync(file);
-}
-
-function write(db: StateDatabase, sql: string, values: Parameter[]): void {
+function write(db: LocalSqlite, sql: string, values: Parameter[]): void {
   db.prepare(sql).run(...values);
 }
 
-function openStore(dir: string): StateDatabase {
-  // The directory also protects the SQLite WAL and shared-memory sidecar.
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = join(dir, "events.sqlite");
-  closeSync(openSync(file, "a", 0o600));
-  const db = database(file);
+function openStore(dir: string): LocalSqlite {
+  const db = openLocalSqlite(dir, "events.sqlite");
   let ready = false;
   try {
     db.exec("PRAGMA busy_timeout = 10000");
@@ -69,7 +34,7 @@ function openStore(dir: string): StateDatabase {
 /** Raise it with every change to the tables below. */
 const SCHEMA_VERSION = 1;
 
-function schemaVersion(db: StateDatabase): number {
+function schemaVersion(db: LocalSqlite): number {
   return z
     .object({ user_version: z.number() })
     .parse(db.prepare("PRAGMA user_version").get()).user_version;
@@ -80,7 +45,7 @@ function schemaVersion(db: StateDatabase): number {
  * SQLite refuses a read that turns into a write instead of waiting for it, so
  * the write lock comes first. Later opens only read the version.
  */
-function createSchema(db: StateDatabase): void {
+function createSchema(db: LocalSqlite): void {
   if (schemaVersion(db) >= SCHEMA_VERSION) {
     return;
   }
@@ -99,7 +64,7 @@ function createSchema(db: StateDatabase): void {
 }
 
 /** Takes the write lock before reading, so another writer is waited for. */
-function inWriteTransaction(db: StateDatabase, action: () => void): void {
+function inWriteTransaction(db: LocalSqlite, action: () => void): void {
   db.exec("BEGIN IMMEDIATE");
   let saved = false;
   try {
@@ -160,7 +125,7 @@ const sourcePolicyRowSchema = z.object({
 /** Pacing and override of one subscription as JSON text. */
 export type SourcePolicyRow = z.infer<typeof sourcePolicyRowSchema>;
 
-function selectSourcePolicies(db: StateDatabase): SourcePolicyRow[] {
+function selectSourcePolicies(db: LocalSqlite): SourcePolicyRow[] {
   return z
     .array(sourcePolicyRowSchema)
     .parse(
