@@ -143,6 +143,13 @@ export function isDefaultRequestValue(
  * preset fills the fields the link does not set.
  */
 export const RESOURCE_PRESET_PARAM = "preset";
+/** The id of the "All" tab: no preset, also where the view has a default one. */
+export const RESOURCE_NO_PRESET = "all";
+
+/** The request field a serialized argument belongs to. */
+function bareKey(key: string): string {
+  return key.replace(/(\[\]|:bool)$/u, "");
+}
 
 export function expandResourcePreset(
   endpoint: Pick<CreateApiEndpointAny, "requestSchema" | "ui">,
@@ -178,13 +185,11 @@ export function expandResourcePreset(
     if (!fallback) {
       return args;
     }
-    const given = new Set(
-      Object.keys(args).map((key) => key.replace(/(\[\]|:bool)$/u, "")),
-    );
+    const given = new Set(Object.keys(args).map(bareKey));
     return {
       ...Object.fromEntries(
         Object.entries(serializeNavigationData(fallback)).filter(
-          ([key]) => !given.has(key.replace(/(\[\]|:bool)$/u, "")),
+          ([key]) => !given.has(bareKey(key)),
         ),
       ),
       ...args,
@@ -235,10 +240,22 @@ export function collectionSearchParams(
       next.delete(`arg.${key}${suffix}`);
     }
   }
-  for (const [key, value] of Object.entries(
+  const written = Object.entries(
     serializeNavigationData(argumentsToWrite, { preserveEmptyArrays: true }),
-  )) {
+  );
+  for (const [key, value] of written) {
     next.set(`arg.${key}`, value);
+  }
+  // A cleared default filter leaves no field behind. Without a word in the
+  // address, Back and reload would fill the default in again.
+  const defaultPreset = view.presets?.find((preset) => preset.default);
+  const filled = new Set(written.map(([key]) => bareKey(key)));
+  if (
+    defaultPreset &&
+    !keys.has(RESOURCE_PRESET_PARAM) &&
+    Object.keys(defaultPreset.request).some((key) => !filled.has(key))
+  ) {
+    next.set(RESOURCE_PRESET_PARAM, RESOURCE_NO_PRESET);
   }
   return next;
 }

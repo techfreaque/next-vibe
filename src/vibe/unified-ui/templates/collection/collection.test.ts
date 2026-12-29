@@ -337,6 +337,18 @@ describe("collection deep links", () => {
     expect(next.get("preset")).toBeNull();
     expect(next.get("arg.status")).toBe("overdue");
   });
+
+  it("keeps All when the page is loaded again although Unpaid is the default", () => {
+    const view = invoiceList.GET.ui?.view;
+    expect(view).toBeDefined();
+    if (!view) {
+      return;
+    }
+    const all = collectionSearchParams(new URLSearchParams(), view, {});
+    expect(expandResourcePreset(invoiceList.GET, Object.fromEntries(all))).toEqual({});
+    const unpaid = collectionSearchParams(all, view, { status: "open" });
+    expect(unpaid.get("preset")).toBeNull();
+  });
 });
 
 describe("collection row actions", () => {

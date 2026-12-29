@@ -347,7 +347,7 @@ export function ControlPanelSelection({
   );
   return (
     <Div
-      className="flex min-w-0 flex-row flex-wrap items-center justify-center gap-2"
+      className="flex min-w-0 flex-row flex-wrap items-center gap-2"
       data-control-panel-selection=""
     >
       <Div className="inline-flex h-8 flex-row items-center gap-1 rounded-md border border-primary/40 bg-primary/10 ps-3 text-sm font-medium text-primary @max-lg/cp:h-10">

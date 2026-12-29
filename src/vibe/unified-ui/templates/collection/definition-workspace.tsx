@@ -93,6 +93,7 @@ import { resourcePage, resourcePagePatch } from "./resource-pagination";
 import {
   collectionRequestKeys,
   isDefaultRequestValue,
+  RESOURCE_NO_PRESET,
   type ResourceReadController,
   restoreResourceFilters,
   reusableFilters,
@@ -1303,7 +1304,7 @@ export function DefinitionWorkspace({
     >
       {[
         {
-          id: "all",
+          id: RESOURCE_NO_PRESET,
           label: t("allViews"),
           active: activePresets.length === 0,
           onSelect: clearPresetTabs,

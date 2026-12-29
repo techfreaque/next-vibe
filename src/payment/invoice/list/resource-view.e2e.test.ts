@@ -26,6 +26,7 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { companies } from "@/companies/db";
 import { CompanyType } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { scopedTranslation as documentCopy } from "@/finance/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { paymentInvoices } from "@/payment/db";
@@ -77,7 +78,20 @@ describe("Definition-driven collection pilots", () => {
           metadata: { customerId: admin.id, customerName: "Pilot customer" },
         } satisfies typeof paymentInvoices.$inferInsert;
       });
-      await db.insert(paymentInvoices).values(invoices);
+      // The list names an invoice after its customer, so each gets its own.
+      const customers = invoices.map(({ invoiceNumber }) => ({
+        id: crypto.randomUUID(),
+        companyId,
+        name: invoiceNumber,
+        isCustomer: true,
+      }));
+      await db.insert(contactPartners).values(customers);
+      await db.insert(paymentInvoices).values(
+        invoices.map((invoice, index) => ({
+          ...invoice,
+          partnerId: customers[index]?.id,
+        })),
+      );
       const excludedCompanyId = crypto.randomUUID();
       const excludedInvoiceId = crypto.randomUUID();
       const excludedNumber = `PILOT-EXCLUDED-${excludedInvoiceId}`;
@@ -154,20 +168,24 @@ describe("Definition-driven collection pilots", () => {
         page
           .getByRole("button", { name: t("openNamed", { name }), exact: true })
           .filter({ visible: true });
-      const visibleInvoices = page.getByRole("button").filter({
-        hasText: /^PILOT-\d{3}$/u,
-        visible: true,
-      });
+      const visibleInvoices = page
+        .getByRole("button", {
+          name: new RegExp(
+            `^${t("openNamed", { name: String.raw`PILOT-\d{3}` })}$`,
+            "u",
+          ),
+        })
+        .filter({ visible: true });
       const pageThreeInvoices = invoices.slice(0, 5).toReversed();
       const verifyInvoices = async (
         rows: readonly (typeof invoices)[number][],
       ): Promise<void> => {
-        await expectLocator(visibleInvoices).toHaveText(
+        await expectLocator(visibleInvoices).toContainText(
           rows.map(({ invoiceNumber }) => invoiceNumber),
           { timeout: 15_000 },
         );
         for (const { invoiceNumber } of rows) {
-          expect(await openInvoice(invoiceNumber).count()).toBe(1);
+          await expectLocator(openInvoice(invoiceNumber)).toHaveCount(1);
         }
       };
       const fullTotals = [
@@ -193,7 +211,7 @@ describe("Definition-driven collection pilots", () => {
       };
       const initial = await capture(invoiceList.GET, () =>
         gotoReady(
-          `/tools/payment-invoice-list?arg.companyId=${companyId}&arg.page=3&arg.pageSize=20`,
+          `/tools/payment-invoice-list?preset=all&arg.companyId=${companyId}&arg.page=3&arg.pageSize=20`,
           async () => {
             await waitForToolsShell(page);
             await list.waitFor();
@@ -360,10 +378,9 @@ describe("Definition-driven collection pilots", () => {
       await page
         .getByRole("menuitem", { name: activityTitle, exact: true })
         .waitFor();
-      await page.keyboard.press("Escape");
       const customerRead = await capture(customer, () =>
-        selection
-          .getByRole("button", { name: customerTitle, exact: true })
+        page
+          .getByRole("menuitem", { name: customerTitle, exact: true })
           .click(),
       );
       expect(customerRead.response).toMatchObject({
@@ -386,10 +403,9 @@ describe("Definition-driven collection pilots", () => {
           await searchPanel.click();
         }
       };
-      await openSearchPanel();
       const overdue = await capture(invoiceList.GET, () =>
         page
-          .getByRole("button", {
+          .getByRole("tab", {
             name: invoiceT("widget.overdue"),
             exact: true,
           })
