@@ -95,7 +95,9 @@ Every fix answers these five points in its report:
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | \`src/vibe/\`                 | The framework, imported as \`next-vibe/<area>/...\`                                                              |
 | \`src/vibe/core/\`            | Endpoint definitions, route handling, i18n, permissions, generators                                            |
-| \`src/vibe/agent/\`           | AI: \`ai-stream\` (the loop, sub-agents in \`run/\`, own subscriptions in \`providers/native-agent/\`), \`chat\`, \`skills\`, \`cortex\` (memory and files), \`models\`, media generation |
+| \`src/vibe/agent/\`           | AI: \`ai-stream\` (the loop, sub-agents in \`run/\`, own subscriptions in \`providers/native-agent/\`), \`chat\`, \`skills\`, \`cortex\` (memory and files), \`models\` |
+| \`src/vibe/agent/media/\`     | Makes and edits pictures, video and sound |
+| \`src/vibe/agent/tools/\`     | Web search, page fetch, browser, desktop, code execution |
 | \`src/vibe/platforms/\`       | Surfaces: \`web\`, \`cli\`, \`mcp\`, \`react-native\`, \`electron\`, \`ai\`, \`vibe-frame\`                                    |
 | \`src/vibe/ui/\`              | Cross-platform components and hooks                                                                            |
 | \`src/vibe/unified-ui/\`      | Renders definitions as UI on every surface                                                                     |
@@ -259,7 +261,7 @@ One checkout can run two local instances and reach any number of connected ones.
 
 ## Keeping these rules clean
 
-- \`AGENTS.md\` is generated. Edit \`PROJECT_INSTRUCTIONS\` in \`src/vibe/agent/skills/default-skills/vibe-coder/skill.ts\` and run \`vibe gen\`. The same text is the system prompt of the \`vibe-coder\` skill.
+- \`AGENTS.md\` is generated. Edit \`PROJECT_INSTRUCTIONS\` in \`src/vibe/agent/skills/default-skills/vibe-coder/skill.prompt.ts\` and run \`vibe gen\`. The same text is the system prompt of the \`vibe-coder\` skill.
 - Only what helps everyone who works with this code belongs here. The rest goes to \`AGENTS.local.md\`, which every run on an own subscription and the \`vibe-coder\` skill add to the prompt of local admins.
 - One rule stands in one place. A new lesson changes or replaces an existing rule. What a check can enforce becomes a check, and the rule goes.
 - At most 320 lines and 30 KB: Codex stops reading at 32 KB.

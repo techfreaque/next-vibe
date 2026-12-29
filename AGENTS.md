@@ -82,26 +82,28 @@ Every fix answers these five points in its report:
 
 ## Where Is What
 
-| Path                             | What lives there                                                                                                                                                            |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/vibe/`                      | The framework, imported as `next-vibe/<area>/...`                                                                                                                           |
-| `src/vibe/core/`                 | Endpoint definitions, route handling, i18n, permissions, generators                                                                                                         |
-| `src/vibe/agent/`                | AI: `ai-stream` (the loop, sub-agents in `run/`, own subscriptions in `providers/native-agent/`), `chat`, `skills`, `cortex` (memory and files), `models`, media generation |
-| `src/vibe/platforms/`            | Surfaces: `web`, `cli`, `mcp`, `react-native`, `electron`, `ai`, `vibe-frame`                                                                                               |
-| `src/vibe/ui/`                   | Cross-platform components and hooks                                                                                                                                         |
-| `src/vibe/unified-ui/`           | Renders definitions as UI on every surface                                                                                                                                  |
-| `src/vibe/realtime/`             | WebSocket channels, emitters, pubsub server                                                                                                                                 |
-| `src/vibe/remote-connection/`    | Connections between instances                                                                                                                                               |
-| `src/vibe/database/`             | DB setup, migrations, seeds, `sql`                                                                                                                                          |
-| `src/vibe/logger/`               | Logger and error log                                                                                                                                                        |
-| `src/vibe/tasks/`                | Cron tasks and task runner                                                                                                                                                  |
-| `src/vibe/tooling/`              | `check`, dev server and builder, `image-push`, `release`, testing, `vibe-deps`                                                                                              |
-| `src/<domain>/`                  | App domains, flat: `user`, `leads`, `credits`, `payment`, `subscription`, `finance`, `inventory`, `v1`, ...                                                                 |
-| `src/_pages/`                    | Pages. `src/app/` holds generated Next.js shims (`"use custom"` keeps a hand edit)                                                                                          |
-| `src/generated/`                 | Output of `vibe gen`. Never edit, except the files under Gotchas                                                                                                            |
-| `drizzle/`                       | Migrations from `vibe dgen`                                                                                                                                                 |
-| `docs/patterns/`, `docs/guides/` | One doc per file type, and how-tos                                                                                                                                          |
-| `ha/`                            | Optional multi-server setup: routing, failover, monitoring (`ha/README.md`)                                                                                                 |
+| Path                             | What lives there                                                                                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/vibe/`                      | The framework, imported as `next-vibe/<area>/...`                                                                                                         |
+| `src/vibe/core/`                 | Endpoint definitions, route handling, i18n, permissions, generators                                                                                       |
+| `src/vibe/agent/`                | AI: `ai-stream` (the loop, sub-agents in `run/`, own subscriptions in `providers/native-agent/`), `chat`, `skills`, `cortex` (memory and files), `models` |
+| `src/vibe/agent/media/`          | Makes and edits pictures, video and sound                                                                                                                 |
+| `src/vibe/agent/tools/`          | Web search, page fetch, browser, desktop, code execution                                                                                                  |
+| `src/vibe/platforms/`            | Surfaces: `web`, `cli`, `mcp`, `react-native`, `electron`, `ai`, `vibe-frame`                                                                             |
+| `src/vibe/ui/`                   | Cross-platform components and hooks                                                                                                                       |
+| `src/vibe/unified-ui/`           | Renders definitions as UI on every surface                                                                                                                |
+| `src/vibe/realtime/`             | WebSocket channels, emitters, pubsub server                                                                                                               |
+| `src/vibe/remote-connection/`    | Connections between instances                                                                                                                             |
+| `src/vibe/database/`             | DB setup, migrations, seeds, `sql`                                                                                                                        |
+| `src/vibe/logger/`               | Logger and error log                                                                                                                                      |
+| `src/vibe/tasks/`                | Cron tasks and task runner                                                                                                                                |
+| `src/vibe/tooling/`              | `check`, dev server and builder, `image-push`, `release`, testing, `vibe-deps`                                                                            |
+| `src/<domain>/`                  | App domains, flat: `user`, `leads`, `credits`, `payment`, `subscription`, `finance`, `inventory`, `v1`, ...                                               |
+| `src/_pages/`                    | Pages. `src/app/` holds generated Next.js shims (`"use custom"` keeps a hand edit)                                                                        |
+| `src/generated/`                 | Output of `vibe gen`. Never edit, except the files under Gotchas                                                                                          |
+| `drizzle/`                       | Migrations from `vibe dgen`                                                                                                                               |
+| `docs/patterns/`, `docs/guides/` | One doc per file type, and how-tos                                                                                                                        |
+| `ha/`                            | Optional multi-server setup: routing, failover, monitoring (`ha/README.md`)                                                                               |
 
 ```
 src/<domain>/<feature>/
@@ -250,7 +252,7 @@ One checkout can run two local instances and reach any number of connected ones.
 
 ## Keeping these rules clean
 
-- `AGENTS.md` is generated. Edit `PROJECT_INSTRUCTIONS` in `src/vibe/agent/skills/default-skills/vibe-coder/skill.ts` and run `vibe gen`. The same text is the system prompt of the `vibe-coder` skill.
+- `AGENTS.md` is generated. Edit `PROJECT_INSTRUCTIONS` in `src/vibe/agent/skills/default-skills/vibe-coder/skill.prompt.ts` and run `vibe gen`. The same text is the system prompt of the `vibe-coder` skill.
 - Only what helps everyone who works with this code belongs here. The rest goes to `AGENTS.local.md`, which every run on an own subscription and the `vibe-coder` skill add to the prompt of local admins.
 - One rule stands in one place. A new lesson changes or replaces an existing rule. What a check can enforce becomes a check, and the rule goes.
 - At most 320 lines and 30 KB: Codex stops reading at 32 KB.
