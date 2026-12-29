@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     "Comprueba si tu país exige tiques fiscales en línea y qué caja registra tus ventas.",
   saveTitle: "Caja fiscal",
   saveDescription:
-    "Conecte la caja que registra sus ventas ante la administración tributaria.",
+    "Conecta la caja que registra tus ventas ante la administración tributaria.",
   company: "Empresa",
   adapter: "Proveedor",
   adapterPlaceholder: "Elige un proveedor",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Nuestra biblioteca no prevé un sistema fiscal en línea para el país de esta empresa. Las ventas en caja funcionan como siempre.",
     blockedTitle: "Las ventas en caja están bloqueadas",
     blockedMessage:
-      "Conecte y active una caja eKasa certificada. Hasta entonces, la caja no puede completar ventas.",
+      "Conecta y activa una caja eKasa certificada. Hasta entonces no podrás cerrar ventas.",
     readyTitle: "Las ventas se registran",
     readyMessage:
       "Las ventas completadas entran en la cola y se registran con la caja conectada.",
@@ -106,12 +106,12 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise los datos de la caja",
+      title: "Revisa los datos de la caja",
       description: "Faltan valores o no son válidos.",
     },
     unauthorized: {
-      title: "Debe iniciar sesión",
-      description: "Inicie sesión para gestionar los tiques fiscales.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar los tiques fiscales.",
     },
     forbidden: {
       title: "Sin acceso",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Sin conexión",
-      description: "Revise su conexión e inténtelo de nuevo.",
+      description: "Revisa tu conexión y vuelve a intentarlo.",
     },
     unknown: {
       title: "Algo salió mal",
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     deviceKindUnsupported: "Este proveedor no admite el tipo de caja elegido.",
     adapterUnknown: "Este proveedor no existe.",

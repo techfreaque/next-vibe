@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser miembro de esta empresa",
+        description: "Tienes que ser miembro de esta empresa",
       },
       notFound: {
         title: "No encontrado",

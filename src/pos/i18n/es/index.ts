@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
       "Nadie puede abrir una caja desactivada. Sus ventas y turnos se conservan.",
     save: "Guardar caja",
     saved: "Caja guardada",
-    openShift: "Cierre primero el turno abierto de esta caja.",
+    openShift: "Cierra primero el turno abierto de esta caja.",
     switchedOff: "Esta caja está desactivada.",
     notSaved: "No se guardó la caja",
     adminsOnly:
@@ -297,7 +297,7 @@ export const translations: typeof enTranslations = {
     salesTotal: "Ventas",
     difference: "Diferencia de caja",
     empty: "Todavía no hay turnos",
-    emptyHint: "Abra una caja y su turno aparecerá aquí.",
+    emptyHint: "Abre una caja y verás aquí su turno.",
   },
 
   // Session open
@@ -397,7 +397,7 @@ export const translations: typeof enTranslations = {
       title: "Cerrar caja",
       titleShort: "Cerrar caja",
       description:
-        "Cierre una sesión de cajeros y registre el carro de cierre.",
+        "Cierra el turno de caja y registra el efectivo que has contado.",
       widget: {
         openCashDifference: "Abrir el asiento del descuadre de caja",
         backToTerminals: "Volver",
@@ -423,7 +423,7 @@ export const translations: typeof enTranslations = {
         over: "Sobran {{amount}}",
         short: "Faltan {{amount}}",
         openSaleBlocks:
-          "Hay una venta abierta en esta caja. Termínela o anúlela en la pantalla de caja y después cierre la caja.",
+          "Tienes una venta abierta en esta caja. Termínala o anúlala antes de cerrar la caja.",
         noOpenTills: "Todas las cajas están cerradas",
         backToPos: "Volver al TPV",
       },
@@ -463,7 +463,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Sesión no encontrada",
@@ -620,7 +620,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para crear pedidos",
+          description: "Inicia sesión para crear pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -640,7 +640,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Sesión no encontrada",
@@ -728,7 +728,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para añadir elementos",
+          description: "Inicia sesión para añadir artículos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -748,7 +748,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Orden No encontrado",
@@ -798,7 +798,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para eliminar los elementos",
+          description: "Inicia sesión para quitar artículos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -819,7 +819,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "No encontrado",
@@ -864,7 +864,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para completar pedidos",
+          description: "Inicia sesión para completar pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -884,7 +884,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Orden No encontrado",
@@ -913,7 +913,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Void Order",
       titleShort: "Void Order",
-      description: "Vacíe una orden abierta. No se puede deshacer.",
+      description: "Anula un pedido abierto. La anulación es definitiva.",
       widget: {
         tendered:
           "Ya se registró un pago. El pedido y sus líneas están bloqueados.",
@@ -928,7 +928,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión en pedidos sin valor",
+          description: "Inicia sesión para anular pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -948,7 +948,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Orden No encontrado",
@@ -987,7 +987,7 @@ export const translations: typeof enTranslations = {
         fullyPaid: "Totalmente pagado",
         qtyTimesPrice: "×",
         loading: "Cargando pedidos...",
-        noItems: "Todavía no hay artículos. añada el primer artículo.",
+        noItems: "Aún no hay artículos. Añade el primero.",
         viewJournalEntry: "Ver asiento contable",
         voidedStamp: "ANULADO",
         completedReadOnly: "Esta orden se completa y no puede ser modificada.",
@@ -1001,7 +1001,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para ver órdenes",
+          description: "Inicia sesión para ver los pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1018,7 +1018,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Orden No encontrado",
@@ -1130,7 +1130,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión en la lista de pedidos",
+          description: "Inicia sesión para ver la lista de pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1147,7 +1147,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Sesión no encontrada",
@@ -1322,7 +1322,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para añadir pagos",
+          description: "Inicia sesión para añadir pagos",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1342,7 +1342,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
           title: "Orden No encontrado",

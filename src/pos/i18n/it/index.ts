@@ -426,7 +426,7 @@ export const translations: typeof enTranslations = {
         over: "Eccedenza di {{amount}}",
         short: "Mancano {{amount}}",
         openSaleBlocks:
-          "Su questa cassa c'è ancora una vendita aperta. La concluda o la annulli nella schermata cassa, poi chiuda la cassa.",
+          "C'è ancora una vendita aperta. Concludila o annullala prima di chiudere la cassa.",
         noOpenTills: "Tutte le casse sono chiuse",
         backToPos: "Torna al punto vendita",
       },
@@ -1104,7 +1104,7 @@ export const translations: typeof enTranslations = {
         backToTerminals: "Torna ai terminal",
         selectSession: "Seleziona una sessione",
         selectSessionHint:
-          "Inserisci una sessione ID per visualizzare i suoi ordini.",
+          "Inserisci l'ID del turno di cassa per vedere gli ordini di quel turno.",
         sessionTotal: "Totale sessione",
         filterAll: "Tutti",
         loading: "Caricamento ordini...",

@@ -38,11 +38,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Turno de caja no válido",
-        description: "Abra la caja desde el panel del TPV.",
+        description: "Abre la caja desde la vista general del punto de venta.",
       },
       unauthorized: {
         title: "Inicio de sesión necesario",
-        description: "Inicie sesión para usar la caja.",
+        description: "Inicia sesión para usar la caja.",
       },
       forbidden: {
         title: "Sin acceso a esta caja",
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
     closed: {
       title: "Esta caja está cerrada",
       message:
-        "Abra un turno nuevo desde el panel del TPV para volver a vender.",
+        "Abre un turno nuevo desde la vista general del punto de venta para volver a vender.",
       backToPos: "Volver al TPV",
       sales: "Ventas de este turno",
     },

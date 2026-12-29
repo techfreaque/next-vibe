@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
   },
   title: "Scontrini fiscali",
   description:
-    "Verifichi se il suo paese richiede scontrini fiscali online e quale registratore registra le sue vendite.",
+    "Verifica se il tuo paese richiede scontrini fiscali online e quale registratore trasmette le tue vendite.",
   saveTitle: "Registratore fiscale",
   saveDescription:
     "Colleghi il registratore che trasmette le vendite della cassa all'amministrazione fiscale.",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "La nostra libreria non prevede un sistema fiscale online per il paese di questa azienda. Le vendite in cassa funzionano come sempre.",
     blockedTitle: "Le vendite in cassa sono bloccate",
     blockedMessage:
-      "Colleghi e attivi un registratore eKasa certificato. Fino ad allora la cassa non può concludere vendite.",
+      "Collega e attiva un registratore eKasa certificato. Fino ad allora non puoi concludere vendite.",
     readyTitle: "Le vendite vengono registrate",
     readyMessage:
       "Le vendite concluse vengono messe in coda e registrate dal registratore collegato.",
@@ -101,18 +101,18 @@ export const translations: typeof enTranslations = {
     savedReady:
       "Le vendite concluse saranno registrate da questo registratore.",
     back: "Indietro",
-    save: "Salvi il registratore",
+    save: "Salva il registratore",
     sectionProvider: "Fornitore",
     sectionDevice: "Registratore",
   },
   errors: {
     validation: {
-      title: "Controlli i dati del registratore",
+      title: "Controlla i dati del registratore",
       description: "Alcuni valori mancano o non sono validi.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire gli scontrini fiscali.",
+      description: "Accedi per gestire gli scontrini fiscali.",
     },
     forbidden: {
       title: "Accesso negato",
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     deviceKindUnsupported:
       "Questo fornitore non supporta il tipo di registratore scelto.",
