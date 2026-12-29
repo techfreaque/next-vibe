@@ -24,6 +24,7 @@ import { documentSearchPattern } from "@/finance/document-list";
 
 import { warehouses } from "../../db";
 import { scopedTranslation } from "../../i18n";
+import { WAREHOUSE_LIST_MAX } from "./constants";
 import type { InventoryWarehouseListGetRequestOutput } from "./definition";
 
 export class InventoryWarehouseListRepository {
@@ -105,11 +106,8 @@ export class InventoryWarehouseListRepository {
               : undefined,
           ),
         )
-        .orderBy(
-          asc(warehouses.name),
-          asc(warehouses.code),
-          asc(warehouses.id),
-        );
+        .orderBy(asc(warehouses.name), asc(warehouses.code), asc(warehouses.id))
+        .limit(WAREHOUSE_LIST_MAX);
 
       return success({ warehouses: rows });
     } catch (error) {
