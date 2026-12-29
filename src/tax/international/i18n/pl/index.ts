@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Inne przychody",
     },
     direction: {
-      withheld: "Pobraliśmy my",
-      suffered: "Pobrany od nas",
+      withheld: "My pobraliśmy podatek",
+      suffered: "Podatek pobrano od nas",
     },
     basis: {
       statutory: "Stawka ustawowa",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Podstawa prawna",
     totalVat: "VAT do zapłaty",
     direction: "Rodzaj",
-    payeeName: "Odbiorca lub płatnik",
+    counterparty: "Odbiorca lub płatnik",
+    payeeName: "Komu zapłacono lub kto zapłacił",
     counterpartyCountry: "Kraj rezydencji",
     counterpartyCountryHelp:
       "Gdzie druga strona jest rezydentem podatkowym, na przykład US lub CZ.",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
     netPaid: "Wypłacono",
     dueDate: "Termin",
     status: "Status",
-    settledOn: "Rozliczono",
+    settledOn: "Zapłacono lub odliczono",
     settlementRef: "Numer przelewu lub zeznania",
     year: "Rok",
     records: "Wpisy",
@@ -103,7 +104,9 @@ export const translations: typeof enTranslations = {
     description:
       "VAT od sprzedaży konsumentom w innych krajach UE, według kraju i stawki, z korektami poprzednich okresów i plikiem CSV do deklaracji.",
     success: "Dane OSS gotowe",
-    submit: "Przygotuj deklarację",
+    currentPeriod: "Bieżący okres",
+    missingCountry:
+      "Przy {{count}} sprzedażach brakuje kraju klienta. Uzupełnij go, inaczej może tu brakować VAT.",
     noSupplies: "W tym okresie brak sprzedaży konsumentom w innych krajach UE.",
     rateMismatch:
       "Stawka różni się od podstawowej. Sprawdź, czy przysługuje stawka obniżona.",
@@ -114,9 +117,19 @@ export const translations: typeof enTranslations = {
     description:
       "Podatek pobrany od płatności za granicę, który musisz jeszcze wpłacić, oraz podatek pobrany od Ciebie, który możesz odliczyć.",
     success: "Rejestr wczytany",
-    show: "Pokaż rejestr",
-    empty: "Brak podatku u źródła w tym roku.",
+    empty: "Nie ma jeszcze podatku u źródła.",
+    emptyHint:
+      "Podatek pobierany przy płatnościach za granicę. Dodaj płatność i zobacz stawkę, podatek i termin.",
     add: "Dodaj płatność",
+  },
+  withholdingGet: {
+    title: "Wpis podatku u źródła",
+    titleShort: "Wpis",
+    description:
+      "Jedna płatność z pobranym podatkiem, terminem i informacją, czy jest rozliczona.",
+    success: "Wpis wczytany",
+    markPaid: "Oznacz jako zapłacone",
+    markCredited: "Oznacz jako odliczone",
   },
   withholdingCreate: {
     title: "Dodaj podatek u źródła",

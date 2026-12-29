@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Penghasilan lain",
     },
     direction: {
-      withheld: "Kami yang memotong",
-      suffered: "Dipotong dari kami",
+      withheld: "Kami memotong pajak",
+      suffered: "Pajak kami dipotong",
     },
     basis: {
       statutory: "Tarif sesuai undang-undang",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Dasar hukum",
     totalVat: "PPN terutang",
     direction: "Jenis",
-    payeeName: "Penerima atau pembayar",
+    counterparty: "Penerima atau pembayar",
+    payeeName: "Siapa yang dibayar, atau siapa yang membayar Anda",
     counterpartyCountry: "Negara domisili",
     counterpartyCountryHelp:
       "Negara domisili pajak pihak lain, misalnya US atau CZ.",
@@ -89,7 +90,7 @@ export const translations: typeof enTranslations = {
     netPaid: "Dibayarkan",
     dueDate: "Jatuh tempo",
     status: "Status",
-    settledOn: "Diselesaikan pada",
+    settledOn: "Dibayar atau dikreditkan pada",
     settlementRef: "Referensi pembayaran atau SPT",
     year: "Tahun",
     records: "Catatan",
@@ -104,7 +105,9 @@ export const translations: typeof enTranslations = {
     description:
       "PPN atas penjualan ke konsumen di negara UE lain, per negara dan tarif, lengkap dengan koreksi periode sebelumnya dan CSV untuk pelaporan.",
     success: "Angka OSS siap",
-    submit: "Siapkan SPT",
+    currentPeriod: "Periode ini",
+    missingCountry:
+      "{{count}} penjualan tidak punya negara pelanggan. Lengkapi negaranya, atau PPN di sini bisa kurang.",
     noSupplies:
       "Tidak ada penjualan ke konsumen di negara UE lain pada periode ini.",
     rateMismatch:
@@ -116,9 +119,19 @@ export const translations: typeof enTranslations = {
     description:
       "Pajak yang Anda potong dari pembayaran ke luar negeri dan masih harus disetor, serta pajak yang dipotong dari Anda dan bisa dikreditkan.",
     success: "Register dimuat",
-    show: "Tampilkan register",
-    empty: "Belum ada pajak potong pungut tercatat untuk tahun ini.",
+    empty: "Belum ada pajak potongan.",
+    emptyHint:
+      "Pajak yang dipotong saat membayar ke luar negeri. Catat pembayaran untuk melihat tarif, pajak, dan jatuh temponya.",
     add: "Catat pembayaran",
+  },
+  withholdingGet: {
+    title: "Catatan pajak potongan",
+    titleShort: "Catatan",
+    description:
+      "Satu pembayaran dengan pajak yang dipotong, jatuh tempo, dan apakah sudah selesai.",
+    success: "Catatan dimuat",
+    markPaid: "Tandai sudah dibayar",
+    markCredited: "Tandai sudah dikreditkan",
   },
   withholdingCreate: {
     title: "Catat pajak potong pungut",

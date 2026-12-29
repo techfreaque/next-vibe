@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Altri redditi",
     },
     direction: {
-      withheld: "Operata da noi",
-      suffered: "Subita da noi",
+      withheld: "Abbiamo trattenuto l’imposta",
+      suffered: "Ci hanno trattenuto l’imposta",
     },
     basis: {
       statutory: "Aliquota di legge",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Riferimento normativo",
     totalVat: "IVA dovuta",
     direction: "Tipo",
-    payeeName: "Percipiente o sostituto",
+    counterparty: "Beneficiario o pagatore",
+    payeeName: "Chi avete pagato o chi vi ha pagato",
     counterpartyCountry: "Paese di residenza",
     counterpartyCountryHelp:
       "Dove l’altra parte ha la residenza fiscale, per esempio US o CZ.",
@@ -89,7 +90,7 @@ export const translations: typeof enTranslations = {
     netPaid: "Netto pagato",
     dueDate: "Scadenza",
     status: "Stato",
-    settledOn: "Chiusa il",
+    settledOn: "Versata o detratta il",
     settlementRef: "Riferimento del versamento o della dichiarazione",
     year: "Anno",
     records: "Registrazioni",
@@ -104,7 +105,9 @@ export const translations: typeof enTranslations = {
     description:
       "IVA sulle vendite a consumatori in altri Paesi UE, per Paese e aliquota, con le rettifiche dei periodi precedenti e un CSV per la dichiarazione.",
     success: "Dati OSS pronti",
-    submit: "Prepara la dichiarazione",
+    currentPeriod: "Periodo attuale",
+    missingCountry:
+      "In {{count}} vendite manca il paese del cliente. Aggiungetelo a questi clienti, altrimenti qui può mancare IVA.",
     noSupplies:
       "Nessuna vendita a consumatori in altri Paesi UE in questo periodo.",
     rateMismatch:
@@ -116,9 +119,19 @@ export const translations: typeof enTranslations = {
     description:
       "Le ritenute sui pagamenti all'estero ancora da versare e quelle subite che puoi scomputare.",
     success: "Registro caricato",
-    show: "Mostra registro",
-    empty: "Nessuna ritenuta alla fonte registrata per quest'anno.",
+    empty: "Nessuna ritenuta registrata.",
+    emptyHint:
+      "Imposta trattenuta sui pagamenti all’estero. Registrate un pagamento per vedere aliquota, imposta e scadenza.",
     add: "Registra un pagamento",
+  },
+  withholdingGet: {
+    title: "Ritenuta alla fonte",
+    titleShort: "Ritenuta",
+    description:
+      "Un pagamento con l’imposta trattenuta, la scadenza e se è chiuso.",
+    success: "Ritenuta caricata",
+    markPaid: "Segna come versata",
+    markCredited: "Segna come detratta",
   },
   withholdingCreate: {
     title: "Registra una ritenuta",

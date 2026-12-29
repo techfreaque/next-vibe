@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "अन्य आय",
     },
     direction: {
-      withheld: "हमने काटा",
-      suffered: "हमसे काटा गया",
+      withheld: "हमने टैक्स काटा",
+      suffered: "हमारा टैक्स काटा गया",
     },
     basis: {
       statutory: "कानूनी दर",
@@ -64,7 +64,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "कानूनी आधार",
     totalVat: "देय VAT",
     direction: "प्रकार",
-    payeeName: "पाने वाला या भुगतान करने वाला",
+    counterparty: "पाने वाला या भुगतान करने वाला",
+    payeeName: "किसे भुगतान किया, या किसने आपको किया",
     counterpartyCountry: "निवास का देश",
     counterpartyCountryHelp:
       "दूसरा पक्ष कर के लिए किस देश का निवासी है, जैसे US या CZ।",
@@ -87,7 +88,7 @@ export const translations: typeof enTranslations = {
     netPaid: "भुगतान की गई राशि",
     dueDate: "देय तारीख",
     status: "स्थिति",
-    settledOn: "निपटान की तारीख",
+    settledOn: "भुगतान या क्रेडिट की तारीख",
     settlementRef: "भुगतान या रिटर्न का रेफ़रेंस",
     year: "साल",
     records: "रिकॉर्ड",
@@ -102,7 +103,9 @@ export const translations: typeof enTranslations = {
     description:
       "दूसरे EU देशों के उपभोक्ताओं को हुई बिक्री पर VAT, देश और दर के हिसाब से, पिछली अवधियों के सुधार और रिटर्न के लिए CSV के साथ।",
     success: "OSS आंकड़े तैयार",
-    submit: "रिटर्न तैयार करें",
+    currentPeriod: "मौजूदा अवधि",
+    missingCountry:
+      "{{count}} बिक्री में ग्राहक का देश नहीं है। इन ग्राहकों में देश जोड़ें, वरना यहां VAT छूट सकता है।",
     noSupplies: "इस अवधि में दूसरे EU देशों के उपभोक्ताओं को कोई बिक्री नहीं।",
     rateMismatch: "दर मानक दर से अलग है। जांचें कि घटी हुई दर लागू होती है या नहीं।",
   },
@@ -112,9 +115,18 @@ export const translations: typeof enTranslations = {
     description:
       "विदेश भेजे भुगतानों से काटा गया टैक्स जो अभी जमा करना है, और आपसे काटा गया टैक्स जिसका आप क्रेडिट ले सकते हैं।",
     success: "रजिस्टर लोड हुआ",
-    show: "रजिस्टर दिखाएं",
-    empty: "इस साल कोई विदहोल्डिंग टैक्स दर्ज नहीं है।",
+    empty: "अभी कोई विदहोल्डिंग टैक्स दर्ज नहीं है।",
+    emptyHint:
+      "विदेश भुगतान पर काटा जाने वाला टैक्स। भुगतान दर्ज करें और दर, टैक्स और आखिरी तारीख देखें।",
     add: "भुगतान दर्ज करें",
+  },
+  withholdingGet: {
+    title: "विदहोल्डिंग टैक्स की एंट्री",
+    titleShort: "एंट्री",
+    description: "एक भुगतान, उस पर काटा गया टैक्स, आखिरी तारीख और निपटा या नहीं।",
+    success: "एंट्री लोड हुई",
+    markPaid: "भुगतान हो गया",
+    markCredited: "क्रेडिट ले लिया",
   },
   withholdingCreate: {
     title: "विदहोल्डिंग टैक्स दर्ज करें",

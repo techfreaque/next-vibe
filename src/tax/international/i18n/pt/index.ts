@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Outros rendimentos",
     },
     direction: {
-      withheld: "Retido por nós",
-      suffered: "Retido de nós",
+      withheld: "Nós retivemos o imposto",
+      suffered: "Retiveram imposto de nós",
     },
     basis: {
       statutory: "Alíquota legal",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base legal",
     totalVat: "IVA devido",
     direction: "Tipo",
-    payeeName: "Beneficiário ou pagador",
+    counterparty: "Beneficiário ou pagador",
+    payeeName: "Quem você pagou ou quem pagou você",
     counterpartyCountry: "País de residência",
     counterpartyCountryHelp:
       "Onde a outra parte tem residência fiscal, por exemplo US ou CZ.",
@@ -89,7 +90,7 @@ export const translations: typeof enTranslations = {
     netPaid: "Valor pago",
     dueDate: "Vencimento",
     status: "Status",
-    settledOn: "Quitado em",
+    settledOn: "Pago ou compensado em",
     settlementRef: "Referência do pagamento ou da declaração",
     year: "Ano",
     records: "Registros",
@@ -104,7 +105,9 @@ export const translations: typeof enTranslations = {
     description:
       "IVA sobre vendas a consumidores em outros países da UE, por país e alíquota, com correções de períodos anteriores e um CSV para a declaração.",
     success: "Valores OSS prontos",
-    submit: "Preparar a declaração",
+    currentPeriod: "Período atual",
+    missingCountry:
+      "Em {{count}} vendas falta o país do cliente. Preencha nesses clientes, ou pode faltar IVA aqui.",
     noSupplies:
       "Nenhuma venda a consumidores em outros países da UE neste período.",
     rateMismatch:
@@ -116,9 +119,19 @@ export const translations: typeof enTranslations = {
     description:
       "Imposto retido em pagamentos ao exterior que você ainda precisa recolher, e imposto retido de você que pode compensar.",
     success: "Registro carregado",
-    show: "Ver registro",
-    empty: "Nenhuma retenção na fonte registrada neste ano.",
+    empty: "Nenhuma retenção registrada ainda.",
+    emptyHint:
+      "Imposto retido em pagamentos ao exterior. Registre um pagamento e veja a alíquota, o imposto e o vencimento.",
     add: "Registrar pagamento",
+  },
+  withholdingGet: {
+    title: "Registro de retenção",
+    titleShort: "Registro",
+    description:
+      "Um pagamento com o imposto retido, o vencimento e se já foi quitado.",
+    success: "Registro carregado",
+    markPaid: "Marcar como pago",
+    markCredited: "Marcar como compensado",
   },
   withholdingCreate: {
     title: "Registrar retenção na fonte",

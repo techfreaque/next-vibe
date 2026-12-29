@@ -19,8 +19,8 @@ export const translations = {
       other: "Other income",
     },
     direction: {
-      withheld: "We withheld it",
-      suffered: "Withheld from us",
+      withheld: "We kept tax back",
+      suffered: "Tax was kept back from us",
     },
     basis: {
       statutory: "Statutory rate",
@@ -62,7 +62,8 @@ export const translations = {
     legalBasis: "Legal basis",
     totalVat: "VAT due",
     direction: "Type",
-    payeeName: "Payee or payer",
+    counterparty: "Payee or payer",
+    payeeName: "Who was paid, or who paid you",
     counterpartyCountry: "Country of residence",
     counterpartyCountryHelp:
       "Where the other party is resident for tax, for example US or CZ.",
@@ -85,7 +86,7 @@ export const translations = {
     netPaid: "Paid out",
     dueDate: "Due",
     status: "Status",
-    settledOn: "Settled on",
+    settledOn: "Paid or credited on",
     settlementRef: "Payment or return reference",
     year: "Year",
     records: "Records",
@@ -100,7 +101,9 @@ export const translations = {
     description:
       "VAT on sales to consumers in other EU countries, per country and rate, with corrections of earlier periods and a CSV for the return.",
     success: "OSS figures ready",
-    submit: "Prepare the return",
+    currentPeriod: "Current period",
+    missingCountry:
+      "{{count}} sales have no customer country. Add the country to these customers, or VAT may be missing here.",
     noSupplies: "No sales to consumers in other EU countries in this period.",
     rateMismatch:
       "Rate differs from the standard rate. Check that a reduced rate applies.",
@@ -111,9 +114,19 @@ export const translations = {
     description:
       "Tax you withheld from payments abroad and still have to pay, and tax withheld from you that you can credit.",
     success: "Register loaded",
-    show: "Show register",
-    empty: "No withholding tax recorded for this year.",
+    empty: "No withholding tax recorded yet.",
+    emptyHint:
+      "Tax that is kept back when money goes abroad. Record a payment and see the rate, the tax and the due date.",
     add: "Record a payment",
+  },
+  withholdingGet: {
+    title: "Withholding tax entry",
+    titleShort: "Entry",
+    description:
+      "One payment with the tax kept back, its due date and whether it is settled.",
+    success: "Entry loaded",
+    markPaid: "Mark as paid",
+    markCredited: "Mark as credited",
   },
   withholdingCreate: {
     title: "Record withholding tax",

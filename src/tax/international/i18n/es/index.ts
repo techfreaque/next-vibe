@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Otras rentas",
     },
     direction: {
-      withheld: "La retuvimos nosotros",
-      suffered: "Nos la retuvieron",
+      withheld: "Nosotros retuvimos el impuesto",
+      suffered: "Nos retuvieron el impuesto",
     },
     basis: {
       statutory: "Tipo legal",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Base legal",
     totalVat: "IVA a ingresar",
     direction: "Tipo",
-    payeeName: "Perceptor o pagador",
+    counterparty: "Perceptor o pagador",
+    payeeName: "A quién pagó o quién le pagó",
     counterpartyCountry: "País de residencia",
     counterpartyCountryHelp:
       "Dónde tiene la otra parte su residencia fiscal, por ejemplo US o CZ.",
@@ -89,7 +90,7 @@ export const translations: typeof enTranslations = {
     netPaid: "Pagado",
     dueDate: "Vencimiento",
     status: "Estado",
-    settledOn: "Liquidada el",
+    settledOn: "Pagado o deducido el",
     settlementRef: "Referencia del pago o de la declaración",
     year: "Año",
     records: "Registros",
@@ -104,7 +105,9 @@ export const translations: typeof enTranslations = {
     description:
       "El IVA de sus ventas a consumidores de otros países de la UE, por país y tipo, con las rectificaciones de periodos anteriores y un CSV para la ventanilla única.",
     success: "Cifras OSS listas",
-    submit: "Preparar la declaración",
+    currentPeriod: "Período actual",
+    missingCountry:
+      "En {{count}} ventas falta el país del cliente. Añádalo en esos clientes o aquí puede faltar IVA.",
     noSupplies:
       "Sin ventas a consumidores de otros países de la UE en este periodo.",
     rateMismatch:
@@ -116,9 +119,19 @@ export const translations: typeof enTranslations = {
     description:
       "Las retenciones practicadas en pagos al extranjero que aún debe ingresar y las que le practicaron y puede deducir.",
     success: "Registro cargado",
-    show: "Ver registro",
-    empty: "No hay retenciones registradas este año.",
+    empty: "Todavía no hay retenciones registradas.",
+    emptyHint:
+      "Impuesto que se retiene en pagos al extranjero. Registre un pago y vea el tipo, el impuesto y el vencimiento.",
     add: "Registrar un pago",
+  },
+  withholdingGet: {
+    title: "Registro de retención",
+    titleShort: "Registro",
+    description:
+      "Un pago con el impuesto retenido, su vencimiento y si ya está liquidado.",
+    success: "Registro cargado",
+    markPaid: "Marcar como pagado",
+    markCredited: "Marcar como deducido",
   },
   withholdingCreate: {
     title: "Registrar una retención",

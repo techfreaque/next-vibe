@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
       other: "Sonstige Einkünfte",
     },
     direction: {
-      withheld: "Von uns einbehalten",
-      suffered: "Bei uns einbehalten",
+      withheld: "Wir haben Steuer einbehalten",
+      suffered: "Uns wurde Steuer abgezogen",
     },
     basis: {
       statutory: "Gesetzlicher Steuersatz",
@@ -64,7 +64,8 @@ export const translations: typeof enTranslations = {
     legalBasis: "Rechtsgrundlage",
     totalVat: "Zu zahlende Umsatzsteuer",
     direction: "Art",
-    payeeName: "Zahlungsempfänger oder Zahler",
+    counterparty: "Zahlungsempfänger oder Zahler",
+    payeeName: "Wen haben Sie bezahlt oder wer hat Sie bezahlt?",
     counterpartyCountry: "Ansässigkeitsstaat",
     counterpartyCountryHelp:
       "Wo die andere Seite steuerlich ansässig ist, zum Beispiel US oder CZ.",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
     netPaid: "Ausgezahlt",
     dueDate: "Fällig",
     status: "Status",
-    settledOn: "Erledigt am",
+    settledOn: "Bezahlt oder angerechnet am",
     settlementRef: "Zahlungs- oder Erklärungsreferenz",
     year: "Jahr",
     records: "Einträge",
@@ -103,7 +104,9 @@ export const translations: typeof enTranslations = {
     description:
       "Umsatzsteuer auf Verkäufe an Verbraucher in anderen EU-Staaten, nach Land und Steuersatz, mit Berichtigungen früherer Zeiträume und CSV für die Meldung.",
     success: "OSS-Werte berechnet",
-    submit: "Erklärung vorbereiten",
+    currentPeriod: "Aktueller Zeitraum",
+    missingCountry:
+      "Bei {{count}} Verkäufen fehlt das Land des Kunden. Tragen Sie es bei diesen Kunden nach, sonst kann hier Umsatzsteuer fehlen.",
     noSupplies:
       "In diesem Zeitraum keine Verkäufe an Verbraucher in anderen EU-Staaten.",
     rateMismatch:
@@ -115,9 +118,19 @@ export const translations: typeof enTranslations = {
     description:
       "Abzugsteuer auf Zahlungen ins Ausland, die Sie noch abführen müssen, und bei Ihnen einbehaltene Quellensteuer, die Sie anrechnen können.",
     success: "Register geladen",
-    show: "Register anzeigen",
-    empty: "Für dieses Jahr ist keine Quellensteuer erfasst.",
+    empty: "Noch keine Quellensteuer erfasst.",
+    emptyHint:
+      "Steuer, die bei Zahlungen ins Ausland einbehalten wird. Erfassen Sie eine Zahlung und sehen Sie Satz, Steuer und Frist.",
     add: "Zahlung erfassen",
+  },
+  withholdingGet: {
+    title: "Quellensteuer-Eintrag",
+    titleShort: "Eintrag",
+    description:
+      "Eine Zahlung mit der einbehaltenen Steuer, der Frist und ob sie erledigt ist.",
+    success: "Eintrag geladen",
+    markPaid: "Als bezahlt markieren",
+    markCredited: "Als angerechnet markieren",
   },
   withholdingCreate: {
     title: "Quellensteuer erfassen",

@@ -11,6 +11,7 @@ import {
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
 import { companies } from "@/companies/db";
 import type { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -35,6 +36,8 @@ export interface IntlTaxCompany {
   name: string;
   country: string;
   currency: string;
+  /** May this person record and settle, or only read? */
+  canWrite: boolean;
 }
 
 export async function loadIntlTaxCompany(
@@ -81,5 +84,6 @@ export async function loadIntlTaxCompany(
     name: company.name,
     country: company.country.trim().toUpperCase(),
     currency: (company.currency ?? "EUR").toUpperCase(),
+    canWrite: canWriteJournal(member.data.role),
   });
 }

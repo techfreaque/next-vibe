@@ -1,18 +1,21 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   formatDocDate,
   formatMoney,
+  formatPercent,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetForm,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -28,6 +31,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { WithholdingDirection } from "../../enum";
 import type definition from "./definition";
 
 export function WithholdingCreateWidget({
@@ -38,9 +42,15 @@ export function WithholdingCreateWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
   const c = field.children;
   const record = data?.record;
+  const direction = useWidgetForm<typeof definition.POST>().watch("direction");
+  const { push } = useWidgetNavigation();
+  useOpenSaved(record?.id, (recordId) => {
+    void import("../[recordId]/definition").then(({ default: endpoint }) =>
+      push(endpoint.GET, { urlPathParams: { recordId } }),
+    );
+  });
 
   return (
     <AdminForm
@@ -65,14 +75,18 @@ export function WithholdingCreateWidget({
             <DetailField label={t("fields.basis")} value={t(record.basis)} />
             <DetailField
               label={t("fields.appliedRate")}
-              value={`${(record.appliedRatePpm / 10_000).toFixed(3)} %`}
+              value={formatPercent(
+                record.appliedRatePpm / 1_000_000,
+                locale,
+                3,
+              )}
             />
             <DetailField
               label={t("fields.withheld")}
               value={formatMoney(
                 record.withheldCents / 100,
                 record.currency,
-                intlLocale,
+                locale,
               )}
             />
             <DetailField
@@ -80,7 +94,7 @@ export function WithholdingCreateWidget({
               value={formatMoney(
                 record.netCents / 100,
                 record.currency,
-                intlLocale,
+                locale,
               )}
             />
             <DetailField
@@ -117,22 +131,35 @@ export function WithholdingCreateWidget({
           fieldName="currency"
           field={c.currency}
         />
-        <NumberFieldWidget
-          fieldName="treatyRatePercent"
-          presentation="quantity"
-          field={withValue(c.treatyRatePercent, undefined, null)}
-        />
-        <NumberFieldWidget
-          fieldName="manualRatePercent"
-          presentation="quantity"
-          field={withValue(c.manualRatePercent, undefined, null)}
-        />
-        <TextFieldWidget fieldName="certificateRef" field={c.certificateRef} />
-        <BooleanFieldWidget fieldName="exempt" field={c.exempt} />
-        <BooleanFieldWidget
-          fieldName="nonCooperative"
-          field={c.nonCooperative}
-        />
+        {direction === WithholdingDirection.WITHHELD && (
+          <NumberFieldWidget
+            fieldName="treatyRatePercent"
+            presentation="quantity"
+            field={withValue(c.treatyRatePercent, undefined, null)}
+          />
+        )}
+        {direction && (
+          <>
+            <NumberFieldWidget
+              fieldName="manualRatePercent"
+              presentation="quantity"
+              field={withValue(c.manualRatePercent, undefined, null)}
+            />
+            <TextFieldWidget
+              fieldName="certificateRef"
+              field={c.certificateRef}
+            />
+          </>
+        )}
+        {direction === WithholdingDirection.WITHHELD && (
+          <>
+            <BooleanFieldWidget fieldName="exempt" field={c.exempt} />
+            <BooleanFieldWidget
+              fieldName="nonCooperative"
+              field={c.nonCooperative}
+            />
+          </>
+        )}
       </AdminFormSection>
     </AdminForm>
   );

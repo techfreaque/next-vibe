@@ -11,6 +11,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -201,6 +202,7 @@ function withholdingMigrationSql(): string {
 let OssReturnRepository: (typeof import("./oss/repository"))["OssReturnRepository"];
 let WithholdingCreateRepository: (typeof import("./withholding/create/repository"))["WithholdingCreateRepository"];
 let WithholdingListRepository: (typeof import("./withholding/list/repository"))["WithholdingListRepository"];
+let WithholdingRecordRepository: (typeof import("./withholding/[recordId]/repository"))["WithholdingRecordRepository"];
 let WithholdingRemitRepository: (typeof import("./withholding/[recordId]/remit/repository"))["WithholdingRemitRepository"];
 
 const legal = (
@@ -329,6 +331,8 @@ beforeAll(async () => {
     await import("./withholding/create/repository"));
   ({ WithholdingListRepository } =
     await import("./withholding/list/repository"));
+  ({ WithholdingRecordRepository } =
+    await import("./withholding/[recordId]/repository"));
   ({ WithholdingRemitRepository } =
     await import("./withholding/[recordId]/remit/repository"));
 });
@@ -432,6 +436,49 @@ describe("withholding register", () => {
       defaultLocale,
     );
     expect(suffered.success && suffered.data.record.withheldCents).toBe(7913);
+  });
+
+  it("filters the entries and keeps the totals of all of them", async () => {
+    const list = async (
+      filter: Partial<Parameters<typeof WithholdingListRepository.list>[0]>,
+    ): Promise<string[]> => {
+      const result = await WithholdingListRepository.list(
+        { companyId: companySk, ...filter },
+        viewer,
+        logger,
+        defaultLocale,
+      );
+      expect(result.success && result.data.toRemit).toEqual(
+        filter.year === 2025 ? [] : [{ currency: "EUR", amountCents: 10_000 }],
+      );
+      return result.success
+        ? result.data.records.map((record) => record.payeeName)
+        : [];
+    };
+    expect(await list({})).toEqual(["Customer GmbH", "Example Media LLC"]);
+    expect(await list({ direction: WithholdingDirection.SUFFERED })).toEqual([
+      "Customer GmbH",
+    ]);
+    expect(await list({ status: WithholdingStatus.REMITTED })).toEqual([]);
+    expect(await list({ year: 2025 })).toEqual([]);
+  });
+
+  it("opens one entry for members and hides it from strangers", async () => {
+    const read = (
+      userId: string,
+    ): ReturnType<typeof WithholdingRecordRepository.get> =>
+      WithholdingRecordRepository.get(recordId, userId, logger, defaultLocale);
+    const seen = await read(viewer);
+    expect(seen.success && seen.data.record.payeeName).toBe(
+      "Example Media LLC",
+    );
+    expect(seen.success && seen.data.canWrite).toBe(false);
+    const own = await read(accountant);
+    expect(own.success && own.data.canWrite).toBe(true);
+    const stranger = await read(crypto.randomUUID());
+    expect(!stranger.success && stranger.errorType).toBe(
+      ErrorResponseTypes.NOT_FOUND,
+    );
   });
 
   it("totals what is open and creditable, then settles once", async () => {
