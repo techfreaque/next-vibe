@@ -82,6 +82,7 @@ import {
   markProviderRequestFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
 } from "./provider-failure-receipt";
+import { pauseBeforeSameHost } from "./same-host-pause";
 import {
   isJsonObject,
   isNullishNumber,
@@ -109,9 +110,6 @@ import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
 export const UPSTREAM_COMPLETION_MISSING =
   "Upstream connection closed before the completion event";
-
-/** Pause before re-sending an attempt the upstream reported busy. */
-export const BUSY_RETRY_DELAY_MS = 1500;
 
 /** Wire facts about one streamed tool call (no argument content). */
 export interface ToolCallWireEvidence {
@@ -2050,6 +2048,9 @@ async function* transformEvents(
           providerEdgeId: providerEdgeId ?? null,
           ...bodyReadCause,
         };
+        if (!(await pauseBeforeSameHost(signal, retry.signal))) {
+          return;
+        }
         const retryStartedAt = performance.now();
         const response = await retry
           .resend(host)
@@ -2147,6 +2148,9 @@ async function* transformEvents(
               elapsedMs: attemptElapsedMs,
               providerRequestId,
             };
+            if (!(await pauseBeforeSameHost(signal, retry.signal))) {
+              return;
+            }
             const retryStartedAt = performance.now();
             const response = await retry
               .resend(host)
@@ -2693,10 +2697,8 @@ async function* transformEvents(
             elapsedMs: Math.round(performance.now() - openedAt),
             providerRequestId,
           };
-          if (busy) {
-            await new Promise((resolve) => {
-              setTimeout(resolve, BUSY_RETRY_DELAY_MS);
-            });
+          if (!(await pauseBeforeSameHost(signal, retry.signal))) {
+            return;
           }
           const retryStartedAt = performance.now();
           const response = await (tellModel?.() ?? retry.resend(host)).catch(

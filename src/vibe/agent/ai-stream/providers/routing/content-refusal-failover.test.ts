@@ -1107,6 +1107,7 @@ describe("an answer its provider breaks off", () => {
     next: LanguageModelV4 | undefined,
     outcomes: RouteRefusalOutcome[] = [],
     served: string[] = [],
+    sameHostAgain = false,
   ): LanguageModelV4 =>
     withContentRefusalFailover(
       primary,
@@ -1122,7 +1123,7 @@ describe("an answer its provider breaks off", () => {
       (outcome) => outcomes.push(outcome),
       undefined,
       undefined,
-      true,
+      { sameHostAgain },
     );
   const read = async (
     model: LanguageModelV4,
@@ -1249,6 +1250,41 @@ describe("an answer its provider breaks off", () => {
     );
     expect(got.map((part) => part.type).slice(-2)).toEqual(["error", "finish"]);
   });
+
+  it.each([true, false])(
+    "asks the same host again, after a pause, when no next one starts (one exists: %s)",
+    async (exists) => {
+      let calls = 0;
+      const again = playing("first", whole);
+      const broken = playing("first", [...half, timedOut]);
+      const only: LanguageModelV4 = {
+        ...broken,
+        doStream: (request) => {
+          calls += 1;
+          return calls === 1 ? broken.doStream(request) : again.doStream(request);
+        },
+      };
+      const served: string[] = [];
+      const outcomes: RouteRefusalOutcome[] = [];
+      const startedAt = performance.now();
+      const got = await read(
+        wrapped(
+          only,
+          exists ? fakeModel("next", [apiError(503, "{}")]) : undefined,
+          outcomes,
+          served,
+          true,
+        ),
+      );
+      expect(calls).toBe(2);
+      expect(performance.now() - startedAt).toBeGreaterThan(1000);
+      expect(got.slice(half.length + 2)).toEqual(whole.slice(1));
+      expect(got.some((part) => part.type === "error")).toBe(false);
+      // The turn stays on its route, so that route is what it pays.
+      expect(served).toEqual([]);
+      expect(outcomes).toMatchObject([{ recovered: true }]);
+    },
+  );
 
   it("passes on a second failure and starts no third route", async () => {
     const next = playing("next", [...half, timedOut]);

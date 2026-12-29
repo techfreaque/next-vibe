@@ -54,6 +54,7 @@ import {
   hasStreamFailureReceipt,
   markProviderFailureLogged,
 } from "../wire/provider-failure-receipt";
+import { pauseBeforeSameHost } from "../wire/same-host-pause";
 import { UPSTREAM_COMPLETION_MISSING } from "../wire/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../wire/upstream-cost";
 import { parseContentPolicyRefusal } from "../wire/upstream-error";
@@ -531,8 +532,6 @@ export interface RouteRefusalOutcome {
 export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
   readonly maxOutputTokens?: number;
-  /** No other host serves the model: the one that broke off is asked again. */
-  readonly sameRoute?: boolean;
   /**
    * Runs once when the next route takes the request: before its request for
    * a refused HTTP answer, after its stream started for a refusal sent as the
@@ -764,9 +763,10 @@ export function withContentRefusalFailover(
    * A stream the provider breaks off (an error event, a failed read, no
    * finish event) goes on at the next route, replacing what it had shown.
    * Needs a caller that reads the replace marker, so only requests with
-   * `includeRawChunks`.
+   * `includeRawChunks`. `sameHostAgain`: without a next route that starts, the
+   * host that broke off is asked once more.
    */
-  continueBrokenAnswer = false,
+  continueBrokenAnswer?: { readonly sameHostAgain: boolean },
 ): LanguageModelV4 {
   let serving: LanguageModelV4 = primary;
   let servingOutputLimit: number | undefined;
@@ -1072,41 +1072,54 @@ export function withContentRefusalFailover(
           startedAt,
         },
       };
+      const start = (
+        model: LanguageModelV4,
+        maxOutputTokens?: number,
+      ): Promise<
+        | { ok: true; value: LanguageModelV4StreamResult }
+        | { ok: false; nextError: Error }
+      > =>
+        Promise.resolve(
+          model.doStream(withOutputLimit(options, maxOutputTokens)),
+        ).then(
+          (value) => ({ ok: true as const, value }),
+          (nextError: Error) => ({ ok: false as const, nextError }),
+        );
       const next = await resolveNext(refusal.kind, options, refusal.error);
-      if (!next || options.abortSignal?.aborted) {
-        onOutcome?.({
-          ...refusal,
-          recovered: false,
-          ending: "no-other-route",
-          nextError: null,
-        });
-        return undefined;
+      let started =
+        next && !options.abortSignal?.aborted
+          ? await start(next.model, next.maxOutputTokens)
+          : undefined;
+      if (next && started?.ok) {
+        next.onFailover();
+        serving = next.model;
+        servingOutputLimit = next.maxOutputTokens;
+        setReplacementHeaders(started.value);
+        return {
+          stream: observeAlternateStream(started.value, refusal),
+          rule: ROUTE_FAILOVER_RULE,
+        };
       }
-      const started = await Promise.resolve(
-        next.model.doStream(withOutputLimit(options, next.maxOutputTokens)),
-      ).then(
-        (value) => ({ ok: true as const, value }),
-        (nextError: Error) => ({ ok: false as const, nextError }),
-      );
-      if (!started.ok) {
-        onOutcome?.({
-          ...refusal,
-          recovered: false,
-          ending: "next-route-failed",
-          nextError: started.nextError,
-        });
-        return undefined;
+      if (
+        continueBrokenAnswer?.sameHostAgain &&
+        (await pauseBeforeSameHost(options.abortSignal))
+      ) {
+        started = await start(primary);
+        if (started.ok) {
+          setReplacementHeaders(started.value);
+          return {
+            stream: observeAlternateStream(started.value, refusal),
+            rule: UPSTREAM_BODY_READ_RETRY_RULE,
+          };
+        }
       }
-      next.onFailover();
-      serving = next.model;
-      servingOutputLimit = next.maxOutputTokens;
-      setReplacementHeaders(started.value);
-      return {
-        stream: observeAlternateStream(started.value, refusal),
-        rule: next.sameRoute
-          ? UPSTREAM_BODY_READ_RETRY_RULE
-          : ROUTE_FAILOVER_RULE,
-      };
+      onOutcome?.({
+        ...refusal,
+        recovered: false,
+        ending: started ? "next-route-failed" : "no-other-route",
+        nextError: started?.ok === false ? started.nextError : null,
+      });
+      return undefined;
     };
 
     return new ReadableStream<LanguageModelV4StreamPart>({

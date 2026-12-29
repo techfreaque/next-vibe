@@ -658,7 +658,7 @@ export function withRouteRefusalFailover(
         }
       }
       promptOwedNoAnswer = promptOwesNoAnswer(options.prompt);
-      const next = await resolveRouteRefusalFailover(
+      return resolveRouteRefusalFailover(
         refused,
         kind,
         context,
@@ -667,13 +667,6 @@ export function withRouteRefusalFailover(
           onServing(route, provider);
         },
         options,
-      );
-      return (
-        next ??
-        (kind === "answer-interrupted" &&
-        !RESENDS_ITSELF.has(refused.apiProvider)
-          ? { model: routeModel, sameRoute: true, onFailover: () => undefined }
-          : undefined)
       );
     },
     (outcome) => {
@@ -715,7 +708,9 @@ export function withRouteRefusalFailover(
       : refused.apiProvider === ApiProvider.GAB_AI
         ? classifyGabRouteRefusalPart
         : undefined,
-    continuesBrokenAnswers(refused) && !continuesOnItsOwn,
+    continuesBrokenAnswers(refused) && !continuesOnItsOwn
+      ? { sameHostAgain: !RESENDS_ITSELF.has(refused.apiProvider) }
+      : undefined,
   );
 }
 

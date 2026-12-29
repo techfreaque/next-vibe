@@ -39,6 +39,7 @@ import {
   markStreamFailureReceipt,
   PROVIDER_STREAM_RECEIPT_HEADER,
 } from "./provider-failure-receipt";
+import { pauseBeforeSameHost } from "./same-host-pause";
 import {
   isJsonObject as isChunkObject,
   isNullishNumber,
@@ -2216,6 +2217,12 @@ export async function processStreamingResponseWithToolCalls(
               const closedAt = performance.now();
               if (canRetryEmpty) {
                 retriedEmptyStream = true;
+                if (
+                  !(await pauseBeforeSameHost(retryEmptyStream.signal)) ||
+                  cancelled
+                ) {
+                  return;
+                }
                 const retryStartedAt = performance.now();
                 const retryResponse = await retryEmptyStream
                   .resend()
