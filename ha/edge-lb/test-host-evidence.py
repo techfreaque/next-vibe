@@ -405,6 +405,9 @@ class Evidence(unittest.TestCase):
         })
         self.assertEqual(edge.request_dispatch_fields({
             "edge_method": "private-method", "edge_request_outcome": "private-value",
+            "duration": 0.19841924,
+        }), {})
+        self.assertEqual(edge.edge_timing_fields({
             "duration": False, "upstream_header_wait_ms": "6782", "upstream_duration_ms": float("inf"),
         }), {})
 

@@ -240,10 +240,8 @@ def edge_timing_fields(event: dict) -> dict[str, int]:
     return fields
 
 
-def request_dispatch_fields(event: dict) -> dict[str, str | int]:
-    fields: dict[str, str | int] = {
-        EDGE_TIMING_FIELDS[key]: value for key, value in edge_timing_fields(event).items()
-    }
+def request_dispatch_fields(event: dict) -> dict[str, str]:
+    fields = {}
     method = event.get("edge_method")
     if isinstance(method, str) and method in RECEIPTED_METHODS:
         fields["edgeMethod"] = method
@@ -438,7 +436,10 @@ def collect(
         request_id = edge_failure_request_id(event)
         if ts >= last.get(key, ts):
             last[key] = ts
-            latest_receipt = request_dispatch_fields(event)
+            latest_receipt: dict[str, str | int] = {
+                **request_dispatch_fields(event),
+                **{EDGE_TIMING_FIELDS[key]: value for key, value in edge_timing_fields(event).items()},
+            }
             detail = readiness_detail(event)
             if detail:
                 latest_receipt["upstreamReadinessDetail"] = detail
