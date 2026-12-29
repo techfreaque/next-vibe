@@ -3,16 +3,36 @@
  * process works on them. A wakeUp call is done when the thread has answered to
  * its result, a detach call when the tool has ended.
  *
- * Calls on a connected instance are not in here: their result can arrive in
- * another process, so nobody here would learn that they ended.
+ * A run also waits for its calls on a connected instance (remote-wake-ups.ts).
+ * A command does not: any process of this instance can receive their result.
  *
  * globalThis-shared for the reason given in pending-calls.ts.
  */
 
 import "server-only";
 
+import { z } from "zod";
+
 import type { HeadlessAiStreamResult } from "../../agent/ai-stream/repository/setup/setup";
 import { CallbackMode } from "../constants";
+
+/** What a follow-up turn cost and how it failed: its text is in the thread. */
+export const followUpTurnSchema = z.object({
+  /** The same turn can be reported by this process and by the signal. */
+  turnId: z.string(),
+  totalCreditsDeducted: z.number().optional(),
+  totalCreditsCharged: z.number().optional(),
+  budgetCreditsUsed: z.number().optional(),
+  providerErrorText: z.string().nullable().optional(),
+  providerFailureFinishReason: z
+    .enum(["error", "content-filter"])
+    .nullable()
+    .optional(),
+});
+
+export type FollowUpTurn = z.infer<typeof followUpTurnSchema> &
+  /** Only known in the process that ran the turn. */
+  Pick<HeadlessAiStreamResult, "errorText">;
 
 declare global {
   var __vibeBackgroundCalls: Set<Promise<void>> | undefined;
@@ -27,6 +47,10 @@ function openCalls(): Set<Promise<void>> {
 function openWatches(): Set<WakeUpWatch> {
   globalThis.__vibeWakeUpWatches ??= new Set();
   return globalThis.__vibeWakeUpWatches;
+}
+
+export function watchesOf(threadId: string | undefined): WakeUpWatch[] {
+  return [...openWatches()].filter((watch) => watch.threadId === threadId);
 }
 
 export function openBackgroundCallCount(): number {
@@ -45,10 +69,8 @@ export function trackBackgroundCall(
   const settled = work.finally(() => calls.delete(settled));
   calls.add(settled);
   if (call.mode === CallbackMode.WAKE_UP) {
-    for (const watch of openWatches()) {
-      if (watch.threadId === call.threadId) {
-        watch.add(settled);
-      }
+    for (const watch of watchesOf(call.threadId)) {
+      watch.add(settled);
     }
   }
 }
@@ -58,10 +80,17 @@ export function noteFollowUpTurn(
   threadId: string,
   turn: HeadlessAiStreamResult,
 ): void {
-  for (const watch of openWatches()) {
-    if (watch.threadId === threadId) {
-      watch.followUps.push(turn);
-    }
+  const followUp: FollowUpTurn = {
+    turnId: crypto.randomUUID(),
+    totalCreditsDeducted: turn.totalCreditsDeducted,
+    totalCreditsCharged: turn.totalCreditsCharged,
+    budgetCreditsUsed: turn.budgetCreditsUsed,
+    providerErrorText: turn.providerErrorText,
+    errorText: turn.errorText,
+    providerFailureFinishReason: turn.providerFailureFinishReason,
+  };
+  for (const watch of watchesOf(threadId)) {
+    watch.note(followUp);
   }
 }
 
@@ -73,7 +102,10 @@ export function noteFollowUpTurn(
 export class WakeUpWatch {
   private readonly calls: Promise<void>[] = [];
   /** The turns that answered them, each with what its own meter settled. */
-  readonly followUps: HeadlessAiStreamResult[] = [];
+  readonly followUps: FollowUpTurn[] = [];
+  private readonly closing = Promise.withResolvers<void>();
+  /** Nobody waits here any more. */
+  readonly closed = this.closing.promise;
 
   constructor(readonly threadId: string) {
     openWatches().add(this);
@@ -81,6 +113,12 @@ export class WakeUpWatch {
 
   add(call: Promise<void>): void {
     this.calls.push(call);
+  }
+
+  note(turn: FollowUpTurn): void {
+    if (!this.followUps.some(({ turnId }) => turnId === turn.turnId)) {
+      this.followUps.push(turn);
+    }
   }
 
   /**
@@ -114,5 +152,6 @@ export class WakeUpWatch {
 
   close(): void {
     openWatches().delete(this);
+    this.closing.resolve();
   }
 }

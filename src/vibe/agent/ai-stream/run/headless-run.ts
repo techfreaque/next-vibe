@@ -642,12 +642,15 @@ export class HeadlessRun {
         if (!streamResult.success) {
           return streamResult;
         }
-        await wakeUps.answered(parentAbortSignal);
-        headlessResult = await withFollowUpTurns(
-          streamResult.data,
-          wakeUps.followUps,
-          syntheticData.threadId,
-        );
+        const answered = await wakeUps.answered(parentAbortSignal);
+        headlessResult =
+          answered || wakeUps.followUps.length > 0
+            ? await withFollowUpTurns(
+                streamResult.data,
+                wakeUps.followUps,
+                syntheticData.threadId,
+              )
+            : streamResult.data;
       } finally {
         wakeUps.close();
       }

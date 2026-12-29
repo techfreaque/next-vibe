@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import type { FollowUpTurn } from "next-vibe/execute-tool/repository/background-calls";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
@@ -121,15 +122,12 @@ export function headlessCreditCost(
  */
 export async function withFollowUpTurns(
   first: HeadlessAiStreamResult,
-  followUps: readonly HeadlessAiStreamResult[],
+  followUps: readonly FollowUpTurn[],
   threadId: string,
 ): Promise<HeadlessAiStreamResult> {
-  if (followUps.length === 0) {
-    return first;
-  }
   const turns = [first, ...followUps];
   const total = (
-    credits: (turn: HeadlessAiStreamResult) => number | undefined,
+    credits: (turn: Omit<FollowUpTurn, "turnId">) => number | undefined,
   ): number => turns.reduce((sum, turn) => sum + (credits(turn) ?? 0), 0);
   const run: HeadlessAiStreamResult = {
     ...first,

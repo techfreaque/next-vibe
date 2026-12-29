@@ -39,6 +39,7 @@ import "server-only";
 import type { WidgetData } from "../../core/utils/json";
 import type {
   CompletePendingCallOutcome,
+  PendingCallEnd,
   PendingCallEntry,
   PendingCallInfo,
   PendingCallResult,
@@ -79,7 +80,7 @@ export class PendingCalls {
     userId: string | null;
     deadlineMs: number | undefined;
     onDeadline: () => Promise<void>;
-    onSettled?: () => void;
+    onSettled?: (how: PendingCallEnd) => void;
   }): void {
     const {
       callId,
@@ -163,7 +164,7 @@ export class PendingCalls {
       entry.deadlineTimer = null;
     }
     entry.result = result;
-    PendingCalls.fireOnSettled(entry);
+    PendingCalls.fireOnSettled(entry, "result");
     const waiters = entry.waiters;
     entry.waiters = [];
     for (const waiter of waiters) {
@@ -220,7 +221,7 @@ export class PendingCalls {
     if (!entry) {
       return;
     }
-    PendingCalls.fireOnSettled(entry);
+    PendingCalls.fireOnSettled(entry, "discarded");
     if (entry.deadlineTimer !== null) {
       clearTimeout(entry.deadlineTimer);
     }
@@ -353,12 +354,15 @@ export class PendingCalls {
   /* ── Internals ──────────────────────────────────────────────────────────── */
 
   /** Fire the entry's settle hook exactly once (result, discard, or deadline). */
-  private static fireOnSettled(entry: PendingCallEntry): void {
+  private static fireOnSettled(
+    entry: PendingCallEntry,
+    how: PendingCallEnd,
+  ): void {
     if (entry.onSettled) {
       const settled = entry.onSettled;
       entry.onSettled = null;
       try {
-        settled();
+        settled(how);
       } catch {
         /* release must never break completion/discard */
       }

@@ -63,6 +63,8 @@ import { isDrainRequested } from "../../platforms/web/drain";
 import { dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
+import { WakeUpWatch } from "../repository/background-calls";
+import { announceAnswered } from "../repository/remote-wake-ups";
 import { PARKED_RESUME_TASK_PREFIX } from "../repository/task-id";
 import {
   endpoints as revivalEndpoints,
@@ -669,7 +671,28 @@ export class RevivalRepository {
     return success({ resumed: true, lastAiMessageId: null });
   }
 
+  /** Every way a parked call ends comes through here, so its waiter hears it. */
   static async resume(
+    ...args: Parameters<typeof RevivalRepository.resumeThread>
+  ): Promise<ResponseType<RevivalResponseOutput>> {
+    const [{ threadId, wakeUpTaskId }, user, , logger] = args;
+    if (!wakeUpTaskId) {
+      return await RevivalRepository.resumeThread(...args);
+    }
+    const watch = new WakeUpWatch(threadId);
+    try {
+      return await RevivalRepository.resumeThread(...args);
+    } finally {
+      // Not awaited: the calls this turn started can take hours.
+      void watch.answered(undefined).then(() => {
+        announceAnswered(wakeUpTaskId, watch.followUps, user, logger);
+        watch.close();
+        return undefined;
+      });
+    }
+  }
+
+  private static async resumeThread(
     data: RevivalRequestOutput,
     user: JwtPayloadType,
     locale: CountryLanguage,

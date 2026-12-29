@@ -50,6 +50,9 @@ export interface PendingCallResult {
   output: Record<string, WidgetData> | null;
 }
 
+/** "discarded": someone took the call over, no result is delivered for it. */
+export type PendingCallEnd = "result" | "discarded";
+
 export interface PendingCallEntry {
   callId: string;
   instanceId: string;
@@ -65,10 +68,10 @@ export interface PendingCallEntry {
   result: PendingCallResult | null;
   waiters: Array<(result: PendingCallResult) => void>;
   tombstoneTimer: ReturnType<typeof setTimeout> | null;
-  /** Fired exactly once when the call settles (result, discard, or deadline).
+  /** Fired exactly once when the call settles.
    *  Carries transport-lifecycle cleanup — e.g. releasing the connector ref
    *  held open so the reverse-ws result event has a live subscriber. */
-  onSettled: (() => void) | null;
+  onSettled: ((how: PendingCallEnd) => void) | null;
 }
 
 export interface PendingCallInfo {

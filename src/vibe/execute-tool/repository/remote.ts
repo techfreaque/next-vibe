@@ -65,6 +65,7 @@ import { RelayHeartbeats } from "./relay-heartbeats";
 import { validateRemoteCliInput } from "./remote-cli-validate";
 import { recordRemoteDispatchReceipt } from "./remote-dispatch-timing";
 import { logRemotePeerLost } from "./remote-peer-lost";
+import { watchRemoteWakeUp } from "./remote-wake-ups";
 import { ResultSignals } from "./result-signals";
 import { generateTaskId } from "./task-id";
 import { callToolDirect } from "./transport/direct";
@@ -78,6 +79,7 @@ import {
   resolveCallerRequestDefaults,
 } from "./transport/wire";
 import type {
+  PendingCallEnd,
   PendingCallResult,
   PhaseResult,
   RouteExecuteDispatchContext,
@@ -835,6 +837,22 @@ export class RemoteDispatch {
             });
         });
 
+    const withdrawn = Promise.withResolvers<void>();
+    const onSettled = (how: PendingCallEnd): void => {
+      releaseConnectorRef();
+      if (how === "discarded") {
+        withdrawn.resolve();
+      }
+    };
+    const watchForAnswer = (): Promise<void> =>
+      watchRemoteWakeUp({
+        callId,
+        threadId: effectiveThreadId,
+        withdrawn: withdrawn.promise,
+        user,
+        logger,
+      });
+
     // ── detach / wakeUp: fire-and-forget ──────────────────────────────────────
     // Register a requester-local pending call carrying the revival context, emit
     // the request, return immediately. handleToolResult fires revival when the
@@ -858,7 +876,7 @@ export class RemoteDispatch {
         userId: user.id,
         deadlineMs: pendingDeadlineMs,
         onDeadline,
-        onSettled: releaseConnectorRef,
+        onSettled,
       });
 
       // wakeUp parks the thread and MUST be revived when the result lands.
@@ -870,6 +888,7 @@ export class RemoteDispatch {
       // Storing it for detach caused restart-time result events to fire wakeUp
       // revival for a detach dispatch, violating detach's no-revival contract.
       if (callbackMode === CallbackMode.WAKE_UP && effectiveToolMessageId) {
+        await watchForAnswer();
         await TaskCompletion.parkResumeStreamTask({
           taskId: callId,
           callbackMode: CallbackMode.WAKE_UP,
@@ -933,7 +952,7 @@ export class RemoteDispatch {
       userId: user.id,
       deadlineMs: waitsForRelay ? undefined : pendingDeadlineMs,
       onDeadline,
-      onSettled: releaseConnectorRef,
+      onSettled,
     });
 
     // Persist the callId on the tool message UP FRONT (not only on the wakeUp
@@ -1340,6 +1359,7 @@ export class RemoteDispatch {
         logger.warn(logMessage, logContext);
       }
       if (effectiveToolMessageId && effectiveThreadId) {
+        await watchForAnswer();
         await TaskCompletion.parkResumeStreamTask({
           taskId: callId,
           callbackMode: CallbackMode.WAKE_UP,

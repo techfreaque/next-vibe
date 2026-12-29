@@ -424,7 +424,11 @@ it("retains a zero-cost tool-only completion without returning the user's prompt
 });
 
 it("returns the answer of the follow-up turn, not the empty step that closed it", async () => {
-  const answered = { ...turn, totalCreditsDeducted: 4, totalCreditsCharged: 3 };
+  const answered = {
+    turnId: "follow-up",
+    totalCreditsDeducted: 4,
+    totalCreditsCharged: 3,
+  };
   const woken = await followUp(
     {
       ...turn,
@@ -470,12 +474,21 @@ it("returns the answer of the follow-up turn, not the empty step that closed it"
   );
   expect(await result(broken, "append")).toMatchObject({ success: false });
 
-  const unanswered = {
-    ...turn,
-    threadId: "silent",
-    lastAiMessageId: "quiet-close",
-  };
-  expect(await followUp(unanswered, [], "silent")).toBe(unanswered);
+  // Another process answered and could not say what its turn cost.
+  const elsewhere = await followUp(
+    {
+      ...turn,
+      threadId: "woken",
+      lastAiMessageId: "started",
+      lastAiMessageContent: "I started it.",
+    },
+    [],
+    "woken",
+  );
+  expect(await result(elsewhere, "append")).toMatchObject({
+    success: true,
+    data: { text: "It is saved.", creditCost: 27 },
+  });
 });
 
 it("keeps the continuation ID without returning an older assistant answer", async () => {
