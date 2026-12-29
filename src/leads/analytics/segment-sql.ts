@@ -143,10 +143,9 @@ function isListed(key: SQL, list: SQL): SQL {
 // Check the full address and day for the candidate keys, even when the report
 // selects only one lead. The index probe can stop at the qualifying count.
 const browserIdentityBursts = sql`fresh_agents AS MATERIALIZED (
-    SELECT l.id, l.ip_address, l.created_at, l.is_bot, l.last_engagement_at,
-      date_trunc('day', l.created_at) AS day, a.ua
-    FROM lead_agents a JOIN leads l ON l.id = a.id
-    WHERE ${burstCandidates("l")}
+    SELECT id, ip_address, created_at, is_bot, last_engagement_at,
+      date_trunc('day', created_at) AS day, ua
+    FROM lead_agents WHERE burst_candidate
   ), candidate_addresses AS MATERIALIZED (
     SELECT DISTINCT ip_address, day FROM fresh_agents WHERE ua LIKE 'Mozilla/5.0 (%'
   ), busy_addresses AS MATERIALIZED (
@@ -332,7 +331,9 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
   // 10.9 s per lead and 2.9 s per agent). The per-lead activity evidence and
   // the persisted bot flag are applied below.
   const agentCtes = sql`WITH lead_agents AS MATERIALIZED (
-      SELECT l.id, ${leadUserAgentSql()} AS ua FROM leads l
+      SELECT l.id, ${leadUserAgentSql()} AS ua, l.ip_address, l.created_at,
+        l.is_bot, l.last_engagement_at, (${burstCandidates("l")}) AS burst_candidate
+      FROM leads l
       WHERE (${leadCondition}) AND l.continues_lead_id IS NULL
     ), distinct_agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM lead_agents WHERE ua IS NOT NULL
