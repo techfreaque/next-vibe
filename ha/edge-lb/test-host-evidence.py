@@ -3325,10 +3325,6 @@ class Evidence(unittest.TestCase):
             ("warn", "Redis refused an HTTP request on its port", {"redisCause": "cross-protocol-connection", "peerAddress": "172.20.0.7"}, None),
         )
         self.assertEqual(
-            host.runtime_diagnostic_receipt("pdns", "Dec 15 02:41:12 AXFR-out zone 'unbottled.ai', client '203.0.113.9:59554', failed: client may not request AXFR", domain),
-            ("warn", "PowerDNS refused a zone transfer request", {"pdnsCause": "axfr-refused"}, None),
-        )
-        self.assertEqual(
             host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Transport endpoint is not connected)", domain),
             ("warn", "PowerDNS closed a TCP query connection its client had already reset", {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"}, None),
         )
@@ -3340,6 +3336,27 @@ class Evidence(unittest.TestCase):
             host.runtime_diagnostic_receipt("wg-forward", "[ALERT] (1) : Server target/t is DOWN, reason: Layer4 timeout", domain),
             ("error", "WireGuard TCP forwarder backend down", {"forwarderCause": "backend-down"}, None),
         )
+
+    def test_powerdns_archives_policy_denials_and_reports_transfer_failures(self):
+        log_prefix = "AXFR-out zone 'example.test', client '203.0.113.9:59554', failed: "
+        stdout = (
+            f"2026-12-29T06:17:02Z {log_prefix}client may not request AXFR\n"
+            f"2026-12-29T06:17:03Z {log_prefix}unable to read zone\n"
+        )
+        process = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(process):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "pdns", 1, 2, "pdns", {"node": "s1", "domain": "example.test"})
+            archive = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines ORDER BY rowid")]
+            reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+        self.assertEqual(
+            [(entry["level"], entry["hostRuntimeReceipt"]["pdnsCause"]) for entry in archive],
+            [("info", "axfr-refused"), ("error", "other")],
+        )
+        self.assertEqual([(report["level"], report["message"]) for report in reports], [
+            ("error", "PowerDNS runtime error"),
+        ])
 
     def test_dns_health_transfer_failure_retains_the_partial_http_response(self):
         for exit_code, failure in (("28", "transfer-timeout"), ("18", "transport-failure")):

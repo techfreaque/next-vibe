@@ -1302,10 +1302,9 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                 {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"},
                 None,
             )
-        if "axfr-out" in lower and "may not request axfr" in lower:
-            # A scanner asking for a zone transfer; PowerDNS refuses it (prod
-            # 2026-12-15 02:41). The refusal is the designed answer.
-            return "warn", "PowerDNS refused a zone transfer request", {"pdnsCause": "axfr-refused"}, None
+        if "axfr-out" in lower and lower.endswith("failed: client may not request axfr"):
+            # Each node publishes its own zone, with AXFR disabled in pdns.conf.
+            return "info", "PowerDNS refused a zone transfer request", {"pdnsCause": "axfr-refused"}, None
         if re.search(r"\b(?:error|fatal|unable to|failed|cannot)\b", lower):
             return "error", "PowerDNS runtime error", {"pdnsCause": "other"}, None
         return None
