@@ -12,7 +12,7 @@ import { BUSINESS_OVERVIEW_ALIAS } from "./constants";
 
 function block(
   figure: keyof BusinessFiguresResponseOutput,
-  width: SenseBlock["width"] = 4,
+  width: SenseBlock["width"] = 3,
   display: SenseBlock["display"] = "tile",
   steps?: SenseBlock["steps"],
 ): SenseBlock {
@@ -42,8 +42,8 @@ export const businessDashboard: DashboardDefault = {
     block("payers"),
     block("collected"),
     block("aiUsage"),
-    block("aiMargin", 4, "tile", [{ kind: "limit", when: "below", value: 0 }]),
-    block("botShare", 4, "tile", [
+    block("aiMargin", 3, "tile", [{ kind: "limit", when: "below", value: 0 }]),
+    block("botShare", 3, "tile", [
       { kind: "limit", when: "above", value: 0.5 },
     ]),
     block("refusedToolCalls"),
