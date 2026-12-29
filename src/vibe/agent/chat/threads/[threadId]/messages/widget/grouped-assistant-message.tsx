@@ -280,7 +280,13 @@ function MediaActions({
   const downloadUrl = useSignedChatFileUrl(url);
 
   const handleCopy = useCallback((): void => {
-    const reportCopyFailure = (copiedOk: boolean): void => {
+    const copy =
+      type === "image"
+        ? copyImageToClipboard(url, logger)
+        : // The link only works in this browser, and the marker identifies
+          // copied links when a later fetch arrives without cookies.
+          copyToClipboard(withAttachmentLinkVia(url, "copy"), logger);
+    void copy.then((copiedOk) => {
       if (!copiedOk) {
         logger.warn("Clipboard write failed", {
           component: "MediaActions",
@@ -288,27 +294,13 @@ function MediaActions({
           mediaType: type,
           isSecureContext: globalThis.isSecureContext,
         });
-      }
-    };
-    if (type === "image") {
-      void copyImageToClipboard(url, logger).then((copiedOk) => {
-        reportCopyFailure(copiedOk);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        setCopied(false);
         return undefined;
-      });
-    } else {
-      // A copied link only works in this browser; the marker names it when a
-      // refused cookie-less fetch of it shows up.
-      void copyToClipboard(withAttachmentLinkVia(url, "copy"), logger).then(
-        (copiedOk) => {
-          reportCopyFailure(copiedOk);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-          return undefined;
-        },
-      );
-    }
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      return undefined;
+    });
   }, [url, type, logger]);
 
   const handleDownload = useCallback((): void => {
