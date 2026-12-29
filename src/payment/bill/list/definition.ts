@@ -409,12 +409,19 @@ const { GET } = createEndpoint({
       presentation: {
         heading: "supplierName",
         reference: "billNumber",
-        priority: ["dueDate", "status", "billTotal", "openAmount"],
+        priority: [
+          "dueDate",
+          "status",
+          "actualCost",
+          "billTotal",
+          "openAmount",
+        ],
       },
       columns: [
         "billNumber",
         "supplierName",
         "billTotal",
+        "actualCost",
         "dueDate",
         "billDate",
         "status",

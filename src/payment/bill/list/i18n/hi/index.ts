@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       billDate: "बिल तारीख",
       dueDate: "देय तारीख",
       currency: "करेंसी",
-      billTotal: "रकम",
+      billTotal: "बिल की मूल रकम",
       actualCost: "वास्तविक लागत",
       openAmount: "बकाया",
       openShort: "{{amount}} बकाया",

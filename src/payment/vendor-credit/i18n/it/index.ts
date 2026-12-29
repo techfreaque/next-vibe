@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
       reverse: "Annulla",
       supplierAction: "Che cosa ha fatto il fornitore?",
       billSettled:
-        "La fattura è saldata. Puoi usare il credito per un’altra fattura aperta dello stesso fornitore.",
+        "Questa fattura è già pagata. Se il denaro è tornato sul tuo conto, registra qui il rimborso.",
       moneyReturned: "Ha restituito il denaro",
       creditApplied: "Ha scalato l’importo da una fattura",
       openBill: "Apri fattura fornitore",

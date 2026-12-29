@@ -426,7 +426,7 @@ export const translations: typeof enTranslations = {
       reverse: "Cofnij",
       supplierAction: "Co zrobił dostawca?",
       billSettled:
-        "Ta faktura jest rozliczona. Możesz wykorzystać korektę przy innej nieopłaconej fakturze tego dostawcy.",
+        "Ta faktura jest opłacona. Jeśli pieniądze wróciły na twoje konto, zapisz tutaj zwrot.",
       moneyReturned: "Zwrócił pieniądze",
       creditApplied: "Odliczył kwotę od faktury",
       openBill: "Otwórz fakturę",

@@ -444,7 +444,7 @@ export const translations: typeof enTranslations = {
       reverse: "Aufheben",
       supplierAction: "Was hat der Lieferant gemacht?",
       billSettled:
-        "Auf dieser Rechnung ist nichts mehr offen. Du kannst die Gutschrift für eine andere offene Rechnung dieses Lieferanten verwenden.",
+        "Diese Rechnung ist bezahlt. Wenn das Geld wieder auf deinem Konto ist, erfasse hier die Erstattung.",
       moneyReturned: "Geld zurückgezahlt",
       creditApplied: "Von einer Rechnung abgezogen",
       openBill: "Rechnung öffnen",

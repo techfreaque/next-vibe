@@ -432,7 +432,7 @@ export const translations: typeof enTranslations = {
       reverse: "Estornar",
       supplierAction: "O que fez o fornecedor?",
       billSettled:
-        "Esta fatura está liquidada. Pode usar o crédito noutra fatura em aberto deste fornecedor.",
+        "Esta fatura já foi paga. Se o dinheiro voltou para sua conta, registre o reembolso aqui.",
       moneyReturned: "Devolveu o dinheiro",
       creditApplied: "Descontou o valor numa fatura",
       openBill: "Abrir fatura",

@@ -427,7 +427,7 @@ export const translations: typeof enTranslations = {
       reverse: "Zrušiť",
       supplierAction: "Čo urobil dodávateľ?",
       billSettled:
-        "Táto faktúra je uhradená. Dobropis môžeš použiť na inú neuhradenú faktúru od tohto dodávateľa.",
+        "Táto faktúra už je zaplatená. Ak ti peniaze prišli späť na účet, zaznamenaj tu vrátenie platby.",
       moneyReturned: "Vrátil peniaze",
       creditApplied: "Odpočítal sumu z faktúry",
       openBill: "Otvoriť faktúru",

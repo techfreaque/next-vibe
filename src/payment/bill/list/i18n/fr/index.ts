@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       billDate: "Date de facture",
       dueDate: "Date d'échéance",
       currency: "Devise",
-      billTotal: "Montant",
+      billTotal: "Montant initial de la facture",
       actualCost: "Coût réel",
       openAmount: "Reste dû",
       openShort: "{{amount}} restant dû",

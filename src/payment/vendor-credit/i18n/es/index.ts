@@ -439,7 +439,7 @@ export const translations: typeof enTranslations = {
       reverse: "Deshacer",
       supplierAction: "¿Qué hizo el proveedor?",
       billSettled:
-        "Esta factura está saldada. Puedes usar el abono en otra factura pendiente de este proveedor.",
+        "Esta factura ya está pagada. Si te han devuelto el dinero, registra aquí el reembolso.",
       moneyReturned: "Devolvió el dinero",
       creditApplied: "Descontó el abono de una factura",
       openBill: "Abrir factura de proveedor",

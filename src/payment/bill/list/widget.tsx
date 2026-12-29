@@ -85,12 +85,12 @@ function BillEntryActions({
 
   return (
     <Div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" onClick={openUpload}>
-        {uploadT("titleShort")}
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={onCreate}>
+      <Button type="button" size="sm" onClick={onCreate}>
         <FilePlus className="h-4 w-4" />
         {t("widget.newBill")}
+      </Button>
+      <Button type="button" variant="outline" size="sm" onClick={openUpload}>
+        {uploadT("titleShort")}
       </Button>
     </Div>
   );
@@ -782,13 +782,11 @@ export function BillCollectionControls({
               />
             );
           case "billTotal":
-            return bill.actualCost === undefined ? undefined : (
-              <BillListAmount
-                original={formatMoney(bill.billTotal, bill.currency, locale)}
-                cost={formatMoney(bill.actualCost, bill.currency, locale)}
-                costLabel={t("get.response.actualCost")}
-              />
-            );
+            return formatMoney(bill.billTotal, bill.currency, locale);
+          case "actualCost":
+            return bill.actualCost === undefined
+              ? undefined
+              : formatMoney(bill.actualCost, bill.currency, locale);
           case "openAmount":
             // Paid and draft bills have nothing open: show nothing, not 0.
             return bill.openAmount === null || bill.openAmount <= 0 ? (

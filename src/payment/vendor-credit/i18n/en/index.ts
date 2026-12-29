@@ -424,7 +424,7 @@ export const translations = {
       reverse: "Reverse",
       supplierAction: "What did the supplier do?",
       billSettled:
-        "This bill has nothing left to pay. You can apply the credit to another unpaid bill from this supplier.",
+        "There is nothing left to pay on this bill. If the money is back in your account, record the refund here.",
       moneyReturned: "They sent money back",
       creditApplied: "They took it off a bill",
       openBill: "Open bill",

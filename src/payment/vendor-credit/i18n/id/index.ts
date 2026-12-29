@@ -428,7 +428,7 @@ export const translations: typeof enTranslations = {
       reverse: "Batalkan",
       supplierAction: "Apa yang dilakukan pemasok?",
       billSettled:
-        "Tagihan ini sudah lunas. Kredit bisa dipakai untuk tagihan lain dari pemasok ini yang belum lunas.",
+        "Tagihan ini sudah lunas. Kalau uangnya sudah masuk kembali ke rekeningmu, catat pengembaliannya di sini.",
       moneyReturned: "Mengembalikan uang",
       creditApplied: "Memotong jumlah tagihan",
       openBill: "Buka tagihan",
