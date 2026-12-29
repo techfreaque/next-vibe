@@ -18,7 +18,13 @@ export const translations: typeof enTranslations = {
     members: "Membri",
     list: "Elenco",
   },
+  record: {
+    title: "Membro del team",
+    description: "Consulta il ruolo e gli accessi di questo membro.",
+    notFound: "Membro non trovato",
+  },
   get: {
+    search: "Cerca membri del team",
     title: "Membri del gruppo",
     titleShort: "Membri del gruppo",
     description: "Elenca tutti i membri di questa società",
@@ -78,11 +84,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Adeguato",
     },
     widget: {
-      back: "Indietro",
-      loading: "Membri di caricamento...",
       title: "Membri del gruppo",
-      memberSingular: "membro",
-      memberPlural: "membri",
       invite: "Invita un membro",
       updateRole: "Cambiare il ruolo",
       remove: "Rimuovi",
@@ -91,7 +93,6 @@ export const translations: typeof enTranslations = {
       empty: {
         title: "Nessun membro del team",
         hint: "Invita i colleghi a collaborare alla contabilità e alle operazioni di questa azienda.",
-        cta: "Invita il primo membro",
       },
     },
   },

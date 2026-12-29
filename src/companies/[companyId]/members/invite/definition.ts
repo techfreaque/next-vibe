@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -23,6 +24,7 @@ import {
 import { z } from "zod";
 
 import { CompanyMemberRole, CompanyMemberRoleOptions } from "../../../enum";
+import { refreshCompanyMembers } from "../[memberId]/shared/refresh";
 import { scopedTranslation } from "./i18n";
 
 const MemberInviteWidgetLazy = lazyWidget(() =>
@@ -47,6 +49,12 @@ const { POST } = createEndpoint({
   ] as const,
   icon: "user-plus",
 
+  options: {
+    mutationOptions: {
+      onSuccess: ({ logger }) => refreshCompanyMembers(logger),
+    },
+  },
+
   fields: customWidgetObject({
     usage: { request: "data&urlPathParams", response: true },
     render: MemberInviteWidgetLazy,
@@ -59,7 +67,7 @@ const { POST } = createEndpoint({
         description: "post.companyId.description",
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),

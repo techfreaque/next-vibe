@@ -16,7 +16,13 @@ export const translations = {
     members: "Members",
     list: "List",
   },
+  record: {
+    title: "Team member",
+    description: "View this member’s role and access.",
+    notFound: "Member not found",
+  },
   get: {
+    search: "Search team members",
     title: "Team members",
     titleShort: "Team members",
     description: "List all members of this company",
@@ -76,11 +82,7 @@ export const translations = {
       joinedAt: "Joined",
     },
     widget: {
-      back: "Back",
-      loading: "Loading members...",
       title: "Team members",
-      memberSingular: "member",
-      memberPlural: "members",
       invite: "Invite member",
       updateRole: "Change role",
       remove: "Remove",
@@ -89,7 +91,6 @@ export const translations = {
       empty: {
         title: "No team members yet",
         hint: "Invite colleagues to collaborate on this company's accounting and operations.",
-        cta: "Invite first member",
       },
     },
   },

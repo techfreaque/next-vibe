@@ -7,7 +7,7 @@ import {
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
-import list from "./list/definition";
+import member from "./[memberId]/definition";
 
 export function useCompanyMemberLabel(
   companyId: string,
@@ -18,13 +18,12 @@ export function useCompanyMemberLabel(
   const options = useMemo(
     () => ({
       read: {
-        urlPathParams: { companyId },
+        urlPathParams: { companyId, memberId },
         queryOptions: { enabled: Boolean(companyId && memberId) },
       },
     }),
     [companyId, memberId],
   );
-  const { read } = useEndpoint(list, options, logger, user);
-  const member = read?.data?.members.find(({ id }) => id === memberId);
-  return member?.name ?? member?.email ?? undefined;
+  const { read } = useEndpoint(member, options, logger, user);
+  return read?.data?.name ?? read?.data?.email ?? undefined;
 }

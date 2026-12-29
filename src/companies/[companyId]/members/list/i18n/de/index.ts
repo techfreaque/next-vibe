@@ -18,7 +18,13 @@ export const translations: typeof enTranslations = {
     members: "Mitglieder",
     list: "Liste",
   },
+  record: {
+    title: "Teammitglied",
+    description: "Sieh dir die Rolle und den Zugang dieses Teammitglieds an.",
+    notFound: "Teammitglied nicht gefunden",
+  },
   get: {
+    search: "Teammitglieder suchen",
     title: "Teammitglieder",
     titleShort: "Teammitglieder",
     description: "Alle Mitglieder dieses Unternehmens auflisten",
@@ -33,11 +39,12 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Anmelden um Unternehmensmitglieder anzuzeigen",
+        description:
+          "Melde dich an, um die Mitglieder des Unternehmens zu sehen",
       },
       forbidden: {
         title: "Keine Berechtigung",
-        description: "Sie sind kein Mitglied dieses Unternehmens",
+        description: "Du bist kein Mitglied dieses Unternehmens",
       },
       conflict: {
         title: "Konflikt",
@@ -78,11 +85,7 @@ export const translations: typeof enTranslations = {
       joinedAt: "Beigetreten",
     },
     widget: {
-      back: "Zurück",
-      loading: "Mitglieder werden geladen...",
       title: "Teammitglieder",
-      memberSingular: "Mitglied",
-      memberPlural: "Mitglieder",
       invite: "Mitglied einladen",
       updateRole: "Rolle ändern",
       remove: "Entfernen",
@@ -90,8 +93,7 @@ export const translations: typeof enTranslations = {
       inactive: "Inaktiv",
       empty: {
         title: "Noch keine Teammitglieder",
-        hint: "Laden Sie Kollegen ein, um gemeinsam an Buchhaltung und Betrieb zu arbeiten.",
-        cta: "Erstes Mitglied einladen",
+        hint: "Lade andere ein, um gemeinsam die Buchhaltung und den Betrieb zu verwalten.",
       },
     },
   },

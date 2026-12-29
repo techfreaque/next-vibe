@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -24,6 +25,7 @@ import { z } from "zod";
 
 import { CompanyMemberRole, CompanyMemberRoleOptions } from "../../../../enum";
 import { scopedTranslation } from "../../../../i18n";
+import { refreshCompanyMembers } from "../shared/refresh";
 
 const UpdateMemberRoleWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.UpdateMemberRoleWidget })),
@@ -47,6 +49,12 @@ const { PATCH } = createEndpoint({
   ] as const,
   icon: "shield",
 
+  options: {
+    mutationOptions: {
+      onSuccess: ({ logger }) => refreshCompanyMembers(logger),
+    },
+  },
+
   fields: customWidgetObject({
     usage: { request: "data&urlPathParams", response: true },
     render: UpdateMemberRoleWidgetLazy,
@@ -59,7 +67,7 @@ const { PATCH } = createEndpoint({
         description: "updateRole.patch.companyId.description",
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
