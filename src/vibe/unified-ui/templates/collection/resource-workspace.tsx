@@ -1291,16 +1291,16 @@ export function ResourceWorkspace({
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
     <Div
       key={row.key}
-      className="relative flex min-w-0 items-center gap-1 px-2 py-1 first:rounded-t-xl last:rounded-b-xl"
+      className="relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-1 px-2 py-2 first:rounded-t-xl last:rounded-b-xl"
       data-resource-card=""
     >
       <SelectBox
         checked={selected.has(row.key)}
         label={t("selectRow", { name: row.title })}
         onChange={() => toggle(row.key)}
-        className="relative z-10"
+        className="relative z-10 col-start-1 row-start-1"
       />
-      <Div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
+      <Div className="col-start-2 row-start-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
         {row.open ? (
           <Button
             id={rowButtonId(row.key, "open-phone")}
@@ -1326,6 +1326,20 @@ export function ResourceWorkspace({
             {phoneReference(row)}
           </>
         )}
+        {row.actions
+          ?.filter(({ showOnPhone }) => showOnPhone)
+          .map((action) => (
+            <Button
+              key={action.id}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="relative z-10 min-h-9 self-start whitespace-normal"
+              onClick={action.run}
+            >
+              {action.label}
+            </Button>
+          ))}
         {phoneFacts(row).length > 0 && (
           <Div className="flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
             {phoneFacts(row).map(({ id, label, labelled }) => (
@@ -1337,11 +1351,11 @@ export function ResourceWorkspace({
           </Div>
         )}
       </Div>
-      <Div className="flex min-w-0 max-w-[45%] shrink-0 flex-col items-end gap-0.5">
+      <Div className="col-start-2 col-end-4 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         {phoneAmounts(row).map(({ id, label, labelled }) => (
           <Div
             key={id}
-            className="min-w-0 max-w-full text-end text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
+            className="min-w-0 text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
           >
             {labelled && (
               <Span className="text-muted-foreground">{`${label} `}</Span>
@@ -1350,7 +1364,7 @@ export function ResourceWorkspace({
           </Div>
         ))}
       </Div>
-      {previewButton(row, true)}
+      <Div className="col-start-3 row-start-1">{previewButton(row, true)}</Div>
     </Div>
   );
 
@@ -1406,7 +1420,7 @@ export function ResourceWorkspace({
       className="flex min-w-0 flex-col gap-1 bg-muted/40 px-3 py-2 text-sm"
       data-resource-totals-compact=""
     >
-      {totalColumns.length > 1 && (
+      {(totalColumns.length > 1 || footerTotals.scope !== "all") && (
         <Span className="font-semibold">{footerText}</Span>
       )}
       {totalColumns.map((column) => {
@@ -1416,11 +1430,15 @@ export function ResourceWorkspace({
             key={column.id}
             className="flex min-w-0 flex-row items-start justify-between gap-3"
           >
-            {totalColumns.length > 1 ? (
-              <Span className="text-muted-foreground">{column.label}</Span>
-            ) : (
-              <Span className="font-semibold">{footerText}</Span>
-            )}
+            <Span
+              className={
+                totalColumns.length > 1
+                  ? "text-muted-foreground"
+                  : "font-semibold"
+              }
+            >
+              {column.label}
+            </Span>
             {cell && (
               <FooterSums
                 sums={cell.sums}

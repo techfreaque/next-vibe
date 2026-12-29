@@ -53,6 +53,8 @@ export interface ResourceRowAction {
   placement: ResourceActionPlacement;
   /** Deletes the record: shown last, in red, and confirmed first. */
   destructive?: boolean;
+  /** Keep this action on the compact list row, even when there is a preview. */
+  showOnPhone?: true;
   run: () => void;
 }
 

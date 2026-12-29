@@ -721,7 +721,7 @@ export function DefinitionWorkspace({
       searchable={Boolean(searchKey)}
       placeholder={searchPlaceholder}
       facets={facets}
-      filters={presetsAsTabs ? [] : presetOptions}
+      filters={presetOptions}
       filterFields={
         filterKeys.length > 0 || customFilterColumns.length > 0 ? (
           <FilterFields
@@ -1109,8 +1109,9 @@ export function DefinitionWorkspace({
       open: open?.open,
       links,
       sums: sumSpecs.length > 0 ? rowSums(row) : undefined,
-      actions: (view.actions ?? []).flatMap(
-        (ref, index): ResourceRowAction[] => {
+      actions: [
+        ...(slots.rowActions?.(row) ?? []),
+        ...(view.actions ?? []).flatMap((ref, index): ResourceRowAction[] => {
           if (!actionApplies(ref)) {
             return [];
           }
@@ -1147,8 +1148,8 @@ export function DefinitionWorkspace({
               },
             },
           ];
-        },
-      ),
+        }),
+      ],
       // Only actions that need no input run on a whole selection.
       bulk: (view.actions ?? []).flatMap((ref, index) => {
         const actionMode = resourceActionMode(
@@ -1306,7 +1307,7 @@ export function DefinitionWorkspace({
           onSelect: clearPresetTabs,
         },
         ...presetOptions,
-      ].map((preset) => (
+      ].map((preset, index) => (
         <Button
           key={preset.id}
           type="button"
@@ -1316,6 +1317,7 @@ export function DefinitionWorkspace({
           aria-selected={preset.active}
           className={cn(
             "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm @max-2xl/rw:h-11",
+            index >= 3 && !preset.active && "@max-2xl/rw:hidden",
             preset.active
               ? "border-primary font-semibold text-primary"
               : "border-transparent text-muted-foreground",
@@ -1750,7 +1752,10 @@ export function DefinitionWorkspace({
   const narrowedKeys = filterKeys.filter((key) => {
     // Sorting never hides a row. A preset applied on first visit is the
     // initial list scope, including for a company with no rows yet.
-    if (!(view.filters ?? []).includes(key)) {
+    if (
+      !(view.filters ?? []).includes(key) ||
+      slots.scopeFilters?.includes(key)
+    ) {
       return false;
     }
     const value = readResourceField(read.request, key);

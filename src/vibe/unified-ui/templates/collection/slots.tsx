@@ -8,6 +8,7 @@ import type {
 } from "../../../core/definition/custom-columns";
 import type { WidgetData } from "../../../core/utils/json";
 import type { ControlPanelSelectionAction } from "../control-panel";
+import type { ResourceRowAction } from "./row-actions";
 
 export interface CollectionSlotsProps {
   buttons?: ReactNode;
@@ -18,6 +19,8 @@ export interface CollectionSlotsProps {
   footer?: ReactNode;
   toolbarLeading?: ReactNode;
   scope?: readonly string[];
+  /** Filters that identify the parent record on a scoped collection. */
+  scopeFilters?: readonly string[];
   filterFields?: Readonly<Record<string, ReactNode>>;
   renderCell?: (
     columnId: string,
@@ -32,6 +35,9 @@ export interface CollectionSlotsProps {
     row: Record<string, WidgetData>,
     column: CustomColumn,
   ) => ((value: CustomColumnValue) => Promise<string | undefined>) | undefined;
+  rowActions?: (
+    row: Record<string, WidgetData>,
+  ) => readonly ResourceRowAction[];
   selectionActions?: (
     keys: readonly string[],
   ) => readonly ControlPanelSelectionAction[];
