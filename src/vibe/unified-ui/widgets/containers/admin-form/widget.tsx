@@ -27,6 +27,7 @@ export function AdminForm({
   description,
   backButton,
   primaryAction,
+  stickyPrimaryAction = false,
   secondaryActions,
   alert,
   notice,
@@ -44,6 +45,8 @@ export function AdminForm({
   description?: string;
   backButton?: ReactNode;
   primaryAction?: ReactNode;
+  /** Keep the action in view on a narrow screen. */
+  stickyPrimaryAction?: boolean;
   /** Outline/ghost actions shown left of the primary action. */
   secondaryActions?: ReactNode;
   /** Replaces the message a refused submit shows. */
@@ -72,13 +75,15 @@ export function AdminForm({
   );
   const footer = (primaryAction || secondaryActions) && (
     <Div
-      data-form-footer=""
+      data-form-footer={stickyPrimaryAction ? "" : undefined}
       className={cn(
         "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0",
         inTools
-          ? // On a phone the button stays in view while the fields scroll.
-            "sticky bottom-0 z-10 rounded-b-xl border-t bg-card px-4 py-3 @3xl/page:static @3xl/page:bg-muted/15 @3xl/page:px-6"
+          ? "rounded-b-xl border-t bg-card px-4 py-3 @3xl/page:bg-muted/15 @3xl/page:px-6"
           : "@md:justify-end",
+        inTools &&
+          stickyPrimaryAction &&
+          "sticky bottom-0 z-10 @3xl/page:static",
       )}
     >
       {inTools ? primaryAction : secondaryActions}
@@ -88,7 +93,7 @@ export function AdminForm({
   return (
     <WidgetShell
       layout="page"
-      // Tools already scroll the page; a nested overflow container would trap the sticky footer.
+      // Tools and dialogs already provide their own scroll container.
       scroll={!inDialog && !inTools}
       className={cn(
         // In /tools the page frame sets the one sheet width for every form.
