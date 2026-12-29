@@ -1,0 +1,165 @@
+/**
+ * Collections, refunds and recurring revenue of the whole platform. Dashboards
+ * pick from these figures; the revenue report shows the details.
+ */
+
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  EndpointErrorTypes,
+  LayoutType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
+import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+
+import { scopedTranslation } from "../revenue/i18n";
+import { REVENUE_FIGURES_ALIAS } from "./constants";
+
+const { GET } = createEndpoint({
+  scopedTranslation,
+  method: Methods.GET,
+  path: ["payment", "analytics", "figures"],
+  aliases: [REVENUE_FIGURES_ALIAS],
+  title: "get.title",
+  titleShort: "get.titleShort",
+  description: "get.description",
+  icon: "trending-up",
+  category: "payments",
+  subCategory: "Transactions",
+  tags: ["get.tags.revenue", "get.tags.mrr"],
+  allowedRoles: [UserRole.ADMIN],
+  ui: { scope: "platform" },
+
+  fields: objectField(scopedTranslation, {
+    type: WidgetType.CONTAINER,
+    layoutType: LayoutType.STACKED,
+    usage: { request: "data", response: true },
+    children: {
+      ...analyticsSourceFields,
+      grossRevenueUsd: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.grossRevenueUsd",
+        description: "widget.hint.grossRevenueUsd",
+      }),
+      netRevenueUsd: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.netRevenueUsd",
+        description: "widget.hint.netRevenueUsd",
+      }),
+      refundsUsd: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.refundsUsd",
+        description: "widget.hint.refundsUsd",
+      }),
+      mrrUsd: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.mrrUsd",
+        description: "widget.hint.mrrUsd",
+      }),
+      payingCustomers: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.payingCustomers",
+        description: "widget.hint.payingCustomers",
+      }),
+      activeSubscriptions: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.activeSubscriptions",
+        description: "widget.hint.activeSubscriptions",
+      }),
+      newSubscriptions: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.newSubscriptions",
+        description: "widget.hint.newSubscriptions",
+      }),
+      churnedSubscriptions: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.churnedSubscriptions",
+        description: "widget.hint.churnedSubscriptions",
+      }),
+      renewals: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.renewals",
+        description: "widget.hint.renewals",
+      }),
+      firstPayments: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.firstPayments",
+      }),
+      packPurchases: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.packPurchases",
+        description: "widget.hint.packPurchases",
+      }),
+      disputes: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.disputes",
+        description: "widget.hint.disputes",
+      }),
+      failedPayments: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.failedPayments",
+        description: "widget.hint.failedPayments",
+      }),
+      revenueByKind: senseFigureField(scopedTranslation, "series", {
+        label: "widget.chart.kind",
+      }),
+      subscriptionFlow: senseFigureField(scopedTranslation, "series", {
+        label: "widget.chart.flow",
+      }),
+      mrrOverTime: senseFigureField(scopedTranslation, "series", {
+        label: "widget.extra.mrrChart",
+      }),
+    },
+  }),
+
+  errorTypes: {
+    [EndpointErrorTypes.VALIDATION_FAILED]: {
+      title: "get.errors.validation.title",
+      description: "get.errors.validation.description",
+    },
+    [EndpointErrorTypes.UNAUTHORIZED]: {
+      title: "get.errors.unauthorized.title",
+      description: "get.errors.unauthorized.description",
+    },
+    [EndpointErrorTypes.FORBIDDEN]: {
+      title: "get.errors.forbidden.title",
+      description: "get.errors.forbidden.description",
+    },
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "get.errors.notFound.title",
+      description: "get.errors.notFound.description",
+    },
+    [EndpointErrorTypes.SERVER_ERROR]: {
+      title: "get.errors.server.title",
+      description: "get.errors.server.description",
+    },
+    [EndpointErrorTypes.UNKNOWN_ERROR]: {
+      title: "get.errors.unknown.title",
+      description: "get.errors.unknown.description",
+    },
+    [EndpointErrorTypes.NETWORK_ERROR]: {
+      title: "get.errors.network.title",
+      description: "get.errors.network.description",
+    },
+    [EndpointErrorTypes.UNSAVED_CHANGES]: {
+      title: "get.errors.unsavedChanges.title",
+      description: "get.errors.unsavedChanges.description",
+    },
+    [EndpointErrorTypes.CONFLICT]: {
+      title: "get.errors.conflict.title",
+      description: "get.errors.conflict.description",
+    },
+  },
+  successTypes: {
+    title: "get.success.title",
+    description: "get.success.description",
+  },
+  examples: {
+    requests: { default: { figures: ["mrrUsd"] } },
+    responses: {
+      default: {
+        mrrUsd: {
+          kind: "scalar",
+          current: { value: 1240, state: "ready" },
+          baseline: { value: 980, state: "ready" },
+        },
+      },
+    },
+  },
+});
+
+export type RevenueFiguresRequestOutput = typeof GET.types.RequestOutput;
+export type RevenueFiguresResponseOutput = typeof GET.types.ResponseOutput;
+
+const definitions = { GET } as const;
+export default definitions;
