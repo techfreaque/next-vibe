@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { DefaultFolderId } from "../../core/execution-context";
+import { DefaultFolderId } from "../../../core/execution-context";
 import { mayStreamInRoot } from "./guest-stream-roots";
 
 it("offers guests model turns only where the stream route accepts them", () => {

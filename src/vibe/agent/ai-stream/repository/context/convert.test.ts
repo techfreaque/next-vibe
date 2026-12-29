@@ -9,7 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { encodeReasoningDelta } from "../../../chat/reasoning-content";
+import { encodeReasoningDelta } from "../../../chat/threads/[threadId]/messages/reasoning-content";
 import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,

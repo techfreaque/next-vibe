@@ -15,8 +15,11 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
+import {
+  selectLiveHistory,
+  walkBranch,
+} from "../../../chat/threads/[threadId]/messages/live-history";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import {
   type ChatModelId,

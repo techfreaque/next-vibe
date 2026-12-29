@@ -25,7 +25,7 @@ import {
 } from "../../../core/execution-context";
 import type { MessageMetadata } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
-import type { QueueDelivery } from "../../chat/queue-delivery";
+import type { QueueDelivery } from "../../chat/threads/[threadId]/messages/queue-delivery";
 import { NO_SKILL_ID } from "../../skills/constants";
 import type { FavoriteConfig } from "../../skills/favorites/db";
 import type { ChatModelId } from "../models";
@@ -270,7 +270,7 @@ export interface SlimMessage {
   finishReason: string | null;
   /** True when this user message is queued waiting for an active stream to finish */
   isQueued: boolean;
-  /** How a message sent during a reply reached the model (chat/queue-delivery.ts) */
+  /** How a message sent during a reply reached the model (chat/threads/[threadId]/messages/queue-delivery.ts) */
   queueDelivery: QueueDelivery | null;
 }
 

@@ -21,7 +21,6 @@ import { type Context, createContext, useContext } from "react";
 
 import type { ChatMessage, ToolCall } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
-import { displayReasoningText } from "../../../../reasoning-content";
 import {
   DEFAULT_DETAILS_DISPLAY,
   DetailsDisplay,
@@ -30,6 +29,7 @@ import {
 } from "../../../../settings/enum";
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
+import { displayReasoningText } from "../reasoning-content";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { isToolDeclined, isToolStopped } from "./tool-call-result";
 import {

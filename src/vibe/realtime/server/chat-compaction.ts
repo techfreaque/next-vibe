@@ -4,7 +4,7 @@ import {
   COMPACTION_NOTICE_EVENT,
   type CompactionChoice,
   type CompactionNotice,
-} from "../../agent/ai-stream/compaction-notice";
+} from "../../agent/ai-stream/compaction/compaction-notice";
 import type { EndpointLogger } from "../../logger/types";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 

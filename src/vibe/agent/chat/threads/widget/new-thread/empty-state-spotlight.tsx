@@ -77,7 +77,7 @@ import {
 } from "../../../../skills/i18n";
 import { getSkillVariantLabel } from "../../../../skills/variants/variant-label";
 import { getDefaultFolderConfig } from "../../../config";
-import { useModelSelectorState } from "../../../model-selector-state";
+import { useModelSelectorState } from "../../../hooks/model-selector-state";
 import { useChatSettings } from "../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../settings/repository-client";
 import { formatSkillId, parseSkillId } from "../../../slugify";

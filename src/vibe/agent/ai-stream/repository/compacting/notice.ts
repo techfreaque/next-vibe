@@ -16,7 +16,7 @@ import {
   COMPACTION_HUB_PATH,
   compactionChoiceSchema,
   type CompactionHubRequest,
-} from "../../compaction-notice";
+} from "../../compaction/compaction-notice";
 import type { TurnTiming } from "../timing/turn-timing";
 
 export type SaveCompactingState = (

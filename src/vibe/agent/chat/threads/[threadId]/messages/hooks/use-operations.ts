@@ -60,7 +60,6 @@ import {
 } from "../../../../../models/constants";
 import { calculateCreditCost } from "../../../../../models/models";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
-import { loadChatActions } from "../../../../chat-actions-preload";
 import type { ChatMessage } from "../../../../db";
 import { NEW_MESSAGE_ID } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
@@ -70,6 +69,7 @@ import {
 } from "../../../../hooks/use-chat-navigation-store";
 import { persistMessageIfIncognito } from "../../../../incognito/event-persist";
 import { ComposerSelectionContext } from "../../../../settings/hooks";
+import { loadChatActions } from "../../../chat-actions-preload";
 import messageIdDefinitions from "../[messageId]/definition";
 import voteDefinitions from "../[messageId]/vote/definition";
 import { canSendMessageVote } from "../[messageId]/vote/utils";

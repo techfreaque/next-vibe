@@ -1,4 +1,4 @@
-import { DefaultFolderId } from "../../core/execution-context";
+import { DefaultFolderId } from "../../../core/execution-context";
 
 /**
  * Roots where a guest (no account) may start a model turn: incognito chats

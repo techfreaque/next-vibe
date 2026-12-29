@@ -7,7 +7,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
-import type { StandardKind } from "./folders/standard-name";
+import type { StandardKind } from "./standard-name";
 
 /**
  * Bumps updatedAt on a folder and ALL of its ancestors in one recursive CTE,
@@ -49,7 +49,7 @@ export async function bubbleFolderActivity(
     return;
   }
   const { createFolderContentsEmitter } =
-    await import("./folder-contents/[rootFolderId]/emitter");
+    await import("../folder-contents/[rootFolderId]/emitter");
   for (const folder of result.rows) {
     // Each folder is rendered in exactly one view: its parent's channel
     // (parent_id null → the root view). Emit there so that open list re-sorts.

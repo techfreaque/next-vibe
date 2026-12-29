@@ -16,9 +16,9 @@ import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { NEW_MESSAGE_ID } from "../../../chat/enum";
 import { useChatBootContext } from "../../../chat/hooks/context";
+import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatStore } from "../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
-import { useModelSelectorState } from "../../../chat/model-selector-state";
 import { useChatSettings } from "../../../chat/settings/hooks";
 import { resolveLinkedChatModel } from "../../../chat/settings/link-model";
 import {

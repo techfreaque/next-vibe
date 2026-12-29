@@ -30,9 +30,9 @@ import {
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { canGuestPostInThread } from "../../../chat/permissions/permissions";
-import type { QueueDelivery } from "../../../chat/queue-delivery";
 import { parseSkillId } from "../../../chat/slugify";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
+import type { QueueDelivery } from "../../../chat/threads/[threadId]/messages/queue-delivery";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { sttLanguageSchema } from "../../../media/shared/speech-language";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";

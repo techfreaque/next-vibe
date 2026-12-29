@@ -3,7 +3,7 @@
 import "server-only";
 
 import { ChatMessageRole } from "../../../chat/enum";
-import { sentParentId } from "../../../chat/live-history";
+import { sentParentId } from "../../../chat/threads/[threadId]/messages/live-history";
 import { estimateRequestInputTokens } from "../context/request-input";
 import {
   minimumOutputTokens,

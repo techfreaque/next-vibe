@@ -21,13 +21,13 @@ import { z } from "zod";
 
 import { useChatNavigationStore } from "../../chat/hooks/use-chat-navigation-store";
 import { NO_SKILL_ID } from "../../skills/constants";
+import { incognitoPageContactChannel } from "../stream/incognito-page-contact";
 import {
   COMPACTION_NOTICE_EVENT,
   type CompactionNotice,
   compactionNoticeChannel,
   compactionNoticeSchema,
-} from "../compaction-notice";
-import { incognitoPageContactChannel } from "../incognito-page-contact";
+} from "./compaction-notice";
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 

@@ -1,12 +1,12 @@
-import createFolderDefinitions from "./folders/[rootFolderId]/create/definition";
-import subFolderDefinitions from "./folders/subfolders/[subFolderId]/definition";
-import moveFolderDefinitions from "./folders/subfolders/[subFolderId]/move/definition";
-import renameFolderDefinitions from "./folders/subfolders/[subFolderId]/rename/definition";
-import updateFolderDefinitions from "./folders/subfolders/[subFolderId]/update/definition";
-import settingsDefinitions from "./settings/definition";
-import threadDefinitions from "./threads/[threadId]/definition";
-import messageDefinitions from "./threads/[threadId]/messages/[messageId]/definition";
-import voteDefinitions from "./threads/[threadId]/messages/[messageId]/vote/definition";
+import createFolderDefinitions from "../folders/[rootFolderId]/create/definition";
+import subFolderDefinitions from "../folders/subfolders/[subFolderId]/definition";
+import moveFolderDefinitions from "../folders/subfolders/[subFolderId]/move/definition";
+import renameFolderDefinitions from "../folders/subfolders/[subFolderId]/rename/definition";
+import updateFolderDefinitions from "../folders/subfolders/[subFolderId]/update/definition";
+import settingsDefinitions from "../settings/definition";
+import threadDefinitions from "./[threadId]/definition";
+import messageDefinitions from "./[threadId]/messages/[messageId]/definition";
+import voteDefinitions from "./[threadId]/messages/[messageId]/vote/definition";
 
 const ACTIONS = [
   voteDefinitions.POST,
@@ -37,10 +37,10 @@ export function loadChatActions(): void {
   isLoading = true;
   void Promise.allSettled([
     loadClientRoutes(),
-    import("./incognito/storage"),
-    import("./threads/repository-client"),
-    import("./threads/rename/definition"),
-    import("./threads/[threadId]/messages/[messageId]/widget"),
+    import("../incognito/storage"),
+    import("./repository-client"),
+    import("./rename/definition"),
+    import("./[threadId]/messages/[messageId]/widget"),
     // A file that did not arrive is reported by the script loader, and the
     // action asks for it again.
   ]);

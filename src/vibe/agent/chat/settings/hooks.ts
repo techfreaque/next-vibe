@@ -24,7 +24,7 @@ import {
 import type { ChatModelId } from "../../ai-stream/models";
 import { getAudioQueue } from "../../ai-stream/stream/hooks/audio-queue";
 import type { ViewModeValue } from "../enum";
-import { useModelSelectorState } from "../model-selector-state";
+import { useModelSelectorState } from "../hooks/model-selector-state";
 import type {
   ChatSettingsGetResponseOutput,
   ChatSettingsUpdateRequestOutput,

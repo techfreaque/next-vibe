@@ -11,7 +11,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { DefaultFolderId } from "../../../core/execution-context";
 import type { Platform } from "../../../platforms/platforms";
-import { mayStreamInRoot } from "../guest-stream-roots";
+import { mayStreamInRoot } from "../stream/guest-stream-roots";
 import type { AiStreamT } from "../stream/i18n";
 
 /**

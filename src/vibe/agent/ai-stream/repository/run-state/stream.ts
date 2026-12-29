@@ -22,7 +22,6 @@ import type {
   DefaultFolderId,
   ToolExecutionContext,
 } from "../../../../core/execution-context";
-import { bubbleFolderActivity } from "../../../chat/bubble-folder-activity";
 import {
   type ChatMessage,
   chatThreads,
@@ -30,6 +29,7 @@ import {
   type ToolCall,
 } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
+import { bubbleFolderActivity } from "../../../chat/folders/bubble-folder-activity";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { ChatModelOption } from "../../models";
 import type { UnchargedRequest } from "../../providers/routing/route-failover";

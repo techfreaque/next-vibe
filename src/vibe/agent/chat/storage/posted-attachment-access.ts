@@ -12,9 +12,9 @@
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import type { MessageMetadata } from "./db";
-import { getStorageAdapter } from "./storage/index";
-import { mayReadStorageFile, parseStorageUrl } from "./storage/url-utils";
+import type { MessageMetadata } from "../db";
+import { getStorageAdapter } from ".";
+import { mayReadStorageFile, parseStorageUrl } from "./url-utils";
 
 type Attachment = NonNullable<MessageMetadata["attachments"]>[number];
 

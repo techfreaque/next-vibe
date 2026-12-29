@@ -17,7 +17,7 @@ import type React from "react";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
-import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
+import { mayStreamInRoot } from "../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../media/text-to-speech/constants";
 import { useTTSAudio } from "../../../../../media/text-to-speech/hooks";

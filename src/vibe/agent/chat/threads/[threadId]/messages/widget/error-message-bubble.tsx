@@ -55,7 +55,7 @@ import {
 import { OutOfCreditsCard } from "../../../../../ai-stream/stream/widget/out-of-credits-card";
 import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import type { ChatMessage } from "../../../../db";
-import { useModelSelectorState } from "../../../../model-selector-state";
+import { useModelSelectorState } from "../../../../hooks/model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";
 import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
 import { getCachedMessages, removeMessage } from "../hooks/update-messages";

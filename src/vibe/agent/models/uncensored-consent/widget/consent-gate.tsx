@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
 
 import { type ChatModelId, getChatModelById } from "../../../ai-stream/models";
-import { useModelSelectorState } from "../../../chat/model-selector-state";
+import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { isUncensoredContent } from "../constants";
 import { useUncensoredConsent, useUncensoredConsentGate } from "../hooks";
 import { UncensoredConsentDialog } from "./consent-dialog";

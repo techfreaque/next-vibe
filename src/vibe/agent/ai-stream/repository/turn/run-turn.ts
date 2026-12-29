@@ -15,11 +15,14 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import { getEnvAvailability } from "../../../availability/env-availability";
 import { type ChatMessage, chatThreads } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
-import { sentParentId, walkToLeaf } from "../../../chat/live-history";
+import {
+  sentParentId,
+  walkToLeaf,
+} from "../../../chat/threads/[threadId]/messages/live-history";
 import { ApiProvider } from "../../../models/models";
-import { incognitoPageContactChannel } from "../../incognito-page-contact";
 import { subscriptionRunMeter } from "../../providers/native-agent/billing/subscription-run-meter";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
+import { incognitoPageContactChannel } from "../../stream/incognito-page-contact";
 import { GapFillExecutor } from "../attachments/gap-fill-executor";
 import { backgroundSummaries } from "../compacting/background-summary";
 import { createCompactionDecision } from "../compacting/notice";

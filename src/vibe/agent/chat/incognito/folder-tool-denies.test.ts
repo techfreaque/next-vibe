@@ -17,14 +17,14 @@ import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { cortexGuideFragment } from "../cortex/system-prompt";
-import { CORTEX_READ_ALIAS } from "../cortex/constants";
-import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
-import { IMAGE_GEN_ALIAS } from "../media/image-generation/constants";
+import { cortexGuideFragment } from "../../cortex/system-prompt";
+import { CORTEX_READ_ALIAS } from "../../cortex/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "../threads/media/constants";
+import { IMAGE_GEN_ALIAS } from "../../media/image-generation/constants";
 import {
   FOLDER_BLOCKED_CALLBACK_MODES,
   FOLDER_DENIED_TOOL_IDS,
-} from "./config";
+} from "../config";
 
 const incognito = {
   availableTools: null,

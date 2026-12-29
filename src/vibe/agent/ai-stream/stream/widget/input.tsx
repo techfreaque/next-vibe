@@ -60,7 +60,7 @@ import rootPermissionsDefinition from "../../../chat/folders/[rootFolderId]/root
 import { useChatBootContext } from "../../../chat/hooks/context";
 import { useChatStore } from "../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
-import { useModelSelectorState } from "../../../chat/model-selector-state";
+import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatSettings } from "../../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-client";
 import { endsWithCreditCard } from "../../../chat/threads/[threadId]/messages/credit-refusal";

@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { encodeReasoningDelta } from "../../../chat/reasoning-content";
+import { encodeReasoningDelta } from "../../../chat/threads/[threadId]/messages/reasoning-content";
 import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { advanceChainTip } from "./chain-tip";
 import type {

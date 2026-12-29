@@ -28,8 +28,8 @@ import {
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
 import { useChatBootContext } from "../../../../chat/hooks/context";
+import { useModelSelectorState } from "../../../../chat/hooks/model-selector-state";
 import { scopedTranslation as chatScopedTranslation } from "../../../../chat/i18n";
-import { useModelSelectorState } from "../../../../chat/model-selector-state";
 import {
   ComposerSelectionContext,
   ModelChoiceContext,

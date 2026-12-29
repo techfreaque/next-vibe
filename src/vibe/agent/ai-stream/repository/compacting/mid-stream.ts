@@ -22,7 +22,10 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { v4 as uuidv4 } from "uuid";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
+import {
+  selectLiveHistory,
+  walkBranch,
+} from "../../../chat/threads/[threadId]/messages/live-history";
 import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import { isProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";

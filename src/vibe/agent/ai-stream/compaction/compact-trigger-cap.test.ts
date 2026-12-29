@@ -10,24 +10,24 @@
 
 import { describe, expect, it } from "bun:test";
 
-import skillCreateDefinition from "../skills/create/definition";
-import skillDefinitions from "../skills/[id]/definition";
-import favoriteCreateDefinition from "../skills/favorites/create/definition";
-import favoriteDefinitions from "../skills/favorites/[id]/definition";
+import skillCreateDefinition from "../../skills/create/definition";
+import skillDefinitions from "../../skills/[id]/definition";
+import favoriteCreateDefinition from "../../skills/favorites/create/definition";
+import favoriteDefinitions from "../../skills/favorites/[id]/definition";
 import {
   chatModelOptions,
   ChatModelId,
   compactTriggerSchema,
   getChatModelById,
   MAX_COMPACT_TRIGGER,
-} from "./models";
+} from "../models";
 import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_MIN,
   COMPACT_TRIGGER_PERCENTAGE,
   getCompactTriggerCap,
   getModelCompactTriggerCap,
-} from "./repository/run-state/constants";
+} from "../repository/run-state/constants";
 
 describe("compact trigger cap", () => {
   it("matches the runtime clamp for GLM 5.3 Uncensored (1M context)", () => {

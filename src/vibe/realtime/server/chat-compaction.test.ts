@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   compactionNoticeChannel,
   type CompactionNotice,
-} from "../../agent/ai-stream/compaction-notice";
+} from "../../agent/ai-stream/compaction/compaction-notice";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";

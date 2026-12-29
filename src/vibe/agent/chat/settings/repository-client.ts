@@ -583,7 +583,7 @@ export class ChatSettingsRepositoryClient {
     );
 
     if (!params.automatic) {
-      const { useModelSelectorState } = await import("../model-selector-state");
+      const { useModelSelectorState } = await import("../hooks/model-selector-state");
       useModelSelectorState.getState().notePick();
     }
 

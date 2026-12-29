@@ -22,8 +22,8 @@ import React, { memo, useCallback, useMemo } from "react";
 
 import { Logo } from "@/vibe/ui/branding/logo";
 
-import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { getChatModelById } from "../../../../../../ai-stream/models";
+import { mayStreamInRoot } from "../../../../../../ai-stream/stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
 import { useSkill } from "../../../../../../skills/[id]/hooks";
 import type { ChatMessage } from "../../../../../db";

@@ -75,7 +75,7 @@ import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import React, { useCallback, useContext, useMemo, useState } from "react";
 
 import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
-import { useModelSelectorState } from "../../chat/model-selector-state";
+import { useModelSelectorState } from "../../chat/hooks/model-selector-state";
 import { ModelChoiceContext } from "../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import { parseSkillId } from "../../chat/slugify";

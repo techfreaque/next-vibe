@@ -10,8 +10,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { withOwnedPostedAttachments } from "./posted-attachment-access";
-import { getStorageAdapter } from "./storage/index";
-import { parseStorageUrl } from "./storage/url-utils";
+import { getStorageAdapter } from ".";
+import { parseStorageUrl } from "./url-utils";
 
 const user: JwtPayloadType = {
   isPublic: true,

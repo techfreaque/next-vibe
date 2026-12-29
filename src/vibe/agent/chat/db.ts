@@ -100,7 +100,7 @@ import {
   ThreadStreamingState,
   ThreadStreamingStateDB,
 } from "./enum";
-import type { QueueDelivery } from "./queue-delivery";
+import type { QueueDelivery } from "./threads/[threadId]/messages/queue-delivery";
 
 // Use these expressions in both the GIN indexes and their search queries.
 export function threadSearchVector(table: {
@@ -333,7 +333,7 @@ export type MessageMetadata = {
     end: string; // ISO timestamp
   };
   originalMessageIds?: string[]; // For audit/debugging
-  /** Messages a mid-stream summary did not cover (chat/live-history.ts). */
+  /** Messages a mid-stream summary did not cover (chat/threads/[threadId]/messages/live-history.ts). */
   keptMessageIds?: string[];
   /** True when one or more compacted messages contained generatedMedia or variants */
   containsMediaReferences?: boolean;

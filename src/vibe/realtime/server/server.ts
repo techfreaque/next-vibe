@@ -36,8 +36,8 @@ import {
   compactionHubRequestSchema,
   compactionNoticeChannel,
   isCompactionNoticeChannel,
-} from "../../agent/ai-stream/compaction-notice";
-import { isIncognitoPageContactChannel } from "../../agent/ai-stream/incognito-page-contact";
+} from "../../agent/ai-stream/compaction/compaction-notice";
+import { isIncognitoPageContactChannel } from "../../agent/ai-stream/stream/incognito-page-contact";
 import {
   DRAIN_HANDOFF_CHANNEL,
   DRAIN_HANDOFF_EVENT,

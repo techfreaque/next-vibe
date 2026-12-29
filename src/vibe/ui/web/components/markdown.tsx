@@ -1,6 +1,6 @@
 "use client";
 
-import { displayReasoningText } from "next-vibe/agent/chat/reasoning-content";
+import { displayReasoningText } from "next-vibe/agent/chat/threads/[threadId]/messages/reasoning-content";
 import {
   mediaDownloadHref,
   sanitizeDownloadName,

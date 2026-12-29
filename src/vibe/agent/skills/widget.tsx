@@ -68,7 +68,7 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useProviderAvailability } from "../availability/env-availability-store";
-import { useModelSelectorState } from "../chat/model-selector-state";
+import { useModelSelectorState } from "../chat/hooks/model-selector-state";
 import { useChatSettings } from "../chat/settings/hooks";
 import { parseSkillId } from "../chat/slugify";
 import { getAvailableChatModelCount } from "../models/all-models";

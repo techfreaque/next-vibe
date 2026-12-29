@@ -8,8 +8,8 @@ import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
-import { encodeReasoningDelta } from "../../../../chat/reasoning-content";
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
+import { encodeReasoningDelta } from "../../../../chat/threads/[threadId]/messages/reasoning-content";
 import type { ChatModelId } from "../../../models";
 import type {
   NativeRunFence,

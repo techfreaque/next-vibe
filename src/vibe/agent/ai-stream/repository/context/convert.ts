@@ -23,8 +23,6 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { isSummaryRow } from "../../../chat/live-history";
-import { decodeReasoningText } from "../../../chat/reasoning-content";
 import {
   type ChatMediaNames,
   chatMediaNames,
@@ -48,6 +46,8 @@ import {
   creditRefusalIsPrivate,
   isCreditRefusalMessage,
 } from "../../../chat/threads/[threadId]/messages/credit-refusal";
+import { isSummaryRow } from "../../../chat/threads/[threadId]/messages/live-history";
+import { decodeReasoningText } from "../../../chat/threads/[threadId]/messages/reasoning-content";
 import {
   compactVideoForVision,
   DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES,

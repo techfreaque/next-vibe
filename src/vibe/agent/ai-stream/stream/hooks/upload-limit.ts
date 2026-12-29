@@ -19,7 +19,10 @@ import {
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
+import {
+  selectLiveHistory,
+  walkBranch,
+} from "../../../chat/threads/[threadId]/messages/live-history";
 import {
   CHAT_LARGE_UPLOAD_MAX_BYTES,
   CHAT_LARGE_UPLOAD_MAX_FILES,

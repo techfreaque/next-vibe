@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
-import { isCompactionNoticeChannel } from "../agent/ai-stream/compaction-notice";
-import { isIncognitoPageContactChannel } from "../agent/ai-stream/incognito-page-contact";
+import { isCompactionNoticeChannel } from "../agent/ai-stream/compaction/compaction-notice";
+import { isIncognitoPageContactChannel } from "../agent/ai-stream/stream/incognito-page-contact";
 import {
   explicitUpstreamHttpStatus,
   isProviderTermsRefusalText,

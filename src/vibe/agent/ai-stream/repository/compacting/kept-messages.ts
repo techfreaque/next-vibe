@@ -1,7 +1,7 @@
 /**
  * Which stored rows a mid-stream compacting keeps verbatim. The partition cuts
  * the prompt (AI SDK messages, no row ids); this names the rows behind the kept
- * part, so the summary row can list them (chat/live-history.ts).
+ * part, so the summary row can list them (chat/threads/[threadId]/messages/live-history.ts).
  */
 
 import "server-only";

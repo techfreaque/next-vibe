@@ -75,7 +75,6 @@ import { fetchAncestorBranch } from "../../../../ai-stream/repository/context/tr
 import { normalizeWaitingExecuteToolCall } from "../../../../ai-stream/repository/tools/execute-tool-args";
 import { SkillsRepository } from "../../../../skills/repository";
 import { clientPostedMetadata } from "../../../attachment-safety";
-import { bubbleFolderActivity } from "../../../bubble-folder-activity";
 import {
   CHAT_MESSAGE_COLUMNS,
   chatFolders,
@@ -92,6 +91,7 @@ import {
   ThreadStatusDB,
   ThreadStreamingState,
 } from "../../../enum";
+import { bubbleFolderActivity } from "../../../folders/bubble-folder-activity";
 import { scopedTranslation as chatScopedTranslation } from "../../../i18n";
 import {
   canPostInThread,
@@ -100,7 +100,7 @@ import {
   isOtherAccountsPrivateThread,
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
-import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
+import { withOwnedPostedAttachments } from "../../../storage/posted-attachment-access";
 import { storeReceivedFiles } from "../../../storage/received-files";
 import {
   isCompletedGeneratedMedia,

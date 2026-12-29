@@ -21,7 +21,7 @@ import { useCallback, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { type ChatModelId, getChatModelById } from "../../ai-stream/models";
-import { useModelSelectorState } from "../../chat/model-selector-state";
+import { useModelSelectorState } from "../../chat/hooks/model-selector-state";
 import type { PUBLIC_RULES_VERSION } from "./constants";
 import { arePublicRulesCurrent, isUncensoredContent } from "./constants";
 import type { UncensoredConsentStatus } from "./definition";

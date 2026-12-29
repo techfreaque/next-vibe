@@ -14,7 +14,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { isSummaryRow } from "../../../chat/live-history";
+import { isSummaryRow } from "../../../chat/threads/[threadId]/messages/live-history";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import {
   type TokenCalibration,
@@ -518,7 +518,7 @@ export async function shouldTriggerCompacting(
   const lastSuccessfulCompactingMessage =
     branchMessages.findLast(isSummaryRow) ?? null;
 
-  // The branch is already cut to its live part (chat/live-history.ts): kept
+  // The branch is already cut to its live part (chat/threads/[threadId]/messages/live-history.ts): kept
   // messages are older than the summary but not in it.
   const messagesToCompact = branchMessages.filter(
     (m) => !m.metadata?.isCompacting && m.id !== currentUserMessageId,

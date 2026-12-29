@@ -39,8 +39,8 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { chatFolders, chatMessages, chatThreads } from "./db";
-import { ChatMessageRole, ThreadStatus, ThreadStreamingState } from "./enum";
+import { chatFolders, chatMessages, chatThreads } from "../db";
+import { ChatMessageRole, ThreadStatus, ThreadStreamingState } from "../enum";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const stamp = Date.now();

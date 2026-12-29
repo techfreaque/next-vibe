@@ -43,7 +43,7 @@ import { CreditTransactionType } from "@/credits/enum";
 import type { AiStreamPostRequestOutput } from "../../../stream/definition";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
-import { encodeReasoningDelta } from "../../../../chat/reasoning-content";
+import { encodeReasoningDelta } from "../../../../chat/threads/[threadId]/messages/reasoning-content";
 import { splitThinking } from "../../../../chat/threads/[threadId]/messages/widget/details-display";
 import { calculateTokenCostUsd } from "../../../../models/models";
 import { agentUsageLedger } from "../../../../usage-meter/db";

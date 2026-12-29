@@ -13,7 +13,10 @@ import {
   chatMessages,
 } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
-import { isSummaryRow, selectLiveHistory } from "../../../chat/live-history";
+import {
+  isSummaryRow,
+  selectLiveHistory,
+} from "../../../chat/threads/[threadId]/messages/live-history";
 
 /**
  * Branch-aware parent resolution utilities.
@@ -136,7 +139,7 @@ export async function walkToLeafMessage(
  *
  * Stops at a successful compacting boundary (isCompacting=true,
  * compactingFailed != true) so summarized history is not included, adds the
- * messages that summary kept (chat/live-history.ts), and caps
+ * messages that summary kept (chat/threads/[threadId]/messages/live-history.ts), and caps
  * recursion at `maxDepth` hops with a cycle guard so uncompacted threads or
  * corrupt cycles can never stall PostgreSQL row decoding unboundedly.
  *

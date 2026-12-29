@@ -12,8 +12,8 @@
  * Client-safe: the browser sends incognito history by the same rule.
  */
 
-import type { ChatMessage } from "./db";
-import { ChatMessageRole } from "./enum";
+import type { ChatMessage } from "../../../db";
+import { ChatMessageRole } from "../../../enum";
 
 type LeafRow = Pick<ChatMessage, "id" | "parentId" | "createdAt">;
 type HistoryRow = Pick<ChatMessage, "id" | "role" | "metadata">;
