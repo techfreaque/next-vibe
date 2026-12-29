@@ -2,7 +2,7 @@
  * Shared types and pure helpers of the Cortex workspace.
  */
 
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import type { CortexListResponseOutput } from "next-vibe/agent/cortex/list/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 

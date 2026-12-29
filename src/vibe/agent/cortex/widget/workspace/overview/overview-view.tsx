@@ -1,7 +1,7 @@
 "use client";
 
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import { RelativeDate } from "next-vibe/agent/cortex/_shared/relative-date";
 import {
   cortexFolderName,
@@ -42,6 +42,9 @@ import { useCarriedRules } from "../use-carried-rules";
 import type { Place } from "../workspace-types";
 import { CorrectInPlace, type Correction } from "./correct-in-place";
 import { DREAM, NightBrief, openQuestions, reportOf } from "./night-details";
+
+/** Protected files in view before "Show all", in a single column. */
+const GUARDED_ON_PHONE = 3;
 
 /** Who may change a file, as its row says it. */
 const GUARD_LABELS = {
@@ -95,8 +98,8 @@ export function OverviewView({
   const carried = useCarriedRules(user, logger) ?? [];
   const dream = useEndpoint(dreamDefinitions, DREAM, logger, user).read;
   const opener = useFileOpener();
-  /** What is folded out where everything stands in one column. */
-  const [unfolded, setUnfolded] = useState<"night" | "guarded" | null>(null);
+  const [nightOpen, setNightOpen] = useState(false);
+  const [allGuarded, setAllGuarded] = useState(false);
   const nameOf = (path: string): string =>
     opener?.nameOf(path) ?? readableFileName(path, locale);
   const lastRun = dream?.data?.last;
@@ -160,22 +163,18 @@ export function OverviewView({
     />
   ) : null;
   const guarded =
-    data.guarded.length === 0 ? (
-      <Quiet>{t("start.guardedEmpty")}</Quiet>
-    ) : (
-      data.guarded.map(({ path, isFolder, protectionMode }) => (
-        <LineButton
-          key={path}
-          path={path}
-          isFolder={isFolder}
-          label={isFolder ? cortexFolderName(path, locale) : nameOf(path)}
-          end={dreamT(GUARD_LABELS[protectionMode])}
-          onClick={() => onOpen({ view: isFolder ? "folder" : "file", path })}
-        />
-      ))
-    );
-  const unfold = (part: "night" | "guarded"): void =>
-    setUnfolded(unfolded === part ? null : part);
+    data.guarded.length === 0
+      ? [<Quiet key="none">{t("start.guardedEmpty")}</Quiet>]
+      : data.guarded.map(({ path, isFolder, protectionMode }) => (
+          <LineButton
+            key={path}
+            path={path}
+            isFolder={isFolder}
+            label={isFolder ? cortexFolderName(path, locale) : nameOf(path)}
+            end={dreamT(GUARD_LABELS[protectionMode])}
+            onClick={() => onOpen({ view: isFolder ? "folder" : "file", path })}
+          />
+        ));
   /** Empty sections would hide the one thing to do first. */
   const isNew = known === 0;
 
@@ -234,20 +233,36 @@ export function OverviewView({
                       )
                     : null
                 }
-                open={report ? undefined : unfolded === "night"}
-                onClick={() => (report ? openFile(report) : unfold("night"))}
+                detail={
+                  report && typeof lastRun.text === "string"
+                    ? lastRun.text
+                    : undefined
+                }
+                open={report ? undefined : nightOpen}
+                onClick={() =>
+                  report ? openFile(report) : setNightOpen(!nightOpen)
+                }
               >
                 {receipt}
               </CardRow>
             ) : null}
-            <CardRow
-              label={t("start.guarded")}
-              value={number.format(data.guarded.length)}
-              open={unfolded === "guarded"}
-              onClick={() => unfold("guarded")}
-            >
-              {guarded}
-            </CardRow>
+            <Div className="flex flex-col px-3 py-2">
+              <H3 className="m-0 text-sm font-medium tracking-normal">
+                {t("start.guarded")}
+              </H3>
+              {guarded.slice(0, allGuarded ? undefined : GUARDED_ON_PHONE)}
+              {!allGuarded && guarded.length > GUARDED_ON_PHONE ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="unset"
+                  onClick={() => setAllGuarded(true)}
+                  className="min-h-11 self-start text-sm"
+                >
+                  {t("start.all", { count: number.format(guarded.length) })}
+                </Button>
+              ) : null}
+            </Div>
             <CardRow
               label={t("start.changes")}
               value={null}
@@ -455,12 +470,15 @@ export function OverviewView({
 function CardRow({
   label,
   value,
+  detail,
   open,
   onClick,
   children,
 }: {
   label: string;
   value: string | null;
+  /** What it is about, before it is opened. */
+  detail?: string;
   /** Only where it folds out. */
   open?: boolean;
   onClick: () => void;
@@ -474,22 +492,29 @@ function CardRow({
         size="unset"
         aria-expanded={open}
         onClick={onClick}
-        className="min-h-11 justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-normal"
+        className="min-h-11 flex-col items-stretch justify-center gap-0.5 whitespace-normal rounded-lg px-3 py-2 text-left text-sm font-normal"
       >
-        <Span className="min-w-0">{label}</Span>
-        <Span className="flex shrink-0 items-center gap-1 text-muted-foreground">
-          {value}
-          {open === undefined ? (
-            <ChevronRight className="h-4 w-4" />
-          ) : (
-            <ChevronDown
-              className={cn(
-                "h-4 w-4 transition-transform",
-                open && "rotate-180",
-              )}
-            />
-          )}
+        <Span className="flex items-center justify-between gap-3">
+          <Span className="min-w-0 font-medium">{label}</Span>
+          <Span className="flex shrink-0 items-center gap-1">
+            {value}
+            {open === undefined ? (
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-muted-foreground transition-transform",
+                  open && "rotate-180",
+                )}
+              />
+            )}
+          </Span>
         </Span>
+        {detail ? (
+          <Span className="line-clamp-3 text-muted-foreground [overflow-wrap:anywhere]">
+            {detail}
+          </Span>
+        ) : null}
       </Button>
       {open ? <Div className="flex flex-col px-3 pb-2">{children}</Div> : null}
     </Div>

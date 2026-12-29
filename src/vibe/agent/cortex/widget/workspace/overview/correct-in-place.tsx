@@ -154,6 +154,7 @@ export function CorrectInPlace({
           size="sm"
           disabled={!isUnsaved || saving || conflict}
           onClick={onSave}
+          className="[@media(hover:none)]:h-11 [@media(hover:none)]:px-5"
           title={t("done.saveKeys")}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -165,6 +166,7 @@ export function CorrectInPlace({
           size="sm"
           disabled={saving}
           onClick={onCancel}
+          className="[@media(hover:none)]:h-11"
         >
           {t("dialogs.cancel")}
         </Button>
@@ -174,7 +176,7 @@ export function CorrectInPlace({
           size="unset"
           disabled={saving}
           onClick={onFull}
-          className="ml-auto min-h-9 text-xs"
+          className="ml-auto min-h-9 text-xs [@media(hover:none)]:min-h-11"
         >
           {t("start.fullEditor")}
         </Button>

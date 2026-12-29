@@ -42,9 +42,9 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
-import { readableFileName } from "../../_shared/file-name-link";
 import { useFileOpener } from "../../_shared/file-opener";
 import { formatBytes } from "../../_shared/format-bytes";
+import { readableFileName } from "../../_shared/readable-file-name";
 import { AskedFields } from "../../preview/change-preview";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
 import { scopedTranslation } from "../i18n";

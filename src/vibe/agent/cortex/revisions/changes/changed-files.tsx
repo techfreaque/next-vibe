@@ -16,8 +16,8 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
 
-import { readableFileName } from "../../_shared/file-name-link";
 import { useFileOpener } from "../../_shared/file-opener";
+import { readableFileName } from "../../_shared/readable-file-name";
 import { scopedTranslation } from "../i18n";
 import changesDefinitions, {
   type CortexChangesResponseOutput,

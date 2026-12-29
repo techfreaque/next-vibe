@@ -2,8 +2,8 @@
 
 import { isAutomaticMediaFile } from "next-vibe/agent/cortex/_shared/cortex-nav";
 import { DomainEnrichment } from "next-vibe/agent/cortex/_shared/domain-enrichment";
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import { CortexMediaPreview } from "next-vibe/agent/cortex/_shared/media-preview";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import { isOwnCortexPath } from "next-vibe/agent/cortex/_shared/roots";
 import { besideMedia } from "next-vibe/agent/cortex/_shared/text-utils";
 import { DREAM_LOG } from "next-vibe/agent/cortex/dream/paths";
@@ -36,6 +36,7 @@ import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { useResizeObserver } from "next-vibe/ui/hooks/use-resize-observer";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -223,6 +224,7 @@ export function FileView({
   const editable =
     data !== undefined && !data.readonly && !data.truncated && !isMedia;
   const isUnsaved = draft !== undefined;
+  const editId = `edit:${path}`;
   // An empty new file is there to be written.
   const editing = wantsEdit ?? (isUnsaved || (editable && stored === ""));
   // Somebody else saved this file while the person was writing.
@@ -231,6 +233,16 @@ export function FileView({
     data !== undefined &&
     file.base !== undefined &&
     file.base !== stored;
+  // A save ends the writing: the text stands there as it was saved.
+  const isSaved = save.status === "saved" && !isUnsaved;
+  const wasSaved = useRef(isSaved);
+  useEffect(() => {
+    if (isSaved && !wasSaved.current) {
+      setEditing(false);
+      requestAnimationFrame(() => getElementById(editId)?.focus());
+    }
+    wasSaved.current = isSaved;
+  }, [isSaved, editId]);
   const formatted =
     isNote(path) && !asText && canEditFormatted(splitHeader(stored)[1]);
   // A chat's own picture or sound: all there is to it is the file and its chat.
@@ -384,7 +396,9 @@ export function FileView({
                       {t("actions.keep")}
                     </Button>
                   ) : null}
-                  {editable && editing && !isUnsaved ? (
+                  {compared && !isUnsaved ? null : editable &&
+                    editing &&
+                    !isUnsaved ? (
                     // Nothing waits: what is written is saved.
                     <Button
                       type="button"
@@ -420,6 +434,7 @@ export function FileView({
                     </>
                   ) : editable && !isNight ? (
                     <Button
+                      id={editId}
                       type="button"
                       size="sm"
                       variant={original ? "outline" : "default"}
@@ -628,7 +643,7 @@ export function FileView({
                     asText={!formatted}
                     locale={locale}
                     onChange={(next) => {
-                      // Saving does not end the writing.
+                      // Also when all of it is deleted again.
                       setEditing(true);
                       onDraft(
                         path,

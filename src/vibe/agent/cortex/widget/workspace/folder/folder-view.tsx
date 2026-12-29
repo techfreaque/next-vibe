@@ -1,8 +1,8 @@
 "use client";
 
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import { formatBytes } from "next-vibe/agent/cortex/_shared/format-bytes";
 import { CortexProtectionControl } from "next-vibe/agent/cortex/_shared/protection-toggle";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import {
   cortexFolderName,
   cortexRootOf,

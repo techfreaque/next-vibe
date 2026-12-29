@@ -218,6 +218,10 @@ describe("Cortex Search E2E", () => {
   let restoreEmbedding: (() => void) | undefined;
 
   beforeAll(async () => {
+    // Off on some installations. Here a chat has its vector.
+    cortexEnv.CORTEX_EMBED_CHATS = true;
+    // Names count only where a test gives them a vector.
+    vi.spyOn(embeddingService, "embedTogether").mockResolvedValue(null);
     const embedding = Array<number>(embeddingService.EMBEDDING_DIMENSIONS).fill(0);
     embedding[0] = 1;
     const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
@@ -246,6 +250,60 @@ describe("Cortex Search E2E", () => {
       restoreEmbedding?.();
     }
   }, SEARCH_TIMEOUT);
+
+  it("puts the file whose name fits the question before one whose text does", async () => {
+    const vector = (...start: number[]): number[] => [
+      ...start,
+      ...Array<number>(embeddingService.EMBEDDING_DIMENSIONS - start.length).fill(0),
+    ];
+    const folder = "/documents/search-names";
+    const [passing, plan] = [`${folder}/letter.md`, `${folder}/moving-plan.md`];
+    const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
+    const usual = provider.getMockImplementation();
+    provider.mockImplementation((text) =>
+      Promise.resolve({
+        embedding: text.includes("letter.md")
+          ? vector(0.6, 0.8)
+          : text.includes("moving-plan.md")
+            ? vector(0.5, 0, 0.866)
+            : vector(1),
+        costUsd: 0,
+        reportedCostUsd: 0,
+        fallbackCostUsd: 0,
+        providerJobIds: [],
+      }),
+    );
+    const names = vi.spyOn(embeddingService, "embedTogether");
+    try {
+      await writeFile(passing, "Greetings");
+      await writeFile(plan, "Dates");
+      await drainQueuedEmbeddings();
+      const ranked = async (): Promise<string[]> => {
+        const res = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query: "zxqrelocation", path: folder, maxResults: 10 },
+          user,
+        });
+        return res.success
+          ? res.data.results.map(({ resultPath }) => resultPath)
+          : [res.message];
+      };
+      expect(await ranked()).toEqual([passing, plan]);
+      names.mockImplementationOnce((texts) =>
+        Promise.resolve(
+          texts.map((name) =>
+            name === "Moving plan" ? vector(0.9, 0.436) : vector(0, 1),
+          ),
+        ),
+      );
+      expect(await ranked()).toEqual([plan, passing]);
+    } finally {
+      if (usual) {
+        provider.mockImplementation(usual);
+      }
+    }
+  });
 
   it("finds historical skill paths under the current listed variant", async () => {
     const slug = `${SKILL_SLUG}-legacy`;

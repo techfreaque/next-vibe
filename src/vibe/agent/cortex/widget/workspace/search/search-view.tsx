@@ -1,7 +1,7 @@
 "use client";
 
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import {
   cortexFolderName,
   cortexRootOf,

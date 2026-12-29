@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { freeName } from "./free-name";
-import { textExcerpt } from "./text-utils";
+import { readableText, textExcerpt } from "./text-utils";
 
 describe("excerpt of a file", () => {
   it("is its text without header, title and signs", () => {
@@ -10,6 +10,12 @@ describe("excerpt of a file", () => {
         "---\npinned: true\n---\n# Rules\n\n- **Short** answers\n- See [the plan](/documents/plan.md).\n- No emojis",
       ),
     ).toBe("Short answers · See the plan. No emojis");
+  });
+
+  it("ends in words where it was cut after a sign", () => {
+    expect(readableText("- Date: 14 March\n\n##...")).toBe(
+      "Date: 14 March...",
+    );
   });
 
   it("names a file as a person does", () => {

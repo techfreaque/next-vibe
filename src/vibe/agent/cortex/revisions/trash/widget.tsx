@@ -40,8 +40,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { CortexNav, parentDir } from "../../_shared/cortex-nav";
-import { readableFileName } from "../../_shared/file-name-link";
 import { formatBytes } from "../../_shared/format-bytes";
+import { readableFileName } from "../../_shared/readable-file-name";
 import { cortexFolderName } from "../../_shared/roots";
 import { CortexRevisionSource } from "../enum";
 import { scopedTranslation } from "../i18n";

@@ -32,15 +32,15 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "Cari di file Anda",
-    hint: "Cari nama, kata, atau makna",
+    hint: "Cari nama, kata, atau topik",
     clear: "Hapus pencarian",
     everywhere: "Cari “{{query}}” di semuanya",
     title: "Hasil untuk “{{query}}”",
     failed: "Pencarian gagal",
     none: "Tidak ada hasil",
     noneHint:
-      "Coba dengan lebih sedikit kata, atau katakan dengan cara lain. Maknanya juga dicari.",
-    byMeaning: "Mirip maknanya",
+      "Coba dengan lebih sedikit kata, atau sebut topiknya dengan cara lain.",
+    byMeaning: "Tentang hal yang sama",
     noneFits: "Tidak ada yang benar-benar cocok",
     closest: "Sedikit berkaitan",
     offline:
@@ -90,8 +90,8 @@ export const translations: typeof enTranslations = {
     rename: "Ganti nama",
     move: "Pindahkan",
     copy: "Duplikat",
-    pin: "Selalu ingat ini",
-    unpin: "Tidak perlu selalu diingat",
+    pin: "Berlakukan di setiap obrolan",
+    unpin: "Jangan lagi berlakukan di setiap obrolan",
     keep: "Simpan ke dokumen saya",
     download: "Unduh",
     copyPath: "Salin jalur",
@@ -134,8 +134,8 @@ export const translations: typeof enTranslations = {
     deletedMany: "{{count}} item ada di sampah",
     uploaded: "{{count}} diunggah",
     kept: "Tersimpan di dokumen Anda",
-    pinned: "AI Anda kini mengingat ini di setiap chat",
-    unpinned: "AI Anda tidak lagi selalu mengingat ini",
+    pinned: "Kini berlaku di setiap obrolan",
+    unpinned: "Tidak lagi berlaku di setiap obrolan",
     pathCopied: "Jalur disalin",
     textCopied: "Teks disalin",
     undoFailed: "Tindakan ini tidak bisa diurungkan",
@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
     pinnedHint:
       "Ikut di setiap chat dengan {{chars}} karakter. Satu file boleh sampai {{limit}}, semuanya bersama {{total}}.",
     notPinnedHint: "AI Anda membaca ini hanya saat obrolan membahasnya.",
-    protection: "Perlindungan",
+    protection: "Siapa yang boleh mengubahnya",
     protectionHint:
       "Menentukan apakah AI Anda boleh mengubah atau menghapus file ini. Anda selalu bisa.",
     lines: "Baris: {{lines}} · {{size}}",
@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
   },
   history: {
     inTrash: "Lihat di sampah",
-    always: "Selalu diingat",
+    always: "Berlaku di setiap obrolan",
     whenFits: "Hanya saat obrolan membahasnya",
     loading: "Memuat",
     restoreDiff: "Jika Anda memulihkan versi ini",

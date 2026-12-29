@@ -1,4 +1,4 @@
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import {
   cortexFolderName,
   readableName,

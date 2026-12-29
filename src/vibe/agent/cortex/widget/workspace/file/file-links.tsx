@@ -1,4 +1,4 @@
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import type { CortexReadResponseOutput } from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
 import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";

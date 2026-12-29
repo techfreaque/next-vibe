@@ -26,10 +26,12 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { chatThreads } from "../../chat/db";
 import { isUuid } from "../../chat/slugify";
 import { cortexCoverage } from "../_shared/read-ledger";
+import { readableFileName } from "../_shared/readable-file-name";
 import { stripFrontmatter, truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
 import { embedsPath } from "../embeddings/chat-embedding";
+import { embedTogether } from "../embeddings/service";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import { uploadKey } from "../mounts/uploads";
 import {
@@ -55,11 +57,17 @@ const FTS_WEIGHT = 0.4;
 const VECTOR_WEIGHT = 0.6;
 
 /**
- * Cosine similarity from which a text is about the question. Measured on
- * questions with a known answer (0.47 and up, a short plan with dates and
- * prices is the lowest) and without one (0.43 at most).
+ * Similarity (text and name, averaged) from which a file is about the
+ * question. None of 10 questions without an answer reaches it, and 35 of 37
+ * with one have it in view.
  */
 const MEANING_FROM = 0.46;
+
+/** Further behind the best hit it is no answer. */
+const MEANING_WITHIN = 0.08;
+
+/** Files whose name is compared too. Beyond them nothing fits the question. */
+const MEANING_CANDIDATES = 40;
 
 /** How a file begins. An empty chat has nothing but its header. */
 function excerptOf(content: string): string {
@@ -142,7 +150,7 @@ export class CortexSearchRepository {
               userId,
               query,
               path,
-              maxResults * 2,
+              Math.min(maxResults * 2, MEANING_CANDIDATES),
               logger,
               user,
               locale,
@@ -415,14 +423,23 @@ async function runVectorSearch(
         )
         .limit(limit);
 
+  // A text covers many things, its name says what it is about. With both the
+  // wanted file came first for 30 of 37 questions, with the text alone for 25.
+  const names = await embedTogether(
+    rows.map((row) => readableFileName(row.path, locale)),
+    toolExecutionContext,
+  );
+
   // cortex_nodes is an index: content is NULL for virtual mounts. The excerpt
   // is resolved from the source AFTER merge, only for the final top-N (see
   // resolveExcerpts). Native paths still carry content in the column, so use it
   // directly when present to avoid an extra read.
-  return rows.map((row) => ({
+  return rows.map((row, at) => ({
     path: row.path,
     excerpt: row.content !== null ? excerptOf(row.content) : "",
-    score: row.similarity, // Already 0-1 (cosine similarity)
+    score: names
+      ? (row.similarity + cosineSimilarity(queryEmbedding, names[at])) / 2
+      : row.similarity,
     updatedAt: row.updatedAt,
     source: "vector" as const,
   }));
@@ -868,6 +885,8 @@ function mergeResults(
     }
   }
 
+  const closest = Math.max(0, ...vectorResults.map(({ score }) => score));
+
   // Compute combined scores and sort DB results
   const combined: CortexSearchResponseOutput["results"] = [
     ...resultMap.entries(),
@@ -875,19 +894,18 @@ function mergeResults(
     .map(([resultPath, data]) => ({
       resultPath,
       excerpt: data.excerpt,
-      score:
-        Math.round(
-          (data.ftsScore * FTS_WEIGHT + data.vectorScore * VECTOR_WEIGHT) * 100,
-        ) / 100,
+      score: data.ftsScore * FTS_WEIGHT + data.vectorScore * VECTOR_WEIGHT,
       match:
         data.ftsScore > 0
           ? ("words" as const)
-          : data.vectorScore >= MEANING_FROM
+          : data.vectorScore >= Math.max(MEANING_FROM, closest - MEANING_WITHIN)
             ? ("meaning" as const)
             : ("distant" as const),
       updatedAt: data.updatedAt,
     }))
-    .toSorted((a, b) => b.score - a.score);
+    // Rounded first, close hits would stand in any order.
+    .toSorted((a, b) => b.score - a.score)
+    .map((hit) => ({ ...hit, score: Math.round(hit.score * 100) / 100 }));
 
   // Append virtual and template results (dedup against DB results)
   const seen = new Set(combined.map((r) => r.resultPath));

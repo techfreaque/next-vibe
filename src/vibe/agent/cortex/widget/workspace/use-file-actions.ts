@@ -1,8 +1,8 @@
 "use client";
 
 import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import { freeName } from "next-vibe/agent/cortex/_shared/free-name";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import deleteDefinitions from "next-vibe/agent/cortex/delete/definition";
 import listDefinitions from "next-vibe/agent/cortex/list/definition";
 import overviewDefinitions from "next-vibe/agent/cortex/list/overview/definition";

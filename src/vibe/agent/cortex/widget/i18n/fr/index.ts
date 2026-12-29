@@ -32,15 +32,14 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "Rechercher dans vos fichiers",
-    hint: "Chercher par nom, mot ou sens",
+    hint: "Chercher par nom, mot ou sujet",
     clear: "Effacer la recherche",
     everywhere: "Chercher « {{query}} » partout",
     title: "Résultats pour « {{query}} »",
     failed: "La recherche n’a pas abouti",
     none: "Aucun résultat",
-    noneHint:
-      "Essayez avec moins de mots, ou dites-le autrement. Le sens compte aussi.",
-    byMeaning: "Proche par le sens",
+    noneHint: "Essayez avec moins de mots, ou nommez le sujet autrement.",
+    byMeaning: "Sur le même sujet",
     noneFits: "Rien ne correspond vraiment",
     closest: "Vaguement en rapport",
     offline:
@@ -89,8 +88,8 @@ export const translations: typeof enTranslations = {
     rename: "Renommer",
     move: "Déplacer",
     copy: "Dupliquer",
-    pin: "Toujours garder en tête",
-    unpin: "Ne plus garder en tête",
+    pin: "Appliquer dans chaque chat",
+    unpin: "Ne plus appliquer dans chaque chat",
     keep: "Enregistrer dans mes documents",
     download: "Télécharger",
     copyPath: "Copier le chemin",
@@ -136,8 +135,8 @@ export const translations: typeof enTranslations = {
     deletedMany: "{{count}} éléments sont dans la corbeille",
     uploaded: "Envoyés : {{count}}",
     kept: "Enregistré dans vos documents",
-    pinned: "Votre IA garde maintenant cela en tête dans chaque chat",
-    unpinned: "Votre IA ne garde plus cela en tête",
+    pinned: "Valable maintenant dans chaque chat",
+    unpinned: "N'est plus valable dans chaque chat",
     pathCopied: "Chemin copié",
     textCopied: "Texte copié",
     undoFailed: "Impossible d'annuler cette action",
@@ -212,7 +211,7 @@ export const translations: typeof enTranslations = {
     pinnedHint:
       "Accompagne chaque chat avec {{chars}} caractères. Un fichier peut en avoir jusqu'à {{limit}}, tous ensemble {{total}}.",
     notPinnedHint: "Votre IA ne le lit que si le chat en parle.",
-    protection: "Protection",
+    protection: "Qui peut le modifier",
     protectionHint:
       "Détermine si votre IA peut modifier ou supprimer ce fichier. Vous, vous le pouvez toujours.",
     lines: "Lignes : {{lines}} · {{size}}",
@@ -223,7 +222,7 @@ export const translations: typeof enTranslations = {
   },
   history: {
     inTrash: "Voir dans la corbeille",
-    always: "Toujours pris en compte",
+    always: "Valable dans chaque chat",
     whenFits: "Seulement si le chat en parle",
     loading: "Chargement",
     restoreDiff: "Si vous restaurez cette version",

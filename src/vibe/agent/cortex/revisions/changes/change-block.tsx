@@ -5,8 +5,8 @@ import { Div } from "next-vibe/ui/components/div";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useState } from "react";
 
-import { readableFileName } from "../../_shared/file-name-link";
 import { useFileOpener } from "../../_shared/file-opener";
+import { readableFileName } from "../../_shared/readable-file-name";
 import { RelativeDate } from "../../_shared/relative-date";
 import { scopedTranslation } from "../i18n";
 import { CORTEX_REVISION_SOURCE_LABELS } from "../source-labels";

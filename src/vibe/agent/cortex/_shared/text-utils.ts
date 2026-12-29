@@ -113,6 +113,8 @@ export function readableText(piece: string): string {
     .replaceAll(/<!--[\s\S]*?(?:-->|$)/g, "")
     .replaceAll(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replaceAll(/^\s*(?:#{1,6}|[-*+>]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, "")
+    // Cut right after such a sign, nothing is left of the line.
+    .replace(/\n\s*(?:#{1,6}|[-*+>])\s*(?=(?:\.{3}|…)$)/, "")
     .replaceAll(/\*\*|__|`/g, "")
     // A person knows a file by its name.
     .replaceAll(

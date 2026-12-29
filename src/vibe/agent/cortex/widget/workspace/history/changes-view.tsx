@@ -1,10 +1,10 @@
 "use client";
 
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import {
   FileOpenerProvider,
   useFileOpener,
 } from "next-vibe/agent/cortex/_shared/file-opener";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import changesDefinitions from "next-vibe/agent/cortex/revisions/changes/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

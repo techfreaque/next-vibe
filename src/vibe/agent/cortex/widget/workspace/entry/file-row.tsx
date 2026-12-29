@@ -1,4 +1,4 @@
-import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
 import type { CortexOverviewFile } from "next-vibe/agent/cortex/list/overview/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -109,11 +109,16 @@ export function FileRow({
   return (
     <Div
       className={cn(
-        "group relative -mx-2 flex max-w-3xl flex-col gap-0.5 rounded-md px-2 py-2",
+        "relative -mx-2 grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 rounded-md px-2 py-2",
         !editor && "hover:bg-accent",
       )}
     >
-      <Div className="flex items-start gap-2">
+      <Div
+        className={cn(
+          "flex items-start gap-2",
+          editor ? "col-span-2" : "col-start-1 [@media(hover:none)]:col-span-2",
+        )}
+      >
         <Button
           type="button"
           variant="ghost"
@@ -122,32 +127,42 @@ export function FileRow({
           onClick={() => onOpen(file.path)}
           className={cn(
             "min-w-0 whitespace-normal text-left font-normal hover:bg-transparent",
-            // The whole row opens the note. The pencil lies on top of it.
+            // The whole row opens the note. "Correct" lies on top of it.
             !editor && "after:absolute after:inset-0 after:rounded-md",
           )}
         >
           {label}
         </Button>
         {onUndo && !editor ? (
-          <Span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium leading-5">
-            <Check className="h-3.5 w-3.5" />
-            {t("file.saved")}
-          </Span>
+          <>
+            <Span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium leading-5">
+              <Check className="h-3.5 w-3.5" />
+              {t("file.saved")}
+            </Span>
+            <Button
+              type="button"
+              variant="link"
+              size="unset"
+              aria-label={`${t("done.undo")}: ${shown}`}
+              title={t("done.undoKeys")}
+              onClick={onUndo}
+              className="relative z-10 mt-px shrink-0 text-xs leading-5 before:absolute before:-inset-3"
+            >
+              {t("done.undo")}
+            </Button>
+          </>
         ) : null}
-        {onUndo && !editor ? (
-          <Button
-            type="button"
-            variant="link"
-            size="unset"
-            aria-label={`${t("done.undo")}: ${shown}`}
-            title={t("done.undoKeys")}
-            onClick={onUndo}
-            className="relative z-10 mt-px shrink-0 text-xs leading-5"
-          >
-            {t("done.undo")}
-          </Button>
-        ) : null}
-        {editor ? null : (
+      </Div>
+      {editor ? (
+        <Div className="col-span-2">{editor}</Div>
+      ) : (
+        <>
+          {excerpt ? (
+            <Div className="col-start-1 flex min-w-0 [@media(hover:none)]:col-span-2">
+              {excerpt}
+            </Div>
+          ) : null}
+          <Div className="col-start-1 min-w-0">{origin}</Div>
           <Button
             id={correctId(file.path)}
             type="button"
@@ -159,21 +174,18 @@ export function FileRow({
             title={t("start.correct", { name: shown })}
             onClick={() => onEdit(file.path)}
             className={cn(
-              "relative z-10 -mb-0.5 -mt-1.5 h-7 shrink-0 gap-1.5 px-2 text-xs font-medium",
-              !onUndo && "ml-auto",
-              "[@media(hover:none)]:mb-0 [@media(hover:none)]:h-9 [@media(hover:none)]:px-3",
-              // With a mouse only the row it is on shows a whole button.
-              "[@media(hover:hover)]:border-transparent [@media(hover:hover)]:bg-transparent [@media(hover:hover)]:text-muted-foreground",
-              "group-hover:border-input group-hover:bg-background group-hover:text-foreground focus-visible:text-foreground",
+              "relative z-10 col-start-2 gap-1.5 text-xs font-medium",
+              // Beside the text with a mouse. For a finger as high as it has to
+              // be, below the text, which keeps the whole width.
+              "[@media(hover:hover)]:row-span-3 [@media(hover:hover)]:row-start-1 [@media(hover:hover)]:h-8 [@media(hover:hover)]:self-start [@media(hover:hover)]:px-2.5",
+              "[@media(hover:none)]:h-11 [@media(hover:none)]:px-4",
             )}
           >
             <Pencil className="h-3.5 w-3.5" />
             {t("start.correctIt")}
           </Button>
-        )}
-      </Div>
-      {editor ?? excerpt}
-      {editor ? null : origin}
+        </>
+      )}
     </Div>
   );
 }
