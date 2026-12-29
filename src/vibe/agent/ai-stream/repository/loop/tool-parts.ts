@@ -577,6 +577,7 @@ async function logValidationFailure(
       wrappedTargetOffered,
       referenceFormat,
       aspectRatioFormat,
+      imageModelArgument: targetFields?.imageModelArgument,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
       // The evidence ring keeps primitives. Retain the scrubbed field names
       // and value shapes so distinct mistakes sharing a fingerprint stay visible.

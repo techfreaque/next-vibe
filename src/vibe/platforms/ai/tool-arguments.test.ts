@@ -58,6 +58,7 @@ import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
   imageOnlyVideoModelIds,
   loadTools,
+  modelTargetFieldEvidence,
   modelTargetIssues,
   textOnlyImageModelIds,
 } from "./tools-loader";
@@ -1580,7 +1581,7 @@ describe("model tool arguments", () => {
         }
         const imageInput = {
           prompt: "Offline reference image fixture",
-          model: "flux-2-klein",
+          model: ImageGenModelId.FLUX_2_PRO,
           inputMediaUrl: "https://example.test/seed.png",
         };
         const imageWithScale = await schema.validate?.({
@@ -2940,6 +2941,45 @@ describe("model tool arguments", () => {
         user,
       ),
     ).toEqual([expect.stringContaining(ImageGenModelId.CHROMA)]);
+    const unknownModel = "fixture-image-model";
+    const invalidEdit = { ...input, model: unknownModel };
+    const correction = "copy the exact id field of the chosen model";
+    expect(await modelTargetIssues(IMAGE_GEN_ALIAS, invalidEdit, user))
+      .toEqual([expect.stringContaining(correction)]);
+    for (const [schema, args] of [
+      [nativeSchema, invalidEdit],
+      [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: invalidEdit }],
+    ] as const) {
+      const result = await schema.validate?.(args);
+      expect(result).toMatchObject({ success: false });
+      if (result && !result.success) {
+        expect(result.error.message).toContain(correction);
+        expect(result.error.message).not.toContain(unknownModel);
+      }
+    }
+    for (const [model, classification] of [
+      [unknownModel, "unknown-id"],
+      ["qwen-edit-uncensored", "provider-id"],
+      ["Qwen Edit Uncensored", "display-name"],
+      [ImageGenModelId.FLUX_PRO, "text-only-id:flux-pro"],
+    ]) {
+      expect(await modelTargetFieldEvidence(IMAGE_GEN_ALIAS, { ...input, model }, user))
+        .toMatchObject({ imageModelArgument: classification });
+    }
+    expect(await wrappedSchema.validate?.({
+      toolName: IMAGE_GEN_ALIAS,
+      input: { ...input, model: ImageGenModelId.QWEN_EDIT },
+    })).toMatchObject({ success: true });
+    const textOnlyEdit = await wrappedSchema.validate?.({
+      toolName: IMAGE_GEN_ALIAS,
+      input: { ...input, model: ImageGenModelId.FLUX_PRO },
+    });
+    expect(textOnlyEdit).toMatchObject({ success: false });
+    if (textOnlyEdit && !textOnlyEdit.success) {
+      expect(textOnlyEdit.error.message).toContain(
+        "flux-pro does not accept a reference image",
+      );
+    }
     expect(
       await wrappedSchema.validate?.({
         toolName: IMAGE_GEN_ALIAS,

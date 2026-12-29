@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       slowProvider: "Pomalý poskytovateľ",
     },
     errors: {
+      unknownModelId:
+        "ID modelu pre obrázky je neznáme. Zavolaj models s modelType=image a skopíruj presnú hodnotu poľa id zvoleného modelu do model. Na úpravu obrázka musí inputs obsahovať image. Ak ešte nebol vybraný kompatibilný model, pred ďalším pokusom požiadaj používateľa o výber.",
       promptTooLong:
         "{{model}} prijme prompt s najviac {{limit}} znakmi. Tvoj má {{length}}. Skráť ho alebo vyber model s vyšším limitom.",
       venicePromptTooLong:

@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       slowProvider: "Langsamer Anbieter",
     },
     errors: {
+      unknownModelId:
+        "Die Bildmodell-ID ist unbekannt. Rufe models mit modelType=image auf und übernimm das Feld id des gewählten Modells unverändert in model. Für eine Bildbearbeitung muss inputs den Eintrag image enthalten. Falls noch kein passendes Modell gewählt wurde, frage vor einem neuen Versuch nach.",
       promptTooLong:
         "{{model}} nimmt Prompts mit höchstens {{limit}} Zeichen. Deiner hat {{length}}. Kürze ihn oder wähl ein Modell mit höherem Limit.",
       venicePromptTooLong:

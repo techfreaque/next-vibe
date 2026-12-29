@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       slowProvider: "Fornitore lento",
     },
     errors: {
+      unknownModelId:
+        "L’ID del modello di immagini è sconosciuto. Chiama models con modelType=image e copia esattamente il campo id del modello scelto in model. Per modificare un’immagine, inputs deve includere image. Se non è stato scelto un modello compatibile, chiedi all’utente di sceglierne uno prima di riprovare.",
       promptTooLong:
         "{{model}} accetta prompt fino a {{limit}} caratteri. Il tuo ne ha {{length}}. Accorcialo o scegli un modello con un limite più alto.",
       venicePromptTooLong:

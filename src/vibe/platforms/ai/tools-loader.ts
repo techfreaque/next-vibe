@@ -73,6 +73,7 @@ import {
   getBestImageGenModel,
   getImageGenModelById,
   getImageGenRoutes,
+  imageGenModelDefinitions,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
 } from "../../agent/media/image-generation/models";
@@ -1619,7 +1620,10 @@ export async function modelTargetFieldEvidence(
   toolName: string,
   input: WidgetData,
   user: JwtPayloadType,
-): Promise<ReturnType<typeof toolFieldEvidence> | undefined> {
+): Promise<
+  | (ReturnType<typeof toolFieldEvidence> & { imageModelArgument?: string })
+  | undefined
+> {
   const endpoint = await getAccessibleModelTarget(toolName, user);
   if (!endpoint) {
     return undefined;
@@ -1628,7 +1632,19 @@ export async function modelTargetFieldEvidence(
     endpoint,
     filterUserPermissionRoles(user.roles),
   );
-  return toolFieldEvidence(toolInputToJsonSchema(schema), input);
+  return {
+    ...toolFieldEvidence(toolInputToJsonSchema(schema), input),
+    imageModelArgument:
+      endpoint.aliases?.includes(IMAGE_GEN_ALIAS) &&
+      input &&
+      typeof input === "object" &&
+      !Array.isArray(input) &&
+      !(input instanceof Date)
+        ? describeImageModelArgument(
+            Object.hasOwn(input, "model") ? input["model"] : undefined,
+          )
+        : undefined,
+  };
 }
 
 /**
@@ -1831,6 +1847,38 @@ function explicitImageModelId(
   return z.enum(ImageGenModelId).safeParse(requestedModel ?? manualModel).data;
 }
 
+/** Classify rejected model values without retaining model-authored text. */
+function describeImageModelArgument(value: WidgetData): string {
+  if (value === undefined) {
+    return "omitted";
+  }
+  if (typeof value !== "string") {
+    return "non-string";
+  }
+  const id = explicitImageModelId(value);
+  if (id) {
+    return `${textOnlyImageModel(id) ? "text-only-id" : "catalog-id"}:${id}`;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (explicitImageModelId(normalized)) {
+    return "catalog-id-case-or-space";
+  }
+  const definitions = Object.values(imageGenModelDefinitions);
+  if (definitions.some((model) => model.name.toLowerCase() === normalized)) {
+    return "display-name";
+  }
+  if (
+    definitions.some((model) =>
+      model.providers.some(
+        (route) => route.providerModel.toLowerCase() === normalized,
+      ),
+    )
+  ) {
+    return "provider-id";
+  }
+  return "unknown-id";
+}
+
 /**
  * Image models that refuse a reference, named up front: on prod 2026-12-20 to
  * 12-26 five chat models picked chroma, z-image-base or lustify-v8 for an edit
@@ -1901,6 +1949,16 @@ async function imageModelIssues(
     input["model"],
     context?.toolExecutionContext,
   );
+  const locale = context?.locale ?? defaultLocale;
+  const { t } = imageGenTranslation.scopedT(locale);
+  if (typeof input["model"] === "string" && !explicit) {
+    return [
+      {
+        field: "model",
+        message: t("post.errors.unknownModelId"),
+      },
+    ];
+  }
   const selection =
     context?.toolExecutionContext.resolvedMediaSelections
       ?.imageGenModelSelection;
@@ -1920,8 +1978,6 @@ async function imageModelIssues(
   const reference =
     typeof input["inputMediaUrl"] === "string" &&
     Boolean(input["inputMediaUrl"]);
-  const locale = context?.locale ?? defaultLocale;
-  const { t } = imageGenTranslation.scopedT(locale);
   const issues: Array<{ field: "model" | "prompt"; message: string }> = [];
   if (reference && textOnlyImageModel(model.id)) {
     issues.push({
