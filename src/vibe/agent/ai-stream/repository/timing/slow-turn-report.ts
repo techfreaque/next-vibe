@@ -352,6 +352,10 @@ function occurrenceEvidence({
       !longest || item.encodeMs > longest.encodeMs ? item : longest,
     undefined,
   );
+  const longestHistoryStorageRead = history?.attachments?.reduce(
+    (longest, attachment) => Math.max(longest, attachment.storageMs),
+    0,
+  );
   return {
     phase: slowPhase,
     cause: slowCause,
@@ -444,6 +448,8 @@ function occurrenceEvidence({
       referenceValidateMs: media.referenceTiming?.validateMs,
     }),
     ...(media?.tool === "describe_video" && {
+      videoSourceResolveMs: media.resolveMs,
+      videoDownloadMs: media.downloadMs,
       videoTranscodeMs: media.transcodeMs,
       videoProbeMs: media.videoProbeMs,
       videoWorkspaceWaitMs: media.workspaceWaitMs,
@@ -459,6 +465,7 @@ function occurrenceEvidence({
       historyBranchReadMs: history.branchReadMs,
       historyAttachmentReadMs: history.attachmentReadMs,
       historyConversionMs: history.conversionMs,
+      historyLongestAttachmentStorageMs: longestHistoryStorageRead,
       historyMediaKind: longestHistoryEncode?.kind,
       historyMediaEncodeMs: longestHistoryEncode?.encodeMs,
       historyMediaEncoderWaitMs: longestHistoryEncode?.encoderWaitMs,

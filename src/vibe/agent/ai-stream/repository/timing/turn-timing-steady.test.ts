@@ -1632,6 +1632,30 @@ function logOwnMediaTool(
   return warn;
 }
 
+it("retains Describe Video source and download times on a slow tool occurrence", () => {
+  const warn = logOwnMediaTool(
+    {
+      tool: "describe_video",
+      resolveMs: 120_000,
+      downloadMs: 7_000,
+      transcodeMs: 5_000,
+      attempts: [],
+    },
+    133_000,
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowCause: "describe_video",
+      occurrenceEvidence: expect.objectContaining({
+        videoSourceResolveMs: 120_000,
+        videoDownloadMs: 7_000,
+        videoTranscodeMs: 5_000,
+      }),
+    }),
+  );
+});
+
 it("measures our ffmpeg tools against the length of the video they write", () => {
   // Prod 2026-12-18 LO7y: a 1,106 s 1072x1920 video from a picture and a
   // voice track (encode 25.7 s, tool 34.0 s) warned against the flat 20 s.
@@ -3045,6 +3069,24 @@ it("reports which local work dominated a slow history phase", () => {
       attachmentReadCount: 6,
       conversionMs: 2_500,
       convertedMessageCount: 19,
+      attachments: [
+        {
+          kind: "image",
+          bytes: 530,
+          firstMessage: false,
+          nameMs: 12,
+          storageMs: 730,
+          conversionMs: 22,
+        },
+        {
+          kind: "image",
+          bytes: 850,
+          firstMessage: false,
+          nameMs: 40,
+          storageMs: 1_100,
+          conversionMs: 8,
+        },
+      ],
     } satisfies Parameters<typeof timing.recordHistoryPreparation>[0];
     now = 155_000;
     timing.recordHistoryPreparation(preparation);
@@ -3065,6 +3107,7 @@ it("reports which local work dominated a slow history phase", () => {
           historyBranchReadMs: 200,
           historyAttachmentReadMs: 150_000,
           historyConversionMs: 2_500,
+          historyLongestAttachmentStorageMs: 1_100,
         }),
         slowTurnTiming: expect.objectContaining({
           slowPhaseMs: 155_000,
