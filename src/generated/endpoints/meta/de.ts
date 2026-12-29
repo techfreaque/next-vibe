@@ -16397,8 +16397,8 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true, paged: true },
-    title: "Bankumsätze",
-    titleShort: "Bankumsätze",
+    title: "Kontoumsätze",
+    titleShort: "Kontoumsätze",
     description:
       "Prüfe die importierten Bankumsätze und gleiche sie mit den Buchungen ab.",
     icon: "list",
