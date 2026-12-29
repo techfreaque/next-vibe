@@ -28,22 +28,41 @@ import { PaymentStatus } from "@/payment/enum";
 import { PayoutStatus, ReferralEarningStatus } from "../enum";
 
 /**
- * Visits carrying a ref code, each attributed to ONE code: the exact-case
- * match, else the oldest case-insensitive one. Codes can differ only by case
- * (KRYSALID / krysalid), and a plain lower() join counted such a click once
- * per code.
+ * Classify only leads with visits attributed to the report's codes. Resolve
+ * each spelling against all codes first, since an exact match outside the
+ * scope must win over the oldest case-insensitive match inside it.
  */
-function clickedCode(range?: TimeSpan): SQL {
-  return sql`growth_visits v
-  JOIN (${leadTrafficSql(sql`l.id IN (
-    SELECT lead_id FROM growth_visits WHERE ref_code IS NOT NULL AND ${span(sql`visited_at`, range)}
-  )`)}) vt ON vt.id = v.lead_id AND vt.bot_family = ${BotFamily.HUMAN}
-  CROSS JOIN LATERAL (
-    SELECT rc.id AS code_id FROM referral_codes rc
-    WHERE lower(rc.code) = lower(v.ref_code)
-    ORDER BY (rc.code = v.ref_code) DESC, rc.created_at, rc.id
-    LIMIT 1
-  ) vc`;
+function scopedClickCtes(range?: TimeSpan): SQL {
+  return sql`
+    candidate_visits AS MATERIALIZED (
+      SELECT v.lead_id, v.visited_at, v.ref_code
+      FROM growth_visits v
+      WHERE v.ref_code IS NOT NULL
+        AND lower(v.ref_code) IN (SELECT code_key FROM scope)
+        AND ${span(sql`v.visited_at`, range)}
+    ),
+    winning_codes AS (
+      SELECT spelling.ref_code, winner.id AS code_id
+      FROM (SELECT DISTINCT ref_code FROM candidate_visits) spelling
+      CROSS JOIN LATERAL (
+        SELECT rc.id FROM referral_codes rc
+        WHERE lower(rc.code) = lower(spelling.ref_code)
+        ORDER BY (rc.code = spelling.ref_code) DESC, rc.created_at, rc.id
+        LIMIT 1
+      ) winner
+      JOIN scope s ON s.id = winner.id
+    ),
+    scoped_candidates AS MATERIALIZED (
+      SELECT w.code_id, v.lead_id, v.visited_at
+      FROM candidate_visits v JOIN winning_codes w ON w.ref_code = v.ref_code
+    ),
+    scoped_visits AS (
+      SELECT v.code_id, v.lead_id, v.visited_at
+      FROM scoped_candidates v
+      JOIN (${leadTrafficSql(sql`l.id IN (
+        SELECT lead_id FROM scoped_candidates
+      )`)}) vt ON vt.id = v.lead_id AND vt.bot_family = ${BotFamily.HUMAN}
+    )`;
 }
 
 export interface ReferralScopeFilters {
@@ -214,12 +233,7 @@ export async function queryCodeMetrics(
       owner_paid_cents: number;
     }
   >(sql`
-    WITH scope AS (${scopeSql(filters)}),
-    scoped_visits AS (
-      SELECT vc.code_id, v.lead_id, v.visited_at
-      FROM ${clickedCode(range)} JOIN scope s ON s.id = vc.code_id
-      WHERE ${span(sql`v.visited_at`, range)}
-    ),
+    WITH scope AS (${scopeSql(filters)}), ${scopedClickCtes(range)},
     clicks AS (
       SELECT v.code_id, count(*)::int AS n,
         count(*) FILTER (WHERE EXISTS (
@@ -341,10 +355,9 @@ export async function queryTotals(
       paid_cents: number;
     }
   >(sql`
-    WITH scope AS (${scopeSql(filters)})
+    WITH scope AS (${scopeSql(filters)}), ${scopedClickCtes(range)}
     SELECT
-      (SELECT count(*)::int FROM ${clickedCode(range)} JOIN scope s ON s.id = vc.code_id
-        WHERE ${span(sql`v.visited_at`, range)}) AS clicks,
+      (SELECT count(*)::int FROM scoped_visits) AS clicks,
       (SELECT count(DISTINCT lr.lead_id)::int FROM lead_referrals lr
         JOIN leads l ON l.id = lr.lead_id AND l.is_bot = false
         JOIN scope s ON s.id = lr.referral_code_id
@@ -396,10 +409,9 @@ export async function querySeries(
       value: number;
     }
   >(sql`
-    WITH scope AS (${scopeSql(filters)})
-    SELECT 'clicks' AS metric, ${bucketSql(sql`v.visited_at`, bucket)} AS bucket, count(*)::float8 AS value
-      FROM ${clickedCode(range)} JOIN scope s ON s.id = vc.code_id
-      WHERE ${span(sql`v.visited_at`, range)} GROUP BY 2
+    WITH scope AS (${scopeSql(filters)}), ${scopedClickCtes(range)}
+    SELECT 'clicks' AS metric, ${bucketSql(sql`visited_at`, bucket)} AS bucket, count(*)::float8 AS value
+      FROM scoped_visits GROUP BY 2
     UNION ALL
     SELECT 'leads', ${bucketSql(sql`lr.created_at`, bucket)}, count(DISTINCT lr.lead_id)::float8
       FROM lead_referrals lr
