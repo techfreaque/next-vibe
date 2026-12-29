@@ -4,13 +4,16 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SlotPortal } from "next-vibe/ui/components/slot-portal";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { type JSX, useRef, useState } from "react";
+import { type JSX, useContext, useRef, useState } from "react";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
+import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { WidgetData } from "../../../core/utils/json";
+import { LandingSlotContext } from "../../../unified-ui/_shared/landing-slot";
 import {
   useWidgetContext,
   useWidgetEndpointMutations,
@@ -116,12 +119,16 @@ export function SenseDashboardWidget({
   const { t } = scopedTranslation.scopedT(locale);
   const interactive = useWidgetIsInteractive();
   const embedded = useWidgetResponseOnly() === true && interactive;
+  const below = useContext(LandingSlotContext);
   const mutations = useWidgetEndpointMutations();
   const open = useOpenLink();
   const [editing, setEditing] = useState(false);
 
   const shown = view?.blocks.filter((block) => !isSilent(block)) ?? [];
-  const paired = pairedOnPhone(shown);
+  // A start page on a phone keeps the numbers a dashboard opens with above its
+  // links; the rest follows below them.
+  const firstOther = shown.findIndex(({ display }) => display !== "tile");
+  const lead = firstOther > 0 ? shown.slice(0, firstOther) : shown.slice(0, 1);
   const layout = embedded ? "compact" : "page";
   if (response?.success === false) {
     return (
@@ -138,6 +145,7 @@ export function SenseDashboardWidget({
     return <LoadingBlock />;
   }
   const canOpen = interactive ? open : undefined;
+  const grid = { period: view.period, locale, onOpen: canOpen };
   return (
     <WidgetShell layout={layout} padding={embedded ? "none" : "md"}>
       {!embedded && (
@@ -201,29 +209,53 @@ export function SenseDashboardWidget({
               }
             />
           ) : (
-            <Div className="grid min-w-0 grid-cols-12 gap-3">
-              {shown.map((block) => (
-                <Div
-                  key={block.id}
-                  data-sense-block={block.id}
-                  className={`min-w-0 ${paired.has(block.id) ? "col-span-6" : "col-span-12"} ${SPAN[block.width]}`}
-                >
-                  <BlockResult
-                    block={block}
-                    period={view.period}
-                    locale={locale}
-                    onOpen={canOpen}
-                  />
-                </Div>
-              ))}
-            </Div>
-          )}
-          {interactive && !embedded && (
-            <DashboardLinks links={view.links} onOpen={open} />
+            <>
+              <BlockGrid {...grid} blocks={below ? lead : shown} />
+              {below && (
+                <SlotPortal target={below}>
+                  <BlockGrid {...grid} blocks={shown.slice(lead.length)} />
+                </SlotPortal>
+              )}
+            </>
           )}
         </>
       )}
+      {interactive && !embedded && (!view.notice || view.companyId) && (
+        <DashboardLinks links={view.links} onOpen={open} />
+      )}
     </WidgetShell>
+  );
+}
+
+function BlockGrid({
+  blocks,
+  period,
+  locale,
+  onOpen,
+}: {
+  blocks: readonly ShownBlock[];
+  period: DashboardView["period"];
+  locale: CountryLanguage;
+  onOpen?: (link: SenseLink) => void;
+}): JSX.Element {
+  const paired = pairedOnPhone(blocks);
+  return (
+    <Div className="grid min-w-0 grid-cols-12 gap-3">
+      {blocks.map((block) => (
+        <Div
+          key={block.id}
+          data-sense-block={block.id}
+          className={`min-w-0 ${paired.has(block.id) ? "col-span-6" : "col-span-12"} ${SPAN[block.width]}`}
+        >
+          <BlockResult
+            block={block}
+            period={period}
+            locale={locale}
+            onOpen={onOpen}
+          />
+        </Div>
+      ))}
+    </Div>
   );
 }
 
