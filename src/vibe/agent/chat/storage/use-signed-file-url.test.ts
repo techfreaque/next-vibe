@@ -316,6 +316,48 @@ describe("signing requests", () => {
     }
   });
 
+  it("refreshes only the links requested on resume during a failed batch", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
+      await hook();
+    const user = viewer();
+    const { logger, warn } = capturingLogger();
+    const context = { user, logger, locale: defaultLocale };
+    const resumedPath = filePath();
+    const otherPath = filePath();
+    const requested = Promise.withResolvers<void>();
+    const respond = Promise.withResolvers<void>();
+    answer = {
+      ok: false,
+      signedPaths: [],
+      onRequest: requested.resolve,
+      responseGate: respond.promise,
+    };
+    for (const path of [resumedPath, otherPath]) {
+      requestSignedLink(context, chatFileLinkKey(user, path), path);
+    }
+    await requested.promise;
+    const resume = (): void => {
+      requestSignedLink(context, chatFileLinkKey(user, resumedPath), resumedPath, {
+        surface: "chat",
+        source: "attachment",
+        trigger: "resume",
+      });
+    };
+    resume();
+    resume();
+    respond.resolve();
+    await waitForSigningResponse();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(currentChatFileLink(user, resumedPath)).toBeUndefined();
+    expect(currentChatFileLink(user, otherPath)).toBe(`${otherPath}?via=fallback`);
+
+    answer = { ok: true, signedPaths: [resumedPath] };
+    await waitForSigningResponse();
+    expect(currentChatFileLink(user, resumedPath)).toContain("fileSig=");
+    expect(requestedPaths).toEqual([[resumedPath, otherPath], [resumedPath]]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it("replaces a cached link on a confirmed refusal and keeps a cookie link on an inconclusive lookup", async () => {
     const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
       await hook();

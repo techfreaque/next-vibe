@@ -75,7 +75,7 @@ const listeners = new Map<string, Set<() => void>>();
 interface SigningSession {
   viewer: string;
   context: SignContext;
-  inFlight: Set<string>;
+  inFlight: Map<string, SigningOrigin | undefined>;
   queued: Map<string, { path: string; origin?: SigningOrigin }>;
 }
 
@@ -126,6 +126,9 @@ async function flush(): Promise<void> {
   queued.clear();
   for (let start = 0; start < batch.length; start += SIGNED_URLS_MAX_PATHS) {
     const chunk = batch.slice(start, start + SIGNED_URLS_MAX_PATHS);
+    for (const [key] of chunk) {
+      inFlight.set(key, undefined);
+    }
     const startedAt = Date.now();
     let requestId: string | undefined;
     const response = await executeMutation({
@@ -189,7 +192,12 @@ async function flush(): Promise<void> {
       });
     }
     for (const [key, { path }] of chunk) {
+      const resumeOrigin = inFlight.get(key);
       inFlight.delete(key);
+      if (!response.success && resumeOrigin) {
+        requestSignedLink(session.context, key, path, resumeOrigin);
+        continue;
+      }
       const link = signed.get(path);
       if (link) {
         cache.set(key, link);
@@ -223,15 +231,19 @@ export function requestSignedLink(
     signingSession = {
       viewer,
       context,
-      inFlight: new Set(),
+      inFlight: new Map(),
       queued: new Map(),
     };
   }
   if (signingSession.inFlight.has(key)) {
+    // Keep a refresh that arrived during the request in case that request fails.
+    if (origin?.trigger === "resume" && !signingSession.queued.has(key)) {
+      signingSession.inFlight.set(key, origin);
+    }
     return;
   }
   signingSession.context = context;
-  signingSession.inFlight.add(key);
+  signingSession.inFlight.set(key, undefined);
   signingSession.queued.set(key, { path, origin });
   flushTimer ??= setTimeout(() => {
     void flush();
