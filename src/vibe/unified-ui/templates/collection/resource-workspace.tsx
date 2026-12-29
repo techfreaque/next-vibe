@@ -179,6 +179,7 @@ export interface ResourceWorkspaceProps {
   totals?: ReactNode;
   footer?: ReactNode;
   loading?: boolean;
+  hasResult: boolean;
   disabled?: boolean;
   /** The rows are every matching record, so page sums are full totals. */
   completeTotals?: boolean;
@@ -731,6 +732,7 @@ export function ResourceWorkspace({
   totals,
   footer,
   loading,
+  hasResult,
   disabled,
   completeTotals,
   onExport,
@@ -1517,7 +1519,7 @@ export function ResourceWorkspace({
   const hasIndependentColumns = mode === "group" && groups && columnBody;
   const showEmpty =
     !body &&
-    !loading &&
+    (!loading || hasResult) &&
     rows.length === 0 &&
     (!hasIndependentColumns || groups?.every(({ count }) => count === 0));
   const content = body ? (

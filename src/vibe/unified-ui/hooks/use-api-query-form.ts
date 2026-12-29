@@ -775,9 +775,8 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
 
   // Track the last submission time to prevent excessive API calls
   const lastSubmitTimeRef = useRef<number>(0);
-  // The cache key a submit is reading, while it reads
-  const submittingKeyRef = useRef<string | undefined>(undefined);
-  const lastSubmitKeyRef = useRef<string | undefined>(undefined);
+  const activeSubmission = useRef<{ request: string }>(undefined);
+  const lastSubmitRequestRef = useRef<string | undefined>(undefined);
   const minSubmitInterval = 2000; // Minimum 2 seconds between submissions
 
   // Create a submit handler that validates and submits the form
@@ -808,24 +807,24 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       };
       // Define the internal submit function that will be called after validation
       const _submitForm = async (): Promise<void> => {
-        const requestedKey = keyOf(formMethods.getValues());
-        // Only the same request is a duplicate: a newer choice goes out even
-        // while the older one is still being answered.
-        if (submittingKeyRef.current === requestedKey) {
+        const values = formMethods.getValues();
+        const requested = JSON.stringify([keyOf(values), values]);
+        // Filters can share a cache key while asking for different data.
+        if (activeSubmission.current?.request === requested) {
           logger.debug("Already submitting, skipping duplicate request", {
             endpoint: endpoint.path.join("/"),
           });
           return;
         }
-        submittingKeyRef.current = requestedKey;
-        let submittedKey = requestedKey;
+        const submission = { request: requested };
+        activeSubmission.current = submission;
         try {
           // Get the current time for throttling
           const currentTime = Date.now();
 
           // Check if we're submitting the same request too frequently
           if (
-            lastSubmitKeyRef.current === requestedKey &&
+            lastSubmitRequestRef.current === requested &&
             currentTime - lastSubmitTimeRef.current < minSubmitInterval
           ) {
             // We're submitting too frequently, throttle by waiting
@@ -835,7 +834,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
             await new Promise<void>((resolve) => {
               setTimeout(() => resolve(), minSubmitInterval);
             });
-            if (submittingKeyRef.current !== requestedKey) {
+            if (activeSubmission.current !== submission) {
               return;
             }
           }
@@ -853,9 +852,9 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
           // requestData stays at the mount defaults: without this snapshot a
           // submit would resend those defaults (e.g. /tools search never sent
           // the typed query).
-          submittedKey = keyOf(formData);
-          submittingKeyRef.current = submittedKey;
-          lastSubmitKeyRef.current = submittedKey;
+          const submittedKey = keyOf(formData);
+          submission.request = JSON.stringify([submittedKey, formData]);
+          lastSubmitRequestRef.current = submission.request;
           // The snapshot goes only to the observer of the same cache entry.
           manualSubmission.current = {
             formId,
@@ -870,11 +869,14 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
                 });
           setQueryParams(formData);
           await committed;
-          if (submittingKeyRef.current !== submittedKey) {
+          if (activeSubmission.current !== submission) {
             // A newer choice took over: its own submit reads and reports.
             return;
           }
           const response = await queryRef.current.refetch();
+          if (activeSubmission.current !== submission) {
+            return;
+          }
           // Convert the response to a proper ResponseType
           const result =
             typeof response === "object" &&
@@ -907,6 +909,9 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
             });
           }
         } catch (error) {
+          if (activeSubmission.current !== submission) {
+            return;
+          }
           // Handle any errors that occur during submission
           const errorMessage = parseError(error).message;
           logger.error("Error in submitForm", {
@@ -937,9 +942,9 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
           }
         } finally {
           // A newer submit may have taken over meanwhile; its state stays.
-          if (submittingKeyRef.current === submittedKey) {
+          if (activeSubmission.current === submission) {
             manualSubmission.current = undefined;
-            submittingKeyRef.current = undefined;
+            activeSubmission.current = undefined;
           }
         }
       };

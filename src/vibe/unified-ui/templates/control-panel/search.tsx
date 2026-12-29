@@ -121,7 +121,6 @@ export function ControlPanelSearch({
   value,
   onSearch,
   maxLength = 200,
-  busy,
   searchable,
   placeholder,
   facets,
@@ -136,7 +135,6 @@ export function ControlPanelSearch({
   value: string;
   onSearch: (value: string) => void;
   maxLength?: number;
-  busy?: boolean;
   /** False when the definition has no free-text field: the box shows facets only. */
   searchable: boolean;
   placeholder?: string;
@@ -165,13 +163,7 @@ export function ControlPanelSearch({
   const requested = currentDraft?.requested;
   const applySearch = useEffectEvent(onSearch);
   useEffect(() => {
-    if (
-      !searchable ||
-      disabled ||
-      busy ||
-      value === query ||
-      requested === query
-    ) {
+    if (!searchable || disabled || (requested ?? value) === query) {
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -179,7 +171,7 @@ export function ControlPanelSearch({
       applySearch(query);
     }, 300);
     return (): void => clearTimeout(timer);
-  }, [busy, disabled, query, requested, searchable, value]);
+  }, [disabled, query, requested, searchable, value]);
   const inputId = useId();
   const panelId = useId();
   const hasFilters = filters.length > 0 || Boolean(filterFields);

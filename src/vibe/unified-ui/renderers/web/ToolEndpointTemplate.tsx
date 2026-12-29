@@ -102,20 +102,21 @@ export function ToolEndpointTemplate({
   const readFailed = read?.status === "error";
   const showCache =
     readFailed && read.isCachedData && response?.success === true;
-  const currentData =
-    read && read.response?.success === true && !read.isLoadingFresh;
+  const displayedData = read?.response?.success === true;
+  const currentData = displayedData && !read.isLoadingFresh;
   const updatedAt =
     currentData && "cacheKey" in read && typeof read.cacheKey === "string"
       ? queryClient.getQueryState([read.cacheKey])?.dataUpdatedAt || undefined
       : undefined;
   const empty =
-    !resourceCanvas && currentData && !read.isFetching
+    !resourceCanvas && displayedData
       ? (readLegacyQueueFacts(endpoint.path, initialRequest, data) ??
         (ui.kind === "collection" ? readCollectionFacts(data) : undefined))
       : undefined;
   // The person starts this read from a form (export, search). The form shows
   // its progress and refusal itself; a page state would take the form away.
   const readOnDemand = isOnDemandRead(endpoint);
+  const refreshing = !readOnDemand && read?.isFetching && displayedData;
   const state = resolveToolPageState({
     // The page state describes the record read. A failed action still
     // belongs to its form, so the user can see the refusal and correct it.
@@ -126,10 +127,7 @@ export function ToolEndpointTemplate({
     missingArgument:
       response?.success !== true &&
       needsEndpointArgument(endpoint, pathParams, values),
-    pending:
-      !readOnDemand &&
-      read?.isFetching &&
-      (read.isLoadingFresh || response?.success !== true),
+    pending: !readOnDemand && read?.isFetching && !displayedData,
     allowReadRetry:
       read !== undefined &&
       !readOnDemand &&
@@ -138,7 +136,7 @@ export function ToolEndpointTemplate({
     hasCachedData: showCache,
     cachedAt: showCache ? updatedAt : undefined,
     empty,
-    sources: currentData ? readSenseFreshness(data) : [],
+    sources: displayedData ? readSenseFreshness(data) : [],
   });
   const actions = {
     back: (state.kind === "unavailable" && state.recordMissing
@@ -181,8 +179,9 @@ export function ToolEndpointTemplate({
       ui={ui}
       locale={locale}
       state={state}
+      refreshing={refreshing}
       actions={actions}
-      data={read?.isLoadingFresh ? undefined : data}
+      data={data}
       pickerMode={pickerMode}
     >
       {children}
@@ -191,7 +190,7 @@ export function ToolEndpointTemplate({
   if (pickerMode) {
     return framed(content);
   }
-  const scope = currentData ? readToolScope(endpoint.path, data) : {};
+  const scope = displayedData ? readToolScope(endpoint.path, data) : {};
   const boundCompany =
     ui.scope === "company" && toolCompanyId
       ? workspace?.companies.find(({ id }) => id === toolCompanyId)?.name
@@ -200,7 +199,7 @@ export function ToolEndpointTemplate({
     scope: { ...scope, company: scope.company ?? boundCompany },
     kind: ui.kind,
     scopeKind: ui.scope,
-    basis: currentData
+    basis: displayedData
       ? "read"
       : endpoint.method === Methods.GET
         ? "unread"
@@ -214,7 +213,7 @@ export function ToolEndpointTemplate({
     ui.kind === "action" ||
     ui.kind === "collection" ||
     ui.kind === "record" ||
-    (currentData && hasInlineReadScope(endpoint.path));
+    (displayedData && hasInlineReadScope(endpoint.path));
   return framed(
     <Div className="flex w-full min-w-0 flex-1 flex-col">
       <ToolReadCaptionContext.Provider value={caption}>

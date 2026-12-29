@@ -328,7 +328,7 @@ export function useResourceRead(
   const request =
     submitted && submitted.form === form ? submitted.request : initial;
   const apply: ResourceReadController["apply"] = (patch, pageChange, local) => {
-    if (!view || !endpoint || !read || !form || (!local && read.isFetching)) {
+    if (!view || !endpoint || !read || !form) {
       return;
     }
     const current = readResourceRecord(form.getValues()) ?? {};

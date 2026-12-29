@@ -11,7 +11,6 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
-  useWidgetEndpointMutations,
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -146,15 +145,15 @@ export function ProfitLossWidget({
   const companyId = form.watch("companyId");
   const hasCompany = Boolean(companyId || data?.reportCompanyId);
   const reportTemplate = useReportTemplate();
-  const reportRead = useWidgetEndpointMutations()?.read;
   const { t: reportT } = reportTranslation.scopedT(locale);
   const requestedCurrency = form.watch("currency")?.trim().toUpperCase();
   const from = formatAccountingDateInput(form.watch("from"));
   const to = formatAccountingDateInput(form.watch("to"));
+  const sameCompany = !companyId || data?.reportCompanyId === companyId;
   const ready =
     response?.success !== false &&
     (!showInputs ||
-      ((!companyId || data?.reportCompanyId === companyId) &&
+      (sameCompany &&
         (!from || from === formatAccountingDateInput(data?.fromResponse)) &&
         (!to || to === formatAccountingDateInput(data?.toResponse)) &&
         (!requestedCurrency || data?.reportCurrency === requestedCurrency)));
@@ -163,8 +162,8 @@ export function ProfitLossWidget({
   const activeFrom = formatAccountingDateInput(data?.fromResponse);
   const scope: ReportScope | undefined =
     statementMode &&
-    ready &&
-    !reportRead?.isLoadingFresh &&
+    sameCompany &&
+    response?.success === true &&
     activeFrom &&
     through &&
     data?.reportCompanyId &&
@@ -175,10 +174,12 @@ export function ProfitLossWidget({
           companyId: data.reportCompanyId,
           companyName: data.reportCompanyName,
           currency: data.reportCurrency,
-          originalCurrency: requestedCurrency || undefined,
+          originalCurrency: ready
+            ? requestedCurrency || undefined
+            : data.reportCurrency,
           from: activeFrom,
           through,
-          periodId: form.watch("periodId"),
+          periodId: ready ? form.watch("periodId") : undefined,
         }
       : undefined;
   const formatAmount = (value: number): string =>

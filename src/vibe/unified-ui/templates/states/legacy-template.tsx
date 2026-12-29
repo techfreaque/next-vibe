@@ -6,6 +6,7 @@ import { type JSX, Suspense } from "react";
 import { RootWidgetSuspenseContext } from "../../_shared/widget-suspense";
 import { AdminSilentRead } from "../../renderers/web/AdminSilentRead";
 import type { EndpointTemplateProps } from "../types";
+import { scopedTranslation } from "./i18n";
 import { ToolPageStateView } from "./view";
 
 /** Keeps the existing widget and its live form while a template is migrated. */
@@ -14,6 +15,7 @@ export function LegacyTemplate({
   ui,
   locale,
   state,
+  refreshing,
   actions,
   pickerMode,
   children,
@@ -51,7 +53,13 @@ export function LegacyTemplate({
   return (
     <>
       {showFeedback && feedback}
-      <Div className={hideWidget ? "hidden" : "contents"}>
+      <Div aria-live="polite" aria-atomic="true" className="sr-only">
+        {refreshing && scopedTranslation.scopedT(locale).t("loading")}
+      </Div>
+      <Div
+        className={hideWidget ? "hidden" : "contents"}
+        aria-busy={refreshing || undefined}
+      >
         <AdminSilentRead
           fallback={
             silentFallback && (

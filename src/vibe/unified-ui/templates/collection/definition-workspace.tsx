@@ -718,7 +718,6 @@ export function DefinitionWorkspace({
           apply({ [searchKey]: value || undefined });
         }
       }}
-      busy={loading}
       searchable={Boolean(searchKey)}
       placeholder={searchPlaceholder}
       facets={facets}
@@ -1852,6 +1851,7 @@ export function DefinitionWorkspace({
         ) : undefined
       }
       loading={loading}
+      hasResult={result !== undefined}
       disabled={loading}
       completeTotals={
         hasCompleteResourceViewPopulation(

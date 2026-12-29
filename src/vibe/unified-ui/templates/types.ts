@@ -13,6 +13,7 @@ export interface EndpointTemplateProps {
   locale: CountryLanguage;
   pickerMode: boolean;
   state: ToolPageState;
+  refreshing?: boolean;
   actions: ToolPageStateActions;
   data: WidgetData;
   children: ReactNode;

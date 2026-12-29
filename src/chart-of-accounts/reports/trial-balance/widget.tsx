@@ -133,20 +133,20 @@ export function TrialBalanceWidget(
   const { t: reportT } = reportTranslation.scopedT(locale);
   const requestedCurrency = form.watch("currency")?.trim().toUpperCase();
   const asOf = formatAccountingDateInput(form.watch("asOfDate"));
+  const sameCompany = !companyId || data?.reportCompanyId === companyId;
   const ready =
     response?.success !== false &&
     (!showInputs ||
-      ((!companyId || data?.reportCompanyId === companyId) &&
+      (sameCompany &&
         (data?.reportPeriodId ?? null) === (periodId ?? null) &&
         (!asOf || asOf === formatAccountingDateInput(data?.asOfDateResponse)) &&
         (!requestedCurrency || data?.reportCurrency === requestedCurrency)));
   const through = formatAccountingDateInput(data?.asOfDateResponse);
   const statementMode = reportTemplate && showInputs;
+  const showStatement =
+    statementMode && sameCompany && response?.success === true;
   const scope: ReportScope | undefined =
-    statementMode &&
-    ready &&
-    !reportRead?.isFetching &&
-    !reportRead?.isLoadingFresh &&
+    showStatement &&
     through &&
     data?.reportCompanyId &&
     data.reportCompanyName &&
@@ -156,10 +156,12 @@ export function TrialBalanceWidget(
           companyId: data.reportCompanyId,
           companyName: data.reportCompanyName,
           currency: data.reportCurrency,
-          originalCurrency: requestedCurrency || undefined,
+          originalCurrency: ready
+            ? requestedCurrency || undefined
+            : data.reportCurrency,
 
           through,
-          periodId,
+          periodId: data.reportPeriodId ?? undefined,
         }
       : undefined;
   const formatAmount = (value: number): string =>
@@ -197,8 +199,9 @@ export function TrialBalanceWidget(
 
   const integrityCount = data?.journalFindingCount ?? 0;
   const integrityFindings = data?.journalFindings ?? [];
-  const reportReady =
-    ready && !reportRead?.isFetching && !reportRead?.isLoadingFresh;
+  const reportReady = statementMode
+    ? showStatement
+    : ready && !reportRead?.isFetching && !reportRead?.isLoadingFresh;
   const totalsUnavailable = reportReady && data && !data.reportCurrency;
   const canOpenJournal =
     interactive &&
