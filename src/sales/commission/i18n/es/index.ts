@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     title: "Comisiones de venta",
     titleShort: "Comisiones",
     description:
-      "Lo que ganó cada comercial en un periodo: ventas netas facturadas, menos las facturas rectificativas por devoluciones, por su porcentaje de comisión.",
+      "Consulta lo que ganó cada comercial en el periodo: resta las rectificaciones por devoluciones de las ventas netas facturadas y multiplica el resultado por su porcentaje de comisión.",
     submit: "Calcular comisiones",
     success: "Comisiones calculadas",
     howItWorks:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     salesperson: "Comercial",
     salespersonUserId: "Comercial (ID de usuario)",
     salespersonHelp:
-      "Un miembro de esta empresa. Vacío: el porcentaje por defecto de la empresa para quien no tenga plan propio.",
+      "Elige a un miembro de esta empresa. Si dejas el campo en blanco, fijas el porcentaje de la empresa para quienes no tienen un plan propio.",
     action: "Acción",
     ratePercent: "Porcentaje",
     ratePercentHelp: "Porcentaje de las ventas netas (sin IVA), de 0 a 100.",

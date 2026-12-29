@@ -40,11 +40,12 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Aufträge zu bearbeiten.",
+      description: "Melde dich an, um Aufträge zu bearbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description:
+        "Mit deiner Rolle in diesem Unternehmen darfst du das nicht.",
     },
     notFound: {
       title: "Auftrag nicht gefunden",
@@ -54,25 +55,25 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "In diesem Status nicht möglich",
       description:
-        "Der Auftrag wurde inzwischen geändert. Laden Sie ihn neu und versuchen Sie es noch einmal.",
+        "Der Auftrag hat sich inzwischen geändert. Lade ihn neu und versuche es noch einmal.",
     },
     server: {
       title: "Serverfehler",
       description:
-        "Der Auftrag konnte nicht gespeichert werden. Bitte erneut versuchen.",
+        "Der Auftrag ließ sich nicht speichern. Versuche es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      description: "Etwas ist schiefgelaufen. Versuche es noch einmal.",
     },
     network: {
       title: "Keine Verbindung",
       description:
-        "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+        "Prüfe deine Internetverbindung und versuche es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     invalidReference:
       "Kunde, Lieferadresse, Lager oder Artikel gehören nicht zu diesem Unternehmen.",
@@ -81,27 +82,28 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "Diese Währung wird für Rechnungen nicht unterstützt.",
     notDraft: "Nur Aufträge im Entwurf lassen sich bearbeiten.",
     notOpen:
-      "Bestätigen Sie zuerst den Auftrag. Stornierte Aufträge können weder geliefert noch abgerechnet werden.",
-    noLines: "Fügen Sie vor dem Bestätigen mindestens eine Position hinzu.",
+      "Bestätige zuerst den Auftrag. Stornierte Aufträge kannst du weder liefern noch abrechnen.",
+    noLines:
+      "Füge mindestens eine Position hinzu, bevor du den Auftrag bestätigst.",
     cancelBlocked:
       "Es wurde bereits Ware geliefert oder abgerechnet. Eine Stornierung ist nicht mehr möglich.",
     overDelivery:
-      "Sie können nicht mehr liefern, als auf der Position noch offen ist.",
-    noWarehouse: "Wählen Sie das Lager, aus dem die Ware geliefert wird.",
+      "Du kannst höchstens die noch offene Menge der Position liefern.",
+    noWarehouse: "Wähle das Lager, aus dem du die Ware lieferst.",
     insufficientStock: "Der Lagerbestand reicht für diese Lieferung nicht aus.",
     noCogsAccounts:
-      "Legen Sie ein Konto für den Wareneinsatz und ein Bestandskonto an, bevor Sie Lagerware liefern.",
+      "Lege ein Konto für den Wareneinsatz und ein Bestandskonto an, bevor du Lagerware lieferst.",
     posting:
-      "Der Wareneinsatz konnte nicht gebucht werden. Prüfen Sie, ob die Buchungsperiode offen ist.",
+      "Der Wareneinsatz ließ sich nicht buchen. Prüfe, ob die Buchungsperiode offen ist.",
     nothingToInvoice: "Auf diesem Auftrag ist noch nichts abrechenbar.",
     overInvoice:
-      "Sie können nicht mehr abrechnen, als auf der Position noch offen ist.",
+      "Du kannst höchstens die noch offene Menge der Position abrechnen.",
     downPaymentInvalid:
-      "Geben Sie entweder einen Prozentsatz über 0 oder einen festen Betrag über 0 für die Anzahlung an, nicht beides.",
+      "Wähle für die Anzahlung eine der beiden Angaben: einen Prozentsatz über 0 oder einen Festbetrag über 0.",
     downPaymentTooLarge:
       "Die Anzahlungen würden den offenen Auftragswert übersteigen.",
     finalNotPositive:
-      "Nach Abzug der Anzahlungen läge diese Rechnung bei 0 oder darunter. Rechnen Sie eine größere Menge ab.",
+      "Nach Abzug der Anzahlungen läge diese Rechnung bei 0 oder darunter. Rechne eine größere Menge ab.",
     deliveryReplay:
       "Diese Liefer-ID wurde bereits mit anderen Mengen verwendet.",
   },
@@ -117,13 +119,13 @@ export const translations: typeof enTranslations = {
     },
     partnerId: {
       label: "Kunde",
-      description: "Der Kunde aus Ihren Kontakten.",
+      description: "Wähle den Kunden aus deinen Kontakten.",
       placeholder: "Kunde wählen",
     },
     deliveryPartnerId: {
       label: "Lieferadresse",
       description:
-        "Lieferung an eine andere Adresse des Kunden. Leer bedeutet Lieferung an die Kundenadresse.",
+        "Wähle eine andere Lieferadresse des Kunden. Lässt du das Feld leer, gilt die Kundenadresse.",
       placeholder: "Wie Kundenadresse",
     },
     warehouseId: {
@@ -134,7 +136,7 @@ export const translations: typeof enTranslations = {
     currency: {
       label: "Währung",
       description:
-        "Währung für Preise und Rechnungen. Leer bedeutet Firmenwährung.",
+        "Wähle die Währung für Preise und Rechnungen. Lässt du das Feld leer, gilt die Firmenwährung.",
       placeholder: "Firmenwährung",
     },
     commitmentDate: {
@@ -144,13 +146,13 @@ export const translations: typeof enTranslations = {
     },
     customerReference: {
       label: "Kundenreferenz",
-      description: "Die Bestellnummer des Kunden, erscheint auf Rechnungen.",
+      description: "Die Bestellnummer des Kunden erscheint auf den Rechnungen.",
       placeholder: "z. B. Bestellung 4711",
     },
     paymentTermsDays: {
       label: "Zahlungsziel (Tage)",
       description:
-        "Tage bis zur Fälligkeit der Rechnungen. Leer bedeutet Zahlungsziel des Kunden.",
+        "Gib an, in wie vielen Tagen die Rechnungen fällig sind. Lässt du das Feld leer, gilt das Zahlungsziel des Kunden.",
       placeholder: "z. B. 14",
     },
     notes: {
@@ -160,7 +162,7 @@ export const translations: typeof enTranslations = {
     },
     lines: {
       replaceDescription:
-        "Die neue vollständige Liste der Positionen. Weglassen, um die gespeicherten zu behalten.",
+        "Gib die neue vollständige Liste der Positionen an. Lass das Feld weg, wenn du die gespeicherten Positionen behalten möchtest.",
       label: "Positionen",
       description:
         "Artikel oder Leistungen mit Menge, Preis, Rabatt und Steuersatz.",
@@ -188,7 +190,7 @@ export const translations: typeof enTranslations = {
     unitPrice: {
       label: "Einzelpreis",
       description:
-        "Nettopreis pro Einheit vor Rabatt. Nach der Produktwahl leer lassen, dann gilt der Preis aus der Preisliste des Kunden.",
+        "Nettopreis pro Einheit vor Rabatt. Lass das Feld nach der Artikelwahl leer, wenn du den Preis aus der Preisliste des Kunden übernehmen möchtest.",
       placeholder: "0.00",
     },
     discountPercent: {
@@ -221,7 +223,7 @@ export const translations: typeof enTranslations = {
     deliveryId: {
       label: "Liefer-ID",
       description:
-        "Mit derselben ID lässt sich eine Lieferung gefahrlos erneut senden.",
+        "Mit derselben ID kannst du eine Lieferung erneut senden, ohne sie doppelt zu erfassen.",
     },
     deliveryLines: {
       label: "Liefermengen",
@@ -248,7 +250,8 @@ export const translations: typeof enTranslations = {
     },
     dueDate: {
       label: "Fälligkeitsdatum",
-      description: "Leer bedeutet Zahlungsziel des Auftrags.",
+      description:
+        "Lass das Feld frei, wenn das Zahlungsziel des Auftrags gelten soll.",
       placeholder: "Datum wählen",
     },
   },
@@ -288,7 +291,7 @@ export const translations: typeof enTranslations = {
     title: "Neuer Auftrag",
     titleShort: "Neuer Auftrag",
     description:
-      "Tragen Sie ein, was der Kunde bestellt hat, mit Preisen, Rabatten und USt. Der Auftrag bleibt ein Entwurf, bis Sie ihn bestätigen.",
+      "Erfasse, was der Kunde bestellt hat, mit Preisen, Rabatten und USt. Der Auftrag bleibt ein Entwurf, bis du ihn bestätigst.",
     success: {
       title: "Auftrag angelegt",
       description: "Der Auftragsentwurf ist gespeichert.",
@@ -306,7 +309,8 @@ export const translations: typeof enTranslations = {
   orderList: {
     title: "Aufträge",
     titleShort: "Aufträge",
-    description: "Aufträge nach Kunde, Lieferstatus und Abrechnungsstatus.",
+    description:
+      "Sieh dir Aufträge nach Kunde, Lieferstatus und Abrechnungsstatus an.",
     success: {
       title: "Aufträge geladen",
       description: "Die Auftragsliste ist aktuell.",
@@ -354,7 +358,7 @@ export const translations: typeof enTranslations = {
       tabDeliveries: "Lieferungen",
       tabInvoices: "Rechnungen",
       noLines:
-        "Noch keine Positionen. Fügen Sie den ersten Artikel oder die erste Leistung hinzu.",
+        "Noch keine Positionen. Füge den ersten Artikel oder die erste Leistung hinzu.",
       noDeliveries: "Noch nichts geliefert.",
       noInvoices: "Noch keine Rechnungen.",
       colDescription: "Bezeichnung",
@@ -383,10 +387,10 @@ export const translations: typeof enTranslations = {
     title: "Auftrag bearbeiten",
     titleShort: "Auftrag bearbeiten",
     description:
-      "Kunde, Termine, Konditionen oder Notizen eines Auftragsentwurfs ändern.",
+      "Ändere den Kunden, die Termine, die Konditionen oder die Notizen eines Auftragsentwurfs.",
     success: {
       title: "Auftrag gespeichert",
-      description: "Ihre Änderungen sind gespeichert.",
+      description: "Deine Änderungen sind gespeichert.",
     },
     widget: {
       submit: "Änderungen speichern",
@@ -398,7 +402,7 @@ export const translations: typeof enTranslations = {
     title: "Auftragsposition hinzufügen",
     titleShort: "Position hinzufügen",
     description:
-      "Einem Auftragsentwurf eine Artikel- oder Leistungsposition hinzufügen.",
+      "Füge einem Auftragsentwurf einen Artikel oder eine Leistung hinzu.",
     success: {
       title: "Position hinzugefügt",
       description: "Die Auftragssummen sind aktualisiert.",
@@ -411,7 +415,7 @@ export const translations: typeof enTranslations = {
   orderLineRemove: {
     title: "Auftragsposition entfernen",
     titleShort: "Position entfernen",
-    description: "Eine Position aus einem Auftragsentwurf entfernen.",
+    description: "Entferne eine Position aus einem Auftragsentwurf.",
     success: {
       title: "Position entfernt",
       description: "Die Auftragssummen sind aktualisiert.",
@@ -425,14 +429,14 @@ export const translations: typeof enTranslations = {
     title: "Auftrag bestätigen",
     titleShort: "Bestätigen",
     description:
-      "Einen Auftragsentwurf bestätigen. Die Positionen werden gesperrt, der Auftrag kann geliefert und abgerechnet werden.",
+      "Bestätige einen Auftragsentwurf. Die Positionen sind danach gesperrt. Du kannst den Auftrag jetzt liefern und abrechnen.",
     success: {
       title: "Auftrag bestätigt",
-      description: "Sie können ihn jetzt liefern und abrechnen.",
+      description: "Du kannst den Auftrag jetzt liefern und abrechnen.",
     },
     widget: {
       consequence:
-        "Positionen und Preise sind danach festgeschrieben. Lieferungen und Rechnungen sind ab dann möglich.",
+        "Positionen und Preise stehen danach fest. Ab dann kannst du liefern und abrechnen.",
       blocked:
         "Nur Auftragsentwürfe mit mindestens einer Position lassen sich bestätigen.",
     },
@@ -441,7 +445,7 @@ export const translations: typeof enTranslations = {
     title: "Auftrag stornieren",
     titleShort: "Stornieren",
     description:
-      "Einen Auftrag stornieren, zu dem es noch keine Lieferungen und keine Rechnungen gibt.",
+      "Storniere einen Auftrag, zu dem es noch keine Lieferungen und keine Rechnungen gibt.",
     success: {
       title: "Auftrag storniert",
       description: "Der Auftrag bleibt als storniert in der Liste.",
@@ -457,7 +461,7 @@ export const translations: typeof enTranslations = {
     title: "Ware liefern",
     titleShort: "Liefern",
     description:
-      "Die offenen Mengen ganz oder teilweise liefern. Die Ware geht vom Lager ab und der Wareneinsatz wird gebucht.",
+      "Liefere die offenen Mengen ganz oder teilweise. Die Ware geht vom Lager ab und der Wareneinsatz wird gebucht.",
     success: {
       title: "Lieferung erfasst",
       description: "Lagerabgang und Wareneinsatz sind gebucht.",
@@ -474,10 +478,11 @@ export const translations: typeof enTranslations = {
     title: "Rechnung aus Auftrag erstellen",
     titleShort: "Abrechnen",
     description:
-      "Einen Rechnungsentwurf für gelieferte Mengen, eine Anzahlung oder ausgewählte Mengen erstellen. Anzahlungen werden in der Schlussrechnung verrechnet.",
+      "Erstelle einen Rechnungsentwurf für gelieferte Mengen, eine Anzahlung oder ausgewählte Mengen. Anzahlungen werden in der Schlussrechnung verrechnet.",
     success: {
       title: "Rechnungsentwurf erstellt",
-      description: "Prüfen und versenden Sie ihn in der Rechnung.",
+      description:
+        "Öffne die Rechnung, um den Entwurf zu prüfen und zu versenden.",
     },
     widget: {
       submit: "Rechnungsentwurf erstellen",
@@ -486,7 +491,7 @@ export const translations: typeof enTranslations = {
       downPaymentDeduction: "Abzüglich Anzahlung",
       downPaymentLine: "Anzahlung",
       downPaymentHint:
-        "Geben Sie einen Prozentsatz oder einen festen Nettobetrag ein. Die Steuer kommt nach den Steuersätzen des Auftrags hinzu.",
+        "Gib einen Prozentsatz oder einen festen Nettobetrag ein. Die Steuer kommt nach den Steuersätzen des Auftrags hinzu.",
       nothingOpen: "Nichts abrechenbar.",
     },
   },

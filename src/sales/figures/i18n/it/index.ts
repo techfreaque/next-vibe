@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     fields: {
       companyId: {
         label: "Azienda",
-        description: "L'azienda di cui vuole vedere le vendite.",
+        description: "Scegli l'azienda di cui vuoi vedere le vendite.",
       },
       range: "Periodo",
       figures: "Solo questi dati",
@@ -85,34 +85,34 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       validation: {
-        title: "Controlli i dati",
+        title: "Controlla i dati",
         description: "L'ID dell'azienda non è valido.",
       },
       unauthorized: {
-        title: "Acceda prima",
-        description: "Acceda per vedere le sue vendite.",
+        title: "Accedi prima",
+        description: "Accedi per vedere le tue vendite.",
       },
       forbidden: {
         title: "Nessun accesso a questa azienda",
-        description: "Non è membro di questa azienda.",
+        description: "Non fai parte di questa azienda.",
       },
       conflict: {
         title: "I dati sono cambiati",
         description:
-          "Qualcosa è cambiato durante il caricamento. Ricarichi la panoramica.",
+          "I dati sono cambiati durante il caricamento. Ricarica il riepilogo.",
       },
       server: {
         title: "Vendite non caricate",
         description:
-          "Il server non è riuscito a caricare la panoramica. Riprovi.",
+          "Il server non è riuscito a caricare il riepilogo. Riprova.",
       },
       unknown: {
         title: "Qualcosa è andato storto",
-        description: "Non è stato possibile caricare la panoramica. Riprovi.",
+        description: "Non siamo riusciti a caricare il riepilogo. Riprova.",
       },
       network: {
         title: "Nessuna connessione",
-        description: "Controlli la connessione a internet e riprovi.",
+        description: "Controlla la connessione a internet e riprova.",
       },
       notFound: {
         title: "Azienda non trovata",
@@ -120,12 +120,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Salvi o scarti prima le modifiche.",
+        description: "Prima salva o scarta le tue modifiche.",
       },
     },
     success: {
       title: "Panoramica vendite caricata",
-      description: "I suoi preventivi e ordini attuali.",
+      description: "I tuoi preventivi e ordini attuali.",
     },
   },
 };

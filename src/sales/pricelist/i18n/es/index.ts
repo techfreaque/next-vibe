@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     title: "Lo que paga un cliente",
     titleShort: "Consultar precio",
     description:
-      "El precio que recibe una línea de presupuesto, pedido o factura, con la tarifa del cliente y los descuentos por cantidad.",
+      "Consulta qué precio se aplica a una línea de un presupuesto, pedido o factura según la tarifa del cliente y los descuentos por cantidad.",
     customer: "Cliente",
     customerHint: "Vacío = el precio sin cliente.",
     items: "Productos",
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     title: "Tarifas",
     titleShort: "Tarifas",
     description:
-      "Precios por cliente y por volumen. Las líneas nuevas de presupuestos, pedidos y facturas toman el precio de la tarifa del cliente.",
+      "Define precios por cliente y por volumen. Las líneas nuevas de presupuestos, pedidos y facturas toman el precio de la tarifa del cliente.",
     success: {
       title: "Tarifas cargadas",
       description: "Aquí tienes las tarifas de la empresa.",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
     title: "Añadir regla de precio",
     titleShort: "Añadir regla",
     description:
-      "Un precio fijo o un descuento sobre el precio de tarifa, para un producto o para todos.",
+      "Define un precio fijo o un descuento sobre el precio de tarifa para un producto o para todos.",
     success: {
       title: "Regla de precio añadida",
       description: "Desde ahora se aplica a las líneas nuevas.",

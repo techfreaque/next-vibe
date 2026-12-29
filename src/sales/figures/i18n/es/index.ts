@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     fields: {
       companyId: {
         label: "Empresa",
-        description: "La empresa cuyas ventas quiere ver.",
+        description: "Elige la empresa cuyas ventas quieres ver.",
       },
       range: "Periodo",
       figures: "Solo estas cifras",
@@ -85,34 +85,34 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       validation: {
-        title: "Revise los datos",
+        title: "Revisa los datos",
         description: "El identificador de la empresa no es válido.",
       },
       unauthorized: {
-        title: "Inicie sesión primero",
-        description: "Inicie sesión para ver sus ventas.",
+        title: "Inicia sesión primero",
+        description: "Inicia sesión para ver tus ventas.",
       },
       forbidden: {
         title: "Sin acceso a esta empresa",
-        description: "No es miembro de esta empresa.",
+        description: "No eres miembro de esta empresa.",
       },
       conflict: {
         title: "Los datos han cambiado",
         description:
-          "Algo cambió durante la carga. Vuelva a cargar el resumen.",
+          "Los datos cambiaron durante la carga. Vuelve a cargar el resumen.",
       },
       server: {
-        title: "No se pudieron cargar sus ventas",
+        title: "No se pudieron cargar tus ventas",
         description:
-          "El servidor no pudo cargar el resumen. Inténtelo de nuevo.",
+          "El servidor no pudo cargar el resumen. Inténtalo otra vez.",
       },
       unknown: {
         title: "Algo salió mal",
-        description: "No se pudo cargar el resumen. Inténtelo de nuevo.",
+        description: "No se pudo cargar el resumen. Inténtalo otra vez.",
       },
       network: {
         title: "Sin conexión",
-        description: "Compruebe su conexión a internet e inténtelo de nuevo.",
+        description: "Comprueba tu conexión a internet e inténtalo otra vez.",
       },
       notFound: {
         title: "Empresa no encontrada",
@@ -120,12 +120,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Guarde o descarte primero sus cambios.",
+        description: "Guarda o descarta primero tus cambios.",
       },
     },
     success: {
       title: "Resumen de ventas cargado",
-      description: "Sus presupuestos y pedidos actuales.",
+      description: "Tus presupuestos y pedidos actuales.",
     },
   },
 };

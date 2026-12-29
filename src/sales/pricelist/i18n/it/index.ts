@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     title: "Quanto paga un cliente",
     titleShort: "Controlla prezzo",
     description:
-      "Il prezzo che riceve una riga di preventivo, ordine o fattura, con il listino del cliente e gli sconti quantità.",
+      "Controlla quale prezzo si applica a una riga di preventivo, ordine o fattura in base al listino del cliente e agli sconti per quantità.",
     customer: "Cliente",
     customerHint: "Vuoto = il prezzo senza cliente.",
     items: "Prodotti",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     title: "Listini prezzi",
     titleShort: "Listini",
     description:
-      "Prezzi per cliente e per quantità. Le nuove righe di offerte, ordini e fatture prendono il prezzo dal listino del cliente.",
+      "Imposta i prezzi per cliente e per quantità. Le nuove righe di preventivi, ordini e fatture prendono il prezzo dal listino del cliente.",
     success: {
       title: "Listini caricati",
       description: "Ecco i listini dell'azienda.",
@@ -177,7 +177,7 @@ export const translations: typeof enTranslations = {
     title: "Aggiungi regola di prezzo",
     titleShort: "Aggiungi regola",
     description:
-      "Un prezzo fisso o uno sconto sul prezzo di listino, per un prodotto o per tutti.",
+      "Imposta un prezzo fisso o uno sconto sul prezzo di listino per un prodotto o per tutti.",
     success: {
       title: "Regola di prezzo aggiunta",
       description: "Da ora vale per le nuove righe.",

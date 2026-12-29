@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     title: "Provvigioni di vendita",
     titleShort: "Provvigioni",
     description:
-      "Quanto ha maturato ogni venditore in un periodo: vendite nette fatturate, meno le note di credito per resi, moltiplicate per la sua aliquota provvigionale.",
+      "Scopri quanto ha maturato ogni venditore nel periodo: sottrai le note di credito per resi dalle vendite nette fatturate e moltiplica il risultato per la sua percentuale di provvigione.",
     submit: "Calcola provvigioni",
     success: "Provvigioni calcolate",
     howItWorks:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     salesperson: "Venditore",
     salespersonUserId: "Venditore (ID utente)",
     salespersonHelp:
-      "Un membro di questa azienda. Vuoto: aliquota predefinita aziendale per chi non ha un piano proprio.",
+      "Scegli un membro dell'azienda. Lascia il campo vuoto per impostare la percentuale aziendale per chi non ha un piano proprio.",
     action: "Azione",
     ratePercent: "Aliquota",
     ratePercentHelp:

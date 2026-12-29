@@ -34,16 +34,16 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Controlli l'ordine",
+      title: "Controlla l'ordine",
       description: "Alcuni valori mancano o non rientrano nei limiti.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire gli ordini di vendita.",
+      description: "Accedi per gestire i tuoi ordini di vendita.",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Il Suo ruolo in questa azienda non lo consente.",
+      description: "Il tuo ruolo in questa azienda non ti permette di farlo.",
     },
     notFound: {
       title: "Ordine non trovato",
@@ -51,24 +51,23 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Non possibile in questo stato",
-      description:
-        "L'ordine è stato modificato nel frattempo. Lo ricarichi e riprovi.",
+      description: "L'ordine è cambiato nel frattempo. Ricaricalo e riprova.",
     },
     server: {
       title: "Errore del server",
-      description: "Non è stato possibile salvare l'ordine. Riprovi.",
+      description: "Non siamo riusciti a salvare l'ordine. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Controlli la connessione e riprovi.",
+      description: "Controlla la connessione e riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima salvi o annulli le modifiche.",
+      description: "Prima salva o scarta le tue modifiche.",
     },
     invalidReference:
       "Cliente, indirizzo di consegna, magazzino o articolo non appartengono a questa azienda.",
@@ -77,26 +76,28 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "Questa valuta non è supportata in fattura.",
     notDraft: "Si possono modificare solo gli ordini in bozza.",
     notOpen:
-      "Prima confermi l'ordine. Un ordine annullato non si può consegnare né fatturare.",
-    noLines: "Aggiunga almeno una riga prima di confermare.",
+      "Conferma prima l'ordine. Se l'ordine è annullato, non puoi consegnarlo né fatturarlo.",
+    noLines: "Aggiungi almeno una riga prima di confermare l'ordine.",
     cancelBlocked:
       "La merce è già stata consegnata o fatturata. L'annullamento non è più possibile.",
-    overDelivery: "Non può consegnare più di quanto resta aperto sulla riga.",
-    noWarehouse: "Scelga il magazzino da cui parte la merce.",
+    overDelivery:
+      "Puoi consegnare al massimo la quantità ancora da consegnare sulla riga.",
+    noWarehouse: "Scegli il magazzino da cui parte la merce.",
     insufficientStock:
       "Giacenza insufficiente in magazzino per questa consegna.",
     noCogsAccounts:
-      "Prima di consegnare articoli a magazzino, imposti un conto per il costo del venduto e un conto rimanenze.",
+      "Prima di consegnare merce da magazzino, configura un conto per il costo del venduto e uno per le rimanenze.",
     posting:
-      "Non è stato possibile registrare il costo del venduto. Verifichi che il periodo contabile sia aperto.",
+      "Non siamo riusciti a registrare il costo del venduto. Controlla che il periodo contabile sia aperto.",
     nothingToInvoice: "Su questo ordine non c'è ancora nulla da fatturare.",
-    overInvoice: "Non può fatturare più di quanto resta aperto sulla riga.",
+    overInvoice:
+      "Puoi fatturare al massimo la quantità ancora da fatturare sulla riga.",
     downPaymentInvalid:
-      "Indichi una percentuale di acconto maggiore di 0 oppure un importo fisso maggiore di 0, non entrambi.",
+      "Per l'acconto scegli una delle due opzioni: una percentuale maggiore di 0 o un importo fisso maggiore di 0.",
     downPaymentTooLarge:
       "Gli acconti supererebbero l'importo residuo dell'ordine.",
     finalNotPositive:
-      "Dopo aver detratto gli acconti, questa fattura sarebbe pari a 0 o inferiore. Fatturi una quantità maggiore.",
+      "Detratti gli acconti, il totale della fattura sarebbe pari a 0 o meno. Fattura una quantità maggiore.",
     deliveryReplay:
       "Questo ID consegna è già stato usato con quantità diverse.",
   },
@@ -104,38 +105,38 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Azienda",
       description: "L'azienda che vende.",
-      placeholder: "Scelga l'azienda",
+      placeholder: "Scegli l'azienda",
     },
     orderId: {
       label: "Ordine di vendita",
-      description: "L'ordine su cui lavorare.",
+      description: "L'ordine che vuoi gestire.",
     },
     partnerId: {
       label: "Cliente",
-      description: "Il cliente dai Suoi contatti.",
-      placeholder: "Scelga il cliente",
+      description: "Scegli il cliente tra i tuoi contatti.",
+      placeholder: "Scegli il cliente",
     },
     deliveryPartnerId: {
       label: "Indirizzo di consegna",
       description:
-        "Consegna a un altro indirizzo del cliente. Se vuoto, si consegna all'indirizzo del cliente.",
+        "Scegli un altro indirizzo di consegna del cliente. Se lasci il campo vuoto, vale l'indirizzo del cliente.",
       placeholder: "Come il cliente",
     },
     warehouseId: {
       label: "Spedito da",
-      description: "Il magazzino che consegna gli articoli a magazzino.",
-      placeholder: "Scelga il magazzino",
+      description: "Il magazzino da cui parte la merce.",
+      placeholder: "Scegli il magazzino",
     },
     currency: {
       label: "Valuta",
       description:
-        "Valuta di prezzi e fatture. Se vuoto, vale la valuta aziendale.",
+        "Scegli la valuta dei prezzi e delle fatture. Se lasci il campo vuoto, vale la valuta dell'azienda.",
       placeholder: "Valuta aziendale",
     },
     commitmentDate: {
       label: "Data di consegna",
       description: "La data promessa al cliente.",
-      placeholder: "Scelga una data",
+      placeholder: "Scegli una data",
     },
     customerReference: {
       label: "Riferimento cliente",
@@ -145,7 +146,7 @@ export const translations: typeof enTranslations = {
     paymentTermsDays: {
       label: "Termini di pagamento (giorni)",
       description:
-        "Giorni alla scadenza delle fatture. Se vuoto, valgono i termini del cliente.",
+        "Indica fra quanti giorni scadono le fatture. Se lasci il campo vuoto, valgono i termini di pagamento del cliente.",
       placeholder: "es. 30",
     },
     notes: {
@@ -155,7 +156,7 @@ export const translations: typeof enTranslations = {
     },
     lines: {
       replaceDescription:
-        "Il nuovo elenco completo delle righe. Da omettere per tenere quelle salvate.",
+        "Inserisci il nuovo elenco completo delle righe. Omettilo per conservare le righe già salvate.",
       label: "Righe",
       description:
         "Articoli o servizi con quantità, prezzo, sconto e aliquota IVA.",
@@ -183,7 +184,7 @@ export const translations: typeof enTranslations = {
     unitPrice: {
       label: "Prezzo unitario",
       description:
-        "Prezzo netto unitario prima dello sconto. Dopo aver scelto un prodotto lasci vuoto per usare il listino del cliente.",
+        "Prezzo netto unitario prima dello sconto. Dopo aver scelto un prodotto, lascia il campo vuoto per usare il listino del cliente.",
       placeholder: "0.00",
     },
     discountPercent: {
@@ -216,7 +217,7 @@ export const translations: typeof enTranslations = {
     deliveryId: {
       label: "ID consegna",
       description:
-        "Invii di nuovo lo stesso ID per ripetere una consegna senza duplicati.",
+        "Usa lo stesso ID per inviare di nuovo la consegna senza duplicarla.",
     },
     deliveryLines: {
       label: "Quantità da spedire",
@@ -243,8 +244,9 @@ export const translations: typeof enTranslations = {
     },
     dueDate: {
       label: "Data di scadenza",
-      description: "Se vuoto, valgono i termini di pagamento dell'ordine.",
-      placeholder: "Scelga una data",
+      description:
+        "Lascia il campo vuoto per usare i termini di pagamento dell'ordine.",
+      placeholder: "Scegli una data",
     },
   },
   response: {
@@ -283,7 +285,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo ordine",
     titleShort: "Nuovo ordine",
     description:
-      "Inserisca cosa ha ordinato il cliente, con prezzi, sconti e IVA. Resta una bozza finché non lo conferma.",
+      "Inserisci ciò che ha ordinato il cliente, con prezzi, sconti e IVA. L'ordine resta in bozza finché non lo confermi.",
     success: {
       title: "Ordine creato",
       description: "La bozza dell'ordine è salvata.",
@@ -302,7 +304,7 @@ export const translations: typeof enTranslations = {
     title: "Ordini di vendita",
     titleShort: "Ordini",
     description:
-      "Ordini di vendita per cliente, stato di consegna e di fatturazione.",
+      "Consulta gli ordini di vendita per cliente, stato di consegna e stato di fatturazione.",
     success: {
       title: "Ordini caricati",
       description: "L'elenco ordini è aggiornato.",
@@ -348,7 +350,8 @@ export const translations: typeof enTranslations = {
       tabLines: "Righe",
       tabDeliveries: "Consegne",
       tabInvoices: "Fatture",
-      noLines: "Nessuna riga. Aggiunga il primo articolo o servizio.",
+      noLines:
+        "Non ci sono ancora righe. Aggiungi il primo prodotto o servizio.",
       noDeliveries: "Ancora nulla di consegnato.",
       noInvoices: "Ancora nessuna fattura.",
       colDescription: "Descrizione",
@@ -377,10 +380,10 @@ export const translations: typeof enTranslations = {
     title: "Modifica ordine di vendita",
     titleShort: "Modifica ordine",
     description:
-      "Modifichi cliente, date, condizioni o note di un ordine in bozza.",
+      "Modifica il cliente, le date, le condizioni o le note di un ordine in bozza.",
     success: {
       title: "Ordine salvato",
-      description: "Le modifiche sono salvate.",
+      description: "Le tue modifiche sono state salvate.",
     },
     widget: {
       submit: "Salva modifiche",
@@ -391,7 +394,7 @@ export const translations: typeof enTranslations = {
   orderLineAdd: {
     title: "Aggiungi riga d'ordine",
     titleShort: "Aggiungi riga",
-    description: "Aggiunga un articolo o un servizio a un ordine in bozza.",
+    description: "Aggiungi un prodotto o un servizio a un ordine in bozza.",
     success: {
       title: "Riga aggiunta",
       description: "I totali dell'ordine sono aggiornati.",
@@ -404,7 +407,7 @@ export const translations: typeof enTranslations = {
   orderLineRemove: {
     title: "Rimuovi riga d'ordine",
     titleShort: "Rimuovi riga",
-    description: "Rimuova una riga da un ordine in bozza.",
+    description: "Rimuovi una riga da un ordine in bozza.",
     success: {
       title: "Riga rimossa",
       description: "I totali dell'ordine sono aggiornati.",
@@ -418,14 +421,14 @@ export const translations: typeof enTranslations = {
     title: "Conferma ordine",
     titleShort: "Conferma",
     description:
-      "Confermi un ordine in bozza. Le righe vengono bloccate e l'ordine è pronto per consegna e fatturazione.",
+      "Conferma un ordine in bozza. Le righe vengono bloccate e puoi consegnare e fatturare l'ordine.",
     success: {
       title: "Ordine confermato",
-      description: "Ora può consegnarlo e fatturarlo.",
+      description: "Ora puoi consegnarlo e fatturarlo.",
     },
     widget: {
       consequence:
-        "Righe e prezzi vengono bloccati. Da qui partono consegne e fatture.",
+        "Righe e prezzi vengono bloccati. Da quel momento puoi consegnare e fatturare.",
       blocked:
         "Si possono confermare solo ordini in bozza con almeno una riga.",
     },
@@ -433,7 +436,7 @@ export const translations: typeof enTranslations = {
   orderCancel: {
     title: "Annulla ordine",
     titleShort: "Annulla",
-    description: "Annulli un ordine che non ha ancora consegne né fatture.",
+    description: "Annulla un ordine che non ha ancora consegne né fatture.",
     success: {
       title: "Ordine annullato",
       description: "L'ordine resta nell'elenco come annullato.",
@@ -449,7 +452,7 @@ export const translations: typeof enTranslations = {
     title: "Consegna merce",
     titleShort: "Consegna",
     description:
-      "Consegni tutte o parte delle quantità aperte. La merce esce dal magazzino e il costo del venduto viene registrato.",
+      "Consegna tutta la merce ancora da spedire o solo una parte. La merce esce dal magazzino e registriamo il costo del venduto.",
     success: {
       title: "Consegna registrata",
       description: "Scarico di magazzino e costo del venduto sono registrati.",
@@ -466,10 +469,10 @@ export const translations: typeof enTranslations = {
     title: "Fattura da ordine",
     titleShort: "Fattura",
     description:
-      "Crei una bozza di fattura per quantità consegnate, un acconto o quantità scelte. Gli acconti vengono detratti nella fattura di saldo.",
+      "Crea una bozza di fattura per la merce consegnata, un acconto o le quantità che scegli. Gli acconti vengono detratti nella fattura di saldo.",
     success: {
       title: "Bozza di fattura creata",
-      description: "La controlli e la invii dalla fattura.",
+      description: "Apri la fattura per controllare e inviare la bozza.",
     },
     widget: {
       submit: "Crea bozza di fattura",
@@ -478,7 +481,7 @@ export const translations: typeof enTranslations = {
       downPaymentDeduction: "Acconto detratto",
       downPaymentLine: "Acconto",
       downPaymentHint:
-        "Inserisca una percentuale o un importo netto fisso. L'IVA si aggiunge secondo le aliquote dell'ordine.",
+        "Inserisci una percentuale o un importo netto fisso. L'IVA si aggiunge secondo le aliquote dell'ordine.",
       nothingOpen: "Niente da fatturare.",
     },
   },
