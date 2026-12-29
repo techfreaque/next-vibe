@@ -6,6 +6,7 @@ import { TASK_FIGURES_ALIAS } from "next-vibe/tasks/cron/figures/constants";
 import { API_FIGURES_ALIAS } from "@/analytics/api-reliability/figures/constants";
 import { PAGE_SPEED_FIGURES_ALIAS } from "@/analytics/web-vitals/figures/constants";
 import { CREDIT_FIGURES_ALIAS } from "@/credits/analytics/figures/constants";
+import { FARMING_FIGURES_ALIAS } from "@/credits/anti-farming/figures/constants";
 import { ABSORBED_COST_FIGURES_ALIAS } from "@/finance/absorbed-costs/figures/constants";
 import { FUNNEL_FIGURES_ALIAS } from "@/leads/analytics/figures/constants";
 import { CAMPAIGN_FIGURES_ALIAS } from "@/leads/campaigns/figures/constants";
@@ -52,6 +53,7 @@ export const businessDashboard: DashboardDefault = {
     MAIL_FIGURES_ALIAS,
     API_FIGURES_ALIAS,
     PAGE_SPEED_FIGURES_ALIAS,
+    FARMING_FIGURES_ALIAS,
   ],
   blocks: [
     block("visits"),

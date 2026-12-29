@@ -106,4 +106,11 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "Akun baru per subnet per 24 jam",
     },
   },
+  figures: {
+    title: "Penyalahgunaan kredit gratis",
+    description: "Upaya mengambil kredit gratis berkali-kali yang diblokir.",
+    blocked: "Upaya penyalahgunaan yang diblokir",
+    overTime: "Upaya penyalahgunaan yang diblokir menurut alasan",
+    other: "Alasan lain",
+  },
 };

@@ -99,4 +99,12 @@ export const translations: typeof enTranslations = {
       signupsPerSubnet: "Nowe konta na podsieć w 24 h",
     },
   },
+  figures: {
+    title: "Wyłudzanie darmowych kredytów",
+    description:
+      "Zablokowane próby wielokrotnego odbierania darmowych kredytów.",
+    blocked: "Zablokowane próby wyłudzenia",
+    overTime: "Zablokowane próby wyłudzenia według powodu",
+    other: "Inne powody",
+  },
 };
