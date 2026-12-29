@@ -913,7 +913,7 @@ export const translations: typeof enTranslations = {
         select: "Scegli l’ordine di acquisto.",
         linesHeader: "Righe dell’ordine",
         receiptsHeader: "Ricezione della storia",
-        noLines: "Niente articoli di linea.",
+        noLines: "Nessuna riga.",
         noReceipts: "Nessun ricevimento registrato.",
         colDescription: "Designazione",
         colQtyPrice: "Prezzo di ×",
@@ -987,7 +987,7 @@ export const translations: typeof enTranslations = {
         createdAt: "Creato",
         updatedAt: "Aggiornato",
         lines: "Linee",
-        lineId: "Linea ID",
+        lineId: "ID riga",
         lineProductId: "Prodotto ID",
         lineDescription: "Designazione",
         lineQuantity: "Quantità",
@@ -1307,7 +1307,7 @@ export const translations: typeof enTranslations = {
         label: "Articoli ricevuti",
         description: "Quantitativi ricevuti per ogni linea",
       },
-      linePoLineId: { label: "Linea ID", description: "Linea di acquisto" },
+      linePoLineId: { label: "ID riga", description: "Linea di acquisto" },
       lineQuantityReceived: {
         label: "Quantità ricevuta",
         description: "Quantità ricevuta per questa riga",
@@ -1487,7 +1487,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Accedi",
-          description: "Accedi per aggiungere articoli di linea",
+          description: "Accedi per aggiungere righe",
         },
         forbidden: {
           title: "Accesso negato",
@@ -1523,7 +1523,7 @@ export const translations: typeof enTranslations = {
         description: "Riga aggiunta all’ordine di acquisto",
       },
       response: {
-        lineId: "Linea ID",
+        lineId: "ID riga",
         subtotal: "Totale parziale",
         taxAmount: "Imposte",
         total: "Totale",
@@ -1542,7 +1542,7 @@ export const translations: typeof enTranslations = {
         description: "Ordine di acquisto per rimuovere una linea da",
       },
       lineId: {
-        label: "Linea ID",
+        label: "ID riga",
         description: "Riga da rimuovere",
       },
       widget: {

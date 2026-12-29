@@ -801,7 +801,7 @@ export const translations: typeof enTranslations = {
       placeholder: "0.19",
     },
     lineSortOrder: {
-      label: "Ordenar orden",
+      label: "Orden",
       description: "Orden de visualización de esta línea",
       placeholder: "0",
     },
@@ -924,7 +924,7 @@ export const translations: typeof enTranslations = {
         select: "Elige el pedido de compra.",
         linesHeader: "Líneas del pedido",
         receiptsHeader: "Historia de los recreos",
-        noLines: "No hay artículos de línea.",
+        noLines: "No hay líneas.",
         noReceipts: "Aún no se ha registrado ninguna recepción.",
         colDescription: "Descripción",
         colQtyPrice: "Qty × precio",
@@ -997,7 +997,7 @@ export const translations: typeof enTranslations = {
         createdAt: "Creado",
         updatedAt: "Actualizado",
         lines: "Líneas",
-        lineId: "Línea ID",
+        lineId: "ID de línea",
         lineProductId: "Producto ID",
         lineDescription: "Descripción",
         lineQuantity: "Cantidad",
@@ -1089,7 +1089,7 @@ export const translations: typeof enTranslations = {
         placeholder: "0.19",
       },
       lineSortOrder: {
-        label: "Ordenar orden",
+        label: "Orden",
         description: "Orden de visualización de esta línea",
         placeholder: "0",
       },
@@ -1316,7 +1316,7 @@ export const translations: typeof enTranslations = {
         description: "Cuantidades recibidas para cada línea",
       },
       linePoLineId: {
-        label: "Línea ID",
+        label: "ID de línea",
         description: "Línea de pedido de compra",
       },
       lineQuantityReceived: {
@@ -1536,7 +1536,7 @@ export const translations: typeof enTranslations = {
         description: "Línea añadida al pedido de compra",
       },
       response: {
-        lineId: "Línea ID",
+        lineId: "ID de línea",
         subtotal: "Subtotal",
         taxAmount: "Impuestos",
         total: "Total",
@@ -1555,7 +1555,7 @@ export const translations: typeof enTranslations = {
         description: "Orden de compra para eliminar una línea de",
       },
       lineId: {
-        label: "Línea ID",
+        label: "ID de línea",
         description: "Línea que quieres quitar",
       },
       widget: {
