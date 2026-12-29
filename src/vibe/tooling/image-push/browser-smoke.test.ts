@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { verifyBrowserRoll } from "./browser-smoke";
+import { namesOtherRelease, verifyBrowserRoll } from "./browser-smoke";
 
 it("keeps a build when both pinned browser checks pass", async () => {
   const calls: string[] = [];
@@ -36,4 +36,16 @@ it("tries both previous images in reverse roll order even when rollback fails", 
   );
   expect(result).toBe("rollbackFailed");
   expect(calls).toEqual(["s2", "s1"]);
+});
+
+it("refuses files of another release, as the edges do", () => {
+  const revision = "a".repeat(40);
+  const file = "http://127.0.0.1:3000/_next/static/media/font.woff2";
+  expect(namesOtherRelease(new URL(file), revision)).toBe(false);
+  expect(namesOtherRelease(new URL(`${file}?dpl=${revision}`), revision)).toBe(
+    false,
+  );
+  expect(
+    namesOtherRelease(new URL(`${file}?dpl=${"b".repeat(40)}`), revision),
+  ).toBe(true);
 });

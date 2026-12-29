@@ -253,7 +253,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Subentro rifiutato: il rilascio su {{target}} è attivo o lo era poco fa: {{holder}}. Deve restare in silenzio per 120 s.",
         rolloutLockStep:
-          "Un passaggio del rilascio precedente è ancora attivo su {{target}}: {{holder}}. Attendi che finisca.",
+          "Un passaggio del rilascio precedente è ancora attivo su {{target}}: {{holder}}. Attendi che finisca o fermalo con --takeover.",
+        rolloutStopped:
+          "Rilascio in arresto. Un passaggio che sta solo aspettando rimette in servizio il suo server. Riprendi con `vibe ops-deploy --mode=resume`, torna indietro con `--mode=rollback`.",
         rolloutLockUnreachable:
           "Impossibile ottenere il blocco di rilascio su {{target}}: il nodo non è raggiungibile o manca flock.",
         drainStepFailed:

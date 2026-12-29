@@ -246,7 +246,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Prevzatie zamietnuté, nasadenie na {{target}} beží alebo ešte pred chvíľou bežalo: {{holder}}. Musí byť ticho 120 s.",
         rolloutLockStep:
-          "Na {{target}} stále beží krok predchádzajúceho nasadenia: {{holder}}. Počkajte, kým skončí.",
+          "Na {{target}} stále beží krok predchádzajúceho nasadenia: {{holder}}. Počkajte, kým skončí, alebo ho ukončite cez --takeover.",
+        rolloutStopped:
+          "Nasadenie sa zastavuje. Krok, ktorý iba čaká, vráti svoj server do prevádzky. Pokračujte cez `vibe ops-deploy --mode=resume`, vráťte sa cez `--mode=rollback`.",
         rolloutLockUnreachable:
           "Zámok nasadenia na {{target}} sa nepodarilo získať: uzol je nedostupný alebo na ňom chýba flock.",
         drainStepFailed:

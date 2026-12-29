@@ -238,7 +238,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "लॉक नहीं लिया गया, {{target}} का रोलआउट चालू है या अभी-अभी चालू था: {{holder}}। उसे 120 सेकंड तक शांत रहना होगा।",
         rolloutLockStep:
-          "{{target}} पर पिछले रोलआउट का एक चरण अब भी चल रहा है: {{holder}}। उसके खत्म होने तक रुकें।",
+          "{{target}} पर पिछले रोलआउट का एक चरण अब भी चल रहा है: {{holder}}। उसके खत्म होने तक रुकें या --takeover से उसे रोक दें।",
+        rolloutStopped:
+          "रोलआउट रोका जा रहा है। जो चरण सिर्फ़ इंतज़ार कर रहा है, वह अपने सर्वर को फिर चालू कर देगा। आगे बढ़ने के लिए `vibe ops-deploy --mode=resume`, वापस जाने के लिए `--mode=rollback` चलाएँ।",
         rolloutLockUnreachable:
           "{{target}} पर रोलआउट लॉक नहीं मिला: नोड तक पहुँच नहीं है या flock मौजूद नहीं है।",
         drainStepFailed:

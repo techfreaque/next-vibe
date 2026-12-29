@@ -236,7 +236,9 @@ export const translations = {
         rolloutLockAlive:
           "Takeover refused, the rollout on {{target}} is alive or was too recently: {{holder}}. It must be silent for 120 s.",
         rolloutLockStep:
-          "A step of the previous rollout still runs on {{target}}: {{holder}}. Wait until it ends.",
+          "A step of the previous rollout still runs on {{target}}: {{holder}}. Wait until it ends, or end it with --takeover.",
+        rolloutStopped:
+          "Stopping the rollout. A step that only waits puts its server back. Go on with `vibe ops-deploy --mode=resume`, go back with `--mode=rollback`.",
         rolloutLockUnreachable:
           "Could not take the rollout lock on {{target}}: the node is unreachable or lacks flock.",
         drainStepFailed:

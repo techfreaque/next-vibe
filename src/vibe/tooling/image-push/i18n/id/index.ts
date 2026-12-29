@@ -245,7 +245,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Pengambilalihan ditolak, rilis di {{target}} masih aktif atau baru saja aktif: {{holder}}. Harus diam selama 120 detik.",
         rolloutLockStep:
-          "Satu langkah dari rilis sebelumnya masih berjalan di {{target}}: {{holder}}. Tunggu sampai selesai.",
+          "Satu langkah dari rilis sebelumnya masih berjalan di {{target}}: {{holder}}. Tunggu sampai selesai, atau hentikan dengan --takeover.",
+        rolloutStopped:
+          "Rilis dihentikan. Langkah yang hanya menunggu akan mengaktifkan kembali servernya. Lanjutkan dengan `vibe ops-deploy --mode=resume`, atau kembali dengan `--mode=rollback`.",
         rolloutLockUnreachable:
           "Kunci rilis di {{target}} tidak bisa diambil: node tidak terjangkau atau flock tidak tersedia.",
         drainStepFailed:

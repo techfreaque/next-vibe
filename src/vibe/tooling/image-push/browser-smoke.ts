@@ -220,6 +220,12 @@ async function candidatePages(
   return [...paths].toSorted(([a], [b]) => a.localeCompare(b));
 }
 
+/** The edges serve static files only for a release that was live. */
+export function namesOtherRelease(url: URL, revision: string): boolean {
+  const release = url.searchParams.get("dpl");
+  return release !== null && release !== revision;
+}
+
 async function checkCandidatePage(
   page: Page,
   path: string,
@@ -237,11 +243,12 @@ async function checkCandidatePage(
     if (
       response &&
       response.url().startsWith(`${origin}/`) &&
-      response.status() >= 500
+      (response.status() >= 500 ||
+        (response.status() === 404 &&
+          response.url().startsWith(`${origin}/_next/static/`)))
     ) {
-      errors.push(
-        `HTTP ${response.status()} ${new URL(response.url()).pathname}`,
-      );
+      const { pathname, search } = new URL(response.url());
+      errors.push(`HTTP ${response.status()} ${pathname}${search}`);
     }
   };
   page.on("pageerror", pageError);
@@ -310,6 +317,7 @@ interface CandidateSessionReport {
 /** Start the exact release image with isolated storage before any node is touched. */
 export async function smokeCandidate(
   image: string,
+  revision: string,
   source: string,
   directory: string,
   logger: EndpointLogger,
@@ -373,11 +381,15 @@ export async function smokeCandidate(
           baseURL: origin,
           serviceWorkers: "block",
         });
-        await context.route("**/*", (route) =>
-          new URL(route.request().url()).origin === origin
-            ? route.continue()
-            : route.abort(),
-        );
+        await context.route("**/*", (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin) {
+            return route.abort();
+          }
+          return namesOtherRelease(url, revision)
+            ? route.fulfill({ status: 404 })
+            : route.continue();
+        });
         return context;
       };
       const guest = await openContext();

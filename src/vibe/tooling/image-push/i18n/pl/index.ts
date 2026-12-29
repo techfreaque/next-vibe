@@ -244,7 +244,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Odmowa przejęcia: wdrożenie na {{target}} działa lub działało przed chwilą: {{holder}}. Musi milczeć przez 120 s.",
         rolloutLockStep:
-          "Na {{target}} wciąż działa krok poprzedniego wdrożenia: {{holder}}. Poczekaj, aż się skończy.",
+          "Na {{target}} wciąż działa krok poprzedniego wdrożenia: {{holder}}. Poczekaj, aż się skończy, albo zakończ go przez --takeover.",
+        rolloutStopped:
+          "Zatrzymuję wdrożenie. Krok, który tylko czeka, przywraca swój serwer do pracy. Wznów przez `vibe ops-deploy --mode=resume`, cofnij przez `--mode=rollback`.",
         rolloutLockUnreachable:
           "Nie udało się założyć blokady wdrożenia na {{target}}: węzeł jest nieosiągalny albo brakuje flock.",
         drainStepFailed:

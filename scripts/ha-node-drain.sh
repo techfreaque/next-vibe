@@ -192,11 +192,15 @@ target_is_steal_shed() {
   steal_shed_state "$1" --ready 2>/dev/null
 }
 
+# This step was told to stop waiting (scripts/ha-rollout-lock.sh stop).
+rollout_stopped() { [ -n "${HA_ROLLOUT_STEP:-}" ] && [ ! -e "$HA_ROLLOUT_STEP" ]; }
+
 # Keep the current traffic arrangement while the controller owns the hold.
 # A failed observation is a handoff error. Only a confirmed shed waits.
 wait_for_shed_release() {
   local target="$1" state start=$SECONDS waiting=0
   while :; do
+    ! rollout_stopped || die "the rollout was stopped; keeping current traffic"
     state=0
     steal_shed_state "$target" || state=$?
     case "$state" in
@@ -611,6 +615,10 @@ cmd_app_wait() {
   start="$(date +%s)"
   last_status="$start"
   while :; do
+    if rollout_stopped; then
+      clear_app_drain
+      die "the rollout was stopped; leaving the app running"
+    fi
     now="$(date +%s)"
     elapsed=$((now - start))
     verdict=""
@@ -777,6 +785,7 @@ cmd_soft_drain() {
   last_status="$start"
   last_peer_check="$start"
   while :; do
+    ! rollout_stopped || soft_abort "soft drain ended: the rollout was stopped"
     now="$(date +%s)"
     elapsed=$((now - start))
     line="$(app_soft_busy "$elapsed" || true)"
@@ -818,7 +827,8 @@ cmd_soft_drain() {
 
 # When the drain of this node's app was requested; empty when it is not.
 app_drain_since() {
-  app_exec "test ! -e $APP_DRAIN_DIR/request || { cat $APP_DRAIN_DIR/request; echo; }" 2>/dev/null | head -1
+  # No pipe: under pipefail an early reader exit counts as an unreadable drain.
+  app_exec "test ! -e $APP_DRAIN_DIR/request || cat $APP_DRAIN_DIR/request" 2>/dev/null
 }
 
 # Clear app drain before resuming admission, including any WebSocket close request.

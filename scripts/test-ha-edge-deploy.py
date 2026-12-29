@@ -287,6 +287,44 @@ esac
             assert (root / "released").exists() and (proc.returncode == 0) == allowed, proc.stdout
 
 
+def verify_stopped_drain():
+    """A stopped rollout ends the waiting drain and leaves no drain behind."""
+    for verb in ("soft-drain", "app-wait"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app = root / "app"
+            step = root / "step.1"
+            step.write_text("")
+            write(root / "docker", """
+case "$1" in
+  inspect) echo running ;;
+  exec) shift 2; [ "$1 $2" = "sh -c" ] && exec sh -c "${3//\\/app\\//$APP_ROOT/}" ;;
+esac
+""")
+            write(root / "curl", """
+case "$*" in
+  *'/_ha/ready') printf 'ready\\n200' ;;
+  *) printf 'X-HA-Upstream: fixture-peer:3000\\r\\n' ;;
+esac
+""")
+            write(root / "logger", ":\n")
+            # The first pause of the wait is where the stop arrives.
+            write(root / "sleep", 'touch "$ROOT/waited"; cp "$ROOT/app/.tmp/drain/request" "$ROOT/seen"; rm -f "$HA_ROLLOUT_STEP"\n')
+            env = {
+                **os.environ, "PATH": str(root) + ":" + os.environ["PATH"], "ROOT": str(root), "APP_ROOT": str(app),
+                "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s2", "HA_PEER": "s1",
+                "HA_SELF_PUBLIC": "192.0.2.2", "HA_PEER_PUBLIC": "192.0.2.1",
+                "HA_APP_CONTAINER": "fixture-local", "HA_AI_DRAIN_SUPPORTED": "1", "HA_ROLLOUT_STEP": str(step),
+                "HA_ZONE_DIR": str(root / "zones"), "HA_CADDY_DRAIN_DIR": str(root / "caddy-drain"),
+            }
+            p = subprocess.run(["bash", str(SCRIPTS / "ha-node-drain.sh"), verb], cwd=root, env=env,
+                               capture_output=True, text=True, timeout=20)
+            assert (root / "seen").read_text(), (verb, p.stdout, p.stderr)
+            assert p.returncode != 0 and "the rollout was stopped" in p.stdout + p.stderr, (verb, p.stdout, p.stderr)
+            assert not (app / ".tmp/drain/request").exists(), (verb, p.stdout)
+            assert not list((root / "caddy-drain").glob("ai-drain.*")), verb
+
+
 def verify_archive():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -472,6 +510,7 @@ esac
 verify_preflight_settles()
 verify_required_peer()
 verify_archive()
+verify_stopped_drain()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):

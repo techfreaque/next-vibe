@@ -248,7 +248,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Não foi possível assumir: a implantação em {{target}} está ativa ou estava há pouco: {{holder}}. Ela precisa ficar 120 s em silêncio.",
         rolloutLockStep:
-          "Uma etapa da implantação anterior ainda roda em {{target}}: {{holder}}. Espere ela terminar.",
+          "Uma etapa da implantação anterior ainda roda em {{target}}: {{holder}}. Espere ela terminar ou encerre-a com --takeover.",
+        rolloutStopped:
+          "Parando a implantação. Uma etapa que só espera devolve o servidor ao serviço. Continue com `vibe ops-deploy --mode=resume` ou volte com `--mode=rollback`.",
         rolloutLockUnreachable:
           "Não foi possível obter o bloqueio de implantação em {{target}}: o nó está inacessível ou não tem flock.",
         drainStepFailed:

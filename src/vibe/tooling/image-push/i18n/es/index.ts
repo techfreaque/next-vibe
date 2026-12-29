@@ -249,7 +249,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Toma de control rechazada: el despliegue en {{target}} sigue vivo o lo estaba hace muy poco: {{holder}}. Debe llevar 120 s en silencio.",
         rolloutLockStep:
-          "Un paso del despliegue anterior sigue activo en {{target}}: {{holder}}. Espera a que termine.",
+          "Un paso del despliegue anterior sigue activo en {{target}}: {{holder}}. Espera a que termine o detenlo con --takeover.",
+        rolloutStopped:
+          "Deteniendo el despliegue. Un paso que solo espera devuelve su servidor al servicio. Sigue con `vibe ops-deploy --mode=resume` o vuelve atrás con `--mode=rollback`.",
         rolloutLockUnreachable:
           "No se pudo obtener el bloqueo de despliegue en {{target}}: el nodo no responde o le falta flock.",
         drainStepFailed:

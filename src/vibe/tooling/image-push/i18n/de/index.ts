@@ -244,7 +244,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Übernahme abgelehnt, das Rollout auf {{target}} lebt noch oder meldete sich gerade erst: {{holder}}. Es muss 120 s still sein.",
         rolloutLockStep:
-          "Auf {{target}} läuft noch ein Schritt des vorherigen Rollouts: {{holder}}. Warte, bis er endet.",
+          "Auf {{target}} läuft noch ein Schritt des vorherigen Rollouts: {{holder}}. Warte, bis er endet, oder beende ihn mit --takeover.",
+        rolloutStopped:
+          "Der Rollout wird gestoppt. Ein Schritt, der nur wartet, gibt den Server wieder frei. Weiter mit `vibe ops-deploy --mode=resume`, zurück mit `--mode=rollback`.",
         rolloutLockUnreachable:
           "Rollout-Sperre auf {{target}} nicht erhalten: Der Knoten ist nicht erreichbar oder flock fehlt.",
         drainStepFailed:

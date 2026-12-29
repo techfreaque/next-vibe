@@ -250,7 +250,9 @@ export const translations: typeof enTranslations = {
         rolloutLockAlive:
           "Reprise refusée : le déploiement sur {{target}} est actif ou l’était à l’instant : {{holder}}. Il doit rester silencieux 120 s.",
         rolloutLockStep:
-          "Une étape du déploiement précédent tourne encore sur {{target}} : {{holder}}. Attendez qu’elle se termine.",
+          "Une étape du déploiement précédent tourne encore sur {{target}} : {{holder}}. Attendez qu’elle se termine ou arrêtez-la avec --takeover.",
+        rolloutStopped:
+          "Arrêt du déploiement. Une étape qui ne fait qu’attendre remet son serveur en service. Continuez avec `vibe ops-deploy --mode=resume`, revenez en arrière avec `--mode=rollback`.",
         rolloutLockUnreachable:
           "Impossible d’obtenir le verrou de déploiement sur {{target}} : le nœud est injoignable ou flock est absent.",
         drainStepFailed:

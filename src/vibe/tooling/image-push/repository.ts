@@ -46,7 +46,6 @@ import { ServerFramework } from "../../platforms/web/enum";
 import {
   beginReleaseJournal,
   markReleaseRolled,
-  readReleaseJournal,
   recordReleaseStep,
   releaseJournalPath,
   retireRollback,
@@ -177,6 +176,9 @@ export class ImagePushRepository {
   /** Node locks this process holds, by SSH target. */
   private static readonly rolloutLocks = new Map<string, RolloutLock>();
 
+  /** The person stopped the rollout: no further node is drained. */
+  private static rolloutStopped = false;
+
   /**
    * Takes the node lock on every target before the first node step, in a fixed
    * order. `optional` targets may be down; a target that answers must be free.
@@ -190,7 +192,19 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<() => Promise<void>>> {
     const taken: string[] = [];
+    // A dead client leaves its running node step behind. A first signal ends
+    // that step and lets the rollout put the node back, a second one ends this
+    // process at once.
+    const stop = (): void => {
+      ImagePushRepository.rolloutStopped = true;
+      logger.warn(t("post.repository.messages.rolloutStopped"));
+      for (const target of taken) {
+        void ImagePushRepository.rolloutLocks.get(target)?.stop();
+      }
+    };
     const release = async (): Promise<void> => {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
       await Promise.all(
         taken.splice(0).map(async (target) => {
           const lock = ImagePushRepository.rolloutLocks.get(target);
@@ -246,6 +260,9 @@ export class ImagePushRepository {
       });
       return fail({ message, errorType: ErrorResponseTypes.CONFLICT });
     }
+    ImagePushRepository.rolloutStopped = false;
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
     return success(release);
   }
 
@@ -309,6 +326,17 @@ export class ImagePushRepository {
       { encoding: "utf8" },
     );
     return result.status === 0 && result.stdout.trim() === sha;
+  }
+
+  /** Gives every ref the local image of `sha`, when one of them holds it. */
+  private static reuseBuiltImage(refs: string[], sha: string): boolean {
+    const built = refs.find((ref) =>
+      ImagePushRepository.builtImageMatches(ref, sha),
+    );
+    return (
+      built !== undefined &&
+      refs.every((ref) => spawnSync("docker", ["tag", built, ref]).status === 0)
+    );
   }
 
   private static async snapshotApp(box: DrainBox): Promise<string> {
@@ -1075,7 +1103,7 @@ export class ImagePushRepository {
         framework: data.framework,
         refs,
         retentionScope:
-          data.push && !data.sshTarget && (transferTarget || !data.primary)
+          !data.sshTarget && (imagePushEnv.SSH_SERVER || !data.primary)
             ? imagePushEnv.SSH_SERVER2_IMAGE_TAG
             : undefined,
         pushToRegistry: data.push && data.primary && !transferTarget,
@@ -1084,13 +1112,13 @@ export class ImagePushRepository {
       }),
     ];
 
-    // A resumed release reuses the image its earlier run already built.
+    // The image that was built and tested for this commit is the one that ships.
     const reuseBuilt =
       journalPath !== undefined &&
-      (readReleaseJournal(journalPath)?.steps ?? []).includes("built") &&
-      ImagePushRepository.builtImageMatches(refs[0] ?? "", sha);
+      (!data.primary || transferTarget !== undefined) &&
+      ImagePushRepository.reuseBuiltImage(refs, sha);
     if (reuseBuilt) {
-      logger.info("Reusing the image built by the earlier run", {
+      logger.info("Shipping the image already built for this commit", {
         ref: refs[0],
       });
     }
@@ -1179,6 +1207,7 @@ export class ImagePushRepository {
       if (
         !(await smokeCandidate(
           candidate,
+          sha,
           contextDir,
           report,
           logger,
@@ -2655,7 +2684,7 @@ export class ImagePushRepository {
         maxWait: plan.maxWait,
       }),
     );
-    const soft = await ImagePushRepository.drainStep(own, "soft-drain", t);
+    const soft = await ImagePushRepository.softDrain(own, t);
     if (!soft.success) {
       // soft-drain lifted its own marker and drain request on the way out.
       return soft;
@@ -2682,6 +2711,19 @@ export class ImagePushRepository {
       }
     }
     return success(undefined);
+  }
+
+  /** Every move of traffic away from a node starts here. */
+  private static async softDrain(
+    box: DrainBox,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    return ImagePushRepository.rolloutStopped
+      ? fail({
+          message: t("post.repository.messages.rolloutStopped"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        })
+      : await ImagePushRepository.drainStep(box, "soft-drain", t);
   }
 
   /** Env for a deploy script that runs `ha-node-drain.sh app-wait`. */
@@ -2741,7 +2783,10 @@ export class ImagePushRepository {
       // Both nodes serve (mixed builds) with nothing handed over: stop loudly.
       return toSide;
     }
-    const soft = await ImagePushRepository.drainStep(toBox, "soft-drain", t);
+    const soft = await ImagePushRepository.softDrain(toBox, t);
+    if (!soft.success && ImagePushRepository.rolloutStopped) {
+      return soft; // Both nodes serve; `ops-deploy --mode=resume` goes on here.
+    }
     // Then the full drain of `to`: the peer's box first, its own last.
     for (const box of [fromBox, toBox]) {
       const on = await ImagePushRepository.drainStep(box, `edge-on ${to}`, t);
