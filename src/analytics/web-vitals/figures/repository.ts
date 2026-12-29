@@ -92,7 +92,7 @@ export class PageSpeedFiguresRepository {
             numberColumn("visible", t("figures.visible"), TIME),
             numberColumn("reaction", t("figures.reaction"), TIME),
             numberColumn("shift", t("figures.shift")),
-            numberColumn("samples", t("get.total")),
+            numberColumn("samples", t("fields.samples")),
           ],
           rows: [...pages].map(([page, rows]) => {
             const p75 = (

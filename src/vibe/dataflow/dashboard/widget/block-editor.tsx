@@ -90,7 +90,7 @@ export function BlockEditor({
         >
           <GripVertical className="size-4" />
         </Div>
-        <Span className="min-w-0 flex-1 truncate text-xs font-medium">
+        <Span className="min-w-0 flex-1 break-words text-xs font-medium">
           {name}
         </Span>
         <Button

@@ -134,8 +134,8 @@ export const translations: typeof enTranslations = {
       "Ako rýchlo sa stránky načítajú a reagujú u skutočných návštevníkov, podľa typu stránky.",
     phones: "Rýchlosť stránok na telefónoch",
     desktop: "Rýchlosť stránok na počítačoch",
-    visible: "Obsah viditeľný po",
-    reaction: "Reakcia na kliknutie po",
+    visible: "Čas načítania",
+    reaction: "Čas odozvy",
     shift: "Posun rozloženia",
   },
 };

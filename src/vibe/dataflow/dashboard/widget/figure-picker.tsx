@@ -80,6 +80,7 @@ export function FigurePicker({
                       <ListItem
                         key={`${figure.tool}:${figure.figure}`}
                         title={figure.label}
+                        wrapTitle
                         subtitle={figure.description}
                         trailing={
                           display && (

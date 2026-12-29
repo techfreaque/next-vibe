@@ -58,8 +58,9 @@ export function Ranking({
   const numbers = columns.filter(isNumeric);
   return (
     <BreakdownTable
-      className="h-full"
+      className="h-full @max-md:[&_th]:px-1.5 @max-md:[&_td]:px-1.5"
       title={heading}
+      subtitle={result.note}
       dimensionLabel={name?.label ?? ""}
       columns={numbers.map((column) => ({
         key: column.id,

@@ -554,7 +554,10 @@ function EditableBlocks({
           onClose={() => setPicking(false)}
         />
       )}
-      <Div className="grid min-w-0 grid-cols-12 gap-3">
+      <Div
+        aria-busy={draft !== undefined}
+        className="grid min-w-0 grid-cols-12 gap-3"
+      >
         {blocks.map((block, index) => (
           <Div
             key={block.id}
@@ -585,7 +588,11 @@ function EditableBlocks({
                 }
               }}
             >
-              {isSilent(block) ? (
+              {draft &&
+              !block.result &&
+              !view.blocks.some(({ id }) => id === block.id) ? (
+                <LoadingBlock announce size="sm" />
+              ) : isSilent(block) ? (
                 <P className="px-2 text-xs text-muted-foreground">
                   {t("view.empty")}
                 </P>

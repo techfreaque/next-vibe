@@ -133,8 +133,8 @@ export const translations = {
       "How fast pages load and react for real visitors, by page type.",
     phones: "Page speed on phones",
     desktop: "Page speed on desktop",
-    visible: "Content visible after",
-    reaction: "Reacts to a click after",
+    visible: "Load time",
+    reaction: "Response time",
     shift: "Layout shift",
   },
 };

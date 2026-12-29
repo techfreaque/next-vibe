@@ -135,8 +135,8 @@ export const translations: typeof enTranslations = {
       "À quelle vitesse les pages se chargent et réagissent chez de vrais visiteurs, par type de page.",
     phones: "Vitesse des pages sur téléphone",
     desktop: "Vitesse des pages sur ordinateur",
-    visible: "Contenu visible en",
-    reaction: "Réagit à un clic en",
+    visible: "Temps de chargement",
+    reaction: "Temps de réponse",
     shift: "Décalage de mise en page",
   },
 };

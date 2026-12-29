@@ -135,8 +135,8 @@ export const translations: typeof enTranslations = {
       "Seberapa cepat halaman dimuat dan bereaksi bagi pengunjung sungguhan, menurut jenis halaman.",
     phones: "Kecepatan halaman di ponsel",
     desktop: "Kecepatan halaman di desktop",
-    visible: "Konten terlihat setelah",
-    reaction: "Bereaksi terhadap klik setelah",
+    visible: "Waktu muat",
+    reaction: "Waktu respons",
     shift: "Pergeseran tata letak",
   },
 };
