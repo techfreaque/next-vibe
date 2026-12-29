@@ -617,6 +617,24 @@ export const translations: typeof enTranslations = {
       description: "Salda są aktualne.",
     },
   },
+  workflow: {
+    nextWeek: "Przyszły tydzień",
+    weekLink: "Kogo nie będzie w przyszłym tygodniu?",
+    weekRange: "Od {{start}} do {{end}}. Zatwierdzone nieobecności.",
+    recordTimeOff: "Wpisz dni wolne",
+    recordNow:
+      "Dni zostaną wpisane lub trafią do zatwierdzenia, jeśli jest wymagane.",
+    recorded: "Dni wolne zapisane",
+    recordedMessage: "Daty są zatwierdzone. Nie musisz nic więcej robić.",
+    submitted: "Wysłano do zatwierdzenia",
+    submittedMessage: "Daty zostaną potwierdzone po zatwierdzeniu wniosku.",
+    grantDays: "Przyznaj dni urlopu",
+    noAllowance:
+      "W roku {{year}} nie ma dostępnych dni dla tego rodzaju nieobecności.",
+    employeeReady:
+      "{{name}} jest już na liście pracowników. Możesz teraz wpisać dni wolne tej osoby.",
+    saveEmployee: "Zapisz pracownika",
+  },
   widget: {
     back: "Wstecz",
     save: "Zapisz",

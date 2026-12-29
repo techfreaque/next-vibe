@@ -14,6 +14,7 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import type { CollectionSlotsProps } from "next-vibe/unified-ui/templates/collection/slots";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { type JSX, type ReactNode, useMemo } from "react";
 
@@ -100,8 +101,12 @@ export function useAmountLabel(): (amount: number, unit: string) => string {
 
 export function TimeOffColumns({
   children,
+  header,
+  rowDetail,
 }: {
   children: ReactNode;
+  header?: ReactNode;
+  rowDetail?: CollectionSlotsProps["rowDetail"];
 }): JSX.Element {
   const formatAmount = useAmountLabel();
   const locale = useWidgetLocale();
@@ -112,6 +117,8 @@ export function TimeOffColumns({
   );
   return (
     <CollectionSlots
+      header={header}
+      rowDetail={rowDetail}
       renderCell={(column, value, row) => {
         if (typeof value !== "number") {
           return undefined;
@@ -210,7 +217,6 @@ function useTimeOffRequest(
     },
     options: {
       enabled: interactive && Boolean(requestId),
-      queryKey: `hr-request-summary:${companyId ?? ""}:${requestId ?? ""}`,
     },
     logger,
     user,

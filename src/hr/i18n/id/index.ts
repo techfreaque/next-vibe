@@ -627,6 +627,24 @@ export const translations: typeof enTranslations = {
       description: "Sisa cuti sudah terbaru.",
     },
   },
+  workflow: {
+    nextWeek: "Minggu depan",
+    weekLink: "Siapa yang libur minggu depan?",
+    weekRange: "{{start}} sampai {{end}}. Izin yang sudah disetujui.",
+    recordTimeOff: "Catat hari libur",
+    recordNow:
+      "Hari libur dicatat langsung atau diajukan untuk persetujuan bila perlu.",
+    recorded: "Hari libur tercatat",
+    recordedMessage: "Tanggalnya sudah disetujui. Tidak ada langkah lagi.",
+    submitted: "Diajukan untuk persetujuan",
+    submittedMessage:
+      "Tanggalnya akan dikonfirmasi setelah pengajuan disetujui.",
+    grantDays: "Berikan jatah cuti",
+    noAllowance: "Tidak ada jatah untuk jenis izin ini pada {{year}}.",
+    employeeReady:
+      "{{name}} sudah ada di daftar karyawan. Sekarang Anda bisa mencatat hari liburnya.",
+    saveEmployee: "Simpan karyawan",
+  },
   widget: {
     back: "Kembali",
     save: "Simpan",

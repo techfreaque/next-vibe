@@ -52,13 +52,14 @@ const { GET } = createEndpoint({
     render: BalanceWidgetLazy,
     usage: { request: "data", response: true },
     children: {
-      companyId: hrCompanyFilterField,
+      companyId: { ...hrCompanyFilterField, includeInCacheKey: true },
       employeeId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.employeeId.label" as const,
         description: "fields.employeeFilter.description" as const,
         columns: 6,
+        includeInCacheKey: true,
         schema: z.uuid().optional(),
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../employee/list/definition")).default.GET,
@@ -70,6 +71,7 @@ const { GET } = createEndpoint({
         label: "fields.year.label" as const,
         description: "fields.balanceYear.description" as const,
         columns: 6,
+        includeInCacheKey: true,
         schema: z.coerce.number().int().min(2000).max(2100).optional(),
       }),
 

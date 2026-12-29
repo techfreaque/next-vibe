@@ -607,6 +607,22 @@ export const translations: typeof enTranslations = {
       description: "बैलेंस अपडेटेड है।",
     },
   },
+  workflow: {
+    nextWeek: "अगला हफ़्ता",
+    weekLink: "अगले हफ़्ते कौन छुट्टी पर है?",
+    weekRange: "{{start}} से {{end}} तक। मंज़ूर छुट्टियाँ।",
+    recordTimeOff: "छुट्टी दर्ज करें",
+    recordNow: "छुट्टी सीधे दर्ज होगी या ज़रूरत पड़ने पर मंज़ूरी के लिए भेजी जाएगी।",
+    recorded: "छुट्टी दर्ज हो गई",
+    recordedMessage: "छुट्टी की तारीखें मंज़ूर हैं। अब आपको कुछ और करने की ज़रूरत नहीं है।",
+    submitted: "मंज़ूरी के लिए भेजा गया",
+    submittedMessage: "अनुरोध मंज़ूर होने पर छुट्टी की तारीखें पक्की होंगी।",
+    grantDays: "छुट्टी के दिन दें",
+    noAllowance: "{{year}} में इस तरह की छुट्टी के लिए कोई दिन उपलब्ध नहीं है।",
+    employeeReady:
+      "{{name}} अब कर्मचारियों की सूची में है। अब आप उनकी छुट्टी दर्ज कर सकते हैं।",
+    saveEmployee: "कर्मचारी को सहेजें",
+  },
   widget: {
     back: "वापस",
     save: "सेव करें",

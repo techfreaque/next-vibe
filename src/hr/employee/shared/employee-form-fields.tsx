@@ -17,6 +17,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import type { JSX, ReactNode } from "react";
 
+import { EmploymentType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { EmployeeGetResponseOutput } from "../[employeeId]/get/definition";
 import type createDefinition from "../create/definition";
@@ -34,11 +35,13 @@ export function EmployeeFormFields({
   nameField,
   companyId,
   saved,
+  additionalDetails,
 }: {
   fields: EmployeeFormChildren;
   nameField: ReactNode;
   companyId: string | undefined;
   saved?: EmployeeGetResponseOutput;
+  additionalDetails?: ReactNode;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -52,36 +55,39 @@ export function EmployeeFormFields({
       "daysOff",
     ]);
   const { errors } = form.formState;
+  const [jobTitle, workEmail, loginEmail, employmentType] = form.watch([
+    "jobTitle",
+    "workEmail",
+    "loginEmail",
+    "employmentType",
+  ]);
   const listData = companyId ? { companyId } : undefined;
 
   return (
     <>
-      <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
-        {nameField}
-        <TextFieldWidget fieldName="jobTitle" field={fields.jobTitle} />
-        <EntityPickerFieldWidget
-          fieldName="departmentId"
-          field={fields.departmentId}
-          selectedLabel={(departmentId && saved?.departmentName) || undefined}
-          listData={listData}
-        />
-        <SelectFieldWidget
-          fieldName="employmentType"
-          field={fields.employmentType}
-        />
+      {nameField}
+      <Div className="grid min-w-0 grid-cols-2 gap-3">
+        <DateFieldWidget fieldName="startDate" field={fields.startDate} />
         <NumberFieldWidget
           fieldName="weeklyHours"
           presentation="quantity"
           field={fields.weeklyHours}
         />
-        <DateFieldWidget fieldName="startDate" field={fields.startDate} />
-        <EmailFieldWidget fieldName="workEmail" field={fields.workEmail} />
-        <EmailFieldWidget fieldName="loginEmail" field={fields.loginEmail} />
       </Div>
       <AdminFormMore
         title={t("widget.sectionMore")}
         expanded={Boolean(
+          jobTitle ||
+          departmentId ||
+          workEmail ||
+          loginEmail ||
+          (employmentType && employmentType !== EmploymentType.FULL_TIME) ||
           saved?.managerId ||
+          errors.jobTitle ||
+          errors.departmentId ||
+          errors.employmentType ||
+          errors.workEmail ||
+          errors.loginEmail ||
           saved?.endDate ||
           saved?.workPhone ||
           saved?.country ||
@@ -93,6 +99,20 @@ export function EmployeeFormFields({
           errors.employeeNumber,
         )}
       >
+        {additionalDetails}
+        <TextFieldWidget fieldName="jobTitle" field={fields.jobTitle} />
+        <EntityPickerFieldWidget
+          fieldName="departmentId"
+          field={fields.departmentId}
+          selectedLabel={(departmentId && saved?.departmentName) || undefined}
+          listData={listData}
+        />
+        <SelectFieldWidget
+          fieldName="employmentType"
+          field={fields.employmentType}
+        />
+        <EmailFieldWidget fieldName="workEmail" field={fields.workEmail} />
+        <EmailFieldWidget fieldName="loginEmail" field={fields.loginEmail} />
         <EntityPickerFieldWidget
           fieldName="managerId"
           field={fields.managerId}

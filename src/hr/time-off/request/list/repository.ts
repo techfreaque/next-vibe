@@ -13,9 +13,11 @@ import {
   count,
   desc,
   eq,
+  gte,
   ilike,
   inArray,
   isNull,
+  lte,
   ne,
   or,
   type SQL,
@@ -43,6 +45,7 @@ import {
   resolveHrCompany,
 } from "../../../shared/access";
 import { roundAmount, timeOffTypeName } from "../../../shared/time-off";
+import { nextWeekBounds } from "../../../shared/work-calendar";
 import type {
   TimeOffRequestListRequestOutput,
   TimeOffRequestListResponseOutput,
@@ -111,6 +114,7 @@ export class TimeOffRequestListRepository {
       const pattern = data.search
         ? documentSearchPattern(data.search)
         : undefined;
+      const week = data.nextWeek ? nextWeekBounds() : undefined;
       const where = and(
         eq(hrTimeOffRequests.companyId, companyId),
         seesAll ? undefined : inArray(hrTimeOffRequests.employeeId, visible),
@@ -125,6 +129,11 @@ export class TimeOffRequestListRepository {
             )
           : undefined,
         data.status ? eq(hrTimeOffRequests.status, data.status) : undefined,
+        week
+          ? eq(hrTimeOffRequests.status, TimeOffRequestStatus.APPROVED)
+          : undefined,
+        week ? lte(hrTimeOffRequests.startDate, week.end) : undefined,
+        week ? gte(hrTimeOffRequests.endDate, week.start) : undefined,
         data.employeeId
           ? eq(hrTimeOffRequests.employeeId, data.employeeId)
           : undefined,
@@ -167,7 +176,9 @@ export class TimeOffRequestListRepository {
         )
         .where(where)
         .orderBy(
-          desc(hrTimeOffRequests.startDate),
+          week
+            ? asc(hrTimeOffRequests.startDate)
+            : desc(hrTimeOffRequests.startDate),
           asc(hrEmployees.name),
           asc(hrTimeOffRequests.id),
         )

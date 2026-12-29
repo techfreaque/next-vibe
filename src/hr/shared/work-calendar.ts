@@ -16,6 +16,25 @@ const UTC_WEEKDAYS = [
 
 const DAY_MS = 86_400_000;
 
+/** The next calendar week, Monday through Sunday, in stored calendar days. */
+export function nextWeekBounds(today: Date = new Date()): {
+  start: string;
+  end: string;
+} {
+  const utcDay = Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate(),
+  );
+  const weekday = (today.getUTCDay() + 6) % 7;
+  const monday = utcDay + (7 - weekday) * DAY_MS;
+  const sunday = monday + 6 * DAY_MS;
+  return {
+    start: new Date(monday).toISOString().slice(0, 10),
+    end: new Date(sunday).toISOString().slice(0, 10),
+  };
+}
+
 export interface WorkCalendar {
   workWeek: readonly WorkWeekdayCode[] | null;
   extraWorkDays: readonly string[];

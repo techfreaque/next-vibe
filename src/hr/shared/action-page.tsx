@@ -24,6 +24,8 @@ export function HrActionPage({
   doneTitle,
   doneMessage,
   doneAction,
+  doneSecondaryAction,
+  stickyPrimaryAction,
   children,
 }: {
   title: string;
@@ -35,6 +37,8 @@ export function HrActionPage({
   doneTitle: string;
   doneMessage: string;
   doneAction?: { label: string; onClick: () => void };
+  doneSecondaryAction?: { label: string; onClick: () => void };
+  stickyPrimaryAction?: boolean;
   children?: ReactNode;
 }): JSX.Element {
   return (
@@ -42,6 +46,18 @@ export function HrActionPage({
       title={title}
       description={description}
       backButton={<HrBackButton />}
+      stickyPrimaryAction={!done && stickyPrimaryAction}
+      secondaryActions={
+        done && doneSecondaryAction ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={doneSecondaryAction.onClick}
+          >
+            {doneSecondaryAction.label}
+          </Button>
+        ) : undefined
+      }
       primaryAction={
         done ? (
           doneAction ? (

@@ -638,6 +638,25 @@ export const translations: typeof enTranslations = {
       description: "I saldi sono aggiornati.",
     },
   },
+  workflow: {
+    nextWeek: "Prossima settimana",
+    weekLink: "Chi è assente la prossima settimana?",
+    weekRange: "Dal {{start}} al {{end}}. Assenze approvate.",
+    recordTimeOff: "Registra assenza",
+    recordNow:
+      "L’assenza verrà registrata o, se necessario, inviata per l’approvazione.",
+    recorded: "Assenza registrata",
+    recordedMessage: "Le date sono confermate. Non serve fare altro.",
+    submitted: "Inviata per approvazione",
+    submittedMessage:
+      "Le date saranno confermate dopo l’approvazione della richiesta.",
+    grantDays: "Assegna giorni di ferie",
+    noAllowance:
+      "Non ci sono giorni disponibili per questo tipo di assenza nel {{year}}.",
+    employeeReady:
+      "{{name}} è nell’elenco del personale. Ora puoi registrare i suoi giorni di assenza.",
+    saveEmployee: "Salva dipendente",
+  },
   widget: {
     back: "Indietro",
     save: "Salva",

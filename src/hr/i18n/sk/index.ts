@@ -619,6 +619,22 @@ export const translations: typeof enTranslations = {
       description: "Zostatky sú aktuálne.",
     },
   },
+  workflow: {
+    nextWeek: "Budúci týždeň",
+    weekLink: "Kto bude budúci týždeň chýbať?",
+    weekRange: "Od {{start}} do {{end}}. Schválené neprítomnosti.",
+    recordTimeOff: "Zapísať voľné dni",
+    recordNow: "Dni sa zapíšu alebo odošlú na schválenie, ak je potrebné.",
+    recorded: "Voľné dni zapísané",
+    recordedMessage: "Termín je schválený. Nemusíš urobiť nič ďalšie.",
+    submitted: "Odoslané na schválenie",
+    submittedMessage: "Termín bude potvrdený po schválení žiadosti.",
+    grantDays: "Prideliť dni dovolenky",
+    noAllowance: "Na rok {{year}} nie sú dostupné žiadne dni tohto typu.",
+    employeeReady:
+      "{{name}} je v zozname zamestnancov. Teraz môžeš zapísať voľné dni tejto osoby.",
+    saveEmployee: "Uložiť zamestnanca",
+  },
   widget: {
     back: "Späť",
     save: "Uložiť",

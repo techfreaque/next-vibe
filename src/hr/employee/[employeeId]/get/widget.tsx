@@ -115,19 +115,19 @@ export function EmployeeGetWidget(): JSX.Element {
       }}
       backButton={<HrBackButton />}
       primaryAction={
-        data.canWrite
-          ? { key: "edit", label: t("widget.edit"), onClick: edit }
-          : undefined
+        data.canRequestTimeOff
+          ? {
+              key: "time-off",
+              label: t("widget.requestTimeOff"),
+              onClick: requestTimeOff,
+            }
+          : data.canWrite
+            ? { key: "edit", label: t("widget.edit"), onClick: edit }
+            : undefined
       }
       secondaryActions={
-        data.canRequestTimeOff
-          ? [
-              {
-                key: "time-off",
-                label: t("widget.requestTimeOff"),
-                onClick: requestTimeOff,
-              },
-            ]
+        data.canWrite && data.canRequestTimeOff
+          ? [{ key: "edit", label: t("widget.edit"), onClick: edit }]
           : undefined
       }
       moreActions={

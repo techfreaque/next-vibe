@@ -624,6 +624,26 @@ export const translations: typeof enTranslations = {
       description: "Os saldos estão atualizados.",
     },
   },
+  workflow: {
+    nextWeek: "Próxima semana",
+    weekLink: "Quem estará de folga na próxima semana?",
+    weekRange: "De {{start}} a {{end}}. Ausências aprovadas.",
+    recordTimeOff: "Registrar folga",
+    recordNow:
+      "A folga será registrada ou enviada para aprovação, se necessário.",
+    recorded: "Folga registrada",
+    recordedMessage:
+      "As datas estão aprovadas. Você não precisa fazer mais nada.",
+    submitted: "Enviado para aprovação",
+    submittedMessage:
+      "As datas serão confirmadas assim que o pedido for aprovado.",
+    grantDays: "Conceder dias de folga",
+    noAllowance:
+      "Não há dias disponíveis para esse tipo de ausência em {{year}}.",
+    employeeReady:
+      "{{name}} já está na lista de funcionários. Agora você pode registrar os dias de folga da pessoa.",
+    saveEmployee: "Salvar funcionário",
+  },
   widget: {
     back: "Voltar",
     save: "Salvar",

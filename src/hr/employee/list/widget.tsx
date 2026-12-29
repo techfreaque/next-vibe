@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
@@ -10,7 +11,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import type { JSX, ReactNode } from "react";
 
 import { HrStatusFilter, HrStatusFilterDB } from "../../enum";
 import { HrFilterChips, HrListShell } from "../../shared/list-shell";
@@ -18,6 +20,44 @@ import type definition from "./definition";
 import type { EmployeeListResponseOutput } from "./definition";
 
 type Employee = EmployeeListResponseOutput["employees"][number];
+
+function NextWeekButton(): JSX.Element {
+  const navigation = useWidgetNavigation();
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      onClick={() => {
+        void import("../../time-off/request/list/definition").then(
+          ({ default: list }) =>
+            navigation.push(list.GET, {
+              data: {
+                companyId: data?.selectedCompanyId ?? undefined,
+                nextWeek: true,
+              },
+            }),
+        );
+      }}
+    >
+      {t("workflow.weekLink")}
+    </Button>
+  );
+}
+
+export function EmployeeListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <CollectionSlots toolbarLeading={<NextWeekButton />}>
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function EmployeeListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -99,15 +139,18 @@ export function EmployeeListWidget(): JSX.Element {
         form?.setValue("search", value, { shouldDirty: true });
       }}
       filters={
-        <HrFilterChips
-          values={HrStatusFilterDB}
-          current={status}
-          label={(value) => t(value)}
-          onSelect={(value) => {
-            form?.setValue("page", 1, { shouldDirty: true });
-            form?.setValue("status", value, { shouldDirty: true });
-          }}
-        />
+        <>
+          {!onPick ? <NextWeekButton /> : null}
+          <HrFilterChips
+            values={HrStatusFilterDB}
+            current={status}
+            label={(value) => t(value)}
+            onSelect={(value) => {
+              form?.setValue("page", 1, { shouldDirty: true });
+              form?.setValue("status", value, { shouldDirty: true });
+            }}
+          />
+        </>
       }
       loaded={data !== undefined}
       paging={data}

@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -12,19 +14,23 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
-import { TimeOffUnit } from "../../../enum";
+import employeeDefinition from "../../../employee/[employeeId]/get/definition";
+import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
 import { HrActionPage } from "../../../shared/action-page";
-import { useAmountLabel } from "../../../shared/widget-parts";
+import { useAmountLabel, useTimeOffResult } from "../../../shared/widget-parts";
+import { countWorkingDays } from "../../../shared/work-calendar";
 import balanceDefinition from "../../balance/definition";
 import type definition from "./definition";
 
@@ -33,27 +39,45 @@ export function TimeOffRequestCreateWidget({
 }: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
-  const data = useWidgetValue<typeof definition.POST>();
+  const saved = useWidgetValue<typeof definition.POST>()?.request;
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
+  const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const amount = useAmountLabel();
+  const result = useTimeOffResult(undefined);
   const c = field.children;
   const employeeId = form?.watch("employeeId") ?? "";
   const typeId = form?.watch("typeId") ?? "";
   const startDate = formatAccountingDateInput(form?.watch("startDate"));
+  const endDate =
+    formatAccountingDateInput(form?.watch("endDate")) ?? startDate;
   const year = startDate ? Number(startDate.slice(0, 4)) : undefined;
+  const recordNow = form?.watch("recordNow");
+  const hours = Number(form?.watch("hours")) || 0;
   const workspaceCompanyId = useToolCompanyId();
 
-  // The balance belongs to the year used when the server checks the request.
+  // Existing callers can still create drafts by omitting recordNow.
+  useEffect(() => {
+    if (interactive && recordNow === undefined) {
+      form?.setValue("recordNow", true);
+    }
+  }, [form, interactive, recordNow]);
+
+  const { data: employee } = useApiQuery({
+    endpoint: employeeDefinition.GET,
+    urlPathParams: { employeeId },
+    options: { enabled: interactive && !saved && employeeId !== "" },
+    logger,
+    user,
+  });
   const { data: balanceData } = useApiQuery({
     endpoint: balanceDefinition.GET,
-    requestData: { employeeId, year },
+    requestData: { companyId: workspaceCompanyId, employeeId, year },
     options: {
-      enabled: employeeId !== "",
-      queryKey: `hr-request-balance:${employeeId}:${year ?? ""}`,
+      enabled: interactive && !saved && employeeId !== "",
     },
     logger,
     user,
@@ -62,41 +86,133 @@ export function TimeOffRequestCreateWidget({
   const balance = balanceData?.balances.find(
     (row) => row.employeeId === employeeId && row.typeId === typeId,
   );
-  const saved = data?.request;
+  const invalidOrder = Boolean(startDate && endDate && startDate > endDate);
+  const days =
+    balance?.unit === TimeOffUnit.DAYS &&
+    employee &&
+    startDate &&
+    endDate &&
+    !invalidOrder
+      ? countWorkingDays(startDate, endDate, employee)
+      : undefined;
+  const requested = balance?.unit === TimeOffUnit.HOURS ? hours : days;
+  const shortage =
+    balance &&
+    balance.remaining !== null &&
+    ((requested !== undefined && requested > balance.remaining) ||
+      balance.remaining === 0);
+  const dateError = invalidOrder
+    ? t("errors.invalidDates")
+    : days === 0
+      ? t("errors.noWorkingDays")
+      : undefined;
+  const { setError, clearErrors, getFieldState } = form;
+  useEffect(() => {
+    if (dateError && !saved) {
+      setError("endDate", { type: "calendarPeriod", message: dateError });
+    } else if (getFieldState("endDate").error?.type === "calendarPeriod") {
+      clearErrors("endDate");
+    }
+  }, [clearErrors, dateError, getFieldState, saved, setError]);
+
+  const recordStatus = saved?.status;
+  const isDraft = recordStatus === TimeOffRequestStatus.DRAFT;
+  const approved = recordStatus === TimeOffRequestStatus.APPROVED;
 
   const submitRequest = (): void => {
     if (!saved) {
       return;
     }
-    void import("../[requestId]/submit/definition").then((def) =>
-      navigation.push(def.default.POST, {
-        urlPathParams: { requestId: saved.id },
+    void import("../[requestId]/submit/definition").then(
+      ({ default: submit }) =>
+        navigation.push(submit.POST, {
+          urlPathParams: { requestId: saved.id },
+        }),
+    );
+  };
+
+  const grantDays = (): void => {
+    void import("../../allocation/create/definition").then(
+      ({ default: allocation }) =>
+        navigation.push(allocation.POST, {
+          data: { employeeId, typeId, year },
+          renderInModal: true,
+          popNavigationOnSuccess: 1,
+        }),
+    );
+  };
+
+  const openNextWeek = (): void => {
+    void import("../list/definition").then(({ default: list }) =>
+      navigation.push(list.GET, {
+        data: { companyId: saved?.companyId, nextWeek: true },
       }),
     );
   };
 
   return (
     <HrActionPage
-      title={t("requestCreate.title")}
+      title={t("workflow.recordTimeOff")}
       description={
-        saved
-          ? `${saved.employeeName} · ${saved.typeName}: ${amount(saved.amount, saved.unit)}`
-          : t("requestCreate.description")
+        saved ? result.describe(saved) : t("requestCreate.description")
       }
-      consequence={t("widget.holidaysHint")}
+      stickyPrimaryAction
       submit={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "widget.saveDraft" }}
+          disabled={Boolean(dateError) || shortage}
+          field={{
+            text:
+              recordNow === false
+                ? "widget.saveDraft"
+                : "workflow.recordTimeOff",
+          }}
         />
       }
       done={saved !== undefined}
-      doneTitle={t("requestCreate.success.title")}
-      doneMessage={t("requestCreate.success.description")}
-      doneAction={{ label: t("widget.submit"), onClick: submitRequest }}
+      doneTitle={t(
+        isDraft
+          ? "requestCreate.success.title"
+          : approved
+            ? "workflow.recorded"
+            : "workflow.submitted",
+      )}
+      doneMessage={t(
+        isDraft
+          ? "requestCreate.success.description"
+          : approved
+            ? "workflow.recordedMessage"
+            : "workflow.submittedMessage",
+      )}
+      doneAction={
+        saved
+          ? isDraft
+            ? { label: t("widget.submit"), onClick: submitRequest }
+            : approved
+              ? { label: t("workflow.weekLink"), onClick: openNextWeek }
+              : {
+                  label: t("requestList.titleShort"),
+                  onClick: () => result.open(saved),
+                }
+          : undefined
+      }
+      doneSecondaryAction={
+        saved && approved
+          ? {
+              label: t("requestList.titleShort"),
+              onClick: () => result.open(saved),
+            }
+          : undefined
+      }
     >
       <EntityPickerFieldWidget
         fieldName="employeeId"
         field={c.employeeId}
+        showPrefilled
+        selectedLabel={
+          employee?.name ??
+          balance?.employeeName ??
+          balanceData?.balances[0]?.employeeName
+        }
         listData={
           workspaceCompanyId ? { companyId: workspaceCompanyId } : undefined
         }
@@ -105,27 +221,50 @@ export function TimeOffRequestCreateWidget({
           form?.resetField("hours");
         }}
       />
-      <EntityPickerFieldWidget
-        fieldName="typeId"
-        field={c.typeId}
-        listData={companyId ? { companyId } : undefined}
-      />
-      {balance ? (
-        <Div className="rounded-sm border bg-muted/30 px-3 py-2 text-sm">
-          <Span>
-            {balance.remaining === null
-              ? t("widget.balanceUnlimited", { type: balance.typeName })
-              : t("widget.balanceLeft", {
-                  type: balance.typeName,
-                  remaining: amount(balance.remaining, balance.unit),
-                  pending: amount(balance.pending, balance.unit),
-                })}
-          </Span>
-        </Div>
-      ) : null}
-      <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
+      <Div className="grid min-w-0 grid-cols-2 gap-3">
         <DateFieldWidget fieldName="startDate" field={c.startDate} />
         <DateFieldWidget fieldName="endDate" field={c.endDate} />
+      </Div>
+      <Div className="flex flex-col gap-2">
+        <EntityPickerFieldWidget
+          fieldName="typeId"
+          field={c.typeId}
+          showPrefilled
+          selectedLabel={balance?.typeName}
+          listData={companyId ? { companyId } : undefined}
+        />
+        {balance && balance.remaining !== null ? (
+          <P
+            role={shortage ? "alert" : undefined}
+            className={
+              shortage
+                ? "text-sm text-destructive"
+                : "text-sm text-muted-foreground"
+            }
+          >
+            {shortage && requested
+              ? t("errors.overBalance", {
+                  type: balance.typeName,
+                  year: String(balanceData?.yearApplied ?? year),
+                  remaining: amount(balance.remaining, balance.unit),
+                  amount: amount(requested, balance.unit),
+                })
+              : shortage
+                ? t("workflow.noAllowance", {
+                    year: String(balanceData?.yearApplied ?? year),
+                  })
+                : t("widget.balanceLeft", {
+                    type: balance.typeName,
+                    remaining: amount(balance.remaining, balance.unit),
+                    pending: amount(balance.pending, balance.unit),
+                  })}
+          </P>
+        ) : null}
+        {shortage && employee?.canWrite && (
+          <Button className="self-start" type="button" onClick={grantDays}>
+            {t("workflow.grantDays")}
+          </Button>
+        )}
       </Div>
       {balance?.unit === TimeOffUnit.HOURS ? (
         <NumberFieldWidget
@@ -133,10 +272,19 @@ export function TimeOffRequestCreateWidget({
           field={withValue(c.hours, undefined, null)}
         />
       ) : null}
-      <TextareaFieldWidget
-        fieldName="reason"
-        field={withValue(c.reason, undefined, null)}
-      />
+      <AdminFormMore
+        title={t("widget.sectionMore")}
+        expanded={Boolean(form.formState.errors.reason)}
+      >
+        <TextareaFieldWidget
+          fieldName="reason"
+          field={withValue(c.reason, undefined, null)}
+        />
+        <BooleanFieldWidget fieldName="recordNow" field={c.recordNow} />
+        <P className="text-sm text-muted-foreground @lg:col-span-2">
+          {t("widget.holidaysHint")}
+        </P>
+      </AdminFormMore>
     </HrActionPage>
   );
 }

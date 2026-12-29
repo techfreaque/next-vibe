@@ -637,6 +637,24 @@ export const translations: typeof enTranslations = {
       description: "Los saldos están al día.",
     },
   },
+  workflow: {
+    nextWeek: "Próxima semana",
+    weekLink: "¿Quién estará ausente la próxima semana?",
+    weekRange: "Del {{start}} al {{end}}. Ausencias aprobadas.",
+    recordTimeOff: "Registrar días libres",
+    recordNow: "Los días se registran o se envían a aprobación si hace falta.",
+    recorded: "Días libres registrados",
+    recordedMessage:
+      "Las fechas están aprobadas. No tienes que hacer nada más.",
+    submitted: "Enviado para aprobación",
+    submittedMessage:
+      "Las fechas se confirmarán cuando se apruebe la solicitud.",
+    grantDays: "Asignar días de vacaciones",
+    noAllowance: "No hay días disponibles de este tipo para {{year}}.",
+    employeeReady:
+      "{{name}} ya está en tu lista de personal. Ahora puedes registrar sus días de ausencia.",
+    saveEmployee: "Guardar empleado",
+  },
   widget: {
     back: "Volver",
     save: "Guardar",

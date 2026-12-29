@@ -62,9 +62,7 @@ const RequestListWidgetLazy = lazyWidget(() =>
 );
 
 const TimeOffColumns = lazyWidget(() =>
-  import("../../../shared/widget-parts").then((m) => ({
-    default: m.TimeOffColumns,
-  })),
+  import("./widget").then((m) => ({ default: m.TimeOffListControls })),
 );
 
 const fields = customWidgetObject({
@@ -78,6 +76,7 @@ const fields = customWidgetObject({
       fieldType: FieldDataType.UUID,
       label: "fields.requestId.label",
       hidden: true,
+      includeInCacheKey: true,
       schema: z.uuid().optional(),
     }),
     scope: requestField(scopedTranslation, {
@@ -88,6 +87,12 @@ const fields = customWidgetObject({
       columns: 4,
       options: TimeOffRequestScopeOptions,
       schema: z.enum(TimeOffRequestScopeDB).default(TimeOffRequestScope.ALL),
+    }),
+    nextWeek: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "workflow.nextWeek",
+      schema: z.boolean().optional(),
     }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -221,6 +226,11 @@ type RequestListPreset = NonNullable<
 
 const presets: RequestListPreset[] = [
   {
+    id: "next-week",
+    title: "workflow.nextWeek",
+    request: { nextWeek: true },
+  },
+  {
     id: "to-approve",
     title: "enums.requestScope.toApprove",
     request: { scope: TimeOffRequestScope.TO_APPROVE },
@@ -263,7 +273,7 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "employeeName",
       presentation: {
-        priority: ["status", "amount", "startDate", "typeName", "endDate"],
+        priority: ["status", "amount", "typeName"],
       },
       columns: [
         "employeeName",
@@ -273,11 +283,18 @@ const { GET } = createEndpoint({
         "amount",
         "status",
       ],
-      filters: ["search", "scope", "status", "employeeId", "typeId"],
+      filters: [
+        "search",
+        "scope",
+        "status",
+        "employeeId",
+        "typeId",
+        "nextWeek",
+      ],
       paging: HR_PAGING,
       company: HR_COMPANY_BINDING,
       group: { field: "status", filter: "status" },
-      calendar: { field: "startDate", basis: "date" },
+      calendar: { basis: "date", field: "startDate", endField: "endDate" },
       related: [
         resourceViewRef(fields, "requests", employeeDetail.GET, {
           urlPathParams: { employeeId: "employeeId" },
@@ -292,6 +309,7 @@ const { GET } = createEndpoint({
           {
             openForm: true,
             placement: "button",
+            showOnPhone: true,
             when: { field: "canSubmit", in: [true] },
           },
         ),
@@ -303,6 +321,7 @@ const { GET } = createEndpoint({
           {
             openForm: true,
             placement: "button",
+            showOnPhone: true,
             when: { field: "canDecide", in: [true] },
           },
         ),

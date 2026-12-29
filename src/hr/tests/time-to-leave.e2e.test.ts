@@ -6,7 +6,6 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { describe, expect } from "vitest";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -150,6 +149,9 @@ describe("E2E: employee time and leave", () => {
         await start.fill(leaveDate.toISOString().slice(0, 10));
         await start.blur();
 
+        await button(t("widget.sectionMore")).click();
+        await page.getByRole("checkbox", { name: t("workflow.recordTimeOff") }).uncheck();
+
         const draft = await capture(requestCreate.POST, () =>
           button(t("widget.saveDraft")).click(),
         );
@@ -172,19 +174,11 @@ describe("E2E: employee time and leave", () => {
 
         await loginAs(owner.data.user);
         const approve = button(t("widget.approve"));
-        const { t: tCollection } = collectionTranslation.scopedT(locale);
-        const preview = button(
-          tCollection("previewRecord", { name: employeeName }),
-        );
-        const compact = width === 390;
         await gotoReady(
           `/tools/hr-time-off?arg.companyId=${companyId}&arg.scope=${TimeOffRequestScope.TO_APPROVE}`,
-          () => (compact ? preview : approve).waitFor(),
+          () => approve.waitFor(),
           locale,
         );
-        if (compact) {
-          await preview.click();
-        }
         await approve.click();
         await page
           .getByRole("heading", {

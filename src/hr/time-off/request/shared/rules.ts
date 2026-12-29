@@ -34,6 +34,14 @@ import {
   yearOf,
 } from "../../../shared/time-off";
 
+export function statusOnSubmission(
+  requiresApproval: boolean,
+): HrTimeOffRequest["status"] {
+  return requiresApproval
+    ? TimeOffRequestStatus.SUBMITTED
+    : TimeOffRequestStatus.APPROVED;
+}
+
 /** Requests that still hold the days: everything but refused and cancelled. */
 const HOLDING = [
   TimeOffRequestStatus.DRAFT,

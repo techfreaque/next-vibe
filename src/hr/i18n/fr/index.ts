@@ -634,6 +634,25 @@ export const translations: typeof enTranslations = {
       description: "Les soldes sont à jour.",
     },
   },
+  workflow: {
+    nextWeek: "Semaine prochaine",
+    weekLink: "Qui sera absent la semaine prochaine ?",
+    weekRange: "Du {{start}} au {{end}}. Absences validées.",
+    recordTimeOff: "Saisir une absence",
+    recordNow:
+      "L’absence est enregistrée ou envoyée pour validation si nécessaire.",
+    recorded: "Absence enregistrée",
+    recordedMessage:
+      "Ces dates sont validées. Vous n’avez rien d’autre à faire.",
+    submitted: "Envoyée pour validation",
+    submittedMessage:
+      "Ces dates seront confirmées lorsque la demande sera validée.",
+    grantDays: "Attribuer des jours de congé",
+    noAllowance: "Aucun jour de ce type n’est disponible pour {{year}}.",
+    employeeReady:
+      "{{name}} figure dans votre liste du personnel. Vous pouvez maintenant saisir ses jours d’absence.",
+    saveEmployee: "Enregistrer le salarié",
+  },
   widget: {
     back: "Retour",
     save: "Enregistrer",

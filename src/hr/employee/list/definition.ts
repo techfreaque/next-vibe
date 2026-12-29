@@ -171,6 +171,10 @@ const fields = customWidgetObject({
   },
 });
 
+const EmployeeListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.EmployeeListControls })),
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -192,6 +196,7 @@ const { GET } = createEndpoint({
     recordOf: "hr-employee",
     scope: "company",
     view: {
+      controls: EmployeeListControlsLazy,
       rows: "employees",
       identity: "id",
       title: "name",

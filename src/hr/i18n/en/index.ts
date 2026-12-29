@@ -607,6 +607,23 @@ export const translations = {
       description: "The balances are up to date.",
     },
   },
+  workflow: {
+    nextWeek: "Next week",
+    weekLink: "Who is away next week?",
+    weekRange: "{{start}} to {{end}}. Confirmed absences.",
+    recordTimeOff: "Record time off",
+    recordNow: "Record time off now or send it for approval if needed.",
+    recorded: "Time off recorded",
+    recordedMessage: "These dates are confirmed. Nothing else is needed.",
+    submitted: "Sent for approval",
+    submittedMessage:
+      "These dates will be confirmed once the request is approved.",
+    grantDays: "Add leave days",
+    noAllowance: "No days are available for this type in {{year}}.",
+    employeeReady:
+      "{{name}} is in your employee list. You can now record their days off.",
+    saveEmployee: "Save employee",
+  },
   widget: {
     back: "Back",
     save: "Save",

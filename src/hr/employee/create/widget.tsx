@@ -9,12 +9,13 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
+
+import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 
 import { EmploymentType } from "../../enum";
 import { HrBackButton } from "../../shared/widget-parts";
@@ -31,6 +32,18 @@ export function EmployeeCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const companyId = form.watch("companyId");
+  const company = useWorkspaceCompany()?.companies.find(
+    (row) => row.id === companyId,
+  );
+  const companyPicker = (
+    <EntityPickerFieldWidget
+      fieldName="companyId"
+      field={c.companyId}
+      selectedLabel={company?.name}
+      showPrefilled
+    />
+  );
   // Show what an untouched form is saved with.
   const employmentType = form.watch("employmentType");
   useEffect(() => {
@@ -45,22 +58,32 @@ export function EmployeeCreateWidget({
       return;
     }
     void import("../[employeeId]/get/definition").then((def) =>
-      navigation.replace(def.default.GET, {
+      navigation.push(def.default.GET, {
         urlPathParams: { employeeId: id },
       }),
     );
   };
 
-  useOpenSaved(data?.employee.id, openEmployee);
-
   if (data !== undefined) {
+    const recordTimeOff = (): void => {
+      void import("../../time-off/request/create/definition").then(
+        ({ default: request }) =>
+          navigation.push(request.POST, {
+            data: { employeeId: data.employee.id },
+          }),
+      );
+    };
     return (
       <AdminForm
         title={data.employee.name}
-        description={data.employee.jobTitle ?? undefined}
         backButton={<HrBackButton />}
         primaryAction={
-          <Button type="button" onClick={openEmployee}>
+          <Button type="button" onClick={recordTimeOff}>
+            {t("widget.requestTimeOff")}
+          </Button>
+        }
+        secondaryActions={
+          <Button type="button" variant="outline" onClick={openEmployee}>
             {t("widget.openEmployee")}
           </Button>
         }
@@ -68,7 +91,7 @@ export function EmployeeCreateWidget({
         <ResultBanner
           variant="success"
           title={t("employeeCreate.success.title")}
-          message={t("employeeCreate.success.description")}
+          message={t("workflow.employeeReady", { name: data.employee.name })}
         />
       </AdminForm>
     );
@@ -81,14 +104,15 @@ export function EmployeeCreateWidget({
       backButton={<HrBackButton />}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "widget.save" }}
+          field={{ text: "workflow.saveEmployee" }}
         />
       }
     >
-      <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+      {!companyId ? companyPicker : null}
       <EmployeeFormFields
         fields={c}
-        companyId={form.watch("companyId")}
+        companyId={companyId}
+        additionalDetails={companyId ? companyPicker : undefined}
         nameField={
           <TextFieldWidget
             fieldName="name"

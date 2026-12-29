@@ -22,6 +22,7 @@ import { hrTimeOffRequests } from "../../../db";
 import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
+  canDecide,
   canRequestTimeOff,
   clean,
   hrForbidden,
@@ -37,6 +38,7 @@ import {
   checkRequestFits,
   loadRequestSummary,
   loadType,
+  statusOnSubmission,
 } from "../shared/rules";
 import type {
   TimeOffRequestCreateRequestOutput,
@@ -118,6 +120,13 @@ export class TimeOffRequestCreateRepository {
         if (!fits.success) {
           return fits;
         }
+        const explicitApproval =
+          data.recordNow === true &&
+          type.requiresApproval &&
+          (await canDecide(tx, scheduledEmployee, member)) === "allowed";
+        const status = data.recordNow
+          ? statusOnSubmission(type.requiresApproval && !explicitApproval)
+          : TimeOffRequestStatus.DRAFT;
         const [created] = await tx
           .insert(hrTimeOffRequests)
           .values({
@@ -127,7 +136,10 @@ export class TimeOffRequestCreateRepository {
             startDate: startDate,
             endDate: endDate,
             amount: String(amount),
-            status: TimeOffRequestStatus.DRAFT,
+            status,
+            approverUserId: explicitApproval ? userId : null,
+            decidedAt:
+              status === TimeOffRequestStatus.APPROVED ? new Date() : null,
             reason: clean(data.reason),
             createdByUserId: userId,
           })

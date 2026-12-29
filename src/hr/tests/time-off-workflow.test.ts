@@ -29,6 +29,7 @@ import {
   TimeOffRequestStatus,
   WorkWeekday,
 } from "../enum";
+import { nextWeekBounds } from "../shared/work-calendar";
 import allocationCreate from "../time-off/allocation/create/definition";
 import allocationList from "../time-off/allocation/list/definition";
 import requestApprove from "../time-off/request/[requestId]/approve/definition";
@@ -487,6 +488,72 @@ describe("time off workflow", () => {
         ]);
         expect(record.data.extraWorkDays).toEqual([day(sunday)]);
         expect(record.data.daysOff).toEqual([day(nextMonday)]);
+      }
+    },
+    TIMEOUT,
+  );
+  it(
+    "records an approved absence for an employee and finds overlapping confirmed dates next week",
+    async () => {
+      const employee = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeCreate.POST,
+        data: { companyId, name: "Next Week Worker", weeklyHours: 32 },
+        user: owner,
+      });
+      const types = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: typeList.GET,
+        data: { companyId, status: HrStatusFilter.ACTIVE, page: 1, pageSize: 50 },
+        user: owner,
+      });
+      const unpaid = types.success && types.data.types.find((type) => type.code === "UNPAID_LEAVE");
+      expect(employee.success && Boolean(unpaid)).toBe(true);
+      if (!employee.success || !unpaid) {
+        return;
+      }
+
+      const employeeId = employee.data.employee.id;
+      const { start } = nextWeekBounds();
+      const lastSunday = new Date(`${start}T00:00:00Z`);
+      lastSunday.setUTCDate(lastSunday.getUTCDate() - 1);
+      const tuesday = new Date(`${start}T00:00:00Z`);
+      tuesday.setUTCDate(tuesday.getUTCDate() + 1);
+      const recorded = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestCreate.POST,
+        data: {
+          employeeId,
+          typeId: unpaid.id,
+          startDate: lastSunday,
+          endDate: new Date(`${start}T00:00:00Z`),
+          recordNow: true,
+        },
+        user: owner,
+      });
+      expect(recorded.success && recorded.data.request).toMatchObject({
+        amount: 1,
+        status: TimeOffRequestStatus.APPROVED,
+      });
+      const draft = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestCreate.POST,
+        data: { employeeId, typeId: unpaid.id, startDate: tuesday },
+        user: owner,
+      });
+      expect(draft.success && draft.data.request.status).toBe(TimeOffRequestStatus.DRAFT);
+
+      const nextWeek = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestList.GET,
+        data: { companyId, employeeId, scope: TimeOffRequestScope.ALL, nextWeek: true, page: 1, pageSize: 50 },
+        user: owner,
+      });
+      expect(nextWeek.success).toBe(true);
+      if (nextWeek.success && recorded.success) {
+        expect(nextWeek.data.requests.map((request) => request.id)).toEqual([
+          recorded.data.request.id,
+        ]);
       }
     },
     TIMEOUT,

@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { P } from "next-vibe/ui/components/typography";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -11,22 +12,66 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { TimeOffRequestScope, TimeOffRequestScopeDB } from "../../../enum";
 import { HrFilterChips, HrListShell } from "../../../shared/list-shell";
 import {
+  TimeOffColumns,
   TimeOffStatusPill,
   useAmountLabel,
 } from "../../../shared/widget-parts";
+import { nextWeekBounds } from "../../../shared/work-calendar";
 import type definition from "./definition";
 import type { TimeOffRequestListResponseOutput } from "./definition";
 
 type TimeOffRequest = TimeOffRequestListResponseOutput["requests"][number];
 type Action = "submit" | "approve" | "refuse" | "cancel";
 
+function formatPeriod(
+  start: string,
+  end: string,
+  locale: ReturnType<typeof useWidgetLocale>,
+): string {
+  const first = formatDocDate(start, locale);
+  return start === end ? first : `${first} – ${formatDocDate(end, locale)}`;
+}
+
 function statusPill(request: TimeOffRequest): JSX.Element {
   return <TimeOffStatusPill status={request.status} />;
+}
+
+export function TimeOffListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const form = useWidgetForm<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const nextWeek = form?.watch("nextWeek");
+  const week = nextWeekBounds();
+  return (
+    <TimeOffColumns
+      rowDetail={({ startDate, endDate }) =>
+        typeof startDate === "string" && typeof endDate === "string"
+          ? formatPeriod(startDate, endDate, locale)
+          : undefined
+      }
+      header={
+        nextWeek ? (
+          <P className="px-3 py-2 text-sm text-muted-foreground">
+            {t("workflow.weekRange", {
+              start: formatDocDate(week.start, locale),
+              end: formatDocDate(week.end, locale),
+            })}
+          </P>
+        ) : undefined
+      }
+    >
+      {children}
+    </TimeOffColumns>
+  );
 }
 
 export function TimeOffRequestListWidget(): JSX.Element {
@@ -38,6 +83,7 @@ export function TimeOffRequestListWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive();
   const amount = useAmountLabel();
   const scope = form?.watch("scope") ?? TimeOffRequestScope.ALL;
+  const nextWeek = form?.watch("nextWeek") === true;
   const companyId = data?.selectedCompanyId ?? undefined;
 
   const run = (request: TimeOffRequest, action: Action): void => {
@@ -117,9 +163,7 @@ export function TimeOffRequestListWidget(): JSX.Element {
   };
 
   const period = (request: TimeOffRequest): string =>
-    request.startDate === request.endDate
-      ? formatDocDate(request.startDate, locale)
-      : `${formatDocDate(request.startDate, locale)} - ${formatDocDate(request.endDate, locale)}`;
+    formatPeriod(request.startDate, request.endDate, locale);
 
   const rows = (data?.requests ?? []).map((request) => ({
     id: request.id,
@@ -149,15 +193,36 @@ export function TimeOffRequestListWidget(): JSX.Element {
         form?.setValue("search", value, { shouldDirty: true });
       }}
       filters={
-        <HrFilterChips
-          values={TimeOffRequestScopeDB}
-          current={scope}
-          label={(value) => t(value)}
-          onSelect={(value) => {
-            form?.setValue("page", 1, { shouldDirty: true });
-            form?.setValue("scope", value, { shouldDirty: true });
-          }}
-        />
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant={nextWeek ? "secondary" : "outline"}
+            aria-pressed={nextWeek}
+            onClick={() => {
+              form?.setValue("page", 1, { shouldDirty: true });
+              form?.setValue("scope", TimeOffRequestScope.ALL, {
+                shouldDirty: true,
+              });
+              form?.setValue("status", undefined, { shouldDirty: true });
+              form?.setValue("nextWeek", nextWeek ? undefined : true, {
+                shouldDirty: true,
+              });
+            }}
+          >
+            {t("workflow.nextWeek")}
+          </Button>
+          <HrFilterChips
+            values={TimeOffRequestScopeDB}
+            current={scope}
+            label={(value) => t(value)}
+            onSelect={(value) => {
+              form?.setValue("page", 1, { shouldDirty: true });
+              form?.setValue("nextWeek", undefined, { shouldDirty: true });
+              form?.setValue("scope", value, { shouldDirty: true });
+            }}
+          />
+        </>
       }
       hint={companyId ? undefined : t("widget.noCompany")}
       loaded={data !== undefined}

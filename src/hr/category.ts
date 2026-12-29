@@ -20,7 +20,7 @@ export const category: CategoryDefinition = {
   label: {
     "en-US": "Employees",
     "en-GLOBAL": "Employees",
-    "de-DE": "Mitarbeiter",
+    "de-DE": "Personal",
     "pl-PL": "Pracownicy",
     "fr-FR": "Employés",
     "it-IT": "Dipendenti",
@@ -161,7 +161,7 @@ export const category: CategoryDefinition = {
           alias: "hr-time-off",
           label: menuLabel({
             en: "Requests",
-            de: "Anträge",
+            de: "Alle Abwesenheiten",
             pl: "Wnioski",
             fr: "Demandes",
             it: "Richieste",
@@ -176,7 +176,7 @@ export const category: CategoryDefinition = {
           alias: "hr-time-off-allocations",
           label: menuLabel({
             en: "Allowances",
-            de: "Kontingente",
+            de: "Urlaubstage zuteilen",
             pl: "Przydziały",
             fr: "Allocations",
             it: "Assegnazioni",

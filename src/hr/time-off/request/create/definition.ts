@@ -1,7 +1,7 @@
 /**
  * Time Off Request Create
- * POST: request time off as a draft. Days count Monday to Friday between the
- * two dates; hourly types take the hours as entered.
+ * POST: save a draft or record time off immediately. Days follow the employee’s
+ * work calendar; hourly types use the hours entered.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -109,6 +109,14 @@ const { POST } = createEndpoint({
         schema: z.string().trim().max(1000).optional(),
       }),
 
+      recordNow: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "workflow.recordTimeOff",
+        description: "workflow.recordNow",
+        columns: 12,
+        schema: z.boolean().optional(),
+      }),
       request: timeOffRequestResponse,
     },
   }),

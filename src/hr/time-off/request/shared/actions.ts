@@ -38,6 +38,7 @@ import {
   checkRequestFits,
   loadRequestSummary,
   loadType,
+  statusOnSubmission,
   type TimeOffRequestSummary,
 } from "./rules";
 
@@ -148,10 +149,8 @@ export async function changeRequestStatus(
         if (!fits.success) {
           return fits;
         }
-        next = type.requiresApproval
-          ? TimeOffRequestStatus.SUBMITTED
-          : TimeOffRequestStatus.APPROVED;
-        decided = !type.requiresApproval;
+        next = statusOnSubmission(type.requiresApproval);
+        decided = next === TimeOffRequestStatus.APPROVED;
       } else if (action === "approve") {
         // The balance may have changed since submit (a corrective allocation,
         // another approval): approval checks again that the leave still fits.
