@@ -2777,6 +2777,7 @@ function buildToolCatalog(
         e.native
           ? `Send the script in the code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample()}.`
           : `Send input as a JSON object and put the script in its code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample(e.preferredName)}.`,
+        "For each file you share, copy the exact downloadUrl from its outputFiles entry into the Markdown link.",
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(

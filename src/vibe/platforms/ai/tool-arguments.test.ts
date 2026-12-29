@@ -2135,7 +2135,7 @@ describe("model tool arguments", () => {
     expect(argumentsSchema.safeParse(example).success).toBe(true);
   });
 
-  it("shows a multiline Python example in the native and dispatcher catalogs", async () => {
+  it("shows how to send Python and share its output in both catalogs", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -2160,6 +2160,11 @@ describe("model tool arguments", () => {
       JSON.stringify({ toolName: RUN_CODE_ALIAS, input }),
     );
     expect(native.systemPrompt).toContain(`Example: ${JSON.stringify(input)}.`);
+    for (const result of [wrapped, native]) {
+      expect(result.systemPrompt).toContain(
+        "copy the exact downloadUrl from its outputFiles entry into the Markdown link",
+      );
+    }
   });
 
   it("shows both complete Cortex edit strategies in the tool catalog", async () => {
