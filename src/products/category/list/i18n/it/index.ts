@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     description:
       "Gruppi per i tuoi prodotti, per esempio servizi o merchandising.",
     companyId: {
-      label: "Società ID",
+      label: "ID azienda",
       description: "Filtra le categorie appartenenti a questa azienda",
     },
     page: {
