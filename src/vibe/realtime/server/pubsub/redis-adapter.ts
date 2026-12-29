@@ -564,9 +564,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     const serializeStartedAt = performance.now();
     const body = JSON.stringify({ event, data }).slice(1);
     recordWsRedisPublish(
+      channel,
       body.length,
       performance.now() - serializeStartedAt,
-      0,
     );
     this.publishBatcher.enqueue({ channel, body });
     if (!this.publisher) {

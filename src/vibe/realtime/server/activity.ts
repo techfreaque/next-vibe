@@ -64,7 +64,10 @@ interface WsActivityWindow {
   redisSlowestDeliveryMs: number;
   redisPublishes: number;
   redisMaxPublishChars: number;
+  redisMaxPublishChannel: string;
   redisPublishSerializeMs: number;
+  redisSlowestSerializeMs: number;
+  redisSlowestSerializeChannel: string;
   redisPublishEnqueueMs: number;
   redisSlowestEnqueueMs: number;
 }
@@ -89,7 +92,10 @@ function emptyWindow(): WsActivityWindow {
     redisSlowestDeliveryMs: 0,
     redisPublishes: 0,
     redisMaxPublishChars: 0,
+    redisMaxPublishChannel: "",
     redisPublishSerializeMs: 0,
+    redisSlowestSerializeMs: 0,
+    redisSlowestSerializeChannel: "",
     redisPublishEnqueueMs: 0,
     redisSlowestEnqueueMs: 0,
   };
@@ -164,16 +170,21 @@ export function recordWsRedisDelivery(elapsedMs: number): void {
 
 /** Time spent on the publishing thread before Redis handles the command. */
 export function recordWsRedisPublish(
+  channel: string,
   chars: number,
   serializeMs: number,
-  enqueueMs: number,
 ): void {
   const w = current();
   w.redisPublishes++;
-  w.redisMaxPublishChars = Math.max(w.redisMaxPublishChars, chars);
+  if (chars > w.redisMaxPublishChars) {
+    w.redisMaxPublishChars = chars;
+    w.redisMaxPublishChannel = shortChannel(channel);
+  }
+  if (serializeMs > w.redisSlowestSerializeMs) {
+    w.redisSlowestSerializeMs = serializeMs;
+    w.redisSlowestSerializeChannel = shortChannel(channel);
+  }
   w.redisPublishSerializeMs += serializeMs;
-  w.redisPublishEnqueueMs += enqueueMs;
-  w.redisSlowestEnqueueMs = Math.max(w.redisSlowestEnqueueMs, enqueueMs);
 }
 
 /** Time spent enqueuing a coalesced Redis publish batch command. */
@@ -218,7 +229,10 @@ export function takeWsActivitySummary(): string | undefined {
       ? `${String(w.redisDeliveries)} Redis deliveries, ${String(Math.round(w.redisDeliveryMs))}ms handling, slowest ${String(Math.round(w.redisSlowestDeliveryMs))}ms`
       : "",
     w.redisPublishes > 0
-      ? `${String(w.redisPublishes)} Redis publishes, max ${String(w.redisMaxPublishChars)} chars, ${String(Math.round(w.redisPublishSerializeMs))}ms serializing, ${String(Math.round(w.redisPublishEnqueueMs))}ms enqueuing, slowest enqueue ${String(Math.round(w.redisSlowestEnqueueMs))}ms`
+      ? `${String(w.redisPublishes)} Redis publishes, max ${String(w.redisMaxPublishChars)} chars on ${w.redisMaxPublishChannel}, ${String(Math.round(w.redisPublishSerializeMs))}ms serializing, ${String(Math.round(w.redisPublishEnqueueMs))}ms enqueuing, slowest enqueue ${String(Math.round(w.redisSlowestEnqueueMs))}ms`
+      : "",
+    w.redisSlowestSerializeChannel
+      ? `slowest Redis serialization ${String(Math.round(w.redisSlowestSerializeMs))}ms on ${w.redisSlowestSerializeChannel}`
       : "",
   ];
   return parts.filter(Boolean).join(", ");

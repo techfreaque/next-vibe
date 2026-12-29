@@ -43,12 +43,25 @@ it("reports Redis parsing and delivery separately and omits channel bindings", (
 
 it("keeps publisher-only work visible and distinguishes encoding from enqueueing", () => {
   takeWsActivitySummary();
-  recordWsRedisPublish(400, 5, 0);
-  recordWsRedisPublish(900, 2, 0);
+  recordWsRedisPublish(
+    'user/fixture-owner/ws-chat-[threadId]-messages-GET-{"threadId":"fixture-thread"}',
+    400,
+    5,
+  );
+  recordWsRedisPublish(
+    'user/fixture-owner/ws-example-[recordId]-GET-{"recordId":"fixture-record"}',
+    900,
+    2,
+  );
   recordWsRedisPublishEnqueue(6);
   recordWsRedisPublishEnqueue(1);
-  expect(takeWsActivitySummary()).toContain(
-    "2 Redis publishes, max 900 chars, 7ms serializing, 7ms enqueuing, slowest enqueue 6ms",
+  const summary = takeWsActivitySummary();
+  expect(summary).toContain(
+    "2 Redis publishes, max 900 chars on user/*/ws-example-[recordId]-GET, 7ms serializing, 7ms enqueuing, slowest enqueue 6ms",
   );
+  expect(summary).toContain(
+    "slowest Redis serialization 5ms on user/*/ws-chat-[threadId]-messages-GET",
+  );
+  expect(summary).not.toContain("fixture");
   expect(takeWsActivitySummary()).toBeUndefined();
 });
