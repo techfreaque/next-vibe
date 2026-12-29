@@ -9,14 +9,14 @@ export const translations: typeof enTranslations = {
     title: "Einkaufsübersicht",
     titleShort: "Übersicht",
     description:
-      "Zahlungen an Lieferanten, neueste Rechnungen, offene Bestellungen und Lieferungen Ihres Unternehmens.",
+      "Zahlungen an Lieferanten, neueste Rechnungen, offene Bestellungen und Lieferungen deines Unternehmens.",
     companyId: {
       label: "Firma",
       description: "Unternehmen für die Übersicht",
     },
     period: "Zeitraum",
     noCompany:
-      "Sie gehören noch keinem Unternehmen an. Legen Sie eines an oder lassen Sie sich einladen.",
+      "Du gehörst noch zu keinem Unternehmen. Leg eines an oder lass dich einladen.",
     actions: {
       newOrder: "Neue Bestellung",
       newSupplier: "Neuer Lieferant",

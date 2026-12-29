@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     },
     period: "Zeitraum",
     noCompany:
-      "Sie gehören noch keinem Unternehmen an. Legen Sie eines an oder lassen Sie sich einladen.",
+      "Du gehörst noch zu keinem Unternehmen. Leg eines an oder lass dich einladen.",
     noWarehouses: {
       title: "Noch keine Lager",
       message: "Legen Sie ein Lager an, um Ware einzubuchen und umzulagern.",
