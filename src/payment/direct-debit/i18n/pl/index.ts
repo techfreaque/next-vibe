@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
     title: "Plik obciążeń",
     titleShort: "Obciążenie",
     description:
-      "Bierze wszystkie otwarte faktury klientów z aktywnym mandatem, płatne do daty obciążenia. Najpierw podgląd, potem wyłącz podgląd i utwórz plik.",
+      "Plik obejmuje nieopłacone faktury z terminem płatności najpóźniej w dniu obciążenia, jeśli klient ma aktywną zgodę na polecenie zapłaty. Sprawdź podgląd, a potem go wyłącz, aby utworzyć plik.",
     success: "Gotowe",
     submit: "Oblicz",
     download: "Pobierz plik",

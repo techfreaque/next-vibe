@@ -38,14 +38,14 @@ export const translations: typeof enTranslations = {
     sepa: "SEPA",
   },
   overview: {
-    title: "Adeudos directos",
-    titleShort: "Adeudos",
+    title: "Domiciliaciones SEPA",
+    titleShort: "Domiciliaciones",
     description:
-      "Cobra facturas pendientes a clientes que han firmado un mandato SEPA. Genera aquí la remesa y súbela a tu banco. El cobro se contabiliza al conciliar la línea del extracto.",
-    success: "Adeudos directos cargados",
+      "Cobra por domiciliación las facturas pendientes de clientes que hayan firmado un mandato SEPA. Genera la remesa y súbela a tu banco. El cobro se contabiliza al conciliarlo con el extracto bancario.",
+    success: "Domiciliaciones cargadas",
     addMandate: "Añadir mandato",
-    notAvailableTitle: "Adeudos directos no disponibles",
-    setupTitle: "Falta configuración",
+    notAvailableTitle: "Domiciliaciones no disponibles",
+    setupTitle: "Completa la configuración",
     setupMessage:
       "El banco solo acepta una remesa con tu identificador de acreedor y tu cuenta bancaria.",
     rules:
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     enterIban: "Añadir tu cuenta bancaria",
     empty: "Todavía no hay remesas",
     emptyHint:
-      "El cliente firma un mandato y tú lo registras aquí. Después, una sola remesa cobra todas sus facturas vencidas.",
+      "Registra el mandato firmado por el cliente. Podrás cobrar todas sus facturas vencidas en una sola remesa.",
     readyFor: "Listo para cobrar el {{date}}",
     nothingReady: "Nada por ahora",
     setupOthers:
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     submit: "Guardar mandato",
     revokeTitle: "Revocar mandato",
     revokeDescription:
-      "No se harán más cobros con este mandato. Las facturas pendientes siguen pendientes.",
+      "Se dejará de cobrar con este mandato. Las facturas pendientes seguirán por cobrar.",
     revokeSubmit: "Revocar",
     errors: {
       notFound: "Este mandato no existe.",
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     more: "Referencia, titular y nota",
     loaded: "Mandato cargado",
     recordDescription:
-      "Un mandato con sus datos bancarios, su estado y todo lo cobrado con él.",
+      "Consulta los datos bancarios, la vigencia del mandato y los adeudos realizados con él.",
     change: "Cambiar",
     changeTitle: "Cambiar mandato",
     signAgain: "Añadir nuevo mandato",
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
     title: "Remesa",
     titleShort: "Remesa",
     description:
-      "Incluye todas las facturas pendientes de clientes con mandato activo que vencen hasta la fecha de cobro. Revisa primero la vista previa y después desactívala para crear el archivo.",
+      "La remesa incluye las facturas pendientes que vencen como muy tarde en la fecha de cobro, siempre que el cliente tenga un mandato activo. Revisa la vista previa y desactívala para generar el archivo.",
     success: "Hecho",
     submit: "Calcular",
     download: "Descargar archivo",
@@ -142,18 +142,18 @@ export const translations: typeof enTranslations = {
     },
     create: "Crear remesa",
     uploadHint:
-      "Descárgalo y súbelo a tu banca en línea. Hasta entonces no se mueve ningún dinero.",
+      "Descarga el archivo y súbelo a tu banca electrónica para que el banco tramite los cobros.",
     nothing: "Ninguna factura se puede cobrar ese día",
     nothingHint:
-      "El cliente necesita un mandato activo y la factura debe haber vencido en la fecha de cobro.",
+      "El cliente debe tener un mandato activo y el vencimiento de la factura debe ser igual o anterior a la fecha de cobro.",
     leftOut: "Fuera de la remesa: {{count}}",
     intro:
-      "Elige el día y las facturas. La remesa va a tu banco, que cobra en las cuentas de tus clientes.",
+      "Elige la fecha de cobro y las facturas. Envía la remesa a tu banco para que cargue los importes en las cuentas de tus clientes.",
     loaded: "Remesa cargada",
     recordDescription:
-      "Una remesa con sus facturas. Descárgala para el banco y registra las devoluciones.",
+      "Consulta las facturas de la remesa, descarga el archivo para tu banco y registra las devoluciones.",
     uploadTitle: "Este archivo es para tu banco",
-    moneyReceived: "Dinero recibido",
+    moneyReceived: "Importe cobrado",
   },
   returned: {
     title: "Adeudo devuelto",
@@ -173,12 +173,12 @@ export const translations: typeof enTranslations = {
     },
     question: "¿Qué dice el banco?",
     endsMandate:
-      "Con este motivo termina el mandato. El cliente tiene que firmar uno nuevo.",
-    pickTitle: "¿Qué factura se ha devuelto?",
+      "Este motivo invalida el mandato. El cliente tiene que firmar uno nuevo.",
+    pickTitle: "¿De qué factura se ha devuelto el adeudo?",
     pickHint:
       "Abre la remesa y pulsa «Marcar como devuelto» junto a la factura.",
     stillPaid:
-      "La factura sigue como pagada. Deshaz el pago en ella y se podrá cobrar de nuevo.",
+      "La factura figura como pagada. Anula el pago en la propia factura para volver a cobrarla.",
     reasons: {
       am04: "Sin fondos en la cuenta",
       md06: "El cliente pidió la devolución",
@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     companyId: "Empresa",
     collectionDate: "Fecha de cobro",
     collectionDateHint:
-      "Día en que se carga el importe (AAAA-MM-DD). Vacío significa el primer día posible.",
+      "Fecha en la que se carga el importe (AAAA-MM-DD). Deja el campo vacío para usar la primera fecha disponible.",
     datePlaceholder: "2026-12-31",
     rules: "Reglas",
     creditorId: "Identificador de acreedor",
@@ -210,23 +210,23 @@ export const translations: typeof enTranslations = {
     items: "Facturas cobradas",
     action: "Acción",
     mandateId: "Mandato",
-    mandateIdHint: "Vacío crea un mandato nuevo.",
+    mandateIdHint: "Deja el campo vacío para crear un mandato nuevo.",
     partnerId: "Cliente",
     partnerIdHint: "El contacto que firmó el mandato.",
-    scheme: "Esquema",
+    scheme: "Modalidad",
     schemeHint:
-      "CORE vale para todos. B2B solo para empresas, sin derecho a devolución.",
+      "CORE admite particulares y empresas. B2B se reserva a empresas, sin derecho a devolución.",
     reference: "Referencia del mandato",
     referenceHint:
       "Figura en el formulario firmado. Si lo dejas vacío, se genera una.",
     signedOn: "Firmado el",
     signedOnHint:
-      "Fecha del formulario firmado (AAAA-MM-DD). Vacío significa hoy.",
+      "Fecha del formulario firmado (AAAA-MM-DD). Deja el campo vacío para usar la fecha de hoy.",
     iban: "IBAN",
-    ibanHint: "Vacío toma el IBAN del contacto del cliente.",
+    ibanHint: "Deja el campo vacío para usar el IBAN de la ficha del cliente.",
     bic: "BIC",
     debtorName: "Titular de la cuenta",
-    debtorNameHint: "Vacío toma el nombre del cliente.",
+    debtorNameHint: "Deja el campo vacío para usar el nombre del cliente.",
     revokeReason: "Motivo",
     note: "Nota",
     mandate: "Mandato",
@@ -245,8 +245,9 @@ export const translations: typeof enTranslations = {
     content: "XML",
     itemId: "Línea de remesa",
     itemIdHint: "La factura cobrada que el banco ha devuelto.",
-    reasonCode: "Código de motivo",
-    reasonCodeHint: "Cuatro caracteres del extracto, si indica otro motivo.",
+    reasonCode: "Código de devolución",
+    reasonCodeHint:
+      "Si eliges otro motivo, introduce el código de cuatro caracteres que aparece en el extracto.",
     reasonCodePlaceholder: "AM04",
     status: "Estado",
     invoiceNumber: "Factura",
@@ -260,7 +261,7 @@ export const translations: typeof enTranslations = {
     returnedCount: "Devoluciones",
     revokedOn: "Revocado el",
     withReturns: "Con devoluciones",
-    withReturnsHint: "Solo remesas de las que el banco ha devuelto algo.",
+    withReturnsHint: "Solo remesas con al menos un adeudo devuelto.",
     collectionIdHint: "La remesa que contiene la factura.",
     invoicePaid: "Factura pagada",
   },
@@ -310,7 +311,7 @@ export const translations: typeof enTranslations = {
   mandates: {
     title: "Mandatos",
     description:
-      "Los clientes que te permiten cobrar en su cuenta y si su permiso sigue vigente.",
+      "Consulta qué clientes han autorizado los adeudos y cuáles de sus mandatos siguen vigentes.",
     success: "Mandatos cargados",
     empty: "Todavía no hay mandatos",
     emptyHint:
