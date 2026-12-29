@@ -82,6 +82,31 @@ async function reconstructEntry(
   });
 }
 
+type NavPushOptions = Parameters<UseNavigationStackReturn["push"]>[1];
+
+function stackEntry(
+  endpoint: CreateApiEndpointAny,
+  opts: NavPushOptions,
+): NavigationStackEntry {
+  return {
+    endpoint,
+    params: {
+      urlPathParams: opts?.urlPathParams as Record<string, string> | undefined,
+      data: opts?.data,
+    },
+    timestamp: Date.now(),
+    prefillFromGet: opts?.prefillFromGet,
+    getEndpoint: opts?.getEndpoint,
+    renderInModal: opts?.renderInModal,
+    popNavigationOnSuccess: opts?.popNavigationOnSuccess,
+    onSuccessCallback: opts?.onSuccessCallback,
+    pickerCallback: opts?.pickerCallback,
+    pickerLabelField: opts?.pickerLabelField,
+    replaceOnSuccess: opts?.replaceOnSuccess,
+    modalPosition: opts?.modalPosition,
+  };
+}
+
 // ── Public API ────────────────────────────────────────────────────────────────
 
 interface UrlNavStackHistory {
@@ -130,7 +155,7 @@ interface UseUrlNavStackOptions {
  * push  → pushState(buildUrl(entry))   — browser back will pop
  * pop   → history.back()               — real browser back
  * Modal entries (renderInModal) stay in memory on top: no URL, no history.
- * replace → replaceState(buildUrl(entry))
+ * replace → replaceState(buildUrl(entry)); over a modal it is a push
  *
  * On popstate the URL is read and the single entry reconstructed.
  * The in-memory "stack" is 0 or 1 URL entries, plus any open modals.
@@ -212,30 +237,10 @@ export function useUrlNavStack(
   }, [enabled, navigationRestore]);
 
   // ── Push ──────────────────────────────────────────────────────────────────
-  type NavPushOptions = Parameters<UseNavigationStackReturn["push"]>[1];
-
   const push = useCallback<UseNavigationStackReturn["push"]>(
     (endpoint: CreateApiEndpointAny, opts?: NavPushOptions): void => {
       navigationRestore.cancel();
-      const entry: NavigationStackEntry = {
-        endpoint,
-        params: {
-          urlPathParams: opts?.urlPathParams as
-            | Record<string, string>
-            | undefined,
-          data: opts?.data,
-        },
-        timestamp: Date.now(),
-        prefillFromGet: opts?.prefillFromGet,
-        getEndpoint: opts?.getEndpoint,
-        renderInModal: opts?.renderInModal,
-        popNavigationOnSuccess: opts?.popNavigationOnSuccess,
-        onSuccessCallback: opts?.onSuccessCallback,
-        pickerCallback: opts?.pickerCallback,
-        pickerLabelField: opts?.pickerLabelField,
-        replaceOnSuccess: opts?.replaceOnSuccess,
-        modalPosition: opts?.modalPosition,
-      };
+      const entry = stackEntry(endpoint, opts);
       // Modals (pickers, confirmations) are transient overlays on the current
       // entry: they carry callbacks a URL can't encode, and closing one must
       // not navigate. Keep them in memory only, on top of the current entry.
@@ -291,27 +296,15 @@ export function useUrlNavStack(
   const replace = useCallback<UseNavigationStackReturn["replace"]>(
     (endpoint: CreateApiEndpointAny, opts?: NavPushOptions): void => {
       navigationRestore.cancel();
-      const entry: NavigationStackEntry = {
-        endpoint,
-        params: {
-          urlPathParams: opts?.urlPathParams as
-            | Record<string, string>
-            | undefined,
-          data: opts?.data,
-        },
-        timestamp: Date.now(),
-        prefillFromGet: opts?.prefillFromGet,
-        getEndpoint: opts?.getEndpoint,
-        renderInModal: opts?.renderInModal,
-        popNavigationOnSuccess: opts?.popNavigationOnSuccess,
-        onSuccessCallback: opts?.onSuccessCallback,
-        pickerCallback: opts?.pickerCallback,
-        pickerLabelField: opts?.pickerLabelField,
-        replaceOnSuccess: opts?.replaceOnSuccess,
-        modalPosition: opts?.modalPosition,
-      };
-      const serialized = serializeEntry(entry);
-      historyRef.current.replaceState(buildUrlRef.current(serialized));
+      const entry = stackEntry(endpoint, opts);
+      const url = buildUrlRef.current(serializeEntry(entry));
+      // A modal has no history entry of its own: replacing one there would
+      // take away the page below it, and Back would skip that page.
+      if (stackRef.current.at(-1)?.renderInModal) {
+        historyRef.current.pushState(url);
+      } else {
+        historyRef.current.replaceState(url);
+      }
       stackRef.current = [entry];
       setStack([entry]);
     },
