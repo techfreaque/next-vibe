@@ -44,6 +44,9 @@ beforeAll(async () => {
   mock.module("next-vibe/database", () => ({ ...originalDatabase, db }));
   await pg.exec(`
     CREATE TABLE chat_threads (id uuid PRIMARY KEY);
+    CREATE TABLE cron_tasks (
+      id text PRIMARY KEY, task_input jsonb NOT NULL, enabled boolean NOT NULL
+    );
     CREATE TABLE deleted_thread_namespaces (
       thread_id uuid PRIMARY KEY, deleted_at timestamp DEFAULT now()
     );
