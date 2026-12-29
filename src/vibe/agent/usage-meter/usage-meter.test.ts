@@ -147,8 +147,7 @@ async function wallet(user: JwtPrivatePayloadType) {
 }
 
 const subscriptionRecording = "native-subscription-smoke";
-const apiRecording =
-  "e2e-agent-guest-chat-uncensored-variant-picked-in-the-compos";
+const apiRecording = "api-key-charge-billing";
 const apiRecordedUsd = 0.001198284;
 
 async function withOfflineStreamReplay(
@@ -251,11 +250,6 @@ async function replayOwnerBillingTurn(params: {
   });
   // Each test owns its thread and counter. The public provider recordings are read-only.
   await seedFixtureThread(threadId, params.prefix, false);
-  const ordinal = params.prefix === apiRecording ? 2 : 1;
-  await db
-    .update(fixtures)
-    .set({ counter: ordinal - 1 })
-    .where(eq(fixtures.threadId, threadId));
   const started = await sendTestRequest({
     endpoint: stream.POST,
     data: stream.POST.requestSchema.parse({
@@ -295,7 +289,7 @@ async function replayOwnerBillingTurn(params: {
     .select()
     .from(fixtures)
     .where(eq(fixtures.threadId, threadId));
-  expect(played?.counter).toBe(ordinal);
+  expect(played?.counter).toBe(1);
   const messages = await db
     .select()
     .from(chatMessages)
@@ -1298,10 +1292,6 @@ it(
         title: "Synthetic relay",
       });
       await seedFixtureThread(threadId, apiRecording, false);
-      await db
-        .update(fixtures)
-        .set({ counter: 1 })
-        .where(eq(fixtures.threadId, threadId));
       const target = spyOn(
         ExecuteToolRouting,
         "resolveTarget",
@@ -1381,7 +1371,7 @@ it(
           .select()
           .from(fixtures)
           .where(eq(fixtures.threadId, threadId));
-        expect(played?.counter).toBe(2);
+        expect(played?.counter).toBe(1);
         expect(await wallet(owner)).toEqual({ total: 0, debits: [] });
         const remoteAfter = await wallet(peer);
         expect(remoteAfter.total).toBeCloseTo(remoteBefore.total - debit, 6);
