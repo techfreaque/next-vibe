@@ -99,8 +99,6 @@ export const translations: typeof enTranslations = {
         title: "Conflito",
         description: "Houve um conflito ao gerar a música",
       },
-      noModelConfigured:
-        "Nenhum modelo de música configurado. Escolha um nas configurações dos seus favoritos.",
       notAnAudioModel:
         "O modelo selecionado não gera música. Escolha um modelo de música.",
       notConfigured:

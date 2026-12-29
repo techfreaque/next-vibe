@@ -62,6 +62,7 @@ import {
 } from "../../models/models";
 import { formatPromptChars } from "../../models/prompt-limits";
 import {
+  noModelChosenMessage,
   retiredModelMessage,
   unavailableModelMessage,
 } from "../../models/unavailable-model-message";
@@ -551,7 +552,10 @@ export class ImageGenerationRepository {
                   offered: filterImageGenModels(null, user, environment),
                   availability: environment,
                 })
-              : t("post.errors.not_found.title"),
+              : noModelChosenMessage(
+                  locale,
+                  filterImageGenModels(null, user, environment),
+                ),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",

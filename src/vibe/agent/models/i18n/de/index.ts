@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   retiredModel:
     "{{model}} wurde eingestellt. Wähle {{successor}}, um fortzufahren.",
   unavailableModel: {
+    notChosen: "Es ist kein Modell ausgewählt. {{next}}",
+    nothingOffered: "Dafür steht hier gerade kein Modell zur Verfügung.",
     unknown: "{{model}} gibt es hier nicht. {{next}}",
     unknownUnnamed: "Dieses Modell gibt es nicht. {{next}}",
     notOffered: "{{model}} ist hier gerade nicht verfügbar. {{next}}",

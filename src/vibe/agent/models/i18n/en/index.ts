@@ -2,6 +2,8 @@ export const translations = {
   freeOfferEnded: "The free offer for {{model}} has ended.",
   retiredModel: "{{model}} has been retired. Choose {{successor}} to continue.",
   unavailableModel: {
+    notChosen: "No model is chosen. {{next}}",
+    nothingOffered: "No model for this is available here right now.",
     unknown: "{{model}} doesn't exist here. {{next}}",
     unknownUnnamed: "This model doesn't exist. {{next}}",
     notOffered: "{{model}} isn't available here right now. {{next}}",

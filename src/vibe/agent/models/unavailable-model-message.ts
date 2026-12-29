@@ -33,6 +33,20 @@ function alternatives(t: ModelsT, models: string): TranslatedKeyType {
     : t("unavailableModel.none");
 }
 
+/** Refuses a media request that names no model, with the ones that run here. */
+export function noModelChosenMessage(
+  locale: CountryLanguage,
+  offered: Parameters<typeof servableModelNames>[0],
+): TranslatedKeyType {
+  const { t } = scopedTranslation.scopedT(locale);
+  const models = servableModelNames(offered);
+  return models
+    ? t("unavailableModel.notChosen", {
+        next: t("unavailableModel.pick", { models }),
+      })
+    : t("unavailableModel.nothingOffered");
+}
+
 /** Why a known model cannot run here, for the person who can change it. */
 function adminReason(
   t: ModelsT,

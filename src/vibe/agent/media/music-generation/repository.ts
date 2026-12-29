@@ -31,7 +31,10 @@ import {
   servableModelNames,
 } from "../../models/models";
 import { formatPromptChars } from "../../models/prompt-limits";
-import { unavailableModelMessage } from "../../models/unavailable-model-message";
+import {
+  noModelChosenMessage,
+  unavailableModelMessage,
+} from "../../models/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import {
@@ -134,15 +137,18 @@ export class MusicGenerationRepository {
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<MusicGenerationPostResponseOutput>> {
     // model is resolved via requestDefaults in route.ts (from favorites/skill config)
-    if (!data.model) {
-      return fail({
-        message: t("post.errors.noModelConfigured"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
-    }
     const { getEnvAvailability } =
       await import("../../availability/env-availability");
     const environment = await getEnvAvailability();
+    if (!data.model) {
+      return fail({
+        message: noModelChosenMessage(
+          locale,
+          filterMusicGenModels(null, user, environment),
+        ),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
     const unavailable = unavailableModelMessage({
       locale,
       user,

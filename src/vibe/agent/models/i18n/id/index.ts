@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   retiredModel:
     "{{model}} sudah dihentikan. Pilih {{successor}} untuk melanjutkan.",
   unavailableModel: {
+    notChosen: "Belum ada model yang dipilih. {{next}}",
+    nothingOffered: "Saat ini tidak ada model yang tersedia untuk ini.",
     unknown: "{{model}} tidak ada di sini. {{next}}",
     unknownUnnamed: "Model ini tidak ada. {{next}}",
     notOffered: "{{model}} sedang tidak tersedia di sini. {{next}}",

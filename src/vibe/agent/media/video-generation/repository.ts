@@ -45,6 +45,7 @@ import {
 import { ApiProvider, isModelProviderAvailable } from "../../models/models";
 import { formatPromptChars } from "../../models/prompt-limits";
 import {
+  noModelChosenMessage,
   retiredModelMessage,
   unavailableModelMessage,
 } from "../../models/unavailable-model-message";
@@ -488,7 +489,10 @@ export class VideoGenerationRepository {
     // model is resolved via fieldDefaults in route.ts (from favorites/skill config)
     if (!data.model) {
       return fail({
-        message: t("post.errors.not_found.title"),
+        message: noModelChosenMessage(
+          locale,
+          filterVideoGenModels(null, user, await getEnvAvailability()),
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }

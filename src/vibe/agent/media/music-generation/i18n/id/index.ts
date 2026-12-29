@@ -98,8 +98,6 @@ export const translations: typeof enTranslations = {
         title: "Konflik",
         description: "Terjadi konflik saat membuat musik",
       },
-      noModelConfigured:
-        "Belum ada model musik yang diatur. Pilih model musik di pengaturan favorit.",
       notAnAudioModel:
         "Model yang dipilih tidak bisa membuat musik. Pilih model musik.",
       notConfigured:

@@ -98,8 +98,6 @@ export const translations: typeof enTranslations = {
         title: "टकराव",
         description: "म्यूज़िक जनरेशन के दौरान टकराव हो गया",
       },
-      noModelConfigured:
-        "कोई म्यूज़िक मॉडल सेट नहीं है। अपनी पसंदीदा सेटिंग्स में म्यूज़िक मॉडल चुनें।",
       notAnAudioModel:
         "चुना गया मॉडल म्यूज़िक जनरेशन सपोर्ट नहीं करता। कोई म्यूज़िक मॉडल चुनें।",
       notConfigured:

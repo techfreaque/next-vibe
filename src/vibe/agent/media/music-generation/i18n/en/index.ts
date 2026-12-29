@@ -96,8 +96,6 @@ export const translations = {
         title: "Conflict",
         description: "A conflict occurred during music generation",
       },
-      noModelConfigured:
-        "No music model configured. Set a music model in your favorite settings.",
       notAnAudioModel:
         "The selected model does not support music generation. Please select a music model.",
       notConfigured:

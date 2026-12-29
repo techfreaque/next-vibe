@@ -2604,7 +2604,7 @@ export function filterRoleModels<TOption extends ModelOptionBase>(
  */
 export function servableModelNames(
   options: readonly Pick<ModelOptionBase, "id" | "name" | "utilities">[],
-  exceptId: string,
+  exceptId?: string,
   limit = 8,
 ): string {
   const names = new Set<string>();

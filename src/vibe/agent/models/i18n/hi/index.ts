@@ -4,6 +4,8 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "{{model}} का मुफ़्त ऑफ़र समाप्त हो गया है।",
   retiredModel: "{{model}} अब उपलब्ध नहीं है। जारी रखने के लिए {{successor}} चुनें।",
   unavailableModel: {
+    notChosen: "कोई मॉडल चुना नहीं गया है। {{next}}",
+    nothingOffered: "इसके लिए अभी यहाँ कोई मॉडल उपलब्ध नहीं है।",
     unknown: "{{model}} यहाँ मौजूद नहीं है। {{next}}",
     unknownUnnamed: "यह मॉडल मौजूद नहीं है। {{next}}",
     notOffered: "{{model}} यहाँ अभी उपलब्ध नहीं है। {{next}}",

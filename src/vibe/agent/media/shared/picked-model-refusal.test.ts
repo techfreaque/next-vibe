@@ -288,6 +288,47 @@ describe("a picked model that cannot run is refused by name", () => {
   });
 });
 
+describe("a request that names no model", () => {
+  it("asks for one of the models that run here", async () => {
+    const balance = isolate();
+    spyOn(env, "getEnvAvailability").mockResolvedValue({
+      ...nothing,
+      openRouter: true,
+    });
+    const { t } = imageI18n.scopedT("en-US");
+    const result = await ImageGenerationRepository.generateImage(
+      imageDefinition.POST.requestSchema.parse({ prompt: "A lighthouse" }),
+      user,
+      "en-US",
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      Platform.NEXT_API,
+    );
+    expect(result.success ? "" : result.message).toMatch(
+      /^No model is chosen\. Available now: .+\. Pick one and try again\.$/,
+    );
+    expect(balance).not.toHaveBeenCalled();
+  });
+
+  it("says so when no model runs here", async () => {
+    isolate();
+    const { t } = videoI18n.scopedT("en-US");
+    const result = await VideoGenerationRepository.generateVideo(
+      videoDefinition.POST.requestSchema.parse({ prompt: "A lighthouse" }),
+      user,
+      "en-US",
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      Platform.NEXT_API,
+    );
+    expect(result.success ? "" : result.message).toBe(
+      "No model for this is available here right now.",
+    );
+  });
+});
+
 describe("a model that is switched off", () => {
   const id = ImageGenModelId.FLUX_2_KLEIN_4B;
   const run = async (caller: JwtPayloadType): Promise<string> => {

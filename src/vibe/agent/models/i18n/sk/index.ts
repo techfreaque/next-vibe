@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   retiredModel:
     "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber {{successor}}.",
   unavailableModel: {
+    notChosen: "Nie je vybraný žiadny model. {{next}}",
+    nothingOffered: "Na toto teraz nie je k dispozícii žiadny model.",
     unknown: "{{model}} tu neexistuje. {{next}}",
     unknownUnnamed: "Tento model neexistuje. {{next}}",
     notOffered: "{{model}} tu teraz nie je k dispozícii. {{next}}",

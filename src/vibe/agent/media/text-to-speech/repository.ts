@@ -40,7 +40,10 @@ import {
   calculateTtsCreditCost,
   ttsBilledCharacters,
 } from "../../models/models";
-import { unavailableModelMessage } from "../../models/unavailable-model-message";
+import {
+  noModelChosenMessage,
+  unavailableModelMessage,
+} from "../../models/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import {
@@ -195,7 +198,10 @@ export class TextToSpeechRepository {
     }
     if (!data.voiceId) {
       return fail({
-        message: t("post.errors.not_found.title"),
+        message: noModelChosenMessage(
+          locale,
+          filterTtsModels(null, user, await getEnvAvailability()),
+        ),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
