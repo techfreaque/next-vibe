@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 3015
+ * events: 3016
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,19 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 const events: ModelChangelogEvent[] = [];
 events.push(
+  {
+    date: "2026-12-29",
+    commit: "d91c6c1f26",
+    type: "repriced",
+    modelId: "glm-5.4-uncensored",
+    modelType: "text",
+    name: "GLM 5.4 Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 1.76577, to: 0.927027 },
+      { metric: "output", from: 3.53153, to: 3.09009 },
+    ],
+  },
   {
     date: "2026-12-29",
     commit: "7c44df3b26",
@@ -1540,6 +1553,8 @@ events.push(
       { metric: "character", from: 0.00584023, to: 0.00607384 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -1552,8 +1567,6 @@ events.push(
       { metric: "character", from: 0.00584023, to: 0.00607384 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -3078,6 +3091,8 @@ events.push(
       { metric: "character", from: 0.000288635, to: 0.00030018 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -3090,8 +3105,6 @@ events.push(
       { metric: "character", from: 0.000288635, to: 0.00030018 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -4616,6 +4629,8 @@ events.push(
       { metric: "character", from: 0.00428283, to: 0.00445415 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -4628,8 +4643,6 @@ events.push(
       { metric: "character", from: 0.00428283, to: 0.00445415 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -6154,6 +6167,8 @@ events.push(
       { metric: "character", from: 0.00509355, to: 0.0052973 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -6166,8 +6181,6 @@ events.push(
       { metric: "character", from: 0.00509355, to: 0.0052973 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -7712,6 +7725,8 @@ events.push(
       { metric: "output", from: 0.486686, to: 0.506153 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -7725,8 +7740,6 @@ events.push(
       { metric: "output", from: 2.37699, to: 2.47207 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-28",
     commit: "918ed605b0",
@@ -9297,6 +9310,8 @@ events.push(
     successorId: "glm-5.3",
     successorName: "GLM-5.3",
   },
+);
+events.push(
   {
     date: "2026-12-26",
     commit: "a22acf1627",
@@ -9310,8 +9325,6 @@ events.push(
       { metric: "output", from: 2.13293, to: 2.7728 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-26",
     commit: "a22acf1627",
@@ -10801,6 +10814,8 @@ events.push(
       { metric: "character", from: 0.00327119, to: 0.00346362 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -10813,8 +10828,6 @@ events.push(
       { metric: "character", from: 0.00327119, to: 0.00346362 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -12339,6 +12352,8 @@ events.push(
       { metric: "character", from: 0.00374374, to: 0.00389348 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -12351,8 +12366,6 @@ events.push(
       { metric: "character", from: 0.00374374, to: 0.00389348 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -13877,6 +13890,8 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -13889,8 +13904,6 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -15415,6 +15428,8 @@ events.push(
       { metric: "character", from: 0.00748747, to: 0.00778697 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -15427,8 +15442,6 @@ events.push(
       { metric: "character", from: 0.0149749, to: 0.0155739 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -16953,6 +16966,8 @@ events.push(
       { metric: "image", from: 6.44616, to: 6.82536 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -16965,8 +16980,6 @@ events.push(
       { metric: "image", from: 6.44616, to: 6.82536 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -18535,6 +18548,8 @@ events.push(
     name: "GLM 5.3 Uncensored TEE",
     content: "uncensored",
   },
+);
+events.push(
   {
     date: "2026-12-18",
     commit: "77b4fc5e6e",
@@ -18544,8 +18559,6 @@ events.push(
     name: "GLM 5.3 Abliterated",
     content: "uncensored",
   },
-);
-events.push(
   {
     date: "2026-12-18",
     commit: "77b4fc5e6e",
@@ -20044,6 +20057,8 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -20056,8 +20071,6 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -21582,6 +21595,8 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -21594,8 +21609,6 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -23120,6 +23133,8 @@ events.push(
       { metric: "character", from: 0.00272759, to: 0.0028078 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -23132,8 +23147,6 @@ events.push(
       { metric: "character", from: 0.00363679, to: 0.00374374 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -24612,6 +24625,8 @@ events.push(
     name: "Jane (Voxtral Mini, jealous)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -24621,8 +24636,6 @@ events.push(
     name: "Jane (Voxtral Mini, sad)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -25766,6 +25779,8 @@ events.push(
     name: "Hyperion (Aura-2, en-AU)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -25775,8 +25790,6 @@ events.push(
     name: "Hestia (Aura-2, nl-NL)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -26923,6 +26936,8 @@ events.push(
     name: "Sulafat (Gemini)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -26932,8 +26947,6 @@ events.push(
     name: "Sadaltager (Gemini)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -28077,6 +28090,8 @@ events.push(
     name: "Anime Character (MiniMax)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -28086,8 +28101,6 @@ events.push(
     name: "Assertive Queen (MiniMax)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -29289,6 +29302,8 @@ events.push(
       { metric: "output", from: 0.34004, to: 0.272759 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "79503b0108",
@@ -29300,8 +29315,6 @@ events.push(
     successorId: "glm-5.3-flash-uncensored",
     successorName: "GLM 5.3 Flash Uncensored",
   },
-);
-events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -30841,6 +30854,8 @@ events.push(
       { metric: "output", from: 0.39, to: 0.545519 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -30854,8 +30869,6 @@ events.push(
       { metric: "output", from: 26, to: 36.3679 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -32314,6 +32327,8 @@ events.push(
       { metric: "output", from: 2.314, to: 1.95 },
     ],
   },
+);
+events.push(
   {
     date: "2026-11-13",
     commit: "f60f575d9f",
@@ -32326,8 +32341,6 @@ events.push(
       { metric: "character", from: 0.039, to: 0.0104 },
     ],
   },
-);
-events.push(
   {
     date: "2026-11-13",
     commit: "f60f575d9f",
@@ -33598,6 +33611,8 @@ events.push(
     successorId: "claude-opus-5.5",
     successorName: "Claude Opus 5.5",
   },
+);
+events.push(
   {
     date: "2026-11-07",
     commit: "26c90f6d07",
@@ -33609,8 +33624,6 @@ events.push(
     successorId: "claude-sonnet-5.5",
     successorName: "Claude Sonnet 5.5",
   },
-);
-events.push(
   {
     date: "2026-11-07",
     commit: "26c90f6d07",
