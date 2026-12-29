@@ -274,10 +274,12 @@ test("workspace companies exclude disabled memberships and inactive companies", 
     companyDisabled,
   ]);
   const options = await listWorkspaceCompanies(ownerId);
+  // New contacts use the workspace company's country by default.
   expect(options.find(({ id }) => id === active)).toEqual({
     id: active,
     name: "Active company",
     currency: "EUR",
+    country: "DE",
   });
   expect(
     options.some(({ id }) => id === memberDisabled || id === companyDisabled),
