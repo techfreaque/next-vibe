@@ -1564,7 +1564,7 @@ def operator_query_mistake(line):
 
 def print_operator_queries(evidence):
     """Mistyped operator queries per day and kind, newest day first."""
-    with sqlite3.connect(f"file:{evidence}?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(f"file:{evidence}?mode=ro", uri=True)) as db:
         for day, kind, count in db.execute(
             "SELECT day,line,count(*) FROM lines WHERE source=? GROUP BY day,line ORDER BY day DESC,line",
             (OPERATOR_QUERY_SOURCE,),
@@ -2526,10 +2526,10 @@ def main():
                 datetime.UTC,
             ).timestamp()
         )
-        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as queue:
+        with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as queue:
             if reporter.load_setting(queue, "monitor_since", 0) < until:
                 sys.exit("Host has not collected through the end of that UTC day")
-        with sqlite3.connect(f"file:{evidence}?mode=ro", uri=True) as db:
+        with closing(sqlite3.connect(f"file:{evidence}?mode=ro", uri=True)) as db:
             for source, line in db.execute(
                 "SELECT source,line FROM lines WHERE day=? ORDER BY rowid", (day,)
             ):
