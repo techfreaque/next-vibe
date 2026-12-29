@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Dobropis nemožno vystaviť",
         description:
-          "Dobropis možno vystaviť iba k faktúre v stave OPEN alebo PAID.",
+          "Dobropis možno vystaviť iba k neuhradenej alebo uhradenej faktúre.",
       },
       unsavedChanges: {
         title: "Neuložené zmeny",

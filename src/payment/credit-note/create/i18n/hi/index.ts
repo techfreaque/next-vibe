@@ -69,7 +69,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "क्रेडिट नहीं दिया जा सकता",
-        description: "सिर्फ़ OPEN या PAID इनवॉइस पर क्रेडिट नोट बन सकते हैं",
+        description:
+          "क्रेडिट नोट केवल उन चालानों के लिए जारी कर सकते हैं जिनका भुगतान लंबित है या हो चुका है",
       },
       unsavedChanges: {
         title: "बिना सेव किए बदलाव",

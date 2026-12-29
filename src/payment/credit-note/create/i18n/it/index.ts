@@ -5,17 +5,17 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pagamento",
     invoice: "fattura",
-    ar: "A.",
-    creditNote: "credito-nota",
+    ar: "crediti verso clienti",
+    creditNote: "nota di credito",
   },
   post: {
-    title: "Creare una nota di credito",
+    title: "Crea nota di credito",
     titleShort: "Nota di credito",
     description:
       "Emetti una nota di credito totale o parziale per una fattura registrata. La nota storna il credito, il ricavo e l’IVA corrispondenti.",
     form: {
-      title: "Creare una nota di credito",
-      description: "Emettere un credito contro una fattura esistente",
+      title: "Crea nota di credito",
+      description: "Emetti una nota di credito per una fattura già emessa",
     },
     response: {
       success: "Nota di credito creata",
@@ -23,15 +23,15 @@ export const translations: typeof enTranslations = {
       creditNote: {
         title: "Nota di credito",
         subtitle: "Dati della nota di credito",
-        id: "Nota di credito ID",
-        invoiceId: "Fatturazione originale ID",
-        companyId: "Società ID",
+        id: "ID della nota di credito",
+        invoiceId: "ID della fattura originale",
+        companyId: "ID dell’azienda",
         currency: "Valuta",
         status: "Stato",
         amount: "Importo",
-        reason: "Motivazione",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        reason: "Motivo",
+        createdAt: "Data di creazione",
+        updatedAt: "Ultima modifica",
       },
     },
     errors: {
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
         "Inserisci quantità positive e usa le aliquote IVA della fattura originale.",
       creditLimit: "È più di quanto puoi ancora accreditare su questa fattura.",
       originalPosting:
-        "Riconcilia la scrittura della fattura originale prima di emettere la nota di credito.",
+        "Riconcilia la registrazione contabile della fattura originale prima di emettere la nota di credito.",
       posting:
         "Controlla la valuta aziendale, il periodo contabile aperto e i conti della scrittura originale.",
       unauthorized: {
@@ -71,18 +71,19 @@ export const translations: typeof enTranslations = {
         description: "Fattura non trovata",
       },
       conflict: {
-        title: "Non c'è credito",
+        title: "Impossibile emettere la nota di credito",
         description:
-          "Solo le fatture OPEN o PAID possono avere note di credito",
+          "Puoi emettere note di credito solo per fatture in attesa di pagamento o già pagate",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
       title: "Operazione riuscita",
-      description: "Nota di credito creata e voce di giornale postata",
+      description:
+        "Nota di credito creata e registrazione contabile effettuata",
     },
     widget: {
       readFailed: "Impossibile caricare la fattura selezionata",
@@ -97,44 +98,44 @@ export const translations: typeof enTranslations = {
       openNamedNote: "Apri la nota di credito {{reference}}",
       openNote: "Apri la nota di credito",
       itemsHint:
-        "Cambia quantità o prezzo in base a quanto accrediti. Controllerai tutto prima di emetterla.",
-      remainsAfter: "Dopo restano {{amount}} della fattura.",
+        "Modifica la quantità o il prezzo delle righe da accreditare. Potrai verificare gli importi prima di emettere la nota di credito.",
+      remainsAfter: "Dopo lo storno resteranno {{amount}} della fattura.",
       settleCredit: "Salda il credito del cliente",
       reviewCredit: "Verifica la nota di credito",
-      backToItems: "Torna alle voci",
-      reviewStep: "Voci da accreditare",
+      backToItems: "Torna alle righe",
+      reviewStep: "Righe da accreditare",
       openNamedSource: "Apri la fattura {{reference}}",
       openSource: "Apri la fattura originale",
       chooseInvoice: "Seleziona una fattura emessa",
       full: "Intera fattura",
-      partial: "Voci selezionate",
+      partial: "Righe selezionate",
       creditTotal: "Importo della nota di credito",
       unavailable: "Non ci sono importi accreditabili per questa fattura.",
       issue: "Emetti nota di credito",
       issued: "Nota di credito emessa",
       back: "Indietro",
-      submit: "Creare una nota di credito",
+      submit: "Crea nota di credito",
     },
   },
   invoiceId: {
-    label: "Fatturazione ID",
-    description: "La fattura viene accreditata",
-    placeholder: "Inserire la fattura ID",
+    label: "ID della fattura",
+    description: "Fattura per cui emetti la nota di credito",
+    placeholder: "Inserisci l’ID della fattura",
   },
   companyId: {
-    label: "Società ID",
+    label: "ID dell’azienda",
     description: "Società che emette la nota di credito",
-    placeholder: "Entra in azienda ID",
+    placeholder: "Inserisci l’ID dell’azienda",
   },
   reason: {
-    label: "Motivazione",
-    description: "Perché questo credito viene rilasciato",
-    placeholder: "Descrivere il motivo del credito",
+    label: "Motivo",
+    description: "Motivo per cui emetti la nota di credito",
+    placeholder: "Descrivi il motivo della nota di credito",
   },
   lineItems: {
-    label: "Elementi di linea",
+    label: "Righe",
     description:
-      "Linee di credito parziali opzionali. Se omesso, viene applicato il credito completo.",
+      "Indica le righe da accreditare. Se lasci il campo vuoto, viene stornato l’intero importo.",
     placeholder: "",
   },
 };

@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Avoir impossible",
         description:
-          "Seules les factures OPEN ou PAID peuvent faire l'objet d'un avoir",
+          "Seules les factures en attente de règlement ou déjà réglées peuvent faire l’objet d’un avoir",
       },
       unsavedChanges: {
         title: "Modifications non enregistrées",

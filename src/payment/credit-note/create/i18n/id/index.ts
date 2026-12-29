@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Nota kredit tidak bisa dibuat",
         description:
-          "Nota kredit hanya bisa dibuat untuk faktur berstatus OPEN atau PAID",
+          "Nota kredit hanya dapat diterbitkan untuk faktur yang belum atau sudah dibayar",
       },
       unsavedChanges: {
         title: "Perubahan belum disimpan",

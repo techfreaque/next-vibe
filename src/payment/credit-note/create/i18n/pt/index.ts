@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Não é possível emitir o crédito",
         description:
-          "Só faturas com status OPEN ou PAID podem receber notas de crédito.",
+          "Só é possível emitir notas de crédito para faturas em aberto ou pagas.",
       },
       unsavedChanges: {
         title: "Alterações não salvas",
