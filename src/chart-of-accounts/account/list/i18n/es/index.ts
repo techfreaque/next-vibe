@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       isActive: "Activa",
       isSystem: "Sistema",
       description: "Descripción",
-      sortOrder: "Ordenar orden",
+      sortOrder: "Orden",
       companyId: "ID de la empresa",
     },
     errors: {
