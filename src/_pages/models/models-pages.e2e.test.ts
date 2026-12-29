@@ -18,8 +18,9 @@ import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import {
+  canonicalComparisonPath,
   getModelFacts,
-  toModelSlug,
+  listModelFacts,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
@@ -27,11 +28,22 @@ import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 /** Same provider-key availability the pages render with. */
 const availability = getEnvAvailability();
 
+/**
+ * Two current models of different labs that this instance offers: which ones
+ * these are depends on its provider keys.
+ */
+const currentModels = availability.then((available) => {
+  const models = listModelFacts(available).filter(
+    ({ successor }) => successor === null,
+  );
+  const [first] = models;
+  const other = models.findLast(({ labName }) => labName !== first?.labName);
+  return first && other ? { first, other } : null;
+});
+
 const PHONE = { width: 390, height: 844 } as const;
 const DESKTOP = { width: 1440, height: 900 } as const;
 
-const MODEL = ChatModelId.CLAUDE_OPUS_5_5;
-const OTHER = ChatModelId.GPT_6_ASTRA;
 const LEGACY = ChatModelId.GLM_5_2;
 /** Linked model for ?model= - unlikely to be anyone's default. */
 const LINKED = ChatModelId.KIMI_K3_1_PRO;
@@ -63,14 +75,15 @@ describe("E2E: model pages", () => {
     e2e.it(
       `model page renders the fact sheet at ${viewport.width}px`,
       async ({ page, gotoReady }) => {
-        const facts = getModelFacts(MODEL, await availability);
-        expect(facts).not.toBeNull();
-        if (facts === null) {
+        const models = await currentModels;
+        expect(models).not.toBeNull();
+        if (models === null) {
           return;
         }
+        const facts = models.first;
         await page.setViewportSize(viewport);
         const heading = page.locator("h1").first();
-        await gotoReady(`/models/${toModelSlug(MODEL)}`, async () => {
+        await gotoReady(`/models/${facts.slug}`, async () => {
           await heading.waitFor({ state: "visible" });
         });
         expect((await heading.innerText()).trim()).toBe(facts.name);
@@ -105,7 +118,7 @@ describe("E2E: model pages", () => {
                 const url = new URL(href);
                 return (
                   url.searchParams.get("q") === expectedPrompt &&
-                  url.searchParams.get("model") === MODEL
+                  url.searchParams.get("model") === facts.id
                 );
               })
             );
@@ -120,21 +133,21 @@ describe("E2E: model pages", () => {
     e2e.it(
       `compare page renders both models at ${viewport.width}px`,
       async ({ page, gotoReady }) => {
-        const available = await availability;
-        const left = getModelFacts(MODEL, available);
-        const right = getModelFacts(OTHER, available);
-        expect(left !== null && right !== null).toBe(true);
-        if (left === null || right === null) {
+        const models = await currentModels;
+        expect(models).not.toBeNull();
+        if (models === null) {
           return;
         }
+        // The page has one address per pair, whichever model is asked for first.
+        const path = canonicalComparisonPath(models.first, models.other);
+        const [left, right] = path.endsWith(`/${models.other.slug}`)
+          ? [models.first, models.other]
+          : [models.other, models.first];
         await page.setViewportSize(viewport);
         const table = page.locator('[data-testid="compare-table"]');
-        await gotoReady(
-          `/models/compare/${left.slug}/${right.slug}`,
-          async () => {
-            await table.waitFor({ state: "visible" });
-          },
-        );
+        await gotoReady(path, async () => {
+          await table.waitFor({ state: "visible" });
+        });
         expect((await page.locator("h1").first().innerText()).trim()).toBe(
           t("compare.title", { a: left.name, b: right.name }),
         );
@@ -162,9 +175,9 @@ describe("E2E: model pages", () => {
       );
       await expectNoOverflow(page, "index");
 
-      const facts = getModelFacts(OTHER, await availability);
-      expect(facts).not.toBeNull();
-      if (facts === null) {
+      const facts = (await currentModels)?.other;
+      expect(facts).toBeDefined();
+      if (facts === undefined) {
         return;
       }
       // Typing before hydration is wiped - retry until the filter applies.
@@ -345,7 +358,7 @@ describe("E2E: model pages", () => {
       expect(response.headers()["content-type"]).toContain("xml");
       const xml = await response.text();
       expect(xml).toContain(
-        `/${defaultLocale}/models/${toModelSlug(MODEL)}</loc>`,
+        `/${defaultLocale}/models/${(await currentModels)?.first.slug}</loc>`,
       );
       expect(xml).toContain('hreflang="x-default"');
       expect(xml).not.toContain("/threads/");
