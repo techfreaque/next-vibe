@@ -226,7 +226,7 @@ export function BankListWidget(): JSX.Element {
       }),
     );
   };
-  const openCandidates = (lineId: string): void => {
+  const openCandidates = (lineId: string, advance?: boolean): void => {
     if (!data?.selectedCompanyId) {
       return;
     }
@@ -234,7 +234,7 @@ export function BankListWidget(): JSX.Element {
     void (async (): Promise<void> => {
       const { default: candidates } = await import("../candidates/definition");
       push(candidates.GET, {
-        data: { companyId: appliedCompany, lineId },
+        data: { companyId: appliedCompany, lineId, advance },
       });
     })();
   };
@@ -504,7 +504,7 @@ export function BankListWidget(): JSX.Element {
       >
         {t(
           suggestion?.canAccept
-            ? "workList.accept"
+            ? "workList.review"
             : suggestion
               ? "workList.check"
               : "ui.matchRow",
@@ -530,6 +530,7 @@ export function BankListWidget(): JSX.Element {
   const recon = data?.bookingRange ? undefined : data?.reconciliationStatus;
   const matches = data?.statementCounts?.matched ?? recon?.matchedLines ?? 0;
   const count = data?.statementCounts?.total ?? recon?.totalLines ?? 0;
+  const openCount = count - matches;
   const hasBankActivity = count > 0 || Boolean(data?.statementPeriods?.length);
   const isEmptyAccount = Boolean(recon) && !hasBankActivity;
   const noBankAccounts =
@@ -543,8 +544,8 @@ export function BankListWidget(): JSX.Element {
   const startMatching =
     data?.canManage && firstOpen && !data.appliedSearch
       ? {
-          label: t("workList.start", { count: count - matches }),
-          run: (): void => openCandidates(firstOpen.id),
+          label: t("workList.start", { count: openCount }),
+          run: (): void => openCandidates(firstOpen.id, true),
         }
       : undefined;
   const accountRows = (data?.accountStatuses ?? []).map((acct) => {
@@ -562,13 +563,55 @@ export function BankListWidget(): JSX.Element {
       id: acct.accountId,
       cells: {
         account: `${acct.accountCode} ${acct.accountName}`,
-        matched: `${acct.matchedLines} / ${acct.totalLines}`,
+        matched: acct.matchedLines,
+        total: acct.totalLines,
         unmatched: acct.unmatchedLines,
         action: selectButton,
       },
       acct,
     };
   });
+
+  const accountOverview = !data?.bookingRange && accountRows.length > 1 && (
+    <SectionGroup title={t("reconciliation.accountsTitle")}>
+      <RecordTable
+        label={t("reconciliation.accountsTitle")}
+        columns={[
+          { id: "account", label: t("fields.account") },
+          { id: "matched", label: t("reconciliation.matchedLines") },
+          {
+            id: "unmatched",
+            label: t("reconciliation.unmatchedLines"),
+            numeric: true,
+          },
+          { id: "total", label: t("fields.total"), numeric: true },
+          { id: "action", label: "" },
+        ]}
+        rows={accountRows.map(({ id, cells }) => ({ id, cells }))}
+        compact={
+          <Div className="flex flex-col gap-2">
+            {accountRows.map(({ id, acct }) => (
+              <ListItem
+                key={id}
+                title={`${acct.accountCode} ${acct.accountName}`}
+                subtitle={t("workList.overview", {
+                  open: acct.unmatchedLines,
+                  done: acct.matchedLines,
+                  total: acct.totalLines,
+                })}
+                selected={acct.accountId === accountId}
+                onClick={
+                  interactive
+                    ? (): void => selectAccount(acct.accountId)
+                    : undefined
+                }
+              />
+            ))}
+          </Div>
+        }
+      />
+    </SectionGroup>
+  );
 
   return (
     <WidgetShell layout="page">
@@ -593,8 +636,14 @@ export function BankListWidget(): JSX.Element {
                     size="sm"
                     variant={acceptAll || startMatching ? "outline" : "default"}
                     onClick={openImport}
+                    aria-label={t("ui.importAction")}
                   >
-                    {t("ui.importAction")}
+                    <Span className="@3xl/cp:hidden">
+                      {t("ui.importShort")}
+                    </Span>
+                    <Span className="hidden @3xl/cp:inline">
+                      {t("ui.importAction")}
+                    </Span>
                   </Button>
                 )}
               {!companyWide &&
@@ -740,7 +789,7 @@ export function BankListWidget(): JSX.Element {
           {recon && hasBankActivity && (
             <Span className="text-sm text-muted-foreground tabular-nums">
               {t("workList.overview", {
-                open: count - matches,
+                open: openCount,
                 done: matches,
                 total: count,
               })}
@@ -875,41 +924,7 @@ export function BankListWidget(): JSX.Element {
           </P>
         </SectionGroup>
       ) : null}
-      {!data?.bookingRange && accountRows.length > 1 && (
-        <SectionGroup title={t("reconciliation.accountsTitle")}>
-          <RecordTable
-            label={t("reconciliation.accountsTitle")}
-            columns={[
-              { id: "account", label: t("fields.account") },
-              { id: "matched", label: t("reconciliation.matchedLines") },
-              {
-                id: "unmatched",
-                label: t("reconciliation.unmatchedLines"),
-                numeric: true,
-              },
-              { id: "action", label: "" },
-            ]}
-            rows={accountRows.map(({ id, cells }) => ({ id, cells }))}
-            compact={
-              <Div className="flex flex-col gap-2">
-                {accountRows.map(({ id, acct }) => (
-                  <ListItem
-                    key={id}
-                    title={`${acct.accountCode} ${acct.accountName}`}
-                    subtitle={`${acct.matchedLines}/${acct.totalLines}`}
-                    selected={acct.accountId === accountId}
-                    onClick={
-                      interactive
-                        ? () => selectAccount(acct.accountId)
-                        : undefined
-                    }
-                  />
-                ))}
-              </Div>
-            }
-          />
-        </SectionGroup>
-      )}
+      {!data?.selectedAccountId && accountOverview}
       {outcome && (
         <ResultBanner
           variant={outcome.warning ? "warning" : "success"}
@@ -1139,11 +1154,15 @@ export function BankListWidget(): JSX.Element {
         <EmptyBlock
           size="compact"
           className="rounded-lg border border-dashed"
-          title={t("ui.chooseScope")}
+          title={t(
+            data?.selectedCompanyId ? "ui.chooseBankAccount" : "ui.chooseScope",
+          )}
           message={
-            canConnectBank
-              ? t("ui.chooseScopeHint")
-              : t("ui.chooseScopeHintImport")
+            data?.selectedCompanyId
+              ? t("ui.chooseBankAccountHint")
+              : canConnectBank
+                ? t("ui.chooseScopeHint")
+                : t("ui.chooseScopeHintImport")
           }
           action={
             !interactive
@@ -1179,13 +1198,17 @@ export function BankListWidget(): JSX.Element {
           <AlertDialogHeader>
             <AlertDialogTitle>
               {pending?.suggestions.length === 1
-                ? t("workList.accept")
+                ? t("workList.review")
                 : t("workList.acceptMany", {
                     count: pending?.suggestions.length ?? 0,
                   })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("workList.confirmSummary")}
+              {t(
+                pending?.suggestions.length === 1
+                  ? "workList.confirmOne"
+                  : "workList.confirmSummary",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Div className="flex max-h-[50vh] flex-col divide-y overflow-y-auto rounded-lg border">
@@ -1242,6 +1265,22 @@ export function BankListWidget(): JSX.Element {
             })}
           </Div>
           <AlertDialogFooter>
+            {pending?.suggestions.length === 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={mutation.isPending}
+                onClick={() => {
+                  const suggestion = pending.suggestions[0];
+                  if (suggestion) {
+                    setPending(undefined);
+                    openCandidates(suggestion.lineId);
+                  }
+                }}
+              >
+                {t("workList.reviewDetails")}
+              </Button>
+            )}
             <AlertDialogCancel disabled={mutation.isPending}>
               {frameworkT("widgets.endpointRenderer.cancel")}
             </AlertDialogCancel>
@@ -1280,6 +1319,7 @@ export function BankListWidget(): JSX.Element {
           </Button>
         </Div>
       )}
+      {data?.selectedAccountId && accountOverview}
     </WidgetShell>
   );
 }

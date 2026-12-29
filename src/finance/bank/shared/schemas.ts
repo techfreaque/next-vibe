@@ -96,6 +96,7 @@ export const bankSplitRecordSchema = z.object({
   description: z.string().nullable().optional(),
   /** Name of the ledger account a direct booking went to. */
   accountName: z.string().nullable().optional(),
+  documentNumber: z.string().nullable().optional(),
   createdJournalEntryId: z.uuid().nullable().optional(),
 });
 

@@ -2,17 +2,21 @@ export const translations = {
   workList: {
     start: "Go through them one by one ({{count}})",
     accepted: "Accepted: {{count}}",
-    overview: "{{open}} still to assign, {{done}} of {{total}} done",
+    overview: "Open: {{open}} · Assigned: {{done}} · Total: {{total}}",
     check: "Check",
     none: "No match found yet",
     suggestion: "Suggested answer",
     accept: "Accept",
     acceptMany: "Accept {{count}} suggestions",
+    review: "Review suggestion",
+    reviewDetails: "See match details",
+    confirmOne:
+      "Confirm this match after checking the payment and its destination. If the entry already exists, we link to it.",
     confirmSummary:
       "Each ticked transaction is linked to the entry shown. What is already booked is not booked again. Untick what is wrong. You can undo this right afterwards.",
     partial: "{{count}} accepted. {{remaining}} changed and still need review.",
     target: {
-      journal_line: "Already in the books: {{target}}",
+      journal_line: "Link to existing entry: {{target}}",
       invoice: "Pays invoice {{target}}",
       bill: "Pays supplier bill {{target}}",
     },
@@ -50,7 +54,7 @@ export const translations = {
     journal: "Adjustment journal",
     kind: "Match type",
     fxDifference: "FX gain or loss",
-    release: "Release bank match",
+    release: "Undo assignment",
     releaseHint:
       "Release this link and reverse its posted adjustment in an open period.",
     releaseSuccess: "Bank match released",
@@ -174,6 +178,9 @@ export const translations = {
       "PDF import supports multi-page text-layer statements with opening and closing balances, statement period, currency and dated transaction rows.",
     unsupported:
       "Use CSV, CAMT.053 XML, MT940 text or text-layer PDF statements. Scanned image-only PDFs and spreadsheets are not supported.",
+    chooseBankAccount: "Choose a bank account",
+    chooseBankAccountHint:
+      "Pick an account to see which transactions still need to be assigned.",
     chooseScope: "Choose a company and an active bank account.",
     chooseScopeHint:
       "Select a company and bank account above, or connect a bank to import statements.",
@@ -204,6 +211,7 @@ export const translations = {
     noCandidatesHint:
       "Check the bank account, currency and amount on the posted entry.",
     alreadyMatched: "This line is already matched.",
+    importShort: "Import",
     importAction: "Import statement",
     connectionsAction: "Connected banks",
     listAction: "Show bank lines",
@@ -258,7 +266,7 @@ export const translations = {
     title: "Statement balances",
     ledgerComparison: "Ledger comparison",
     period: "Statement period",
-    allImports: "All imported lines",
+    allImports: "All statements",
     verified: "Statement totals verified",
     unverifiedHint:
       "This import has no verified opening and closing balances. You can still match its transactions.",
@@ -363,7 +371,7 @@ export const translations = {
     },
     basis: {
       reference: "Same reference",
-      iban: "IBAN",
+      iban: "Same bank account number",
       amount_date: "Same amount, close date",
       fx_tolerance: "Small fee or exchange rate difference",
     },
@@ -384,8 +392,8 @@ export const translations = {
     documentCandidates: "Open invoices and bills",
     types: {
       journal_line: "Journal line",
-      invoice: "Open invoice",
-      bill: "Open bill",
+      invoice: "Customer invoice",
+      bill: "Supplier bill",
       account: "Ledger account",
     },
   },
@@ -414,14 +422,14 @@ export const translations = {
   reconcile: {
     others: "Show other open documents ({{count}})",
     progress: "{{done}} of {{total}} matched",
-    list: "All transactions",
+    list: "Open transactions",
     linkedEntry: "Linked entry",
     linked: "Matched: {{line}} to {{target}}",
     booked: "Booked: {{line}} to {{target}}",
     show: "View",
     open: "Open",
     openEntry: "Open entry",
-    linkedTo: "Linked to {{entry}}",
+    linkedTo: "Linked to entry {{entry}}",
     undoHint:
       "{{line}} is open again afterwards. Anything the match booked is reversed with today's date.",
     undoReason: "Matched by mistake",
@@ -436,7 +444,12 @@ export const translations = {
       "Nothing in your books fits this transaction yet. What was it?",
     confirm: "Confirm match",
     skip: "Skip",
-    otherwise: "Something else? Say what it was",
+    otherwise: "Book without an invoice or receipt",
+    backToList: "Back to transactions",
+    undoing: "Undoing assignment…",
+    chooseCategory: "Choose what the payment was for to enable booking.",
+    suggestedCategory:
+      "We suggested this category based on the payment description. You can change it.",
     bookTo: "Choose what it was for",
     book: "Book",
     private: "Private ({{account}})",

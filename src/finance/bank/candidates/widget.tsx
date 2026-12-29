@@ -1,5 +1,6 @@
 "use client";
 
+import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -41,11 +42,13 @@ import {
 import { scopedTranslation as frameworkCopy } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useToolTrail } from "next-vibe/unified-ui/templates/control-panel/context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
 
 import { accountOptions } from "@/chart-of-accounts/account/account-field";
+import { everydayCosts } from "@/chart-of-accounts/account/everyday-costs/everyday-costs";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { scopedTranslation as accountCopy } from "@/chart-of-accounts/i18n";
@@ -136,6 +139,7 @@ type Suggestion = {
 
 /** The list filter of lines still waiting for a match. */
 const openStatus: "open" | "matched" | "all" = "open";
+const allStatements = "all" as const;
 
 /** One bank line at a time: the best match preselected with why, one key to confirm. */
 function ReconcileLine({
@@ -152,6 +156,13 @@ function ReconcileLine({
   const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const reread = useWidgetEndpointMutations()?.read?.refetch;
+  const previousTool = useToolTrail()?.items.at(-1);
+  const backToList =
+    previousTool?.id === endpointToUrlSegment(listDefinition.GET)
+      ? previousTool.onClick
+      : undefined;
+  const advance = form.watch("advance");
   const { t: accountT } = accountCopy.scopedT(locale);
   const { t: frameworkT } = frameworkCopy.scopedT(locale);
   const { statementLine } = data;
@@ -162,19 +173,19 @@ function ReconcileLine({
   const matchMutation = useApiMutation(matchDefinition.POST, logger, user);
   const splitMutation = useApiMutation(splitDefinition.POST, logger, user);
   const releaseMutation = useApiMutation(followupDefinition.POST, logger, user);
-  const busy =
-    matchMutation.isPending ||
-    splitMutation.isPending ||
-    releaseMutation.isPending;
+  const [undoing, setUndoing] = useState(false);
+  const busy = matchMutation.isPending || splitMutation.isPending || undoing;
   const [releasing, setReleasing] = useState(false);
-  // What was settled last, shown above the next line.
-  const [settled, setSettled] = useState<{ id: string; text: string }>();
+  const [settled, setSettled] = useState<{
+    id: string;
+    text: string;
+    kind: "saved" | "undone";
+  }>();
   const [error, setError] = useState<string>();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [picked, setPicked] = useState<{ line: string; key: string }>();
   const [othersFor, setOthersFor] = useState<string>();
   const [account, setAccount] = useState<{ line: string; id: string }>();
-  const bookTo = account?.line === statementLine.id ? account.id : undefined;
   const queueOptions = useMemo(
     () => ({
       read: {
@@ -182,6 +193,7 @@ function ReconcileLine({
           companyId,
           accountId,
           status: openStatus,
+          statementId: allStatements,
           page: 1,
         },
         queryOptions: { enabled: interactive && Boolean(accountId) },
@@ -219,11 +231,14 @@ function ReconcileLine({
       row.subtype !== AccountSubtype.BANK,
   );
   const drawing = pickOwnerDrawingAccount(bookable);
-  const statementCounts = queue?.data?.statementCounts;
-  const accountStatus = queue?.data?.reconciliationStatus;
-  const total = statementCounts?.total ?? accountStatus?.totalLines ?? 0;
-  const done = statementCounts?.matched ?? accountStatus?.matchedLines ?? 0;
-  const next = (queue?.data?.lines ?? []).find(
+  const accountQueue =
+    queue?.data?.selectedAccountId === accountId &&
+    queue?.data?.selectedCompanyId === companyId
+      ? queue?.data
+      : undefined;
+  const total = accountQueue?.reconciliationStatus?.totalLines ?? 0;
+  const done = accountQueue?.reconciliationStatus?.matchedLines ?? 0;
+  const next = accountQueue?.lines.find(
     (line) => line.id !== statementLine.id && !skipped.includes(line.id),
   );
   const amount = formatStatementMoney(
@@ -277,11 +292,27 @@ function ReconcileLine({
   );
   const showOthers = othersFor === statementLine.id;
   const suggestions = showOthers ? allSuggestions : fitting.slice(0, 6);
+  const suggestedBookTo =
+    outgoing && canAct && fitting.length === 0
+      ? everydayCosts(bookable, locale).accountFor(
+          [statementLine.description, statementLine.counterparty].join(" "),
+        )
+      : undefined;
+  const bookTo =
+    account?.line === statementLine.id ? account.id : suggestedBookTo;
+  const bookingOptions = accountOptions(
+    bookable,
+    [usualType],
+    locale,
+    false,
+    outgoing ? "cost" : undefined,
+  ).map((option) => ({ ...option, selectedLabel: option.label }));
   const otherCount = allSuggestions.length - suggestions.length;
   const selectedKey =
     picked?.line === statementLine.id ? picked.key : suggestions[0]?.key;
   const selected = suggestions.find(({ key }) => key === selectedKey);
   const card = useRef<DivRefObject>(null);
+  const resultNotice = useRef<DivRefObject>(null);
   const currentLineId = statementLine.id;
   // Each new line takes the keyboard, so Enter confirms without a click.
   useEffect(() => {
@@ -289,6 +320,16 @@ function ReconcileLine({
       card.current?.focus?.({ preventScroll: true });
     }
   }, [currentLineId]);
+  const currentResult = settled?.id === currentLineId ? settled : undefined;
+  const showCurrentResult =
+    currentResult && (currentResult.kind === "saved" ? matched : !matched)
+      ? currentResult
+      : undefined;
+  useEffect(() => {
+    if (showCurrentResult) {
+      resultNotice.current?.focus?.();
+    }
+  }, [showCurrentResult]);
 
   const goTo = (lineId: string | undefined): void => {
     setError(undefined);
@@ -306,17 +347,22 @@ function ReconcileLine({
       setError(result.message);
       return;
     }
-    setSettled({ id: statementLine.id, text });
+    setSettled({ id: statementLine.id, text, kind: "saved" });
     await queue?.refetch();
     void refreshBankLines(logger);
-    if (next) {
+    if (advance && next) {
       goTo(next.id);
     } else {
       onSubmit?.();
     }
   };
   const confirm = async (): Promise<void> => {
-    if (!canAct || busy || !selected?.confirm) {
+    if (
+      !canAct ||
+      busy ||
+      currentResult?.kind === "saved" ||
+      !selected?.confirm
+    ) {
       return;
     }
     const target = selected.confirm;
@@ -351,7 +397,7 @@ function ReconcileLine({
     targetId: string | undefined,
     privateUse: boolean,
   ): Promise<void> => {
-    if (!canAct || busy || !targetId) {
+    if (!canAct || busy || currentResult?.kind === "saved" || !targetId) {
       return;
     }
     await settle(
@@ -374,7 +420,8 @@ function ReconcileLine({
       }),
       t("reconcile.booked", {
         line: lineName,
-        target: bookable.find(({ id }) => id === targetId)?.name ?? "",
+        target:
+          bookingOptions.find(({ value }) => value === targetId)?.label ?? "",
       }),
     );
   };
@@ -399,6 +446,10 @@ function ReconcileLine({
     );
   };
   const undo = async (): Promise<void> => {
+    if (undoing) {
+      return;
+    }
+    setUndoing(true);
     const result = await releaseMutation.mutateAsync({
       requestData: {
         companyId,
@@ -411,8 +462,9 @@ function ReconcileLine({
         confirm: true,
       },
     });
-    setReleasing(false);
     if (!result.success) {
+      setReleasing(false);
+      setUndoing(false);
       setError(result.message);
       return;
     }
@@ -420,10 +472,15 @@ function ReconcileLine({
     setSettled({
       id: statementLine.id,
       text: t("reconcile.undone", { line: lineName }),
+      kind: "undone",
     });
-    await queue?.refetch();
+    await Promise.all([queue?.refetch(), reread?.()]);
     void refreshBankLines(logger);
-    onSubmit?.();
+    if (!reread) {
+      onSubmit?.();
+    }
+    setReleasing(false);
+    setUndoing(false);
   };
   const openEntry = (entryId: string): void => {
     void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
@@ -511,13 +568,20 @@ function ReconcileLine({
                 type="button"
                 variant="link"
                 className="h-auto px-0"
-                onClick={() =>
-                  push(listDefinition.GET, {
-                    data: { companyId, accountId, status: "open" },
-                  })
+                onClick={
+                  backToList ??
+                  (() =>
+                    push(listDefinition.GET, {
+                      data: {
+                        companyId,
+                        accountId,
+                        status: "open",
+                        statementId: allStatements,
+                      },
+                    }))
                 }
               >
-                {t("reconcile.list")}
+                {t(backToList ? "reconcile.backToList" : "reconcile.list")}
               </Button>
             )}
           </Div>
@@ -529,21 +593,26 @@ function ReconcileLine({
           />
         </Div>
       )}
-      {settled && (settled.id !== statementLine.id || !matched) && (
+      {settled && settled.id !== statementLine.id && (
         <ResultBanner variant="success" title={settled.text}>
-          {settled.id !== statementLine.id && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => goTo(settled.id)}
-            >
-              {t("reconcile.show")}
-            </Button>
-          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => goTo(settled.id)}
+          >
+            {t("reconcile.show")}
+          </Button>
         </ResultBanner>
       )}
-      <AlertDialog open={releasing} onOpenChange={setReleasing}>
+      <AlertDialog
+        open={releasing}
+        onOpenChange={(open) => {
+          if (!undoing) {
+            setReleasing(open);
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("adjustment.release")}</AlertDialogTitle>
@@ -556,7 +625,7 @@ function ReconcileLine({
               {frameworkT("widgets.endpointRenderer.cancel")}
             </AlertDialogCancel>
             <Button type="button" disabled={busy} onClick={() => void undo()}>
-              {t("adjustment.release")}
+              {t(undoing ? "reconcile.undoing" : "adjustment.release")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -623,9 +692,16 @@ function ReconcileLine({
             {amount}
           </P>
         </Div>
+        {showCurrentResult && (
+          <Div ref={resultNotice} tabIndex={-1} aria-live="polite">
+            <ResultBanner variant="success" title={showCurrentResult.text} />
+          </Div>
+        )}
         {matched ? (
           <Div className="flex flex-col gap-3">
-            <ResultBanner variant="success" title={t("ui.alreadyMatched")} />
+            {!showCurrentResult && (
+              <ResultBanner variant="success" title={t("ui.alreadyMatched")} />
+            )}
             {data.linkedEntry && (
               <Div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Span className="min-w-0 [overflow-wrap:anywhere]">
@@ -668,17 +744,17 @@ function ReconcileLine({
                     key={split.id}
                     className="flex justify-between gap-3 text-sm"
                   >
-                    <Span className="min-w-0 truncate">
-                      {split.targetType === "account" && split.accountName
-                        ? split.accountName
-                        : [
-                            t(`split.types.${split.targetType}`),
-                            split.description,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
+                    <Span className="min-w-0 [overflow-wrap:anywhere]">
+                      {[
+                        split.accountName ??
+                          t(`split.types.${split.targetType}`),
+                        split.documentNumber ??
+                          (split.accountName ? undefined : split.description),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </Span>
-                    <Span className="tabular-nums">
+                    <Span className="shrink-0 tabular-nums">
                       {formatStatementMoney(
                         split.amount,
                         statementLine.currency,
@@ -801,7 +877,7 @@ function ReconcileLine({
                         type="button"
                         className="min-h-11"
                         aria-label={t("reconcile.confirm")}
-                        disabled={busy}
+                        disabled={busy || currentResult?.kind === "saved"}
                         onClick={() => void confirm()}
                       >
                         {t("reconcile.confirm")}
@@ -829,16 +905,14 @@ function ReconcileLine({
                   )}
                 >
                   <P className="text-sm font-medium">
-                    {suggestions.length > 0
-                      ? t("reconcile.otherwise")
-                      : t("reconcile.noSuggestionHint")}
+                    {t("reconcile.otherwise")}
                   </P>
                   <Div className="flex flex-wrap items-center gap-2">
                     <AutocompleteField
                       aria-label={t("reconcile.bookTo")}
                       className="w-full @md:w-96"
                       value={bookTo ?? ""}
-                      options={accountOptions(bookable, [usualType], locale)}
+                      options={bookingOptions}
                       allowCustom={false}
                       placeholder={t("reconcile.bookTo")}
                       searchPlaceholder={accountT("accountField.search")}
@@ -850,12 +924,24 @@ function ReconcileLine({
                       type="button"
                       variant="outline"
                       className="min-h-11"
-                      disabled={busy || !bookTo}
+                      disabled={
+                        busy || currentResult?.kind === "saved" || !bookTo
+                      }
                       onClick={() => void book(bookTo, false)}
                     >
                       {t("reconcile.book")}
                     </Button>
                   </Div>
+                  {suggestedBookTo && bookTo === suggestedBookTo && (
+                    <P className="text-sm text-muted-foreground">
+                      {t("reconcile.suggestedCategory")}
+                    </P>
+                  )}
+                  {!bookTo && (
+                    <P className="text-sm text-muted-foreground">
+                      {t("reconcile.chooseCategory")}
+                    </P>
+                  )}
                   <Div className="flex flex-wrap gap-2">
                     {drawing ? (
                       <Button

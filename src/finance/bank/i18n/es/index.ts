@@ -4,18 +4,22 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Revisar uno por uno ({{count}})",
     accepted: "Aceptadas: {{count}}",
-    overview: "{{open}} por asignar, {{done}} de {{total}} listos",
+    overview: "{{open}} pendientes · {{done}} asignados · {{total}} en total",
     check: "Revisar",
     none: "Sin coincidencia por ahora",
     suggestion: "Propuesta de conciliación",
     accept: "Aceptar",
     acceptMany: "Aceptar {{count}} propuestas",
+    review: "Revisar propuesta",
+    reviewDetails: "Ver detalles de la asignación",
+    confirmOne:
+      "Comprueba el movimiento y la asignación propuesta. Si el registro ya existe, se vinculará.",
     confirmSummary:
       "Cada movimiento marcado se vincula con el asiento que ves. Lo que ya está contabilizado no se contabiliza otra vez. Desmarca lo que no encaje. Puedes deshacerlo justo después.",
     partial:
       "Se aceptaron {{count}}. Hay {{remaining}} que han cambiado y siguen pendientes de revisión.",
     target: {
-      journal_line: "Ya contabilizado: {{target}}",
+      journal_line: "Vincular al registro existente: {{target}}",
       invoice: "Cobro de la factura {{target}}",
       bill: "Pago de la factura de proveedor {{target}}",
     },
@@ -53,7 +57,7 @@ export const translations: typeof enTranslations = {
     journal: "Asiento contable de ajuste",
     kind: "Tipo de conciliación",
     fxDifference: "Ganancia o pérdida de cambio",
-    release: "Anular conciliación bancaria",
+    release: "Deshacer asignación",
     releaseHint:
       "Desvincula la línea y revierte el ajuste en un período abierto.",
     releaseSuccess: "Conciliación anulada",
@@ -178,6 +182,9 @@ export const translations: typeof enTranslations = {
       "La importación PDF admite extractos multipágina con capa de texto que incluyan saldo inicial y final, periodo, moneda y filas con fecha e importe.",
     unsupported:
       "Usa CSV, CAMT.053 XML, texto MT940 o extractos PDF con capa de texto. No se admiten PDF escaneados solo como imagen ni hojas de cálculo.",
+    chooseBankAccount: "Elige una cuenta bancaria",
+    chooseBankAccountHint:
+      "Abre una cuenta para ver los movimientos que quedan por asignar.",
     chooseScope: "Selecciona una empresa y una cuenta bancaria activa.",
     chooseScopeHint:
       "Elige una empresa y una cuenta bancaria arriba, o conecta un banco para importar extractos.",
@@ -208,6 +215,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint:
       "Comprueba la cuenta bancaria, la moneda y el importe del asiento.",
     alreadyMatched: "Este movimiento ya está conciliado.",
+    importShort: "Importar",
     importAction: "Importar extracto",
     connectionsAction: "Bancos conectados",
     listAction: "Mostrar movimientos bancarios",
@@ -262,7 +270,7 @@ export const translations: typeof enTranslations = {
     title: "Saldos del extracto",
     ledgerComparison: "Comparación contable",
     period: "Periodo del extracto",
-    allImports: "Todos los movimientos importados",
+    allImports: "Todos los extractos",
     verified: "Saldos del extracto verificados",
     unverifiedHint:
       "Esta importación no tiene saldos de apertura y cierre verificados. Aun así, puedes conciliar sus movimientos.",
@@ -370,7 +378,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Misma referencia",
-      iban: "IBAN",
+      iban: "Mismo número de cuenta bancaria",
       amount_date: "Mismo importe, fecha cercana",
       fx_tolerance: "Pequeña diferencia de comisión o cambio",
     },
@@ -391,8 +399,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Facturas de clientes y proveedores pendientes de pago",
     types: {
       journal_line: "Línea contable",
-      invoice: "Factura de cliente pendiente de cobro",
-      bill: "Factura de proveedor pendiente de pago",
+      invoice: "Factura de cliente",
+      bill: "Factura de proveedor",
       account: "Cuenta contable",
     },
   },
@@ -422,14 +430,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Ver otros documentos pendientes ({{count}})",
     progress: "{{done}} de {{total}} conciliados",
-    list: "Todos los movimientos",
+    list: "Movimientos pendientes",
     linkedEntry: "Asiento vinculado",
     linked: "Conciliado: {{line}} con {{target}}",
     booked: "Contabilizado: {{line}} en {{target}}",
     show: "Ver",
     open: "Abrir",
     openEntry: "Abrir asiento",
-    linkedTo: "Vinculado a {{entry}}",
+    linkedTo: "Vinculado al registro {{entry}}",
     undoHint:
       "{{line}} vuelve a quedar pendiente. Lo que se contabilizó al conciliar se anula con la fecha de hoy.",
     undoReason: "Conciliado por error",
@@ -445,7 +453,12 @@ export const translations: typeof enTranslations = {
       "Aún no hay una anotación en tus libros que coincida. ¿A qué corresponde este movimiento?",
     confirm: "Confirmar conciliación",
     skip: "Saltar",
-    otherwise: "¿Era otra cosa? Indica a qué corresponde",
+    otherwise: "Registrar sin factura ni justificante",
+    backToList: "Volver a los movimientos",
+    undoing: "Deshaciendo asignación…",
+    chooseCategory: "Elige a qué corresponde el pago para poder registrarlo.",
+    suggestedCategory:
+      "La descripción del pago coincide con esta categoría. Puedes cambiarla.",
     bookTo: "Elige el concepto",
     book: "Contabilizar",
     private: "Privado ({{account}})",

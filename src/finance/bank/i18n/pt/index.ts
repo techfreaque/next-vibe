@@ -4,18 +4,23 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Rever uma a uma ({{count}})",
     accepted: "Aceitas: {{count}}",
-    overview: "{{open}} a atribuir, {{done}} de {{total}} prontas",
+    overview:
+      "{{open}} por associar · {{done}} associadas · {{total}} no total",
     check: "Conferir",
     none: "Nenhuma correspondência ainda",
     suggestion: "Conciliação sugerida",
     accept: "Aceitar",
     acceptMany: "Aceitar {{count}} sugestões",
+    review: "Rever proposta",
+    reviewDetails: "Ver detalhes da associação",
+    confirmOne:
+      "Confira a movimentação e a associação proposta. Se o lançamento já existir, a movimentação será associada a ele.",
     confirmSummary:
       "Cada transação marcada é vinculada ao lançamento mostrado. O que já está lançado não é lançado de novo. Desmarque o que estiver errado. Logo depois você pode desfazer.",
     partial:
       "{{count}} aceitas. {{remaining}} mudaram e ainda precisam de revisão.",
     target: {
-      journal_line: "Já lançado: {{target}}",
+      journal_line: "Associar a um lançamento existente: {{target}}",
       invoice: "Recebimento da fatura {{target}}",
       bill: "Pagamento da conta do fornecedor {{target}}",
     },
@@ -54,7 +59,7 @@ export const translations: typeof enTranslations = {
     journal: "Lançamento de ajuste",
     kind: "Tipo de conciliação",
     fxDifference: "Ganho ou perda cambial",
-    release: "Desfazer conciliação bancária",
+    release: "Desfazer associação",
     releaseHint:
       "Remova o vínculo e estorne o ajuste contabilizado em um período em aberto.",
     releaseSuccess: "Conciliação bancária desfeita",
@@ -179,6 +184,9 @@ export const translations: typeof enTranslations = {
       "A importação em PDF aceita extratos multipágina com camada de texto contendo saldo inicial e final, período, moeda e linhas datadas.",
     unsupported:
       "Use CSV, XML CAMT.053, texto MT940 ou extratos PDF com camada de texto. PDFs digitalizados apenas como imagem e planilhas não são aceitos.",
+    chooseBankAccount: "Escolha uma conta bancária",
+    chooseBankAccountHint:
+      "Abra uma conta para ver as movimentações que ainda precisam de ser associadas.",
     chooseScope: "Escolha uma empresa e uma conta bancária ativa.",
     chooseScopeHint:
       "Selecione uma empresa e uma conta acima ou conecte um banco para importar extratos.",
@@ -209,6 +217,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint:
       "Confira a conta bancária, a moeda e o valor do lançamento contabilizado.",
     alreadyMatched: "Esta transação já foi conciliada.",
+    importShort: "Importar",
     importAction: "Importar extrato",
     connectionsAction: "Bancos conectados",
     listAction: "Ver transações bancárias",
@@ -263,7 +272,7 @@ export const translations: typeof enTranslations = {
     title: "Saldos do extrato",
     ledgerComparison: "Comparação com o razão",
     period: "Período do extrato",
-    allImports: "Todos os lançamentos importados",
+    allImports: "Todos os extratos",
     verified: "Saldos do extrato conferidos",
     unverifiedHint:
       "Esta importação não tem saldos de abertura e fechamento verificados. Você ainda pode conciliar os lançamentos.",
@@ -372,7 +381,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Mesma referência",
-      iban: "IBAN",
+      iban: "Mesmo número de conta bancária",
       amount_date: "Mesmo valor, data próxima",
       fx_tolerance: "Pequena diferença de tarifa ou câmbio",
     },
@@ -393,8 +402,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Faturas e contas a pagar em aberto",
     types: {
       journal_line: "Linha do lançamento contábil",
-      invoice: "Fatura em aberto",
-      bill: "Conta a pagar em aberto",
+      invoice: "Fatura de cliente",
+      bill: "Fatura de fornecedor",
       account: "Conta contábil",
     },
   },
@@ -423,14 +432,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Mostrar outros documentos em aberto ({{count}})",
     progress: "{{done}} de {{total}} conciliadas",
-    list: "Todas as movimentações",
+    list: "Movimentações por associar",
     linkedEntry: "Lançamento vinculado",
     linked: "Conciliado: {{line}} com {{target}}",
     booked: "Lançado: {{line}} em {{target}}",
     show: "Ver",
     open: "Abrir",
     openEntry: "Abrir lançamento",
-    linkedTo: "Vinculado a {{entry}}",
+    linkedTo: "Associada ao lançamento {{entry}}",
     undoHint:
       "{{line}} volta a ficar pendente. O que foi lançado na conciliação é estornado com a data de hoje.",
     undoReason: "Conciliado por engano",
@@ -446,7 +455,12 @@ export const translations: typeof enTranslations = {
       "Nada nos seus registros combina com esta transação. O que foi?",
     confirm: "Confirmar conciliação",
     skip: "Pular",
-    otherwise: "Era outra coisa? Diga o que foi",
+    otherwise: "Registar sem fatura nem recibo",
+    backToList: "Voltar às movimentações",
+    undoing: "A desfazer a associação…",
+    chooseCategory: "Escolha o motivo do pagamento para poder registá-lo.",
+    suggestedCategory:
+      "A descrição do pagamento corresponde a esta categoria. Pode alterá-la.",
     bookTo: "Escolha para que foi",
     book: "Lançar",
     private: "Pessoal ({{account}})",

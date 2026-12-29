@@ -4,18 +4,22 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Esamina uno per uno ({{count}})",
     accepted: "Accettati: {{count}}",
-    overview: "{{open}} da assegnare, {{done}} di {{total}} completati",
+    overview: "{{open}} da abbinare · {{done}} abbinati · {{total}} totali",
     check: "Controlla",
     none: "Nessuna corrispondenza per ora",
     suggestion: "Abbinamento proposto",
     accept: "Accetta",
     acceptMany: "Accetta {{count}} proposte",
+    review: "Controlla proposta",
+    reviewDetails: "Vedi i dettagli dell’abbinamento",
+    confirmOne:
+      "Controlla il movimento e l’abbinamento proposto. Se la registrazione esiste già, verrà collegata al movimento.",
     confirmSummary:
       "Ogni movimento selezionato viene collegato alla registrazione che vedi. Quello che è già registrato non viene registrato di nuovo. Togli la spunta a ciò che non va bene. Puoi annullare subito dopo.",
     partial:
       "Proposte accettate: {{count}}. Da ricontrollare dopo la modifica: {{remaining}}.",
     target: {
-      journal_line: "Già registrato: {{target}}",
+      journal_line: "Collega alla registrazione esistente: {{target}}",
       invoice: "Incasso della fattura {{target}}",
       bill: "Pagamento della fattura fornitore {{target}}",
     },
@@ -53,7 +57,7 @@ export const translations: typeof enTranslations = {
     journal: "Registrazione contabile di rettifica",
     kind: "Tipo di riconciliazione",
     fxDifference: "Utile o perdita su cambi",
-    release: "Annulla la riconciliazione",
+    release: "Annulla abbinamento",
     releaseHint:
       "Rimuovi il collegamento e storna la rettifica in un periodo aperto.",
     releaseSuccess: "Riconciliazione annullata",
@@ -178,6 +182,9 @@ export const translations: typeof enTranslations = {
       "L’importazione PDF supporta estratti conto multipagina con livello di testo contenenti saldo iniziale e finale, periodo, valuta e righe datate.",
     unsupported:
       "Usa CSV, CAMT.053 XML, testo MT940 o estratti conto PDF con livello di testo. PDF scansionati come immagini e fogli di calcolo non sono supportati.",
+    chooseBankAccount: "Scegli un conto bancario",
+    chooseBankAccountHint:
+      "Apri un conto per vedere i movimenti ancora da abbinare.",
     chooseScope: "Scegli un’azienda e un conto bancario attivo.",
     chooseScopeHint:
       "Seleziona azienda e conto bancario qui sopra, oppure collega una banca per importare gli estratti conto.",
@@ -207,6 +214,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint:
       "Controlla il conto bancario, la valuta e l’importo della scrittura.",
     alreadyMatched: "Questa riga è già riconciliata.",
+    importShort: "Importa",
     importAction: "Importa estratto",
     connectionsAction: "Banche collegate",
     listAction: "Mostra righe bancarie",
@@ -262,7 +270,7 @@ export const translations: typeof enTranslations = {
     title: "Saldi dell’estratto conto",
     ledgerComparison: "Confronto con la contabilità",
     period: "Periodo dell’estratto conto",
-    allImports: "Tutti i movimenti importati",
+    allImports: "Tutti gli estratti conto",
     verified: "Saldi dell’estratto verificati",
     unverifiedHint:
       "Questo import ha saldi iniziale e finale non verificati. Puoi comunque abbinare i movimenti.",
@@ -367,7 +375,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Stessa causale",
-      iban: "IBAN",
+      iban: "Stesso numero di conto bancario",
       amount_date: "Stesso importo, data vicina",
       fx_tolerance: "Piccola differenza di commissione o cambio",
     },
@@ -388,8 +396,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Fatture clienti e fornitori da saldare",
     types: {
       journal_line: "Riga contabile",
-      invoice: "Fattura cliente da incassare",
-      bill: "Fattura fornitore da pagare",
+      invoice: "Fattura cliente",
+      bill: "Fattura fornitore",
       account: "Conto contabile",
     },
   },
@@ -419,14 +427,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Mostra altri documenti da saldare ({{count}})",
     progress: "{{done}} di {{total}} abbinati",
-    list: "Tutti i movimenti",
+    list: "Movimenti da abbinare",
     linkedEntry: "Registrazione collegata",
     linked: "Abbinato: {{line}} a {{target}}",
     booked: "Registrato: {{line}} su {{target}}",
     show: "Vedi",
     open: "Apri",
     openEntry: "Apri registrazione",
-    linkedTo: "Collegato a {{entry}}",
+    linkedTo: "Collegato alla registrazione {{entry}}",
     undoHint:
       "{{line}} torna da abbinare. Ciò che è stato registrato con l’abbinamento viene stornato con la data di oggi.",
     undoReason: "Abbinato per errore",
@@ -442,7 +450,13 @@ export const translations: typeof enTranslations = {
       "Nei tuoi conti non c'è ancora una registrazione corrispondente. A cosa si riferisce il movimento?",
     confirm: "Conferma abbinamento",
     skip: "Salta",
-    otherwise: "Riguarda altro? Indica a cosa si riferisce",
+    otherwise: "Registra senza fattura o ricevuta",
+    backToList: "Torna ai movimenti",
+    undoing: "Annullamento dell’abbinamento…",
+    chooseCategory:
+      "Scegli a cosa si riferisce il pagamento per poterlo registrare.",
+    suggestedCategory:
+      "La descrizione del pagamento corrisponde a questa categoria. Puoi cambiarla.",
     bookTo: "Scegli la causale",
     book: "Registra",
     private: "Privato ({{account}})",

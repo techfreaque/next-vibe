@@ -53,6 +53,13 @@ const { GET } = createEndpoint({
         includeInCacheKey: true,
         schema: z.uuid(),
       }),
+      advance: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "reconcile.nextLine",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

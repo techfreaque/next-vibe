@@ -517,14 +517,14 @@ export function ControlPanelView({
           className,
         )}
       >
-        <Div className="group/page-actions flex min-w-0 flex-wrap items-start gap-2 @3xl/cp:items-center">
+        <Div className="group/page-actions flex min-w-0 flex-wrap items-start gap-2 @3xl/cp:items-center @max-3xl/cp:[&:not(:has([data-slot-host]:not(:empty)))>[data-control-panel-breadcrumbs]]:basis-0">
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
             titleBelow={titleBelow}
             page
             // Give the record name its own row in narrow panels.
-            className="min-w-0 basis-full @3xl/cp:me-2 @3xl/cp:grow @3xl/cp:basis-[min-content]"
+            className="min-w-0 grow basis-full @3xl/cp:me-2 @3xl/cp:basis-[min-content]"
           />
           {hostMenu && (
             <Div className="flex shrink-0 items-center gap-2 group-has-[[data-control-panel-page-actions]]/page-actions:hidden @3xl/cp:order-1">

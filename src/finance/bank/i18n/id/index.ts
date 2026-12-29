@@ -4,18 +4,23 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Periksa satu per satu ({{count}})",
     accepted: "Diterima: {{count}}",
-    overview: "{{open}} belum ditetapkan, {{done}} dari {{total}} selesai",
+    overview:
+      "{{open}} belum dicocokkan · {{done}} sudah dicocokkan · {{total}} total",
     check: "Periksa",
     none: "Belum ada yang cocok",
     suggestion: "Usulan pencocokan",
     accept: "Terima",
     acceptMany: "Terima {{count}} usulan",
+    review: "Periksa saran",
+    reviewDetails: "Lihat rincian pencocokan",
+    confirmOne:
+      "Periksa transaksi dan saran pencocokannya. Jika catatannya sudah ada, transaksi akan ditautkan ke catatan itu.",
     confirmSummary:
       "Setiap transaksi yang dicentang dihubungkan dengan jurnal yang tertera. Yang sudah dibukukan tidak dibukukan lagi. Hapus centang yang salah. Setelah itu Anda bisa langsung mengurungkannya.",
     partial:
       "{{count}} diterima. {{remaining}} berubah dan masih perlu ditinjau.",
     target: {
-      journal_line: "Sudah dibukukan: {{target}}",
+      journal_line: "Tautkan ke catatan yang sudah ada: {{target}}",
       invoice: "Pembayaran faktur {{target}}",
       bill: "Pembayaran tagihan pemasok {{target}}",
     },
@@ -54,7 +59,7 @@ export const translations: typeof enTranslations = {
     journal: "Jurnal penyesuaian",
     kind: "Jenis pencocokan",
     fxDifference: "Laba atau rugi selisih kurs",
-    release: "Batalkan pencocokan bank",
+    release: "Batalkan pencocokan",
     releaseHint:
       "Hapus tautan ini dan balik penyesuaian yang sudah dibukukan pada periode yang masih terbuka.",
     releaseSuccess: "Pencocokan bank dibatalkan",
@@ -179,6 +184,9 @@ export const translations: typeof enTranslations = {
       "Impor PDF mendukung rekening koran multihalaman berlapisan teks dengan saldo awal dan akhir, periode, mata uang, serta baris transaksi bertanggal.",
     unsupported:
       "Gunakan CSV, CAMT.053 XML, teks MT940, atau rekening koran PDF berlapisan teks. PDF hasil pindai gambar dan spreadsheet tidak didukung.",
+    chooseBankAccount: "Pilih rekening bank",
+    chooseBankAccountHint:
+      "Buka rekening untuk melihat transaksi yang belum dicocokkan.",
     chooseScope: "Pilih perusahaan dan rekening bank aktif.",
     chooseScopeHint:
       "Pilih perusahaan dan rekening bank di atas, atau hubungkan bank untuk mengimpor rekening koran.",
@@ -210,6 +218,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint:
       "Periksa rekening bank, mata uang, dan nominal pada entri yang sudah dibukukan.",
     alreadyMatched: "Transaksi ini sudah dicocokkan.",
+    importShort: "Impor",
     importAction: "Impor rekening koran",
     connectionsAction: "Bank terhubung",
     listAction: "Tampilkan transaksi bank",
@@ -264,7 +273,7 @@ export const translations: typeof enTranslations = {
     title: "Saldo rekening koran",
     ledgerComparison: "Perbandingan dengan buku besar",
     period: "Periode rekening koran",
-    allImports: "Semua transaksi yang diimpor",
+    allImports: "Semua rekening koran",
     verified: "Saldo rekening koran telah diperiksa",
     unverifiedHint:
       "Impor ini tidak memiliki saldo awal dan akhir yang terverifikasi. Transaksinya tetap bisa dicocokkan.",
@@ -373,7 +382,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Referensi sama",
-      iban: "IBAN",
+      iban: "Nomor rekening bank yang sama",
       amount_date: "Jumlah sama, tanggal berdekatan",
       fx_tolerance: "Selisih kecil biaya atau kurs",
     },
@@ -394,8 +403,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Faktur dan tagihan yang belum lunas",
     types: {
       journal_line: "Baris jurnal",
-      invoice: "Faktur yang belum lunas",
-      bill: "Tagihan yang belum lunas",
+      invoice: "Faktur pelanggan",
+      bill: "Tagihan pemasok",
       account: "Akun buku besar",
     },
   },
@@ -424,14 +433,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Tampilkan dokumen terbuka lain ({{count}})",
     progress: "{{done}} dari {{total}} cocok",
-    list: "Semua transaksi",
+    list: "Transaksi yang belum dicocokkan",
     linkedEntry: "Jurnal terkait",
     linked: "Dicocokkan: {{line}} dengan {{target}}",
     booked: "Dibukukan: {{line}} ke {{target}}",
     show: "Lihat",
     open: "Buka",
     openEntry: "Buka jurnal",
-    linkedTo: "Terhubung dengan {{entry}}",
+    linkedTo: "Ditautkan ke catatan {{entry}}",
     undoHint:
       "Setelah ini {{line}} kembali terbuka. Yang dibukukan saat pencocokan dibalik dengan tanggal hari ini.",
     undoReason: "Salah dicocokkan",
@@ -447,7 +456,12 @@ export const translations: typeof enTranslations = {
       "Belum ada catatan yang cocok dengan transaksi ini. Ini transaksi apa?",
     confirm: "Konfirmasi kecocokan",
     skip: "Lewati",
-    otherwise: "Bukan itu? Pilih jenisnya",
+    otherwise: "Catat tanpa faktur atau bukti transaksi",
+    backToList: "Kembali ke transaksi",
+    undoing: "Membatalkan pencocokan…",
+    chooseCategory: "Pilih tujuan pembayaran agar bisa dibukukan.",
+    suggestedCategory:
+      "Deskripsi pembayaran sesuai dengan kategori ini. Kamu bisa mengubahnya.",
     bookTo: "Pilih untuk apa",
     book: "Bukukan",
     private: "Pribadi ({{account}})",

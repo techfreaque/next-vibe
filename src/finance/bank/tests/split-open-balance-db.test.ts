@@ -285,6 +285,14 @@ beforeAll(async () => {
 
 afterAll(() => pg.close());
 
+async function lineId(transactionId: string): Promise<string> {
+  const [line] = await testDb
+    .select({ id: bankStatementLines.id })
+    .from(bankStatementLines)
+    .where(eq(bankStatementLines.transactionId, transactionId));
+  return line?.id ?? "";
+}
+
 async function splitOne(
   transactionId: string,
   targetType: "invoice" | "bill",
@@ -292,16 +300,13 @@ async function splitOne(
   amount: string,
 ) {
   const { BankSplitRepository } = await import("../matching/split-repository");
-  const [line] = await testDb
-    .select()
-    .from(bankStatementLines)
-    .where(eq(bankStatementLines.transactionId, transactionId));
-  expect(line).toBeDefined();
+  const id = await lineId(transactionId);
+  expect(id).not.toBe("");
   return BankSplitRepository.applySplit(
     userId,
     {
       companyId,
-      lineId: line?.id ?? "",
+      lineId: id,
       allocations: [
         { targetType, targetId, amount, description: transactionId },
       ],
@@ -347,6 +352,7 @@ describe("partial bank-split allocations reduce document open balances", () => {
           "tx-part-a,2026-11-20,+100.0000,EUR",
           "tx-over-c,2026-11-21,+160.0000,EUR",
           "tx-rest-b,2026-11-22,+150.0000,EUR",
+          "tx-rest-sub-cent,2026-11-22,+150.0001,EUR",
           "tx-bill-d,2026-11-23,-30.0000,EUR",
           "tx-bill-over-f,2026-11-24,-60.0000,EUR",
           "tx-bill-rest-e,2026-11-25,-50.0000,EUR",
@@ -376,6 +382,22 @@ describe("partial bank-split allocations reduce document open balances", () => {
       expect(over.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
     }
     expect(await invoiceOpen(invoice1Id)).toBe(150);
+
+    const subCentReview = await BankReconciliationRepository.findCandidates(
+      userId,
+      { companyId },
+      { lineId: await lineId("tx-rest-sub-cent") },
+      logger,
+      defaultLocale,
+    );
+    expect(subCentReview.success).toBe(true);
+    if (subCentReview.success) {
+      const remainder = subCentReview.data.documentCandidates?.find(
+        ({ id }) => id === invoice1Id,
+      );
+      expect(remainder?.openAmount).toBe("150.0000");
+      expect(remainder?.reasons).not.toContain("amount");
+    }
 
     // The exact remainder settles the invoice.
     expect(
@@ -415,6 +437,36 @@ describe("partial bank-split allocations reduce document open balances", () => {
       .from(paymentBills)
       .where(eq(paymentBills.id, bill1Id));
     expect(billSettled?.status).toBe(BillStatus.PAID);
+    const paidLine = await BankReconciliationRepository.findCandidates(
+      userId,
+      { companyId },
+      { lineId: await lineId("tx-bill-rest-e") },
+      logger,
+      defaultLocale,
+    );
+    expect(paidLine.success).toBe(true);
+    if (paidLine.success) {
+      expect(paidLine.data.splits?.[0]?.documentNumber).toBe(
+        billSettled?.billNumber,
+      );
+    }
+    const datedList = await BankReconciliationRepository.listOpen(
+      userId,
+      {
+        companyId,
+        accountId: bankAccountId,
+        bookedFrom: "2026-11-24",
+        bookedThrough: "2026-11-25",
+        page: 1,
+        status: "open",
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(datedList).toMatchObject({
+      success: true,
+      data: { total: 1, statementCounts: { total: 2, matched: 1 } },
+    });
 
     // Ledger: AR and AP net to zero for the settled documents, bank = +250 - 80.
     const legs = await testDb
@@ -451,14 +503,6 @@ describe("bank split guards and release", () => {
   const closedPeriodId = crypto.randomUUID();
   const manualEntryId = crypto.randomUUID();
   const manualBankLegId = crypto.randomUUID();
-
-  async function lineId(transactionId: string): Promise<string> {
-    const [line] = await testDb
-      .select({ id: bankStatementLines.id })
-      .from(bankStatementLines)
-      .where(eq(bankStatementLines.transactionId, transactionId));
-    return line?.id ?? "";
-  }
 
   async function postedNet(accountId: string): Promise<number> {
     const legs = await testDb

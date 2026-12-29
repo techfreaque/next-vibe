@@ -4,18 +4,22 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Passer en revue une à une ({{count}})",
     accepted: "Acceptées : {{count}}",
-    overview: "{{open}} à attribuer, {{done}} sur {{total}} traitées",
+    overview: "{{open}} à attribuer · {{done}} attribuées · {{total}} au total",
     check: "Vérifier",
     none: "Aucune correspondance pour l'instant",
     suggestion: "Rapprochement proposé",
     accept: "Accepter",
     acceptMany: "Accepter {{count}} propositions",
+    review: "Vérifier la proposition",
+    reviewDetails: "Voir le détail de l’association",
+    confirmOne:
+      "Vérifiez l’opération et l’association proposée. Si l’écriture existe déjà, elle sera associée à l’opération.",
     confirmSummary:
       "Chaque opération cochée est liée à l’écriture affichée. Ce qui est déjà comptabilisé ne l’est pas une deuxième fois. Décochez ce qui est faux. Vous pourrez annuler juste après.",
     partial:
       "{{count}} acceptées. {{remaining}} ont changé et restent à vérifier.",
     target: {
-      journal_line: "Déjà comptabilisé : {{target}}",
+      journal_line: "Associer à une écriture existante : {{target}}",
       invoice: "Règlement de la facture {{target}}",
       bill: "Paiement de la facture fournisseur {{target}}",
     },
@@ -53,7 +57,7 @@ export const translations: typeof enTranslations = {
     journal: "Écriture d’ajustement",
     kind: "Type de rapprochement",
     fxDifference: "Gain ou perte de change",
-    release: "Annuler le rapprochement",
+    release: "Annuler l’association",
     releaseHint:
       "Dissociez la ligne et extournez l’écriture dans une période ouverte.",
     releaseSuccess: "Rapprochement annulé",
@@ -178,6 +182,9 @@ export const translations: typeof enTranslations = {
       "L’import PDF prend en charge les relevés multipages avec couche texte contenant soldes d’ouverture et de clôture, période, devise et lignes datées.",
     unsupported:
       "Utilisez CSV, CAMT.053 XML, texte MT940 ou relevés PDF avec couche texte. Les PDF scannés en image et les tableurs ne sont pas pris en charge.",
+    chooseBankAccount: "Choisissez un compte bancaire",
+    chooseBankAccountHint:
+      "Ouvrez un compte pour voir les opérations qu’il reste à attribuer.",
     chooseScope: "Sélectionnez une entreprise et un compte bancaire actif.",
     chooseScopeHint:
       "Choisissez une entreprise et un compte bancaire ci-dessus, ou connectez une banque pour importer des relevés.",
@@ -208,6 +215,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint:
       "Vérifiez le compte bancaire, la devise et le montant de l’écriture.",
     alreadyMatched: "Cette ligne a déjà été rapprochée.",
+    importShort: "Importer",
     importAction: "Importer le relevé",
     connectionsAction: "Banques connectées",
     listAction: "Afficher les lignes bancaires",
@@ -261,7 +269,7 @@ export const translations: typeof enTranslations = {
     title: "Soldes du relevé",
     ledgerComparison: "Comparaison avec le grand livre",
     period: "Période du relevé",
-    allImports: "Toutes les opérations importées",
+    allImports: "Tous les relevés",
     verified: "Soldes du relevé vérifiés",
     unverifiedHint:
       "Cet import ne contient pas de soldes d’ouverture et de clôture vérifiés. Vous pouvez quand même rapprocher les opérations.",
@@ -369,7 +377,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Même référence",
-      iban: "IBAN",
+      iban: "Même numéro de compte bancaire",
       amount_date: "Même montant, date proche",
       fx_tolerance: "Petit écart de frais ou de change",
     },
@@ -390,8 +398,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Factures et dépenses ouvertes",
     types: {
       journal_line: "Ligne comptable",
-      invoice: "Facture client à encaisser",
-      bill: "Facture fournisseur à régler",
+      invoice: "Facture client",
+      bill: "Facture fournisseur",
       account: "Compte comptable",
     },
   },
@@ -420,14 +428,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Voir les autres documents ouverts ({{count}})",
     progress: "{{done}} sur {{total}} rapprochées",
-    list: "Toutes les opérations",
+    list: "Opérations à attribuer",
     linkedEntry: "Écriture liée",
     linked: "Rapproché : {{line}} avec {{target}}",
     booked: "Comptabilisé : {{line}} sur {{target}}",
     show: "Voir",
     open: "Ouvrir",
     openEntry: "Ouvrir l’écriture",
-    linkedTo: "Lié à {{entry}}",
+    linkedTo: "Associée à l’écriture {{entry}}",
     undoHint:
       "{{line}} sera de nouveau en attente. Ce que le rapprochement a comptabilisé est annulé à la date du jour.",
     undoReason: "Rapproché par erreur",
@@ -443,7 +451,13 @@ export const translations: typeof enTranslations = {
       "Rien dans vos livres ne correspond encore. De quoi s'agit-il ?",
     confirm: "Confirmer le rapprochement",
     skip: "Passer",
-    otherwise: "Autre chose ? Précisez",
+    otherwise: "Enregistrer sans facture ni justificatif",
+    backToList: "Revenir aux opérations",
+    undoing: "Annulation de l’association…",
+    chooseCategory:
+      "Indiquez à quoi correspond le paiement pour pouvoir l’enregistrer.",
+    suggestedCategory:
+      "Le libellé du paiement correspond à cette catégorie. Vous pouvez la modifier.",
     bookTo: "Choisir le motif",
     book: "Comptabiliser",
     private: "Privé ({{account}})",

@@ -4,18 +4,22 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Prejsť po jednej ({{count}})",
     accepted: "Prijaté: {{count}}",
-    overview: "Zostáva priradiť: {{open}}, hotové: {{done}} z {{total}}",
+    overview: "{{open}} na priradenie · {{done}} priradených · {{total}} spolu",
     check: "Skontrolovať",
     none: "Zatiaľ bez zhody",
     suggestion: "Navrhované priradenie",
     accept: "Prijať",
     acceptMany: "Prijať návrhy ({{count}})",
+    review: "Skontrolovať návrh",
+    reviewDetails: "Zobraziť podrobnosti priradenia",
+    confirmOne:
+      "Skontrolujte pohyb a navrhované priradenie. Ak zápis už existuje, pohyb sa s ním prepojí.",
     confirmSummary:
       "Každý označený pohyb sa prepojí so zobrazeným zápisom. Čo je už zaúčtované, sa nezaúčtuje znova. Zrušte označenie pri tom, čo nesedí. Hneď potom to môžete vrátiť späť.",
     partial:
       "Prijaté: {{count}}. Po zmene ešte treba skontrolovať: {{remaining}}.",
     target: {
-      journal_line: "Už zaúčtované: {{target}}",
+      journal_line: "Prepojte s existujúcim zápisom: {{target}}",
       invoice: "Úhrada faktúry {{target}}",
       bill: "Úhrada dodávateľskej faktúry {{target}}",
     },
@@ -53,7 +57,7 @@ export const translations: typeof enTranslations = {
     journal: "Vyrovnávací zápis",
     kind: "Typ párovania",
     fxDifference: "Kurzový zisk alebo strata",
-    release: "Zrušiť bankové párovanie",
+    release: "Zrušiť priradenie",
     releaseHint:
       "Zrušte prepojenie a stornujte vyrovnávací zápis v otvorenom období.",
     releaseSuccess: "Bankové párovanie je zrušené",
@@ -177,6 +181,9 @@ export const translations: typeof enTranslations = {
       "Import PDF podporuje viacstranové výpisy s textovou vrstvou, ktoré obsahujú počiatočný a konečný zostatok, obdobie, menu a datované transakcie.",
     unsupported:
       "Použite CSV, CAMT.053 XML, text MT940 alebo PDF výpisy s textovou vrstvou. Skenované obrázkové PDF a tabuľky nie sú podporované.",
+    chooseBankAccount: "Vyberte bankový účet",
+    chooseBankAccountHint:
+      "Otvorte účet a pozrite si pohyby, ktoré ešte treba priradiť.",
     chooseScope: "Vyberte firmu a aktívny bankový účet.",
     chooseScopeHint:
       "Vyberte firmu a bankový účet vyššie alebo pripojte banku na import výpisov.",
@@ -207,6 +214,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint:
       "Skontrolujte bankový účet, menu a sumu zaúčtovaného zápisu.",
     alreadyMatched: "Tento riadok už je spárovaný.",
+    importShort: "Importovať",
     importAction: "Importovať výpis",
     connectionsAction: "Pripojené banky",
     listAction: "Zobraziť riadky bankového výpisu",
@@ -261,7 +269,7 @@ export const translations: typeof enTranslations = {
     title: "Zostatky z výpisu",
     ledgerComparison: "Porovnanie s hlavnou knihou",
     period: "Obdobie výpisu",
-    allImports: "Všetky importované položky",
+    allImports: "Všetky výpisy",
     verified: "Zostatky výpisu overené",
     unverifiedHint:
       "Tento import nemá overený počiatočný a konečný zostatok. Transakcie môžete aj tak priradiť.",
@@ -367,7 +375,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Rovnaká referencia",
-      iban: "IBAN",
+      iban: "Rovnaké číslo bankového účtu",
       amount_date: "Rovnaká suma, blízky dátum",
       fx_tolerance: "Malý rozdiel v poplatku alebo kurze",
     },
@@ -388,8 +396,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Otvorené faktúry a doklady",
     types: {
       journal_line: "Účtovný riadok",
-      invoice: "Otvorená faktúra",
-      bill: "Otvorený doklad",
+      invoice: "Odberateľská faktúra",
+      bill: "Dodávateľská faktúra",
       account: "Účtovný účet",
     },
   },
@@ -418,14 +426,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Zobraziť ďalšie otvorené doklady ({{count}})",
     progress: "Priradené {{done}} z {{total}}",
-    list: "Všetky pohyby",
+    list: "Pohyby na priradenie",
     linkedEntry: "Prepojený zápis",
     linked: "Spárované: {{line}} s {{target}}",
     booked: "Zaúčtované: {{line}} na {{target}}",
     show: "Zobraziť",
     open: "Otvoriť",
     openEntry: "Otvoriť zápis",
-    linkedTo: "Prepojené s {{entry}}",
+    linkedTo: "Prepojené so zápisom {{entry}}",
     undoHint:
       "{{line}} bude potom znova nespárovaný pohyb. Čo sa pri párovaní zaúčtovalo, sa stornuje s dnešným dátumom.",
     undoReason: "Spárované omylom",
@@ -440,7 +448,12 @@ export const translations: typeof enTranslations = {
     noSuggestionHint: "V účtovníctve zatiaľ nič nesedí. Čo to bolo?",
     confirm: "Potvrdiť priradenie",
     skip: "Preskočiť",
-    otherwise: "Bolo to niečo iné? Zaúčtujte to priamo",
+    otherwise: "Zaúčtujte bez faktúry alebo dokladu",
+    backToList: "Späť na pohyby",
+    undoing: "Ruší sa priradenie…",
+    chooseCategory: "Vyberte účel platby, aby ste ju mohli zaúčtovať.",
+    suggestedCategory:
+      "Popis platby zodpovedá tejto kategórii. Môžete ju zmeniť.",
     bookTo: "Vyberte, na čo to bolo",
     book: "Zaúčtovať",
     private: "Súkromné ({{account}})",

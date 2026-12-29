@@ -4,18 +4,23 @@ export const translations: typeof enTranslations = {
   workList: {
     start: "Przejdź po kolei ({{count}})",
     accepted: "Przyjęto: {{count}}",
-    overview: "Do przypisania: {{open}}, gotowe: {{done}} z {{total}}",
+    overview:
+      "{{open}} do przypisania · {{done}} przypisano · {{total}} łącznie",
     check: "Sprawdź",
     none: "Brak dopasowania",
     suggestion: "Proponowane dopasowanie",
     accept: "Zaakceptuj",
     acceptMany: "Zaakceptuj sugestie ({{count}})",
+    review: "Sprawdź propozycję",
+    reviewDetails: "Zobacz szczegóły przypisania",
+    confirmOne:
+      "Sprawdź transakcję i proponowane przypisanie. Jeśli zapis już istnieje, transakcja zostanie z nim połączona.",
     confirmSummary:
       "Każda zaznaczona transakcja zostanie powiązana z pokazanym zapisem. To, co już zaksięgowano, nie zostanie zaksięgowane drugi raz. Odznacz to, co się nie zgadza. Zaraz potem możesz to cofnąć.",
     partial:
       "Zaakceptowano: {{count}}. Do ponownego sprawdzenia po zmianach: {{remaining}}.",
     target: {
-      journal_line: "Już zaksięgowane: {{target}}",
+      journal_line: "Połącz z istniejącym zapisem: {{target}}",
       invoice: "Zapłata za fakturę {{target}}",
       bill: "Zapłata faktury dostawcy {{target}}",
     },
@@ -52,7 +57,7 @@ export const translations: typeof enTranslations = {
     journal: "Zapis korekty",
     kind: "Rodzaj uzgodnienia",
     fxDifference: "Zysk lub strata kursowa",
-    release: "Cofnij uzgodnienie bankowe",
+    release: "Cofnij przypisanie",
     releaseHint: "Usuń powiązanie i odwróć korektę w otwartym okresie.",
     releaseSuccess: "Cofnięto uzgodnienie",
     draft: "Utwórz do tego fakturę dostawcy",
@@ -174,6 +179,9 @@ export const translations: typeof enTranslations = {
       "Import PDF obsługuje wielostronicowe wyciągi z warstwą tekstową zawierające saldo otwarcia i zamknięcia, okres, walutę oraz datowane pozycje transakcji.",
     unsupported:
       "Użyj CSV, CAMT.053 XML, tekstu MT940 lub wyciągów PDF z warstwą tekstową. Zeskanowane obrazy PDF i arkusze kalkulacyjne nie są obsługiwane.",
+    chooseBankAccount: "Wybierz konto bankowe",
+    chooseBankAccountHint:
+      "Otwórz konto, aby zobaczyć transakcje, które czekają na przypisanie.",
     chooseScope: "Wybierz firmę i aktywne konto bankowe.",
     chooseScopeHint:
       "Wybierz firmę i konto bankowe powyżej albo połącz bank, aby zaimportować wyciągi.",
@@ -203,6 +211,7 @@ export const translations: typeof enTranslations = {
     noCandidates: "Brak pasujących pozycji księgowych",
     noCandidatesHint: "Sprawdź konto bankowe, walutę i kwotę zapisu.",
     alreadyMatched: "Ta pozycja jest już dopasowana.",
+    importShort: "Importuj",
     importAction: "Importuj wyciąg",
     connectionsAction: "Połączone banki",
     listAction: "Pokaż pozycje bankowe",
@@ -256,7 +265,7 @@ export const translations: typeof enTranslations = {
     title: "Salda z wyciągu",
     ledgerComparison: "Porównanie z księgą główną",
     period: "Okres wyciągu",
-    allImports: "Wszystkie zaimportowane pozycje",
+    allImports: "Wszystkie wyciągi",
     verified: "Salda wyciągu sprawdzone",
     unverifiedHint:
       "Ten import nie ma zweryfikowanego salda otwarcia i zamknięcia. Nadal możesz dopasować transakcje.",
@@ -363,7 +372,7 @@ export const translations: typeof enTranslations = {
     },
     basis: {
       reference: "Ten sam tytuł przelewu",
-      iban: "IBAN",
+      iban: "Ten sam numer konta bankowego",
       amount_date: "Ta sama kwota, zbliżona data",
       fx_tolerance: "Mała różnica prowizji lub kursu",
     },
@@ -384,8 +393,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Otwarte faktury i rachunki",
     types: {
       journal_line: "Zapis księgowy",
-      invoice: "Otwarta faktura",
-      bill: "Nieopłacona faktura zakupu",
+      invoice: "Faktura dla klienta",
+      bill: "Faktura od dostawcy",
       account: "Konto księgowe",
     },
   },
@@ -412,14 +421,14 @@ export const translations: typeof enTranslations = {
   reconcile: {
     others: "Pokaż inne otwarte dokumenty ({{count}})",
     progress: "Dopasowano {{done}} z {{total}}",
-    list: "Wszystkie transakcje",
+    list: "Transakcje do przypisania",
     linkedEntry: "Powiązany zapis",
     linked: "Dopasowano: {{line}} do {{target}}",
     booked: "Zaksięgowano: {{line}} na {{target}}",
     show: "Zobacz",
     open: "Otwórz",
     openEntry: "Otwórz zapis",
-    linkedTo: "Powiązano z {{entry}}",
+    linkedTo: "Połączono z zapisem {{entry}}",
     undoHint:
       "{{line}} znów będzie do dopasowania. To, co zaksięgowano przy dopasowaniu, zostanie wycofane z dzisiejszą datą.",
     undoReason: "Dopasowane przez pomyłkę",
@@ -435,7 +444,12 @@ export const translations: typeof enTranslations = {
       "W księgach nic jeszcze nie pasuje do tej transakcji. Co to było?",
     confirm: "Potwierdź dopasowanie",
     skip: "Pomiń",
-    otherwise: "Coś innego? Wskaż, co to było",
+    otherwise: "Zaksięguj bez faktury lub paragonu",
+    backToList: "Wróć do transakcji",
+    undoing: "Cofanie przypisania…",
+    chooseCategory: "Wybierz, czego dotyczy płatność, aby ją zaksięgować.",
+    suggestedCategory:
+      "Opis płatności pasuje do tej kategorii. Możesz ją zmienić.",
     bookTo: "Wybierz, za co to było",
     book: "Zaksięguj",
     private: "Prywatne ({{account}})",

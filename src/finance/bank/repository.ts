@@ -1046,15 +1046,16 @@ export class BankReconciliationRepository {
       const reconciliationStatus = accountStatuses.find(
         (s) => s.accountId === accountId,
       );
-      const [statementCounts] = statement
-        ? await db
-            .select({
-              total: count(),
-              matched: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)::int`,
-            })
-            .from(bankStatementLines)
-            .where(and(accountScope, dateCondition))
-        : [];
+      const [statementCounts] =
+        statement || bookingRange
+          ? await db
+              .select({
+                total: count(),
+                matched: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)::int`,
+              })
+              .from(bankStatementLines)
+              .where(and(accountScope, dateCondition))
+          : [];
       const statementComparison = statement
         ? {
             id: statement.id,
@@ -1340,11 +1341,22 @@ export class BankReconciliationRepository {
           ...getTableColumns(bankStatementLineSplits),
           accountCode: accountNodes.code,
           accountName: accountNodes.name,
+          documentNumber: sql<
+            string | null
+          >`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId}, ${paymentBills.billNumber})`,
         })
         .from(bankStatementLineSplits)
         .leftJoin(
           accountNodes,
           eq(accountNodes.id, bankStatementLineSplits.accountId),
+        )
+        .leftJoin(
+          paymentInvoices,
+          eq(paymentInvoices.id, bankStatementLineSplits.invoiceId),
+        )
+        .leftJoin(
+          paymentBills,
+          eq(paymentBills.id, bankStatementLineSplits.billId),
         )
         .where(eq(bankStatementLineSplits.bankStatementLineId, line.id))
         .orderBy(asc(bankStatementLineSplits.createdAt));
@@ -1358,6 +1370,7 @@ export class BankReconciliationRepository {
           row.accountId ??
           row.id,
         amount: row.amount,
+        documentNumber: row.documentNumber,
         description:
           row.description && readableEntryText(row.description, locale),
         accountName:
@@ -1400,6 +1413,7 @@ export class BankReconciliationRepository {
         reasons: MatchReason[];
       }> = [];
       if (!line.matchedJournalLineId && !line.matchedAt) {
+        const lineUnits = bankUnits(line.amount);
         const balanceParts = getInvoiceOpenBalanceParts(
           db,
           line.companyId,
@@ -1448,7 +1462,7 @@ export class BankReconciliationRepository {
             currency: inv.currency,
             dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
             reasons: matchReasons({
-              amount: openCents === Math.round(Number(line.amount) * 100),
+              amount: lineUnits === BigInt(openCents) * BigInt(100),
               dayDistance: inv.dueDate
                 ? dateDistanceDays(line.bookedDate, inv.dueDate)
                 : undefined,
@@ -1506,9 +1520,7 @@ export class BankReconciliationRepository {
             currency: bill.currency,
             dueDate: bill.dueDate?.toISOString().slice(0, 10) ?? null,
             reasons: matchReasons({
-              amount:
-                Math.round(bill.total * 100) ===
-                Math.round(-Number(line.amount) * 100),
+              amount: lineUnits === -BigInt(open),
               dayDistance: bill.dueDate
                 ? dateDistanceDays(line.bookedDate, bill.dueDate)
                 : undefined,
