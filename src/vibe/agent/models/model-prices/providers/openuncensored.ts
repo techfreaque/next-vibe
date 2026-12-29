@@ -3,16 +3,14 @@
  *
  * - GET https://api.openuncensored.com/v1/models/<id>
  *   One model with every host OpenUncensored routes it to: status
- *   (online / degraded / offline), supports_tools and per-1M-token USD
+ *   (online / degraded / offline), capabilities and per-1M-token USD
  *   pricing (input, output, cache read).
  *
  * The model-level `pricing` on /v1/models is the minimum over ALL hosts,
  * offline ones included (checked 2026-11-26: GLM 5.3 Flash listed at an
  * offline host's $0.12 while the cheapest online one charged $0.20). The
- * provider sends `X-OU-Strategy: cheapest`, so a call lands on the cheapest
- * host that can serve it. This fetcher stores that host's price: the
- * cheapest ONLINE host that supports tool calls (every chat turn sends
- * tools), or the most any of them asks where the route's `priceBasis` says so.
+ * adapter pins a priced, eligible host where possible. Catalog scans retain
+ * the cheapest serving tariff, or the ceiling requested by `priceBasis`.
  * No such host = a failure, never a price, so routing keeps the
  * last verified price and the price report flags the route.
  */
@@ -46,6 +44,9 @@ const hostSchema = z.object({
   status: z.string(),
   upstream_model: z.string().nullish(),
   supports_tools: z.boolean().nullish(),
+  supports_streaming: z.boolean().nullish(),
+  supports_vision: z.boolean().nullish(),
+  rate_limit: z.object({ limited: z.boolean().nullish() }).nullish(),
   circuit_breaker: z
     .object({ last_error: z.string().nullish() })
     .nullish()
@@ -77,11 +78,20 @@ interface PricedHost {
   cacheRead: number | undefined;
 }
 
-function referencePrice(host: PricedHost): number {
-  return (
-    host.input * PRICE_REFERENCE_INPUT_TOKENS +
-    host.output * PRICE_REFERENCE_OUTPUT_TOKENS
-  );
+interface RequestQuote {
+  inputTokens: number;
+  outputTokens: number;
+  needsVision: boolean;
+}
+
+const referenceRequest: RequestQuote = {
+  inputTokens: PRICE_REFERENCE_INPUT_TOKENS,
+  outputTokens: PRICE_REFERENCE_OUTPUT_TOKENS,
+  needsVision: false,
+};
+
+function requestPrice(host: PricedHost, request = referenceRequest): number {
+  return host.input * request.inputTokens + host.output * request.outputTokens;
 }
 
 /** Read a published tariff independently of the host's availability. */
@@ -108,16 +118,26 @@ function readHostPrice(host: OpenUncensoredHost): PricedHost | undefined {
  */
 export function cheapestServingHost(
   hosts: readonly OpenUncensoredHost[],
+  request = referenceRequest,
 ): PricedHost | undefined {
-  return servingHostPrices(hosts).toSorted(
-    (a, b) => referencePrice(a) - referencePrice(b),
+  return servingHostPrices(hosts, request.needsVision).toSorted(
+    (a, b) => requestPrice(a, request) - requestPrice(b, request),
   )[0];
 }
 
 /** Published tariffs of the hosts that can serve a tool-calling turn now. */
-function servingHostPrices(hosts: readonly OpenUncensoredHost[]): PricedHost[] {
+function servingHostPrices(
+  hosts: readonly OpenUncensoredHost[],
+  needsVision = false,
+): PricedHost[] {
   return hosts
-    .filter((host) => host.status === "online" && host.supports_tools !== false)
+    .filter(
+      (host) =>
+        host.status === "online" &&
+        host.supports_tools !== false &&
+        host.supports_streaming !== false &&
+          (!needsVision || host.supports_vision === true),
+    )
     .map(readHostPrice)
     .filter((host) => host !== undefined);
 }
@@ -134,7 +154,7 @@ export function servingHostCeiling(
 ): PricedHost | undefined {
   const priced = servingHostPrices(hosts);
   const costliest = priced.toSorted(
-    (a, b) => referencePrice(b) - referencePrice(a),
+    (a, b) => requestPrice(b) - requestPrice(a),
   )[0];
   if (!costliest) {
     return undefined;
@@ -179,8 +199,8 @@ export function emptyHostAccounts(body: JSONValue): EmptyHostAccount | null {
     )
     .map(readHostPrice)
     .filter((host) => host !== undefined)
-    .filter((host) => !now || referencePrice(host) < referencePrice(now))
-    .toSorted((a, b) => referencePrice(a) - referencePrice(b));
+    .filter((host) => !now || requestPrice(host) < requestPrice(now))
+    .toSorted((a, b) => requestPrice(a) - requestPrice(b));
   const [cheapest] = empty;
   return cheapest
     ? {
@@ -361,6 +381,7 @@ export async function fetchOpenUncensoredPricedHost(
   providerModel: string,
   fetchImpl: typeof globalThis.fetch,
   requestSignal?: AbortSignal,
+  request?: RequestQuote,
 ): Promise<RoutingQuote> {
   const lookup = await fetchPricingCatalog(
     providerModel,
@@ -379,9 +400,10 @@ export async function fetchOpenUncensoredPricedHost(
   }
   const hosts = (lookup.model.providers ?? []).filter(
     (host): host is OpenUncensoredHost =>
-      typeof host?.pricing?.cache_read_per_mtok === "number",
+      typeof host?.pricing?.cache_read_per_mtok === "number" &&
+      host.rate_limit?.limited !== true,
   );
-  const rates = cheapestServingHost(hosts);
+  const rates = cheapestServingHost(hosts, request);
   if (rates === undefined) {
     return { status: "no-eligible-tariff" };
   }

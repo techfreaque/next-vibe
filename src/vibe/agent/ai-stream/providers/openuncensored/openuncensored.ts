@@ -51,6 +51,7 @@ import {
   calculateTokenCostUsd,
   isModelOptionTokenBased,
   type ModelOptionBase,
+  PRICE_REFERENCE_OUTPUT_TOKENS,
   upstreamCostToCredits,
 } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
@@ -119,13 +120,6 @@ import {
 
 /** Routing strategy header: cheapest host, matching the listed price. */
 const OPENUNCENSORED_STRATEGY = "cheapest";
-/** These models have returned the router's name with no matching tariff. */
-const MODELS_REQUIRING_PRICED_HOST = new Set([
-  "glm-5.3-uncensored",
-  "kimi-k3.1-pro-uncensored",
-  "mimo-v2.6-flash-abliterated",
-]);
-
 const costExtractor: MetadataExtractor = {
   extractMetadata: ({ parsedBody }) => {
     const receipt = readOpenUncensoredReceipt(parsedBody);
@@ -234,8 +228,8 @@ export function openUncensoredHasRouteFailover(
 }
 
 /**
- * Price a hold and output cap at the tariff that the next request will pin,
- * or, for a call the router places itself, at the costliest serving host.
+ * Budget at the current host ceiling because the prepared request chooses
+ * its host later and the provider may place a request we cannot pin.
  */
 export async function getOpenUncensoredBudgetModel(
   languageModel: string | { provider: string },
@@ -249,9 +243,7 @@ export async function getOpenUncensoredBudgetModel(
   ) {
     return model;
   }
-  const rates =
-    (await adapter.quoteNextCall(signal)) ??
-    (await adapter.quoteUnpinnedCeiling(signal));
+  const rates = await adapter.quoteBudgetCeiling(signal);
   if (!rates) {
     return model;
   }
@@ -458,8 +450,6 @@ function missingPriceEvidence(
 }
 
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
-  private nextCallQuote?: NonNullable<OpenUncensoredAttempt["routingQuote"]>;
-
   private readonly hostPrices = new Map<
     string,
     ReturnType<OpenUncensoredChatModel["lookupHostPrice"]>
@@ -859,7 +849,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         ? this.agreedRates(quoted, model, host, upstreamModel)
         : undefined;
     const lookup =
-      costUsd === null && !pinnedRates && host
+      !pinnedRates && host
         ? await this.getHostPrice(model, host, upstreamModel || undefined)
         : undefined;
     const rates = pinnedRates ?? lookup?.rates;
@@ -939,6 +929,29 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       )
         ? this.logger.warn.bind(this.logger)
         : this.logger.info.bind(this.logger);
+    const servingTariff = rates
+      ? {
+          inputTokenCost: rates.input,
+          outputTokenCost: rates.output,
+          cacheReadTokenCost: rates.cacheRead,
+        }
+      : undefined;
+    // A reported dollar amount does not establish a tariff on its own.
+    const receiptTariff =
+      costUsd === null
+        ? tariff
+        : servingTariff &&
+            Math.abs(
+              calculateTokenCostUsd(
+                servingTariff,
+                inputTokens,
+                outputTokens,
+                cachedInputTokens,
+                cacheWriteTokens,
+              ) - costUsd,
+            ) < 1e-8
+          ? servingTariff
+          : undefined;
     const billingBasis =
       costUsd !== null
         ? "reported-cost"
@@ -1039,13 +1052,15 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           estimatedInput,
           estimatedOutput,
         },
-        ...(tariff?.inputTokenCost !== undefined &&
-          tariff.outputTokenCost !== undefined && {
+        ...(receiptTariff?.inputTokenCost !== undefined &&
+          receiptTariff.outputTokenCost !== undefined && {
             tariff: {
-              input: tariff.inputTokenCost,
-              output: tariff.outputTokenCost,
-              cacheRead: tariff.cacheReadTokenCost ?? tariff.inputTokenCost,
-              cacheWrite: tariff.inputTokenCost,
+              input: receiptTariff.inputTokenCost,
+              output: receiptTariff.outputTokenCost,
+              cacheRead:
+                receiptTariff.cacheReadTokenCost ??
+                receiptTariff.inputTokenCost,
+              cacheWrite: receiptTariff.inputTokenCost,
             },
           }),
       },
@@ -1203,40 +1218,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       : undefined;
   }
 
-  private canQuoteModel(): boolean {
-    return (
-      this.listedRoute?.providerModel === this.modelId &&
-      MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
-    );
-  }
-
-  async quoteNextCall(signal: AbortSignal): Promise<HostPriceLookup["rates"]> {
-    if (!this.canQuoteModel()) {
-      return undefined;
-    }
-    const quote = await fetchOpenUncensoredPricedHost(
-      this.modelId,
-      this.fetchImpl,
-      signal,
-    );
-    this.nextCallQuote = quote;
-    return quote.status === "found" ? quote.rates : undefined;
-  }
-
-  /**
-   * Unpinned calls (models outside MODELS_REQUIRING_PRICED_HOST): the router
-   * may serve them from any online host, so budget at the costliest one.
-   * Prod 2026-12-07 (A0f3rtLMSMghSsnE): a 1.1-credit wallet was capped at the
-   * listed $0.12/$0.45 DeepSeek V4.1 Flash tariff, the router served it at
-   * $0.28/$1.12 and the 1.7-credit charge exceeded the balance.
-   */
-  async quoteUnpinnedCeiling(
+  async quoteBudgetCeiling(
     signal: AbortSignal,
   ): Promise<HostPriceLookup["rates"]> {
-    if (
-      this.canQuoteModel() ||
-      this.listedRoute?.providerModel !== this.modelId
-    ) {
+    if (this.listedRoute?.providerModel !== this.modelId) {
       return undefined;
     }
     return await fetchOpenUncensoredServingCeiling(
@@ -1250,18 +1235,32 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     options: CallOptions;
     quote: OpenUncensoredAttempt["routingQuote"];
   }> {
-    const prequoted = this.nextCallQuote;
-    this.nextCallQuote = undefined;
+    const needsVision = options.prompt.some(
+      (message) =>
+        Array.isArray(message.content) &&
+        message.content.some(
+          (part) =>
+            part.type === "file" &&
+            part.mediaType.toLowerCase().startsWith("image/"),
+        ),
+    );
     const quote =
-      this.canQuoteModel() &&
+      this.listedRoute?.providerModel === this.modelId &&
       options.providerOptions?.[ApiProvider.OPENUNCENSORED]?.routing ===
         undefined
-        ? (prequoted ??
-          (await fetchOpenUncensoredPricedHost(
+        ? await fetchOpenUncensoredPricedHost(
             this.modelId,
             this.fetchImpl,
             options.abortSignal,
-          )))
+            {
+              inputTokens: estimatePromptTokens(options),
+              outputTokens: Math.min(
+                options.maxOutputTokens ?? PRICE_REFERENCE_OUTPUT_TOKENS,
+                PRICE_REFERENCE_OUTPUT_TOKENS,
+              ),
+              needsVision,
+            },
+          )
         : undefined;
     this.attempts.beginCall(quote);
     if (quote?.status !== "found") {

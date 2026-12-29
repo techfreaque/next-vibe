@@ -6,7 +6,7 @@ import {
   type ModelOptionBase,
 } from "../../../models/models";
 import { chatModelOptionsPool } from "../../models";
-import { keepsMarginAtShownPrice } from "./shown-price";
+import { compareRouteRequestCost, keepsMarginAtShownPrice, routingTokens } from "./shown-price";
 
 const nano = chatModelOptionsPool.find(
   (option) =>
@@ -40,3 +40,17 @@ it.each([
     expect(keepsMarginAtShownPrice(next, shown)).toBe(keeps);
   },
 );
+
+it("ranks the funded cost of the request and applies the same token mix to its margin", () => {
+  if (!nano) {
+    expect.unreachable("NanoGPT needs a token-priced chat route");
+  }
+  const inputCheap = { ...nano, inputTokenCost: 0.1, outputTokenCost: 4 };
+  const outputCheap = { ...nano, inputTokenCost: 0.4, outputTokenCost: 0.4 };
+  const short = routingTokens(1_000);
+  const long = routingTokens(100_000);
+  expect(compareRouteRequestCost(short)(inputCheap, outputCheap)).toBeGreaterThan(0);
+  expect(compareRouteRequestCost(long)(inputCheap, outputCheap)).toBeLessThan(0);
+  expect(keepsMarginAtShownPrice(inputCheap, outputCheap, short)).toBe(false);
+  expect(keepsMarginAtShownPrice(inputCheap, outputCheap, long)).toBe(true);
+});

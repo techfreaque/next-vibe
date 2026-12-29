@@ -90,13 +90,34 @@ export type NextRoute = ModelOptionBase & {
   readonly sameHostFirst?: boolean;
 };
 
-/**
- * Whether `next` keeps our net margin when the person pays no more than the
- * price shown. Measured on the reference message that also orders the routes.
- */
+/** Estimate one request before usage arrives, assuming a cold cache. */
+export function routingTokens(
+  inputTokens = PRICE_REFERENCE_INPUT_TOKENS,
+): PricedTokens {
+  return {
+    inputTokens,
+    outputTokens: PRICE_REFERENCE_OUTPUT_TOKENS,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 0,
+    promptCountKnown: true,
+  };
+}
+
+/** Compare funded request costs using the applicable token tiers. */
+export function compareRouteRequestCost(tokens: PricedTokens) {
+  return (a: ModelOptionBase, b: ModelOptionBase): number =>
+    typeof a.creditCost === "number" || typeof b.creditCost === "number"
+      ? Number(typeof b.creditCost === "number") -
+        Number(typeof a.creditCost === "number")
+      : listedTokenCostUsd(a, tokens) * cashPerTariffUsd(a.apiProvider) -
+        listedTokenCostUsd(b, tokens) * cashPerTariffUsd(b.apiProvider);
+}
+
+/** Whether the request keeps its net margin under the displayed ceiling. */
 export function keepsMarginAtShownPrice(
   next: ModelOptionBase,
   shown: ModelOptionBase,
+  tokens = routingTokens(),
 ): boolean {
   if (
     typeof next.creditCost === "number" ||
@@ -104,20 +125,18 @@ export function keepsMarginAtShownPrice(
   ) {
     return true;
   }
-  const tokens: PricedTokens = {
-    inputTokens: PRICE_REFERENCE_INPUT_TOKENS,
-    outputTokens: PRICE_REFERENCE_OUTPUT_TOKENS,
-    cachedInputTokens: 0,
-    cacheWriteTokens: 0,
-  };
   const costUsd = listedTokenCostUsd(next, tokens);
   const { credits } = capAtShownPrice(next, shown, tokens, {
     credits: calculateCreditCost(
       next,
       tokens.inputTokens,
       tokens.outputTokens,
-      0,
-      0,
+      tokens.cachedInputTokens,
+      tokens.cacheWriteTokens,
+      tokens.imageOutputTokens,
+      tokens.hourWriteTokens,
+      tokens.requestStartedAt,
+      tokens.promptCountKnown,
     ),
     costUsd,
   });

@@ -32,7 +32,10 @@ import {
   resolveUncensoredAiApiKey,
   resolveWalletProviderApiKey,
 } from "../../../env";
-import { ApiProvider } from "../../../models/models";
+import {
+  ApiProvider,
+  PRICE_REFERENCE_INPUT_TOKENS,
+} from "../../../models/models";
 import {
   endedChatModelRoute,
   freeOfferEndedMessage,
@@ -58,8 +61,10 @@ import {
   isRouteStalled,
 } from "../../providers/routing/route-stall-breaker";
 import {
+  compareRouteRequestCost,
   keepsMarginAtShownPrice,
   type NextRoute,
+  routingTokens,
 } from "../../providers/routing/shown-price";
 import { isNanoGptClaude55 } from "../../providers/wire/claude-55-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
@@ -69,6 +74,7 @@ import {
   CreditValidatorHandler,
   type SetupCreditRefusal,
 } from "../billing/credit-validator-handler";
+import { estimateTextTokens } from "../billing/token-estimator";
 import { modelDownMessage } from "../model-choice/route-refusal-failover";
 import type { ModelCreditStage } from "../timing/turn-evidence";
 import { historyHoldsPicture } from "./history-picture";
@@ -104,7 +110,7 @@ async function lastThreadPromptTokens(
     return Number.isFinite(tokens) && tokens > 0 ? tokens : null;
   } catch (error) {
     logger.warn(
-      "[Setup] Thread context size read failed; plan quota uses its margin",
+      "[Setup] Thread context size read failed; using the reference prompt size",
       {
         threadId,
         error: error instanceof Error ? error.message : String(error),
@@ -312,33 +318,48 @@ export async function runModelCreditPhase(params: {
     availability,
     skipsImageRoute,
   );
-  // The price shown is that of the model's first route, also when a picture or
-  // a stall sends the turn to another one.
-  const shownPrice = getChatModelForUser(data.model, user, availability);
+  // The composer quotes the first route that can see the conversation's pictures.
+  const shownPrice = primaryRoute;
   const fixtureReplay = await checkFixtureReplay();
-  // Context size of the turn for the plan quota's reserve guard: read only
-  // while a plan route could lead at all.
-  const quotaPromptTokens =
-    fixtureReplay ||
-    coreEnv.NODE_ENV === Environment.TEST ||
-    !isProviderQuotaOpen(ApiProvider.GAB_AI)
-      ? null
-      : await measure("quotaPromptHistory", () =>
+  const liveRouting = !fixtureReplay && coreEnv.NODE_ENV !== Environment.TEST;
+  const hasAlternative = hasRoute(
+    (option) => option === primaryRoute || skipsImageRoute(option),
+  );
+  const quotaOpen = liveRouting && isProviderQuotaOpen(ApiProvider.GAB_AI);
+  const recentInputTokens =
+    liveRouting && (hasAlternative || quotaOpen)
+      ? await measure("quotaPromptHistory", () =>
           lastThreadPromptTokens(data.threadId, logger),
-        );
+        )
+      : null;
+  const requestTokens = routingTokens(
+    (recentInputTokens ?? PRICE_REFERENCE_INPUT_TOKENS) +
+      estimateTextTokens(data.content, 3.5),
+  );
+  const compareCost =
+    liveRouting && hasAlternative
+      ? compareRouteRequestCost(requestTokens)
+      : undefined;
   // A plan route whose balance cannot cover its authorization is a certain
   // refusal: passed over like a stalled route (quota-routes.ts).
   const isRouteSkipped = (option: ChatModelOption): boolean =>
     skipsImageRoute(option) ||
     isRouteStalled(option, undefined, stallRequester) ||
-    isQuotaRouteShort(option, quotaPromptTokens);
+    isQuotaRouteShort(option, recentInputTokens);
   // With every picture route on hold the turn stays on the best of them: the
   // person gets its answer or its real error, never an answer from a text-only
   // route that cannot see the picture.
   const keepPicture = (route: ChatModelOption): ChatModelOption =>
     skipsImageRoute(route) ? primaryRoute : route;
   const failoverRoute = keepPicture(
-    getChatModelForUser(data.model, user, availability, isRouteSkipped),
+    getChatModelForUser(
+      data.model,
+      user,
+      availability,
+      isRouteSkipped,
+      undefined,
+      compareCost,
+    ),
   );
   // Tests keep the price order: a live plan balance must not change which
   // route a recorded fixture or an assertion sees.
@@ -354,11 +375,15 @@ export async function runModelCreditPhase(params: {
             isRouteSkipped,
             (option) =>
               isQuotaRouteOpen(option, logger, Date.now(), (route) =>
-                estimateQuotaTurn(route, quotaPromptTokens),
+                estimateQuotaTurn(route, recentInputTokens),
               ),
+            compareCost,
           ),
         );
-  const failover = failoverRoute !== primaryRoute && !fixtureReplay;
+  const failover =
+    isRouteSkipped(primaryRoute) &&
+    failoverRoute !== primaryRoute &&
+    !fixtureReplay;
   // A route in a slow spell hands this request to a host of the same model
   // that is fast right now (route-speed.ts). Never a plan route: its requests
   // are paid for already.
@@ -376,6 +401,7 @@ export async function runModelCreditPhase(params: {
               option === servingRoute ||
               isRouteSkipped(option) ||
               !isFaster(option),
+            compareCost,
           ),
         );
   const modelConfig = faster?.host ?? servingRoute;
@@ -557,6 +583,8 @@ export async function runModelCreditPhase(params: {
             !failoverProviders.includes(option.apiProvider) ||
             skipsImageRoute(option) ||
             isRouteStalled(option, undefined, stallRequester),
+          undefined,
+          compareCost,
         )
       : undefined;
   const midStreamFailoverRoute =
@@ -580,6 +608,7 @@ export async function runModelCreditPhase(params: {
           sameHostFirst: !keepsMarginAtShownPrice(
             midStreamFailoverRoute,
             shownPrice,
+            requestTokens,
           ),
         },
       }),

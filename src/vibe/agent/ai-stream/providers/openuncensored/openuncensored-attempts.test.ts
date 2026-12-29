@@ -469,6 +469,30 @@ describe("OpenUncensored attempt settlement", () => {
       .toBe(1);
   });
 
+  it("keeps a reported charge without attributing an unverified tariff", async () => {
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) => url.includes("/models/") ? catalog() : sse("req_priced", [
+        ...finished.slice(0, -1),
+        'data: {"choices":[],"ou":{"cost_usd":0.00000987}}',
+        "data: [DONE]",
+      ])),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    const result = streamText({ model, prompt });
+    expect(await result.text).toBe("hi");
+    const charge = await takeOpenUncensoredCharge(model, "chat-turn");
+    const receipt = charge?.upstreamCost.providerRequests?.[0];
+    expect(receipt).toMatchObject({
+      id: "req_priced",
+      usd: 0.00000987,
+      billingBasis: "reported-cost",
+    });
+    expect(receipt?.tariff).toBeUndefined();
+  });
+
   // Owner decision 2026-12-15: the busy attempt the provider cut with its
   // error event is absorbed provider cost, never part of the user's charge.
   it("absorbs a busy attempt the provider cut and bills its successful retry", async () => {

@@ -62,7 +62,11 @@ import {
   type ProviderFamilyHold,
   type ProviderModelHold,
 } from "../../providers/routing/route-stall-breaker";
-import { keepsMarginAtShownPrice } from "../../providers/routing/shown-price";
+import {
+  compareRouteRequestCost,
+  keepsMarginAtShownPrice,
+  routingTokens,
+} from "../../providers/routing/shown-price";
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
@@ -153,6 +157,7 @@ export async function nextWiderContextRoute(
     user,
     await getEnvAvailability(),
     isUnsuitable,
+    compareRouteRequestCost(routingTokens(inputTokens)),
   );
 }
 

@@ -295,6 +295,32 @@ describe("OpenUncensoredPriceFetcher", () => {
 });
 
 describe("fetchOpenUncensoredPricedHost", () => {
+  it("selects the cheapest host for the request among hosts that can serve it", async () => {
+    const model = "priced-model";
+    const fetchImpl = stubFetch(() => Response.json({
+      id: model,
+      providers: HOSTS.map((host) => host.name === "uncensuredai"
+        ? { ...host, supports_vision: true }
+        : host),
+    }));
+    const signal = new AbortController().signal;
+    expect(await fetchOpenUncensoredPricedHost(model, fetchImpl, signal, {
+      inputTokens: 1,
+      outputTokens: 1_500,
+      needsVision: false,
+    })).toMatchObject({ status: "found", rates: { name: "uncensuredai" } });
+    expect(await fetchOpenUncensoredPricedHost(model, fetchImpl, signal, {
+      inputTokens: 100_000,
+      outputTokens: 1_500,
+      needsVision: false,
+    })).toMatchObject({ status: "found", rates: { name: "heabsy" } });
+    expect(await fetchOpenUncensoredPricedHost(model, fetchImpl, signal, {
+      inputTokens: 100_000,
+      outputTokens: 1_500,
+      needsVision: true,
+    })).toMatchObject({ status: "found", rates: { name: "uncensuredai" } });
+  });
+
   it("uses the catalog recovered after a routing outage for the next turn", async () => {
     const model = "glm-5.3-uncensored";
     let catalogRequests = 0;

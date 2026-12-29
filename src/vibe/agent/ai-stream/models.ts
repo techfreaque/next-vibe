@@ -534,12 +534,14 @@ export function getChatModelForUser(
   availability: AgentEnvAvailability,
   isRouteSkipped?: (option: ChatModelOption) => boolean,
   isQuotaOpen?: (option: ChatModelOption) => boolean,
+  compareCost?: (a: ChatModelOption, b: ChatModelOption) => number,
 ): ChatModelOption {
   const routes = chatModelRoutesForUser(
     modelId,
     user,
     availability,
     isQuotaOpen,
+    compareCost,
   );
   return (
     (isRouteSkipped
@@ -590,10 +592,15 @@ export function findChatModelRouteForUser(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
   isRouteSkipped: (option: ChatModelOption) => boolean,
+  compareCost?: (a: ChatModelOption, b: ChatModelOption) => number,
 ): ChatModelOption | undefined {
-  return chatModelRoutesForUser(modelId, user, availability).find(
-    (option) => !isRouteSkipped(option),
-  );
+  return chatModelRoutesForUser(
+    modelId,
+    user,
+    availability,
+    undefined,
+    compareCost,
+  ).find((option) => !isRouteSkipped(option));
 }
 
 function chatModelRoutesForUser(
@@ -601,6 +608,7 @@ function chatModelRoutesForUser(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
   isQuotaOpen?: (option: ChatModelOption) => boolean,
+  compareCost?: (a: ChatModelOption, b: ChatModelOption) => number,
 ): ChatModelOption[] {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
@@ -612,13 +620,22 @@ function chatModelRoutesForUser(
   );
   const quotaLeads = (option: ChatModelOption): number =>
     isQuotaOpen && isQuotaFirstOption(option) && isQuotaOpen(option) ? 1 : 0;
-  // Stable: everything else keeps the pool's order (length, preferred, price).
-  return isQuotaOpen
+  const preference = (option: ChatModelOption): boolean =>
+    chatModelDefinitions[option.id]?.providers.some(
+      (route) =>
+        route.apiProvider === option.apiProvider &&
+        route.providerModel === option.providerModel &&
+        isPreferredRoute(route),
+    ) ?? false;
+  return isQuotaOpen || compareCost
     ? pooled.toSorted(
         (a, b) =>
           Number(optionHasReducedOutputLimit(a)) -
             Number(optionHasReducedOutputLimit(b)) ||
-          quotaLeads(b) - quotaLeads(a),
+          quotaLeads(b) - quotaLeads(a) ||
+          Number(b.adminOnly === true) - Number(a.adminOnly === true) ||
+          Number(preference(b)) - Number(preference(a)) ||
+          (compareCost?.(a, b) ?? 0),
       )
     : pooled;
 }
