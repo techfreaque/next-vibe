@@ -19,6 +19,7 @@ import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Minus } from "next-vibe/ui/components/icons/Minus";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
+import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
@@ -580,11 +581,17 @@ export function ReceiptPanel({
         {t("widget.receipt.newSale")}
       </Button>
       <Div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onRefund}
+          className="min-h-11 whitespace-normal"
+        >
+          <RotateCcw className="h-4 w-4 shrink-0" />
+          {t("widget.receipt.refund")}
+        </Button>
         <Button type="button" variant="outline" onClick={onOpenReceipt}>
           {t("widget.receipt.open")}
-        </Button>
-        <Button type="button" variant="outline" onClick={onRefund}>
-          {t("widget.receipt.refund")}
         </Button>
       </Div>
     </Div>

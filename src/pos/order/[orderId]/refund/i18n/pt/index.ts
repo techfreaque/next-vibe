@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         "Sessão aberta que faz o pagamento em dinheiro. Por padrão, usa sua sessão aberta em um caixa na moeda da venda.",
     },
     reason: {
-      label: "Motivo",
+      label: "Motivo (obrigatório)",
       description:
         "Por que o dinheiro está sendo devolvido. Fica registrado no reembolso.",
       placeholder: "Por exemplo, item com defeito devolvido",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
       sold: "Vendido: {{quantity}}",
       alreadyRefunded: "{{quantity}} já reembolsado(s)",
       nothingLeft: "Totalmente reembolsado",
-      summary: "Reembolso",
       net: "Líquido",
       vat: "IVA",
+      changeMethod: "Alterar meio de devolução",
       total: "Total do reembolso",
       cashFrom: "Pago da gaveta em {{terminal}}",
       drawerAvailable: "Na gaveta: {{amount}}",
@@ -146,7 +146,6 @@ export const translations: typeof enTranslations = {
       confirm: "Reembolsar",
       cancel: "Cancelar",
       pickItems: "Escolha pelo menos um item.",
-      reasonMissing: "Informe um motivo.",
       loading: "Carregando venda",
       viewRefunds: "Ver reembolsos",
       newSale: "Voltar à venda",

@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         "Offene Sitzung, aus der das Bargeld ausgezahlt wird. Standard ist deine offene Sitzung an einer Kasse in der Währung des Verkaufs.",
     },
     reason: {
-      label: "Grund",
+      label: "Grund (Pflichtfeld)",
       description:
         "Warum das Geld zurückgeht. Wird bei der Erstattung gespeichert.",
       placeholder: "Zum Beispiel: beschädigten Artikel zurückgegeben",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
       sold: "{{quantity}} verkauft",
       alreadyRefunded: "{{quantity}} bereits erstattet",
       nothingLeft: "Vollständig erstattet",
-      summary: "Erstattung",
       net: "Ohne Mehrwertsteuer",
       vat: "Mehrwertsteuer",
+      changeMethod: "Zahlungsart ändern",
       total: "Geld zurück",
       cashFrom: "Geld zurück aus dieser Kasse: {{terminal}}",
       drawerAvailable: "In der Lade: {{amount}}",
@@ -148,7 +148,6 @@ export const translations: typeof enTranslations = {
       confirm: "Rückgabe speichern",
       cancel: "Abbrechen",
       pickItems: "Wähle mindestens einen Artikel.",
-      reasonMissing: "Gib einen Grund an.",
       loading: "Verkauf wird geladen",
       viewRefunds: "Bisherige Rückgaben ansehen",
       newSale: "Zurück zum Verkauf",

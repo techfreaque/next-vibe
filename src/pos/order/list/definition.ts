@@ -230,6 +230,7 @@ const { GET } = createEndpoint({
       title: "orderNumber",
       presentation: {
         heading: "products",
+        wrapTitle: true,
         reference: "orderNumber",
         priority: [
           "createdAt",

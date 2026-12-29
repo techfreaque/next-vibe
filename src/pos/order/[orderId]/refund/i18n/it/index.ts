@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         "Sessione aperta che paga i contanti. Di default è la tua sessione aperta su una cassa nella valuta della vendita.",
     },
     reason: {
-      label: "Motivo",
+      label: "Motivo (obbligatorio)",
       description:
         "Perché il denaro torna indietro. Resta salvato con il rimborso.",
       placeholder: "Ad esempio: articolo danneggiato restituito",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
       sold: "Venduti {{quantity}}",
       alreadyRefunded: "{{quantity}} già rimborsati",
       nothingLeft: "Rimborsato per intero",
-      summary: "Rimborso",
       net: "Netto",
       vat: "IVA",
+      changeMethod: "Cambia metodo di rimborso",
       total: "Totale rimborso",
       cashFrom: "Pagato dal cassetto di {{terminal}}",
       drawerAvailable: "Nel cassetto: {{amount}}",
@@ -146,7 +146,6 @@ export const translations: typeof enTranslations = {
       confirm: "Rimborsa",
       cancel: "Annulla",
       pickItems: "Scegli almeno un articolo.",
-      reasonMissing: "Aggiungi un motivo.",
       loading: "Caricamento vendita",
       viewRefunds: "Vedi rimborsi",
       newSale: "Torna alla vendita",

@@ -426,37 +426,39 @@ export function PosOrderRefundWidget({
               : t("post.success.description")
           }
         >
-          <DetailGrid columns={3}>
-            <DetailField
-              label={t("post.response.refundNumber")}
-              value={result.refundNumber}
-            />
-            <DetailField
-              label={t("post.response.total")}
-              value={money(result.total, result.currency)}
-            />
-            <DetailField
-              label={t("post.response.method")}
-              value={label ? t(label) : result.method}
-            />
-            <DetailField
-              label={t("post.response.refundedTotal")}
-              value={money(result.refundedTotal, result.currency)}
-            />
-            {result.stockReturned > 0 ? (
+          <Div className="flex flex-col gap-3">
+            <DetailGrid columns={3}>
               <DetailField
-                label={t("post.response.stockReturned")}
-                value={formatQuantity(result.stockReturned, locale)}
+                label={t("post.response.refundNumber")}
+                value={result.refundNumber}
               />
-            ) : null}
-          </DetailGrid>
-          <Span className="text-sm">
-            {t(
-              result.fullyRefunded
-                ? "get.widget.fullyRefunded"
-                : "post.widget.moreRefundable",
-            )}
-          </Span>
+              <DetailField
+                label={t("post.response.total")}
+                value={money(result.total, result.currency)}
+              />
+              <DetailField
+                label={t("post.response.method")}
+                value={label ? t(label) : result.method}
+              />
+              <DetailField
+                label={t("post.response.refundedTotal")}
+                value={money(result.refundedTotal, result.currency)}
+              />
+              {result.stockReturned > 0 ? (
+                <DetailField
+                  label={t("post.response.stockReturned")}
+                  value={formatQuantity(result.stockReturned, locale)}
+                />
+              ) : null}
+            </DetailGrid>
+            <Span className="text-sm">
+              {t(
+                result.fullyRefunded
+                  ? "get.widget.fullyRefunded"
+                  : "post.widget.moreRefundable",
+              )}
+            </Span>
+          </Div>
         </ResultBanner>
         {interactive && (
           <Div className="flex flex-wrap justify-end gap-2">
@@ -646,9 +648,9 @@ export function PosOrderRefundWidget({
                   return (
                     <Div
                       key={line.orderItemId}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
                     >
-                      <Div className="flex min-w-0 flex-1 basis-44 flex-col gap-0.5">
+                      <Div className="flex min-w-24 flex-1 flex-col gap-0.5">
                         <Span className="text-sm font-medium [overflow-wrap:anywhere]">
                           {line.description}
                         </Span>
@@ -753,46 +755,55 @@ export function PosOrderRefundWidget({
                   {planError}
                 </Span>
               )}
+              {selection.length === 0 && (
+                <Span className="text-xs text-muted-foreground">
+                  {t("post.widget.pickItems")}
+                </Span>
+              )}
             </Div>
           </SectionGroup>
 
+          <TextareaFieldWidget fieldName="reason" field={children.reason} />
+
           <Div className="flex flex-col gap-2">
-            <Span className="text-sm font-medium">
-              {t("post.method.label")}
-            </Span>
-            <Div
-              aria-label={t("post.method.label")}
-              className="grid grid-cols-2 gap-2 @md:grid-cols-4"
+            <SectionGroup
+              title={t("post.widget.changeMethod")}
+              subtitle={selectedLabel ? t(selectedLabel) : undefined}
+              collapsible
+              defaultOpen={false}
             >
-              {PosPaymentMethodOptions.map((option) => {
-                const Icon = methodIcons[option.value];
-                const selected = method === option.value;
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={selected}
-                    variant={selected ? "secondary" : "outline"}
-                    disabled={!showActions}
-                    className="h-14 flex-col gap-1"
-                    onClick={() =>
-                      form.setValue("method", option.value, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  >
-                    <Icon className="h-5 w-5" />
-                    <Span className="text-xs font-semibold">
-                      {t(option.label)}
-                    </Span>
-                  </Button>
-                );
-              })}
-            </Div>
-            {isCash &&
-              (cash ? (
-                <Span className="text-sm text-muted-foreground">
+              <Div
+                aria-label={t("post.method.label")}
+                className="grid grid-cols-2 gap-2 @md:grid-cols-4"
+              >
+                {PosPaymentMethodOptions.map((option) => {
+                  const Icon = methodIcons[option.value];
+                  const selected = method === option.value;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={selected}
+                      variant={selected ? "secondary" : "outline"}
+                      disabled={!showActions}
+                      className="h-14 flex-col gap-1"
+                      onClick={() =>
+                        form.setValue("method", option.value, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                    >
+                      <Icon className="h-5 w-5" />
+                      <Span className="text-xs font-semibold">
+                        {t(option.label)}
+                      </Span>
+                    </Button>
+                  );
+                })}
+              </Div>
+              {isCash && cash ? (
+                <Span className="mt-2 text-sm text-muted-foreground">
                   {[
                     t("post.widget.cashFrom", { terminal: cash.terminalName }),
                     t("post.widget.drawerAvailable", {
@@ -800,33 +811,37 @@ export function PosOrderRefundWidget({
                     }),
                   ].join(" · ")}
                 </Span>
-              ) : (
-                <Span className="text-sm text-destructive">
-                  {t("post.widget.noCashSession", {
-                    currency:
-                      new Intl.DisplayNames(stableIntlLocale(locale), {
-                        type: "currency",
-                      }).of(summary.currency) ?? summary.currency,
-                  })}
-                </Span>
-              ))}
+              ) : null}
+            </SectionGroup>
+            {isCash && !cash ? (
+              <Span role="alert" className="text-sm text-destructive">
+                {t("post.widget.noCashSession", {
+                  currency:
+                    new Intl.DisplayNames(stableIntlLocale(locale), {
+                      type: "currency",
+                    }).of(summary.currency) ?? summary.currency,
+                })}
+              </Span>
+            ) : null}
             {drawerShort && (
-              <Span className="text-sm text-destructive">
+              <Span role="alert" className="text-sm text-destructive">
                 {t("post.widget.drawerShort")}
               </Span>
             )}
           </Div>
-
-          <TextareaFieldWidget fieldName="reason" field={children.reason} />
-          {plan?.ok && !reason && (
-            <Span className="text-sm text-muted-foreground">
-              {t("post.widget.reasonMissing")}
-            </Span>
-          )}
         </Div>
 
         <Div className="flex flex-col gap-3 @3xl:sticky @3xl:top-4 @3xl:self-start">
-          <SectionGroup title={t("post.widget.summary")}>
+          <SectionGroup
+            title={t("post.widget.total")}
+            subtitle={
+              <Span className="text-base font-semibold tabular-nums">
+                {money(plan?.ok ? plan.total : 0)}
+              </Span>
+            }
+            collapsible
+            defaultOpen={false}
+          >
             <Div className="flex flex-col gap-2">
               <Div className="flex items-center justify-between text-sm">
                 <Span className="text-muted-foreground">
@@ -844,19 +859,6 @@ export function PosOrderRefundWidget({
                   {money(plan?.ok ? plan.taxAmount : 0)}
                 </Span>
               </Div>
-              <Div className="flex items-center justify-between border-t pt-2">
-                <Span className="text-sm font-semibold">
-                  {t("post.widget.total")}
-                </Span>
-                <Span className="text-xl font-semibold tabular-nums">
-                  {money(plan?.ok ? plan.total : 0)}
-                </Span>
-              </Div>
-              {selection.length === 0 && (
-                <Span className="text-xs text-muted-foreground">
-                  {t("post.widget.pickItems")}
-                </Span>
-              )}
             </Div>
           </SectionGroup>
 

@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         "Sesi aktif yang mengeluarkan uang tunai. Otomatis memakai sesi aktif Anda di kasir dengan mata uang yang sama.",
     },
     reason: {
-      label: "Alasan",
+      label: "Alasan (wajib)",
       description:
         "Alasan pengembalian uang. Disimpan bersama catatan pengembalian dana.",
       placeholder: "Misalnya, barang rusak dikembalikan",
@@ -127,9 +127,9 @@ export const translations: typeof enTranslations = {
       sold: "Terjual {{quantity}}",
       alreadyRefunded: "{{quantity}} sudah dikembalikan",
       nothingLeft: "Dikembalikan penuh",
-      summary: "Pengembalian dana",
       net: "Neto",
       vat: "PPN",
+      changeMethod: "Ubah cara pengembalian uang",
       total: "Total pengembalian",
       cashFrom: "Dibayar dari laci kasir {{terminal}}",
       drawerAvailable: "Di laci: {{amount}}",
@@ -147,7 +147,6 @@ export const translations: typeof enTranslations = {
       confirm: "Kembalikan dana",
       cancel: "Batal",
       pickItems: "Pilih minimal satu item.",
-      reasonMissing: "Tambahkan alasan.",
       loading: "Memuat penjualan",
       viewRefunds: "Lihat pengembalian dana",
       newSale: "Kembali ke penjualan",

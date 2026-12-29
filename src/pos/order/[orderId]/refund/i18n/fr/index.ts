@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         "Session ouverte qui paie les espèces. Par défaut, votre session ouverte sur une caisse dans la devise de la vente.",
     },
     reason: {
-      label: "Motif",
+      label: "Motif (obligatoire)",
       description:
         "Pourquoi l'argent est rendu. Conservé avec le remboursement.",
       placeholder: "Par exemple : article endommagé retourné",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
       sold: "{{quantity}} vendu(s)",
       alreadyRefunded: "{{quantity}} déjà remboursé(s)",
       nothingLeft: "Entièrement remboursé",
-      summary: "Remboursement",
       net: "HT",
       vat: "TVA",
+      changeMethod: "Changer le mode de remboursement",
       total: "Total du remboursement",
       cashFrom: "Payé depuis le tiroir de {{terminal}}",
       drawerAvailable: "Dans le tiroir : {{amount}}",
@@ -146,7 +146,6 @@ export const translations: typeof enTranslations = {
       confirm: "Rembourser",
       cancel: "Annuler",
       pickItems: "Choisissez au moins un article.",
-      reasonMissing: "Ajoutez un motif.",
       loading: "Chargement de la vente",
       viewRefunds: "Voir les remboursements",
       newSale: "Retour à la vente",
