@@ -6,6 +6,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -400,9 +401,15 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       duration: 15,
       saveToStudio: true,
     }).creditCost;
-    expect(await generate(quote + 100)).toMatchObject({
+    const rejectedQuote = await generate(quote + 100);
+    expect(rejectedQuote).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
+      message: t("post.errors.conflict.description"),
+    });
+    expect(httpFailureSource(rejectedQuote)).toMatchObject({
+      denialCode: "studio-video-quote-changed",
+      evidence: { quotedCredits: quote + 100, currentCredits: quote },
     });
     expect(balance).not.toHaveBeenCalled();
     expect(provider).not.toHaveBeenCalled();

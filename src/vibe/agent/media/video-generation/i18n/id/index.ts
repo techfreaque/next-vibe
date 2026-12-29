@@ -137,7 +137,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflik",
-        description: "Terjadi konflik saat membuat video.",
+        description:
+          "Harga video berubah. Muat ulang halaman ini dan periksa harga terbaru sebelum membuat video. Tidak ada kredit yang dipotong.",
       },
       notAVideoModel:
         "Model yang dipilih tidak bisa membuat video. Pilih model video.",

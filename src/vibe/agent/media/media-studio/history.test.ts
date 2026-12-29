@@ -102,7 +102,10 @@ it("persists async progress for its owner and keeps other visitors and kinds iso
   }
 });
 
-it("leaves no history card when a run is refused for missing credits", async () => {
+it.each([
+  ErrorResponseTypes.PAYMENT_REQUIRED,
+  ErrorResponseTypes.CONFLICT,
+])("leaves no history card for a preflight refusal (%s)", async (errorType) => {
   const { t } = creditsScopedTranslation.scopedT(defaultLocale);
   const guest = await createE2EFreeGuest("studio-history-refused");
   const user: JwtPayloadType = {
@@ -124,7 +127,7 @@ it("leaves no history card when a run is refused for missing credits", async () 
       generate: async () =>
         fail({
           message: t("errors.insufficientCredits", { cost: 1000 }),
-          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+          errorType,
         }),
     });
     expect(result.success).toBe(false);

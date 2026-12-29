@@ -134,7 +134,8 @@ export const translations = {
       },
       conflict: {
         title: "Conflict",
-        description: "A conflict occurred during video generation",
+        description:
+          "The video price changed. Reload this page and check the new price before generating. No credits were charged.",
       },
       notAVideoModel:
         "The selected model does not support video generation. Please select a video model.",

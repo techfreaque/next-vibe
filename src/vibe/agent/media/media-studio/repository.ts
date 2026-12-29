@@ -263,6 +263,13 @@ export class MediaStudioRepository {
     // Finish acceptance writes before replacing the receipt with the polling
     // ID or deleting a refused generation.
     await pendingReceiptWrite;
+    if (
+      !owner.created &&
+      !result.success &&
+      result.errorType.errorCode === ErrorResponseTypes.CONFLICT.errorCode
+    ) {
+      return result;
+    }
     const refused = result.success
       ? result.isErrorResponse === true
       : result.errorType.errorCode ===

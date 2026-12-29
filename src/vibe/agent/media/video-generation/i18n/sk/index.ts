@@ -136,7 +136,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflikt",
-        description: "Pri tvorbe videa nastal konflikt.",
+        description:
+          "Cena videa sa zmenila. Obnov stránku a pred vytvorením videa si skontroluj novú cenu. Žiadne kredity sme neodpočítali.",
       },
       notAVideoModel:
         "Vybraný model nevie vytvárať videá. Zvoľ model na tvorbu videa.",

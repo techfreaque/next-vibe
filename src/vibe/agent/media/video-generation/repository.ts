@@ -694,10 +694,22 @@ export class VideoGenerationRepository {
       verifiedStudioQuote !== undefined &&
       verifiedStudioQuote !== creditCost
     ) {
-      return fail({
-        message: t("post.errors.conflict.description"),
-        errorType: ErrorResponseTypes.CONFLICT,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.conflict.description"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        }),
+        "handler-result",
+        "studio-video-quote-changed",
+        {
+          model: videoModel.id,
+          apiProvider: videoModel.apiProvider,
+          durationSeconds,
+          resolution,
+          quotedCredits: verifiedStudioQuote,
+          currentCredits: creditCost,
+        },
+      );
     }
     // AI and MCP callers get the nearest supported length (here: 8) instead
     // of a refusal; only a person who picked the length corrects it first.

@@ -139,7 +139,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflit",
-        description: "Un conflit s'est produit pendant la génération vidéo",
+        description:
+          "Le prix de la vidéo a changé. Rechargez la page et vérifiez le nouveau prix avant de lancer la génération. Aucun crédit n'a été débité.",
       },
       notAVideoModel:
         "Le modèle choisi ne génère pas de vidéos. Choisissez un modèle vidéo.",
