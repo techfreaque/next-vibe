@@ -801,9 +801,9 @@ export const translations: typeof enTranslations = {
     ingestFailed: "Ingesto financiero falló: {{error}}",
     backfill: {
       invalidRange:
-        "Backfill necesita una válida desde la fecha en o antes de la fecha (YYYY - MM - DD)",
+        "Introduce una fecha de inicio válida, igual o anterior a la fecha de fin (YYYY-MM-DD).",
       tooWide:
-        "El rango de relleno es demasiado ancho: en la mayoría de los días {{max}} por carrera",
+        "El intervalo es demasiado largo. Puedes importar hasta {{max}} días por vez.",
     },
   },
   success: {

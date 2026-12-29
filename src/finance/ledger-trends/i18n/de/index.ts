@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     submit: "Entwicklung anzeigen",
     success: "Entwicklung berechnet",
     partialMonth:
-      "Der letzte Monat läuft noch. Seine Werte steigen bis zum Monatsende weiter.",
+      "Der letzte Monat läuft noch. Die Zahlen können sich bis zum Monatsende ändern.",
     summaryTitle: "Richtung",
     perMonth: "Monat",
     monthsTitle: "Monat für Monat",
