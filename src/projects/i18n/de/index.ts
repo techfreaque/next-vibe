@@ -298,8 +298,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Stunden",
       description:
-        "Aufgewendete Zeit, z. B. 1.5 für 90 Minuten. Höchstens 24 pro Tag.",
-      placeholder: "1.5",
+        "Aufgewendete Zeit, z. B. 1,5 für 90 Minuten. Höchstens 24 pro Tag.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Tätigkeit",

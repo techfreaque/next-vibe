@@ -298,8 +298,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Ore",
       description:
-        "Tempo impiegato, ad esempio 1.5 per 90 minuti. Massimo 24 al giorno.",
-      placeholder: "1.5",
+        "Tempo impiegato, ad esempio 1,5 per 90 minuti. Massimo 24 al giorno.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Lavoro svolto",

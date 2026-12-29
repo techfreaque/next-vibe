@@ -295,8 +295,8 @@ export const translations: typeof enTranslations = {
     },
     hours: {
       label: "Hodiny",
-      description: "Odpracovaný čas, napr. 1.5 za 90 minút. Najviac 24 za deň.",
-      placeholder: "1.5",
+      description: "Odpracovaný čas, napr. 1,5 za 90 minút. Najviac 24 za deň.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Vykonaná práca",

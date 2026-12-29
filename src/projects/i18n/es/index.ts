@@ -297,8 +297,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Horas",
       description:
-        "Tiempo dedicado, por ejemplo 1.5 para 90 minutos. Máximo 24 por día.",
-      placeholder: "1.5",
+        "Tiempo dedicado, por ejemplo 1,5 para 90 minutos. Máximo 24 por día.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Trabajo realizado",

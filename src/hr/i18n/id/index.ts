@@ -509,7 +509,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Jenis cuti",
-    titleShort: "Jenis",
+    titleShort: "Jenis cuti",
     description:
       "Jenis cuti yang tersedia di perusahaan Anda beserta aturannya.",
     success: {

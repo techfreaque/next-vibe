@@ -495,7 +495,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "छुट्टी के प्रकार",
-    titleShort: "प्रकार",
+    titleShort: "छुट्टी के प्रकार",
     description: "आपकी कंपनी में मिलने वाली छुट्टियाँ और उनके नियम।",
     success: {
       title: "छुट्टी के प्रकार लोड हुए",

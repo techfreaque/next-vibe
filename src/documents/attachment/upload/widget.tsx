@@ -2,7 +2,6 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
@@ -18,6 +17,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -113,6 +113,11 @@ export function AttachmentUploadWidget({
     });
     next.readAsDataURL(file);
   };
+
+  const submitText =
+    recordType === AttachmentRecordType.COMPANY
+      ? "list.widget.upload"
+      : "upload.widget.submit";
 
   if (responseOnly || (!interactive && result?.id)) {
     return (
@@ -220,12 +225,11 @@ export function AttachmentUploadWidget({
             )}
           <Div className="flex flex-col gap-1.5">
             <Label htmlFor={inputId}>{t("upload.widget.pick")}</Label>
-            <Input
+            <FileBox
               key={fileInputVersion}
               id={inputId}
-              type="file"
               accept={ATTACHMENT_ACCEPT}
-              onChange={(event) => pick(event.target.files?.[0])}
+              onFiles={([file]) => pick(file)}
             />
             {pending && (
               <Span className="text-sm text-muted-foreground">
@@ -245,15 +249,14 @@ export function AttachmentUploadWidget({
           <TextareaFieldWidget fieldName="note" field={field.children.note} />
           <TagsFieldWidget fieldName="tags" field={field.children.tags} />
           <Div className="flex justify-end gap-2">
-            {!pending && filename && (
+            {!pending && filename ? (
               <SubmitButtonWidget<typeof definition.POST>
-                field={{
-                  text:
-                    recordType === AttachmentRecordType.COMPANY
-                      ? "list.widget.upload"
-                      : "upload.widget.submit",
-                }}
+                field={{ text: submitText }}
               />
+            ) : (
+              <Button type="button" disabled>
+                {t(submitText)}
+              </Button>
             )}
           </Div>
         </Div>

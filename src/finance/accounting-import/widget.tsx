@@ -5,7 +5,6 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { P } from "next-vibe/ui/components/typography";
@@ -31,6 +30,7 @@ import {
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
@@ -469,11 +469,10 @@ export default function ImportWidget({
           {supportsTextFileDownload ? (
             <Div className="space-y-2">
               <Label htmlFor="accounting-import-source">{t("file")}</Label>
-              <Input
+              <FileBox
                 id="accounting-import-source"
-                type="file"
                 accept=".xml,application/xml,text/xml"
-                onChange={(event) => pick(event.target.files?.[0])}
+                onFiles={([file]) => pick(file)}
               />
               {fileError && (
                 <P className="text-destructive" role="alert">

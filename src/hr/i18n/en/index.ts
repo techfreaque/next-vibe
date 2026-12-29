@@ -494,7 +494,7 @@ export const translations = {
   },
   typeList: {
     title: "Time off types",
-    titleShort: "Types",
+    titleShort: "Time off types",
     description: "The kinds of time off your company offers and their rules.",
     success: {
       title: "Time off types loaded",

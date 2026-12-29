@@ -506,7 +506,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Druhy neprítomnosti",
-    titleShort: "Druhy",
+    titleShort: "Druhy neprítomnosti",
     description: "Aké voľno vaša firma ponúka a podľa akých pravidiel.",
     success: {
       title: "Druhy neprítomnosti načítané",

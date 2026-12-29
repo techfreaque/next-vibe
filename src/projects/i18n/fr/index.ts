@@ -299,8 +299,8 @@ export const translations: typeof enTranslations = {
     hours: {
       label: "Heures",
       description:
-        "Temps passé, par exemple 1.5 pour 90 minutes. 24 heures maximum par jour.",
-      placeholder: "1.5",
+        "Temps passé, par exemple 1,5 pour 90 minutes. 24 heures maximum par jour.",
+      placeholder: "1,5",
     },
     entryDescription: {
       label: "Travail réalisé",

@@ -514,7 +514,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Abwesenheitsarten",
-    titleShort: "Arten",
+    titleShort: "Abwesenheitsarten",
     description:
       "Welche Abwesenheiten Ihre Firma anbietet und nach welchen Regeln.",
     success: {

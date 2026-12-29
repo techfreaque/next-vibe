@@ -3,7 +3,6 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -24,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -359,13 +359,11 @@ export function ArchiveRegisterWidget({
             />
           )}
           <Label htmlFor="accounting-original-file">{t("fields.file")}</Label>
-          <Input
+          <FileBox
             id="accounting-original-file"
-            type="file"
             accept={ORIGINAL_ACCEPT}
-            onChange={(event) => pick(event.target.files?.[0])}
+            onFiles={([file]) => pick(file)}
           />
-          {filename && <P>{filename}</P>}
           {fileError && (
             <P className="text-destructive">{t("errors.invalid")}</P>
           )}

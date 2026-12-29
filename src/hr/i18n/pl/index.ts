@@ -505,7 +505,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Rodzaje nieobecności",
-    titleShort: "Rodzaje",
+    titleShort: "Rodzaje nieobecności",
     description: "Jakie nieobecności oferuje twoja firma i na jakich zasadach.",
     success: {
       title: "Rodzaje nieobecności wczytane",

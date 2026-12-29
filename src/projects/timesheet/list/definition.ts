@@ -168,6 +168,7 @@ const fields = customWidgetObject({
           hours: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.hours.label" as const,
+            fieldType: FieldDataType.NUMBER,
             schema: z.number(),
           }),
           billable: responseField(scopedTranslation, {

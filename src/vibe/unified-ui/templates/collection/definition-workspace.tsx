@@ -810,7 +810,8 @@ export function DefinitionWorkspace({
       label: label ? ownerT(label) : key,
       align: numeric || sum || money ? "end" : "start",
       labelled:
-        (numeric && !sum && !money) ||
+        // Money speaks for itself, hours and pieces do not.
+        (numeric && !sum?.currency && !money) ||
         records.some(
           ({ row }) => typeof readResourceField(row, key) === "boolean",
         ),

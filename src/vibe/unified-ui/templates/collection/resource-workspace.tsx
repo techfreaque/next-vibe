@@ -1259,7 +1259,7 @@ export function ResourceWorkspace({
             <RowTitle
               row={row}
               locale={locale}
-              className="text-sm font-semibold"
+              className="text-sm font-semibold whitespace-normal wrap-anywhere hyphens-auto"
             />
             {phoneReference(row)}
           </>

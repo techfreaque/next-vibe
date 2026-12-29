@@ -510,7 +510,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Tipos de ausência",
-    titleShort: "Tipos",
+    titleShort: "Tipos de ausência",
     description:
       "As ausências que a sua empresa oferece e as regras de cada uma.",
     success: {

@@ -513,7 +513,7 @@ export const translations: typeof enTranslations = {
   },
   typeList: {
     title: "Tipi di assenza",
-    titleShort: "Tipi",
+    titleShort: "Tipi di assenza",
     description: "Le assenze previste dalla Sua azienda e le relative regole.",
     success: {
       title: "Tipi di assenza caricati",
