@@ -1,23 +1,21 @@
 import { expect, test } from "bun:test";
 import { existsSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { createTestTempDirectory } from "./test-temp-directory";
 
 test("the test runner removes disk-backed scratch after a child is killed", async () => {
   const scratch = createTestTempDirectory();
-  const backing = realpathSync(scratch.path);
-  const root = realpathSync(
-    resolve(import.meta.dir, "../../../../.tmp/test-tmp"),
-  );
-  const leftover = join(backing, "leftover");
+  const leftover = join(scratch.path, "leftover");
   try {
-    expect(backing.startsWith(`${root}/vbt-`)).toBe(true);
+    // A link would give a process started inside another path than the test.
+    expect(realpathSync(scratch.path)).toBe(scratch.path);
+    expect(scratch.path.length).toBeLessThan(40);
     const child = Bun.spawn(
       [
         process.execPath,
         "--eval",
-        `await Bun.write(${JSON.stringify(join(scratch.path, "leftover"))}, "fixture");
+        `await Bun.write(${JSON.stringify(leftover)}, "fixture");
          console.log("ready");
          setInterval(() => {}, 1_000);`,
       ],
@@ -49,5 +47,4 @@ test("the test runner removes disk-backed scratch after a child is killed", asyn
     scratch[Symbol.dispose]();
   }
   expect(existsSync(scratch.path)).toBe(false);
-  expect(existsSync(backing)).toBe(false);
 });

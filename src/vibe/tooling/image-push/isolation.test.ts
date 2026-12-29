@@ -5,7 +5,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -251,7 +250,7 @@ describe("image-build wrapper isolation", () => {
     });
     expect(run.status).toBe(0);
     expect(run.stdout.trim()).toBe(
-      `EXPORT-WRAPPER:next-vibe-builder:46:${realpathSync(contextDir)}`,
+      `EXPORT-WRAPPER:next-vibe-builder:46:${contextDir}`,
     );
   });
 

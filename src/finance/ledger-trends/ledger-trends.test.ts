@@ -95,7 +95,7 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
-      id uuid PRIMARY KEY, name text NOT NULL, currency text, is_active boolean DEFAULT true
+      id uuid PRIMARY KEY, name text NOT NULL, currency text, country text, is_active boolean DEFAULT true
     );
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, user_id uuid NOT NULL,
