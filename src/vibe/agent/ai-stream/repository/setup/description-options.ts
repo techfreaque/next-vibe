@@ -1,8 +1,12 @@
 import type { generateText } from "ai";
 
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
+import { ChatModelId } from "../../models";
 import { AudioVisionModelId, VideoVisionModelId } from "../../vision-models";
-import { conciseReasoningEffort } from "../reasoning-effort";
+import { conciseReasoningEffort, effortForRoute } from "../reasoning-effort";
+
+const DEEPSEEK_IMAGE_MODEL_ID: string =
+  ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 
 /** OpenRouter models that spend a media description on thinking. */
 const DESCRIBES_WITHOUT_THINKING: Readonly<Record<string, string>> = {
@@ -38,8 +42,15 @@ export function describeMediaOptions(
       },
     };
   }
-  const reasoning = mediaType?.startsWith("image/")
-    ? conciseReasoningEffort(model)
-    : null;
+  if (!mediaType?.startsWith("image/")) {
+    return {};
+  }
+  // OpenUncensored's DeepSeek spends reasoning tokens before it writes
+  // the image description that the answer model needs.
+  const reasoning =
+    model.id === DEEPSEEK_IMAGE_MODEL_ID &&
+    model.apiProvider === ApiProvider.OPENUNCENSORED
+      ? effortForRoute(model, "none")
+      : conciseReasoningEffort(model);
   return reasoning ? { providerOptions: reasoning.providerOptions } : {};
 }
