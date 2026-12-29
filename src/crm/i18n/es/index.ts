@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       title: "Cambios sin guardar",
       description: "Guarda o descarta primero tus cambios.",
     },
-    noCompany: "Primero cree una empresa o únase a una.",
+    noCompany: "Crea primero una empresa o únete a una.",
     stageNotFound: "La etapa no existe o pertenece a otra empresa.",
     activityNotFound: "La actividad no existe o pertenece a otra empresa.",
     stageInUse:
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
   stageUpdate: {
     title: "Editar etapa",
     titleShort: "Editar etapa",
-    description: "Cambie el nombre o la probabilidad de una etapa.",
+    description: "Cambia el nombre o la probabilidad de cierre de una etapa.",
     success: {
       title: "Etapa guardada",
       description: "Se han guardado tus cambios.",
@@ -448,7 +448,7 @@ export const translations: typeof enTranslations = {
       presetLost: "Perdidas",
       empty: "Todavía no hay oportunidades.",
       emptyHint: "Añade tu primera oportunidad al embudo.",
-      noCompany: "Cree una empresa o únase a una para usar el CRM.",
+      noCompany: "Crea una empresa o únete a una para usar el CRM.",
       expected: "Previsto",
       weighted: "Ponderado",
       noActivity: "Sin actividad planificada",
@@ -488,7 +488,7 @@ export const translations: typeof enTranslations = {
   opportunityUpdate: {
     title: "Editar oportunidad",
     titleShort: "Editar",
-    description: "Cambie la operación, el cliente o el ingreso.",
+    description: "Cambia la oportunidad, el cliente o los ingresos previstos.",
     success: {
       title: "Oportunidad guardada",
       description: "Se han guardado tus cambios.",
@@ -594,7 +594,8 @@ export const translations: typeof enTranslations = {
   activityUpdate: {
     title: "Editar actividad",
     titleShort: "Editar",
-    description: "Cambie el tipo, el resumen, el vencimiento o el responsable.",
+    description:
+      "Cambia el tipo, el resumen, el vencimiento o la persona responsable.",
     success: {
       title: "Actividad guardada",
       description: "Se han guardado tus cambios.",
