@@ -70,6 +70,9 @@ export function attemptRow(
     ledgered: absorptionReason ? false : null,
     // Without an id there is nothing to look up or to match in the ledger.
     lookupState: record.generationId ? "pending" : "no-id",
+    lastLookupFailure: record.generationId
+      ? undefined
+      : record.receiptUnavailableReason,
     settledAt: record.generationId || !record.endedAt ? null : record.endedAt,
     nextLookupAt: firstLookupAt(record.endedAt ?? record.startedAt, random),
     startedAt: record.startedAt,
@@ -139,6 +142,9 @@ async function upsertAttempt(
         providerCostUsd: sql`case when ${receiptSettled} then ${providerGenerationAttempts.providerCostUsd} else excluded.provider_cost_usd end`,
         costSource: sql`case when ${receiptSettled} then ${providerGenerationAttempts.costSource} else excluded.cost_source end`,
         lookupState: sql`case when ${receiptSettled} then ${providerGenerationAttempts.lookupState} else excluded.lookup_state end`,
+        ...(row.lastLookupFailure && {
+          lastLookupFailure: sql`coalesce(${providerGenerationAttempts.lastLookupFailure}, excluded.last_lookup_failure)`,
+        }),
         settledAt: sql`case when ${receiptSettled} then ${providerGenerationAttempts.settledAt} else excluded.settled_at end`,
         // A known uncharged request keeps its early lookup.
         nextLookupAt: sql`case when ${providerGenerationAttempts.ledgered} = false then ${providerGenerationAttempts.nextLookupAt} else excluded.next_lookup_at end`,

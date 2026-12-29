@@ -54,6 +54,23 @@ const unavailable = (
 });
 
 describe("attemptRow", () => {
+  it("stores an unreceipted rejection separately from a later receipt lookup", () => {
+    const receiptUnavailableReason = "HTTP 400 without a generation receipt";
+    const rejected = {
+      ...record,
+      httpStatus: 400,
+      endedBy: "http-error" as const,
+      receiptUnavailableReason,
+    };
+    expect(attemptRow({ ...rejected, generationId: null }, noJitter))
+      .toMatchObject({
+        lookupState: "no-id",
+        lastLookupFailure: receiptUnavailableReason,
+        providerCostUsd: null,
+      });
+    expect(attemptRow(rejected, noJitter).lastLookupFailure).toBeUndefined();
+  });
+
   it("schedules a cut-off attempt for a lookup after the settle delay", () => {
     const row = attemptRow(record, noJitter);
     expect(row).toMatchObject({

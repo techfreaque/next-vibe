@@ -34,7 +34,14 @@
 import "server-only";
 
 import type { JSONValue } from "ai";
+import { readBoundedRequestBody } from "next-vibe/core/route/body-limit";
 
+import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+  isUndecodableImageReference,
+} from "../../../media/image-generation/provider-error";
+import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
 import { closedBodyEnd } from "../../provider-costs/body-end";
 import type { EndpointUsage, ExpectedCostRoute } from "./expected-cost";
 import { isJsonRecord, type JsonRecord, parseJsonValue } from "./routing";
@@ -46,6 +53,7 @@ const BOUNDED_NAME = /^[a-z0-9_./:@ -]{1,160}$/i;
 
 /** Attempts kept in memory for the turn's lookups (older ones are persisted). */
 const MAX_TRACKED_ATTEMPTS = 64;
+const MAX_MEDIA_REJECTION_BYTES = 16 * 1024;
 const TRACKED_ATTEMPT_HEADER = "x-unbottled-openrouter-attempt-id";
 
 export function readGenerationId(
@@ -73,6 +81,7 @@ export interface GenerationAttemptRecord {
   endedBy: "body" | "cancelled" | "body-error" | "http-error" | null;
   finishReason: string | null;
   reportedCostUsd: number | null;
+  receiptUnavailableReason?: string;
   startedAt: Date;
   endedAt: Date | null;
 }
@@ -128,6 +137,31 @@ function readEndpointUsage(usage: JsonRecord): EndpointUsage | undefined {
     return undefined;
   }
   return { input, output, cached, usd };
+}
+
+function mediaRejectionReason(error: JsonRecord): string {
+  const metadata = error["metadata"];
+  const raw = isJsonRecord(metadata) ? metadata["raw"] : undefined;
+  const message = [error["message"], raw]
+    .map((part) => (typeof part === "string" ? part : JSON.stringify(part)))
+    .join(" ");
+  const dimensions =
+    /requires input_references of at least (\d{1,5})x(\d{1,5}) pixels; input_references\[\d+\] is (\d{1,5})x(\d{1,5})/i.exec(
+      message,
+    );
+  const kind = classifyImageProviderError(message);
+  // Provider text may contain the request. Retain only fixed labels and dimensions.
+  return dimensions
+    ? `reference image too small (${dimensions[3]}×${dimensions[4]}; minimum ${dimensions[1]}×${dimensions[2]})`
+    : isUndecodableImageReference(message)
+      ? "reference image could not be decoded"
+      : /(?:input|reference|image)[^"\n]{0,40}url fetch failed/i.test(message)
+        ? "provider could not fetch the reference image"
+        : /aspect[_ ]?ratio/i.test(message)
+          ? "aspect ratio rejected"
+          : kind === ImageProviderFailureKind.OTHER
+            ? "unclassified rejection"
+            : kind;
 }
 
 interface ChatRequest {
@@ -501,7 +535,40 @@ export class OpenRouterGenerationAttempts {
     const response = await fetchImpl(input, init);
     const attempt = this.track(response, init, attemptNumber, startedAtMs);
     if (!response.ok || !response.body) {
-      this.finish(attempt, response.ok ? "body" : "http-error");
+      if (!response.ok && response.body && !attempt.generationId) {
+        const copy = response.clone();
+        const { edgeRequestId } = mediaResponseReceipt(response.headers);
+        this.readInBackground(async (): Promise<void> => {
+          let reason = "unreadable error response";
+          try {
+            const result = await readBoundedRequestBody(
+              copy.body,
+              MAX_MEDIA_REJECTION_BYTES,
+            );
+            const payload = result.tooLarge
+              ? null
+              : parseJsonValue(new TextDecoder().decode(result.bytes));
+            const error = isJsonRecord(payload) ? payload["error"] : undefined;
+            if (isJsonRecord(error)) {
+              const metadata = error["metadata"];
+              if (isJsonRecord(metadata)) {
+                attempt.upstreamProvider =
+                  boundedName(metadata["provider_name"]) ??
+                  attempt.upstreamProvider;
+              }
+              reason = mediaRejectionReason(error);
+            }
+          } catch {
+            // A failed evidence read must still close the HTTP attempt.
+          } finally {
+            const edge = edgeRequestId ? ` (edge ${edgeRequestId})` : "";
+            attempt.receiptUnavailableReason = `HTTP ${response.status} without a generation receipt: ${reason}${edge}`;
+            this.finish(attempt, "http-error");
+          }
+        });
+      } else {
+        this.finish(attempt, response.ok ? "body" : "http-error");
+      }
       return response;
     }
     if (response.headers.get("content-type")?.startsWith("audio/")) {
@@ -807,6 +874,7 @@ function snapshot(attempt: TrackedAttempt): GenerationAttemptRecord {
     endedBy: attempt.endedBy,
     finishReason: attempt.finishReason,
     reportedCostUsd: attempt.reportedCostUsd,
+    receiptUnavailableReason: attempt.receiptUnavailableReason,
     startedAt: attempt.startedAt,
     endedAt: attempt.endedAt,
   };

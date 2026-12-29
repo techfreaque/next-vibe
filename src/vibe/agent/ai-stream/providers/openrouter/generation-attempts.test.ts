@@ -907,6 +907,52 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     ]);
   });
 
+  it("attributes an unreceipted media rejection without retaining the request", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "flux-3-klein",
+    });
+    const envelope = {
+      error: {
+        message: "Provider returned error",
+        metadata: {
+          provider_name: "Black Forest Labs",
+          raw: {
+            detail:
+              "Black Forest Labs requires input_references of at least 256x256 pixels; input_references[0] is 160x160. https://example.com/private.png",
+            echoedRequest: "A private request",
+          },
+        },
+      },
+    };
+    const fetchImpl = attempts.scope(
+      replay([
+        (): Response =>
+          Response.json(envelope, {
+            status: 400,
+            headers: { "cf-ray": "fixture-edge-1" },
+          }),
+      ]),
+    );
+    const response = await fetchImpl(
+      "https://openrouter.ai/api/v1/images",
+      post({ prompt: "A private request" }),
+    );
+    expect(await response.json()).toEqual(envelope);
+    await attempts.flush();
+    expect(rec.ended).toHaveLength(1);
+    expect(rec.ended[0]).toMatchObject({
+      httpStatus: 400,
+      endedBy: "http-error",
+      generationId: null,
+      upstreamProvider: "Black Forest Labs",
+      reportedCostUsd: null,
+      receiptUnavailableReason:
+        "HTTP 400 without a generation receipt: reference image too small (160×160; minimum 256×256) (edge fixture-edge-1)",
+    });
+  });
+
   it("keeps a video job open until its terminal poll carries id and cost", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
