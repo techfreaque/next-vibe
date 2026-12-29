@@ -35,6 +35,7 @@ export async function removeNewsletterSubscription(
       .select({
         id: newsletterSubscriptions.id,
         email: newsletterSubscriptions.email,
+        name: newsletterSubscriptions.name,
         status: newsletterSubscriptions.status,
         marketingConsent: newsletterSubscriptions.marketingConsent,
       })
@@ -60,12 +61,17 @@ export async function removeNewsletterSubscription(
     const wouldRemove =
       subscription.status !== NewsletterSubscriptionStatus.UNSUBSCRIBED ||
       subscription.marketingConsent;
+    const record = {
+      subscriptionEmail: subscription.email,
+      matchedSubscriptionId: subscription.id,
+      subscriberName: subscription.name?.trim() || undefined,
+    };
     if (data.dryRun) {
       return success({
+        ...record,
         preview: true,
         wouldRemove,
         removed: false,
-        subscriptionEmail: subscription.email,
       });
     }
     const result = await NewsletterUnsubscribeRepository.suppress({
@@ -75,10 +81,10 @@ export async function removeNewsletterSubscription(
       subscriptionId: subscription.id,
     });
     return success({
+      ...record,
       preview: false,
       wouldRemove,
       removed: result === "updated",
-      subscriptionEmail: subscription.email,
     });
   } catch (error) {
     logger.error("Newsletter admin removal failed", parseError(error));

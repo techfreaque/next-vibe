@@ -48,7 +48,11 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.EMAIL,
         label: "email",
-        schema: z.string().trim().pipe(z.email()).optional(),
+        schema: z
+          .string()
+          .trim()
+          .pipe(z.union([z.email(), z.literal("").transform(() => undefined)]))
+          .optional(),
       }),
       subscriptionId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -67,7 +71,17 @@ const { POST } = createEndpoint({
       subscriptionEmail: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "email",
-        schema: z.email().optional(),
+        schema: z.email(),
+      }),
+      matchedSubscriptionId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "subscriptionId",
+        schema: z.uuid(),
+      }),
+      subscriberName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.name",
+        schema: z.string().optional(),
       }),
       preview: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -106,7 +120,13 @@ const { POST } = createEndpoint({
       },
     },
     responses: {
-      default: { preview: true, wouldRemove: true, removed: false },
+      default: {
+        preview: true,
+        wouldRemove: true,
+        removed: false,
+        subscriptionEmail: "subscriber@example.com",
+        matchedSubscriptionId: "00000000-0000-4000-8000-000000000001",
+      },
     },
   },
 });

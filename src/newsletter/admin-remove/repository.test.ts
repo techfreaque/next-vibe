@@ -6,6 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { newsletterSubscriptions } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
+import definition from "./definition";
 import { removeNewsletterSubscription } from "./repository";
 
 const email = `newsletter-remove-${crypto.randomUUID()}@example-test.invalid`;
@@ -22,6 +23,7 @@ it("previews, suppresses and repeats an administrative removal", async () => {
   await db.insert(newsletterSubscriptions).values({
     id: subscriptionId,
     email,
+    name: "Test Subscriber",
     status: NewsletterSubscriptionStatus.SUBSCRIBED,
   });
   const read = async () => {
@@ -50,7 +52,14 @@ it("previews, suppresses and repeats an administrative removal", async () => {
     ),
   ).toMatchObject({
     success: true,
-    data: { preview: true, wouldRemove: true, removed: false, subscriptionEmail: email },
+    data: {
+      preview: true,
+      wouldRemove: true,
+      removed: false,
+      subscriptionEmail: email,
+      matchedSubscriptionId: subscriptionId,
+      subscriberName: "Test Subscriber",
+    },
   });
   expect(await read()).toMatchObject({
     status: NewsletterSubscriptionStatus.SUBSCRIBED,
@@ -59,7 +68,18 @@ it("previews, suppresses and repeats an administrative removal", async () => {
   });
   expect(
     await removeNewsletterSubscription(
-      { email, dryRun: false },
+      { email, subscriptionId: crypto.randomUUID(), dryRun: false },
+      defaultLocale,
+      logger,
+    ),
+  ).toMatchObject({ success: false });
+  expect(await read()).toMatchObject({
+    status: NewsletterSubscriptionStatus.SUBSCRIBED,
+    marketingConsent: true,
+  });
+  expect(
+    await removeNewsletterSubscription(
+      { email, subscriptionId, dryRun: false },
       defaultLocale,
       logger,
     ),
@@ -75,4 +95,11 @@ it("previews, suppresses and repeats an administrative removal", async () => {
     success: true,
     data: { preview: false, wouldRemove: false, removed: false },
   });
+});
+
+it("keeps an ID lookup valid when the email input is cleared", () => {
+  expect(definition.POST.formSchema.parse({ email: "  ", subscriptionId }))
+    .toMatchObject({ email: undefined, subscriptionId, dryRun: true });
+  expect(definition.POST.formSchema.safeParse({ email: "not-an-email" }).success)
+    .toBe(false);
 });

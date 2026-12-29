@@ -2,9 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Dar de baja del boletín",
-  description: "Da de baja una dirección del boletín sin enviarle un aviso.",
+  description:
+    "Introduce un correo electrónico para buscar la suscripción. La baja no envía ningún aviso.",
   failed: "No se pudo dar de baja la suscripción.",
-  missing: "No se encontró la suscripción.",
+  missing:
+    "No hay ninguna suscripción con este correo. Comprueba que esté bien escrito y vuelve a intentarlo.",
   complete: "Ha terminado la comprobación de la baja.",
   email: "Correo del suscriptor",
   emailRequired: "Introduce el correo del suscriptor.",
@@ -14,11 +16,14 @@ export const translations: typeof enTranslations = {
   wouldRemove: "Se daría de baja",
   removed: "Se dio de baja",
   widget: {
-    check: "Comprobar la suscripción",
+    match: "Suscripción encontrada",
+    name: "Nombre",
+    removing: "Tramitando la baja…",
+    check: "Buscar suscripción",
     checking: "Comprobando la suscripción…",
     confirm: "Cancelar la suscripción",
     cancel: "Volver",
-    eligible: "Puedes dar de baja esta dirección",
+    eligible: "Revisa la dirección antes de darla de baja.",
     alreadyRemoved: "Esta dirección ya está dada de baja",
     confirmAddress: "¿Dar de baja a {{email}} sin enviar una notificación?",
     verifyAgain: "Vuelve a comprobar esta dirección antes de darla de baja.",

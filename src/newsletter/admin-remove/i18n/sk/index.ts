@@ -2,9 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Odhlásiť odber noviniek",
-  description: "Odhláste adresu z odberu noviniek bez odoslania upozornenia.",
+  description:
+    "Zadajte e-mailovú adresu a vyhľadajte odber. Pri odhlásení sa upozornenie neodošle.",
   failed: "Odber sa nepodarilo zrušiť.",
-  missing: "Odber sa nenašiel.",
+  missing:
+    "K tejto e-mailovej adrese sme nenašli odber. Skontrolujte adresu a skúste znova.",
   complete: "Kontrola odhlásenia odberu je hotová.",
   email: "E-mail odberateľa",
   emailRequired: "Zadajte e-mailovú adresu odberateľa.",
@@ -14,11 +16,14 @@ export const translations: typeof enTranslations = {
   wouldRemove: "Odber by sa zrušil",
   removed: "Odber zrušený",
   widget: {
-    check: "Skontrolovať odber",
+    match: "Odber sa našiel",
+    name: "Meno",
+    removing: "Odhlasuje sa odber…",
+    check: "Vyhľadať odber",
     checking: "Kontroluje sa odber…",
     confirm: "Zrušiť odber",
     cancel: "Späť",
-    eligible: "Odber na tejto adrese možno zrušiť",
+    eligible: "Pred odhlásením odberu skontrolujte adresu.",
     alreadyRemoved: "Odber na tejto adrese je už zrušený",
     confirmAddress:
       "Zrušiť odber na adrese {{email}} bez odoslania upozornenia?",
