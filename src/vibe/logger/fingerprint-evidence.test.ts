@@ -3410,3 +3410,80 @@ it("groups dom-guard first-occurrence and summary reports together for the same 
   expect(summary).toBe(first);
   expect(translated).not.toBe(first);
 });
+
+it("groups proven visitor-network outages independently of the original socket close", () => {
+  const message =
+    "[client] [WS Client] Outage on the visitor's network while our edge served others";
+  const evidence = {
+    visitorNetworkCheck: { verdict: "visitor-network", successfulEdgeProbes: 3 },
+  };
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [
+    { ...evidence, code: 4004, dropCause: "heartbeat-silent" },
+  ]);
+
+  expect(fingerprint).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [evidence])).toBe(
+    fingerprint,
+  );
+  expect(
+    fingerprintFromEvidence("warn", "TypeError", message, [
+      { ...evidence, code: 1006, dropCause: "silent-drop" },
+    ]),
+  ).toBe(fingerprint);
+  expect(fingerprintFromEvidence("warn", null, message, [{}])).toBeUndefined();
+});
+
+it("groups unresolved answer links while distinguishing a copied filename in the wrong namespace", () => {
+  const message = "[AI Stream] Answer links to a file that does not exist";
+  const sample = {
+    linkFailure: "file-not-found",
+    filenameShownInAnotherNamespace: false,
+    model: "first-model",
+    storedLinksShown: 3,
+  };
+  const fingerprint = fingerprintFromEvidence("error", null, message, [sample]);
+
+  expect(fingerprint).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, model: "second-model", storedLinksShown: 0 },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, filenameShownInAnotherNamespace: true },
+    ]),
+  ).not.toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, linkFailure: "invalid-namespace" },
+    ]),
+  ).not.toBe(fingerprint);
+});
+
+it("groups Venice poll failures by classified outcome while retaining distinct provider failures", () => {
+  const message = "[Venice Video] Retrieve failed";
+  const sample = {
+    status: 422,
+    providerFailureKind: "content-policy",
+    providerModel: "first-model",
+    providerJobId: "first-job",
+    providerCreditsRefunded: 10,
+  };
+  const fingerprint = fingerprintFromEvidence("error", null, message, [sample]);
+
+  expect(fingerprint).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, providerJobId: "second-job", providerCreditsRefunded: 15 },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, providerFailureKind: "render-failed" },
+    ]),
+  ).not.toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [{ status: 422 }]),
+  ).toBeUndefined();
+});

@@ -111,6 +111,9 @@ const QUOTA_ROUTE_STATE_CHANGED =
  */
 const RUN_CODE_STOPPED = "[RunCode] Run stopped";
 const RUN_CODE_SANDBOX_GAP = "[RunCode] The sandbox lacks what a script needed";
+const ANSWER_MISSING_FILE =
+  "[AI Stream] Answer links to a file that does not exist";
+const VENICE_VIDEO_RETRIEVE_FAILURE = "[Venice Video] Retrieve failed";
 /**
  * Compacting progress and output-budget warnings: one group per model,
  * provider, serving model (and summaryKind for progress). Locale, incognito
@@ -346,10 +349,12 @@ const ROUTE_FAILOVER_REPORTS = new Set([
   "[Route failover] Provider account balance too low",
   UNCENSORED_ROUTE_FILTER,
 ]);
+const WS_VISITOR_NETWORK_OUTAGE =
+  "[client] [WS Client] Outage on the visitor's network while our edge served others";
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Connection did not recover by the outage deadline",
-  "[client] [WS Client] Outage on the visitor's network while our edge served others",
+  WS_VISITOR_NETWORK_OUTAGE,
   "[client] [WS Client] Connection was still down when the page left",
   "[client] [WS Client] Reconnected socket did not restore subscriptions",
   "[client] [WS Client] Reconnected after disconnect",
@@ -407,6 +412,30 @@ function getEvidence(
 ): EvidenceValue[] | undefined {
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === ANSWER_MISSING_FILE) {
+    const failure = field("linkFailure");
+    if (failure === "invalid-namespace") {
+      return [failure];
+    }
+    if (failure === "file-not-found") {
+      // Copying a shown filename into the wrong namespace has a known source.
+      // Model, filename and the number of shown links vary by occurrence.
+      return [failure, field("filenameShownInAnotherNamespace")];
+    }
+    return undefined;
+  }
+
+  if (message === VENICE_VIDEO_RETRIEVE_FAILURE) {
+    const kind =
+      field("providerFailureKind") ?? occurrence?.["providerFailureKind"];
+    const status = field("status");
+    // The classified poll result distinguishes a refused render from a
+    // transport failure. Refunds, job IDs and model stay in the receipt.
+    return typeof kind === "string" && typeof status === "number"
+      ? [kind, status]
+      : undefined;
+  }
 
   if (SLOW_UPSTREAM_WAIT.test(message)) {
     const phase = field("slowPhase");
@@ -1915,6 +1944,15 @@ function getEvidence(
   }
 
   if (WS_DROPS.has(message)) {
+    if (
+      message === WS_VISITOR_NETWORK_OUTAGE &&
+      fingerprintFields([fields.get("visitorNetworkCheck")]).get("verdict") ===
+        "visitor-network"
+    ) {
+      // The verdict describes the later outage, irrespective of how the
+      // original socket closed. Keep both receipts in the occurrence.
+      return [];
+    }
     const code = field("code");
     const observed = field("dropCause");
     // Older pages still post this shape. Infer the background or offline
@@ -2394,6 +2432,8 @@ export function fingerprintFromEvidence(
     message !== QUOTA_ROUTE_STATE_CHANGED &&
     message !== RUN_CODE_STOPPED &&
     message !== RUN_CODE_SANDBOX_GAP &&
+    message !== ANSWER_MISSING_FILE &&
+    message !== VENICE_VIDEO_RETRIEVE_FAILURE &&
     message !== COMPACTING_SUMMARIZER_RUNNING &&
     message !== COMPACTING_OUTPUT_BUDGET &&
     message !== MID_STREAM_COMPACTING_FAILED &&
@@ -2477,6 +2517,7 @@ export function fingerprintFromEvidence(
   const groupErrorType =
     STREAM_REQUEST_FAILURES.has(message) ||
     TTS_PLAYBACK_ERRORS.test(message) ||
+    (message === WS_VISITOR_NETWORK_OUTAGE && evidence.length === 0) ||
     groupMessage === STREAM_ERROR
       ? null
       : errorType;
