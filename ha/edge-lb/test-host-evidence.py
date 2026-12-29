@@ -3400,6 +3400,10 @@ class Evidence(unittest.TestCase):
         proc.stdout = io.StringIO(
             "2026-12-13T10:59:35Z 10:59:35 ha-dns-health: node s1 probe failing: public http 503\n"
             "2026-12-13T10:59:39Z 10:59:39 ha-dns-health: node s1 (203.0.113.10) REMOVED from rotation (failed 2 probes)\n"
+            "2026-12-13T11:01:04Z 11:01:04 ha-dns-health: apex A changed: [203.0.113.10 203.0.113.11 ] -> [203.0.113.11 ] — zone rewritten (serial 123); ha-dns-publish reloads the zone and purges cached address answers\n"
+            "2026-12-13T11:01:04Z 11:01:04 ha-dns-health: node s1 (203.0.113.10) SHED from rotation at its edge's request (host-cpu-steal); rendered zone excludes it\n"
+            "2026-12-13T11:09:10Z 11:09:10 ha-dns-health: node s1 (203.0.113.10) kept in rotation despite its shed request: no other node is serving\n"
+            "2026-12-13T11:16:05Z 11:16:05 ha-dns-health: node s2 (203.0.113.11) shed ended; back in rotation\n"
         )
         proc.stderr = io.StringIO()
         proc.wait.return_value = 0
@@ -3410,10 +3414,19 @@ class Evidence(unittest.TestCase):
                 db, "ha-edge-dns-health", 1, 2, "dns-health", {"node": "s2", "domain": "example.test"}
             )
             reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+            archive = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines ORDER BY rowid")]
         self.assertEqual(len(reports), 2)
         self.assertEqual(reports[0]["message"], "HA DNS health probe failing")
         self.assertEqual(reports[1]["message"], "HA DNS health removed node from rotation")
-        self.assertNotIn("203.0.113.10", json.dumps(reports))
+        infos = [entry for entry in archive if entry["level"] == "info"]
+        self.assertEqual([entry["hostRuntimeReceipt"] for entry in infos], [
+            {"dnsHealthEvent": "zone-rewritten", "dnsZoneSerial": 123,
+             "dnsPreviousAddressCount": 2, "dnsAddressCount": 1},
+            {"dnsHealthEvent": "shed-from-rotation", "targetNode": "s1"},
+            {"dnsHealthEvent": "retained-despite-shed", "targetNode": "s1"},
+            {"dnsHealthEvent": "returned-after-shed", "targetNode": "s2"},
+        ])
+        self.assertNotIn("203.0.113.", json.dumps([reports, archive]))
 
 
     def test_dns_domain_is_dead_needs_servfail_or_nxdomain_from_every_upstream(self):

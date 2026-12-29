@@ -455,6 +455,15 @@ DNS_HEALTH_REMOVED = re.compile(r"ha-dns-health:\s+node\s+(s[12])\b.*\bREMOVED f
 DNS_HEALTH_NO_ORIGIN = re.compile(r"ha-dns-health:\s+no passing origin;.*origins:\s*(.*)")
 DNS_HEALTH_ORIGIN_STATE = re.compile(r"\b(s[12])=(drained|awaiting-rise|probe-failed)(?=\s|\(|$)")
 DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe failing:\s*(.*)")
+DNS_HEALTH_ZONE_WRITE = re.compile(
+    r"ha-dns-health: apex A changed: \[([^\]]*)\] -> \[([^\]]*)\] — zone rewritten \(serial ([0-9]+)\);"
+)
+DNS_HEALTH_SHED_TRANSITION = re.compile(
+    r"ha-dns-health: node (s[12]) \([^)]*\) "
+    r"(SHED from rotation at its edge's request \([^)]*\); rendered zone excludes it"
+    r"|shed ended; back in rotation"
+    r"|kept in rotation despite its shed request: no other node is serving)$"
+)
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
@@ -1260,6 +1269,35 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             return "error", "MinIO runtime error", {"minioCause": cause}, None
         return "warn", "MinIO runtime warning", {"minioCause": cause}, None
     elif role == "dns-health":
+        zone_write = DNS_HEALTH_ZONE_WRITE.search(line)
+        if zone_write:
+            previous, current, serial = zone_write.groups()
+            return (
+                "info",
+                "HA DNS health rewrote the zone file",
+                {
+                    "dnsHealthEvent": "zone-rewritten",
+                    "dnsZoneSerial": int(serial),
+                    "dnsPreviousAddressCount": len(previous.split()),
+                    "dnsAddressCount": len(current.split()),
+                },
+                None,
+            )
+        shed_transition = DNS_HEALTH_SHED_TRANSITION.search(line)
+        if shed_transition:
+            target, action = shed_transition.groups()
+            if action.startswith("SHED"):
+                event = "shed-from-rotation"
+            elif action.startswith("shed ended"):
+                event = "returned-after-shed"
+            else:
+                event = "retained-despite-shed"
+            return (
+                "info",
+                "HA DNS health recorded a shed transition",
+                {"targetNode": target, "dnsHealthEvent": event},
+                None,
+            )
         removed = DNS_HEALTH_REMOVED.search(line)
         if removed:
             details = {"targetNode": removed.group(1), "dnsHealthEvent": "removed-from-rotation"}
