@@ -40,6 +40,7 @@ import {
   type CortexDiffRow,
   cortexDiffRows,
 } from "../../_shared/content-diff";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import revertDefinitions from "../definition";
 import { scopedTranslation } from "../i18n";
 
@@ -110,6 +111,7 @@ export function RevisionChanges({
   const revert = useApiMutation(revertDefinitions.POST, logger, user);
 
   const connected = useIsOnline();
+  const { t: tw } = widgetTranslation.scopedT(locale);
   const [expanded, setExpanded] = useState(false);
   const [state, setState] = useState<RevertState>({ kind: "idle" });
   const [pending, setPending] = useState(false);
@@ -182,6 +184,7 @@ export function RevisionChanges({
             variant="outline"
             size="xs"
             disabled={pending || !connected}
+            title={connected ? undefined : tw("needsConnection")}
             onClick={() => void run(revisionId, false, false)}
             className="gap-1.5"
           >
@@ -241,6 +244,7 @@ export function RevisionChanges({
               variant="ghost"
               size="xs"
               disabled={pending || !connected}
+              title={connected ? undefined : tw("needsConnection")}
               onClick={() => {
                 if (state.undoId) {
                   void run(state.undoId, false, true);
@@ -271,6 +275,7 @@ export function RevisionChanges({
             variant="outline"
             size="xs"
             disabled={pending || !connected}
+            title={connected ? undefined : tw("needsConnection")}
             onClick={() => setConfirmOpen(true)}
             className="self-start"
           >

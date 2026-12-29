@@ -149,6 +149,7 @@ export function RestoreVersionButton({
               variant="ghost"
               size="xs"
               disabled={pending || !connected}
+              title={connected ? undefined : tw("needsConnection")}
               onClick={() => {
                 if (state.undoId) {
                   void run(state.undoId, true, true);

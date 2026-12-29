@@ -28,6 +28,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { TextWithFile } from "../../_shared/file-name-link";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import type { MemoryRunLine } from "../constants";
 import definitions, { type CortexDreamLineRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -42,6 +43,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
     definitions.POST.options?.mutationOptions ?? {},
   );
   const connected = useIsOnline();
+  const { t: tw } = widgetTranslation.scopedT(useWidgetLocale());
   const [state, setState] = useState(line.state);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -86,6 +88,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             variant="outline"
             size="xs"
             disabled={pending || !connected}
+            title={connected ? undefined : tw("needsConnection")}
             aria-label={`${yes}: ${line.text}`}
             onClick={() => void choose("fact")}
             className="min-h-9 gap-1.5"
@@ -98,6 +101,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             variant="ghost"
             size="xs"
             disabled={pending || !connected}
+            title={connected ? undefined : tw("needsConnection")}
             aria-label={`${no}: ${line.text}`}
             onClick={() => void choose("deleted")}
             className="min-h-9 gap-1.5"
@@ -118,6 +122,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
               variant="ghost"
               size="xs"
               disabled={pending || !connected}
+              title={connected ? undefined : tw("needsConnection")}
               onClick={() => void choose("open")}
               className="min-h-9 gap-1.5"
             >

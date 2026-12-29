@@ -133,14 +133,10 @@ export function SearchView({
   );
   const distant = (found.get("distant") ?? []).slice(0, MAX_DISTANT);
   const nothingFits = words.length === 0 && meaning.length === 0;
-  // One hit, or few and one of that name: what it says is the next question.
+  // Few hits: what the best one says is the next question.
   const fitting = [...words, ...meaning];
   const best =
-    results &&
-    (fitting.length === 1 ||
-      (byName.length === 1 && fitting.length <= FEW_RESULTS))
-      ? fitting[0]
-      : undefined;
+    results && fitting.length <= FEW_RESULTS ? fitting[0] : undefined;
   const isBack =
     cameFrom !== null &&
     [...words, ...meaning, ...distant].some(

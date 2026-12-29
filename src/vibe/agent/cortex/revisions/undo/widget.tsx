@@ -40,6 +40,7 @@ import { type JSX, useState } from "react";
 
 import { CortexNav } from "../../_shared/cortex-nav";
 import { AskedFields } from "../../preview/change-preview";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import { AskedUndo } from "../changes/changed-files";
 import { scopedTranslation } from "../i18n";
 import undoDefinitions, { type CortexUndoResponseOutput } from "./definition";
@@ -111,6 +112,7 @@ export function UndoChangeButton({
     undoDefinitions.POST.options?.mutationOptions ?? {},
   );
   const connected = useIsOnline();
+  const { t: tw } = widgetTranslation.scopedT(useWidgetLocale());
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<CortexUndoResponseOutput | null>(null);
@@ -145,6 +147,7 @@ export function UndoChangeButton({
         variant={prominent ? "outline" : "ghost"}
         size="xs"
         disabled={pending || !connected}
+        title={connected ? undefined : tw("needsConnection")}
         aria-label={about && !pending ? `${label}: ${about}` : undefined}
         onClick={() => setAsking(true)}
         className={cn(
