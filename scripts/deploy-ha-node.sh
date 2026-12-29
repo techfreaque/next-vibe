@@ -151,7 +151,9 @@ replaced_container=""
 if (umask 077; touch "$replacement_receipt") && { exec 9>>"$replacement_receipt"; } && flock -x 9; then
   replaced_container=$(docker inspect -f '{{.Id}}' "$APP" 2>/dev/null || true)
 fi
-if [ "$independent_drain" = 1 ] && ! bash scripts/ha-node-drain.sh require-serving-peer; then
+if { [ "$independent_drain" = 1 ] ||
+     { [ "${HA_DRAIN_WAIT:-0}" = 1 ] && [ -n "${HA_ROLLOUT_TOKEN:-}" ] && [ "$recovering_stopped_app" = 0 ]; }; } &&
+   ! bash scripts/ha-node-drain.sh require-serving-peer; then
   flock -u 9 2>/dev/null || true
   if [ "$owned_drain" = 1 ]; then
     bash scripts/ha-node-drain.sh edge-off "$HA_NODE" && bash scripts/ha-node-drain.sh app-undrain || true
@@ -190,6 +192,11 @@ compose logs --tail=60 app || true
 rollback_ref=${previous_image:-${IMAGE_NAME}:${ROLLBACK_TAG}}
 if docker image inspect "$rollback_ref" >/dev/null 2>&1; then
   archive_logs
+  if [ -n "${HA_ROLLOUT_TOKEN:-}" ] && bash scripts/ha-node-drain.sh local-probe &&
+     ! bash scripts/ha-node-drain.sh require-serving-peer; then
+    log "ERROR: keeping the ready app running because the peer cannot take traffic"
+    exit 1
+  fi
   docker tag "$rollback_ref" "${IMAGE_NAME}:${IMAGE_TAG}"
   compose up -d --no-deps --force-recreate app
   if health_wait; then

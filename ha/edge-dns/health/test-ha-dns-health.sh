@@ -271,4 +271,27 @@ printf '200\nnext-vibe-app:3000\n%s\n\n\nX-HA-Shed: host-cpu-steal\n' "$good" > 
 touch "$W/run/zones/drain.s2"; sweeps 1; expect "s2 drained, shed s1 serves" "$S1 "
 rm "$W/run/zones/drain.s2"
 
+echo "== Rollout drain: reboot of the preferred peer in both orders"
+for target in s1 s2; do
+  if [ "$target" = s1 ]; then
+    own_ip=$S1; peer_ip=$S2; own_upstream=next-vibe-app:3000; peer_upstream=next-vibe-app-ha:3000
+  else
+    own_ip=$S2; peer_ip=$S1; own_upstream=next-vibe-app-ha:3000; peer_upstream=next-vibe-app:3000
+  fi
+  setup "$own_ip"
+  sweeps 2
+  printf 'rollout a7b2c1\n' > "$W/run/zones/drain.$target"
+  sweeps 1; expect "$target rollout prefers its ready peer" "$peer_ip "
+  resp "$peer_ip" 000 - ""
+  sweeps 2; expect "$target is published when its peer reboots" "$own_ip "
+  resp "$own_ip" 503 - ""
+  sweeps 2; expect "$target's reachable edge is published without a writer" "$own_ip "
+  resp "$own_ip" 200 "$own_upstream" "$good"
+  sweeps 2; expect "$target restored as the only ready node" "$own_ip "
+  resp "$peer_ip" 200 "$peer_upstream" "$good"
+  sweeps 2; expect "$target prefers its peer when the peer is back" "$peer_ip "
+  rm "$W/run/zones/drain.$target"
+  sweeps 1; expect "$target drain cleanup keeps both passing members" "$S2 $S1 "
+done
+
 echo; [ $fails = 0 ] && echo "ALL PASSED" || { echo "$fails FAILED"; exit 1; }

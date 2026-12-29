@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'HELP'
-Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-evidence|evidence]
+Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-evidence|evidence|rollout-recovery]
                           [--dry-run] [--no-dns-follow]
        bash ha/install.sh routing <s1|s2> [--stock | <file.caddy>...]
        bash ha/install.sh dns <s1|s2> [--dry-run]
@@ -50,6 +50,8 @@ case "$action" in
     python3 -B "$here/edge-smoke/test-edge-smoke.py"
     python3 -B "$here/failover/test-switchover.py"
     bash "$here/edge-lb/test-install-routing.sh"
+    sh "$here/edge-dns/health/test-ha-dns-health.sh"
+    python3 -B "$here/../scripts/test-ha-rollout-recovery.py"
     python3 -B "$here/edge-lb/test-host-evidence.py"
     python3 -B "$here/edge-lb/test-host-evidence-journal.py"
     exit 0
@@ -59,16 +61,18 @@ case "$action" in
 esac
 group=monitoring
 case "${1:-}" in
-  monitoring|edge-smoke|path-evidence|evidence) group="$1"; shift ;;
+  monitoring|edge-smoke|path-evidence|evidence|rollout-recovery) group="$1"; shift ;;
 esac
 smoke=0
 path_evidence=0
 evidence=0
+rollout_recovery=0
 case "$group" in
   monitoring) smoke=1; path_evidence=1 ;;
   edge-smoke) smoke=1 ;;
   path-evidence) path_evidence=1 ;;
   evidence) evidence=1 ;;
+  rollout-recovery) rollout_recovery=1 ;;
 esac
 dry_run=0
 dns_follow=1
@@ -168,11 +172,20 @@ if (( evidence )); then
     stop_units+=("$service.service")
   done
 fi
+if (( rollout_recovery )); then
+  for source in ha-rollout-lock.sh ha-node-drain.sh; do
+    add "$here/../scripts/$source" "$lib_dir/$source" 644
+  done
+  unit "$here/scripts" ha-rollout-recover.service
+  unit "$here/scripts" ha-rollout-recover.timer
+  units+=(ha-rollout-recover.timer)
+  stop_units+=(ha-rollout-recover.service)
+fi
 
 content() {
   if [ "${1##*/}" = ha-edge-smoke.timer ]; then
     sed "s|^OnCalendar=.*|OnCalendar=$calendar|" "$1"
-  elif [ "${1##*/}" = ha-host-evidence.service ] || [ "${1##*/}" = ha-edge-503-report.service ]; then
+  elif [[ "${1##*/}" =~ ^(ha-host-evidence|ha-edge-503-report|ha-rollout-recover)\.service$ ]]; then
     HA_LIB_DIR="$lib_dir" python3 "$here/render-config.py" "$1"
   else
     cat -- "$1"
@@ -326,7 +339,7 @@ if [ "$dry_run" = 0 ]; then
       cp -a -- "${files[i]}" "$snapshot/$i"
     fi
   done
-  if (( evidence )) && [ -z "$stage" ]; then
+  if (( evidence || rollout_recovery )) && [ -z "$stage" ]; then
     # A timed run that starts between two writes loads files of two versions.
     for name in "${units[@]}"; do
       if systemctl is-active --quiet "$name"; then

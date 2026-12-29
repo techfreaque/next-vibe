@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for abandoned HA rollout drains
+
+[Timer]
+OnBootSec=5s
+OnUnitInactiveSec=5s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

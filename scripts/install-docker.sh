@@ -228,6 +228,9 @@ wait_app_healthy() {
   done
   edge_canary --wait
 }
+if [ "${HA_DRAIN_WAIT:-0}" = 1 ] && [ -n "${HA_ROLLOUT_TOKEN:-}" ] && [ "$recovering_stopped_app" = 0 ]; then
+  bash scripts/ha-node-drain.sh require-serving-peer || exit 1
+fi
 if ! { $COMPOSE up -d --no-deps --force-recreate app && wait_app_healthy &&
   { ! ha_edge_enabled || [ -z "${HA_NEW_IMAGE_REF:-}" ] || bash scripts/ha-node-drain.sh stage-running-assets; }; }; then
   docker logs --tail=50 "$APP_CONTAINER" 2>&1 || true
@@ -242,6 +245,11 @@ if ! { $COMPOSE up -d --no-deps --force-recreate app && wait_app_healthy &&
     IMAGE_REF=""
   fi
   if [ "$recovering_stopped_app" = 0 ] && [ "${HA_NO_ROLLBACK:-0}" != "1" ] && [ -n "$IMAGE_REF" ] && docker image inspect "$ROLLBACK_REF" > /dev/null 2>&1; then
+    if [ -n "${HA_ROLLOUT_TOKEN:-}" ] && bash scripts/ha-node-drain.sh local-probe &&
+       ! bash scripts/ha-node-drain.sh require-serving-peer; then
+      echo "ERROR: keeping the ready app running because the peer cannot take traffic."
+      exit 1
+    fi
     echo "Rolling back: $ROLLBACK_REF -> $IMAGE_REF"
     docker tag "$ROLLBACK_REF" "$IMAGE_REF"
     $COMPOSE up -d --no-deps --force-recreate app

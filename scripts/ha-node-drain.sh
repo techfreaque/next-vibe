@@ -127,6 +127,7 @@ FALLBACK_MIN="${HA_DRAIN_FALLBACK_MIN:-60}"
 WS_GRACE="${HA_DRAIN_WS_GRACE:-15}"
 APP_DRAIN_DIR=/app/.tmp/drain
 AI_DRAIN_MARKER="$CADDY_DRAIN_DIR/ai-drain.$NODE"
+APP_DRAIN_RECEIPT="$CADDY_DRAIN_DIR/rollout-app.$NODE"
 STEAL_SHED_MARKER="$CADDY_DRAIN_DIR/shed.$NODE"
 SHED_POLL="${HA_SHED_SAMPLE_S:-5}"
 SOFT_PEER_CHECK_EVERY="${HA_SOFT_PEER_CHECK_EVERY:-30}"
@@ -136,6 +137,31 @@ die() { log "ERROR: $*"; exit 1; }
 
 node_ip() { [ "$1" = "$NODE" ] && echo "$SELF_IP" || echo "$PEER_IP"; }
 check_node() { [ "$1" = "$NODE" ] || [ "$1" = "$PEER" ] || die "unknown node '$1' (this box: $NODE, peer: $PEER)"; }
+
+rollout_owned() { [ -f "$1" ] && grep -qE '^rollout [[:alnum:]-]+$' "$1"; }
+
+# A cut between opening and writing a marker must never leave a manual drain.
+write_rollout_marker() {
+  local marker="$1" file="$1.rollout-pending" status=0
+  shift
+  printf '%s\n' "rollout $HA_ROLLOUT_TOKEN" "$@" > "$file" &&
+    mv -n "$file" "$marker" || status=$?
+  rm -f "$file" || return 1
+  return "$status"
+}
+
+# Existing markers may belong to a manual maintenance operation.
+mark_drain() {
+  local marker="$1" fallback="${2:-}"
+  [ ! -e "$marker" ] || return 0
+  if [ -n "${HA_ROLLOUT_TOKEN:-}" ]; then
+    write_rollout_marker "$marker"
+  elif [ -n "$fallback" ]; then
+    printf '%s\n' "$fallback" > "$marker"
+  else
+    : > "$marker"
+  fi
+}
 
 # The DNS readiness route checks the addressed origin's renderer and DB.
 # Require the exact status and body so a redirect or HTML cannot pass.
@@ -412,11 +438,10 @@ cmd_edge_on() {
       wait_for_serving_peer
     fi
   fi
-  [ -f "$ZONE_DIR/drain.$target" ] || touch "$ZONE_DIR/drain.$target" || die "cannot write the DNS drain for $target"
+  mark_drain "$ZONE_DIR/drain.$target" || die "cannot write the DNS drain for $target"
   if [ "$target" = "$NODE" ]; then
     mkdir -p "$CADDY_DRAIN_DIR"
-    [ -f "$CADDY_DRAIN_DIR/$NODE" ] ||
-      date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE" || die "cannot write the Caddy drain for $NODE"
+    mark_drain "$CADDY_DRAIN_DIR/$NODE" "$(date -u +%FT%TZ)" || die "cannot write the Caddy drain for $NODE"
     log "caddy: new requests for $NODE now go to $PEER"
   fi
   # The health daemon re-renders within one CHECK_INTERVAL (2 s default; 30 s cap covers legacy 10 s daemons).
@@ -553,10 +578,10 @@ cmd_swap() {
     wait_for_serving_peer
     mkdir -p "$CADDY_DRAIN_DIR"
     if [ "$soft" = --soft ]; then
-      date -u +%FT%TZ > "$AI_DRAIN_MARKER"
+      mark_drain "$AI_DRAIN_MARKER" "$(date -u +%FT%TZ)" || die "cannot write the soft drain for $NODE"
       log "caddy: new AI runs for $NODE now start on $PEER; $NODE keeps serving the rest"
     else
-      date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE"
+      mark_drain "$CADDY_DRAIN_DIR/$NODE" "$(date -u +%FT%TZ)" || die "cannot write the Caddy drain for $NODE"
       log "caddy: new requests for $NODE now go to $PEER"
     fi
   fi
@@ -565,7 +590,7 @@ cmd_swap() {
     log "dns: $from back in rotation, $to stays in rotation (soft drain)"
     return 0
   fi
-  touch "$ZONE_DIR/drain.$to"
+  mark_drain "$ZONE_DIR/drain.$to" || die "cannot write the DNS drain for $to"
   log "dns: drain moved from $from to $to"
 }
 
@@ -596,7 +621,24 @@ app_intentionally_stopped() {
 }
 
 request_app_drain() {
-  app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request"
+  local requested existing
+  requested="$(date -u +%FT%TZ)" || return 1
+  if [ -n "${HA_ROLLOUT_TOKEN:-}" ]; then
+    existing="$(app_drain_since)" || return 1
+    if [ -n "$existing" ]; then
+      if rollout_owned "$APP_DRAIN_RECEIPT" && [ "$existing" = "$(sed -n '2p' "$APP_DRAIN_RECEIPT")" ]; then
+        app_exec "rm -f $APP_DRAIN_DIR/ws-close"
+        return
+      fi
+      return 0
+    fi
+    mkdir -p "$CADDY_DRAIN_DIR" &&
+      rm -f "$APP_DRAIN_RECEIPT" &&
+      write_rollout_marker "$APP_DRAIN_RECEIPT" "$requested" || return 1
+  else
+    rm -f "$APP_DRAIN_RECEIPT" || return 1
+  fi
+  app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && printf '%s\n' '$requested' > $APP_DRAIN_DIR/request"
 }
 
 cmd_app_wait() {
@@ -775,7 +817,7 @@ cmd_soft_drain() {
   fi
   peer_edge_serves_own_retry || die "soft drain refused: $PEER is not serving its own traffic; $NODE keeps everything"
   mkdir -p "$CADDY_DRAIN_DIR"
-  date -u +%FT%TZ > "$AI_DRAIN_MARKER"
+  mark_drain "$AI_DRAIN_MARKER" "$(date -u +%FT%TZ)" || die "cannot write the soft drain for $NODE"
   request_app_drain ||
     soft_abort "cannot write the drain request into $APP"
   log "soft drain: new AI runs for $NODE start on $PEER; $NODE keeps serving everything else (stall limit ${DRAIN_STALL}s, ceiling ${DRAIN_MAX_WAIT}s)"
@@ -837,9 +879,48 @@ clear_app_drain() {
   since="$(app_drain_since)" || die "cannot read the drain request of $APP; $NODE stays as it is"
   app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close && test ! -e $APP_DRAIN_DIR/request && test ! -e $APP_DRAIN_DIR/ws-close" >/dev/null 2>&1 ||
     die "cannot clear the drain request of $APP; $NODE stays as it is"
+  rm -f "$APP_DRAIN_RECEIPT" || die "cannot remove the app drain receipt"
   if [ -n "$since" ]; then
     log "app: lifted the drain left since $since; scheduled tasks and AI turns run on $NODE again"
   fi
+}
+
+cmd_rollout_recover() {
+  local holder="${HA_ROLLOUT_RECOVERY_DIR:?run recover through ha-rollout-lock.sh}/holder"
+  local full="$CADDY_DRAIN_DIR/$NODE" dns="$ZONE_DIR/drain.$NODE"
+  local peer_dns="$ZONE_DIR/drain.$PEER" marker since
+  for marker in "$full" "$dns" "$peer_dns" "$AI_DRAIN_MARKER" "$APP_DRAIN_RECEIPT"; do
+    [ ! -e "$marker.rollout-pending" ] || rm -f "$marker.rollout-pending" || die "could not clear interrupted marker write"
+  done
+  # The peer has its own recovery service; local DNS probes gate its return.
+  if rollout_owned "$peer_dns"; then
+    rm -f "$holder" "$peer_dns" || die "could not clear the abandoned DNS drain for $PEER"
+    log "recovered abandoned rollout DNS drain for $PEER"
+  fi
+  for marker in "$full" "$dns" "$AI_DRAIN_MARKER" "$APP_DRAIN_RECEIPT"; do
+    rollout_owned "$marker" && break
+  done
+  rollout_owned "$marker" || return 0
+  rm -f "$holder" || die "could not invalidate the abandoned rollout"
+  if ! local_probe; then
+    # Readiness is retried by the timer. In particular, never restart a fenced
+    # app or bypass the writer check while a host is coming back.
+    return 0
+  fi
+  if rollout_owned "$APP_DRAIN_RECEIPT"; then
+    since="$(app_drain_since)" || die "cannot read the app drain during rollout recovery"
+    if [ "$since" = "$(sed -n '2p' "$APP_DRAIN_RECEIPT")" ]; then
+      clear_app_drain
+    else
+      rm -f "$APP_DRAIN_RECEIPT" || die "cannot remove the stale app drain receipt"
+    fi
+  fi
+  for marker in "$full" "$dns" "$AI_DRAIN_MARKER"; do
+    if rollout_owned "$marker"; then
+      rm -f "$marker" || die "could not clear abandoned rollout marker $marker"
+    fi
+  done
+  log "recovered abandoned rollout drain; $NODE is ready"
 }
 
 cmd_app_undrain() {
@@ -875,12 +956,14 @@ archive_app_logs() (
 # HA_HANDOFF_WAIT=1 (`ops-deploy --mode=rollback`): a shed peer pauses the
 # handoff until its release, as in a coordinated roll. Otherwise it refuses.
 require_serving_peer() {
+  ! rollout_stopped || die "the rollout was stopped; keeping $NODE running"
   if [ "${HA_HANDOFF_WAIT:-0}" = 1 ]; then
     wait_for_serving_peer
-    return 0
+  else
+    peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
+    require_unshed "$PEER" --ready
   fi
-  peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
-  require_unshed "$PEER" --ready
+  ! rollout_stopped || die "the rollout was stopped; keeping $NODE running"
 }
 
 cmd_replacement_drain() {
@@ -1041,6 +1124,7 @@ stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?
 stage-running-assets) stage_running_assets ;;
 edge-on) cmd_edge_on "${1:?node}" ;;
 edge-off) cmd_edge_off "${1:?node}" "${2:-}" ;;
+rollout-recover) cmd_rollout_recover ;;
 swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;
 soft-swap) cmd_swap "${1:?from node}" "${2:?to node}" --soft ;;
 soft-drain) cmd_soft_drain ;;

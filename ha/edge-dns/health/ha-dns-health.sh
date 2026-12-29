@@ -17,6 +17,7 @@
 # configurations; current production needs no guest identity or direct WG URL.
 #
 # Manual drain: a file drain.<node> next to the zone removes <node> at once.
+# A rollout-owned drain only removes it while a peer passes readiness.
 #
 # Flap damping: a node must FAIL fail_threshold consecutive probes to be
 # removed, and PASS rise_threshold consecutive probes to be re-added. Prevents
@@ -90,6 +91,9 @@ kv_get(){ # kv_get "<name=val list>" <name> → val (empty if absent)
 }
 node_ip(){ kv_get "$NODES" "$1"; }
 nodes="$(node_names)"
+
+rollout_drain(){ grep -qE '^rollout [[:alnum:]-]+$' "$ZONE_DIR/drain.$1" 2>/dev/null; }
+manual_drain(){ [ -f "$ZONE_DIR/drain.$1" ] && ! rollout_drain "$1"; }
 
 SELF_NODE="${SELF_NODE:-}"
 if [ -z "$SELF_NODE" ] && [ -n "$SELF_IP" ]; then
@@ -205,7 +209,14 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
   set -- $insec --max-time "$PROBE_TIMEOUT" \
     -A "unbottled-ha-probe/1" --resolve "${HEALTH_HOST}:443:$ip"
   [ -n "$cookie" ] && set -- "$@" -H "Cookie: $cookie"
-  curl_probe "public" "https://${HEALTH_HOST}${HEALTH_PATH}" "$hdr" "$@" || return 1
+  probe_status=0
+  curl_probe "public" "https://${HEALTH_HOST}${HEALTH_PATH}" "$hdr" "$@" || probe_status=$?
+  # A complete response over the pinned TLS connection proves the edge can
+  # serve staged files even when its database-backed readiness fails.
+  if [ "$curl_exit" = 0 ] && [ "$code" != none ]; then
+    reachable_edges="$reachable_edges $(node_ip "$pn")"
+  fi
+  [ "$probe_status" = 0 ] || return 1
   note_shed "$pn" "$hdr"
   # Served-by: the response must come from THIS node's local upstream, not
   # from the peer via Caddy's fallback.
@@ -260,8 +271,10 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
   published_set="$oldset"
   if [ -z "$ips" ]; then
     origin_states=""
+    rollout_active=0
     for n in $nodes; do
-      if [ -f "$ZONE_DIR/drain.$n" ]; then
+      rollout_drain "$n" && rollout_active=1
+      if manual_drain "$n"; then
         origin_state=drained
       else
         ips="$ips $(node_ip "$n")"
@@ -280,7 +293,12 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
       log "no passing origin; preserving last published zone; origins:$origin_states"
       return 0
     fi
-    log "no passing origin; keeping administratively eligible addresses; origins:$origin_states"
+    if [ "$rollout_active" = 1 ] && [ -n "$reachable_edges" ]; then
+      ips="$reachable_edges"
+      log "no passing origin during rollout; keeping reachable edges for staged content; origins:$origin_states"
+    else
+      log "no passing origin; keeping administratively eligible addresses; origins:$origin_states"
+    fi
   fi
   # canonical healthy set for change-detection (sorted, space-joined)
   newset="$(for ip in $ips; do echo "$ip"; done | sort | tr '\n' ' ')"
@@ -315,12 +333,13 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
 
 sweep(){ # one probe round over all nodes + render
   healthy=""
+  reachable_edges=""
   for node_pair in $NODES; do
     n="${node_pair%%=*}"; ip="${node_pair#*=}"
     # Manual drain: `touch /srv/ha-edge/zones/drain.<node>` on a box makes
     # that box's daemon treat <node> as failed (e.g. while the two boxes run
     # different builds). Do it on BOTH boxes; rm the files to undrain.
-    if [ -f "$ZONE_DIR/drain.$n" ]; then
+    if manual_drain "$n"; then
       setc "$n" "$FAIL_THRESHOLD" fail; setc "$n" 0 pass
       : > "$STATE_DIR/$n.drained"
       if member "$n"; then leave "$n"; log "node $n ($ip) DRAINED (manual drain file)"; fi
@@ -335,7 +354,7 @@ sweep(){ # one probe round over all nodes + render
       # the zone switches cleanly without a false "no passing origin" fallback.
       other_undrained=0
       for o in $nodes; do
-        [ "$o" = "$n" ] || [ -f "$ZONE_DIR/drain.$o" ] || other_undrained=1
+        [ "$o" = "$n" ] || manual_drain "$o" || other_undrained=1
       done
       if [ "$passes" -ge "$RISE_THRESHOLD" ] || { [ -f "$STATE_DIR/$n.drained" ] && [ "$other_undrained" = 0 ]; }; then
         rm -f "$STATE_DIR/$n.drained"
@@ -358,7 +377,7 @@ sweep(){ # one probe round over all nodes + render
         leave "$n"
         others_open=0
         for o in $nodes; do
-          [ "$o" = "$n" ] || [ -f "$ZONE_DIR/drain.$o" ] || others_open=1
+          [ "$o" = "$n" ] || manual_drain "$o" || others_open=1
         done
         if [ "$others_open" = 0 ] && [ "$failures" -eq "$FAIL_THRESHOLD" ]; then
           log "node $n ($ip) failed $failures probes; every other node is drained, so the zone keeps its address"
@@ -366,15 +385,21 @@ sweep(){ # one probe round over all nodes + render
       fi
     fi
   done
-  # Members that asked to be shed leave the set only while another member
-  # without a shed request stays in it.
+  # A rollout drain prefers an eligible peer even if it is CPU-shed.
+  # When there is no such peer, a passing drained origin can take traffic.
+  undrained=0
+  for n in $nodes; do
+    member "$n" && ! rollout_drain "$n" && undrained=1
+  done
+  # Apply shedding within the set of members eligible after rollout preference.
+  eligible(){ member "$1" && { [ "$undrained" = 0 ] || ! rollout_drain "$1"; }; }
   serving=0
   for n in $nodes; do
-    member "$n" && [ ! -f "$STATE_DIR/$n.shed" ] && serving=1
+    eligible "$n" && [ ! -f "$STATE_DIR/$n.shed" ] && serving=1
   done
   for node_pair in $NODES; do
     n="${node_pair%%=*}"; ip="${node_pair#*=}"
-    member "$n" || continue
+    eligible "$n" || continue
     [ ! -f "$STATE_DIR/$n.shed" ] || [ "$serving" != 1 ] || continue
     healthy="$healthy $ip"
   done
@@ -382,7 +407,7 @@ sweep(){ # one probe round over all nodes + render
   # A shed transition describes the rendered address set after a successful write.
   for node_pair in $NODES; do
     n="${node_pair%%=*}"; ip="${node_pair#*=}"
-    member "$n" || { rm -f "$STATE_DIR/$n.shedding"; continue; }
+    eligible "$n" || { rm -f "$STATE_DIR/$n.shedding"; continue; }
     if [ -f "$STATE_DIR/$n.shed" ] && [ "$serving" = 1 ]; then
       case " $oldset" in *" $ip "*) ;; *) continue ;; esac
       case " $published_set" in *" $ip "*) continue ;; esac
@@ -406,7 +431,7 @@ sweep(){ # one probe round over all nodes + render
   for node_pair in $NODES; do
     n="${node_pair%%=*}"; ip="${node_pair#*=}"
     member "$n" && continue
-    [ ! -f "$ZONE_DIR/drain.$n" ] && [ -s "$STATE_DIR/$n.why" ] || continue
+    ! manual_drain "$n" && [ -s "$STATE_DIR/$n.why" ] || continue
     case " $oldset" in *" $ip "*) ;; *) continue ;; esac
     case " $published_set" in *" $ip "*) continue ;; esac
     getc "$n" fail

@@ -94,6 +94,10 @@ Caddy checks every 2 seconds and also checks admission before dispatch. The DNS 
 - **Manual drain:** `touch /srv/ha-edge/zones/drain.<s1|s2>` on BOTH boxes
   removes that node immediately; `rm` it to let the probes re-add it. Use it
   while the boxes run different app builds (chunk 404s otherwise).
+- **Rollout drain:** the rollout writes its token into the marker. Health
+  keeps probing both origins and publishes a ready drained origin when its peer
+  has failed the normal health threshold. If neither origin passes, the
+  never-dark fallback prefers reachable TLS edges for staged public files.
 - Rollback of the hardening: `/root/ha-dns-harden-20261113/` on each box holds
   the previous pdns.conf, daemon, template, zone, `ha-host-fw.sh` and an
   `iptables-save`; `DNS_OPEN=0` in `/etc/default/ha-host-fw` +

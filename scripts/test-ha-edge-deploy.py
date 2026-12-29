@@ -58,6 +58,9 @@ echo "$1" >> drain-calls
 case "$OUTCOME:$1" in
   stage-failed:stage-assets|sole-origin:require-serving-peer|independent*:edge-drained) exit 1 ;;
   independent-lost-peer:require-serving-peer) [ "$(grep -c require-serving-peer drain-calls)" = 1 ] ;;
+  coordinated-lost-peer:require-serving-peer) exit 1 ;;
+  coordinated-lost-peer-after-recreate:stage-running-assets) exit 1 ;;
+  coordinated-lost-peer-after-recreate:require-serving-peer) [ "$(cat running)" = prior ] ;;
   *:archive-app) mkdir -p "$LOG_ARCHIVE_DIR" ;;
 esac
 ''')
@@ -73,6 +76,9 @@ esac
         }
         if outcome == "sole-origin" or outcome.startswith("independent"):
             env["HA_NODE"] = "s2"
+        if outcome.startswith("coordinated-"):
+            env.update(HA_NODE="s1" if driver == "install-docker.sh" else "s2",
+                       HA_DRAIN_WAIT="1", HA_ROLLOUT_TOKEN="fixture-rollout")
         if outcome.startswith("stopped-s2-"):
             env.update(HA_NODE="s2", HA_DRAIN_WAIT="0")
         proc = subprocess.run(["bash", SCRIPTS / driver], cwd=root, env=env, timeout=10,
@@ -83,7 +89,8 @@ esac
                     "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
                     "stopped-old-tag": [], "sole-origin": [], "independent-lost-peer": [], "independent": ["candidate"],
                     "independent-reject": ["candidate", "prior"], "stopped-s2-success": ["candidate"],
-                    "stopped-s2-reject": ["candidate"], "migration-order": []}[outcome]
+                    "stopped-s2-reject": ["candidate"], "migration-order": [],
+                    "coordinated-lost-peer": [], "coordinated-lost-peer-after-recreate": ["candidate"]}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
         if outcome == "migration-order":
             args = (root / "migration-checks").read_text()
@@ -95,6 +102,20 @@ esac
         if outcome == "sole-origin":
             assert (root / "drain-calls").read_text().splitlines() == ["require-serving-peer"]
             assert (root / "rollback").read_text() == "older"
+            return
+        if outcome.startswith("coordinated-"):
+            actions = ["app-wait"]
+            if driver == "deploy-ha-node.sh":
+                actions.append("archive-app")
+            actions.append("require-serving-peer")
+            if outcome == "coordinated-lost-peer-after-recreate":
+                actions.append("stage-running-assets")
+                if driver == "deploy-ha-node.sh":
+                    actions.append("archive-app")
+                actions.extend(["local-probe", "require-serving-peer"])
+                assert "keeping the ready app running because the peer cannot take traffic" in proc.stdout
+            assert (root / "drain-calls").read_text().splitlines() == actions, proc.stdout
+            assert (root / "running").read_text() == (rolls[-1] if rolls else "prior")
             return
         if outcome.startswith("independent"):
             actions = ["require-serving-peer", "stage-assets", "edge-drained", "replacement-drain", "archive-app", "require-serving-peer"]
@@ -514,7 +535,8 @@ verify_stopped_drain()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
-    for outcome in ("baseline", "success", "reject", "same", "stage-failed", "migration-order"):
+    for outcome in ("baseline", "success", "reject", "same", "stage-failed", "migration-order",
+                    "coordinated-lost-peer", "coordinated-lost-peer-after-recreate"):
         verify(driver, outcome)
 for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject", "independent-lost-peer", "stopped-s2-success", "stopped-s2-reject"):
     verify("deploy-ha-node.sh", outcome)

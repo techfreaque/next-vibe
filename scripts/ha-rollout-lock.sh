@@ -1,6 +1,7 @@
 #!/bin/bash
 # One rollout per node. The workstation passes this script over SSH
-# (src/vibe/tooling/image-push/rollout-lock.ts); nothing is installed.
+# (src/vibe/tooling/image-push/rollout-lock.ts). The recovery service uses the
+# same locks to reconcile persistent drain markers after the holder is gone.
 #
 #   hold <token> <owner> <tag> <started> new|takeover|rejoin
 #       Holds the lock while stdin stays open; each line is a heartbeat. A dead
@@ -13,6 +14,9 @@
 #       Ends the running step if it only waits: ha-node-drain.sh sees that its
 #       HA_ROLLOUT_STEP file is gone, puts the node back and fails. A step that
 #       changes the node finishes. Later steps run, so the rollout can recover.
+#   recover <program> [args...]
+#       Stops abandoned waits and runs recovery only when no holder or step
+#       can change the node concurrently.
 #
 # takeover: only for a holder silent for 120 s. It stops the step the holder
 # left behind and refuses while that one still runs. The holder's later steps
@@ -47,18 +51,35 @@ stop_steps() {
   done
 }
 
-verb="${1:?verb}" token="${2:?token}"
+verb="${1:?verb}"
+if [ "$verb" = recover ]; then
+  shift
+  exec 9>>"$dir/rollout.lock"
+  flock -n 9 || exit 0
+  exec 8>>"$dir/steps.lock"
+  if ! flock -n 8; then
+    rm -f "$dir/holder" "$dir"/step.*
+    exit 0
+  fi
+  export HA_ROLLOUT_RECOVERY_DIR="$dir"
+  exec "$@"
+fi
+
+token="${2:?token}"
 case "$verb" in
 run)
   exec 8>>"$dir/steps.lock"
   flock -s 8
-  if [ "$(field token)" != "$token" ] || flock -s -n "$dir/rollout.lock" true; then
+  pid=$(field pid)
+  if [ "$(field token)" != "$token" ] ||
+     [ "$(readlink "/proc/$pid/fd/9")" != "$dir/rollout.lock" ] ||
+     flock -s -n "$dir/rollout.lock" true; then
     echo "This rollout no longer holds the node; step refused" >&2
     exit 75
   fi
   # What a later rollout names when this step outlives its client.
   name=$(grep -oE '[a-z-]+\.sh( [a-z][a-z0-9-]*)*' <<<"${3:?command}" | tail -n1)
-  export HA_ROLLOUT_STEP="$dir/step.$$"
+  export HA_ROLLOUT_STEP="$dir/step.$$" HA_ROLLOUT_TOKEN="$token"
   (umask 077; printf '%s since %s\n' "${name:-command}" "$(date -u +%FT%TZ)" > "$HA_ROLLOUT_STEP")
   exec bash -c "$3"
   ;;
@@ -99,7 +120,8 @@ hold)
   # Names of steps that ended. The lock keeps a starting step's own name.
   flock -n "$dir/steps.lock" find "$dir" -maxdepth 1 -name 'step.*' -delete
   echo locked
-  while IFS= read -r _; do touch "$dir/heartbeat" 9>&-; done
+  # A broken TCP session can outlive its client on the node.
+  while IFS= read -r -t "$silent_after" _; do touch "$dir/heartbeat" 9>&-; done
   ;;
 *) exit 2 ;;
 esac

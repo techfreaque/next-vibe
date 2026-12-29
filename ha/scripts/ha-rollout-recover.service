@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover abandoned HA rollout drains
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash @@HA_LIB_DIR@@/ha-rollout-lock.sh recover /bin/bash @@HA_LIB_DIR@@/ha-node-drain.sh rollout-recover
+TimeoutStartSec=20s
