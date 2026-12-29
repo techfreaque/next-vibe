@@ -137,7 +137,7 @@ export function DatePicker({
           onBlur={handleInputBlur}
           placeholder={placeholder ?? t("widgets.formFields.common.selectDate")}
           disabled={disabled}
-          className={cn("pr-10 h-10 w-full", inputClassName)}
+          className={cn("px-2 pr-9 h-10 w-full", inputClassName)}
         />
 
         {/* Calendar icon button */}
@@ -148,7 +148,7 @@ export function DatePicker({
               aria-label={t("widgets.formFields.common.openCalendar")}
               variant="ghost"
               className={cn(
-                "absolute right-0 top-0 h-10 w-10 p-0",
+                "absolute right-0 top-0 h-10 w-9 p-0",
                 disabled && "cursor-not-allowed opacity-50",
               )}
               disabled={disabled}
