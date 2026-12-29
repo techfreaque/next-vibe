@@ -184,7 +184,7 @@ One checkout can run two local instances and reach any number of connected ones.
 
 ### Dev server
 
-- **Restart needed** after changes in: `src/vibe/tooling/builder/repository/vite-compiler.ts`, `src/vibe/realtime/server/**`, `src/vibe/agent/ai-stream/testing/*`, `src/generated/**` (only route, category and endpoint data is watched, so a new prompt fragment needs it too), non-English translations, new API routes, and when HMR hangs with `__vite_ssr_import_N__ before initialization`.
+- **Restart needed** after changes in: `src/vibe/tooling/builder/repository/vite-compiler.ts`, `src/vibe/realtime/server/**`, `src/vibe/agent/ai-stream/testing/*`, `src/generated/**` (only route, category and endpoint data is watched, so a new prompt fragment needs it too), non-English translations, new API routes, code that scheduled tasks run (they live in the main dev process, which hot reload does not reach: `Export named X not found`), and when HMR hangs with `__vite_ssr_import_N__ before initialization`.
 - Dev replaces every `seeds.ts` and `generator.ts` with `export default {}`. Runtime code never imports from them.
 - Hand-maintained in `src/generated/app-tanstack/`: `routes/__root.tsx`, `nextjs-compat-wrapper.tsx`, `router.tsx`, `start.ts`. All routes 500 with empty logs on a fresh boot: look there for a stale relative import (use `@/`).
 - Every tab reloads: read the log line `full-reload likely, unaccepted chain:` and add an accept boundary or a context on `globalThis` (`src/vibe/ui/web/hooks/logger-provider.tsx`).
