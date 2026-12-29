@@ -8,11 +8,11 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 
