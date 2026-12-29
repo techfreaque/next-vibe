@@ -96,7 +96,6 @@ export const translations: typeof enTranslations = {
     billCount: "Facturas",
     executionDate: "Fecha de ejecución",
     skipped: "Fuera de la remesa",
-    due: "A pagar",
     overdue: "De ello vencido",
     discounts: "Descuentos aún posibles",
     amount: "Importe",

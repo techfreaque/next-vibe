@@ -98,7 +98,6 @@ export const translations: typeof enTranslations = {
     billCount: "Tagihan",
     executionDate: "Tanggal eksekusi",
     skipped: "Tidak dimasukkan",
-    due: "Harus dibayar",
     overdue: "Di antaranya terlambat",
     discounts: "Diskon yang masih bisa didapat",
     amount: "Jumlah",

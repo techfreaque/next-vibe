@@ -92,7 +92,6 @@ export const translations: typeof enTranslations = {
     billCount: "बिल",
     executionDate: "भुगतान की तारीख़",
     skipped: "छोड़े गए",
-    due: "चुकाना है",
     overdue: "इसमें से बकाया",
     discounts: "अभी मिल सकने वाला डिस्काउंट",
     amount: "रकम",

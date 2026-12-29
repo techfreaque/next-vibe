@@ -93,7 +93,6 @@ export const translations = {
     billCount: "Bills",
     executionDate: "Execution date",
     skipped: "Left out",
-    due: "To pay",
     overdue: "Of that overdue",
     discounts: "Discounts still available",
     amount: "Amount",
