@@ -15,25 +15,25 @@ import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { db } from "next-vibe/database";
 import {
   CallbackMode,
   type CallbackModeValue,
 } from "next-vibe/execute-tool/constants";
 import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { scopedTranslation as aiTranslation } from "next-vibe/platforms/ai/i18n";
-
-import { DefaultFolderId } from "next-vibe/core/execution-context";
-import { db } from "next-vibe/database";
 import { Platform } from "next-vibe/platforms/platforms";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -46,29 +46,53 @@ import { ContactSubject } from "@/contact/enum";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
 import { chatThreads } from "../chat/db";
+import { cortexNodeRevisions, cortexNodes } from "./db";
 import deleteEndpoint from "./delete/definition";
 import editEndpoint from "./edit/definition";
+import { CortexProtectionMode } from "./enum";
 import moveEndpoint from "./move/definition";
-import writeEndpoint from "./write/definition";
 import previewEndpoint, {
   type CortexPreviewRequestOutput,
   type CortexPreviewResponseOutput,
 } from "./preview/definition";
-import { cortexNodeRevisions, cortexNodes } from "./db";
-import { CortexProtectionMode } from "./enum";
+import writeEndpoint, {
+  type CortexWriteResponseOutput,
+} from "./write/definition";
+import uploadEndpoint from "./write/upload/definition";
 
 const FOLDER = "/documents/preview";
 const FILE = `${FOLDER}/plan.md`;
 const TEXT = "# Plan\n\nStart: May\nBudget: 100\n";
 let user: JwtPrivatePayloadType;
 
-const write = (path: string, content: string) =>
+const write = (
+  path: string,
+  content: string,
+): Promise<ResponseType<CortexWriteResponseOutput>> =>
   sendTestRequest({
     endpoint: writeEndpoint.POST,
     data: { path, content, createParents: true },
     user,
     toolExecutionContext: undefined,
   });
+
+const inChat = (
+  more: Partial<ToolExecutionContext> = {},
+): ToolExecutionContext => ({
+  ...makeHeadlessContext(undefined, undefined, "UTC"),
+  headless: false,
+  rootFolderId: DefaultFolderId.PRIVATE,
+  ...more,
+});
+
+const refusal = (
+  result: ResponseType<{ result?: WidgetData }>,
+): ErrorResponseType =>
+  result.success ? expect.unreachable(JSON.stringify(result.data)) : result;
+
+const waits = (toolName: string): { result: WidgetData } => ({
+  result: { status: "waiting_for_confirmation", toolName },
+});
 
 const preview = async (
   data: CortexPreviewRequestOutput,
@@ -93,7 +117,7 @@ describe("cortex preview", () => {
       `cortex-preview-${Date.now()}@example.com`,
     );
     if (!account.success) {
-      return expect.unreachable(account.message);
+      expect.unreachable(account.message);
     }
     user = account.data.user;
     for (const path of [FILE, `${FOLDER}/a.md`, `${FOLDER}/sub/b.md`]) {
@@ -305,15 +329,6 @@ describe("every change to a file that asks first gets the card", () => {
     "src/vibe/agent/chat/folders/subfolders/[subFolderId]/project/repository.ts",
   ];
 
-  const inChat = (
-    more: Partial<ToolExecutionContext> = {},
-  ): ToolExecutionContext => ({
-    ...makeHeadlessContext(undefined, undefined, "UTC"),
-    headless: false,
-    rootFolderId: DefaultFolderId.PRIVATE,
-    ...more,
-  });
-
   const call = async (
     toolName: string,
     context: ToolExecutionContext,
@@ -329,15 +344,6 @@ describe("every change to a file that asks first gets the card", () => {
       context,
       Platform.AI,
     );
-
-  const refusal = (
-    result: ResponseType<{ result?: WidgetData }>,
-  ): ErrorResponseType =>
-    result.success ? expect.unreachable(JSON.stringify(result.data)) : result;
-
-  const waits = (toolName: string): { result: WidgetData } => ({
-    result: { status: "waiting_for_confirmation", toolName },
-  });
 
   const files = async (): Promise<(typeof cortexNodes.$inferSelect)[]> =>
     await db
@@ -366,7 +372,7 @@ describe("every change to a file that asks first gets the card", () => {
       `cortex-approval-${Date.now()}@example.com`,
     );
     if (!account.success) {
-      return expect.unreachable(account.message);
+      expect.unreachable(account.message);
     }
     owner = account.data.user;
     for (const [path, content] of [
@@ -406,6 +412,16 @@ describe("every change to a file that asks first gets the card", () => {
   });
 
   it("knows every tool and every writer", async () => {
+    // Device uploads are made by the user in person, outside chat approval.
+    const upload = "vibe_agent_cortex_write_upload_POST";
+    expect(
+      permissionsRegistry.validateEndpointAccess(
+        uploadEndpoint.POST,
+        owner,
+        Platform.AI,
+      ).allowed,
+    ).toBe(false);
+
     const tools = Object.entries(pathToAliasMap)
       .filter(([path]) => path.startsWith("vibe_agent_cortex_"))
       .filter(([path]) => !path.endsWith("_GET"))
@@ -414,6 +430,7 @@ describe("every change to a file that asks first gets the card", () => {
       [
         ...Object.keys(CHANGING).filter((tool) => tool.startsWith("cortex-")),
         ...NEVER_ASKS,
+        upload,
       ].toSorted(),
     );
 
