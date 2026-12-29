@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       },
       lastActive: {
         label: "Zuletzt aktiv",
-        description: "Aktivität = Credit-Verbrauch, Login oder Zahlung",
+        description: "Aktiv bei Credit-Verbrauch, Anmeldung oder Zahlung",
         placeholder: "Beliebig",
       },
       signupFrom: {
@@ -62,27 +62,28 @@ export const translations: typeof enTranslations = {
       },
       creditsMin: {
         label: "Credits mindestens",
-        description: "Minimales Wallet-Guthaben",
+        description: "Mindestguthaben",
       },
       creditsMax: {
         label: "Credits höchstens",
-        description: "Maximales Wallet-Guthaben",
+        description: "Höchstguthaben",
       },
       source: {
         label: "Herkunft",
         description:
-          "Erstkontakt-Kanal, UTM-Quelle/Medium/Kampagne, Referrer-Host oder Empfehlungscode",
+          "Kanal beim ersten Besuch, UTM-Quelle, Medium, Kampagne, verweisende Website oder Empfehlungscode",
         placeholder: "google, ref:, newsletter...",
       },
       referralActivity: {
         label: "Als Empfehler",
-        description: "Nutzer mit Empfehlungslink und was er gebracht hat",
+        description:
+          "Nutzer mit Empfehlungslink, Klicks, Anmeldungen oder Abos",
         placeholder: "Beliebig",
       },
       audience: {
         label: "Zielgruppe",
         description:
-          "Nur Menschen blendet Admins und Testadressen aus (example.com, .invalid, .test-Fixtures)",
+          "„Nur Menschen“ blendet Administratoren und Testadressen aus (example.com, .invalid, .test)",
         placeholder: "Alle",
       },
       channel: {
@@ -97,7 +98,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Jeder Typ",
       },
       refCode: {
-        label: "Ref-Code",
+        label: "Empfehlungscode",
         description:
           "Empfehlungscode aus dem ersten Besuch oder der gutgeschriebenen Empfehlung, exakt",
         placeholder: "FRIEND2024",
@@ -118,7 +119,7 @@ export const translations: typeof enTranslations = {
       spentMin: {
         label: "Mindestens verbraucht",
         description:
-          "Verbrauchte Credits gesamt. Mit Nie bezahlt kombinieren, um Gratis-Verbrenner zu finden",
+          "Verbrauchte Credits insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratis-Credits verbrauchen.",
       },
       paidFrom: {
         label: "Bezahlt ab",
@@ -233,7 +234,7 @@ export const translations: typeof enTranslations = {
       hasCode: "Hat Empfehlungslink",
       hasClicks: "Link hat Klicks",
       hasSignups: "Link hat Anmeldungen",
-      hasSubscribers: "Link hat zahlende Abonnenten",
+      hasSubscribers: "Aktive Abos oder Testabos über den Empfehlungslink",
     },
     sortField: {
       createdAt: "Anmeldedatum",

@@ -13,12 +13,11 @@ export const translations: typeof enTranslations = {
     description: "Neues Benutzerkonto erstellen",
     form: {
       title: "Benutzer-Erstellungsformular",
-      description:
-        "Füllen Sie die Details aus, um einen neuen Benutzer zu erstellen",
+      description: "Gib die Daten für das neue Benutzerkonto ein",
     },
     email: {
       label: "E-Mail-Adresse",
-      description: "E-Mail-Adresse des Benutzers für Login und Kommunikation",
+      description: "E-Mail-Adresse des Benutzers für Anmeldung und Kontakt",
     },
     password: {
       label: "Passwort",
@@ -177,12 +176,11 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Nicht autorisierter Zugriff",
-        description: "Sie müssen angemeldet sein, um Benutzer zu erstellen",
+        description: "Melde dich an, um Benutzerkonten anzulegen",
       },
       validation: {
         title: "Validierung fehlgeschlagen",
-        description:
-          "Bitte überprüfen Sie die Formulardaten und versuchen Sie es erneut",
+        description: "Prüfe deine Eingaben und versuche es erneut",
       },
       server: {
         title: "Serverfehler",
@@ -201,7 +199,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Zugriff verboten",
-        description: "Sie haben keine Berechtigung, Benutzer zu erstellen",
+        description: "Du darfst keine Benutzerkonten anlegen",
       },
       notFound: {
         title: "Ressource nicht gefunden",
@@ -214,8 +212,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Nicht gespeicherte Änderungen",
-        description:
-          "Sie haben nicht gespeicherte Änderungen, die verloren gehen",
+        description: "Deine ungespeicherten Änderungen gehen verloren",
       },
       internal: {
         title: "Interner Fehler: {{details}}",
@@ -238,10 +235,10 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Benutzer erfolgreich erstellt",
+      title: "Benutzerkonto angelegt",
       description: "Das neue Benutzerkonto wurde erstellt",
       message: {
-        content: "Benutzer erfolgreich erstellt",
+        content: "Benutzerkonto angelegt",
       },
       created: {
         content: "Erstellt",
@@ -252,7 +249,7 @@ export const translations: typeof enTranslations = {
     headerCreated: "Benutzer erstellt",
     headerCreate: "Neuer Nutzer",
     headerSubtitle:
-      "Admin- oder Kundenkonto anlegen. Die Anmeldung funktioniert sofort.",
+      "Lege ein Konto für einen Administrator oder einen Kunden an. Bei unbestätigter E-Mail-Adresse erhält die Person beim Anmelden einen Code.",
     activeBadge: "Aktiv",
     verifiedBadge: "Verifiziert",
     copiedTooltip: "Kopiert!",
@@ -261,7 +258,7 @@ export const translations: typeof enTranslations = {
     copiedButton: "Kopiert!",
     viewUserButton: "Benutzer anzeigen",
     fullProfileButton: "Vollständiges Profil",
-    creditHistoryButton: "Kreditverlauf",
+    creditHistoryButton: "Credit-Verlauf",
     createAnotherButton: "Weiteren Benutzer erstellen",
     createdPrefix: "Erstellt",
     createButton: "Nutzer anlegen",

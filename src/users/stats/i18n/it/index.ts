@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     byRefCode: "Per codice referral",
     byPlan: "Abbonati per piano",
     byLocale: "Per lingua",
-    freeBurners: "Chi brucia più crediti gratis",
+    freeBurners: "Maggiore consumo di crediti gratuiti",
   },
   widget: {
     cohortNote:
@@ -101,12 +101,12 @@ export const translations: typeof enTranslations = {
         "Primo contatto di questi iscritti. Ricavi = i loro pagamenti nel periodo",
       byRefCode: "Iscrizioni per codice referral",
       byRefCodeHint:
-        "Iscrizioni accreditate a un codice, altrimenti codice della prima visita. Può superare le righe del canale ref:",
+        "Iscrizioni attribuite a un codice invito o, in mancanza, al codice della prima visita. Il totale può superare quello del canale degli inviti.",
       byPlan: "Account paganti per piano",
       byPlanHint:
         "Account che hanno pagato nel periodo e i loro ricavi; somma uguale ai riquadri Paganti e Ricavi",
       byLocale: "Iscrizioni per lingua",
-      freeBurners: "Chi brucia più crediti gratis",
+      freeBurners: "Maggiore consumo di crediti gratuiti",
       freeBurnersHint: "Mai pagato, più crediti nel periodo",
     },
     columns: {

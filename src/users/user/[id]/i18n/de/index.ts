@@ -11,8 +11,7 @@ export const translations: typeof enTranslations = {
         description: "Einem bestimmten Benutzerkonto eine Rolle zuweisen",
         container: {
           title: "Rolle hinzufügen",
-          description:
-            "Wählen Sie eine Rolle aus, die diesem Benutzer gewährt werden soll",
+          description: "Wähle die Rolle, die du dem Benutzer zuweisen willst",
         },
         id: {
           label: "Benutzer-ID",
@@ -42,13 +41,12 @@ export const translations: typeof enTranslations = {
         errors: {
           unauthorized: {
             title: "Nicht autorisiert",
-            description:
-              "Sie müssen angemeldet sein, um Benutzerrollen zu verwalten",
+            description: "Melde dich an, um Benutzerrollen zu verwalten",
           },
           validation: {
             title: "Validierung fehlgeschlagen",
             description:
-              "Bitte geben Sie eine gültige Benutzer-ID und Rolle an",
+              "Gib eine gültige Benutzer-ID ein und wähle eine Rolle",
           },
           forbidden: {
             title: "Zugriff verweigert",
@@ -68,8 +66,7 @@ export const translations: typeof enTranslations = {
           },
           unsavedChanges: {
             title: "Ungespeicherte Änderungen",
-            description:
-              "Sie haben ungespeicherte Änderungen, die verloren gehen",
+            description: "Deine ungespeicherten Änderungen gehen verloren",
           },
           server: {
             title: "Serverfehler",
@@ -84,7 +81,7 @@ export const translations: typeof enTranslations = {
         },
         success: {
           title: "Rolle hinzugefügt",
-          description: "Die Rolle wurde dem Benutzer erfolgreich gewährt",
+          description: "Rolle zugewiesen",
         },
       },
       delete: {
@@ -92,8 +89,7 @@ export const translations: typeof enTranslations = {
         description: "Eine Rolle von einem bestimmten Benutzerkonto entziehen",
         container: {
           title: "Rolle entfernen",
-          description:
-            "Wählen Sie eine Rolle aus, die diesem Benutzer entzogen werden soll",
+          description: "Wähle die Rolle, die du dem Benutzer entziehen willst",
         },
         id: {
           label: "Benutzer-ID",
@@ -117,13 +113,12 @@ export const translations: typeof enTranslations = {
         errors: {
           unauthorized: {
             title: "Nicht autorisiert",
-            description:
-              "Sie müssen angemeldet sein, um Benutzerrollen zu verwalten",
+            description: "Melde dich an, um Benutzerrollen zu verwalten",
           },
           validation: {
             title: "Validierung fehlgeschlagen",
             description:
-              "Bitte geben Sie eine gültige Benutzer-ID und Rolle an",
+              "Gib eine gültige Benutzer-ID ein und wähle eine Rolle",
           },
           forbidden: {
             title: "Zugriff verweigert",
@@ -144,8 +139,7 @@ export const translations: typeof enTranslations = {
           },
           unsavedChanges: {
             title: "Ungespeicherte Änderungen",
-            description:
-              "Sie haben ungespeicherte Änderungen, die verloren gehen",
+            description: "Deine ungespeicherten Änderungen gehen verloren",
           },
           server: {
             title: "Serverfehler",
@@ -160,7 +154,7 @@ export const translations: typeof enTranslations = {
         },
         success: {
           title: "Rolle entfernt",
-          description: "Die Rolle wurde dem Benutzer erfolgreich entzogen",
+          description: "Rolle entzogen",
         },
       },
     },
@@ -316,7 +310,7 @@ export const translations: typeof enTranslations = {
             content: "Credit-Buchungen",
           },
           threadsCount: {
-            content: "Threads",
+            content: "Unterhaltungen",
           },
         },
         leadId: {
@@ -380,8 +374,7 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Nicht autorisierter Zugriff",
-          description:
-            "Sie müssen angemeldet sein, um Benutzerdetails anzuzeigen",
+          description: "Melde dich an, um die Benutzerdetails zu sehen",
         },
         validation: {
           title: "Validierung fehlgeschlagen",
@@ -389,8 +382,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Zugriff verboten",
-          description:
-            "Sie haben keine Berechtigung, diesen Benutzer anzuzeigen",
+          description: "Du darfst dieses Benutzerkonto nicht ansehen",
         },
         notFound: {
           title: "Benutzer nicht gefunden",
@@ -408,8 +400,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description:
-            "Sie haben ungespeicherte Änderungen, die verloren gehen",
+          description: "Deine ungespeicherten Änderungen gehen verloren",
         },
         server: {
           title: "Serverfehler",
@@ -424,8 +415,8 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Benutzer erfolgreich abgerufen",
-        description: "Benutzerinformationen wurden erfolgreich abgerufen",
+        title: "Benutzer geladen",
+        description: "Benutzerdaten geladen",
       },
     },
     put: {
@@ -596,18 +587,15 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Nicht autorisierter Zugriff",
-          description:
-            "Sie müssen angemeldet sein, um Benutzer zu aktualisieren",
+          description: "Melde dich an, um Benutzerkonten zu bearbeiten",
         },
         validation: {
           title: "Validierung fehlgeschlagen",
-          description:
-            "Bitte überprüfen Sie die Formulardaten und versuchen Sie es erneut",
+          description: "Prüfe deine Eingaben und versuche es erneut",
         },
         forbidden: {
           title: "Zugriff verboten",
-          description:
-            "Sie haben keine Berechtigung, diesen Benutzer zu aktualisieren",
+          description: "Du darfst dieses Benutzerkonto nicht bearbeiten",
         },
         notFound: {
           title: "Benutzer nicht gefunden",
@@ -637,13 +625,12 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description:
-            "Sie haben ungespeicherte Änderungen, die verloren gehen",
+          description: "Deine ungespeicherten Änderungen gehen verloren",
         },
       },
       success: {
-        title: "Benutzer erfolgreich aktualisiert",
-        description: "Benutzerinformationen wurden erfolgreich aktualisiert",
+        title: "Benutzerkonto aktualisiert",
+        description: "Benutzerdaten gespeichert",
       },
     },
     delete: {
@@ -669,7 +656,7 @@ export const translations: typeof enTranslations = {
           title: "Löschungsergebnis",
           description: "Ergebnis des Löschvorgangs",
           success: {
-            content: "Löschung erfolgreich",
+            content: "Konto gelöscht",
           },
           message: {
             content: "Löschungsnachricht",
@@ -679,7 +666,7 @@ export const translations: typeof enTranslations = {
           },
         },
         success: {
-          content: "Löschung erfolgreich",
+          content: "Konto gelöscht",
         },
         message: {
           content: "Löschungsnachricht",
@@ -688,7 +675,7 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Nicht autorisierter Zugriff",
-          description: "Sie müssen angemeldet sein, um Benutzer zu löschen",
+          description: "Melde dich an, um Benutzerkonten zu löschen",
         },
         validation: {
           title: "Validierung fehlgeschlagen",
@@ -696,7 +683,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Zugriff verboten",
-          description: "Sie haben keine Berechtigung, Benutzer zu löschen",
+          description: "Du darfst keine Benutzerkonten löschen",
         },
         notFound: {
           title: "Benutzer nicht gefunden",
@@ -725,13 +712,12 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
-          description:
-            "Sie haben ungespeicherte Änderungen, die verloren gehen",
+          description: "Deine ungespeicherten Änderungen gehen verloren",
         },
       },
       success: {
-        title: "Benutzer erfolgreich gelöscht",
-        description: "Benutzer wurde erfolgreich gelöscht",
+        title: "Benutzerkonto gelöscht",
+        description: "Benutzerkonto gelöscht",
       },
     },
     widget: {
@@ -768,9 +754,8 @@ export const translations: typeof enTranslations = {
       relatedRecords: "Verknüpfte Daten",
       relatedPayments: "Zahlungen",
       relatedThreadActivity: "Chataktivität",
-      confirmBan: "Möchten Sie den Kontozugriff für {{name}} sperren?",
-      confirmUnban:
-        "Möchten Sie den Kontozugriff für {{name}} wieder freigeben?",
+      confirmBan: "Willst du den Kontozugriff für {{name}} sperren?",
+      confirmUnban: "Willst du den Kontozugriff für {{name}} wieder freigeben?",
       editAccountNamed: "Konto von {{name}} bearbeiten",
       saveAccount: "Änderungen speichern",
       fullProfile: "Vollständiges Profil öffnen",
@@ -792,7 +777,7 @@ export const translations: typeof enTranslations = {
       newsletterConsent: "Zugestimmt",
       newsletterNone: "Keiner",
       deleteUser: "Benutzer löschen",
-      userDeletedSuccessfully: "Benutzer erfolgreich gelöscht",
+      userDeletedSuccessfully: "Benutzerkonto gelöscht",
       deletedAt: "Gelöscht am",
       dangerZone: "Gefahrenbereich",
       deleteAccountHint: "Das Konto von {{name}} dauerhaft löschen.",
@@ -839,12 +824,12 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Nicht autorisiert",
-            description: "Sie müssen angemeldet sein",
+            description: "Melde dich an",
           },
           forbidden: {
             title: "Zugriff verweigert",
             description:
-              "Sie haben keinen Zugriff auf CRM-Daten dieses Benutzers",
+              "Du hast keinen Zugriff auf die CRM-Daten dieses Benutzers",
           },
           notFound: {
             title: "Nicht gefunden",
@@ -864,7 +849,7 @@ export const translations: typeof enTranslations = {
           },
           internal: {
             title: "Interner Fehler",
-            description: "Serverfehler. Erneut versuchen.",
+            description: "Serverfehler. Versuche es erneut.",
           },
           unknown: {
             title: "Unbekannter Fehler",
@@ -914,7 +899,7 @@ export const translations: typeof enTranslations = {
           },
           type: {
             label: "Aktivitätstyp",
-            description: "Welche Art von Interaktion dies erfasst",
+            description: "Wähle die Art des Kontakts",
             placeholder: "Typ auswählen",
           },
           content: {
@@ -924,22 +909,21 @@ export const translations: typeof enTranslations = {
           },
           isPrivate: {
             label: "Privat",
-            description: "Private Notizen sind nur für Sie sichtbar",
+            description: "Nur du siehst deine privaten Notizen",
           },
         },
         errors: {
           validation: {
             title: "Validierungsfehler",
-            description:
-              "Überprüfen Sie die Felder und versuchen Sie es erneut",
+            description: "Prüfe deine Eingaben und versuche es erneut",
           },
           unauthorized: {
             title: "Nicht autorisiert",
-            description: "Sie müssen angemeldet sein",
+            description: "Melde dich an",
           },
           forbidden: {
             title: "Zugriff verweigert",
-            description: "Sie haben keinen Zugriff auf diesen Benutzer",
+            description: "Du hast keinen Zugriff auf dieses Benutzerkonto",
           },
           notFound: {
             title: "Nicht gefunden",
@@ -959,7 +943,7 @@ export const translations: typeof enTranslations = {
           },
           internal: {
             title: "Interner Fehler",
-            description: "Serverfehler. Erneut versuchen.",
+            description: "Serverfehler. Versuche es erneut.",
           },
           unknown: {
             title: "Unbekannter Fehler",
@@ -1007,22 +991,21 @@ export const translations: typeof enTranslations = {
           },
           isPrivate: {
             label: "Nur private",
-            description: "Nur eigene private Notizen anzeigen",
+            description: "Zeige nur deine privaten Notizen",
           },
         },
         errors: {
           validation: {
             title: "Validierungsfehler",
-            description:
-              "Überprüfen Sie die Filter und versuchen Sie es erneut",
+            description: "Prüfe die Filter und versuche es erneut",
           },
           unauthorized: {
             title: "Nicht autorisiert",
-            description: "Sie müssen angemeldet sein",
+            description: "Melde dich an",
           },
           forbidden: {
             title: "Zugriff verweigert",
-            description: "Sie haben keinen Zugriff auf diese Notizen",
+            description: "Du hast keinen Zugriff auf diese Notizen",
           },
           notFound: {
             title: "Nicht gefunden",
@@ -1042,7 +1025,7 @@ export const translations: typeof enTranslations = {
           },
           internal: {
             title: "Interner Fehler",
-            description: "Serverfehler. Erneut versuchen.",
+            description: "Serverfehler. Versuche es erneut.",
           },
           unknown: {
             title: "Unbekannter Fehler",
@@ -1051,7 +1034,7 @@ export const translations: typeof enTranslations = {
         },
         success: {
           title: "Notizen geladen",
-          description: "Notizen erfolgreich abgerufen",
+          description: "Notizen geladen",
         },
         widget: {
           addNote: "Notiz hinzufügen",
@@ -1098,7 +1081,7 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Nicht autorisiert",
-            description: "Sie müssen angemeldet sein",
+            description: "Melde dich an",
           },
           forbidden: {
             title: "Zugriff verweigert",
@@ -1123,7 +1106,7 @@ export const translations: typeof enTranslations = {
           },
           internal: {
             title: "Interner Fehler",
-            description: "Serverfehler. Erneut versuchen.",
+            description: "Serverfehler. Versuche es erneut.",
           },
           unknown: {
             title: "Unbekannter Fehler",

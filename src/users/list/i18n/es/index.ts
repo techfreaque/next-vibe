@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       roles: {
         label: "Funciones",
         description: "Usuarios que tengan cualquiera de estos roles",
-        placeholder: "Cualquier papel",
+        placeholder: "Cualquier rol",
       },
       accountState: {
         label: "Estado de cuentas",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       },
       subscription: {
         label: "Suscripción",
-        description: "Suscripción activa ahora, siempre suscrita, o nunca",
+        description: "Suscripción activa, alguna vez o nunca",
         placeholder: "Cualquier suscripción",
       },
       lastActive: {
@@ -153,16 +153,16 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Inicie sesión para ver usuarios",
+        description: "Inicia sesión para ver las cuentas de usuario",
       },
       validation: {
         title: "Filtros inválidos",
-        description: "Revise los valores del filtro e inténtelo de nuevo",
+        description: "Revisa los filtros e inténtalo de nuevo",
       },
       forbidden: {
         title: "Admins only",
         description:
-          "Necesitas el papel de administrador para ver a los usuarios",
+          "Necesitas el rol de administrador para ver las cuentas de usuario",
       },
       server: {
         title: "No se puede cargar usuarios",
@@ -227,15 +227,15 @@ export const translations: typeof enTranslations = {
     subscription: {
       any: "Cualquiera",
       hasActive: "Activo ahora",
-      hadAny: "Nunca se suscribió",
+      hadAny: "Se ha suscrito alguna vez",
       never: "Nunca se suscribió",
     },
     referrer: {
       any: "Cualquiera",
       hasCode: "Tiene un enlace de referencia",
       hasClicks: "Enlace tiene clics",
-      hasSignups: "Enlace tiene señales",
-      hasSubscribers: "Link ha pagado a suscriptores",
+      hasSignups: "Con registros por recomendación",
+      hasSubscribers: "Con suscripciones activas o de prueba por recomendación",
     },
     sortField: {
       createdAt: "Fecha de inscripción",
@@ -327,8 +327,8 @@ export const translations: typeof enTranslations = {
       subheader:
         "{{verified}} verificados | {{active}} activos 30 d | {{banned}} bloqueados | registros/semana (12 sem.): {{weekly}}",
       header:
-        "Los usuarios de {{total}} vivieron {{paying}} pagando los ingresos por vida de {{paid}}",
-      pageHint: "Página {{page}} / {{pages}}. Siguiente: --page= {{next}}",
+        "{{total}} usuarios | {{paying}} de pago | {{paid}} de ingresos acumulados",
+      pageHint: "Página {{page}} de {{pages}}. Siguiente: --page={{next}}",
       detailHint: "Detalles: vibe users-view --userId=<ID>",
     },
     planFree: "Gratis",

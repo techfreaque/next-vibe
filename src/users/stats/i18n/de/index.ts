@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   title: "Registrierungen",
   titleShort: "Registrierungen",
   description:
-    "Wer sich registriert hat, über welchen Kanal oder Ref-Code, wie viele bestätigt haben, aktiv blieben und zahlten, und wer Gratis-Credits verbrennt. Jede Zahl gegen den Vorzeitraum, jede Kachel und Zeile öffnet die passenden Konten.",
+    "Sieh, wer sich über welchen Kanal oder Empfehlungscode registriert hat, wer seine E-Mail-Adresse bestätigt hat, aktiv blieb, bezahlt hat oder Gratis-Credits nutzt. Vergleiche die Zahlen mit dem vorherigen Zeitraum und öffne die passenden Konten über die Kacheln und Zeilen.",
   category: "Nutzer",
   tag: "Statistik",
   response: {
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     byRefCode: "Nach Ref-Code",
     byPlan: "Abonnenten nach Tarif",
     byLocale: "Nach Sprache",
-    freeBurners: "Top Gratis-Verbrenner",
+    freeBurners: "Höchster Gratis-Credit-Verbrauch",
   },
   widget: {
     cohortNote:
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     noJourney: "(nicht erfasst)",
     noRefCodes: "Keine Registrierungen mit Ref-Code in diesem Zeitraum.",
     noSubscribers: "Keine aktiven Abonnenten in dieser Gruppe.",
-    noBurners: "Niemand hat in diesem Zeitraum Gratis-Credits verbrannt.",
+    noBurners: "In diesem Zeitraum hat niemand Gratis-Credits verbraucht.",
     signedUpOn: "dabei seit {{date}}",
     banned: "Gesperrt",
     unverified: "Unbestätigt",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       signupsHint:
         "Im Zeitraum registriert. {{total}} passende Konten insgesamt",
       verifiedRate: "Bestätigt",
-      paidConversion: "Zahl-Conversion",
+      paidConversion: "Anteil mit Zahlung",
       ofSignups: "{{count}} von {{total}} Registrierungen",
       activeUsers: "Aktive Konten",
       activeHint: "Alle passenden Konten mit Credit-Verbrauch im Zeitraum",
@@ -97,14 +97,14 @@ export const translations: typeof enTranslations = {
       byChannel: "Registrierungen nach Erstkontakt-Kanal",
       byChannelHint:
         "Erstkontakt dieser Registrierungen. Umsatz = ihre Zahlungen im Zeitraum",
-      byRefCode: "Registrierungen nach Ref-Code",
+      byRefCode: "Registrierungen nach Empfehlungscode",
       byRefCodeHint:
-        "Einem Code gutgeschriebene Registrierungen, sonst Code des ersten Besuchs. Kann die ref:-Kanalzeilen übersteigen",
+        "Registrierungen zählen zum zugeordneten Empfehlungscode oder zum Code beim ersten Besuch. Die Summe kann höher sein als beim Empfehlungskanal (ref:).",
       byPlan: "Zahlende Konten nach Tarif",
       byPlanHint:
         "Konten mit Zahlung im Zeitraum und ihr Umsatz; ergibt die Kacheln Zahlende und Umsatz",
       byLocale: "Registrierungen nach Sprache",
-      freeBurners: "Top Gratis-Verbrenner",
+      freeBurners: "Höchster Gratis-Credit-Verbrauch",
       freeBurnersHint: "Nie bezahlt, meiste Credits im Zeitraum",
     },
     columns: {
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
       conversion: "Conv.",
       revenue: "Umsatz im Zeitraum",
       channel: "Kanal",
-      refCode: "Ref-Code",
+      refCode: "Empfehlungscode",
       plan: "Tarif",
       subscribers: "Konten",
       revenueWindow: "Umsatz",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
       creditsSpent: "Im Zeitraum",
     },
     definitions:
-      "Standardmäßig nur Menschen: Admins und Testdomains sind ausgeschlossen. Aktiv = Credits auf dem eigenen oder einem verknüpften Gast-Wallet genutzt. Umsatz in USD zu festen Wechselkursen. Conversion zählt Zahlungen zu jedem Zeitpunkt nach der Registrierung.",
+      "Standardmäßig sind Administratoren und Testdomains ausgeschlossen. Ein Konto gilt als aktiv, wenn es Credits aus dem eigenen Guthaben oder dem eines verknüpften Gastkontos verbraucht. Der Umsatz steht in USD zu festen Wechselkursen. Für den Anteil zahlender Konten zählt jede Zahlung nach der Registrierung.",
   },
   errors: {
     validation: {
@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Keine Daten",
-      description: "Für diesen Zeitraum gibt es nichts",
+      description: "Für diesen Zeitraum liegen keine Daten vor",
     },
     server: {
       title: "Statistik fehlgeschlagen",

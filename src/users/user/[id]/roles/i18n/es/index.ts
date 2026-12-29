@@ -6,29 +6,28 @@ export const translations: typeof enTranslations = {
   roles: {
     widget: {
       added: "Función concedida: {{role}}",
-      removed: "Retirada del papel: {{role}}",
+      removed: "Has quitado el rol {{role}}",
       removeWarning:
         "El usuario pierde todos los permisos que este rol otorga en su próxima solicitud.",
       addHint: "Efectúa la próxima solicitud del usuario.",
     },
     post: {
-      title: "Agregar el papel de usuario",
+      title: "Asignar rol de usuario",
       titleShort: "Add Role",
-      description: "Dar un papel a una cuenta de usuario específica",
+      description: "Asigna un rol a una cuenta de usuario",
       container: {
         title: "Add Role",
-        description: "Seleccione un papel para otorgar a este usuario",
+        description: "Elige el rol que quieres asignar a este usuario",
       },
       id: {
         label: "Usuario",
-        description:
-          "Un identificador único del usuario para otorgar el papel a",
-        placeholder: "Introduzca el usuario ID...",
+        description: "ID único del usuario al que quieres asignar el rol",
+        placeholder: "Introduce el ID del usuario...",
       },
       role: {
         label: "Función",
         description: "Función de otorgar al usuario",
-        placeholder: "Seleccione un papel...",
+        placeholder: "Elige un rol...",
       },
       submit: {
         label: "Add Role",
@@ -52,12 +51,12 @@ export const translations: typeof enTranslations = {
         },
         validation: {
           title: "Validación fallida",
-          description: "Proporcione un usuario válido ID y el papel",
+          description: "Introduce un ID de usuario válido y elige un rol",
         },
         forbidden: {
           title: "Access Forbidden",
           description:
-            "Sólo los administradores pueden gestionar funciones de usuario",
+            "Necesitas el rol de administrador para gestionar los roles de usuario",
         },
         notFound: {
           title: "Usuario No encontrado",
@@ -66,7 +65,7 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Función ya asignada",
-          description: "Este usuario ya tiene el papel especificado",
+          description: "Este usuario ya tiene ese rol",
         },
         network: {
           title: "Error de red",
@@ -74,45 +73,43 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
-          description: "Tienes cambios sin salvar que se perderán",
+          description: "Perderás los cambios que no hayas guardado",
         },
         server: {
           title: "Error del servidor",
-          description:
-            "Incapaz de añadir el papel debido al error del servidor",
-          detail: "No podía otorgar el papel {{role}} al usuario {{userId}}.",
+          description: "El servidor no pudo asignar el rol",
+          detail: "No se pudo asignar el rol {{role}} al usuario {{userId}}.",
         },
         unknown: {
           title: "Error desconocido",
-          description: "Se produjo un error inesperado al agregar el papel",
+          description: "Error inesperado al asignar el rol",
         },
       },
       success: {
         title: "Papel añadido",
-        description: "El papel ha sido otorgado con éxito al usuario",
+        description: "Has asignado el rol al usuario",
       },
     },
     delete: {
-      title: "Eliminar el papel de usuario",
-      titleShort: "Eliminar el papel",
-      description: "Rechazar un papel de una cuenta de usuario específica",
+      title: "Quitar rol de usuario",
+      titleShort: "Quitar rol",
+      description: "Quita un rol de una cuenta de usuario",
       container: {
-        title: "Eliminar el papel",
-        description: "Seleccione un papel para revocar de este usuario",
+        title: "Quitar rol",
+        description: "Elige el rol que quieres quitarle a este usuario",
       },
       id: {
         label: "Usuario",
-        description:
-          "Un identificador único del usuario para revocar el papel de",
-        placeholder: "Introduzca el usuario ID...",
+        description: "ID único del usuario al que quieres quitarle el rol",
+        placeholder: "Introduce el ID del usuario...",
       },
       role: {
         label: "Función",
-        description: "El papel de revocación del usuario",
-        placeholder: "Seleccione un papel...",
+        description: "Rol que quieres quitarle al usuario",
+        placeholder: "Elige un rol...",
       },
       submit: {
-        label: "Eliminar el papel",
+        label: "Quitar rol",
       },
       response: {
         success: {
@@ -127,12 +124,12 @@ export const translations: typeof enTranslations = {
         },
         validation: {
           title: "Validación fallida",
-          description: "Proporcione un usuario válido ID y el papel",
+          description: "Introduce un ID de usuario válido y elige un rol",
         },
         forbidden: {
           title: "Access Forbidden",
           description:
-            "Sólo los administradores pueden gestionar funciones de usuario",
+            "Necesitas el rol de administrador para gestionar los roles de usuario",
         },
         notFound: {
           title: "Usuario No encontrado",
@@ -150,23 +147,21 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
-          description: "Tienes cambios sin salvar que se perderán",
+          description: "Perderás los cambios que no hayas guardado",
         },
         server: {
           title: "Error del servidor",
-          description:
-            "Incapaz de eliminar el papel debido al error del servidor",
-          detail:
-            "No se puede eliminar el papel {{role}} del usuario {{userId}}.",
+          description: "El servidor no pudo quitar el rol",
+          detail: "No se pudo quitar el rol {{role}} al usuario {{userId}}.",
         },
         unknown: {
           title: "Error desconocido",
-          description: "Se produjo un error inesperado al eliminar el papel",
+          description: "Error inesperado al quitar el rol",
         },
       },
       success: {
         title: "Papel eliminado",
-        description: "El papel ha sido revocado con éxito por el usuario",
+        description: "Has quitado el rol al usuario",
       },
     },
   },

@@ -10,14 +10,14 @@ export const translations: typeof enTranslations = {
         title: "Aggiungi il ruolo dell'utente",
         description: "Concedere un ruolo a un account utente specifico",
         container: {
-          title: "Aggiungi Role",
+          title: "Assegna ruolo",
           description: "Selezionare un ruolo da concedere a questo utente",
         },
         id: {
           label: "Utente ID",
           description:
             "Unico identificatore dell'utente per concedere il ruolo a",
-          placeholder: "Inserisci utente ID...",
+          placeholder: "Inserisci l’ID utente...",
         },
         role: {
           label: "Role",
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
           placeholder: "Seleziona un ruolo...",
         },
         submit: {
-          label: "Aggiungi Role",
+          label: "Assegna ruolo",
         },
         response: {
           roleId: {
@@ -41,12 +41,11 @@ export const translations: typeof enTranslations = {
         errors: {
           unauthorized: {
             title: "Autenticazione richiesta",
-            description:
-              "Devi essere connesso per gestire i ruoli degli utenti",
+            description: "Accedi per gestire i ruoli degli utenti",
           },
           validation: {
             title: "Convalida non riuscita",
-            description: "Si prega di fornire un utente valido ID e ruolo",
+            description: "Inserisci un ID utente valido e scegli un ruolo",
           },
           forbidden: {
             title: "Accesso Proibito",
@@ -67,7 +66,7 @@ export const translations: typeof enTranslations = {
           },
           unsavedChanges: {
             title: "Modifiche non salvate",
-            description: "Hai dei cambiamenti non salvati che saranno persi",
+            description: "Perderai le modifiche che non hai salvato",
           },
           server: {
             title: "Errore del server",
@@ -96,7 +95,7 @@ export const translations: typeof enTranslations = {
           label: "Utente ID",
           description:
             "Unico identificatore dell'utente per revocare il ruolo da",
-          placeholder: "Inserisci utente ID...",
+          placeholder: "Inserisci l’ID utente...",
         },
         role: {
           label: "Role",
@@ -114,12 +113,11 @@ export const translations: typeof enTranslations = {
         errors: {
           unauthorized: {
             title: "Autenticazione richiesta",
-            description:
-              "Devi essere connesso per gestire i ruoli degli utenti",
+            description: "Accedi per gestire i ruoli degli utenti",
           },
           validation: {
             title: "Convalida non riuscita",
-            description: "Si prega di fornire un utente valido ID e ruolo",
+            description: "Inserisci un ID utente valido e scegli un ruolo",
           },
           forbidden: {
             title: "Accesso Proibito",
@@ -141,7 +139,7 @@ export const translations: typeof enTranslations = {
           },
           unsavedChanges: {
             title: "Modifiche non salvate",
-            description: "Hai dei cambiamenti non salvati che saranno persi",
+            description: "Perderai le modifiche che non hai salvato",
           },
           server: {
             title: "Errore del server",
@@ -171,7 +169,7 @@ export const translations: typeof enTranslations = {
       id: {
         label: "Utente ID",
         description: "Identificatore unico per l'utente",
-        placeholder: "Inserisci utente ID...",
+        placeholder: "Inserisci l’ID utente...",
       },
       response: {
         userProfile: {
@@ -375,8 +373,7 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Accesso non autorizzato",
-          description:
-            "Devi essere connesso per visualizzare i dettagli dell'utente",
+          description: "Accedi per vedere i dati dell’utente",
         },
         validation: {
           title: "Convalida non riuscita",
@@ -402,7 +399,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai dei cambiamenti non salvati che saranno persi",
+          description: "Perderai le modifiche che non hai salvato",
         },
         server: {
           title: "Errore del server",
@@ -433,7 +430,7 @@ export const translations: typeof enTranslations = {
       id: {
         label: "Utente ID",
         description: "Univoco identificativo per l'utente per aggiornare",
-        placeholder: "Inserisci utente ID...",
+        placeholder: "Inserisci l’ID utente...",
       },
       sections: {
         basicInfo: {
@@ -501,7 +498,7 @@ export const translations: typeof enTranslations = {
       website: {
         label: "Sito web",
         description: "Sito personale o aziendale dell'utente",
-        placeholder: "Inserisci il sito web URL...",
+        placeholder: "Inserisci l’indirizzo del sito web...",
       },
       jobTitle: {
         label: "Titolo del lavoro",
@@ -591,11 +588,11 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Accesso non autorizzato",
-          description: "Devi essere connesso per aggiornare gli utenti",
+          description: "Accedi per modificare gli account utente",
         },
         validation: {
           title: "Convalida non riuscita",
-          description: "Si prega di controllare i dati del modulo e riprovare",
+          description: "Controlla i dati del modulo e riprova",
         },
         forbidden: {
           title: "Accesso Proibito",
@@ -603,7 +600,7 @@ export const translations: typeof enTranslations = {
         },
         notFound: {
           title: "Utente non trovato",
-          description: "L'utente che aggiorna non potrebbe essere trovato",
+          description: "L’utente che vuoi aggiornare non è stato trovato",
           detail: "Nessun utente trovato con ID {{userId}}.",
         },
         conflict: {
@@ -629,13 +626,12 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai dei cambiamenti non salvati che saranno persi",
+          description: "Perderai le modifiche che non hai salvato",
         },
       },
       success: {
         title: "Aggiornato l'utente con successo",
-        description:
-          "Le informazioni dell'utente sono state aggiornate con successo",
+        description: "Dati utente aggiornati",
       },
     },
     delete: {
@@ -649,7 +645,7 @@ export const translations: typeof enTranslations = {
       id: {
         label: "Utente ID",
         description: "Univoco identificativo per l'utente da eliminare",
-        placeholder: "Inserisci utente ID...",
+        placeholder: "Inserisci l’ID utente...",
         helpText: "WARNING: Questa azione non può essere annullata",
       },
       submitButton: {
@@ -680,7 +676,7 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Accesso non autorizzato",
-          description: "Devi essere connesso per eliminare gli utenti",
+          description: "Accedi per eliminare gli account utente",
         },
         validation: {
           title: "Convalida non riuscita",
@@ -717,7 +713,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai dei cambiamenti non salvati che saranno persi",
+          description: "Perderai le modifiche che non hai salvato",
         },
       },
       success: {
@@ -779,7 +775,7 @@ export const translations: typeof enTranslations = {
       skills: "Skill",
       newsletter: "Newsletter",
       newsletterConfirmed: "Confermato",
-      newsletterConsent: "Optato in",
+      newsletterConsent: "Consenso dato",
       newsletterNone: "Nessuno",
       deleteUser: "Elimina utente",
       userDeletedSuccessfully: "Utente cancellato con successo",
@@ -830,7 +826,7 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Autenticazione richiesta",
-            description: "Devi essere connesso",
+            description: "Accedi per continuare",
           },
           forbidden: {
             title: "Accesso negato",
@@ -895,7 +891,7 @@ export const translations: typeof enTranslations = {
         title: "Crea una nota utente",
         titleShort: "Crea note",
         description:
-          "Aggiungi una nota CRM, registro delle chiamate, e-mail record, riunione o attività per un utente",
+          "Aggiungi una nota al CRM o registra una chiamata, un’email, una riunione o un’attività per un utente",
         fields: {
           userId: {
             label: "Utente",
@@ -924,7 +920,7 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Autenticazione richiesta",
-            description: "Devi essere connesso",
+            description: "Accedi per continuare",
           },
           forbidden: {
             title: "Accesso negato",
@@ -1006,7 +1002,7 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Autenticazione richiesta",
-            description: "Devi essere connesso",
+            description: "Accedi per continuare",
           },
           forbidden: {
             title: "Accesso negato",
@@ -1086,7 +1082,7 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Autenticazione richiesta",
-            description: "Devi essere connesso",
+            description: "Accedi per continuare",
           },
           forbidden: {
             title: "Accesso negato",

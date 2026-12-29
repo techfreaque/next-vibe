@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Nutzerdetails",
     titleShort: "Nutzer",
     description:
-      "Ein Konto komplett: Gesamtumsatz, Credit-Wallet, Abo, Zahlungen, Herkunft, Empfehlungen, Aktivität und Fehler. Bearbeiten, Credits vergeben, Rollen ändern oder sperren.",
+      "Sieh Gesamtumsatz, Credit-Guthaben, Abo, Zahlungen, Herkunft, Empfehlungen, Aktivität und Fehler eines Kontos. Bearbeite das Konto, vergib Credits, ändere Rollen oder sperre den Zugriff.",
     userId: {
       label: "Nutzer-ID",
     },
@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Nutzer nicht gefunden",
       description:
-        "Dieses Konto ist im Verzeichnis nicht mehr verfügbar. Wählen Sie ein anderes Konto.",
+        "Dieses Konto ist im Verzeichnis nicht mehr verfügbar. Wähle ein anderes.",
     },
     serverError: {
       title: "Nutzer konnte nicht geladen werden",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Datenkonflikt",
-      description: "Der Nutzer wurde zwischenzeitlich geändert. Neu laden",
+      description: "Die Nutzerdaten haben sich geändert. Lade die Seite neu.",
     },
   },
   success: {
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     userId: "Nutzer-ID",
     roles: "Rollen",
     locale: "Sprache",
-    twoFactor: "Zwei-Faktor-Login",
+    twoFactor: "Zwei-Faktor-Anmeldung",
     enabled: "An",
     disabled: "Aus",
     marketing: "Marketing-E-Mails",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     expires: "Verfällt {{date}}",
     purchased: "Gekaufte Credits gesamt",
     earnedTotal: "Verdiente Credits (Empfehlungen)",
-    spentTotal: "Verbrauchte Credits (alle Wallets)",
+    spentTotal: "Verbrauchte Credits (alle Guthabenkonten)",
   },
   attribution: {
     title: "Herkunft",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     firstTouch: "Erster Besuch",
     firstChat: "Erster Chat",
     firstPaid: "Erste Zahlung",
-    none: "Keine Tracking-Daten zu diesem Nutzer.",
+    none: "Keine Daten zur Herkunft dieses Nutzers.",
   },
   referrals: {
     noReferrer: "Kein empfehlendes Konto",
@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     noneReferred: "Über diesen Nutzer hat sich noch niemand angemeldet.",
   },
   chat: {
-    threads: "Threads",
+    threads: "Unterhaltungen",
     threadsHint: "{{active}} aktiv, {{archived}} archiviert",
     userMessages: "Gesendete Nachrichten",
     aiMessages: "KI-Antworten",
@@ -238,7 +238,7 @@ export const translations: typeof enTranslations = {
   },
   sections: {
     subscription: "Abo",
-    credits: "Credit-Wallet",
+    credits: "Credit-Guthaben",
     profile: "Profil",
     recentActivity: "Letzte Aktivität",
     chatActivity: "Chat",
@@ -250,10 +250,10 @@ export const translations: typeof enTranslations = {
   },
   activity: {
     lastCreditUsage: "Letzter Credit-Verbrauch",
-    lastLogin: "Letzter Login",
+    lastLogin: "Letzte Anmeldung",
     activeSessions: "Aktive Sitzungen",
     lastMessage: "Letzte Nachricht",
-    lastThread: "Letzter neuer Thread",
+    lastThread: "Zuletzt begonnene Unterhaltung",
     lastPayment: "Letzte Zahlung",
   },
   connections: {

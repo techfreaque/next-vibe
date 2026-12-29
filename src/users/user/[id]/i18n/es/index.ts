@@ -7,22 +7,21 @@ export const translations: typeof enTranslations = {
   id: {
     roles: {
       post: {
-        title: "Agregar el papel de usuario",
-        description: "Dar un papel a una cuenta de usuario específica",
+        title: "Asignar rol de usuario",
+        description: "Asigna un rol a una cuenta de usuario",
         container: {
           title: "Add Role",
-          description: "Seleccione un papel para otorgar a este usuario",
+          description: "Elige el rol que quieres asignar a este usuario",
         },
         id: {
           label: "Usuario ID",
-          description:
-            "Un identificador único del usuario para otorgar el papel a",
-          placeholder: "Introduzca el usuario ID...",
+          description: "ID único del usuario al que quieres asignar el rol",
+          placeholder: "Introduce el ID del usuario...",
         },
         role: {
           label: "Función",
           description: "Función de otorgar al usuario",
-          placeholder: "Seleccione un papel...",
+          placeholder: "Elige un rol...",
         },
         submit: {
           label: "Add Role",
@@ -46,12 +45,12 @@ export const translations: typeof enTranslations = {
           },
           validation: {
             title: "Validación fallida",
-            description: "Proporcione un usuario válido ID y el papel",
+            description: "Introduce un ID de usuario válido y elige un rol",
           },
           forbidden: {
             title: "Access Forbidden",
             description:
-              "Sólo los administradores pueden gestionar funciones de usuario",
+              "Necesitas el rol de administrador para gestionar los roles de usuario",
           },
           notFound: {
             title: "Usuario No encontrado",
@@ -59,7 +58,7 @@ export const translations: typeof enTranslations = {
           },
           conflict: {
             title: "Función ya asignada",
-            description: "Este usuario ya tiene el papel especificado",
+            description: "Este usuario ya tiene ese rol",
           },
           network: {
             title: "Error de red",
@@ -67,43 +66,41 @@ export const translations: typeof enTranslations = {
           },
           unsavedChanges: {
             title: "Cambios sin guardar",
-            description: "Tienes cambios sin salvar que se perderán",
+            description: "Perderás los cambios que no hayas guardado",
           },
           server: {
             title: "Error del servidor",
-            description:
-              "Incapaz de añadir el papel debido al error del servidor",
+            description: "El servidor no pudo asignar el rol",
           },
           unknown: {
             title: "Error desconocido",
-            description: "Se produjo un error inesperado al agregar el papel",
+            description: "Error inesperado al asignar el rol",
           },
         },
         success: {
           title: "Papel añadido",
-          description: "El papel ha sido otorgado con éxito al usuario",
+          description: "Has asignado el rol al usuario",
         },
       },
       delete: {
-        title: "Eliminar el papel de usuario",
-        description: "Rechazar un papel de una cuenta de usuario específica",
+        title: "Quitar rol de usuario",
+        description: "Quita un rol de una cuenta de usuario",
         container: {
-          title: "Eliminar el papel",
-          description: "Seleccione un papel para revocar de este usuario",
+          title: "Quitar rol",
+          description: "Elige el rol que quieres quitarle a este usuario",
         },
         id: {
           label: "Usuario ID",
-          description:
-            "Un identificador único del usuario para revocar el papel de",
-          placeholder: "Introduzca el usuario ID...",
+          description: "ID único del usuario al que quieres quitarle el rol",
+          placeholder: "Introduce el ID del usuario...",
         },
         role: {
           label: "Función",
-          description: "El papel de revocación del usuario",
-          placeholder: "Seleccione un papel...",
+          description: "Rol que quieres quitarle al usuario",
+          placeholder: "Elige un rol...",
         },
         submit: {
-          label: "Eliminar el papel",
+          label: "Quitar rol",
         },
         response: {
           success: {
@@ -118,12 +115,12 @@ export const translations: typeof enTranslations = {
           },
           validation: {
             title: "Validación fallida",
-            description: "Proporcione un usuario válido ID y el papel",
+            description: "Introduce un ID de usuario válido y elige un rol",
           },
           forbidden: {
             title: "Access Forbidden",
             description:
-              "Sólo los administradores pueden gestionar funciones de usuario",
+              "Necesitas el rol de administrador para gestionar los roles de usuario",
           },
           notFound: {
             title: "Usuario No encontrado",
@@ -140,21 +137,20 @@ export const translations: typeof enTranslations = {
           },
           unsavedChanges: {
             title: "Cambios sin guardar",
-            description: "Tienes cambios sin salvar que se perderán",
+            description: "Perderás los cambios que no hayas guardado",
           },
           server: {
             title: "Error del servidor",
-            description:
-              "Incapaz de eliminar el papel debido al error del servidor",
+            description: "El servidor no pudo quitar el rol",
           },
           unknown: {
             title: "Error desconocido",
-            description: "Se produjo un error inesperado al eliminar el papel",
+            description: "Error inesperado al quitar el rol",
           },
         },
         success: {
           title: "Papel eliminado",
-          description: "El papel ha sido revocado con éxito por el usuario",
+          description: "Has quitado el rol al usuario",
         },
       },
     },
@@ -170,7 +166,7 @@ export const translations: typeof enTranslations = {
       id: {
         label: "Usuario ID",
         description: "Identificador único para el usuario",
-        placeholder: "Introduzca el usuario ID...",
+        placeholder: "Introduce el ID del usuario...",
       },
       response: {
         userProfile: {
@@ -382,7 +378,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Access Forbidden",
-          description: "Usted no tiene permiso para ver este usuario",
+          description: "No tienes permiso para ver esta cuenta",
         },
         notFound: {
           title: "Usuario No encontrado",
@@ -400,7 +396,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
-          description: "Tienes cambios sin salvar que se perderán",
+          description: "Perderás los cambios que no hayas guardado",
         },
         server: {
           title: "Error del servidor",
@@ -415,7 +411,7 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "El usuario se ha comprometido con éxito",
+        title: "Datos del usuario cargados",
         description: "Los datos del usuario se han recuperado con éxito",
       },
     },
@@ -429,8 +425,8 @@ export const translations: typeof enTranslations = {
       },
       id: {
         label: "Usuario ID",
-        description: "Unico identificador para que el usuario actualice",
-        placeholder: "Introduzca el usuario ID...",
+        description: "ID único de la cuenta que quieres editar",
+        placeholder: "Introduce el ID del usuario...",
       },
       sections: {
         basicInfo: {
@@ -454,7 +450,7 @@ export const translations: typeof enTranslations = {
         label: "Dirección de correo electrónico",
         description:
           "Dirección de correo electrónico del usuario para iniciar sesión y comunicación",
-        placeholder: "Introduzca la dirección de correo electrónico...",
+        placeholder: "Introduce la dirección de correo electrónico...",
       },
       privateName: {
         label: "Nombre privado",
@@ -469,22 +465,22 @@ export const translations: typeof enTranslations = {
       firstName: {
         label: "Nombre",
         description: "Nombre del usuario",
-        placeholder: "Ingrese el nombre de pila...",
+        placeholder: "Introduce el nombre...",
       },
       lastName: {
         label: "Apellido",
         description: "Nombre del usuario",
-        placeholder: "Ingrese el apellido...",
+        placeholder: "Introduce el apellido...",
       },
       company: {
         label: "Company",
         description: "Empresa u organización del usuario",
-        placeholder: "Ingrese el nombre de la compañía...",
+        placeholder: "Introduce el nombre de la empresa...",
       },
       phone: {
         label: "Número de teléfono",
         description: "Número de teléfono de contacto del usuario",
-        placeholder: "Introduzca el número de teléfono...",
+        placeholder: "Introduce el número de teléfono...",
       },
       preferredContactMethod: {
         label: "Método de contacto preferido",
@@ -498,12 +494,12 @@ export const translations: typeof enTranslations = {
       website: {
         label: "Sitio web",
         description: "Sitio web personal o de empresa",
-        placeholder: "Ingrese el sitio web URL...",
+        placeholder: "Introduce la dirección del sitio web...",
       },
       jobTitle: {
         label: "Título de trabajo",
         description: "Título de trabajo o posición del usuario",
-        placeholder: "Ingrese el título de trabajo...",
+        placeholder: "Introduce el cargo...",
       },
       emailVerified: {
         label: "Email Verificado",
@@ -516,7 +512,7 @@ export const translations: typeof enTranslations = {
       leadId: {
         label: "ID del contacto",
         description: "identificador de contacto asociado",
-        placeholder: "Ingrese el contacto ID...",
+        placeholder: "Introduce el ID del contacto...",
       },
       isBanned: {
         label: "Banned",
@@ -588,12 +584,11 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Acceso no autorizado",
-          description: "Debes estar conectado para actualizar los usuarios",
+          description: "Inicia sesión para editar cuentas de usuario",
         },
         validation: {
           title: "Validación fallida",
-          description:
-            "Por favor, compruebe los datos del formulario e inténtelo de nuevo",
+          description: "Revisa los datos del formulario e inténtalo de nuevo",
         },
         forbidden: {
           title: "Access Forbidden",
@@ -626,7 +621,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
-          description: "Tienes cambios sin salvar que se perderán",
+          description: "Perderás los cambios que no hayas guardado",
         },
       },
       success: {
@@ -646,8 +641,8 @@ export const translations: typeof enTranslations = {
       id: {
         label: "Usuario ID",
         description: "Identificador único para el usuario para eliminar",
-        placeholder: "Introduzca el usuario ID...",
-        helpText: "WARNING : Esta acción no puede ser deshecha",
+        placeholder: "Introduce el ID del usuario...",
+        helpText: "No puedes deshacer esta acción",
       },
       submitButton: {
         label: "Eliminar cuenta",
@@ -677,7 +672,7 @@ export const translations: typeof enTranslations = {
       errors: {
         unauthorized: {
           title: "Acceso no autorizado",
-          description: "Usted debe estar conectado para eliminar usuarios",
+          description: "Inicia sesión para eliminar cuentas de usuario",
         },
         validation: {
           title: "Validación fallida",
@@ -685,7 +680,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Access Forbidden",
-          description: "Usted no tiene permiso para borrar usuarios",
+          description: "No tienes permiso para eliminar cuentas de usuario",
         },
         notFound: {
           title: "Usuario No encontrado",
@@ -713,7 +708,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
-          description: "Tienes cambios sin salvar que se perderán",
+          description: "Perderás los cambios que no hayas guardado",
         },
       },
       success: {
@@ -826,12 +821,11 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Se requiere autenticación",
-            description: "Debes estar conectado.",
+            description: "Inicia sesión para continuar.",
           },
           forbidden: {
             title: "Acceso denegado",
-            description:
-              "Usted no tiene acceso a los datos CRM de este usuario",
+            description: "No tienes acceso a los datos de CRM de este usuario",
           },
           notFound: {
             title: "No encontrado",
@@ -892,17 +886,17 @@ export const translations: typeof enTranslations = {
         title: "Crear Nota de Usuario",
         titleShort: "Crear nota",
         description:
-          "Añada una nota CRM, registro de llamadas, registro de correo electrónico, reunión o tarea para un usuario",
+          "Añade una nota al CRM o registra una llamada, un correo, una reunión o una tarea para un usuario",
         fields: {
           userId: {
             label: "Usuario",
-            description: "El usuario de esta nota se trata",
-            placeholder: "Seleccione usuario",
+            description: "Usuario al que se refiere la nota",
+            placeholder: "Elige un usuario",
           },
           type: {
             label: "Tipo de actividad",
-            description: "Qué tipo de interacción este registro",
-            placeholder: "Seleccione el tipo",
+            description: "Tipo de interacción que quieres registrar",
+            placeholder: "Elige el tipo",
           },
           content: {
             label: "Contenido",
@@ -911,21 +905,21 @@ export const translations: typeof enTranslations = {
           },
           isPrivate: {
             label: "Privadas",
-            description: "Sólo puedes ver notas privadas",
+            description: "Solo tú puedes ver tus notas privadas",
           },
         },
         errors: {
           validation: {
             title: "Error de validación",
-            description: "Revise los campos e inténtelo de nuevo",
+            description: "Revisa los campos e inténtalo de nuevo",
           },
           unauthorized: {
             title: "Se requiere autenticación",
-            description: "Debes estar conectado.",
+            description: "Inicia sesión para continuar.",
           },
           forbidden: {
             title: "Acceso denegado",
-            description: "Usted no tiene acceso a este usuario",
+            description: "No tienes acceso a esta cuenta",
           },
           notFound: {
             title: "No encontrado",
@@ -993,17 +987,17 @@ export const translations: typeof enTranslations = {
           },
           isPrivate: {
             label: "Privada",
-            description: "Mostrar sólo sus notas privadas",
+            description: "Muestra solo tus notas privadas",
           },
         },
         errors: {
           validation: {
             title: "Error de validación",
-            description: "Revise los filtros e inténtelo de nuevo",
+            description: "Revisa los filtros e inténtalo de nuevo",
           },
           unauthorized: {
             title: "Se requiere autenticación",
-            description: "Debes estar conectado.",
+            description: "Inicia sesión para continuar.",
           },
           forbidden: {
             title: "Acceso denegado",
@@ -1068,7 +1062,7 @@ export const translations: typeof enTranslations = {
         title: "Eliminar la Nota de Usuario",
         titleShort: "Suprímase la nota",
         description:
-          "Eliminar una nota CRM – sólo el autor o un administrador pueden hacer esto",
+          "Puedes eliminar una nota del CRM si la escribiste tú o tienes el rol de administrador",
         fields: {
           noteId: {
             label: "Nota ID",
@@ -1083,7 +1077,7 @@ export const translations: typeof enTranslations = {
           },
           unauthorized: {
             title: "Se requiere autenticación",
-            description: "Debes estar conectado.",
+            description: "Inicia sesión para continuar.",
           },
           forbidden: {
             title: "Acceso denegado",

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Keine Daten",
-      description: "Für diesen Zeitraum gibt es nichts",
+      description: "Für diesen Zeitraum liegen keine Daten vor",
     },
     server: {
       title: "Statistik fehlgeschlagen",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   },
   title: "Kontoübersicht",
   description:
-    "Prüfen Sie neue Kundenkonten und deren E-Mail-Bestätigung. Personal- und Testkonten sind ausgenommen.",
+    "Prüfe, welche neuen Kunden ihre E-Mail-Adresse bestätigt haben. Personal- und Testkonten sind ausgenommen.",
   accounts: "Kundenkonten",
   signups: "Neu in 7 Tagen",
   verified: "E-Mail bestätigt",

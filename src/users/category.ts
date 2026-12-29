@@ -21,7 +21,8 @@ export const category: CategoryDefinition = {
       },
       de: {
         title: "Benutzer",
-        description: "Benutzerkonten suchen und ihre Aktivitäten prüfen.",
+        description:
+          "Suche nach einem Benutzerkonto und prüfe seine Aktivitäten.",
       },
       pl: {
         title: "Użytkownicy",
@@ -63,7 +64,7 @@ export const category: CategoryDefinition = {
       },
       de: {
         title: "App-Konto erstellen",
-        description: "Ein Benutzerkonto für diese App anlegen.",
+        description: "Lege ein Benutzerkonto für diese App an.",
       },
       pl: {
         title: "Utwórz konto w aplikacji",
@@ -166,12 +167,13 @@ export const category: CategoryDefinition = {
   description: {
     "en-US": "Find people, review access and manage user accounts.",
     "de-DE":
-      "Suchen Sie Nutzer und verwalten Sie deren Konten und Zugriffsrechte.",
+      "Suche nach Nutzern, prüfe ihre Zugriffsrechte und verwalte ihre Konten.",
     "pl-PL": "Wyszukuj użytkowników i zarządzaj ich kontami oraz dostępem.",
     "fr-FR":
       "Recherchez des utilisateurs et gérez leurs comptes et leurs accès.",
-    "it-IT": "Cerchi gli utenti e ne gestisca gli account e gli accessi.",
-    "es-ES": "Busque usuarios y gestione sus cuentas y permisos.",
+    "it-IT":
+      "Cerca gli utenti, controlla i loro permessi e gestisci gli account.",
+    "es-ES": "Busca usuarios, revisa sus permisos y gestiona sus cuentas.",
     "sk-SK": "Vyhľadajte používateľov a spravujte ich účty a prístupové práva.",
     "hi-IN": "लोग खोजें, एक्सेस देखें और यूज़र अकाउंट मैनेज करें।",
     "pt-BR": "Encontre usuários, confira permissões e gerencie contas.",
@@ -206,7 +208,7 @@ export const category: CategoryDefinition = {
         "en-US": "Who signed up, from where, and who stayed and paid.",
         "en-GLOBAL": "Who signed up, from where, and who stayed and paid.",
         "de-DE":
-          "Wer sich angemeldet hat, woher, und wer geblieben ist und zahlt.",
+          "Sieh, wer sich registriert hat, woher die Nutzer kamen, wer aktiv blieb und wer bezahlt hat.",
         "pl-PL": "Kto się zarejestrował, skąd, kto został i kto zapłacił.",
         "fr-FR": "Qui s’est inscrit, d’où, et qui est resté et a payé.",
         "it-IT": "Chi si è iscritto, da dove, e chi è rimasto e ha pagato.",

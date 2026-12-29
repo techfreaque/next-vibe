@@ -227,15 +227,15 @@ export const translations: typeof enTranslations = {
     subscription: {
       any: "Qualsiasi",
       hasActive: "Attivo ora",
-      hadAny: "Mai sottoscritto",
+      hadAny: "Si è abbonato almeno una volta",
       never: "Non abbonati",
     },
     referrer: {
       any: "Qualsiasi",
       hasCode: "Ha un link di riferimento",
       hasClicks: "Collegamento ottenuto clic",
-      hasSignups: "Collegamento ottenuto iscrizioni",
-      hasSubscribers: "Link ha pagato gli abbonati",
+      hasSignups: "Con iscrizioni da invito",
+      hasSubscribers: "Con abbonamenti attivi o in prova da invito",
     },
     sortField: {
       createdAt: "Data di iscrizione",
