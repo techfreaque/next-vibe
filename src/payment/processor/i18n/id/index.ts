@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Cari pembayaran",
   short: "Transaksi",
   description:
-    "Cari berdasarkan email pelanggan, ID transaksi, atau referensi penyedia. Cek status pembayaran dan tinjau pengembalian dana Stripe yang memenuhi syarat.",
+    "Cari berdasarkan email pelanggan, ID transaksi, atau referensi penyedia. Cek status pembayaran dan lihat pengembalian dana yang tersedia.",
   record: {
     description:
       "Periksa transaksi, referensi penyedia, dan kelayakan pengembalian dana.",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Proses pengembalian dana langsung di penyedia pembayaran",
-      noReference: "Referensi pembayaran Stripe tidak tercatat",
+      noReference: "Referensi pembayaran dari penyedia tidak tercatat",
       zeroAmount: "Tidak ada nominal yang ditagihkan",
       setup: "Pengaturan kartu, tanpa tagihan",
     },

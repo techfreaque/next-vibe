@@ -162,6 +162,8 @@ export interface WebhookData {
   disputeAlerted?: boolean;
   /** Issuer alert: what the issuer sent, and whether the money is back. */
   issuerAlert?: { type: string | null; autoRefunded: boolean | null };
+  /** Matches a Whop refund receipt to the saved admin confirmation. */
+  adminWhopRefundKey?: string;
   /**
    * Refund: the provider's refund object itself (Whop sends one per refund),
    * stored as a payment_refunds row. Stripe charges carry only the

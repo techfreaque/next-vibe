@@ -261,13 +261,14 @@ it("requires complete exact Whop merchant ledger activity and independently clas
   }));
   const remoteRequestId = "fixture-whop-request";
   let upstreamFailure = false;
+  let unfilteredOnly = false;
   let ledger = { data: [gross, fee], page_info: { has_next_page: false } };
   mock.module("../providers/whop/api", () => ({
-    whopRequest: async ({ schema }: { schema: z.ZodType }) => {
+    whopRequest: async ({ schema, query }: { schema: z.ZodType; query: Record<string, string> }) => {
       if (upstreamFailure) {
         return { ok: false, status: 500, remoteRequestId };
       }
-      const parsed = schema.safeParse(ledger);
+      const parsed = schema.safeParse(unfilteredOnly && query.balance_type ? { ...ledger, data: [] } : ledger);
       return parsed.success
         ? { ok: true, data: parsed.data, remoteRequestId }
         : { ok: false, status: 200, remoteRequestId };
@@ -404,6 +405,31 @@ it("requires complete exact Whop merchant ledger activity and independently clas
     refundId: "rf_fixture",
     considerationMinor: 600,
   });
+  const taxInclusive = readVerifiedWhopSaleScope(whopSaleBody({
+    ...whopSale,
+    tax_amount: whopMoney("0.96"),
+    amount_after_fees: whopMoney("4.55"),
+  }));
+  expect(taxInclusive).toMatchObject({ totalMinor: 600, subtotalMinor: 504, proceedsMinor: 455 });
+  if (!taxInclusive) {
+    return expect.unreachable("Expected an inclusive tax sale scope");
+  }
+  const taxRemittance = { ...motion, id: "line_tax", line_type: "sales_tax_remittance", amount: "-96000000" };
+  const taxReversal = {
+    ...later,
+    id: "line_tax_returned",
+    line_type: "sales_tax_remittance_reversal",
+    amount: "96000000",
+  };
+  unfilteredOnly = true;
+  ledger = { ...ledger, data: [gross, fee, taxRemittance, later] };
+  expect(await readWhopRefundDebit(refund, taxInclusive)).toBeUndefined();
+  ledger = { ...ledger, data: [...ledger.data, taxReversal] };
+  expect(await readWhopSaleCredit(taxInclusive)).toMatchObject({ merchant: { considerationMinor: 504 } });
+  expect(await readWhopRefundDebit(refund, taxInclusive)).toMatchObject({ considerationMinor: 504 });
+  ledger = { ...ledger, data: [later, taxReversal, { ...taxReversal, id: "another_tax_reversal" }] };
+  expect(await readWhopRefundDebit(refund, taxInclusive)).toBeUndefined();
+  unfilteredOnly = false;
   const unrelatedDebit = { ...debit, source: { id: "rf_other" } };
   ledger = { ...ledger, data: [unrelatedDebit] };
   expect(await readWhopRefundDebit(refund)).toBeUndefined();
@@ -737,6 +763,14 @@ it("uses the provider's legacy Whop refund amount and initiation timestamp", () 
     refundedMinor: 800,
     requestedAt: new Date(date),
   });
+  expect(readVerifiedAccountingEvidence(body, PaymentProvider.WHOP, "sandbox", undefined, {
+    accountId: "biz_fixture",
+    paymentId: "pay_fixture",
+    refundId: "rf_fixture",
+    currency: "USD",
+    considerationMinor: 800,
+    sourceDate: new Date("2026-11-27T00:01:00Z"),
+  })).toMatchObject({ sourceKind: "refund", sourceDate: new Date(date) });
 });
 
 it("accepts a final Stripe chargeback only with a matching withdrawn balance", () => {

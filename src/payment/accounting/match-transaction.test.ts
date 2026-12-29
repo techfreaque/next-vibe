@@ -6,7 +6,7 @@ import {
   PaymentProvider,
   PaymentStatus,
 } from "../enum";
-import type { AccountingEvidence } from "./evidence";
+import type { AccountingEvidence, WhopSaleScope } from "./evidence";
 import { saleRowMatchesEvidence } from "./match-transaction";
 
 const checkoutId = "ch_link";
@@ -19,6 +19,7 @@ function row(
   return {
     id: "00000000-0000-4000-8000-000000000001",
     userId: null,
+    deletedUserRef: null,
     providerSessionId: checkoutId,
     providerPaymentIntentId: firstPayment,
     providerInvoiceId: null,
@@ -81,4 +82,22 @@ describe("saleRowMatchesEvidence: a Whop link paid twice", () => {
       saleRowMatchesEvidence(row({ amount: "8.00" }), sale(firstPayment)),
     ).toBe(false);
   });
+  test("accepts verified buyer tax without treating it as merchant revenue", () => {
+    const payment = row({ amount: "20.00" });
+    const evidence = sale(firstPayment);
+    const scope: WhopSaleScope = {
+      accountId: "biz_test",
+      paymentId: firstPayment,
+      currency: "EUR",
+      totalMinor: 2000,
+      subtotalMinor: 1847,
+      proceedsMinor: 1690,
+      paidAt: evidence.sourceDate,
+    };
+    expect(saleRowMatchesEvidence(payment, evidence, scope)).toBe(true);
+    expect(saleRowMatchesEvidence(payment, evidence)).toBe(false);
+    expect(saleRowMatchesEvidence(payment, evidence, { ...scope, accountId: "biz_other" })).toBe(false);
+    expect(saleRowMatchesEvidence(payment, evidence, { ...scope, totalMinor: 2001 })).toBe(false);
+  });
+
 });

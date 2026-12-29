@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "livraison par le prestataire inconnue",
     notSent: "non envoyé",
   },
-  title: "Vérifier un remboursement Stripe",
+  title: "Vérifier un remboursement",
   titleShort: "Remboursement",
   description:
     "Trouvez le paiement, choisissez un remboursement partiel ou le solde restant, puis vérifiez avant de confirmer.",
@@ -99,6 +99,26 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "Les crédits disponibles issus de ce paiement sont retirés au prorata du remboursement. Les crédits utilisés sont consignés pour vérification.",
+    fee: "Le prestataire conserve les frais de traitement d’origine.",
+    feeAmount: "Le prestataire conserve les frais d’origine de {{amount}}.",
+    endSubscription: "Résilier cet abonnement maintenant",
+    subscriptionEnds: "L’abonnement prend fin immédiatement.",
+    subscriptionStays: "L’abonnement se poursuit comme prévu.",
+    fullOnly:
+      "Whop peut rembourser le solde dans la devise du client. Un remboursement partiel exige la même devise pour le paiement et le règlement.",
+    cryptoManual:
+      "Remboursez les paiements NOWPayments manuellement. Rapprochez le versement de l’avoir via Remboursement de facture (invoice-refund).",
+    whopUnavailable:
+      "Whop n’a pas confirmé le remboursement. Vérifiez le paiement avant de réessayer.",
+    refundChanged:
+      "Le remboursement a changé ou reste en attente. Vérifiez le paiement et réexaminez la demande.",
+    whopUnclearStatus: "Remboursement incertain",
+    whopUnclear:
+      "Whop n’a pas encore confirmé si le remboursement a été effectué. Vérifiez le paiement dans Whop avant de poursuivre. Répéter cette demande permet uniquement de vérifier son état.",
+    whopPending:
+      "Whop doit encore confirmer le remboursement. Vérifiez son statut avant d’en effectuer un autre.",
     transactionDetails: "Transaction enregistrée",
     customerEmail: "E-mail du client",
     customerId: "Identifiant client",
@@ -112,10 +132,9 @@ export const translations: typeof enTranslations = {
     lookupFailed: "Impossible de charger la transaction",
     retryLookup: "Relancer la recherche",
     amountExceedsCharge:
-      "Saisissez un montant inférieur ou égal au paiement initial.",
-    confirmRemaining: "Stripe remboursera le solde restant en {{currency}}.",
-    confirmAmount: "Remboursement partiel de {{amount}} ({{currency}}).",
-    title: "Examiner le remboursement Stripe",
+      "Saisissez un montant inférieur ou égal au solde restant.",
+    confirmAmount: "Montant à rembourser {{amount}} ({{currency}}).",
+    title: "Vérifier un remboursement",
     amountHelp:
       "Saisissez le montant du remboursement partiel. Pour rembourser tout le solde, choisissez « Vérifier le solde restant ».",
     review: "Vérifier le remboursement partiel",
@@ -123,9 +142,9 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Indiquez le motif du remboursement.",
     validPartialAmount:
       "Saisissez un montant positif avec deux décimales au maximum.",
-    confirmTitle: "Confirmer le remboursement Stripe",
+    confirmTitle: "Confirmer le remboursement",
     confirmDescription:
-      "Stripe remboursera le paiement de {{email}}. Cette action restitue des fonds.",
+      "Remboursez le paiement de {{email}} sur son moyen de paiement d’origine.",
     confirm: "Émettre le remboursement",
     cancel: "Annuler",
   },
@@ -155,7 +174,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Erreur de validation",
         description: "Paramètres de remboursement invalides",
-        ineligible: "Cette transaction ne peut pas être remboursée via Stripe.",
+        ineligible: "Cette transaction ne peut pas être remboursée.",
       },
       unauthorized: {
         title: "Non autorisé",

@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "entrega del proveedor desconocida",
     notSent: "no enviado",
   },
-  title: "Revisar un reembolso de Stripe",
+  title: "Revisar un reembolso",
   titleShort: "Reembolso",
   description:
     "Busca el pago, elige entre un importe parcial y el saldo restante, y revisa el reembolso antes de emitirlo.",
@@ -98,6 +98,26 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "Los créditos disponibles de este pago se retiran en proporción al reembolso. Los créditos ya usados quedan registrados para su revisión.",
+    fee: "El proveedor conserva la comisión original de procesamiento.",
+    feeAmount: "El proveedor conserva la comisión original de {{amount}}.",
+    endSubscription: "Dar de baja esta suscripción ahora",
+    subscriptionEnds: "La suscripción termina de inmediato.",
+    subscriptionStays: "La suscripción sigue como está.",
+    fullOnly:
+      "Whop puede devolver el saldo restante en la moneda que pagó el cliente. Para devolver parte del saldo, la moneda del cobro y de la liquidación deben coincidir.",
+    cryptoManual:
+      "Devuelve los pagos de NOWPayments manualmente. Registra el pago contra la nota de crédito con Reembolso de factura (invoice-refund).",
+    whopUnavailable:
+      "Whop no confirmó el reembolso. Comprueba el pago antes de volver a intentarlo.",
+    refundChanged:
+      "El reembolso cambió o sigue pendiente. Comprueba el pago y vuelve a revisarlo.",
+    whopUnclearStatus: "Reembolso sin confirmar",
+    whopUnclear:
+      "Whop aún no ha confirmado si emitió este reembolso. Revisa el pago en Whop antes de continuar. Si repites esta solicitud, solo se comprobará su estado.",
+    whopPending:
+      "Whop aún no ha confirmado el reembolso. Comprueba su estado antes de emitir otro.",
     transactionDetails: "Transacción guardada",
     customerEmail: "Email del cliente",
     customerId: "ID de cliente",
@@ -111,10 +131,9 @@ export const translations: typeof enTranslations = {
     lookupFailed: "No se pudo cargar la transacción",
     retryLookup: "Reintentar la búsqueda",
     amountExceedsCharge:
-      "Introduce un importe que no supere el cargo original.",
-    confirmRemaining: "Stripe reembolsará el saldo pendiente en {{currency}}.",
-    confirmAmount: "Reembolso parcial: {{amount}} ({{currency}}).",
-    title: "Revisar reembolso de Stripe",
+      "Introduce un importe que no supere el saldo pendiente.",
+    confirmAmount: "Importe a devolver {{amount}} ({{currency}}).",
+    title: "Revisar un reembolso",
     amountHelp:
       "Introduce el importe del reembolso parcial. Para devolver todo lo que queda, elige «Revisar el saldo restante».",
     review: "Revisar reembolso parcial",
@@ -122,9 +141,9 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Indica el motivo del reembolso.",
     validPartialAmount:
       "Introduce un importe positivo con dos decimales como máximo.",
-    confirmTitle: "Confirma el reembolso de Stripe",
+    confirmTitle: "Confirmar reembolso",
     confirmDescription:
-      "Stripe reembolsará el pago de {{email}}. Esta acción devuelve fondos.",
+      "Devuelve el dinero de {{email}} al método de pago original.",
     confirm: "Emitir reembolso",
     cancel: "Cancelar",
   },
@@ -154,8 +173,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Error de validación",
         description: "Parámetros de reembolso no válidos",
-        ineligible:
-          "Esta transacción no puede reembolsarse a través de Stripe.",
+        ineligible: "Esta transacción no admite reembolsos.",
       },
       unauthorized: {
         title: "Se requiere autenticación",

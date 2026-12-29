@@ -41,6 +41,7 @@ import {
   type WhopPayment,
   whopPaymentSchema,
   type WhopRefund,
+  whopRefundMoney,
   whopRefundSchema,
   whopResolutionCaseSchema,
 } from "./api";
@@ -55,6 +56,7 @@ export const WHOP_HELD_EVENT_PREFIX = "whop_hold_";
 export const WHOP_PAYMENT_CANCELED_EVENT = "whop.payment.canceled";
 export const WHOP_PAYMENT_PENDING_EVENT = "whop.payment.pending";
 export const WHOP_UNEXPECTED_EVENT = "whop.unexpected";
+export const WHOP_ADMIN_REFUND_FAILED_EVENT = "whop.admin_refund.failed";
 
 /**
  * A claim on a payment that is no dispute yet: a card issuer's alert, an early
@@ -522,12 +524,22 @@ export function whopRefundDetails(
   refund: z.infer<typeof whopRefundSchema>,
 ): NonNullable<WebhookData["refund"]> {
   const reason = refund.metadata?.reason;
+  const money = whopRefundMoney(refund.amount, refund.currency);
   return {
-    amountMinor: whopMoneyToMinor(refund.amount) ?? undefined,
-    currency: refund.currency ?? undefined,
-    created: isoToSeconds(refund.created_at),
+    amountMinor: money?.minor ?? whopRefundMoney(refund.amount, "EUR")?.minor,
+    currency: money?.currency,
+    created: isoToSeconds(refund.provider_created_at ?? refund.created_at),
     reason: typeof reason === "string" && reason ? reason : undefined,
   };
+}
+
+export function whopAdminRefundKey(
+  refund: WhopRefund | null | undefined,
+): string | undefined {
+  const key = refund?.metadata?.admin_refund_id;
+  return typeof key === "string" && key.startsWith("admin-refund-")
+    ? key
+    : undefined;
 }
 
 function mapRefund(
@@ -539,20 +551,54 @@ function mapRefund(
     return { kind: "unexpected", reason: "refund payload unreadable" };
   }
   const refund = parsed.data;
-  if (refund.status && refund.status !== "succeeded") {
-    return { kind: "ignored", reason: `refund ${refund.status}` };
-  }
   const paymentId = refund.payment_id ?? refund.payment?.id;
   if (!paymentId) {
     return { kind: "unexpected", reason: "refund without payment" };
   }
-  // The payment carries the cumulative refunded amount (what the clawback
-  // expects); the refund's own amount is only the fallback.
-  // Fractions only: both amounts include tax, so the share is the same.
-  const total = whopMoneyToMinor(related.payment?.total);
-  const refunded =
-    whopMoneyToMinor(related.payment?.refunded_amount) ??
-    whopMoneyToMinor(refund.amount);
+  const adminKey =
+    whopAdminRefundKey(refund) ?? whopAdminRefundKey(related.refund);
+  const status = refund.status ?? related.refund?.status;
+  if ((adminKey || status) && status !== "succeeded") {
+    if (adminKey && (status === "failed" || status === "canceled")) {
+      return {
+        kind: "event",
+        event: {
+          id: `whop_refund_failed_${refund.id}`,
+          type: WHOP_ADMIN_REFUND_FAILED_EVENT,
+          data: {
+            id: refund.id,
+            payment_intent: paymentId,
+            adminWhopRefundKey: adminKey,
+          },
+        },
+      };
+    }
+    return { kind: "ignored", reason: `refund ${status ?? "unconfirmed"}` };
+  }
+  // Prefer buyer-currency totals: settlement totals can drift with FX after a refund.
+  const currency = related.payment?.currency ?? refund.currency;
+  const settlementTotal = whopRefundMoney(related.payment?.total, currency);
+  const settlementRefunded = whopRefundMoney(
+    related.payment?.refunded_amount,
+    currency,
+  );
+  const presentmentTotal =
+    related.payment?.payment_totals?.presentment_total ??
+    related.payment?.presentment_total;
+  const buyerTotal = whopRefundMoney(presentmentTotal, currency);
+  const buyerRefunded = whopRefundMoney(
+    related.payment?.presentment_refunded_amount,
+    buyerTotal?.currency,
+  );
+  const buyerShare =
+    buyerTotal &&
+    buyerRefunded &&
+    buyerTotal.currency === buyerRefunded.currency;
+  const details = whopRefundDetails({
+    ...related.refund,
+    ...refund,
+    metadata: refund.metadata ?? related.refund?.metadata,
+  });
   return {
     kind: "event",
     event: {
@@ -561,20 +607,23 @@ function mapRefund(
       data: {
         id: refund.id,
         payment_intent: paymentId,
-        amount: total ?? undefined,
-        amount_refunded: refunded ?? undefined,
+        adminWhopRefundKey: adminKey,
+        amount: buyerShare ? buyerTotal.minor : settlementTotal?.minor,
+        amount_refunded: buyerShare
+          ? buyerRefunded.minor
+          : (settlementRefunded?.minor ??
+            (adminKey ? undefined : details.amountMinor)),
         created: isoToSeconds(related.payment?.created_at),
-        disputeAlerted: whopRefundIsIssuerAlert(
-          refund,
-          related.refund,
-          related.payment,
-        ),
+        disputeAlerted:
+          !adminKey &&
+          whopRefundIsIssuerAlert(refund, related.refund, related.payment),
         refund: {
-          ...whopRefundDetails(refund),
+          ...details,
           providerReason: refund.reason ?? related.refund?.reason ?? undefined,
-          providerAutomatic:
-            related.payment?.auto_refunded ??
-            (related.payment?.substatus === "auto_refunded" || undefined),
+          providerAutomatic: adminKey
+            ? false
+            : (related.payment?.auto_refunded ??
+              (related.payment?.substatus === "auto_refunded" || undefined)),
         },
       },
     },

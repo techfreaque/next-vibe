@@ -30,6 +30,7 @@ import {
   readVerifiedWhopSaleScope,
   type WhopMerchantEvidence,
 } from "./evidence";
+import { readProcessedWhopSale } from "./match-transaction";
 import { readStripeInvoiceLink } from "./stripe-links";
 
 /** Schedule a verified sale, refund, or lost dispute that needs Whop's account ledger. */
@@ -292,7 +293,7 @@ export async function readWhopAccountingEvidence(
   ) {
     const { verifyWhopDisputeDebit } =
       await import("../providers/whop/accounting");
-    const disputedSale = await readProcessedWhopSale(dispute.paymentId);
+    const disputedSale = await readProcessedWhopSale(db, dispute.paymentId);
     const debit =
       disputedSale?.accountId === dispute.accountId
         ? await verifyWhopDisputeDebit(
@@ -378,30 +379,6 @@ async function whopPostSaleFeeEvidence(
   }));
 }
 
-/** The signed sale of a processed Whop payment delivery. */
-async function readProcessedWhopSale(
-  paymentId: string,
-): Promise<ReturnType<typeof readVerifiedWhopSaleScope>> {
-  const [original] = await db
-    .select({ body: paymentWebhooks.data })
-    .from(paymentWebhooks)
-    .where(
-      and(
-        eq(paymentWebhooks.providerEventId, `whop_payment_${paymentId}`),
-        eq(paymentWebhooks.processed, true),
-      ),
-    );
-  if (!original) {
-    return undefined;
-  }
-  const sale = readVerifiedWhopSaleScope(
-    typeof original.body === "string"
-      ? original.body
-      : JSON.stringify(original.body),
-  );
-  return sale?.paymentId === paymentId ? sale : undefined;
-}
-
 export async function verifyWhopRefundDebit(
   body: string,
   environment: string,
@@ -417,7 +394,7 @@ export async function verifyWhopRefundDebit(
   ) {
     return undefined;
   }
-  const sale = await readProcessedWhopSale(refund.paymentId);
+  const sale = await readProcessedWhopSale(db, refund.paymentId);
   if (
     !sale ||
     sale.accountId !== refund.accountId ||
@@ -427,7 +404,7 @@ export async function verifyWhopRefundDebit(
     return undefined;
   }
   const { readWhopRefundDebit } = await import("../providers/whop/accounting");
-  return readWhopRefundDebit(refund);
+  return readWhopRefundDebit(refund, sale);
 }
 
 /** Persist normalized evidence from a verified provider source, including replay. */

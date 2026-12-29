@@ -5,7 +5,10 @@ import { z } from "zod";
 
 import { PaymentProvider } from "../enum";
 import { decimalToMinor } from "../money";
-import { whopCheckoutIdFromMetadata } from "../providers/whop/api";
+import {
+  whopCheckoutIdFromMetadata,
+  whopNetOfBuyerTax,
+} from "../providers/whop/api";
 import type { paymentAccountingEvidence } from "./db";
 
 type Provider = typeof paymentAccountingEvidence.$inferInsert.provider;
@@ -611,9 +614,15 @@ function whopSaleScope(
     tax_amount: buyerTax,
   } = amounts.data;
   const totalMinor = decimalToMinor(total.amount);
-  const subtotalMinor = decimalToMinor(subtotal.amount);
+  const reportedSubtotal = decimalToMinor(subtotal.amount);
   const taxMinor = buyerTax ? decimalToMinor(buyerTax.amount) : 0;
   const proceedsMinor = decimalToMinor(proceeds.amount);
+  const subtotalMinor =
+    totalMinor !== undefined &&
+    reportedSubtotal !== undefined &&
+    taxMinor !== undefined
+      ? whopNetOfBuyerTax(totalMinor, reportedSubtotal, taxMinor)
+      : undefined;
   const currency = sale.currency;
   if (
     !totalMinor ||
@@ -624,7 +633,6 @@ function whopSaleScope(
     subtotal.currency !== currency ||
     total.currency !== currency ||
     proceeds.currency !== currency ||
-    subtotalMinor + taxMinor !== totalMinor ||
     (buyerTax && buyerTax.currency !== currency)
   ) {
     return undefined;
@@ -768,7 +776,7 @@ function readWhopEvidence(
     paymentIntentId: refund.paymentId,
     currency: merchant.currency,
     grossMinor: merchant.considerationMinor,
-    sourceDate: merchant.sourceDate,
+    sourceDate: refund.requestedAt,
   };
 }
 

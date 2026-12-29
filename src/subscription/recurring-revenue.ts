@@ -9,6 +9,7 @@ import {
   collectionUsdSql,
   paidStatusSql,
   paymentKindSql,
+  refundReasonIsFraud,
   REPORTABLE_PAYMENT_SQL,
   reportingUserSql,
 } from "@/payment/analytics/money-sql";
@@ -160,7 +161,7 @@ export function paidSubscriptionTermsSql(
                 THEN ${CancellationTrigger.ISSUER_ALERT_REFUND}
               WHEN r.metadata->>'source' = 'protective'
                 OR r.metadata->>'providerReason' IN ('fraud', 'fraudulent')
-                OR r.reason IN ('fraud', 'fraudulent') THEN ${CancellationTrigger.PROTECTIVE_REFUND}
+                OR ${refundReasonIsFraud("r", sql`pt.provider`)} THEN ${CancellationTrigger.PROTECTIVE_REFUND}
             END AS risk,
             sum(r.amount::numeric) OVER (ORDER BY r.created_at, r.id) AS reversed
           FROM payment_refunds r

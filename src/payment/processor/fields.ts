@@ -80,6 +80,22 @@ export const transactionFields = {
     label: "response.providerInvoiceId",
     schema: z.string().nullable(),
   }),
+  refundQuote: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "response.refundEligible",
+    hidden: true,
+    schema: z
+      .object({
+        amount: z.number(),
+        currency: z.string(),
+        remainingMinor: z.number(),
+        allowsPartial: z.boolean(),
+        processingFee: z.number().nullable(),
+        feeCurrency: z.string(),
+      })
+      .nullable()
+      .optional(),
+  }),
   refundEligible: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "response.refundEligible",

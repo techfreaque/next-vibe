@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "status pengiriman penyedia tidak diketahui",
     notSent: "tidak dikirim",
   },
-  title: "Tinjau pengembalian dana Stripe",
+  title: "Tinjau pengembalian dana",
   titleShort: "Pengembalian dana",
   description:
     "Cari pembayaran, lalu tinjau pengembalian sebagian atau seluruh sisa dana sebelum memprosesnya.",
@@ -99,6 +99,26 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "Kredit yang masih tersedia dari pembayaran ini ditarik sesuai porsi dana yang dikembalikan. Kredit yang sudah dipakai dicatat untuk ditinjau.",
+    fee: "Penyedia tetap mengenakan biaya pemrosesan awal.",
+    feeAmount: "Penyedia menahan biaya awal sebesar {{amount}}.",
+    endSubscription: "Akhiri langganan ini sekarang",
+    subscriptionEnds: "Langganan langsung berakhir.",
+    subscriptionStays: "Langganan tetap berjalan seperti semula.",
+    fullOnly:
+      "Whop dapat mengembalikan sisa dana dalam mata uang yang dibayarkan pelanggan. Pengembalian sebagian memerlukan mata uang bayar dan setelmen yang sama.",
+    cryptoManual:
+      "Kembalikan pembayaran NOWPayments secara manual. Catat pencairan pada nota kredit dengan Pengembalian dana faktur (invoice-refund).",
+    whopUnavailable:
+      "Whop belum mengonfirmasi pengembalian dana. Periksa pembayaran sebelum mencoba lagi.",
+    refundChanged:
+      "Permintaan berubah atau masih tertunda. Periksa pembayaran dan tinjau lagi permintaannya.",
+    whopUnclearStatus: "Hasil pengembalian dana belum jelas",
+    whopUnclear:
+      "Whop belum mengonfirmasi apakah dana ini sudah dikembalikan. Periksa pembayaran di Whop sebelum melanjutkan. Mengulangi permintaan ini hanya akan memeriksa statusnya.",
+    whopPending:
+      "Whop masih perlu mengonfirmasi pengembalian dana. Periksa statusnya sebelum membuat pengembalian lain.",
     transactionDetails: "Transaksi tersimpan",
     customerEmail: "Email pelanggan",
     customerId: "ID pelanggan",
@@ -111,10 +131,9 @@ export const translations: typeof enTranslations = {
     transactionMissing: "Transaksi tidak ditemukan",
     lookupFailed: "Transaksi gagal dimuat",
     retryLookup: "Cari lagi",
-    amountExceedsCharge: "Masukkan jumlah yang tidak melebihi tagihan awal.",
-    confirmRemaining: "Stripe akan mengembalikan sisa dana dalam {{currency}}.",
-    confirmAmount: "Pengembalian sebagian: {{amount}} ({{currency}}).",
-    title: "Tinjau pengembalian dana Stripe",
+    amountExceedsCharge: "Masukkan jumlah hingga sebesar saldo yang tersisa.",
+    confirmAmount: "Dana yang dikembalikan {{amount}} ({{currency}}).",
+    title: "Tinjau pengembalian dana",
     amountHelp:
       "Masukkan nominal untuk mengembalikan sebagian dana. Untuk mengembalikan seluruh sisanya, pilih Tinjau sisa dana.",
     review: "Tinjau pengembalian sebagian",
@@ -122,9 +141,9 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Masukkan alasan pengembalian dana.",
     validPartialAmount:
       "Masukkan jumlah lebih dari nol dengan maksimal dua angka desimal.",
-    confirmTitle: "Konfirmasi pengembalian dana Stripe",
+    confirmTitle: "Konfirmasi pengembalian dana",
     confirmDescription:
-      "Stripe akan mengembalikan dana untuk pembayaran {{email}}. Konfirmasi ini memindahkan dana.",
+      "Kembalikan pembayaran {{email}} ke metode pembayaran semula.",
     confirm: "Kembalikan dana",
     cancel: "Batal",
   },
@@ -154,8 +173,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Data tidak valid",
         description: "Parameter pengembalian dana tidak valid",
-        ineligible:
-          "Transaksi ini tidak memenuhi syarat pengembalian dana melalui Stripe.",
+        ineligible: "Dana untuk transaksi ini tidak dapat dikembalikan.",
       },
       unauthorized: {
         title: "Akses tidak sah",

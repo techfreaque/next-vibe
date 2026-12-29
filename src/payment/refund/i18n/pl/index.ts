@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "doręczenie przez dostawcę nieznane",
     notSent: "niewysłany",
   },
-  title: "Sprawdź zwrot przez Stripe",
+  title: "Sprawdź zwrot",
   titleShort: "Zwrot",
   description:
     "Znajdź płatność i sprawdź kwotę częściowego lub pełnego zwrotu pozostałych środków przed jego zleceniem.",
@@ -97,6 +97,26 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "Dostępne kredyty z tej płatności zostaną odjęte proporcjonalnie do kwoty zwrotu. Wykorzystane kredyty zapisujemy do sprawdzenia.",
+    fee: "Operator zatrzymuje pierwotną opłatę za obsługę płatności.",
+    feeAmount: "Operator zatrzymuje pierwotną opłatę w wysokości {{amount}}.",
+    endSubscription: "Zakończ tę subskrypcję teraz",
+    subscriptionEnds: "Subskrypcja zakończy się od razu.",
+    subscriptionStays: "Subskrypcja będzie działać jak dotąd.",
+    fullOnly:
+      "Whop może zwrócić pozostałą kwotę w walucie klienta. Zwrot częściowy wymaga zgodności waluty płatności i rozliczenia.",
+    cryptoManual:
+      "Zwróć płatność NOWPayments ręcznie. Zaksięguj wypłatę do korekty w narzędziu Zwrot faktury (invoice-refund).",
+    whopUnavailable:
+      "Whop nie potwierdził zwrotu. Sprawdź płatność przed ponowną próbą.",
+    refundChanged:
+      "Zwrot uległ zmianie lub nadal czeka na potwierdzenie. Sprawdź płatność i ponownie zweryfikuj zwrot.",
+    whopUnclearStatus: "Wynik zwrotu nieznany",
+    whopUnclear:
+      "Whop nie potwierdził jeszcze, czy zwrot został wykonany. Sprawdź płatność w Whop, zanim podejmiesz dalsze działania. Ponowienie tego żądania sprawdzi tylko jego status.",
+    whopPending:
+      "Whop jeszcze nie potwierdził zwrotu. Sprawdź jego status przed wykonaniem kolejnego.",
     transactionDetails: "Zapisana transakcja",
     customerEmail: "E-mail klienta",
     customerId: "Identyfikator klienta",
@@ -109,10 +129,9 @@ export const translations: typeof enTranslations = {
     transactionMissing: "Nie znaleziono transakcji",
     lookupFailed: "Nie udało się wczytać transakcji",
     retryLookup: "Ponów wyszukiwanie",
-    amountExceedsCharge: "Wpisz kwotę nie większą od pierwotnej płatności.",
-    confirmRemaining: "Stripe zwróci całą pozostałą kwotę w {{currency}}.",
-    confirmAmount: "Zwrot częściowy: {{amount}} ({{currency}}).",
-    title: "Sprawdź zwrot przez Stripe",
+    amountExceedsCharge: "Wpisz kwotę nie większą niż pozostała do zwrotu.",
+    confirmAmount: "Kwota do zwrotu {{amount}} ({{currency}}).",
+    title: "Sprawdź zwrot",
     amountHelp:
       "Wpisz kwotę zwrotu częściowego. Aby zwrócić resztę, wybierz „Sprawdź zwrot pozostałej kwoty”.",
     review: "Sprawdź zwrot częściowy",
@@ -120,9 +139,9 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Podaj powód zwrotu.",
     validPartialAmount:
       "Wpisz kwotę większą od zera, z maksymalnie dwoma miejscami po przecinku.",
-    confirmTitle: "Potwierdź zwrot przez Stripe",
+    confirmTitle: "Potwierdź zwrot",
     confirmDescription:
-      "Stripe zwróci płatność dla {{email}}. Spowoduje to zwrot środków.",
+      "Zwróć płatność klienta {{email}} na pierwotną metodę płatności.",
     confirm: "Zleć zwrot",
     cancel: "Anuluj",
   },
@@ -152,7 +171,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Błąd walidacji",
         description: "Nieprawidłowe parametry zwrotu",
-        ineligible: "Tej transakcji nie można zwrócić przez Stripe.",
+        ineligible: "Tej transakcji nie można zwrócić.",
       },
       unauthorized: {
         title: "Brak autoryzacji",

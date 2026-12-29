@@ -41,7 +41,7 @@ export const translations = {
     providerUnknown: "provider delivery unknown",
     notSent: "not sent",
   },
-  title: "Review a Stripe refund",
+  title: "Review a refund",
   titleShort: "Refund",
   description:
     "Find a payment, choose a partial or remaining refund, and review it before issuing it.",
@@ -93,6 +93,26 @@ export const translations = {
   },
 
   widget: {
+    credits:
+      "Available credits from this payment are removed in proportion to the refund. Any used credits are recorded for review.",
+    fee: "The original processing fee stays with the provider.",
+    feeAmount: "The provider retains the original fee of {{amount}}.",
+    endSubscription: "End this subscription now",
+    subscriptionEnds: "The subscription ends immediately.",
+    subscriptionStays: "The subscription stays as it is.",
+    fullOnly:
+      "Whop can refund the remaining balance in the currency the customer paid. Partial refunds require the same billing and settlement currency.",
+    cryptoManual:
+      "Pay back NOWPayments payments by hand. Record the payout against the credit note with Invoice refund (invoice-refund).",
+    whopUnavailable:
+      "Whop did not confirm the refund. Check the payment before trying again.",
+    refundChanged:
+      "The refund request changed or is still pending. Check the payment and review it again.",
+    whopUnclearStatus: "Refund outcome unclear",
+    whopUnclear:
+      "Whop has yet to confirm whether it issued this refund. Check the payment at Whop before taking further action. Repeating this request only checks its status.",
+    whopPending:
+      "Whop has yet to confirm the refund. Check its status before issuing another.",
     transactionDetails: "Saved transaction",
     customerEmail: "Customer email",
     customerId: "Customer ID",
@@ -105,11 +125,9 @@ export const translations = {
     transactionMissing: "Transaction not found",
     lookupFailed: "Couldn’t load the transaction",
     retryLookup: "Retry lookup",
-    amountExceedsCharge: "Enter an amount up to the original charge.",
-    confirmRemaining:
-      "Stripe will refund the remaining balance in {{currency}}.",
-    confirmAmount: "Partial refund: {{amount}} ({{currency}}).",
-    title: "Review Stripe refund",
+    amountExceedsCharge: "Enter an amount up to the remaining balance.",
+    confirmAmount: "Amount to return {{amount}} ({{currency}}).",
+    title: "Review a refund",
     amountHelp:
       "Enter the amount for a partial refund. To refund the rest of the charge, choose Review remaining balance.",
     review: "Review partial refund",
@@ -117,9 +135,9 @@ export const translations = {
     reasonRequired: "Enter a reason for the refund.",
     validPartialAmount:
       "Enter a positive amount with up to two decimal places.",
-    confirmTitle: "Confirm Stripe refund",
+    confirmTitle: "Confirm refund",
     confirmDescription:
-      "Stripe will refund the payment for {{email}}. This action moves money.",
+      "Send the money back to the original payment method for {{email}}.",
     confirm: "Issue refund",
     cancel: "Cancel",
   },
@@ -149,7 +167,7 @@ export const translations = {
       validation: {
         title: "Validation error",
         description: "Invalid refund parameters",
-        ineligible: "This transaction is ineligible for a Stripe refund.",
+        ineligible: "This payment is ineligible for a refund.",
       },
       unauthorized: {
         title: "Unauthorized",

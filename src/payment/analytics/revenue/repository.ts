@@ -52,6 +52,7 @@ import {
   collectedAmountSql,
   collectionUsdSql,
   paymentKindSql,
+  refundReasonIsFraud,
   REPORTABLE_PAYMENT_SQL,
   reportingPaymentUserSql,
   reportingUserSql,
@@ -165,7 +166,7 @@ const refundCategory = sql`CASE
   WHEN r.metadata->>'source' = 'protective'
     OR r.metadata->>'issuerAlert' = 'true'
     OR r.metadata->>'providerReason' IN ('fraud', 'fraudulent')
-    OR r.reason IN ('fraud', 'fraudulent')
+    OR ${refundReasonIsFraud("r", sql`pa.provider`)}
     THEN 'protective'
   ELSE 'customer'
 END`;
@@ -632,7 +633,7 @@ export class RevenueReportRepository {
               AND (earlier.created_at, earlier.id) < (r.at, r.id)
               AND (earlier.metadata->>'source' = 'protective' OR earlier.metadata->>'issuerAlert' = 'true'
                 OR earlier.metadata->>'providerReason' IN ('fraud','fraudulent')
-                OR earlier.reason IN ('fraud','fraudulent'))
+                OR ${refundReasonIsFraud("earlier", sql`r.provider`)})
           )
         GROUP BY r.id, r.provider, r.at
       )

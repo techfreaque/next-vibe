@@ -49,6 +49,42 @@ export function whopMoneyToMinor(
     : null;
 }
 
+/** Whop refund receipts may express the debit as a negative amount. */
+export function whopRefundMoney(
+  value: WhopMoney | null | undefined,
+  fallbackCurrency?: string | null,
+): { minor: number; currency: string } | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const currency = (
+    typeof value === "object"
+      ? (value.currency ?? fallbackCurrency)
+      : fallbackCurrency
+  )?.toUpperCase();
+  const raw = typeof value === "object" ? value.amount : value;
+  const amount =
+    typeof raw === "string" ? raw.replace(/^-/, "") : Math.abs(raw);
+  const minor = whopMoneyToMinor(
+    typeof value === "object" ? { ...value, amount } : amount,
+  );
+  return currency && /^[A-Z]{3}$/u.test(currency) && minor !== null
+    ? { currency, minor }
+    : null;
+}
+
+/** Whop may repeat the gross amount as subtotal on tax-inclusive checkouts. */
+export function whopNetOfBuyerTax(
+  totalMinor: number,
+  subtotalMinor: number,
+  taxMinor: number,
+): number | undefined {
+  const net = totalMinor - taxMinor;
+  return net > 0 && (subtotalMinor === totalMinor || subtotalMinor === net)
+    ? net
+    : undefined;
+}
+
 const metadataSchema = z
   .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
   .nullable()
@@ -86,6 +122,7 @@ export const whopPaymentFields = z.object({
   tax_amount: whopMoneySchema.nullable().optional(),
   refunded_amount: whopMoneySchema.nullable().optional(),
   amount_charged: whopMoneySchema.nullish(),
+  amount_after_fees: whopMoneySchema.nullish(),
   presentment_total: whopMoneySchema.nullish(),
   presentment_refunded_amount: whopMoneySchema.nullish(),
   payment_totals: z
@@ -442,9 +479,11 @@ export function keepWhopMembership(
 
 export function getWhopPayment(
   paymentId: string,
+  signal?: AbortSignal,
 ): Promise<WhopResult<WhopPayment>> {
   return whopRequest({
     method: "GET",
+    signal,
     path: `/payments/${encodeURIComponent(paymentId)}`,
     schema: whopPaymentSchema,
   });
@@ -512,11 +551,13 @@ export function listWhopPaymentRefunds(
   paymentId: string,
   after?: string,
   accountId?: string,
+  signal?: AbortSignal,
 ): Promise<WhopResult<z.infer<typeof whopRefundPageSchema>>> {
   return whopRequest({
     method: "GET",
     path: "/refunds",
     schema: whopRefundPageSchema,
+    signal,
     query: {
       payment_id: paymentId,
       first: "100",
@@ -529,13 +570,21 @@ export function listWhopPaymentRefunds(
 export function refundWhopPayment(
   paymentId: string,
   idempotencyKey: string,
+  refund: { amount?: number; metadata: Record<string, string> } = {
+    metadata: { protective_refund_id: idempotencyKey },
+  },
+  signal?: AbortSignal,
 ): Promise<WhopResult<WhopPayment>> {
   return whopRequest({
     method: "POST",
+    signal,
     path: `/payments/${encodeURIComponent(paymentId)}/refund`,
     schema: whopPaymentSchema,
     idempotencyKey,
-    body: { metadata: { protective_refund_id: idempotencyKey } },
+    body: {
+      metadata: refund.metadata,
+      ...(refund.amount !== undefined && { partial_amount: refund.amount }),
+    },
   });
 }
 

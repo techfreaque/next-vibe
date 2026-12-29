@@ -35,7 +35,7 @@ import {
   PaymentStatus,
   RefundStatus,
 } from "../enum";
-import { canStartStripeRefund } from "../refund/eligibility";
+import { canStartRefund } from "../refund/eligibility";
 import type { ProcessorTransaction } from "./[transactionId]/definition";
 import {
   paymentCollectionColumns,
@@ -102,10 +102,10 @@ function refundBlockFor(row: {
   providerPaymentIntentId: string | null;
   providerSessionId: string | null;
 }): typeof RefundBlockValue | null {
-  if (row.status !== PaymentStatus.SUCCEEDED || canStartStripeRefund(row)) {
+  if (row.status !== PaymentStatus.SUCCEEDED || canStartRefund(row)) {
     return null;
   }
-  if (row.provider !== PaymentProvider.STRIPE) {
+  if (row.provider === PaymentProvider.NOWPAYMENTS) {
     return RefundBlock.NOT_STRIPE;
   }
   if (row.mode === CheckoutMode.SETUP) {
@@ -195,7 +195,7 @@ function toTransaction(
     renewal: row.renewal,
     kind: rowKind(row.mode, row.renewal),
     providerInvoiceId: row.providerInvoiceId,
-    refundEligible: canStartStripeRefund(row),
+    refundEligible: canStartRefund(row),
     refundBlock: refundBlockFor(row),
     ...refundedOf(row),
     createdAt: row.createdAt,
@@ -253,7 +253,7 @@ export class PaymentProcessorRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      return success(await this.listTransactions(input));
+      return success(await this.listTransactions(input, logger));
     } catch (error) {
       logger.error("Failed to load processor records", parseError(error));
       return fail({
@@ -265,6 +265,7 @@ export class PaymentProcessorRepository {
 
   private static async listTransactions(
     input: PaymentProcessorRequest,
+    logger: EndpointLogger,
   ): Promise<PaymentProcessorResponse> {
     const {
       userId,
@@ -367,6 +368,24 @@ export class PaymentProcessorRepository {
         : undefined,
     ]);
     const total = counts[0]?.total ?? 0;
+    const transactions = await Promise.all(
+      rows.map(async (row) => {
+        const transaction = toTransaction(row);
+        if (
+          input.transactionId &&
+          transaction.refundEligible &&
+          row.provider === PaymentProvider.WHOP &&
+          row.providerPaymentIntentId
+        ) {
+          const { quoteWhopRefund } = await import("../providers/whop/refund");
+          transaction.refundQuote = await quoteWhopRefund(
+            row.providerPaymentIntentId,
+            logger,
+          );
+        }
+        return transaction;
+      }),
+    );
 
     return {
       resultView: ProcessorView.TRANSACTIONS,
@@ -392,7 +411,7 @@ export class PaymentProcessorRepository {
               },
             )
           : undefined,
-      transactions: rows.map(toTransaction),
+      transactions,
       webhooks: [],
       statusCounts,
       failedCount:

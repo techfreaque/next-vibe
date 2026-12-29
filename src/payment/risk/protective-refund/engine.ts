@@ -40,6 +40,7 @@ import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { decimalToMinor } from "../../money";
 import { PaymentClawbackRepository } from "../../refund/clawback";
+import { readWhopRefundIntent } from "../../refund/eligibility";
 import { recordProviderRefund } from "../../refund/record";
 import {
   cardPaymentBlockReasons,
@@ -325,6 +326,9 @@ async function claimCase(input: CaseInput): Promise<ResponseType<OwnerCase>> {
       )
       .orderBy(paymentTransactions.id)
       .for("update", { of: paymentTransactions });
+    if (rows.some(({ payment }) => readWhopRefundIntent(payment.metadata))) {
+      return caseError(ErrorResponseTypes.CONFLICT, "payments-ineligible");
+    }
     if (
       scope.kind !== "user" &&
       (rows.length !== paymentIds.length ||

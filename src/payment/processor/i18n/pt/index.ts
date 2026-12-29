@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Encontrar um pagamento",
   short: "Transações",
   description:
-    "Busque por e-mail do cliente, ID da transação ou referência do provedor. Confira o status do pagamento e analise reembolsos elegíveis no Stripe.",
+    "Busque por e-mail do cliente, ID da transação ou referência do provedor. Confira o status do pagamento e os reembolsos disponíveis.",
   record: {
     description:
       "Confira a transação, a referência do provedor e se é possível fazer o reembolso.",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Emita o reembolso diretamente no provedor de pagamento",
-      noReference: "Nenhuma referência de pagamento do Stripe registrada",
+      noReference: "Nenhuma referência de pagamento do provedor registrada",
       zeroAmount: "Nada foi cobrado",
       setup: "Cadastro de cartão, sem cobrança",
     },

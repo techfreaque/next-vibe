@@ -107,6 +107,32 @@ const { POST } = createEndpoint({
         schema: z.uuid().optional(),
       }),
 
+      expectedRemainingMinor: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "form.fields.amount.label",
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
+
+      expectedCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.response.refund.currency",
+        hidden: true,
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/u)
+          .optional(),
+      }),
+
+      cancelSubscription: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "widget.endSubscription",
+        schema: z.boolean().optional(),
+      }),
+
       // RESPONSE FIELDS
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -147,7 +173,12 @@ const { POST } = createEndpoint({
           stripeRefundId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "post.response.refund.stripeRefundId" as const,
-            schema: z.string(),
+            schema: z.string().optional(),
+          }),
+          providerRefundId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "post.response.refund.id",
+            schema: z.string().optional(),
           }),
           amount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

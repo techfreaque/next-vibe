@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Rechercher un paiement",
   short: "Transactions",
   description:
-    "Recherchez par e-mail, ID de transaction ou référence du prestataire. Vérifiez le statut du paiement et les remboursements Stripe disponibles.",
+    "Recherchez par e-mail, ID de transaction ou référence du prestataire. Vérifiez le statut du paiement et les remboursements disponibles.",
   record: {
     description:
       "Vérifie la transaction, la référence du prestataire et si un remboursement est possible.",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Effectuez le remboursement auprès du prestataire de paiement",
-      noReference: "Aucune référence de paiement Stripe",
+      noReference: "Aucune référence de paiement du prestataire",
       zeroAmount: "Rien n'a été facturé",
       setup: "Enregistrement de carte, sans paiement",
     },

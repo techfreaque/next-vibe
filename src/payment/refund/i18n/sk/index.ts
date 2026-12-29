@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "doručenie poskytovateľom neznáme",
     notSent: "neodoslaný",
   },
-  title: "Skontrolovať vrátenie platby cez Stripe",
+  title: "Skontrolovať vrátenie platby",
   titleShort: "Vrátenie platby",
   description:
     "Vyhľadajte platbu, vyberte čiastočné vrátenie alebo zvyšnú sumu a pred potvrdením skontrolujte údaje.",
@@ -96,6 +96,26 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "Dostupné kredity z tejto platby sa odpočítajú úmerne vrátenej sume. Použité kredity sa zaevidujú na kontrolu.",
+    fee: "Poskytovateľ si ponechá pôvodný poplatok za spracovanie.",
+    feeAmount: "Poskytovateľ si ponechá pôvodný poplatok {{amount}}.",
+    endSubscription: "Okamžite ukončiť toto predplatné",
+    subscriptionEnds: "Predplatné sa okamžite skončí.",
+    subscriptionStays: "Predplatné pokračuje bez zmeny.",
+    fullOnly:
+      "Whop môže vrátiť zostatok v mene, ktorou zákazník zaplatil. Pri čiastočnom vrátení musí byť mena platby a zúčtovania rovnaká.",
+    cryptoManual:
+      "Platby cez NOWPayments vracajte ručne. Výplatu zaevidujte k dobropisu v nástroji Vrátenie faktúry (invoice-refund).",
+    whopUnavailable:
+      "Whop vrátenie platby nepotvrdil. Pred ďalším pokusom platbu skontrolujte.",
+    refundChanged:
+      "Vrátenie platby sa zmenilo alebo čaká na potvrdenie. Skontrolujte platbu a žiadosť znova.",
+    whopUnclearStatus: "Výsledok refundácie je nejasný",
+    whopUnclear:
+      "Whop zatiaľ nepotvrdil, či peniaze vrátil. Pred ďalším krokom skontrolujte platbu vo Whope. Zopakovanie tejto žiadosti iba overí jej stav.",
+    whopPending:
+      "Whop ešte nepotvrdil vrátenie platby. Pred ďalším vrátením skontrolujte stav.",
     transactionDetails: "Uložená transakcia",
     customerEmail: "Zákaznícka pošta",
     customerId: "ID zákazníka",
@@ -108,10 +128,10 @@ export const translations: typeof enTranslations = {
     transactionMissing: "Transakcia nebola nájdená",
     lookupFailed: "Nepodarilo sa načítať transakciu",
     retryLookup: "Vyhľadávanie",
-    amountExceedsCharge: "Zadajte sumu až do pôvodného poplatku.",
-    confirmRemaining: "Stripe vráti zvyšok v {{currency}}.",
-    confirmAmount: "Čiastočná náhrada: {{amount}} ({{currency}}).",
-    title: "Preskúmanie vrátenia Stripe",
+    amountExceedsCharge:
+      "Zadajte sumu najviac do výšky zostávajúceho zostatku.",
+    confirmAmount: "Suma na vrátenie {{amount}} ({{currency}}).",
+    title: "Skontrolovať vrátenie platby",
     amountHelp:
       "Zadajte sumu čiastočného vrátenia. Ak chcete vrátiť celý zvyšok, vyberte „Skontrolovať zvyšnú sumu“.",
     review: "Skontrolovať čiastočné vrátenie",
@@ -119,9 +139,8 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Uveďte dôvod vrátenia platby.",
     validPartialAmount:
       "Zadajte kladnú sumu s najviac dvoma desatinnými miestami.",
-    confirmTitle: "Potvrdiť vrátenie platby cez Stripe",
-    confirmDescription:
-      "Stripe vráti platbu pre {{email}}. Touto akciou sa vrátia peniaze.",
+    confirmTitle: "Potvrdiť vrátenie platby",
+    confirmDescription: "Vráťte platbu pre {{email}} pôvodným spôsobom platby.",
     confirm: "Vydané náhrady",
     cancel: "Zrušiť",
   },
@@ -151,7 +170,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Neplatné údaje",
         description: "Neplatné parametre vrátenia platby",
-        ineligible: "Táto transakcia nie je oprávnená na vrátenie Stripe.",
+        ineligible: "Túto transakciu nie je možné vrátiť.",
       },
       unauthorized: {
         title: "Vyžaduje sa prihlásenie",

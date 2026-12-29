@@ -4,10 +4,14 @@ import { and, eq, or } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { z } from "zod";
 
-import { paymentTransactions } from "../db";
+import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider, PaymentStatus } from "../enum";
 import { decimalToMinor } from "../money";
-import type { AccountingEvidence } from "./evidence";
+import {
+  type AccountingEvidence,
+  readVerifiedWhopSaleScope,
+  type WhopSaleScope,
+} from "./evidence";
 
 const testFlag = z.json().optional();
 const testPayment = z.object({
@@ -49,6 +53,31 @@ function paidOwnRowOfCheckout(
     metadata.success &&
     metadata.data.checkoutSessionId === checkoutId
   );
+}
+
+/** The verified payment delivery supplies the buyer gross for a Whop sale match. */
+export async function readProcessedWhopSale(
+  reader: Pick<typeof db, "select">,
+  paymentId: string,
+): Promise<WhopSaleScope | undefined> {
+  const [delivery] = await reader
+    .select({ body: paymentWebhooks.data })
+    .from(paymentWebhooks)
+    .where(
+      and(
+        eq(paymentWebhooks.providerEventId, `whop_payment_${paymentId}`),
+        eq(paymentWebhooks.processed, true),
+      ),
+    );
+  if (!delivery) {
+    return undefined;
+  }
+  const sale = readVerifiedWhopSaleScope(
+    typeof delivery.body === "string"
+      ? delivery.body
+      : JSON.stringify(delivery.body),
+  );
+  return sale?.paymentId === paymentId ? sale : undefined;
 }
 
 export async function matchAccountingTransaction(
@@ -93,11 +122,16 @@ export async function matchAccountingTransaction(
     return undefined;
   }
 
-  if (
-    evidence.sourceKind === "sale" &&
-    !saleRowMatchesEvidence(row, evidence)
-  ) {
-    return undefined;
+  if (evidence.sourceKind === "sale") {
+    const whopSale =
+      whop &&
+      paymentIntentId &&
+      decimalToMinor(row.amount) !== evidence.grossMinor
+        ? await readProcessedWhopSale(reader, paymentIntentId)
+        : undefined;
+    if (!saleRowMatchesEvidence(row, evidence, whopSale)) {
+      return undefined;
+    }
   }
   return row;
 }
@@ -106,6 +140,7 @@ export async function matchAccountingTransaction(
 export function saleRowMatchesEvidence(
   row: typeof paymentTransactions.$inferSelect,
   evidence: AccountingEvidence,
+  whopSale?: WhopSaleScope,
 ): boolean {
   const { checkoutId, invoiceReference, paymentIntentId, provider } = evidence;
   const whop = provider === PaymentProvider.WHOP;
@@ -121,6 +156,18 @@ export function saleRowMatchesEvidence(
     evidence.merchantId.startsWith("production:") ||
     evidence.merchantId.startsWith("live:") ||
     provider === PaymentProvider.NOWPAYMENTS;
+  const amount = decimalToMinor(row.amount);
+  const matchesAmount =
+    amount === evidence.grossMinor ||
+    Boolean(
+      whop &&
+      whopSale &&
+      evidence.merchantId.endsWith(`:${whopSale.accountId}`) &&
+      whopSale.paymentId === paymentIntentId &&
+      whopSale.currency === evidence.currency &&
+      whopSale.subtotalMinor === evidence.grossMinor &&
+      whopSale.totalMinor === amount,
+    );
   if (
     (production && markedTest) ||
     (checkoutId &&
@@ -134,7 +181,7 @@ export function saleRowMatchesEvidence(
       row.providerPaymentIntentId &&
       row.providerPaymentIntentId !== paymentIntentId) ||
     row.currency !== evidence.currency ||
-    decimalToMinor(row.amount) !== evidence.grossMinor
+    !matchesAmount
   ) {
     return false;
   }

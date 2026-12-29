@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Nájsť platbu",
   short: "Transakcie",
   description:
-    "Hľadajte podľa e-mailu, ID transakcie alebo referencie poskytovateľa. Skontrolujte stav platby a dostupné vrátenia cez Stripe.",
+    "Hľadajte podľa e-mailu, ID transakcie alebo referencie poskytovateľa. Skontrolujte stav platby a dostupné refundácie.",
   record: {
     description:
       "Skontroluj transakciu, referenciu platobnej brány a možnosť vrátenia platby.",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Platbu vráťte u poskytovateľa platby",
-      noReference: "Referencia platby v Stripe chýba",
+      noReference: "Chýba referencia platby od poskytovateľa",
       zeroAmount: "Žiadna suma nebola účtovaná.",
       setup: "Nastavenie karty, bez poplatku",
     },

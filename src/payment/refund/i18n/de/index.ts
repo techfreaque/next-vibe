@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "Zustellung durch Anbieter unbekannt",
     notSent: "nicht gesendet",
   },
-  title: "Stripe-Erstattung prüfen",
+  title: "Rückerstattung prüfen",
   titleShort: "Erstattung",
   description:
     "Zahlung suchen und vor der Erstattung Teilbetrag oder Restbetrag prüfen.",
@@ -97,6 +97,27 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "Verfügbare Credits aus dieser Zahlung werden anteilig abgezogen. Bereits verbrauchte Credits werden zur Prüfung erfasst.",
+    fee: "Die ursprüngliche Zahlungsgebühr bleibt beim Zahlungsanbieter.",
+    feeAmount:
+      "Der Zahlungsanbieter behält die ursprüngliche Gebühr von {{amount}}.",
+    endSubscription: "Dieses Abo jetzt beenden",
+    subscriptionEnds: "Das Abo endet sofort.",
+    subscriptionStays: "Das Abo läuft wie bisher weiter.",
+    fullOnly:
+      "Whop erstattet den Restbetrag in der Währung, in der der Kunde bezahlt hat. Ein Teilbetrag ist nur möglich, wenn Zahlungs- und Abrechnungswährung übereinstimmen.",
+    cryptoManual:
+      "Erstatte Zahlungen über NOWPayments von Hand. Buche die Auszahlung zur Gutschrift mit Rechnungserstattung (invoice-refund).",
+    whopUnavailable:
+      "Whop hat die Rückerstattung nicht bestätigt. Prüfe die Zahlung, bevor du es erneut versuchst.",
+    refundChanged:
+      "Der Erstattungsbetrag hat sich geändert oder eine Erstattung ist offen. Prüfe die Zahlung erneut.",
+    whopUnclearStatus: "Rückerstattung unklar",
+    whopUnclear:
+      "Whop hat noch nicht bestätigt, ob die Rückerstattung ausgeführt wurde. Prüfe die Zahlung bei Whop, bevor du etwas unternimmst. Wenn du dieselbe Anfrage wiederholst, wird nur der Status geprüft.",
+    whopPending:
+      "Whop muss die Rückerstattung noch bestätigen. Prüfe den Status, bevor du erneut erstattest.",
     transactionDetails: "Gespeicherte Transaktion",
     customerEmail: "Kunden-E-Mail",
     customerId: "Kunden-ID",
@@ -109,10 +130,9 @@ export const translations: typeof enTranslations = {
     transactionMissing: "Transaktion nicht gefunden",
     lookupFailed: "Transaktion konnte nicht geladen werden",
     retryLookup: "Erneut suchen",
-    amountExceedsCharge: "Gib höchstens den ursprünglichen Zahlbetrag ein.",
-    confirmRemaining: "Stripe erstattet den Restbetrag in {{currency}}.",
-    confirmAmount: "Teilrückerstattung: {{amount}} ({{currency}}).",
-    title: "Stripe-Erstattung prüfen",
+    amountExceedsCharge: "Gib höchstens den offenen Restbetrag ein.",
+    confirmAmount: "Du erstattest {{amount}} ({{currency}}).",
+    title: "Rückerstattung prüfen",
     amountHelp:
       "Gib für eine Teilerstattung den Betrag ein. Wenn du den ganzen Rest erstatten willst, wähle „Erstattung des Restbetrags prüfen“.",
     review: "Teilerstattung prüfen",
@@ -120,9 +140,9 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Gib einen Grund für die Erstattung an.",
     validPartialAmount:
       "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
-    confirmTitle: "Stripe-Erstattung bestätigen",
+    confirmTitle: "Rückerstattung bestätigen",
     confirmDescription:
-      "Stripe erstattet die Zahlung für {{email}}. Dabei wird Geld zurückgezahlt.",
+      "Du erstattest die Zahlung für {{email}} auf das ursprüngliche Zahlungsmittel.",
     confirm: "Erstattung auslösen",
     cancel: "Abbrechen",
   },
@@ -152,8 +172,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Validierungsfehler",
         description: "Ungültige Rückerstattungsparameter",
-        ineligible:
-          "Für diese Transaktion ist keine Stripe-Erstattung verfügbar.",
+        ineligible: "Für diese Zahlung ist keine Rückerstattung möglich.",
       },
       unauthorized: {
         title: "Nicht autorisiert",

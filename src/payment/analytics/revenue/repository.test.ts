@@ -19,6 +19,7 @@ import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import {
   collectedAmountSql,
   collectionUsdSql,
+  refundReasonIsFraud,
   REPORTABLE_PAYMENT_SQL,
   reportingPaymentUserSql,
   utcTs,
@@ -108,6 +109,18 @@ describe("revenue report", () => {
       ) AS pt(id, provider, status, amount, metadata)
       ORDER BY id`);
     expect(rows.map((row) => Number(row.collected))).toEqual([7.1, 8]);
+  });
+
+  it("keeps ordinary Whop refund notes out of fraud classification", async () => {
+    const { rows } = await db.execute<{ risk: boolean }>(sql`
+      SELECT ${refundReasonIsFraud("r", sql`r.provider`)} AS risk
+      FROM (VALUES
+        (1, ${PaymentProvider.WHOP}, '{"source":"admin"}'::jsonb, 'fraud'),
+        (2, ${PaymentProvider.WHOP}, '{}'::jsonb, 'fraud'),
+        (3, ${PaymentProvider.STRIPE}, '{"source":"admin"}'::jsonb, 'fraudulent')
+      ) AS r(id, provider, metadata, reason)
+      ORDER BY id`);
+    expect(rows.map(({ risk }) => risk)).toEqual([false, true, true]);
   });
 
   it("uses the stored Whop rate as of the movement and keeps the Stripe basis", async () => {

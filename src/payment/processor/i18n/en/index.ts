@@ -2,7 +2,7 @@ export const translations = {
   title: "Find a payment",
   short: "Transactions",
   description:
-    "Search by customer email, transaction ID, or provider reference. Check the payment status and review eligible Stripe refunds.",
+    "Search by customer email, transaction ID, or provider reference. Check payment status and review eligible refunds.",
   record: {
     description:
       "Check the transaction, provider reference and refund eligibility.",
@@ -65,7 +65,7 @@ export const translations = {
   enums: {
     refundBlock: {
       notStripe: "Issue the refund with the payment provider",
-      noReference: "No Stripe payment reference recorded",
+      noReference: "No provider payment reference recorded",
       zeroAmount: "Nothing was charged",
       setup: "Card setup, no charge",
     },

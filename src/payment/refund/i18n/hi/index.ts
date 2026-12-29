@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "प्रदाता ने पहुँचाया या नहीं, पता नहीं",
     notSent: "नहीं भेजा गया",
   },
-  title: "Stripe रिफ़ंड की समीक्षा",
+  title: "रिफ़ंड की समीक्षा करें",
   titleShort: "रिफ़ंड",
   description:
     "पेमेंट ढूँढें और रिफ़ंड जारी करने से पहले चुनी हुई रकम या पूरी बची रकम की पुष्टि करें।",
@@ -95,6 +95,24 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "इस भुगतान के बचे हुए क्रेडिट रिफ़ंड के अनुपात में वापस लिए जाएँगे। इस्तेमाल हो चुके क्रेडिट समीक्षा के लिए दर्ज होंगे।",
+    fee: "भुगतान सेवा मूल प्रोसेसिंग शुल्क रखती है।",
+    feeAmount: "भुगतान सेवा मूल शुल्क {{amount}} रखती है।",
+    endSubscription: "इस सदस्यता को अभी समाप्त करें",
+    subscriptionEnds: "सदस्यता तुरंत समाप्त हो जाएगी।",
+    subscriptionStays: "सदस्यता पहले की तरह जारी रहेगी।",
+    fullOnly:
+      "Whop शेष राशि ग्राहक की भुगतान मुद्रा में लौटा सकता है। आंशिक रिफ़ंड के लिए भुगतान और निपटान की मुद्रा एक होनी चाहिए।",
+    cryptoManual:
+      "NOWPayments का पैसा मैन्युअल रूप से लौटाएँ। क्रेडिट नोट पर भुगतान चालान रिफ़ंड (invoice-refund) से दर्ज करें।",
+    whopUnavailable:
+      "Whop ने रिफ़ंड की पुष्टि नहीं की। फिर से कोशिश करने से पहले भुगतान देखें।",
+    refundChanged: "रिफ़ंड बदल गया है या पुष्टि बाकी है। भुगतान जाँचकर अनुरोध फिर देखें।",
+    whopUnclearStatus: "रिफ़ंड की स्थिति स्पष्ट नहीं है",
+    whopUnclear:
+      "Whop ने अभी पुष्टि नहीं की है कि यह रिफ़ंड हुआ या नहीं। आगे बढ़ने से पहले Whop में भुगतान की स्थिति देखें। दोबारा यही अनुरोध करने पर सिर्फ़ उसकी स्थिति देखी जाएगी।",
+    whopPending: "Whop की पुष्टि अभी बाकी है। दूसरा रिफ़ंड करने से पहले इसकी स्थिति देखें।",
     transactionDetails: "सेव किया ट्रांज़ैक्शन",
     customerEmail: "कस्टमर का ईमेल",
     customerId: "कस्टमर ID",
@@ -107,19 +125,18 @@ export const translations: typeof enTranslations = {
     transactionMissing: "ट्रांज़ैक्शन नहीं मिला",
     lookupFailed: "ट्रांज़ैक्शन लोड नहीं हो सका",
     retryLookup: "दोबारा खोजें",
-    amountExceedsCharge: "मूल चार्ज तक की रकम डालें।",
-    confirmRemaining: "Stripe बची हुई रकम {{currency}} में रिफ़ंड करेगा।",
-    confirmAmount: "आंशिक रिफ़ंड: {{amount}} ({{currency}})।",
-    title: "Stripe रिफ़ंड देखें",
+    amountExceedsCharge: "बची हुई रकम तक की राशि डालें।",
+    confirmAmount: "लौटाई जाने वाली रकम {{amount}} ({{currency}})।",
+    title: "रिफ़ंड की समीक्षा करें",
     amountHelp:
       "आंशिक रिफ़ंड की रकम डालें। पूरी बची रकम लौटाने के लिए ‘बची हुई रकम देखें’ चुनें।",
     review: "आंशिक रिफ़ंड देखें",
     reviewRemaining: "बची हुई रकम देखें",
     reasonRequired: "रिफ़ंड की वजह लिखें।",
     validPartialAmount: "शून्य से ज़्यादा रकम डालें। दशमलव के बाद अधिकतम दो अंक रखें।",
-    confirmTitle: "Stripe रिफ़ंड की पुष्टि करें",
+    confirmTitle: "रिफ़ंड की पुष्टि करें",
     confirmDescription:
-      "Stripe {{email}} का पेमेंट रिफ़ंड करेगा। इस कार्रवाई में पैसे हिलते हैं।",
+      "{{email}} का पैसा उसी भुगतान माध्यम पर लौटाएँ जिससे भुगतान हुआ था।",
     confirm: "रिफ़ंड जारी करें",
     cancel: "रद्द करें",
   },
@@ -149,7 +166,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "वैलिडेशन एरर",
         description: "रिफ़ंड पैरामीटर गलत हैं",
-        ineligible: "ये ट्रांज़ैक्शन Stripe रिफ़ंड के योग्य नहीं है।",
+        ineligible: "इस लेन-देन का रिफ़ंड नहीं किया जा सकता।",
       },
       unauthorized: {
         title: "अनधिकृत",

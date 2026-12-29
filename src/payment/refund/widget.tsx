@@ -16,9 +16,11 @@ import {
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -44,11 +46,12 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { type JSX, useMemo, useRef, useState } from "react";
+import { type JSX, useId, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
-import { RefundStatus } from "../enum";
+import { CheckoutMode, PaymentProvider, RefundStatus } from "../enum";
 import { scopedTranslation as paymentTranslation } from "../i18n";
+import { decimalToMinor } from "../money";
 import processorDefinitions from "../processor/definition";
 import { ProcessorView } from "../processor/enum";
 import type definition from "./definition";
@@ -56,8 +59,12 @@ import type definition from "./definition";
 const transactionIdSchema = z.uuid();
 
 interface RefundReview {
+  confirmationId: string;
+  currency: string;
+  remainingMinor: number;
   amount: number | undefined;
   reason: string;
+  cancelSubscription: boolean;
 }
 
 function RefundTransactionReview({
@@ -73,11 +80,11 @@ function RefundTransactionReview({
   const logger = useWidgetLogger();
   const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
-  // A retry after a lost answer is the same refund; the next refund starts a
-  // new form.
-  const [confirmationId] = useState(() => crypto.randomUUID());
+  const lastConfirmed = useRef<RefundReview | null>(null);
   const onSubmit = useWidgetOnSubmit();
   const { isSubmitting } = useWidgetContext();
+  const cancelSubscriptionId = useId();
+  const [cancelSubscription, setCancelSubscription] = useState(false);
   const [review, setReview] = useState<RefundReview | null>(null);
   const confirmed = useRef(false);
   const options = useMemo<UseEndpointOptions<typeof processorDefinitions>>(
@@ -109,7 +116,12 @@ function RefundTransactionReview({
   );
   const isFetching = read?.isFetching ?? false;
   const canReview = Boolean(
-    transaction?.refundEligible && onSubmit && !isFetching && !isSubmitting,
+    transaction?.refundEligible &&
+    (transaction.provider !== PaymentProvider.WHOP ||
+      transaction.refundQuote) &&
+    onSubmit &&
+    !isFetching &&
+    !isSubmitting,
   );
 
   if (read?.response?.success === false) {
@@ -145,6 +157,25 @@ function RefundTransactionReview({
     );
   }
 
+  const isWhop = transaction.provider === PaymentProvider.WHOP;
+  const quote = transaction.refundQuote;
+  const currency = quote?.currency ?? transaction.currency;
+  const original = quote?.amount ?? transaction.amount;
+  const remainingMinor =
+    quote?.remainingMinor ??
+    Math.max(
+      0,
+      (decimalToMinor(original) ?? 0) -
+        (decimalToMinor(transaction.refundedAmount ?? 0) ?? 0),
+    );
+  const hasSubscription =
+    isWhop && transaction.mode === CheckoutMode.SUBSCRIPTION;
+  const formattedAmount = (value: number, code = currency): string =>
+    new Intl.NumberFormat(stableIntlLocale(locale), {
+      style: "currency",
+      currency: code,
+    }).format(value);
+
   const startReview = async (scope: "partial" | "remaining"): Promise<void> => {
     if (!canReview) {
       return;
@@ -163,11 +194,7 @@ function RefundTransactionReview({
     }
     if (scope === "partial") {
       const parsed = Number(amount);
-      if (
-        !Number.isFinite(parsed) ||
-        parsed <= 0 ||
-        Math.round(parsed * 100) / 100 !== parsed
-      ) {
+      if (!decimalToMinor(parsed)) {
         form.setError(
           "amount",
           { message: t("widget.validPartialAmount") },
@@ -175,7 +202,7 @@ function RefundTransactionReview({
         );
         return;
       }
-      if (parsed > transaction.amount) {
+      if (parsed > remainingMinor / 100) {
         form.setError(
           "amount",
           { message: t("widget.amountExceedsCharge") },
@@ -190,10 +217,26 @@ function RefundTransactionReview({
     if (!(await form.trigger())) {
       return;
     }
-    confirmed.current = false;
-    setReview({
+    const request = {
       amount: scope === "partial" ? Number(amount) : undefined,
       reason: reason.trim(),
+      cancelSubscription: hasSubscription && cancelSubscription,
+      currency,
+      remainingMinor,
+    };
+    const previous = lastConfirmed.current;
+    const sameRequest =
+      previous?.amount === request.amount &&
+      previous?.reason === request.reason &&
+      previous?.cancelSubscription === request.cancelSubscription &&
+      previous?.currency === request.currency &&
+      previous?.remainingMinor === request.remainingMinor;
+    confirmed.current = false;
+    setReview({
+      ...request,
+      confirmationId: sameRequest
+        ? previous.confirmationId
+        : crypto.randomUUID(),
     });
   };
 
@@ -211,7 +254,14 @@ function RefundTransactionReview({
     }
     confirmed.current = true;
     setReview(null);
-    form.setValue("confirmationId", confirmationId);
+    lastConfirmed.current = review;
+    form.setValue("confirmationId", review.confirmationId);
+    form.setValue(
+      "expectedRemainingMinor",
+      isWhop ? review.remainingMinor : undefined,
+    );
+    form.setValue("expectedCurrency", isWhop ? review.currency : undefined);
+    form.setValue("cancelSubscription", review.cancelSubscription);
     onSubmit?.();
   };
 
@@ -229,38 +279,57 @@ function RefundTransactionReview({
           />
           <DetailField
             label={t("widget.originalAmount")}
-            value={formatCurrency(
-              transaction.amount,
-              transaction.currency,
-              locale,
-            )}
+            value={formattedAmount(original)}
           />
           <DetailField
             label={t("post.response.refund.currency")}
-            value={transaction.currency}
+            value={currency}
           />
         </DetailGrid>
       </SectionGroup>
-      {transaction.refundEligible ? (
+      {transaction.refundEligible && (!isWhop || quote) ? (
         <>
-          <NumberFieldWidget
-            fieldName="amount"
-            field={fields.amount}
-            presentation="money"
-          />
-          <Span className="text-sm text-muted-foreground">
-            {t("widget.amountHelp", { currency: transaction.currency })}
-          </Span>
+          {quote?.allowsPartial !== false && (
+            <>
+              <NumberFieldWidget
+                fieldName="amount"
+                field={fields.amount}
+                presentation="money"
+              />
+              <Span className="text-sm text-muted-foreground">
+                {t("widget.amountHelp", { currency })}
+              </Span>
+            </>
+          )}
+          {quote?.allowsPartial === false && (
+            <Span className="text-sm text-muted-foreground">
+              {t("widget.fullOnly")}
+            </Span>
+          )}
+          {hasSubscription && (
+            <Div className="flex items-center gap-2">
+              <Checkbox
+                id={cancelSubscriptionId}
+                checked={cancelSubscription}
+                onCheckedChange={(checked) => setCancelSubscription(checked)}
+              />
+              <Label htmlFor={cancelSubscriptionId}>
+                {t("widget.endSubscription")}
+              </Label>
+            </Div>
+          )}
           <TextareaFieldWidget fieldName="reason" field={fields.reason} />
           <Div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canReview}
-              onClick={() => void startReview("partial")}
-            >
-              {t("widget.review")}
-            </Button>
+            {quote?.allowsPartial !== false && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!canReview}
+                onClick={() => void startReview("partial")}
+              >
+                {t("widget.review")}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -285,18 +354,29 @@ function RefundTransactionReview({
                   {t("widget.confirmDescription", {
                     email: transaction.userEmail,
                   })}{" "}
-                  {review?.amount === undefined
-                    ? t("widget.confirmRemaining", {
-                        currency: transaction.currency,
-                      })
-                    : t("widget.confirmAmount", {
-                        amount: formatCurrency(
-                          review.amount,
-                          transaction.currency,
-                          locale,
+                  {t("widget.confirmAmount", {
+                    amount: formattedAmount(
+                      review?.amount ??
+                        (review?.remainingMinor ?? remainingMinor) / 100,
+                      review?.currency,
+                    ),
+                    currency: review?.currency ?? currency,
+                  })}{" "}
+                  {t("widget.credits")}{" "}
+                  {quote && quote.processingFee !== null
+                    ? t("widget.feeAmount", {
+                        amount: formattedAmount(
+                          quote.processingFee,
+                          quote.feeCurrency,
                         ),
-                        currency: transaction.currency,
-                      })}
+                      })
+                    : t("widget.fee")}{" "}
+                  {hasSubscription &&
+                    t(
+                      review?.cancelSubscription
+                        ? "widget.subscriptionEnds"
+                        : "widget.subscriptionStays",
+                    )}
                 </AlertDialogDescription>
                 {review && (
                   <DetailField
@@ -323,7 +403,13 @@ function RefundTransactionReview({
         </>
       ) : (
         <Span className="text-sm text-muted-foreground">
-          {t("post.errors.validation.ineligible")}
+          {t(
+            transaction.provider === PaymentProvider.NOWPAYMENTS
+              ? "widget.cryptoManual"
+              : isWhop && transaction.refundEligible
+                ? "widget.whopUnavailable"
+                : "post.errors.validation.ineligible",
+          )}
         </Span>
       )}
     </>
@@ -365,15 +451,23 @@ export function PaymentRefundWidget({
         <SectionGroup
           title={t("post.response.refund.title")}
           subtitle={
-            statusKey === RefundStatus.SUCCEEDED
+            refund.providerRefundId ||
+            statusKey === RefundStatus.SUCCEEDED ||
+            !refund.stripeRefundId
               ? (value?.message ?? undefined)
               : undefined
           }
         >
           <DetailGrid>
             <DetailField
-              label={t("post.response.refund.stripeRefundId")}
-              value={refund.stripeRefundId}
+              label={t(
+                refund.stripeRefundId
+                  ? "post.response.refund.stripeRefundId"
+                  : "post.response.refund.id",
+              )}
+              value={
+                refund.stripeRefundId ?? refund.providerRefundId ?? refund.id
+              }
               mono
             />
             <DetailField
@@ -386,7 +480,13 @@ export function PaymentRefundWidget({
             />
             <DetailField
               label={t("post.response.refund.status")}
-              value={statusKey ? tPayment(statusKey) : refund.status}
+              value={
+                refund.status === "unclear"
+                  ? t("widget.whopUnclearStatus")
+                  : statusKey
+                    ? tPayment(statusKey)
+                    : refund.status
+              }
             />
             <DetailField
               label={t("post.response.refund.reason")}

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Cerca un pagamento",
   short: "Transazioni",
   description:
-    "Cerca per e-mail, ID della transazione o riferimento del gestore. Controlla lo stato del pagamento e i rimborsi Stripe disponibili.",
+    "Cerca per e-mail, ID della transazione o riferimento del gestore. Controlla lo stato del pagamento e i rimborsi disponibili.",
   record: {
     description:
       "Controlla la transazione, il riferimento del fornitore e se è possibile rimborsarla.",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Emetti il rimborso tramite il gestore del pagamento",
-      noReference: "Nessun riferimento di pagamento Stripe",
+      noReference: "Nessun riferimento di pagamento del gestore",
       zeroAmount: "Nessun addebito",
       setup: "Registrazione carta, nessun addebito",
     },

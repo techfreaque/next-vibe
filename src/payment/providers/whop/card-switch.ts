@@ -32,9 +32,8 @@ import type { CheckoutSessionResult, WebhookData } from "../types";
 import {
   getWhopMembership,
   getWhopPayment,
+  refundWhopPayment,
   voidWhopPayment,
-  whopPaymentSchema,
-  whopRequest,
 } from "./api";
 import { findDelayedWhopCheckout } from "./delayed-checkout";
 import { scopedTranslation } from "./i18n";
@@ -258,15 +257,13 @@ export async function refundWhopCardSwitchPayment(params: {
       !current.ok ||
       !["refunded", "auto_refunded"].includes(current.data.substatus ?? "")
     ) {
-      const refund = await whopRequest({
-        method: "POST",
-        path: `/payments/${encodeURIComponent(paymentId)}/refund`,
-        schema: whopPaymentSchema,
-        idempotencyKey: `card-switch-refund-${paymentId}`,
-        body: {
+      const refund = await refundWhopPayment(
+        paymentId,
+        `card-switch-refund-${paymentId}`,
+        {
           metadata: { card_switch_duplicate: "true" },
         },
-      });
+      );
       if (!refund.ok) {
         logger.error("Whop card switch duplicate refund failed", {
           paymentId,

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "पेमेंट ढूँढें",
   short: "ट्रांज़ैक्शन",
   description:
-    "ईमेल, ट्रांज़ैक्शन ID या पेमेंट सेवा के रेफ़रेंस से खोजें। पेमेंट की स्थिति और उपलब्ध Stripe रिफ़ंड देखें।",
+    "ईमेल, ट्रांज़ैक्शन ID या पेमेंट सेवा के रेफ़रेंस से खोजें। पेमेंट की स्थिति और उपलब्ध रिफ़ंड देखें।",
   record: { description: "लेनदेन, पेमेंट प्रोवाइडर का रेफ़रेंस और रिफ़ंड की पात्रता देखें।" },
   search: {
     kind: "किसके लिए चुकाया",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "रिफ़ंड के लिए भुगतान सेवा से संपर्क करें",
-      noReference: "कोई Stripe पेमेंट रेफ़रेंस दर्ज नहीं",
+      noReference: "पेमेंट सेवा का कोई रेफ़रेंस दर्ज नहीं",
       zeroAmount: "कुछ चार्ज नहीं हुआ",
       setup: "कार्ड सेटअप, कोई चार्ज नहीं",
     },

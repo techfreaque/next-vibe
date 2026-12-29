@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     providerUnknown: "consegna da parte del fornitore sconosciuta",
     notSent: "non inviata",
   },
-  title: "Controlla un rimborso Stripe",
+  title: "Verifica un rimborso",
   titleShort: "Rimborso",
   description:
     "Cerca il pagamento, scegli un importo parziale o il saldo residuo e controlla i dati prima del rimborso.",
@@ -99,6 +99,26 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    credits:
+      "I crediti disponibili di questo pagamento vengono ritirati in proporzione al rimborso. Quelli già usati vengono registrati per la verifica.",
+    fee: "Il gestore trattiene la commissione di elaborazione originale.",
+    feeAmount: "Il gestore trattiene la commissione originale di {{amount}}.",
+    endSubscription: "Termina subito questo abbonamento",
+    subscriptionEnds: "L’abbonamento termina subito.",
+    subscriptionStays: "L’abbonamento prosegue come previsto.",
+    fullOnly:
+      "Whop può rimborsare il saldo nella valuta pagata dal cliente. Per un rimborso parziale la valuta del pagamento e quella di regolamento devono coincidere.",
+    cryptoManual:
+      "Rimborsa manualmente i pagamenti NOWPayments. Registra il versamento a fronte della nota di credito con Rimborso fattura (invoice-refund).",
+    whopUnavailable:
+      "Whop non ha confermato il rimborso. Controlla il pagamento prima di riprovare.",
+    refundChanged:
+      "Il rimborso è cambiato o è ancora in sospeso. Controlla il pagamento e rivedi la richiesta.",
+    whopUnclearStatus: "Esito del rimborso incerto",
+    whopUnclear:
+      "Whop non ha ancora confermato se il rimborso è stato emesso. Controlla il pagamento su Whop prima di procedere. Ripetere la richiesta consente solo di verificarne lo stato.",
+    whopPending:
+      "Whop deve ancora confermare il rimborso. Controlla lo stato prima di emetterne un altro.",
     transactionDetails: "Transazione salvata",
     customerEmail: "E-mail cliente",
     customerId: "ID cliente",
@@ -111,11 +131,9 @@ export const translations: typeof enTranslations = {
     transactionMissing: "Transazione non trovata",
     lookupFailed: "Impossibile caricare la transazione",
     retryLookup: "Ripeti la ricerca",
-    amountExceedsCharge:
-      "Inserisci un importo che non superi l’addebito iniziale.",
-    confirmRemaining: "Stripe rimborserà il saldo residuo in {{currency}}.",
-    confirmAmount: "Rimborso parziale: {{amount}} ({{currency}}).",
-    title: "Rimborso Stripe",
+    amountExceedsCharge: "Inserisci un importo non superiore al saldo residuo.",
+    confirmAmount: "Importo da rimborsare {{amount}} ({{currency}}).",
+    title: "Verifica un rimborso",
     amountHelp:
       "Inserisci l’importo del rimborso parziale. Per rimborsare l’intero residuo, scegli «Controlla il saldo residuo».",
     review: "Controlla il rimborso parziale",
@@ -123,9 +141,9 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Indica il motivo del rimborso.",
     validPartialAmount:
       "Inserisci un importo positivo con al massimo due decimali.",
-    confirmTitle: "Conferma il rimborso Stripe",
+    confirmTitle: "Conferma rimborso",
     confirmDescription:
-      "Stripe rimborserà il pagamento di {{email}}. Questa azione restituisce fondi.",
+      "Restituisci a {{email}} il denaro sul metodo di pagamento originale.",
     confirm: "Emetti rimborso",
     cancel: "Annulla",
   },
@@ -155,7 +173,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Errore di convalida",
         description: "Parametri di rimborso non validi",
-        ineligible: "Questa transazione non è idonea per un rimborso Stripe.",
+        ineligible: "Questa transazione non può essere rimborsata.",
       },
       unauthorized: {
         title: "Autenticazione richiesta",

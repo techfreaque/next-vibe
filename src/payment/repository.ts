@@ -113,6 +113,7 @@ import type {
 import { encryptWhopAttemptMailEvidence } from "./providers/whop/attempt-evidence";
 import {
   PROVIDER_SUBSCRIPTION_STATE_EVENT,
+  WHOP_ADMIN_REFUND_FAILED_EVENT,
   WHOP_ISSUER_ALERT_EVENT,
   WHOP_PAYMENT_CANCELED_EVENT,
   WHOP_PAYMENT_HELD_EVENT,
@@ -465,6 +466,36 @@ export class PaymentRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<PaymentRefundResponseOutput>> {
+    const [payment] = await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, data.transactionId))
+      .limit(1);
+    if (payment?.provider === PaymentProvider.WHOP) {
+      const { createWhopAdminRefund } = await import("./providers/whop/refund");
+      return createWhopAdminRefund(
+        payment,
+        data,
+        locale,
+        logger,
+        (event, body) =>
+          this.processVerifiedEvent(
+            event,
+            body,
+            locale,
+            logger,
+            PaymentProvider.WHOP,
+          ),
+      );
+    }
+    if (payment?.provider === PaymentProvider.NOWPAYMENTS) {
+      const { scopedTranslation: refundTranslation } =
+        await import("./refund/i18n");
+      return fail({
+        message: refundTranslation.scopedT(locale).t("widget.cryptoManual"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
     return stripeAdminTools.createRefund(userId, data, locale, logger);
   }
 
@@ -934,6 +965,23 @@ export class PaymentRepository {
             PaymentStatus.EXPIRED,
           );
           break;
+        case WHOP_ADMIN_REFUND_FAILED_EVENT: {
+          if (eventData.payment_intent && eventData.adminWhopRefundKey) {
+            const { finishWhopAdminRefund } =
+              await import("./providers/whop/refund");
+            const finished = await finishWhopAdminRefund(
+              eventData.payment_intent,
+              eventData.adminWhopRefundKey,
+              false,
+              locale,
+              logger,
+            );
+            if (!finished.success) {
+              return finished;
+            }
+          }
+          break;
+        }
         case "charge.refunded":
         case "charge.dispute.created":
         case "charge.dispute.funds_withdrawn":
@@ -941,6 +989,19 @@ export class PaymentRepository {
           // Money left (or came back) — revoke/restore what the payment granted.
           // On failure the event is NOT marked processed, so the provider
           // retries; the clawback itself is cumulative + idempotent.
+          if (
+            eventData.adminWhopRefundKey &&
+            (!eventData.amount || !eventData.amount_refunded)
+          ) {
+            logger.error(
+              "Whop ordinary refund has no confirmed cumulative amount",
+              { eventId: event.id },
+            );
+            return fail({
+              message: t("errors.server.title"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            });
+          }
           const reversal = await this.handleChargeReversal(
             event.type,
             eventData,
@@ -954,6 +1015,20 @@ export class PaymentRepository {
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
               cause: reversal,
             });
+          }
+          if (eventData.payment_intent && eventData.adminWhopRefundKey) {
+            const { finishWhopAdminRefund } =
+              await import("./providers/whop/refund");
+            const finished = await finishWhopAdminRefund(
+              eventData.payment_intent,
+              eventData.adminWhopRefundKey,
+              true,
+              locale,
+              logger,
+            );
+            if (!finished.success) {
+              return finished;
+            }
           }
           break;
         }
@@ -1374,7 +1449,7 @@ export class PaymentRepository {
           issuerAlert: data.disputeAlerted === true,
           providerReason: data.refund?.providerReason ?? null,
           providerAutomatic: data.refund?.providerAutomatic,
-          source: "webhook",
+          source: data.adminWhopRefundKey ? "admin" : "webhook",
         },
         logger,
       );

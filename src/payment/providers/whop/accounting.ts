@@ -10,7 +10,7 @@ import type {
   WhopRefundScope,
   WhopSaleScope,
 } from "../../accounting/evidence";
-import { whopRequest } from "./api";
+import { whopRequest, type WhopResult } from "./api";
 
 const ledgerReference = z.object({ id: z.string() }).nullish();
 const ledgerCurrency = z.object({
@@ -43,6 +43,7 @@ const saleLedger = z.object({
         line_type: z.enum([
           "payment_gross",
           "sales_tax_remittance",
+          "sales_tax_remittance_reversal",
           ...saleFeeTypes,
           "payment_refund",
           "payment_refund_reversal",
@@ -56,8 +57,68 @@ const saleLedger = z.object({
       }),
     )
     .max(25),
-  page_info: z.object({ has_next_page: z.literal(false) }),
+  page_info: z.discriminatedUnion("has_next_page", [
+    z.object({ has_next_page: z.literal(false) }),
+    z.object({ has_next_page: z.literal(true), end_cursor: z.string().min(1) }),
+  ]),
 });
+
+type LedgerLines = z.infer<typeof saleLedger>["data"];
+
+async function readPaymentLedger(
+  accountId: string,
+  paymentId: string,
+): Promise<WhopResult<LedgerLines>> {
+  const lines: LedgerLines = [];
+  const seen = new Set<string>();
+  const signal = AbortSignal.timeout(15_000);
+  let balanceType: "total" | undefined = "total";
+  let cursor: string | undefined;
+  do {
+    const page = await whopRequest({
+      method: "GET",
+      path: "/financial_activity",
+      schema: saleLedger,
+      signal,
+      query: {
+        account_id: accountId,
+        payment_id: paymentId,
+        ...(balanceType && { balance_type: balanceType }),
+        include_resource: "true",
+        limit: "25",
+        ...(cursor && { cursor }),
+      },
+    });
+    if (!page.ok) {
+      return page;
+    }
+    // Older Whop movements can be present only in the unfiltered activity feed.
+    if (
+      balanceType &&
+      !cursor &&
+      !page.data.data.length &&
+      !page.data.page_info.has_next_page
+    ) {
+      balanceType = undefined;
+      continue;
+    }
+    lines.push(...page.data.data);
+    if (!page.data.page_info.has_next_page) {
+      return { ok: true, data: lines, remoteRequestId: page.remoteRequestId };
+    }
+    cursor = page.data.page_info.end_cursor;
+    if (seen.has(cursor)) {
+      return {
+        ok: false,
+        status: 200,
+        message: "Whop ledger cursor repeated",
+        remoteRequestId: page.remoteRequestId,
+      };
+    }
+    seen.add(cursor);
+  } while (!signal.aborted);
+  return { ok: false, status: 0, message: "Whop ledger lookup timed out" };
+}
 
 function ledgerMinor(line: z.infer<typeof ledgerMovement>): number | undefined {
   const scaled = BigInt(line.amount) * BigInt(100);
@@ -119,20 +180,9 @@ export async function readWhopPostSaleFees(scope: {
   paymentId: string;
   currency: string;
 }): Promise<WhopPostSaleFee[] | undefined> {
-  const result = await whopRequest({
-    method: "GET",
-    path: "/financial_activity",
-    schema: saleLedger,
-    query: {
-      account_id: scope.accountId,
-      payment_id: scope.paymentId,
-      balance_type: "total",
-      include_resource: "true",
-      limit: "25",
-    },
-  });
+  const result = await readPaymentLedger(scope.accountId, scope.paymentId);
   return result.ok
-    ? postSaleFees(result.data.data, scope.paymentId, scope.currency)
+    ? postSaleFees(result.data, scope.paymentId, scope.currency)
     : undefined;
 }
 
@@ -147,18 +197,7 @@ export async function verifyWhopDisputeDebit(
   saleCurrency: WhopSaleScope["currency"],
   providerEventId?: string,
 ): Promise<{ currency: WhopSaleScope["currency"]; minor: number } | undefined> {
-  const result = await whopRequest({
-    method: "GET",
-    path: "/financial_activity",
-    schema: saleLedger,
-    query: {
-      account_id: dispute.accountId,
-      payment_id: dispute.paymentId,
-      balance_type: "total",
-      include_resource: "true",
-      limit: "25",
-    },
-  });
+  const result = await readPaymentLedger(dispute.accountId, dispute.paymentId);
   const reject = (reason: string): undefined => {
     createEndpointLogger(false, defaultLocale).warn(
       "Whop dispute ledger did not corroborate the lost dispute",
@@ -176,7 +215,7 @@ export async function verifyWhopDisputeDebit(
   if (!result.ok) {
     return reject("lookupFailed");
   }
-  const lines = result.data.data.filter(
+  const lines = result.data.filter(
     (line) =>
       line.payment_id === dispute.paymentId &&
       (line.source?.id === dispute.disputeId ||
@@ -220,18 +259,7 @@ export async function readWhopSaleCredit(
     }
   | undefined
 > {
-  const response = await whopRequest({
-    method: "GET",
-    path: "/financial_activity",
-    schema: saleLedger,
-    query: {
-      account_id: sale.accountId,
-      payment_id: sale.paymentId,
-      balance_type: "total",
-      include_resource: "true",
-      limit: "25",
-    },
-  });
+  const response = await readPaymentLedger(sale.accountId, sale.paymentId);
   if (!response.ok) {
     const diagnostics = {
       status: response.status,
@@ -257,7 +285,7 @@ export async function readWhopSaleCredit(
     );
     return undefined;
   };
-  const lines = response.data.data;
+  const lines = response.data;
   if (new Set(lines.map(({ id }) => id)).size !== lines.length) {
     return reject("duplicateLedgerLine");
   }
@@ -286,13 +314,15 @@ export async function readWhopSaleCredit(
     if (
       line.line_type === "payment_refund" ||
       line.line_type === "payment_refund_reversal" ||
+      line.line_type === "sales_tax_remittance_reversal" ||
       line.line_type === "payment_dispute" ||
       line.line_type === "payment_dispute_reversal" ||
       line.line_type === "payment_dispute_fee"
     ) {
       const refund =
         line.line_type === "payment_refund" ||
-        line.line_type === "payment_refund_reversal";
+        line.line_type === "payment_refund_reversal" ||
+        line.line_type === "sales_tax_remittance_reversal";
       const prefix = refund ? /^rf_[a-zA-Z0-9_]+$/u : /^dspt_[a-zA-Z0-9_]+$/u;
       const references = new Set(
         [line.source?.id, line.resource?.id].filter(
@@ -301,6 +331,7 @@ export async function readWhopSaleCredit(
       );
       const reversal =
         line.line_type === "payment_refund_reversal" ||
+        line.line_type === "sales_tax_remittance_reversal" ||
         line.line_type === "payment_dispute_reversal";
       if (
         references.size !== 1 ||
@@ -364,23 +395,13 @@ export async function readWhopSaleCredit(
 /** Match the debit in the complete payment ledger by the signed refund id. */
 export async function readWhopRefundDebit(
   refund: WhopRefundScope,
+  sale?: WhopSaleScope,
 ): Promise<WhopMerchantEvidence | undefined> {
-  const result = await whopRequest({
-    method: "GET",
-    path: "/financial_activity",
-    schema: saleLedger,
-    query: {
-      account_id: refund.accountId,
-      payment_id: refund.paymentId,
-      balance_type: "total",
-      include_resource: "true",
-      limit: "25",
-    },
-  });
+  const result = await readPaymentLedger(refund.accountId, refund.paymentId);
   if (!result.ok) {
     return undefined;
   }
-  const movements = result.data.data.filter(
+  const movements = result.data.filter(
     (line) =>
       line.payment_id === refund.paymentId &&
       (line.source?.id === refund.refundId ||
@@ -404,11 +425,37 @@ export async function readWhopRefundDebit(
   ) {
     return undefined;
   }
+  const taxReversals = movements.filter(
+    ({ line_type }) => line_type === "sales_tax_remittance_reversal",
+  );
+  const [taxReversal] = taxReversals;
+  const tax = taxReversal ? ledgerMinor(taxReversal) : 0;
+  if (
+    taxReversals.length > 1 ||
+    tax === undefined ||
+    (taxReversal &&
+      (taxReversal.currency.code.toUpperCase() !== refund.currency ||
+        tax <= 0)) ||
+    tax >= -debit
+  ) {
+    return undefined;
+  }
+  // Whop can post the buyer-tax reversal after the refund debit.
+  if (
+    !taxReversal &&
+    sale &&
+    BigInt(2) *
+      BigInt(refund.refundedMinor) *
+      BigInt(sale.totalMinor - sale.subtotalMinor) >=
+      BigInt(sale.totalMinor)
+  ) {
+    return undefined;
+  }
   return {
     accountId: refund.accountId,
     paymentId: refund.paymentId,
     refundId: refund.refundId,
-    considerationMinor: -debit,
+    considerationMinor: -debit - tax,
     currency: refund.currency,
     sourceDate: new Date(line.posted_at),
   };

@@ -13,6 +13,7 @@ import * as providerTransport from "next-vibe/agent/ai-stream/testing/fetch-cach
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { success } from "next-vibe/core/route/response.schema";
+import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -20,7 +21,8 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { creditPacks } from "../../../credits/db";
+import { creditPacks, creditTransactions, creditWallets } from "../../../credits/db";
+import { CreditTransactionType } from "../../../credits/enum";
 import { EmailSendingRepository } from "../../../messenger/providers/email/smtp-client/email-sending/repository";
 import {
   getTierCredits,
@@ -37,14 +39,17 @@ import {
 import { recoverWhopPlannedRenewal } from "../../../subscription/planned-change";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
 import { findUnpaidCheckout } from "../../checkout/unpaid";
-import { paymentRefunds, paymentTransactions, paymentWebhooks } from "../../db";
+import { paymentDisputes, paymentRefunds, paymentTransactions, paymentWebhooks } from "../../db";
 import {
   CheckoutMode,
   PaymentProvider,
   PaymentStatus,
   RefundStatus,
 } from "../../enum";
+import { readWhopRefundIntent } from "../../refund/eligibility";
 import { PaymentRepository } from "../../repository";
+import { loadCardPaymentsBlock } from "../../risk/card-block/state";
+import { protectiveRefundPayments } from "../../risk/protective-refund/db";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
 import {
   whopCardFingerprint,
@@ -1202,3 +1207,349 @@ it.each([
     await deleteTestUser(userId);
   }
 });
+
+it("issues an ordinary Whop refund once, reconciles late receipts and rejects stale or refused requests", async () => {
+  await pgliteReady;
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const buyer = await createTestUser(`whop-admin-refund-${nonce}@example.test`);
+  if (!buyer.success) {
+    return expect.unreachable("Expected an isolated buyer");
+  }
+  const userId = buyer.data.user.id;
+  const paymentId = `pay_${nonce}`;
+  const checkoutId = `ch_${nonce}`;
+  const when = new Date();
+  const payment = {
+    id: paymentId,
+    account_id: "biz_fixture",
+    status: "paid",
+    substatus: "succeeded",
+    billing_reason: "one_time",
+    currency: "usd",
+    subtotal: money("5.00"),
+    total: money("5.00"),
+    presentment_total: money("5.00"),
+    created_at: when.toISOString(),
+    paid_at: when.toISOString(),
+    checkout_configuration_id: checkoutId,
+    metadata: {
+      userId,
+      type: "credit_pack",
+      productId: "credit_pack",
+      quantity: "1",
+      totalAmount: "5",
+      totalCredits: "500",
+    },
+  };
+  const receipts: { [key: string]: Json }[] = [];
+  let totalRefunded = 0;
+  let postCount = 0;
+  let hideReceipts = false;
+  let mode: "refuse" | "succeed" | "lose-answer" = "refuse";
+  const observedPayment = (): { [key: string]: Json } => ({
+    ...payment,
+    refundable: totalRefunded < 500,
+    refunded_amount: money((totalRefunded / 100).toFixed(2)),
+    presentment_refunded_amount: money((totalRefunded / 100).toFixed(2)),
+  });
+
+  stubWhopFetch(async (input, init) => {
+    const { pathname } = new URL(String(input));
+    if (pathname.endsWith(`/payments/${paymentId}/refund`)) {
+      postCount += 1;
+      if (mode === "refuse") {
+        return Response.json({ message: "Refund refused" }, { status: 422 });
+      }
+      const payload = JSON.parse(String(init?.body));
+      const key = new Headers(init?.headers).get("idempotency-key");
+      expect(payload.metadata.admin_refund_id).toBe(key);
+      expect(payload.partial_amount).toBe(mode === "succeed" ? 1.67 : undefined);
+      const cents = mode === "succeed" ? 167 : 333;
+      receipts.push({
+        id: `rf_${nonce}_${postCount}`,
+        status: mode === "lose-answer" ? "pending" : "succeeded",
+        payment_id: paymentId,
+        amount: money((cents / 100).toFixed(2)),
+        original_amount: money((cents / 100).toFixed(2)),
+        metadata: payload.metadata,
+        created_at: when.toISOString(),
+      });
+      if (mode === "lose-answer") {
+        hideReceipts = true;
+        return Response.error();
+      }
+      totalRefunded += cents;
+      return Response.json(observedPayment());
+    }
+    if (pathname.endsWith("/refunds")) {
+      return Response.json({ data: hideReceipts ? [] : receipts, page_info: { has_next_page: false, end_cursor: null } });
+    }
+    const refund = receipts.find(({ id }) => pathname.endsWith(`/refunds/${id}`));
+    return Response.json(refund ?? observedPayment());
+  });
+
+  try {
+    expect((await deliver("payment.succeeded", payment)).success).toBe(true);
+    const [transaction] = await db.select().from(paymentTransactions)
+      .where(eq(paymentTransactions.providerPaymentIntentId, paymentId));
+    if (!transaction) {
+      return expect.unreachable("Expected the paid transaction");
+    }
+
+    // Some purchased credits have already been spent.
+    await db.update(creditPacks).set({ remaining: 100 })
+      .where(sql`${creditPacks.metadata}->>'sessionId' = ${checkoutId}`);
+    await db.update(creditWallets).set({ balance: sql`greatest(0, ${creditWallets.balance} - 400)` })
+      .where(eq(creditWallets.userId, userId));
+    const review = {
+      transactionId: transaction.id,
+      expectedRemainingMinor: 500,
+      expectedCurrency: "USD",
+      cancelSubscription: false,
+      reason: "Customer requested",
+    };
+    const refunds = () => db.select().from(paymentRefunds).where(eq(paymentRefunds.transactionId, transaction.id));
+    const post = (data: Parameters<typeof PaymentRepository.createRefund>[1]) =>
+      PaymentRepository.createRefund(userId, data, "en-US", logger);
+
+    expect((await post({ ...review, confirmationId: crypto.randomUUID(), amount: 1.671 })).success).toBe(false);
+    expect((await post({ ...review, confirmationId: crypto.randomUUID(), amount: 1.67, expectedCurrency: "EUR" })).success).toBe(false);
+    const duplicateId = crypto.randomUUID();
+    await db.insert(paymentTransactions).values({
+      ...transaction, id: duplicateId, providerSessionId: `ch_duplicate_${nonce}`,
+    });
+    expect((await post({ ...review, confirmationId: crypto.randomUUID(), amount: 1.67 })).success).toBe(false);
+    await db.delete(paymentTransactions).where(eq(paymentTransactions.id, duplicateId));
+    expect(postCount).toBe(0);
+    const refused = { ...review, confirmationId: crypto.randomUUID(), amount: 1.67 };
+    expect((await post(refused)).success).toBe(false);
+    expect((await post(refused)).success).toBe(false);
+    expect(postCount).toBe(1);
+    expect(await refunds()).toHaveLength(0);
+    expect(await remainingFor(checkoutId)).toEqual([100]);
+    const [afterRefusal] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, transaction.id));
+    expect(readWhopRefundIntent(afterRefusal?.metadata ?? null)).toBeUndefined();
+
+    mode = "succeed";
+    const partial = { ...review, confirmationId: crypto.randomUUID(), amount: 1.67 };
+    const clicks = await Promise.all([post(partial), post(partial)]);
+    expect(clicks).toContainEqual(expect.objectContaining({
+      success: true,
+      data: expect.objectContaining({
+        refund: expect.objectContaining({ amount: 1.67, status: "succeeded" }),
+      }),
+    }));
+    for (const click of clicks) {
+      if (click.success) {
+        expect(click.data.refund?.providerRefundId).toBe(receipts[0]?.id);
+      } else {
+        expect(click.message).toContain("yet to confirm");
+      }
+    }
+    expect(await post(partial)).toMatchObject({
+      success: true,
+      data: { refund: { providerRefundId: receipts[0]?.id } },
+    });
+    expect((await post({ ...partial, confirmationId: crypto.randomUUID() })).success).toBe(false);
+    expect(postCount).toBe(2);
+
+    const [partialReceipt] = receipts;
+    if (!partialReceipt) {
+      return expect.unreachable("Expected the partial refund receipt");
+    }
+    expect((await deliver("refund.created", partialReceipt)).success).toBe(true);
+    expect((await deliver("refund.updated", partialReceipt)).success).toBe(true);
+    expect(await refunds()).toMatchObject([{ amount: "1.67", metadata: { source: "admin" } }]);
+
+    mode = "lose-answer";
+    const remaining = { ...review, confirmationId: crypto.randomUUID(), expectedRemainingMinor: 333 };
+    const lost = await post(remaining);
+    expect(lost).toMatchObject({ success: false, message: expect.stringContaining("yet to confirm") });
+    expect(await post(remaining)).toMatchObject({ success: false, message: expect.stringContaining("yet to confirm") });
+    expect((await post({ ...remaining, confirmationId: crypto.randomUUID() })).success).toBe(false);
+    expect(await refunds()).toHaveLength(1);
+    expect(postCount).toBe(3);
+    hideReceipts = false;
+    expect(await post(remaining)).toMatchObject({ success: true, data: { refund: { status: "pending" } } });
+    expect(postCount).toBe(3);
+    const pending = receipts[1];
+    if (!pending) {
+      return expect.unreachable("Expected the remaining refund receipt");
+    }
+    pending.status = "succeeded";
+    totalRefunded = 500;
+    expect(await post({ ...remaining, confirmationId: crypto.randomUUID() })).toMatchObject({
+      success: false,
+      message: expect.stringContaining("review it again"),
+    });
+    expect(await post(remaining)).toMatchObject({
+      success: true,
+      data: { refund: { status: "succeeded", providerRefundId: pending.id } },
+    });
+    expect((await deliver("refund.updated", pending)).success).toBe(true);
+    expect((await deliver("refund.created", pending)).success).toBe(true);
+    expect(await refunds()).toHaveLength(2);
+    expect((await refunds()).map(({ amount }) => amount).toSorted()).toEqual(["1.67", "3.33"]);
+    const [settled] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, transaction.id));
+    expect(settled?.status).toBe(PaymentStatus.REFUNDED);
+    expect(readWhopRefundIntent(settled?.metadata ?? null)).toBeUndefined();
+    expect((await post({ ...remaining, confirmationId: crypto.randomUUID() })).success).toBe(false);
+    expect(postCount).toBe(3);
+
+    const credits = await db.select({ unrecovered: sql<string>`${creditTransactions.metadata}->>'unrecoveredCredits'` })
+      .from(creditTransactions)
+      .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
+      .where(and(eq(creditWallets.userId, userId), eq(creditTransactions.type, CreditTransactionType.REFUND)));
+    expect(credits).toHaveLength(2);
+    expect(credits.map(({ unrecovered }) => Number(unrecovered)).toSorted((left, right) => left - right)).toEqual([67, 333]);
+    const [account] = await db.select({ banned: users.isBanned }).from(users).where(eq(users.id, userId));
+    expect(account?.banned).toBe(false);
+    expect(await loadCardPaymentsBlock(userId)).toEqual({ blocked: false });
+    expect(await db.select().from(paymentDisputes).where(eq(paymentDisputes.transactionId, transaction.id))).toHaveLength(0);
+    expect(await db.select().from(protectiveRefundPayments).where(eq(protectiveRefundPayments.paymentId, transaction.id))).toHaveLength(0);
+  } finally {
+    await deleteTestUser(userId);
+  }
+}, 30_000);
+
+it("blocks mixed-currency partials locally and never dispatches an interrupted claim again", async () => {
+  await pgliteReady;
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const buyer = await createTestUser(`whop-interrupted-refund-${nonce}@example.test`);
+  if (!buyer.success) {
+    return expect.unreachable("Expected an isolated buyer");
+  }
+  const userId = buyer.data.user.id;
+  const now = new Date().toISOString();
+  const payments = ["interrupted", "full"].map((kind) => ({
+    id: `pay_${kind}_${nonce}`,
+    checkout_configuration_id: `ch_${kind}_${nonce}`,
+    account_id: "biz_fixture",
+    status: "paid",
+    substatus: "succeeded",
+    billing_reason: "one_time",
+    currency: "usd",
+    subtotal: money("5.00"),
+    total: money("5.00"),
+    refunded_amount: money("0.00"),
+    presentment_total: { ...money("4.70"), currency: "eur" },
+    presentment_refunded_amount: { ...money("0.00"), currency: "eur" },
+    refundable: true,
+    created_at: now,
+    paid_at: now,
+    metadata: {
+      userId,
+      type: "credit_pack",
+      productId: "credit_pack",
+      quantity: "1",
+      totalAmount: "5",
+      totalCredits: "500",
+    },
+  }));
+  const [interrupted, full] = payments;
+  if (!interrupted || !full) {
+    return expect.unreachable("Expected two fixture payments");
+  }
+  const paths: string[] = [];
+  let stopBeforeDispatchFor: string | undefined;
+  let interruptedTransactionId: string | undefined;
+  let fullReceipt: { [key: string]: Json } | null = null;
+  stubWhopFetch(async (input, init) => {
+    const url = new URL(String(input));
+    const { pathname } = url;
+    paths.push(pathname);
+    if (pathname.endsWith("/refunds")) {
+      return Response.json({
+        data: fullReceipt && url.searchParams.get("payment_id") === full.id ? [fullReceipt] : [],
+        page_info: { has_next_page: false, end_cursor: null },
+      });
+    }
+    if (pathname.endsWith(`/payments/${full.id}/refund`)) {
+      const payload = JSON.parse(String(init?.body));
+      expect(payload.partial_amount).toBeUndefined();
+      fullReceipt = {
+        id: `rf_full_${nonce}`,
+        status: "succeeded",
+        payment_id: full.id,
+        amount: money("5.00"),
+        original_amount: full.presentment_total,
+        currency: "usd",
+        metadata: payload.metadata,
+        created_at: now,
+      };
+    }
+    if (pathname.endsWith(`/payments/${full.id}`) || pathname.endsWith(`/payments/${full.id}/refund`)) {
+      return Response.json(fullReceipt ? {
+        ...full,
+        refundable: false,
+        refunded_amount: full.total,
+        presentment_refunded_amount: full.presentment_total,
+      } : full);
+    }
+    if (pathname.endsWith(`/payments/${stopBeforeDispatchFor}`) && interruptedTransactionId) {
+      // A separate DB read sees the committed claim before the payment GET used
+      // by the dispatching invocation. Cut that invocation off at this boundary.
+      const [row] = await db.select({ metadata: paymentTransactions.metadata })
+        .from(paymentTransactions).where(eq(paymentTransactions.id, interruptedTransactionId));
+      if (readWhopRefundIntent(row?.metadata ?? null)?.state === "unclear") {
+        stopBeforeDispatchFor = undefined;
+        return Response.error();
+      }
+    }
+    return Response.json(interrupted);
+  });
+
+  try {
+    for (const payment of payments) {
+      expect((await deliver("payment.succeeded", payment)).success).toBe(true);
+    }
+    const rows = await db.select().from(paymentTransactions)
+      .where(inArray(paymentTransactions.providerPaymentIntentId, payments.map(({ id }) => id)));
+    interruptedTransactionId = rows.find((row) => row.providerPaymentIntentId === interrupted.id)?.id;
+    const fullTransactionId = rows.find((row) => row.providerPaymentIntentId === full.id)?.id;
+    if (!interruptedTransactionId || !fullTransactionId) {
+      return expect.unreachable("Expected both paid transactions");
+    }
+    const review = {
+      transactionId: interruptedTransactionId,
+      confirmationId: crypto.randomUUID(),
+      expectedRemainingMinor: 470,
+      expectedCurrency: "EUR",
+      reason: "Customer requested",
+    };
+    const post = (data: Parameters<typeof PaymentRepository.createRefund>[1]) =>
+      PaymentRepository.createRefund(userId, data, "en-US", logger);
+
+    paths.length = 0;
+    expect(await post({ ...review, amount: 1 })).toMatchObject({
+      success: false,
+      message: expect.stringContaining("Partial refunds require the same billing and settlement currency"),
+    });
+    expect(paths).toEqual([]);
+
+    stopBeforeDispatchFor = interrupted.id;
+    expect(await post(review)).toMatchObject({
+      success: false,
+      message: expect.stringContaining("yet to confirm"),
+    });
+    expect(stopBeforeDispatchFor).toBeUndefined();
+    paths.length = 0;
+    expect(await post(review)).toMatchObject({
+      success: false,
+      message: expect.stringContaining("yet to confirm"),
+    });
+    expect(paths).toEqual([`/payments/${interrupted.id}`, "/refunds"]);
+    paths.length = 0;
+    expect((await post({ ...review, confirmationId: crypto.randomUUID() })).success).toBe(false);
+    expect(paths).toEqual([`/payments/${interrupted.id}`, "/refunds"]);
+
+    paths.length = 0;
+    expect(await post({ ...review, transactionId: fullTransactionId, confirmationId: crypto.randomUUID() })).toMatchObject({
+      success: true,
+      data: { refund: { status: "succeeded", amount: 4.7, currency: "EUR" } },
+    });
+    expect(paths.filter((path) => path.endsWith("/refund"))).toEqual([`/payments/${full.id}/refund`]);
+  } finally {
+    await deleteTestUser(userId);
+  }
+}, 30_000);

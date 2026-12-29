@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Zahlung finden",
   short: "Transaktionen",
   description:
-    "Suche nach E-Mail-Adresse, Transaktions-ID oder Zahlungsreferenz. Prüfe den Zahlungsstatus und ob eine Stripe-Erstattung möglich ist.",
+    "Suche nach E-Mail-Adresse, Transaktions-ID oder Zahlungsreferenz. Prüfe den Zahlungsstatus und ob du die Zahlung erstatten kannst.",
   record: {
     description:
       "Prüfe die Transaktion, die Zahlungsreferenz und ob eine Erstattung möglich ist.",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Erstatte die Zahlung direkt beim Anbieter",
-      noReference: "Keine Stripe-Zahlungsreferenz erfasst",
+      noReference: "Keine Zahlungsreferenz des Anbieters erfasst",
       zeroAmount: "Nichts berechnet",
       setup: "Kartenhinterlegung, keine Zahlung",
     },

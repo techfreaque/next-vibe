@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Znajdź płatność",
   short: "Transakcje",
   description:
-    "Szukaj po adresie e-mail, ID transakcji lub numerze referencyjnym operatora. Sprawdź status płatności i dostępne zwroty przez Stripe.",
+    "Szukaj po adresie e-mail, ID transakcji lub numerze referencyjnym operatora. Sprawdź status płatności i dostępne zwroty.",
   record: {
     description:
       "Sprawdź transakcję, numer referencyjny operatora i możliwość zwrotu.",
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
   enums: {
     refundBlock: {
       notStripe: "Zleć zwrot u operatora płatności",
-      noReference: "Brak identyfikatora płatności Stripe",
+      noReference: "Brak identyfikatora płatności u operatora",
       zeroAmount: "Nic nie pobrano",
       setup: "Zapis karty, bez płatności",
     },

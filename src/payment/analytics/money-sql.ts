@@ -93,6 +93,13 @@ export function paidStatusSql(alias: string): SQL {
   );
 }
 
+/** Free-text notes on ordinary Whop refunds stay in ordinary refund reporting. */
+export function refundReasonIsFraud(refundAlias: string, provider: SQL): SQL {
+  const refund = sql.raw(refundAlias);
+  return sql`(${refund}.reason IN ('fraud', 'fraudulent')
+    AND NOT (${provider} = ${PaymentProvider.WHOP} AND ${refund}.metadata->>'source' IS NOT DISTINCT FROM 'admin'))`;
+}
+
 /** An open crypto invoice can already hold a verified partial deposit.
  * The invoice remains open for fulfillment. Its cash amount comes from the
  * provider quantities on the same canonical checkout row. Once settled, the
