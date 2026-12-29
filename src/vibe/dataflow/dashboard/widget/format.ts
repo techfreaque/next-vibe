@@ -20,10 +20,15 @@ type Row = Extract<SenseResult, { kind: "records" }>["rows"][number];
 export function unitFormat(unit: SenseUnit | undefined): {
   format: AnalyticsValueFormat;
   currency?: string;
+  currencyPrecision?: number;
 } {
   switch (unit?.kind) {
     case "money":
-      return { format: "currency", currency: unit.currency };
+      return {
+        format: "currency",
+        currency: unit.currency,
+        currencyPrecision: unit.precision,
+      };
     case "ratio":
       return { format: "percent" };
     case "duration":
@@ -127,7 +132,8 @@ export function formatCell(
   if (column.type === "timestamp" && typeof value === "string") {
     return formatDocDate(value, locale);
   }
-  return isNumeric(column) && typeof value !== "boolean"
+  return (isNumeric(column) || (column.type === "status" && column.unit)) &&
+    typeof value !== "boolean"
     ? formatUnit(value, cellUnit(column, row), locale)
     : String(value);
 }

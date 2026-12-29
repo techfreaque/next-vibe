@@ -1,9 +1,10 @@
 /** What a block says about its amounts, its share and its days. */
 import { expect, it } from "bun:test";
 
-import { moneyColumns, textColumn } from "../figures";
+import { moneyColumns, statusColumn, textColumn } from "../figures";
 import {
   cellUnit,
+  formatCell,
   formatCovered,
   formatUnit,
   hasMixedCurrencies,
@@ -47,4 +48,18 @@ it("names the chosen period only when the figure covers it", () => {
 it("keeps one decimal of a percentage", () => {
   expect(formatUnit(2 / 3, { kind: "ratio" }, "en-US")).toBe("66.7%");
   expect(formatUnit(0.75, { kind: "ratio" }, "en-US")).toBe("75%");
+});
+
+it("keeps sub-cent money in the precision declared by a figure", () => {
+  expect(formatUnit(0.0123, {
+    kind: "money",
+    currency: "USD",
+    precision: 4,
+    scale: "decimal",
+  }, "en-US")).toBe("$0.0123");
+});
+
+it("formats a status measurement in its numeric unit", () => {
+  const ratio = statusColumn("rate", "Success rate", { kind: "ratio" });
+  expect(formatCell(ratio, { key: "attempt", cells: { rate: 0.874 } }, "en-US")).toBe("87.4%");
 });

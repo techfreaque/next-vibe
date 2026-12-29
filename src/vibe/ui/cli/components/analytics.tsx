@@ -73,6 +73,7 @@ export function KpiTile({
   previous,
   format = "number",
   currency,
+  currencyPrecision,
   locale,
   invertDelta = false,
   deltaTone = "auto",
@@ -82,7 +83,12 @@ export function KpiTile({
 }: KpiTileProps): JSX.Element {
   const isMcp = useIsMcp();
   const { t } = scopedTranslation.scopedT(locale);
-  const formatted = formatAnalyticsValue(value, { format, currency, locale });
+  const formatted = formatAnalyticsValue(value, {
+    format,
+    currency,
+    currencyPrecision,
+    locale,
+  });
   const delta = kpiChange(value, previous, format);
   const change =
     delta === undefined ? undefined : delta === null ? null : delta.amount;
@@ -98,7 +104,12 @@ export function KpiTile({
     previous === null || previous === undefined
       ? t("analytics.chart.vsPrevious")
       : t("analytics.chart.vsValue", {
-          value: formatAnalyticsValue(previous, { format, currency, locale }),
+          value: formatAnalyticsValue(previous, {
+            format,
+            currency,
+            currencyPrecision,
+            locale,
+          }),
         });
   const good =
     deltaTone === "neutral" ||

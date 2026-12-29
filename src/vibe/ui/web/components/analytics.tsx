@@ -86,6 +86,7 @@ export type KpiTileProps = {
   previous?: number | null;
   format?: AnalyticsValueFormat;
   currency?: string;
+  currencyPrecision?: number;
   locale: CountryLanguage;
   /** true when a decrease is good (costs, errors, churn). */
   invertDelta?: boolean;
@@ -162,6 +163,7 @@ export function KpiTile({
   previous,
   format = "number",
   currency,
+  currencyPrecision,
   locale,
   invertDelta = false,
   deltaTone = "auto",
@@ -189,7 +191,12 @@ export function KpiTile({
     previous === null || previous === undefined
       ? t("analytics.chart.vsPrevious")
       : t("analytics.chart.vsValue", {
-          value: formatAnalyticsValue(previous, { format, currency, locale }),
+          value: formatAnalyticsValue(previous, {
+            format,
+            currency,
+            currencyPrecision,
+            locale,
+          }),
         });
   const good =
     deltaTone === "neutral" ||
@@ -232,7 +239,12 @@ export function KpiTile({
     <MetricCard
       label={label}
       wrapLabel={wrapLabel}
-      value={formatAnalyticsValue(value, { format, currency, locale })}
+      value={formatAnalyticsValue(value, {
+        format,
+        currency,
+        currencyPrecision,
+        locale,
+      })}
       variant={TONE_VARIANT[tone]}
       delta={metricDelta}
       description={hint}

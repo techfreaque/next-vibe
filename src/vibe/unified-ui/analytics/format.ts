@@ -30,6 +30,7 @@ export interface AnalyticsFormatOptions {
   format?: AnalyticsValueFormat;
   /** ISO currency code for `currency` (default USD). */
   currency?: string;
+  currencyPrecision?: number;
   locale: CountryLanguage;
 }
 
@@ -40,7 +41,12 @@ function intlLocale(locale: CountryLanguage): string {
 /** Format a metric value. `percent` expects a ratio (0.25 = 25%). */
 export function formatAnalyticsValue(
   value: number | null | undefined,
-  { format = "number", currency = "USD", locale }: AnalyticsFormatOptions,
+  {
+    format = "number",
+    currency = "USD",
+    currencyPrecision,
+    locale,
+  }: AnalyticsFormatOptions,
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "–";
@@ -53,7 +59,7 @@ export function formatAnalyticsValue(
         maximumFractionDigits: 1,
       }).format(value);
     case "currency":
-      return formatMoney(value, currency, loc);
+      return formatMoney(value, currency, loc, currencyPrecision);
     case "compact":
       return new Intl.NumberFormat(loc, {
         notation: "compact",

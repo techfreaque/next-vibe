@@ -94,6 +94,7 @@ export function KpiTile({
   previous,
   format = "number",
   currency,
+  currencyPrecision,
   locale,
   invertDelta = false,
   deltaTone = "auto",
@@ -118,7 +119,12 @@ export function KpiTile({
     previous === null || previous === undefined
       ? t("analytics.chart.vsPrevious")
       : t("analytics.chart.vsValue", {
-          value: formatAnalyticsValue(previous, { format, currency, locale }),
+          value: formatAnalyticsValue(previous, {
+            format,
+            currency,
+            currencyPrecision,
+            locale,
+          }),
         });
   const good =
     deltaTone === "neutral" ||
@@ -138,7 +144,12 @@ export function KpiTile({
   return (
     <MetricCard
       label={label}
-      value={formatAnalyticsValue(value, { format, currency, locale })}
+      value={formatAnalyticsValue(value, {
+        format,
+        currency,
+        currencyPrecision,
+        locale,
+      })}
       delta={
         change === undefined
           ? undefined

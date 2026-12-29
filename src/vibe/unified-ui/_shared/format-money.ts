@@ -6,6 +6,7 @@ export function formatMoney(
   amount: number | string,
   currency: string | null | undefined,
   locale: string,
+  precision = 2,
 ): string {
   const value = Number(amount);
   if (
@@ -19,18 +20,19 @@ export function formatMoney(
     const formatted = formatMoneyAmount(value, locale);
     return code ? `${formatted} ${code}` : formatted;
   }
-  return moneyNumberFormat(code, locale).format(value);
+  return moneyNumberFormat(code, locale, precision).format(value);
 }
 
 export function moneyNumberFormat(
   currency: string,
   locale: string,
+  precision = 2,
 ): Intl.NumberFormat {
   return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "currency",
     currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: Math.min(precision, 2),
+    maximumFractionDigits: precision,
   });
 }
 

@@ -100,8 +100,12 @@ export function dateColumn(id: string, label: string): SenseColumn {
 }
 
 /** Text shown as a label in the tone of its row. */
-export function statusColumn(id: string, label: string): SenseColumn {
-  return { id, type: "status", nullable: true, label };
+export function statusColumn(
+  id: string,
+  label: string,
+  unit?: SenseUnit,
+): SenseColumn {
+  return { id, type: "status", nullable: true, label, unit };
 }
 
 /** An amount and, unseen, the cell `currency` that each row fills. */
