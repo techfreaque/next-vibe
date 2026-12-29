@@ -707,4 +707,26 @@ describe("projects", () => {
     },
     TIMEOUT,
   );
+  it("uses one personnel record for concurrent entries by the owner", async () => {
+      const ownerEntries = await Promise.all(
+        ["Shop setup", "Stock check"].map((description) =>
+          sendTestRequest({
+            endpoint: timesheetCreate.POST,
+            toolExecutionContext: undefined,
+            data: { projectId, entryDate: DAY, hours: 0.75, description, billable: false },
+            user: owner,
+          }),
+        ),
+      );
+      const [ownerFirst, ownerSecond] = ownerEntries;
+      expect(ownerFirst?.success && ownerSecond?.success).toBe(true);
+      if (ownerFirst?.success && ownerSecond?.success) {
+        expect(ownerFirst.data.entry.employeeId).toBe(
+          ownerSecond.data.entry.employeeId,
+        );
+        expect(ownerFirst.data.entry.employeeId).not.toBe(employeeId);
+      }
+
+  }, TIMEOUT);
+
 });

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Edición",
     },
     inbox: {
+      overdue: "Vencidas",
       all: "Todas las tareas",
       newFromPeople: "Novedades de personas",
       open: "Tareas abiertas",
@@ -496,10 +497,10 @@ export const translations: typeof enTranslations = {
     title: "Nuevo proyecto",
     titleShort: "Nuevo proyecto",
     description:
-      "Abre un proyecto para un cliente y decide cómo lo vas a facturar.",
+      "Ponle un nombre al proyecto y añade una fecha de fin si ya la sabes.",
     success: {
       title: "Proyecto creado",
-      description: "Añade tareas y empieza a registrar horas.",
+      description: "Ya puedes añadir tareas a este proyecto.",
     },
   },
   projectList: {
@@ -579,7 +580,7 @@ export const translations: typeof enTranslations = {
     description: "Añade una tarea al proyecto.",
     success: {
       title: "Tarea creada",
-      description: "Aparece en el tablero del proyecto.",
+      description: "Abre la tarea guardada o añade otra desde la lista.",
     },
   },
   taskList: {
@@ -667,6 +668,20 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Proyectos vencidos",
+    projectDeadline: "Fecha del proyecto",
+    overdueWork: "Tareas vencidas",
+    minutesLabel: "Minutos",
+    minutesHelp: "Escribe cuántos minutos trabajaste, por ejemplo, 45.",
+    minutes: "{{minutes}} min",
+    useHours: "Introducir en horas",
+    useMinutes: "Introducir en minutos",
+    finishTask: "Marcar como hecha",
+    taskFinished:
+      "Tarea hecha. Ya puedes registrar el tiempo que le dedicaste.",
+    taskAdded: "Se añadió «{{title}}». Ya puedes escribir la siguiente tarea.",
+    timeSaved:
+      "Tu tiempo se guardó. Puedes volver a la tarea o consultar tus horas.",
     back: "Volver",
     save: "Guardar",
     edit: "Editar",
@@ -739,7 +754,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Crea un proyecto para un cliente, planifica las tareas y registra las horas.",
     emptyTasks: "No hay tareas aquí",
-    emptyTasksHint: "Las tareas pertenecen a un proyecto.",
+    emptyTasksHint:
+      "Escribe un nombre arriba o elige Nueva tarea para añadir más datos.",
     emptyTimesheets: "No hay horas registradas",
     emptyTimesheetsHint: "Registra horas en un proyecto o cambia el periodo.",
   },

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "बदलाव",
     },
     inbox: {
+      overdue: "समय सीमा पार",
       all: "सभी टास्क",
       newFromPeople: "लोगों से नया",
       open: "खुले टास्क",
@@ -485,10 +486,10 @@ export const translations: typeof enTranslations = {
   projectCreate: {
     title: "नया प्रोजेक्ट",
     titleShort: "नया प्रोजेक्ट",
-    description: "किसी ग्राहक के लिए प्रोजेक्ट खोलें और तय करें कि बिल कैसे बनेगा।",
+    description: "प्रोजेक्ट को नाम दें और काम पूरा करने की तारीख तय है तो उसे दर्ज करें।",
     success: {
       title: "प्रोजेक्ट बन गया",
-      description: "टास्क जोड़ें और घंटे दर्ज करना शुरू करें।",
+      description: "अब आप इस प्रोजेक्ट में काम जोड़ सकते हैं।",
     },
   },
   projectList: {
@@ -567,7 +568,7 @@ export const translations: typeof enTranslations = {
     description: "प्रोजेक्ट में टास्क जोड़ें।",
     success: {
       title: "टास्क बन गया",
-      description: "यह प्रोजेक्ट के बोर्ड पर दिख रहा है।",
+      description: "सहेजा गया काम खोलें या सूची से अगला काम जोड़ें।",
     },
   },
   taskList: {
@@ -651,6 +652,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "समय सीमा पार कर चुके प्रोजेक्ट",
+    projectDeadline: "प्रोजेक्ट की समय सीमा",
+    overdueWork: "समय सीमा पार कर चुके काम",
+    minutesLabel: "मिनट",
+    minutesHelp: "काम में लगे मिनट लिखें, जैसे 45।",
+    minutes: "{{minutes}} मिनट",
+    useHours: "घंटों में लिखें",
+    useMinutes: "मिनटों में लिखें",
+    finishTask: "पूरा हुआ चिह्नित करें",
+    taskFinished: "काम पूरा हुआ। अब आप उस पर लगा समय दर्ज कर सकते हैं।",
+    taskAdded: "“{{title}}” जोड़ दिया गया। आप अगला काम लिख सकते हैं।",
+    timeSaved:
+      "आपका समय दर्ज हो गया है। आप काम पर लौट सकते हैं या दर्ज किए गए घंटे देख सकते हैं।",
     back: "वापस",
     save: "सेव करें",
     edit: "बदलें",
@@ -722,7 +736,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "टास्क प्लान करने और घंटे दर्ज करने के लिए किसी ग्राहक का प्रोजेक्ट बनाएं।",
     emptyTasks: "यहां कोई टास्क नहीं",
-    emptyTasksHint: "हर टास्क किसी प्रोजेक्ट से जुड़ा होता है।",
+    emptyTasksHint: "ऊपर काम का नाम लिखें या बाकी जानकारी भरने के लिए नया काम चुनें।",
     emptyTimesheets: "कोई घंटे दर्ज नहीं",
     emptyTimesheetsHint: "किसी प्रोजेक्ट पर समय दर्ज करें, या अवधि बदलें।",
   },

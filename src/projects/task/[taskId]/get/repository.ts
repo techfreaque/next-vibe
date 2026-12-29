@@ -32,6 +32,7 @@ import {
   projectsServerError,
 } from "../../../shared/access";
 import { hoursOf } from "../../../shared/billing";
+import { taskDueDate, taskOverdue } from "../../../shared/deadline";
 import type { TaskGetResponseOutput } from "./definition";
 
 export class TaskGetRepository {
@@ -48,9 +49,14 @@ export class TaskGetRepository {
       }
       const { row: task, member } = access.data;
       const [project] = await db
-        .select({ name: projects.name })
+        .select({
+          name: projects.name,
+          dueDate: taskDueDate,
+          overdue: taskOverdue,
+        })
         .from(projects)
-        .where(eq(projects.id, task.projectId))
+        .innerJoin(projectTasks, eq(projectTasks.projectId, projects.id))
+        .where(eq(projectTasks.id, task.id))
         .limit(1);
       const [parent] = task.parentId
         ? await db
@@ -123,6 +129,8 @@ export class TaskGetRepository {
         tags: task.tags,
         links: task.links,
         deadline: task.deadline,
+        dueDate: project?.dueDate ?? task.deadline,
+        overdue: project?.overdue ?? false,
         plannedHours: numberOrNull(task.plannedHours),
         createdByName: task.createdByAgent ?? creator?.name ?? null,
         createdAt: task.createdAt.toISOString(),

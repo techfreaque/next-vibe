@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Perubahan",
     },
     inbox: {
+      overdue: "Lewat tenggat",
       all: "Semua tugas",
       newFromPeople: "Baru dari orang",
       open: "Tugas terbuka",
@@ -494,10 +495,10 @@ export const translations: typeof enTranslations = {
   projectCreate: {
     title: "Proyek baru",
     titleShort: "Proyek baru",
-    description: "Buka proyek untuk pelanggan dan tentukan cara penagihannya.",
+    description: "Beri nama proyekmu dan isi tanggal selesai kalau sudah tahu.",
     success: {
       title: "Proyek dibuat",
-      description: "Tambahkan tugas dan mulai catat jam kerja.",
+      description: "Sekarang kamu bisa menambahkan tugas untuk proyek ini.",
     },
   },
   projectList: {
@@ -576,7 +577,8 @@ export const translations: typeof enTranslations = {
     description: "Tambahkan tugas ke proyek.",
     success: {
       title: "Tugas dibuat",
-      description: "Tugas muncul di papan proyek.",
+      description:
+        "Buka tugas yang tersimpan atau tambahkan tugas berikutnya dari daftar.",
     },
   },
   taskList: {
@@ -664,6 +666,21 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Proyek lewat tenggat",
+    projectDeadline: "Tenggat proyek",
+    overdueWork: "Tugas lewat tenggat",
+    minutesLabel: "Menit",
+    minutesHelp: "Masukkan jumlah menit yang kamu kerjakan, misalnya 45.",
+    minutes: "{{minutes}} menit",
+    useHours: "Masukkan dalam jam",
+    useMinutes: "Masukkan dalam menit",
+    finishTask: "Tandai selesai",
+    taskFinished:
+      "Tugas selesai. Sekarang kamu bisa mencatat waktu yang kamu habiskan.",
+    taskAdded:
+      "“{{title}}” sudah ditambahkan. Kamu bisa memasukkan tugas berikutnya.",
+    timeSaved:
+      "Waktumu sudah tersimpan. Kamu bisa kembali ke tugas atau melihat catatan waktumu.",
     back: "Kembali",
     save: "Simpan",
     edit: "Edit",
@@ -736,7 +753,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Buat proyek untuk pelanggan agar bisa merencanakan tugas dan mencatat jam.",
     emptyTasks: "Tidak ada tugas di sini",
-    emptyTasksHint: "Setiap tugas terkait dengan suatu proyek.",
+    emptyTasksHint:
+      "Ketik nama tugas di atas atau pilih Tugas baru untuk mengisi detailnya.",
     emptyTimesheets: "Belum ada jam yang dicatat",
     emptyTimesheetsHint: "Catat waktu di sebuah proyek, atau ubah periodenya.",
   },

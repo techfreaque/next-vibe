@@ -18,8 +18,10 @@ import { hrEmployees } from "@/hr/db";
 
 import { timesheetEntries } from "../../db";
 import {
+  canWriteProjects,
   loadProject,
   optionalNumber,
+  projectsForbidden,
   projectsServerError,
 } from "../../shared/access";
 import { hoursOf } from "../../shared/billing";
@@ -67,6 +69,23 @@ export class TimesheetCreateRepository {
         if (!project.success) {
           return project;
         }
+        if (!canWriteProjects(member.role)) {
+          return projectsForbidden(locale);
+        }
+        const task = await checkTask(tx, project.data.id, data.taskId, locale);
+        if (!task.success) {
+          return task;
+        }
+        const rate = await checkEntryRate(
+          tx,
+          member,
+          project.data.id,
+          typeof data.hourlyRate === "number",
+          locale,
+        );
+        if (!rate.success) {
+          return rate;
+        }
         const employee = await resolveTimesheetEmployee(
           tx,
           member,
@@ -82,20 +101,6 @@ export class TimesheetCreateRepository {
           .from(hrEmployees)
           .where(eq(hrEmployees.id, employee.data))
           .for("update");
-        const task = await checkTask(tx, project.data.id, data.taskId, locale);
-        if (!task.success) {
-          return task;
-        }
-        const rate = await checkEntryRate(
-          tx,
-          member,
-          project.data.id,
-          typeof data.hourlyRate === "number",
-          locale,
-        );
-        if (!rate.success) {
-          return rate;
-        }
         const entryDate = isoDay(data.entryDate ?? new Date());
         const hours = hoursOf(data.hours);
         const day = await checkDailyHours(

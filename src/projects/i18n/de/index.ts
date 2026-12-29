@@ -22,11 +22,11 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Festpreis",
     },
     taskStatus: {
-      backlog: "Backlog",
+      backlog: "Vorgemerkt",
       todo: "Offen",
       inProgress: "In Arbeit",
       review: "In Prüfung",
-      waitingDeploy: "Wartet auf Deployment",
+      waitingDeploy: "Wartet auf Veröffentlichung",
       waitingDecision: "Wartet auf Entscheidung",
       done: "Erledigt",
       cancelled: "Abgebrochen",
@@ -38,8 +38,9 @@ export const translations: typeof enTranslations = {
       updated: "Änderung",
     },
     inbox: {
+      overdue: "Überfällig",
       all: "Alle Aufgaben",
-      newFromPeople: "Neu von Menschen",
+      newFromPeople: "Neue Änderungen",
       open: "Offene Aufgaben",
     },
     taskPriority: {
@@ -109,7 +110,7 @@ export const translations: typeof enTranslations = {
     name: {
       label: "Name",
       description: "Bezeichnung des Projekts.",
-      placeholder: "Relaunch der Website",
+      placeholder: "Schaufenster für den Winter",
     },
     code: {
       label: "Kürzel",
@@ -145,7 +146,7 @@ export const translations: typeof enTranslations = {
       placeholder: "12000",
     },
     budgetHours: {
-      label: "Budget (Stunden)",
+      label: "Eingeplante Stunden",
       description: "Für das Projekt eingeplante Stunden.",
       placeholder: "120",
     },
@@ -154,7 +155,7 @@ export const translations: typeof enTranslations = {
       description: "Erster Projekttag.",
     },
     endDate: {
-      label: "Ende",
+      label: "Fertig bis",
       description: "Geplanter letzter Tag.",
     },
     description: {
@@ -216,7 +217,7 @@ export const translations: typeof enTranslations = {
     },
     taskStatus: {
       label: "Phase",
-      description: "Spalte der Aufgabe im Kanban-Board.",
+      description: "Phase der Aufgabe in der Übersicht.",
     },
     assigneeLabel: {
       label: "Zuständig (Name)",
@@ -226,7 +227,7 @@ export const translations: typeof enTranslations = {
     },
     tags: {
       label: "Schlagwörter",
-      description: "Bündelt Aufgaben über Projekte hinweg: ERP, SEO, Support.",
+      description: "Mit Schlagwörtern findest du ähnliche Aufgaben schneller.",
       placeholder: "Schlagwort hinzufügen",
     },
     links: {
@@ -238,13 +239,13 @@ export const translations: typeof enTranslations = {
     agent: {
       label: "Agent",
       description:
-        "Name des KI-Agenten oder Skripts, der die Änderung macht. Leer lassen, wenn ein Mensch handelt: Nur Änderungen von Menschen erscheinen unter Neu von Menschen.",
+        "Name des KI-Assistenten, der die Aufgabe ändert. Lass das Feld leer, wenn du selbst änderst.",
       placeholder: "z. B. Release-Bot",
     },
     comment: {
       label: "Kommentar",
       description:
-        "Markdown funktioniert. Alle an der Aufgabe sehen ihn im Verlauf.",
+        "Alle, die die Aufgabe sehen können, sehen den Kommentar im Verlauf.",
       placeholder: "Kommentar schreiben",
     },
     inbox: {
@@ -288,7 +289,7 @@ export const translations: typeof enTranslations = {
     entryEmployee: {
       empty: "Ich selbst",
       description:
-        "Wer gearbeitet hat. Leer bedeutet dich selbst. Inhaber und Administratoren können für alle erfassen.",
+        "Wähle die Person, die gearbeitet hat. Für deine eigene Zeit lass „Ich selbst“ stehen.",
     },
     entryDate: {
       label: "Datum",
@@ -304,11 +305,11 @@ export const translations: typeof enTranslations = {
     entryDescription: {
       label: "Tätigkeit",
       description:
-        "Was erledigt wurde. Der Kunde sieht diesen Text auf der Rechnung.",
-      placeholder: "Wireframes für die Startseite",
+        "Schreib kurz, was du gemacht hast. Wenn du die Stunden berechnest, erscheint der Text auf der Rechnung.",
+      placeholder: "Preisschilder geschrieben",
     },
     billable: {
-      label: "Abrechenbar",
+      label: "Dem Kunden berechnen",
       description: "Diese Stunden dem Kunden in Rechnung stellen.",
     },
     entryRate: {
@@ -390,8 +391,8 @@ export const translations: typeof enTranslations = {
     profitability: "Rentabilität",
     revenue: "Abgerechnet (netto)",
     cost: "Personalkosten",
-    margin: "Deckungsbeitrag",
-    costUnknownHours: "Stunden ohne Kostensatz",
+    margin: "Einnahmen abzüglich Kosten",
+    costUnknownHours: "Stunden mit unbekannten Kosten",
     invoiceId: "Rechnung",
     invoiceNumber: "Rechnungsnr.",
     invoiceStatus: "Rechnungsstatus",
@@ -405,7 +406,7 @@ export const translations: typeof enTranslations = {
     periodStart: "Beginn des Zeitraums",
     activityId: "Kommentar",
     statusCounts: "Aufgaben je Phase",
-    newFromPeople: "Neu von Menschen",
+    newFromPeople: "Neue Änderungen",
     lastActivityAt: "Letzte Änderung",
     linkTarget: "Link",
     linkLabel: "Bezeichnung",
@@ -501,10 +502,10 @@ export const translations: typeof enTranslations = {
     title: "Neues Projekt",
     titleShort: "Neues Projekt",
     description:
-      "Leg ein Projekt für einen Kunden an und bestimm die Abrechnungsart.",
+      "Gib deinem Projekt einen Namen. Wenn du einen Termin hast, trag ihn gleich ein.",
     success: {
       title: "Projekt angelegt",
-      description: "Füg Aufgaben hinzu und erfass Stunden.",
+      description: "Du kannst jetzt die Aufgaben für dieses Projekt anlegen.",
     },
   },
   projectList: {
@@ -585,14 +586,15 @@ export const translations: typeof enTranslations = {
     description: "Einem Projekt eine Aufgabe hinzufügen.",
     success: {
       title: "Aufgabe angelegt",
-      description: "Sie erscheint auf dem Board des Projekts.",
+      description:
+        "Du kannst die Aufgabe öffnen oder in der Liste die nächste anlegen.",
     },
   },
   taskList: {
     title: "Aufgaben",
     titleShort: "Aufgaben",
     description:
-      "Aufgaben nach Phase auf dem Board, nach Fälligkeit im Kalender oder nur deine eigenen.",
+      "Aufgaben nach Phase in der Aufgabenübersicht, nach Fälligkeit im Kalender oder nur deine eigenen.",
     success: {
       title: "Aufgaben geladen",
       description: "Die Aufgabenliste ist aktuell.",
@@ -624,10 +626,10 @@ export const translations: typeof enTranslations = {
     title: "Aufgabe verschieben",
     titleShort: "Verschieben",
     description:
-      "Eine Aufgabe in eine andere Phase auf dem Board verschieben. Bei Erledigt wird der Abschlusszeitpunkt gespeichert.",
+      "Ändere die Phase der Aufgabe. Wenn du sie abschließt, wird der Zeitpunkt gespeichert.",
     success: {
       title: "Aufgabe verschoben",
-      description: "Das Board ist aktualisiert.",
+      description: "Die Aufgabenübersicht ist aktualisiert.",
     },
   },
   timesheetCreate: {
@@ -673,6 +675,21 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Überfällige Projekte",
+    projectDeadline: "Projekttermin",
+    overdueWork: "Überfällige Aufgaben",
+    minutesLabel: "Minuten",
+    minutesHelp:
+      "Gib ein, wie viele Minuten du gearbeitet hast, zum Beispiel 45.",
+    minutes: "{{minutes}} Minuten",
+    useHours: "In Stunden eingeben",
+    useMinutes: "In Minuten eingeben",
+    finishTask: "Als erledigt markieren",
+    taskFinished: "Aufgabe erledigt. Jetzt kannst du deine Zeit erfassen.",
+    taskAdded:
+      "„{{title}}“ angelegt. Du kannst direkt die nächste Aufgabe eingeben.",
+    timeSaved:
+      "Deine Zeit ist gespeichert. Du kannst zur Aufgabe oder zur Liste deiner Zeiten wechseln.",
     back: "Zurück",
     save: "Speichern",
     edit: "Bearbeiten",
@@ -689,7 +706,7 @@ export const translations: typeof enTranslations = {
     totalHoursIn: "{{hours}} in {{entries}} Einträgen",
     loggedOn: "{{hours}} am {{date}}",
     billedOn: "Abgerechnet mit {{invoice}}",
-    costUnknown: "{{hours}} ohne Stundenkostensatz beim Mitarbeiter",
+    costUnknown: "Für {{hours}} fehlen die Kosten pro Stunde",
     movedTo: "Die Aufgabe steht jetzt in {{status}}.",
     moveTo: "Nach {{status}} verschieben",
     newProject: "Neues Projekt",
@@ -725,7 +742,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Zeit",
     postComment: "Kommentar senden",
     quickAdd: "Aufgabe anlegen",
-    quickAddPlaceholder: "Neue Aufgabe: Titel tippen, Enter drücken",
+    quickAddPlaceholder: "Name der neuen Aufgabe",
     quickAddHint:
       "Wörter mit # werden Schlagwörter. Die Aufgabe landet im gefilterten Projekt und in der gefilterten Phase, sonst unter Offen.",
     addSubtask: "Teilaufgabe anlegen",
@@ -738,14 +755,15 @@ export const translations: typeof enTranslations = {
     activityLog: "Verlauf",
     noActivity: "Noch keine Einträge.",
     commentPlaceholder:
-      "Kommentar schreiben. Markdown funktioniert, Strg+Enter sendet.",
+      "Schreib einen Kommentar. Mit Strg und Eingabe sendest du ihn.",
     sectionHistory: "Verlauf",
     noValue: "Nicht gesetzt",
     emptyProjects: "Noch keine Projekte",
     emptyProjectsHint:
       "Leg ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
-    emptyTasks: "Keine Aufgaben",
-    emptyTasksHint: "Aufgaben gehören zu einem Projekt.",
+    emptyTasks: "Noch keine Aufgaben",
+    emptyTasksHint:
+      "Gib oben einen Aufgabennamen ein oder wähle „Neue Aufgabe“ für weitere Angaben.",
     emptyTimesheets: "Keine Stunden erfasst",
     emptyTimesheetsHint: "Erfass Zeit auf ein Projekt oder änder den Zeitraum.",
   },

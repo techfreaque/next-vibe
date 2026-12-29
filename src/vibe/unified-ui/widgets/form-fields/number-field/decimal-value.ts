@@ -8,7 +8,8 @@ export type DecimalPresentation =
   | "money"
   | "percent"
   | "percent-points"
-  | "cents";
+  | "cents"
+  | "minutes";
 
 export function isPercentPresentation(
   presentation: DecimalPresentation | undefined,
@@ -48,6 +49,14 @@ export function decimalInputText(
   }
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "";
+  }
+  if (presentation === "minutes") {
+    return decimalInputText(
+      Number((value * 60).toFixed(8)),
+      locale,
+      "quantity",
+      editing,
+    );
   }
   if (presentation === "cents") {
     return decimalInputText(value / 100, locale, "money", editing, currency);
@@ -89,7 +98,8 @@ export function parseDecimalInput(
     : text;
   const shift =
     presentation === "percent" ? "e-2" : presentation === "cents" ? "e2" : "";
-  return parseLocalizedDecimal(input, locale, shift);
+  const parsed = parseLocalizedDecimal(input, locale, shift);
+  return presentation === "minutes" ? parsed / 60 : parsed;
 }
 
 function parseLocalizedDecimal(

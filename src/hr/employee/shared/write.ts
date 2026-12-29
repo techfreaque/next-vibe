@@ -11,9 +11,11 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
-import { companyMembers } from "@/companies/db";
+import { type CompanyMember, companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import {
   isValidIban,
   normalizeIban,
@@ -27,8 +29,53 @@ import {
   hrConflict,
   hrInvalid,
   type HrReader,
+  linkedEmployeeIds,
 } from "../../shared/access";
 import { isoDay } from "../../shared/definition-shared";
+
+/**
+ * A company administrator recording their own work needs a personnel record.
+ * Keep the existing record, including its active status, when two writes race.
+ */
+export async function ensureAdministratorEmployee(
+  writer: Pick<typeof db, "select" | "insert">,
+  member: CompanyMember,
+): Promise<string | null> {
+  if (
+    member.role !== CompanyMemberRole.OWNER &&
+    member.role !== CompanyMemberRole.ADMIN
+  ) {
+    return null;
+  }
+  const [user] = await writer
+    .select({ name: users.publicName })
+    .from(users)
+    .where(eq(users.id, member.userId))
+    .limit(1);
+  if (!user?.name.trim()) {
+    return null;
+  }
+  const [inserted] = await writer
+    .insert(hrEmployees)
+    .values({
+      companyId: member.companyId,
+      userId: member.userId,
+      name: user.name,
+    })
+    .onConflictDoNothing({
+      target: [hrEmployees.companyId, hrEmployees.userId],
+    })
+    .returning({ id: hrEmployees.id });
+  if (inserted) {
+    return inserted.id;
+  }
+  const [existing] = await linkedEmployeeIds(
+    writer,
+    member.companyId,
+    member.userId,
+  );
+  return existing ?? null;
+}
 
 export interface EmployeeInput {
   name?: string;

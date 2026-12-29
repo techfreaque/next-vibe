@@ -39,6 +39,7 @@ import {
   projectFigures,
   releaseVoidedEntries,
 } from "../../shared/billing";
+import { projectOverdue } from "../../shared/deadline";
 import type {
   ProjectListRequestOutput,
   ProjectListResponseOutput,
@@ -90,6 +91,7 @@ export class ProjectListRepository {
       const where = and(
         eq(projects.companyId, companyId),
         customWhere,
+        data.onlyOverdue ? projectOverdue : undefined,
         data.scope === ProjectsScope.MINE
           ? mine
             ? or(
@@ -131,12 +133,17 @@ export class ProjectListRepository {
           budgetHours: projects.budgetHours,
           currency: projects.currency,
           endDate: projects.endDate,
+          overdue: projectOverdue,
         })
         .from(projects)
         .leftJoin(contactPartners, eq(contactPartners.id, projects.partnerId))
         .leftJoin(hrEmployees, eq(hrEmployees.id, projects.managerEmployeeId))
         .where(where)
-        .orderBy(asc(sql`lower(${projects.name})`), asc(projects.id))
+        .orderBy(
+          ...(data.onlyOverdue ? [asc(projects.endDate)] : []),
+          asc(sql`lower(${projects.name})`),
+          asc(projects.id),
+        )
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
       const figures = await projectFigures(

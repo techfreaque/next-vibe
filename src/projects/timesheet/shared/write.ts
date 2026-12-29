@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 
 import type { CompanyMember } from "@/companies/db";
+import { ensureAdministratorEmployee } from "@/hr/employee/shared/write";
 import { paymentInvoices } from "@/payment/db";
 
 import {
@@ -45,16 +46,22 @@ export const MAX_HOURS_PER_DAY = 24;
  * the company for OWNER and ADMIN.
  */
 export async function resolveTimesheetEmployee(
-  reader: ProjectsReader,
+  reader: Parameters<typeof ensureAdministratorEmployee>[0],
   member: CompanyMember,
   requestedEmployeeId: string | undefined,
   locale: CountryLanguage,
 ): Promise<ResponseType<string>> {
   const { t } = scopedTranslation.scopedT(locale);
-  if (!canWriteProjects(member.role)) {
-    return projectsForbidden(locale);
-  }
-  const own = await linkedEmployeeId(reader, member.companyId, member.userId);
+  const linked = await linkedEmployeeId(
+    reader,
+    member.companyId,
+    member.userId,
+  );
+  const own =
+    linked ??
+    (requestedEmployeeId === undefined
+      ? await ensureAdministratorEmployee(reader, member)
+      : null);
   const employeeId = requestedEmployeeId ?? own;
   if (!employeeId) {
     return projectsInvalid(t("errors.noLinkedEmployee"));

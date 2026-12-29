@@ -35,6 +35,7 @@ import {
   ProjectsScopeDB,
   ProjectStatus,
   ProjectTaskStatus,
+  TaskInbox,
 } from "../../enum";
 import projectList, {
   type ProjectListResponseOutput,
@@ -86,7 +87,14 @@ export function TaskListWidget(): JSX.Element {
   const rows = (data?.tasks ?? []).map((task) => ({
     id: task.id,
     title: task.title,
-    subtitle: [task.projectName, task.assigneeName].filter(Boolean).join(" · "),
+    subtitle: [
+      task.projectName,
+      task.assigneeName,
+      task.dueDate && formatDocDate(task.dueDate, locale),
+      task.overdue && t("enums.inbox.overdue"),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     muted: task.status === ProjectTaskStatus.CANCELLED,
     onOpen: (): void => open(task),
     cells: {
@@ -94,7 +102,14 @@ export function TaskListWidget(): JSX.Element {
       project: task.projectName,
       assignee: task.assigneeName ?? "",
       priority: t(task.priority),
-      deadline: task.deadline ? formatDocDate(task.deadline, locale) : "",
+      deadline: task.dueDate
+        ? [
+            formatDocDate(task.dueDate, locale),
+            task.overdue && t("enums.inbox.overdue"),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : "",
       hours:
         task.plannedHours === null
           ? hours(task.loggedHours)
@@ -193,6 +208,7 @@ function TaskQuickAdd({
   const [chosenProject, setChosenProject] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState<string>();
   const selectedProject =
     projects.find((project) => project.id === chosenProject) ??
     (projects.length === 1 ? projects[0] : undefined);
@@ -227,17 +243,23 @@ function TaskQuickAdd({
       return;
     }
     setLine("");
+    setSaved(response.data.task.title);
     const list = await import("./definition");
     await apiClient.refetchEndpointVariants(list.default.GET, logger);
   };
   return (
     <Div className="flex min-w-0 flex-col gap-1 px-3 pt-1 pb-3 @3xl/rw:px-4">
       <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
-        <Div className="min-w-[min(100%,16rem)] flex-1">
+        <Div className="min-w-32 flex-1">
           <Input
             value={line}
-            onChangeText={setLine}
-            placeholder={t("widget.quickAddPlaceholder")}
+            onChangeText={(value) => {
+              setLine(value);
+              setError(undefined);
+            }}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "project-quick-add-error" : undefined}
+            placeholder={t("fields.title.label")}
             aria-label={t("widget.quickAddPlaceholder")}
             disabled={saving}
             onKeyDown={(event) => {
@@ -283,14 +305,18 @@ function TaskQuickAdd({
         </Button>
       </Div>
       {error ? (
-        <Span role="alert" className="text-sm text-destructive">
+        <Span
+          id="project-quick-add-error"
+          role="alert"
+          className="text-sm text-destructive"
+        >
           {error}
         </Span>
-      ) : (
-        <Span className="text-xs text-muted-foreground">
-          {t("widget.quickAddHint")}
+      ) : saved ? (
+        <Span aria-live="polite" className="text-xs text-muted-foreground">
+          {t("widget.taskAdded", { title: saved })}
         </Span>
-      )}
+      ) : null}
     </Div>
   );
 }
@@ -328,6 +354,13 @@ export function TaskCollectionControls({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const [notice, setNotice] = useState<
+    | { text: string; error: true }
+    | { text: string; error: false; taskId: string; projectId: string }
+  >();
+  const [finishing, setFinishing] = useState(false);
   const form = useWidgetForm<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
   const companyId = interactive
@@ -340,6 +373,7 @@ export function TaskCollectionControls({
       : undefined;
   const filterProject = form?.watch("projectId");
   const filterStatus = form?.watch("status");
+  const showOverdue = form?.watch("inbox") === TaskInbox.OVERDUE;
   const filterTag = form?.watch("tag");
   const taskProject =
     filterProject ?? (projects?.length === 1 ? projects[0]?.id : undefined);
@@ -371,14 +405,134 @@ export function TaskCollectionControls({
         onClick={firstProject ? createProject : createTask}
       />
     ) : undefined;
+  const finish = async (id: string, projectId: string): Promise<void> => {
+    setFinishing(true);
+    setNotice(undefined);
+    try {
+      const { default: move } = await import("../[taskId]/move/definition");
+      const result = await apiClient.mutate(
+        move.POST,
+        logger,
+        user,
+        { status: ProjectTaskStatus.DONE },
+        { taskId: id },
+        locale,
+      );
+      setNotice(
+        result.success
+          ? {
+              text: t("widget.taskFinished"),
+              error: false,
+              taskId: id,
+              projectId,
+            }
+          : { text: result.message, error: true },
+      );
+      if (result.success) {
+        const { default: list } = await import("./definition");
+        await apiClient.refetchEndpointVariants(list.GET, logger);
+      }
+    } finally {
+      setFinishing(false);
+    }
+  };
+  const logCompletedTask = (): void => {
+    if (!notice || notice.error) {
+      return;
+    }
+    const { taskId, projectId } = notice;
+    void import("../../timesheet/create/definition").then(({ default: time }) =>
+      navigation.push(time.POST, { data: { taskId, projectId } }),
+    );
+  };
+  const openOverdueProjects = (): void => {
+    navigation.push(projectList.GET, {
+      data: { companyId, onlyOverdue: true },
+    });
+  };
+  const quickAdd = interactive && data?.canWrite && projects && (
+    <TaskQuickAdd projects={projects} />
+  );
   return (
     <CollectionSlots
       buttons={createAction}
-      header={
-        interactive &&
-        data?.canWrite &&
-        projects && <TaskQuickAdd projects={projects} />
+      toolbarLeading={
+        showOverdue && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={openOverdueProjects}
+          >
+            {t("widget.overdueProjects")}
+          </Button>
+        )
       }
+      rowActions={(row) => {
+        const { id, projectId } = row;
+        return !interactive ||
+          !data?.canWrite ||
+          finishing ||
+          typeof id !== "string" ||
+          typeof projectId !== "string" ||
+          row.status === ProjectTaskStatus.DONE ||
+          row.status === ProjectTaskStatus.CANCELLED
+          ? []
+          : [
+              {
+                id: "finish",
+                label: t("widget.finishTask"),
+                placement: "menu",
+                showOnPhone: showOverdue ? undefined : true,
+                run: () => void finish(id, projectId),
+              },
+            ];
+      }}
+      scopeFilters={filterProject ? ["projectId"] : undefined}
+      renderCell={(column, value, row) =>
+        column === "dueDate" &&
+        typeof value === "string" &&
+        (row.overdue === true || !row.deadline) ? (
+          <Span className="flex flex-wrap gap-x-1.5">
+            <Span>{formatDocDate(value, locale)}</Span>
+            {!row.deadline && (
+              <Span className="text-muted-foreground">
+                {t("widget.projectDeadline")}
+              </Span>
+            )}
+            {row.overdue === true && (
+              <Span className="font-medium text-destructive">
+                {t("enums.inbox.overdue")}
+              </Span>
+            )}
+          </Span>
+        ) : undefined
+      }
+      header={
+        <>
+          {notice && (
+            <Div className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <Span
+                aria-live={notice.error ? "assertive" : "polite"}
+                className={
+                  notice.error
+                    ? "text-sm text-destructive"
+                    : "text-sm text-muted-foreground"
+                }
+              >
+                {notice.text}
+              </Span>
+              {!notice.error && (
+                <Button type="button" size="sm" onClick={logCompletedTask}>
+                  {t("widget.logTime")}
+                </Button>
+              )}
+            </Div>
+          )}
+          {showOverdue ? undefined : quickAdd}
+        </>
+      }
+      footer={showOverdue ? quickAdd : undefined}
     >
       {children}
     </CollectionSlots>

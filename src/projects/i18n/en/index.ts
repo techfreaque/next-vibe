@@ -36,6 +36,7 @@ export const translations = {
       updated: "Edit",
     },
     inbox: {
+      overdue: "Overdue",
       all: "All tasks",
       newFromPeople: "New from people",
       open: "Open tasks",
@@ -486,10 +487,10 @@ export const translations = {
   projectCreate: {
     title: "New project",
     titleShort: "New project",
-    description: "Open a project for a customer and decide how it is billed.",
+    description: "Name your project and add a finish date if you have one.",
     success: {
       title: "Project created",
-      description: "Add tasks and start logging hours.",
+      description: "You can now add tasks to this project.",
     },
   },
   projectList: {
@@ -568,7 +569,7 @@ export const translations = {
     description: "Add a task to a project.",
     success: {
       title: "Task created",
-      description: "It shows on the project's board.",
+      description: "Open the saved task or add another from the task list.",
     },
   },
   taskList: {
@@ -653,6 +654,19 @@ export const translations = {
     },
   },
   widget: {
+    overdueProjects: "Overdue projects",
+    projectDeadline: "Project deadline",
+    overdueWork: "Overdue tasks",
+    minutesLabel: "Minutes",
+    minutesHelp: "Enter the minutes you worked, for example 45.",
+    minutes: "{{minutes}} minutes",
+    useHours: "Enter in hours",
+    useMinutes: "Enter in minutes",
+    finishTask: "Mark as done",
+    taskFinished: "Task done. You can now log your time.",
+    taskAdded: "“{{title}}” added. You can enter the next task.",
+    timeSaved:
+      "Your time is saved. You can return to the task or view your time entries.",
     back: "Back",
     save: "Save",
     edit: "Edit",
@@ -724,7 +738,8 @@ export const translations = {
     emptyProjectsHint:
       "Create a project for a customer to plan tasks and log hours.",
     emptyTasks: "No tasks here",
-    emptyTasksHint: "Tasks belong to a project.",
+    emptyTasksHint:
+      "Type a name above to add a task, or choose New task to enter more details.",
     emptyTimesheets: "No hours logged",
     emptyTimesheetsHint: "Log time on a project, or change the period.",
   },

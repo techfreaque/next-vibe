@@ -125,11 +125,19 @@ export function ProjectGetWidget(): JSX.Element {
       subtitle={
         [data.code, data.partnerName].filter(Boolean).join(" · ") || undefined
       }
-      status={{
-        status: data.status,
-        variant: STATUS_VARIANT[data.status],
-        label: t(data.status),
-      }}
+      status={
+        data.overdue
+          ? {
+              status: data.status,
+              variant: "warning",
+              label: t("enums.inbox.overdue"),
+            }
+          : {
+              status: data.status,
+              variant: STATUS_VARIANT[data.status],
+              label: t(data.status),
+            }
+      }
       backButton={<ProjectsBackButton />}
       primaryAction={
         canBill
@@ -138,16 +146,16 @@ export function ProjectGetWidget(): JSX.Element {
               label: t("widget.createInvoice"),
               onClick: invoice,
             }
-          : { key: "log", label: t("widget.logTime"), onClick: logTime }
+          : { key: "tasks", label: t("widget.openTasks"), onClick: tasks }
       }
       secondaryActions={[
+        { key: "log", label: t("widget.logTime"), onClick: logTime },
         ...(canBill
-          ? [{ key: "log", label: t("widget.logTime"), onClick: logTime }]
+          ? [{ key: "tasks", label: t("widget.tasks"), onClick: tasks }]
           : []),
         ...(data.canWrite
           ? [{ key: "edit", label: t("widget.edit"), onClick: edit }]
           : []),
-        { key: "tasks", label: t("widget.tasks"), onClick: tasks },
         {
           key: "timesheets",
           label: t("widget.timesheets"),

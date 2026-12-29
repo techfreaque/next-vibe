@@ -108,11 +108,13 @@ export const {
   ALL: "enums.inbox.all",
   NEW_FROM_PEOPLE: "enums.inbox.newFromPeople",
   OPEN: "enums.inbox.open",
+  OVERDUE: "enums.inbox.overdue",
 });
 export const TaskInboxDB = [
   TaskInbox.ALL,
   TaskInbox.NEW_FROM_PEOPLE,
   TaskInbox.OPEN,
+  TaskInbox.OVERDUE,
 ] as const;
 
 /** Task priority; stored as 0 normal, 1 high, 2 urgent. */

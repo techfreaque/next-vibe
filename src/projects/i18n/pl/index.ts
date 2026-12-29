@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Edycja",
     },
     inbox: {
+      overdue: "Po terminie",
       all: "Wszystkie zadania",
       newFromPeople: "Nowe od ludzi",
       open: "Otwarte zadania",
@@ -494,10 +495,11 @@ export const translations: typeof enTranslations = {
   projectCreate: {
     title: "Nowy projekt",
     titleShort: "Nowy projekt",
-    description: "Załóż projekt dla klienta i wybierz sposób rozliczenia.",
+    description:
+      "Nazwij projekt i wpisz termin zakończenia, jeśli już go znasz.",
     success: {
       title: "Projekt utworzony",
-      description: "Dodaj zadania i zacznij rejestrować godziny.",
+      description: "Możesz teraz dodać zadania do tego projektu.",
     },
   },
   projectList: {
@@ -576,7 +578,7 @@ export const translations: typeof enTranslations = {
     description: "Dodaj zadanie do projektu.",
     success: {
       title: "Zadanie utworzone",
-      description: "Pojawi się na tablicy projektu.",
+      description: "Otwórz zapisane zadanie lub dodaj następne z listy.",
     },
   },
   taskList: {
@@ -663,6 +665,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Projekty po terminie",
+    projectDeadline: "Termin projektu",
+    overdueWork: "Zadania po terminie",
+    minutesLabel: "Minuty",
+    minutesHelp: "Podaj liczbę przepracowanych minut, na przykład 45.",
+    minutes: "{{minutes}} min",
+    useHours: "Wpisz w godzinach",
+    useMinutes: "Wpisz w minutach",
+    finishTask: "Oznacz jako wykonane",
+    taskFinished: "Zadanie wykonane. Teraz możesz zapisać czas pracy.",
+    taskAdded: "Dodano „{{title}}”. Możesz wpisać kolejne zadanie.",
+    timeSaved:
+      "Czas zapisano. Możesz wrócić do zadania lub przejrzeć zapisane godziny.",
     back: "Wstecz",
     save: "Zapisz",
     edit: "Edytuj",
@@ -734,7 +749,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Załóż projekt dla klienta, aby planować zadania i rejestrować godziny.",
     emptyTasks: "Brak zadań",
-    emptyTasksHint: "Zadania są przypisane do projektu.",
+    emptyTasksHint:
+      "Wpisz nazwę powyżej albo wybierz Nowe zadanie, aby dodać szczegóły.",
     emptyTimesheets: "Brak zarejestrowanych godzin",
     emptyTimesheetsHint: "Zarejestruj czas w projekcie albo zmień okres.",
   },

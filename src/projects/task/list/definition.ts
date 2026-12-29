@@ -89,6 +89,7 @@ const fields = customWidgetObject({
       description: "fields.inbox.description" as const,
       columns: 4,
       options: TaskInboxOptions,
+      includeInCacheKey: true,
       schema: z.enum(TaskInboxDB).optional(),
     }),
     tag: requestField(scopedTranslation, {
@@ -199,6 +200,16 @@ const fields = customWidgetObject({
             label: "response.lastActivityAt" as const,
             schema: z.string(),
           }),
+          dueDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.deadline.label" as const,
+            schema: z.string().nullable().optional(),
+          }),
+          overdue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "enums.inbox.overdue" as const,
+            schema: z.boolean().optional(),
+          }),
           deadline: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.deadline.label" as const,
@@ -251,7 +262,7 @@ const { GET } = createEndpoint({
       title: "title",
       presentation: {
         reference: "projectName",
-        priority: ["deadline", "status", "assigneeName"],
+        priority: ["dueDate", "status", "assigneeName"],
       },
       columns: [
         "title",
@@ -259,7 +270,7 @@ const { GET } = createEndpoint({
         "assigneeName",
         "priority",
         "tagLine",
-        "deadline",
+        "dueDate",
         "lastActivityAt",
         "status",
       ],
@@ -274,7 +285,7 @@ const { GET } = createEndpoint({
       ],
       paging: PROJECTS_PAGING,
       company: PROJECTS_COMPANY_BINDING,
-      defaultLayout: "group",
+      defaultLayout: "list",
       group: {
         field: "status",
         filter: "status",
@@ -284,11 +295,16 @@ const { GET } = createEndpoint({
           data: { status: "status" },
         }),
       },
-      calendar: { field: "deadline", basis: "date" },
+      calendar: { field: "dueDate", basis: "date" },
       controls: TaskCollectionControls,
       savable: ["scope", "inbox", "projectId", "status"],
       empty: { title: "widget.emptyTasks", hint: "widget.emptyTasksHint" },
       presets: [
+        {
+          id: "overdue",
+          title: "enums.inbox.overdue",
+          request: { inbox: TaskInbox.OVERDUE },
+        },
         {
           id: "open",
           title: "enums.inbox.open",
@@ -381,6 +397,7 @@ const { GET } = createEndpoint({
             newFromPeople: false,
             lastActivityAt: "2026-12-11T09:30:00.000Z",
             deadline: "2026-12-18",
+            dueDate: "2026-12-18",
             plannedHours: 12,
             loggedHours: 7.5,
             completedAt: null,

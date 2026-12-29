@@ -76,3 +76,10 @@ test("shows stored cents as an amount and stores a typed amount as cents", () =>
   expect(parseDecimalInput("0.29", "en-US", "cents")).toBe(29);
   expect(parseDecimalInput("19.99", "en-US", "cents")).toBe(1999);
 });
+
+test("enters localized minutes while keeping hours as the stored quantity", () => {
+  expect(decimalInputText(0.75, "de-DE", "minutes", false)).toBe("45");
+  expect(parseDecimalInput("45", "de-DE", "minutes")).toBe(0.75);
+  expect(parseDecimalInput("1,5", "de-DE", "minutes")).toBe(0.025);
+  expect(decimalInputText(0.025, "de-DE", "minutes", true)).toBe("1,5");
+});

@@ -19,6 +19,7 @@ export const projectsCompanyFilterField = requestField(scopedTranslation, {
   fieldType: FieldDataType.ENTITY_PICKER,
   label: "fields.companyId.label" as const,
   description: "fields.companyId.description" as const,
+  includeInCacheKey: true,
   schema: z.uuid().optional(),
   listEndpoint: async (): Promise<CreateApiEndpointAny> =>
     (await import("@/companies/list/definition")).default.GET,
@@ -50,6 +51,7 @@ export const projectFilterField = requestField(scopedTranslation, {
   label: "fields.projectId.label" as const,
   description: "fields.projectFilter.description" as const,
   columns: 4,
+  includeInCacheKey: true,
   schema: z.uuid().optional(),
   listEndpoint: async (): Promise<CreateApiEndpointAny> =>
     (await import("../project/list/definition")).default.GET,

@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   view: {
     list: "Liste",
     cards: "Karten",
-    group: "Kanban",
+    group: "Gruppenansicht",
     calendar: "Kalender",
     pivot: "Pivot",
     graph: "Diagramm",

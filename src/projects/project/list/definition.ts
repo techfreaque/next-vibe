@@ -60,6 +60,10 @@ const ProjectListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectListWidget })),
 );
 
+const ProjectCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.ProjectCollectionControls })),
+);
+
 const fields = customWidgetObject({
   render: ProjectListWidgetLazy,
   usage: { request: "data", response: true },
@@ -67,6 +71,13 @@ const fields = customWidgetObject({
     companyId: projectsCompanyFilterField,
     search: projectsSearchField,
     scope: projectsScopeField,
+    onlyOverdue: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "widget.overdueProjects" as const,
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.SELECT,
@@ -188,6 +199,12 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.string(),
           }),
+          overdue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "enums.inbox.overdue" as const,
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
           endDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.endDate.label" as const,
@@ -231,18 +248,27 @@ const { GET } = createEndpoint({
       title: "name",
       presentation: {
         reference: "partnerName",
-        priority: ["managerName", "status", "toInvoiceAmount"],
+        priority: ["endDate", "status", "managerName"],
       },
       columns: [
         "name",
         "partnerName",
         "managerName",
         "status",
+        "endDate",
         "hoursLogged",
         "budgetHours",
         "toInvoiceAmount",
       ],
-      filters: ["search", "scope", "status", "partnerId", "managerEmployeeId"],
+      filters: [
+        "search",
+        "scope",
+        "status",
+        "onlyOverdue",
+        "partnerId",
+        "managerEmployeeId",
+      ],
+      controls: ProjectCollectionControls,
       paging: PROJECTS_PAGING,
       company: PROJECTS_COMPANY_BINDING,
       group: { field: "status", filter: "status" },
@@ -254,6 +280,11 @@ const { GET } = createEndpoint({
         hint: "widget.emptyProjectsHint",
       },
       presets: [
+        {
+          id: "overdue",
+          title: "enums.inbox.overdue",
+          request: { onlyOverdue: true },
+        },
         {
           id: "active",
           title: "enums.projectStatus.active",

@@ -10,9 +10,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -34,11 +35,18 @@ export function ProjectCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const companyId = form.watch("companyId");
   const c = field.children;
+  const errors = form.formState.errors;
+  const showMore = Object.keys(errors).some(
+    (fieldName) =>
+      fieldName !== "name" &&
+      fieldName !== "endDate" &&
+      (fieldName !== "companyId" || Boolean(companyId)),
+  );
 
-  // Show the billing an untouched project is saved with.
+  // A new project starts as internal work until the user chooses to bill a customer.
   useEffect(() => {
     if (form.getValues("billingMode") === undefined) {
-      form.setValue("billingMode", ProjectBillingMode.TIME_AND_MATERIALS, {
+      form.setValue("billingMode", ProjectBillingMode.NON_BILLABLE, {
         shouldDirty: false,
       });
     }
@@ -54,16 +62,31 @@ export function ProjectCreateWidget({
     );
   };
 
-  useOpenSaved(data?.project.id, openProject);
+  const openTasks = (): void => {
+    if (!data) {
+      return;
+    }
+    void import("../../task/list/definition").then(({ default: endpoint }) =>
+      navigation.replace(endpoint.GET, {
+        data: { companyId: data.project.companyId, projectId: data.project.id },
+      }),
+    );
+  };
 
   if (data !== undefined) {
     return (
       <AdminForm
         title={data.project.name}
+        overrideTitle
         description={data.project.code ?? undefined}
         backButton={<ProjectsBackButton />}
         primaryAction={
-          <Button type="button" onClick={openProject}>
+          <Button type="button" onClick={openTasks}>
+            {t("widget.openTasks")}
+          </Button>
+        }
+        secondaryActions={
+          <Button type="button" variant="outline" onClick={openProject}>
             {t("widget.openProject")}
           </Button>
         }
@@ -88,22 +111,37 @@ export function ProjectCreateWidget({
         />
       }
     >
-      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <TextFieldWidget
-          fieldName="name"
-          field={withValue(c.name, undefined, null)}
-        />
+      <TextFieldWidget
+        fieldName="name"
+        field={withValue(c.name, undefined, null)}
+      />
+      <DateFieldWidget
+        fieldName="endDate"
+        field={withValue(c.endDate, undefined, null)}
+      />
+      {!companyId && (
+        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+      )}
+      <AdminFormMore title={t("widget.sectionMore")} expanded={showMore}>
         <TextFieldWidget
           fieldName="code"
           field={withValue(c.code, undefined, null)}
         />
-      </Div>
-      <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-      <ProjectFormFields fields={c} companyId={companyId} />
-      <BooleanFieldWidget
-        fieldName="createDimension"
-        field={withValue(c.createDimension, undefined, null)}
-      />
+        {companyId && (
+          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+        )}
+        <Div className="grid min-w-0 gap-4 @lg:col-span-2">
+          <ProjectFormFields
+            fields={c}
+            companyId={companyId}
+            showEndDate={false}
+          />
+        </Div>
+        <BooleanFieldWidget
+          fieldName="createDimension"
+          field={withValue(c.createDimension, undefined, null)}
+        />
+      </AdminFormMore>
     </AdminForm>
   );
 }

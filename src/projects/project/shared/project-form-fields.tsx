@@ -28,10 +28,12 @@ export function ProjectFormFields({
   fields,
   companyId,
   saved,
+  showEndDate = true,
 }: {
   fields: ProjectFormChildren;
   companyId: string | undefined;
   saved?: ProjectGetResponseOutput;
+  showEndDate?: boolean;
 }): JSX.Element {
   const form = useWidgetForm<typeof createDefinition.POST>();
   const [mode, currency, hourlyRate, fixedPrice] = form.watch([
@@ -74,10 +76,12 @@ export function ProjectFormFields({
           fieldName="startDate"
           field={withValue(fields.startDate, undefined, null)}
         />
-        <DateFieldWidget
-          fieldName="endDate"
-          field={withValue(fields.endDate, undefined, null)}
-        />
+        {showEndDate && (
+          <DateFieldWidget
+            fieldName="endDate"
+            field={withValue(fields.endDate, undefined, null)}
+          />
+        )}
       </Div>
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <SelectFieldWidget fieldName="billingMode" field={fields.billingMode} />

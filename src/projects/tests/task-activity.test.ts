@@ -20,6 +20,7 @@ import {
   TaskInbox,
 } from "../enum";
 import projectCreate from "../project/create/definition";
+import projectList from "../project/list/definition";
 import taskComment from "../task/[taskId]/comment/definition";
 import taskGet from "../task/[taskId]/get/definition";
 import taskMove from "../task/[taskId]/move/definition";
@@ -272,6 +273,74 @@ describe("task activity", () => {
         [ProjectTaskStatus.WAITING_DECISION]: 1,
         [ProjectTaskStatus.DONE]: 1,
       });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "finds only past-due unfinished tasks across projects",
+    async () => {
+      const tasks = [
+        { title: "Late open task", deadline: new Date("2000-01-03"), status: ProjectTaskStatus.TODO },
+        { title: "Late task under review", deadline: new Date("2000-01-01"), status: ProjectTaskStatus.REVIEW },
+        { title: "Completed task", deadline: new Date("2000-01-01"), status: ProjectTaskStatus.DONE },
+        { title: "Cancelled task", deadline: new Date("2000-01-01"), status: ProjectTaskStatus.CANCELLED },
+        { title: "Future task", deadline: new Date("2099-01-01"), status: ProjectTaskStatus.TODO },
+      ];
+      for (const task of tasks) {
+        const created = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: taskCreate.POST,
+          data: { projectId, ...task },
+          user: owner,
+        });
+        expect(created.success).toBe(true);
+      }
+      const pastProject = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectCreate.POST,
+        data: { companyId, name: "Past project", endDate: new Date("2000-01-02") },
+        user: owner,
+      });
+      expect(pastProject.success).toBe(true);
+      if (!pastProject.success) {
+        return;
+      }
+      const inherited = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: taskCreate.POST,
+        data: { projectId: pastProject.data.project.id, title: "Uses project deadline" },
+        user: owner,
+      });
+      expect(inherited.success).toBe(true);
+      if (inherited.success) {
+        const inheritedDetail = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: taskGet.GET,
+          urlPathParams: { taskId: inherited.data.task.id },
+          user: owner,
+        });
+        expect(inheritedDetail.success && inheritedDetail.data).toMatchObject({
+          deadline: null,
+          dueDate: "2000-01-02",
+          overdue: true,
+        });
+      }
+      const overdueProjects = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectList.GET,
+        data: { companyId, onlyOverdue: true, scope: ProjectsScope.ALL, page: 1, pageSize: 50 },
+        user: owner,
+      });
+      expect(overdueProjects.success && overdueProjects.data.projects).toMatchObject([
+        { id: pastProject.data.project.id, overdue: true },
+      ]);
+      const overdue = await list({ inbox: TaskInbox.OVERDUE });
+      expect(overdue.success && overdue.data.tasks).toMatchObject([
+        { title: "Late task under review", overdue: true },
+        { title: "Uses project deadline", deadline: null, dueDate: "2000-01-02", overdue: true },
+        { title: "Late open task", overdue: true },
+      ]);
     },
     TIMEOUT,
   );

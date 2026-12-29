@@ -48,6 +48,7 @@ import {
   resolveProjectsCompany,
 } from "../../shared/access";
 import { hoursOf } from "../../shared/billing";
+import { taskDueDate, taskOverdue } from "../../shared/deadline";
 import type {
   TaskListRequestOutput,
   TaskListResponseOutput,
@@ -91,6 +92,7 @@ export class TaskListRepository {
         : undefined;
       // Person activity newer than the latest agent reply.
       const newFromPeople = sql<boolean>`(${projectTasks.lastPersonActivityAt} is not null and (${projectTasks.lastAgentActivityAt} is null or ${projectTasks.lastPersonActivityAt} > ${projectTasks.lastAgentActivityAt}))`;
+      const open = inArray(projectTasks.status, [...ProjectTaskOpenStatuses]);
       const inbox: SQL | undefined =
         data.inbox === TaskInbox.NEW_FROM_PEOPLE
           ? and(
@@ -104,8 +106,10 @@ export class TaskListRepository {
               ),
             )
           : data.inbox === TaskInbox.OPEN
-            ? inArray(projectTasks.status, [...ProjectTaskOpenStatuses])
-            : undefined;
+            ? open
+            : data.inbox === TaskInbox.OVERDUE
+              ? taskOverdue
+              : undefined;
       // Everything but the status: the kanban shows every column's total.
       const filters = and(
         eq(projectTasks.companyId, companyId),
@@ -176,6 +180,8 @@ export class TaskListRepository {
           newFromPeople,
           lastActivityAt: projectTasks.updatedAt,
           deadline: projectTasks.deadline,
+          dueDate: taskDueDate,
+          overdue: taskOverdue,
           plannedHours: projectTasks.plannedHours,
           completedAt: projectTasks.completedAt,
         })
@@ -187,6 +193,7 @@ export class TaskListRepository {
         )
         .where(where)
         .orderBy(
+          ...(data.inbox === TaskInbox.OVERDUE ? [asc(taskDueDate)] : []),
           desc(projectTasks.priority),
           asc(projectTasks.sortOrder),
           asc(projectTasks.createdAt),

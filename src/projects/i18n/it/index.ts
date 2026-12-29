@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Modifica",
     },
     inbox: {
+      overdue: "In ritardo",
       all: "Tutte le attività",
       newFromPeople: "Novità dalle persone",
       open: "Attività aperte",
@@ -499,10 +500,11 @@ export const translations: typeof enTranslations = {
   projectCreate: {
     title: "Nuovo progetto",
     titleShort: "Nuovo progetto",
-    description: "Apri un progetto per un cliente e scegli come fatturarlo.",
+    description:
+      "Dai un nome al progetto e inserisci la data di fine se la conosci.",
     success: {
       title: "Progetto creato",
-      description: "Aggiungi le attività e inizia a registrare le ore.",
+      description: "Ora puoi aggiungere attività a questo progetto.",
     },
   },
   projectList: {
@@ -582,7 +584,7 @@ export const translations: typeof enTranslations = {
     description: "Aggiungi un’attività a un progetto.",
     success: {
       title: "Attività creata",
-      description: "Compare sulla bacheca del progetto.",
+      description: "Apri l’attività salvata o aggiungine un’altra dall’elenco.",
     },
   },
   taskList: {
@@ -670,6 +672,20 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Progetti in ritardo",
+    projectDeadline: "Scadenza del progetto",
+    overdueWork: "Attività in ritardo",
+    minutesLabel: "Minuti",
+    minutesHelp: "Indica quanti minuti hai lavorato, per esempio 45.",
+    minutes: "{{minutes}} min",
+    useHours: "Inserisci in ore",
+    useMinutes: "Inserisci in minuti",
+    finishTask: "Segna come completata",
+    taskFinished:
+      "Attività completata. Ora puoi registrare il tempo che hai impiegato.",
+    taskAdded: "«{{title}}» aggiunta. Puoi inserire la prossima attività.",
+    timeSaved:
+      "Il tempo è stato salvato. Puoi tornare all’attività o consultare le ore registrate.",
     back: "Indietro",
     save: "Salva",
     edit: "Modifica",
@@ -742,7 +758,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Crei un progetto per un cliente per pianificare le attività e registrare le ore.",
     emptyTasks: "Nessuna attività qui",
-    emptyTasksHint: "Ogni attività è associata a un progetto.",
+    emptyTasksHint:
+      "Scrivi un nome qui sopra o scegli Nuova attività per aggiungere altri dettagli.",
     emptyTimesheets: "Nessuna ora registrata",
     emptyTimesheetsHint: "Registra le ore su un progetto o cambia periodo.",
   },

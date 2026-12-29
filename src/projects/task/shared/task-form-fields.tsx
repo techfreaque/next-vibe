@@ -35,11 +35,13 @@ export function TaskFormFields({
   projectId,
   companyId,
   saved,
+  compact = false,
 }: {
   fields: TaskFormChildren;
   projectId: string | undefined;
   companyId?: string;
   saved?: TaskGetResponseOutput;
+  compact?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -47,53 +49,67 @@ export function TaskFormFields({
   const parentId = form.watch("parentId");
   const { errors } = form.formState;
 
+  const basics = (
+    <>
+      <SelectFieldWidget
+        fieldName="status"
+        field={{
+          ...fields.status,
+          // Set by the release, never picked for a new task.
+          options: saved
+            ? fields.status.options
+            : fields.status.options.filter(
+                ({ value }) => value !== ProjectTaskStatus.WAITING_DEPLOY,
+              ),
+        }}
+      />
+      <SelectFieldWidget fieldName="priority" field={fields.priority} />
+      <EntityPickerFieldWidget
+        fieldName="assigneeEmployeeId"
+        field={withValue(fields.assigneeEmployeeId, undefined, null)}
+        selectedLabel={saved?.assigneeName ?? undefined}
+        listData={companyId ? { companyId } : undefined}
+      />
+      <Div className="@lg:col-span-2">
+        <MarkdownTextareaFieldWidget
+          fieldName="description"
+          field={withValue(fields.description, undefined, null)}
+        />
+      </Div>
+      <Div className="@lg:col-span-2">
+        <TagsFieldWidget fieldName="tags" field={fields.tags} />
+      </Div>
+    </>
+  );
   return (
     <>
-      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <SelectFieldWidget
-          fieldName="status"
-          field={{
-            ...fields.status,
-            // Set by the release, never picked for a new task.
-            options: saved
-              ? fields.status.options
-              : fields.status.options.filter(
-                  ({ value }) => value !== ProjectTaskStatus.WAITING_DEPLOY,
-                ),
-          }}
-        />
-        <SelectFieldWidget fieldName="priority" field={fields.priority} />
-        <EntityPickerFieldWidget
-          fieldName="assigneeEmployeeId"
-          field={withValue(fields.assigneeEmployeeId, undefined, null)}
-          selectedLabel={saved?.assigneeName ?? undefined}
-          listData={companyId ? { companyId } : undefined}
-        />
-        <DateFieldWidget
-          fieldName="deadline"
-          field={withValue(fields.deadline, undefined, null)}
-        />
-        <Div className="@lg:col-span-2">
-          <MarkdownTextareaFieldWidget
-            fieldName="description"
-            field={withValue(fields.description, undefined, null)}
+      {!compact && (
+        <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
+          {basics}
+          <DateFieldWidget
+            fieldName="deadline"
+            field={withValue(fields.deadline, undefined, null)}
           />
         </Div>
-        <Div className="@lg:col-span-2">
-          <TagsFieldWidget fieldName="tags" field={fields.tags} />
-        </Div>
-      </Div>
+      )}
       <AdminFormMore
         title={t("widget.sectionMore")}
         expanded={Boolean(
           parentId ||
           saved?.assigneeLabel ||
           (saved && (saved.plannedHours !== null || saved.links.length > 0)) ||
+          (compact &&
+            (errors.status ||
+              errors.priority ||
+              errors.assigneeEmployeeId ||
+              errors.description ||
+              errors.tags)) ||
           errors.links ||
           errors.plannedHours ||
           errors.assigneeLabel,
         )}
       >
+        {compact && basics}
         <EntityPickerFieldWidget
           fieldName="parentId"
           field={withValue(fields.parentId, undefined, null)}

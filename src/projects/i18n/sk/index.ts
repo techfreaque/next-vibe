@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Úprava",
     },
     inbox: {
+      overdue: "Po termíne",
       all: "Všetky úlohy",
       newFromPeople: "Nové od ľudí",
       open: "Otvorené úlohy",
@@ -492,11 +493,10 @@ export const translations: typeof enTranslations = {
   projectCreate: {
     title: "Nový projekt",
     titleShort: "Nový projekt",
-    description:
-      "Založte projekt pre zákazníka a určte, ako sa bude fakturovať.",
+    description: "Pomenuj projekt a zadaj dátum dokončenia, ak ho poznáš.",
     success: {
       title: "Projekt založený",
-      description: "Pridajte úlohy a začnite vykazovať hodiny.",
+      description: "Teraz môžeš do projektu pridať úlohy.",
     },
   },
   projectList: {
@@ -576,7 +576,7 @@ export const translations: typeof enTranslations = {
     description: "Pridať úlohu do projektu.",
     success: {
       title: "Úloha vytvorená",
-      description: "Zobrazí sa na tabuli projektu.",
+      description: "Otvor uloženú úlohu alebo pridaj ďalšiu zo zoznamu.",
     },
   },
   taskList: {
@@ -662,6 +662,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Projekty po termíne",
+    projectDeadline: "Termín projektu",
+    overdueWork: "Úlohy po termíne",
+    minutesLabel: "Minúty",
+    minutesHelp: "Zadaj počet odpracovaných minút, napríklad 45.",
+    minutes: "{{minutes}} min",
+    useHours: "Zadať v hodinách",
+    useMinutes: "Zadať v minútach",
+    finishTask: "Označiť ako hotovú",
+    taskFinished: "Úloha je hotová. Teraz môžeš zapísať čas práce.",
+    taskAdded: "Úloha „{{title}}“ bola pridaná. Môžeš zadať ďalšiu.",
+    timeSaved:
+      "Čas je uložený. Môžeš sa vrátiť k úlohe alebo si pozrieť zaznamenané hodiny.",
     back: "Späť",
     save: "Uložiť",
     edit: "Upraviť",
@@ -734,7 +747,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Založte projekt pre zákazníka, aby ste mohli plánovať úlohy a vykazovať hodiny.",
     emptyTasks: "Žiadne úlohy",
-    emptyTasksHint: "Úlohy patria do projektu.",
+    emptyTasksHint:
+      "Napíš názov vyššie alebo vyber Nová úloha, ak chceš pridať ďalšie údaje.",
     emptyTimesheets: "Žiadne vykázané hodiny",
     emptyTimesheetsHint: "Vykážte čas na projekt alebo zmeňte obdobie.",
   },

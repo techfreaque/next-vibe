@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Modification",
     },
     inbox: {
+      overdue: "En retard",
       all: "Toutes les tâches",
       newFromPeople: "Nouveau de la part des équipes",
       open: "Tâches ouvertes",
@@ -499,10 +500,10 @@ export const translations: typeof enTranslations = {
     title: "Nouveau projet",
     titleShort: "Nouveau projet",
     description:
-      "Ouvrez un projet pour un client et choisissez son mode de facturation.",
+      "Donne un nom à ton projet et indique sa date de fin si tu la connais.",
     success: {
       title: "Projet créé",
-      description: "Ajoutez des tâches et commencez à saisir des heures.",
+      description: "Tu peux maintenant ajouter les tâches du projet.",
     },
   },
   projectList: {
@@ -582,7 +583,8 @@ export const translations: typeof enTranslations = {
     description: "Ajoutez une tâche à un projet.",
     success: {
       title: "Tâche créée",
-      description: "Elle apparaît sur le tableau du projet.",
+      description:
+        "Ouvre la tâche enregistrée ou ajoute la suivante depuis la liste.",
     },
   },
   taskList: {
@@ -671,6 +673,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Projets en retard",
+    projectDeadline: "Date de fin du projet",
+    overdueWork: "Tâches en retard",
+    minutesLabel: "Minutes",
+    minutesHelp: "Saisis le temps passé en minutes, par exemple 45.",
+    minutes: "{{minutes}} min",
+    useHours: "Saisir en heures",
+    useMinutes: "Saisir en minutes",
+    finishTask: "Marquer comme terminée",
+    taskFinished: "Tâche terminée. Tu peux maintenant saisir le temps passé.",
+    taskAdded: "« {{title}} » a été ajoutée. Tu peux saisir la tâche suivante.",
+    timeSaved:
+      "Ton temps a été enregistré. Tu peux revenir à la tâche ou consulter tes heures.",
     back: "Retour",
     save: "Enregistrer",
     edit: "Modifier",
@@ -743,7 +758,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Créez un projet pour un client afin de planifier les tâches et saisir les heures.",
     emptyTasks: "Aucune tâche ici",
-    emptyTasksHint: "Les tâches sont rattachées à un projet.",
+    emptyTasksHint:
+      "Saisis un nom ci-dessus ou choisis Nouvelle tâche pour ajouter des détails.",
     emptyTimesheets: "Aucune heure saisie",
     emptyTimesheetsHint:
       "Saisissez du temps sur un projet, ou changez de période.",

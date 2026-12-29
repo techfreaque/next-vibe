@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       updated: "Edição",
     },
     inbox: {
+      overdue: "Em atraso",
       all: "Todas as tarefas",
       newFromPeople: "Novidades de pessoas",
       open: "Tarefas abertas",
@@ -493,10 +494,10 @@ export const translations: typeof enTranslations = {
     title: "Novo projeto",
     titleShort: "Novo projeto",
     description:
-      "Abra um projeto para um cliente e defina como ele será cobrado.",
+      "Dá um nome ao projeto e indica a data de conclusão, se já a souberes.",
     success: {
       title: "Projeto criado",
-      description: "Adicione tarefas e comece a apontar horas.",
+      description: "Já podes adicionar tarefas a este projeto.",
     },
   },
   projectList: {
@@ -575,7 +576,8 @@ export const translations: typeof enTranslations = {
     description: "Adicione uma tarefa a um projeto.",
     success: {
       title: "Tarefa criada",
-      description: "Ela aparece no quadro do projeto.",
+      description:
+        "Abre a tarefa guardada ou adiciona outra a partir da lista.",
     },
   },
   taskList: {
@@ -661,6 +663,20 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    overdueProjects: "Projetos em atraso",
+    projectDeadline: "Prazo do projeto",
+    overdueWork: "Tarefas em atraso",
+    minutesLabel: "Minutos",
+    minutesHelp: "Indica quantos minutos trabalhaste, por exemplo, 45.",
+    minutes: "{{minutes}} min",
+    useHours: "Introduzir em horas",
+    useMinutes: "Introduzir em minutos",
+    finishTask: "Marcar como concluída",
+    taskFinished:
+      "Tarefa concluída. Já podes registar o tempo que lhe dedicaste.",
+    taskAdded: "«{{title}}» foi adicionada. Podes escrever a próxima tarefa.",
+    timeSaved:
+      "O teu tempo foi guardado. Podes voltar à tarefa ou consultar as horas registadas.",
     back: "Voltar",
     save: "Salvar",
     edit: "Editar",
@@ -733,7 +749,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Crie um projeto para um cliente para planejar tarefas e apontar horas.",
     emptyTasks: "Nenhuma tarefa aqui",
-    emptyTasksHint: "As tarefas ficam vinculadas a um projeto.",
+    emptyTasksHint:
+      "Escreve um nome acima ou escolhe Nova tarefa para acrescentar mais detalhes.",
     emptyTimesheets: "Nenhuma hora apontada",
     emptyTimesheetsHint: "Aponte horas em um projeto ou mude o período.",
   },

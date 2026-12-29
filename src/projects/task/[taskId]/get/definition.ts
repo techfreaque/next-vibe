@@ -173,6 +173,17 @@ const { GET } = createEndpoint({
           },
         }),
       }),
+      dueDate: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.deadline.label" as const,
+        schema: z.string().nullable().optional(),
+      }),
+      overdue: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "enums.inbox.overdue" as const,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       deadline: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.deadline.label" as const,

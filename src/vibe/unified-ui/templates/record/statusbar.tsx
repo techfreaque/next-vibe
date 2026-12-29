@@ -98,11 +98,11 @@ export function RecordStatusbar({
         {pending && (
           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
         )}
-        <Span className="truncate">{option.label}</Span>
+        <Span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</Span>
       </>
     );
     const className = cn(
-      "-ms-1.5 flex h-8 min-w-0 max-w-48 flex-row items-center gap-1.5 bg-muted px-5 text-sm whitespace-nowrap text-muted-foreground first:ms-0 first:ps-3",
+      "-ms-1.5 flex min-h-8 min-w-0 max-w-48 flex-row items-center gap-1.5 bg-muted px-5 py-1 text-sm leading-tight whitespace-normal text-muted-foreground first:ms-0 first:ps-3",
       arrow,
       current && "bg-primary/15 font-semibold text-primary",
       !current && "@max-2xl/rs:hidden",
@@ -190,7 +190,7 @@ export function RecordStatusbar({
           {errorMessage || t("statusFailed")}
         </Span>
       )}
-      <Div className="flex min-w-0 flex-row items-center overflow-hidden">
+      <Div className="flex min-w-0 flex-row items-stretch overflow-hidden">
         {visible.map(segment)}
       </Div>
       {menu(hidden, "hidden @2xl/rs:inline-flex")}

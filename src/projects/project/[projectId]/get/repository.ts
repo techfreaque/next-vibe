@@ -20,7 +20,7 @@ import { contactPartners } from "@/contacts/db";
 import { hrEmployees } from "@/hr/db";
 import { paymentInvoices } from "@/payment/db";
 
-import { projectTasks, timesheetEntries } from "../../../db";
+import { projects, projectTasks, timesheetEntries } from "../../../db";
 import { ProjectTaskStatus } from "../../../enum";
 import {
   canInvoice,
@@ -39,6 +39,7 @@ import {
   projectRevenue,
   releaseVoidedEntries,
 } from "../../../shared/billing";
+import { projectOverdue } from "../../../shared/deadline";
 import type { ProjectGetResponseOutput } from "./definition";
 
 const CLOSED_TASK_STATUSES = [
@@ -74,6 +75,10 @@ export class ProjectGetRepository {
             .where(eq(hrEmployees.id, project.managerEmployeeId))
             .limit(1)
         : [];
+      const [schedule] = await db
+        .select({ overdue: projectOverdue })
+        .from(projects)
+        .where(eq(projects.id, project.id));
       const [tasks] = await db
         .select({
           total: count(),
@@ -151,6 +156,7 @@ export class ProjectGetRepository {
         dimensionId: project.dimensionId,
         startDate: project.startDate,
         endDate: project.endDate,
+        overdue: schedule?.overdue ?? false,
         description: project.description,
         canWrite: canWriteProjects(member.role),
         canInvoice: canInvoice(member.role),

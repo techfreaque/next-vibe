@@ -1,17 +1,24 @@
 "use client";
 
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { Button } from "next-vibe/ui/components/button";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import type { JSX, ReactNode } from "react";
 
-import { ProjectsScope, ProjectsScopeDB } from "../../enum";
+import { ProjectsScope, ProjectsScopeDB, TaskInbox } from "../../enum";
 import {
   ProjectsFilterChips,
   ProjectsListShell,
@@ -61,7 +68,14 @@ export function ProjectListWidget(): JSX.Element {
   const rows = (data?.projects ?? []).map((project) => ({
     id: project.id,
     title: project.name,
-    subtitle: [project.code, project.partnerName].filter(Boolean).join(" · "),
+    subtitle: [
+      project.code,
+      project.partnerName,
+      project.endDate && formatDocDate(project.endDate, locale),
+      project.overdue && t("enums.inbox.overdue"),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     onOpen: (): void => open(project),
     cells: {
       name: project.name,
@@ -132,5 +146,60 @@ export function ProjectListWidget(): JSX.Element {
       emptyTitle={t("widget.emptyProjects")}
       emptyHint={t("widget.emptyProjectsHint")}
     />
+  );
+}
+
+export function ProjectCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const interactive = useWidgetIsInteractive();
+  const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.GET>();
+  const onlyOverdue = form?.watch("onlyOverdue");
+  const openOverdueTasks = (): void => {
+    void import("../../task/list/definition").then(({ default: tasks }) =>
+      navigation.push(tasks.GET, {
+        data: {
+          companyId: form?.getValues("companyId"),
+          inbox: TaskInbox.OVERDUE,
+        },
+      }),
+    );
+  };
+  return (
+    <CollectionSlots
+      toolbarLeading={
+        interactive &&
+        onlyOverdue && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={openOverdueTasks}
+          >
+            {t("widget.overdueWork")}
+          </Button>
+        )
+      }
+      renderCell={(column, value, row) =>
+        interactive &&
+        column === "endDate" &&
+        typeof value === "string" &&
+        row.overdue === true ? (
+          <Span className="flex flex-wrap gap-x-1.5">
+            <Span>{formatDocDate(value, locale)}</Span>
+            <Span className="font-medium text-destructive">
+              {t("enums.inbox.overdue")}
+            </Span>
+          </Span>
+        ) : undefined
+      }
+    >
+      {children}
+    </CollectionSlots>
   );
 }

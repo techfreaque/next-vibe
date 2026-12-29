@@ -9,8 +9,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -49,12 +49,10 @@ export function TaskCreateWidget({
     );
   };
 
-  useOpenSaved(data?.task.id, openTask);
-
   if (data !== undefined) {
     const openTasks = (): void => {
       void import("../list/definition").then((def) =>
-        navigation.push(def.default.GET, {
+        navigation.replace(def.default.GET, {
           data: { projectId: data.task.projectId },
         }),
       );
@@ -62,15 +60,20 @@ export function TaskCreateWidget({
     return (
       <AdminForm
         title={data.task.title}
+        overrideTitle
         backButton={<ProjectsBackButton />}
         primaryAction={
-          <Button type="button" onClick={() => openTask(data.task.id)}>
-            {t("widget.openTask")}
+          <Button type="button" onClick={openTasks}>
+            {t("widget.openTasks")}
           </Button>
         }
         secondaryActions={
-          <Button type="button" variant="outline" onClick={openTasks}>
-            {t("widget.openTasks")}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => openTask(data.task.id)}
+          >
+            {t("widget.openTask")}
           </Button>
         }
       >
@@ -99,7 +102,11 @@ export function TaskCreateWidget({
         field={withValue(c.title, undefined, null)}
       />
       <EntityPickerFieldWidget fieldName="projectId" field={c.projectId} />
-      <TaskFormFields fields={c} projectId={projectId} />
+      <DateFieldWidget
+        fieldName="deadline"
+        field={withValue(c.deadline, undefined, null)}
+      />
+      <TaskFormFields fields={c} projectId={projectId} compact />
     </AdminForm>
   );
 }

@@ -114,42 +114,44 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
   const canWrite = interactive && data.canWrite;
   const [pendingStatus, setPendingStatus] = useState<string>();
   const [moveError, setMoveError] = useState<string>();
+  const [savedStatus, setSavedStatus] = useState<string>();
   const [comment, setComment] = useState("");
   const [posting, setPosting] = useState(false);
   const [commentError, setCommentError] = useState<string>();
   const taskId = data.id;
+  const dueDate = data.dueDate ?? data.deadline;
 
   const refresh = async (): Promise<void> => {
     await read?.refetch?.();
     const list = await import("../../list/definition");
     await apiClient.refetchEndpointVariants(list.default.GET, logger);
   };
-  const move = (status: string): void => {
+  const move = async (status: string): Promise<void> => {
     const next = ProjectTaskStatusDB.find((value) => value === status);
-    if (!next) {
+    if (!next || pendingStatus) {
       return;
     }
     setMoveError(undefined);
     setPendingStatus(next);
-    void import("../move/definition")
-      .then((def) =>
-        apiClient.mutate(
-          def.default.POST,
-          logger,
-          user,
-          { status: next },
-          { taskId },
-          locale,
-        ),
-      )
-      .then(async (result) => {
-        if (!result.success) {
-          setMoveError(result.message);
-        }
-        await refresh();
-        setPendingStatus(undefined);
-        return undefined;
-      });
+    try {
+      const { default: endpoint } = await import("../move/definition");
+      const result = await apiClient.mutate(
+        endpoint.POST,
+        logger,
+        user,
+        { status: next },
+        { taskId },
+        locale,
+      );
+      if (!result.success) {
+        setMoveError(result.message);
+      } else {
+        setSavedStatus(next);
+      }
+      await refresh();
+    } finally {
+      setPendingStatus(undefined);
+    }
   };
   const postComment = async (): Promise<void> => {
     const body = comment.trim();
@@ -221,7 +223,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
       locale={locale}
       options={stages.map((status) => ({ value: status, label: t(status) }))}
       value={data.status}
-      onSelect={canWrite ? move : undefined}
+      onSelect={canWrite ? (status): void => void move(status) : undefined}
       pendingValue={pendingStatus}
       error={moveError !== undefined}
       errorMessage={moveError}
@@ -233,21 +235,31 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
     data.status === ProjectTaskStatus.CANCELLED;
   const buttons: ReactNode = canWrite ? (
     <>
+      <Button
+        type="button"
+        size="sm"
+        disabled={pendingStatus !== undefined}
+        onClick={closed ? logTime : () => void move(ProjectTaskStatus.DONE)}
+      >
+        {closed ? t("widget.logTime") : t("widget.finishTask")}
+      </Button>
       <Button type="button" size="sm" variant="outline" onClick={edit}>
         {t("widget.edit")}
       </Button>
       <Button type="button" size="sm" variant="outline" onClick={addSubtask}>
         {t("widget.addSubtask")}
       </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={logTime}>
-        {t("widget.logTime")}
-      </Button>
+      {!closed && (
+        <Button type="button" size="sm" variant="outline" onClick={logTime}>
+          {t("widget.logTime")}
+        </Button>
+      )}
       {closed ? (
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          onClick={() => move(ProjectTaskStatus.TODO)}
+          onClick={() => void move(ProjectTaskStatus.TODO)}
         >
           {t("widget.reopen")}
         </Button>
@@ -256,7 +268,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
           type="button"
           size="sm"
           variant="ghost"
-          onClick={() => move(ProjectTaskStatus.CANCELLED)}
+          onClick={() => void move(ProjectTaskStatus.CANCELLED)}
         >
           {t("widget.cancelTask")}
         </Button>
@@ -375,6 +387,12 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
     </Div>
   );
 
+  const savedNotice = savedStatus === ProjectTaskStatus.DONE &&
+    data.status === ProjectTaskStatus.DONE && (
+      <Span aria-live="polite" className="text-sm text-muted-foreground">
+        {t("widget.taskFinished")}
+      </Span>
+    );
   const sheet = (
     <RecordSheet>
       <RecordSheetTitle
@@ -437,9 +455,21 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
             {
               id: "deadline",
               label: t("fields.deadline.label"),
-              value: data.deadline
-                ? formatDocDate(data.deadline, locale)
-                : null,
+              value: dueDate ? (
+                <Span className="flex flex-wrap gap-x-1.5">
+                  <Span>{formatDocDate(dueDate, locale)}</Span>
+                  {!data.deadline && (
+                    <Span className="text-muted-foreground">
+                      {t("widget.projectDeadline")}
+                    </Span>
+                  )}
+                  {data.overdue && (
+                    <Span className="text-destructive">
+                      {t("enums.inbox.overdue")}
+                    </Span>
+                  )}
+                </Span>
+              ) : null,
             },
             {
               id: "parent",
@@ -563,6 +593,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
         statusbar={statusbar}
         chatter={chatter}
       >
+        {savedNotice}
         {sheet}
       </RecordFormView>
     );
@@ -575,6 +606,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
         {buttons && <Div className="flex flex-wrap gap-1.5">{buttons}</Div>}
         {statusbar}
       </Div>
+      {savedNotice}
       {sheet}
       {chatter}
     </WidgetShell>
