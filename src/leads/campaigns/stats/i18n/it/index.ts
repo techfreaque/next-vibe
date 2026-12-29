@@ -250,6 +250,11 @@ export const translations: typeof enTranslations = {
       "I tassi di apertura e clic contano le email inviate nel periodo che sono state aperte o cliccate in qualsiasi momento. In attesa = email in coda con data già scaduta: solo il dispatcher email-campaigns le invia. Lingua = lingua renderizzata, oppure lingua e paese del lead.",
   },
   figures: {
+    latestNewsletter: "Ultima newsletter",
+    newsletterIssue: "Numero",
+    newsletterDate: "Primo invio",
+    newsletterDetails: "Vedi i risultati del numero",
+    noNewsletter: "Non è stata ancora inviata alcuna newsletter.",
     title: "Email delle campagne",
     description:
       "Email delle campagne inviate, aperte e bloccate, rispetto al periodo precedente.",

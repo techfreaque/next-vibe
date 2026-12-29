@@ -1,0 +1,66 @@
+import "server-only";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import {
+  type DashboardDefault,
+  SenseDashboardRepository,
+} from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { CAMPAIGN_FIGURES_ALIAS } from "@/leads/campaigns/figures/constants";
+import { CAMPAIGN_STATS_ALIAS } from "@/leads/campaigns/stats/constants";
+
+import {
+  NEWSLETTER_OVERVIEW_ALIAS,
+  type NewsletterOverviewInput,
+} from "./definition";
+import { scopedTranslation } from "./i18n";
+
+const newsletterDashboard: DashboardDefault = {
+  dashboard: NEWSLETTER_OVERVIEW_ALIAS,
+  sources: [CAMPAIGN_FIGURES_ALIAS],
+  blocks: [
+    {
+      id: "latest-newsletter",
+      source: { tool: CAMPAIGN_FIGURES_ALIAS, figure: "latestNewsletter" },
+      display: "table",
+      width: 12,
+    },
+  ],
+};
+
+export async function openNewsletterOverview(
+  data: NewsletterOverviewInput,
+  user: JwtPrivatePayloadType,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): ReturnType<typeof SenseDashboardRepository.open> {
+  const { t } = scopedTranslation.scopedT(locale);
+
+  try {
+    return await SenseDashboardRepository.open({
+      shipped: newsletterDashboard,
+      title: t("title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: false,
+      period: data.period,
+      editing: data.editing,
+      actions: [
+        { tool: "newsletter-recipients", label: t("recipients") },
+        { tool: "newsletter-write", label: t("write") },
+      ],
+      links: [{ tool: CAMPAIGN_STATS_ALIAS, label: t("allResults") }],
+      logger,
+    });
+  } catch (error) {
+    logger.error("newsletter.overview.failed", parseError(error));
+    return fail({
+      message: t("failed"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+}

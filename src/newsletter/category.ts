@@ -7,7 +7,6 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { CAMPAIGN_STATS_ALIAS } from "@/leads/campaigns/stats/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
@@ -207,7 +206,7 @@ export const category: CategoryDefinition = {
   space: "newsletter",
   label: menuLabel({
     en: "Email campaigns",
-    de: "E-Mail-Kampagnen",
+    de: "Rundbriefe und Kundenpost",
     pl: "Kampanie e-mail",
     fr: "Campagnes e-mail",
     it: "Campagne email",
@@ -221,7 +220,8 @@ export const category: CategoryDefinition = {
     "en-US": "Review subscribers, scheduled campaigns and delivery results.",
     "en-GLOBAL":
       "Review subscribers, scheduled campaigns and delivery results.",
-    "de-DE": "Prüfen Sie Abonnenten, geplante Kampagnen und Zustellergebnisse.",
+    "de-DE":
+      "Schreib Rundbriefe, prüf die Empfänger und sieh dir die Ergebnisse an.",
     "pl-PL": "Sprawdź subskrybentów, zaplanowane kampanie i wyniki wysyłek.",
     "fr-FR":
       "Consultez les abonnés, les campagnes prévues et les résultats des envois.",
@@ -240,9 +240,11 @@ export const category: CategoryDefinition = {
   icon: "send",
   order: -1,
   launcher: { group: "marketing", order: 2 },
-  appHome: ["campaign-stats"],
+  appHome: ["newsletter-overview"],
   landing: {
     destinations: [
+      "newsletter-write",
+      "newsletter-recipients",
       "campaign-stats",
       "campaign-queue",
       "lifecycle",
@@ -254,7 +256,7 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Sent, opened, clicked and bounced per journey and locale.",
         "de-DE":
-          "Gesendet, geöffnet, geklickt und gebounct je Journey und Sprache.",
+          "Sieh nach, wie viele E-Mails verschickt, geöffnet und angeklickt wurden oder unzustellbar waren.",
         "pl-PL":
           "Wysłane, otwarte, kliknięte i odbite według ścieżki i języka.",
         "fr-FR": "Envoyés, ouverts, cliqués et rebonds par parcours et langue.",
@@ -271,7 +273,7 @@ export const category: CategoryDefinition = {
       "campaign-queue": {
         "en-US": "Leads waiting for their next campaign email.",
         "en-GLOBAL": "Leads waiting for their next campaign email.",
-        "de-DE": "Leads, die auf ihre nächste Kampagnen-Mail warten.",
+        "de-DE": "Kontakte, die auf ihre nächste E-Mail warten.",
         "pl-PL": "Leady czekające na kolejny e-mail kampanii.",
         "fr-FR": "Leads en attente de leur prochain e-mail de campagne.",
         "it-IT": "Lead in attesa della prossima email della campagna.",
@@ -285,7 +287,8 @@ export const category: CategoryDefinition = {
         "en-US": "Journeys, enrollments and conversions, with the kill switch.",
         "en-GLOBAL":
           "Journeys, enrollments and conversions, with the kill switch.",
-        "de-DE": "Journeys, Anmeldungen und Conversions, mit Notschalter.",
+        "de-DE":
+          "Sieh nach, welche automatischen E-Mails anstehen, und halte sie bei Bedarf an.",
         "pl-PL": "Ścieżki, zapisy i konwersje, z wyłącznikiem awaryjnym.",
         "fr-FR":
           "Parcours, inscriptions et conversions, avec l’arrêt d’urgence.",
@@ -303,7 +306,8 @@ export const category: CategoryDefinition = {
       "campaign-journey-variants": {
         "en-US": "The email journeys leads can be enrolled in.",
         "en-GLOBAL": "The email journeys leads can be enrolled in.",
-        "de-DE": "Die E-Mail-Journeys, in die Leads aufgenommen werden können.",
+        "de-DE":
+          "Sieh nach, welche E-Mails Kontakte in welcher Reihenfolge bekommen.",
         "pl-PL": "Ścieżki e-mailowe, do których można zapisać leady.",
         "fr-FR": "Les parcours e-mail auxquels un lead peut être inscrit.",
         "it-IT": "I percorsi email a cui iscrivere i lead.",
@@ -317,7 +321,7 @@ export const category: CategoryDefinition = {
     },
   },
   defaultEntry: {
-    [UserPermissionRole.ADMIN]: CAMPAIGN_STATS_ALIAS,
+    [UserPermissionRole.ADMIN]: "newsletter-overview",
     [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
@@ -326,7 +330,7 @@ export const category: CategoryDefinition = {
       icon: "home",
       order: 0,
       label: appMenuWords.overview,
-      items: ["campaign-stats"],
+      items: ["newsletter-overview", "campaign-stats"],
     },
     appMenuCampaigns: {
       icon: "send",
@@ -365,7 +369,7 @@ export const category: CategoryDefinition = {
           alias: "leads_campaigns_bounce-processor_GET",
           label: menuLabel({
             en: "Bounce handling",
-            de: "Bounce-Verarbeitung",
+            de: "Unzustellbare E-Mails",
             pl: "Obsługa odbić",
             fr: "Gestion des rebonds",
             it: "Gestione dei rimbalzi",
@@ -400,7 +404,7 @@ export const category: CategoryDefinition = {
       order: 3,
       label: menuLabel({
         en: "Newsletter",
-        de: "Newsletter",
+        de: "Rundbriefe",
         pl: "Newsletter",
         fr: "Newsletter",
         it: "Newsletter",
@@ -411,6 +415,10 @@ export const category: CategoryDefinition = {
         id: "Buletin",
       }),
       items: [
+        "newsletter-write",
+        "newsletter-recipients",
+        "newsletter-blast",
+        "leads_campaigns_emails_test-mail_POST",
         "newsletter-status",
         "newsletter-credit-bonus",
         "newsletter-admin-remove",
@@ -456,7 +464,7 @@ export const category: CategoryDefinition = {
       label: {
         "en-US": "Journeys",
         "en-GLOBAL": "Journeys",
-        "de-DE": "Journeys",
+        "de-DE": "E-Mail-Folgen",
         "pl-PL": "Podróże",
         "fr-FR": "Parcours",
         "it-IT": "Percorsi",

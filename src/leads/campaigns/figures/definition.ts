@@ -63,6 +63,9 @@ const { GET } = createEndpoint({
       overTime: senseFigureField(scopedTranslation, "series", {
         label: "figures.overTime",
       }),
+      latestNewsletter: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.latestNewsletter",
+      }),
       byJourney: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byJourney",
       }),

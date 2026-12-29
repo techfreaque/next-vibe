@@ -241,6 +241,11 @@ export const translations: typeof enTranslations = {
       "Otwarcia i kliknięcia liczą maile wysłane w okresie, które kiedykolwiek otwarto lub kliknięto. Zaległe = oczekujące z terminem w przeszłości: wysyła je tylko dispatcher email-campaigns. Język = wyrenderowana lokalizacja, inaczej język i kraj leada.",
   },
   figures: {
+    latestNewsletter: "Ostatni newsletter",
+    newsletterIssue: "Wydanie",
+    newsletterDate: "Pierwsza wysyłka",
+    newsletterDetails: "Zobacz wyniki wydania",
+    noNewsletter: "Nie wysłano jeszcze newslettera.",
     title: "Maile kampanii",
     description:
       "Wysłane, otwarte i zaległe maile kampanii w porównaniu z poprzednim okresem.",

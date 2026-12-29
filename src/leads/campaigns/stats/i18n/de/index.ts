@@ -241,6 +241,11 @@ export const translations: typeof enTranslations = {
       "Öffnungs- und Klickrate zählen im Zeitraum gesendete E-Mails, die irgendwann geöffnet oder geklickt wurden. Fällig = ausstehend und in der Vergangenheit geplant: nur der email-campaigns-Dispatcher verschickt sie. Sprache = gerenderte Locale, sonst Sprache und Land des Leads.",
   },
   figures: {
+    latestNewsletter: "Letzter Rundbrief",
+    newsletterIssue: "Ausgabe",
+    newsletterDate: "Erstmals verschickt",
+    newsletterDetails: "Ergebnisse ansehen",
+    noNewsletter: "Es wurde noch kein Rundbrief verschickt.",
     title: "Kampagnenmails",
     description:
       "Verschickte, geöffnete und liegengebliebene Kampagnenmails im Vergleich zum Zeitraum davor.",

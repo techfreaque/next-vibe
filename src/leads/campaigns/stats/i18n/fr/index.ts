@@ -245,6 +245,11 @@ export const translations: typeof enTranslations = {
       "Les taux d'ouverture et de clic comptent les e-mails envoyés sur la période, ouverts ou cliqués à n'importe quel moment. Dus = en attente et planifiés dans le passé : seul le dispatcher email-campaigns les envoie. Langue = locale rendue, sinon langue et pays du lead.",
   },
   figures: {
+    latestNewsletter: "Dernière lettre",
+    newsletterIssue: "Numéro",
+    newsletterDate: "Premier envoi",
+    newsletterDetails: "Voir les résultats du numéro",
+    noNewsletter: "Aucune lettre n’a encore été envoyée.",
     title: "E-mails de campagne",
     description:
       "E-mails de campagne envoyés, ouverts et bloqués, par rapport à la période précédente.",

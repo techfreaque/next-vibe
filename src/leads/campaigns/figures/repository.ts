@@ -33,6 +33,7 @@ import type {
   CampaignFiguresRequestOutput,
   CampaignFiguresResponseOutput,
 } from "./definition";
+import { readLatestNewsletter } from "./latest-newsletter";
 
 type Figures = CampaignFiguresResponseOutput;
 
@@ -59,6 +60,19 @@ export class CampaignFiguresRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<Figures>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const latest = wantsFigure(data.figures, "latestNewsletter")
+      ? await readLatestNewsletter(locale, logger)
+      : undefined;
+    if (latest?.success === false) {
+      return latest;
+    }
+    const latestNewsletter = latest?.data;
+    if (
+      data.figures?.length === 1 &&
+      data.figures.includes("latestNewsletter")
+    ) {
+      return success({ latestNewsletter });
+    }
     const win = analyticsSourceWindow(data);
     const link = analyticsLink(win, data.granularity)(
       CAMPAIGN_STATS_ALIAS,
@@ -89,6 +103,7 @@ export class CampaignFiguresRepository {
           )
         : undefined;
     return success({
+      latestNewsletter,
       sent: number("sent", "higher"),
       openRate: number(
         "openRate",

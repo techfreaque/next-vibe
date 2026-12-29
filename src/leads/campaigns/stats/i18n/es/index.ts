@@ -248,6 +248,11 @@ export const translations: typeof enTranslations = {
       "Las tasas de apertura y clic cuentan correos enviados en el periodo que se abrieron o recibieron clic en cualquier momento. Pendientes = en espera y programados en el pasado: solo los envía el despachador de email-campaigns. Idioma = idioma renderizado, o bien el idioma y país del lead.",
   },
   figures: {
+    latestNewsletter: "Último boletín",
+    newsletterIssue: "Edición",
+    newsletterDate: "Primer envío",
+    newsletterDetails: "Ver resultados de la edición",
+    noNewsletter: "Todavía no se ha enviado ningún boletín.",
     title: "Correos de campaña",
     description:
       "Correos de campaña enviados, abiertos y atascados, comparados con el periodo anterior.",
