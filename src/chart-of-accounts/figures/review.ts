@@ -113,7 +113,7 @@ async function readFindings({
 }: Scope): Promise<ResponseType<Figures>> {
   const status = "OPEN";
   const report = await AuditControlsListRepository.list(
-    { companyId, status },
+    { companyId, status, page: 1, pageSize: 1 },
     user.id,
     logger,
     locale,
