@@ -15,7 +15,7 @@ import { runEndpointRemote } from "next-vibe/execute-tool/repository/run-endpoin
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
+import type { Platform } from "next-vibe/platforms/platforms";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 
 import { chatThreads } from "../../chat/db";
@@ -166,6 +166,7 @@ export class CortexPreviewRepository {
             locale,
             logger,
             toolExecutionContext,
+            platform,
           }),
         );
       }
@@ -215,6 +216,7 @@ export class CortexPreviewRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
   }): Promise<CortexPreviewResponseOutput> {
     const answer = await runEndpointRemote({
       ...call,
@@ -222,7 +224,6 @@ export class CortexPreviewRepository {
       instanceId,
       // There the files are its own.
       input: { ...data, instanceId: undefined, threadId: undefined },
-      platform: Platform.NEXT_API,
     });
     const preview = previewDefinitions.POST.responseSchema.safeParse(
       answer.success ? answer.data : null,
