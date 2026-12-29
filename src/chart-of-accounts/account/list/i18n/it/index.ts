@@ -85,13 +85,10 @@ export const translations: typeof enTranslations = {
       nextPage: "Pagina successiva",
       debitSide: "Dare",
       creditSide: "Avere",
-      loading: "Conti di carico...",
       empty: "Nessun conto. Eseguire la configurazione per seme da un modello.",
       createButton: "Nuovo account",
       inactive: "Inattivo",
       setupButton: "Impostazione di corsa",
-      selectCompany: "Immettere un Azienda ID per visualizzare gli account",
-      back: "Indietro",
     },
   },
   enums: {

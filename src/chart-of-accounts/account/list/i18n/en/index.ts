@@ -82,13 +82,10 @@ export const translations = {
       nextPage: "Next page",
       debitSide: "Dr",
       creditSide: "Cr",
-      loading: "Loading accounts...",
       empty: "No accounts yet. Run setup to seed from a template.",
       createButton: "New Account",
       inactive: "Inactive",
       setupButton: "Run Setup",
-      selectCompany: "Enter a Company ID to view accounts",
-      back: "Back",
     },
   },
   enums: {

@@ -84,13 +84,10 @@ export const translations: typeof enTranslations = {
       nextPage: "Następna strona",
       debitSide: "Wn",
       creditSide: "Ma",
-      loading: "Ładowanie kont...",
       empty: "Brak kont. Uruchom konfigurację, aby wczytać dane z szablonu.",
       createButton: "Nowe konto",
       inactive: "Nieaktywne",
       setupButton: "Uruchom konfigurację",
-      selectCompany: "Podaj ID firmy, aby wyświetlić konta",
-      back: "Wróć",
     },
   },
   enums: {

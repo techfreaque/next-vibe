@@ -85,14 +85,11 @@ export const translations: typeof enTranslations = {
       nextPage: "Página siguiente",
       debitSide: "Debe",
       creditSide: "Haber",
-      loading: "Carga cuentas...",
       empty:
         "Todavía no hay cuentas. Ejecute la configuración para la semilla de una plantilla.",
       createButton: "Cuenta nueva",
       inactive: "Inactivo",
       setupButton: "Configuración de ejecución",
-      selectCompany: "Introduzca una empresa ID para ver las cuentas",
-      back: "Atrás",
     },
   },
   enums: {

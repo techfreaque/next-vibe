@@ -85,14 +85,11 @@ export const translations: typeof enTranslations = {
       nextPage: "Halaman berikutnya",
       debitSide: "Dr",
       creditSide: "Cr",
-      loading: "Memuat akun...",
       empty:
         "Belum ada akun. Gunakan pengaturan awal untuk menambahkan akun dari templat.",
       createButton: "Buat akun",
       inactive: "Nonaktif",
       setupButton: "Mulai pengaturan",
-      selectCompany: "Masukkan ID perusahaan untuk melihat akun",
-      back: "Kembali",
     },
   },
   enums: {

@@ -85,14 +85,11 @@ export const translations: typeof enTranslations = {
       nextPage: "Próxima página",
       debitSide: "D",
       creditSide: "C",
-      loading: "Carregando contas...",
       empty:
         "Ainda não há contas. Configure o plano de contas a partir de um modelo.",
       createButton: "Nova conta",
       inactive: "Inativa",
       setupButton: "Configurar plano de contas",
-      selectCompany: "Informe o ID da empresa para consultar as contas.",
-      back: "Voltar",
     },
   },
   enums: {

@@ -24,8 +24,12 @@ import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { AccountType, ledgerEntryStatuses, LineType } from "../../enum";
 import { nextAccountingDay } from "../../shared/journal-validation";
 import { templateAccountLabel } from "../../templates/labels";
-import type { CoaAccountListRequestOutput } from "./definition";
+import type {
+  CoaAccountListRequestOutput,
+  CoaAccountListResponseOutput,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
+import { orderedAccounts } from "./shared/tree";
 
 export class CoaAccountListRepository {
   static async listAccounts(
@@ -33,28 +37,7 @@ export class CoaAccountListRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<
-    ResponseType<{
-      total: number;
-      accounts: Array<{
-        id: string;
-        code: string;
-        name: string;
-        /** Stored official name when `name` shows a translated template label. */
-        officialName: string | null;
-        type: string;
-        subtype: string;
-        parentId: string | null;
-        isPostable: boolean;
-        isActive: boolean;
-        isSystem: boolean;
-        description: string | null;
-        sortOrder: number;
-        companyId: string;
-        balances?: { currency: string; amount: number }[];
-      }>;
-    }>
-  > {
+  ): Promise<ResponseType<CoaAccountListResponseOutput>> {
     try {
       let companyIds: string[];
 
@@ -181,34 +164,45 @@ export class CoaAccountListRepository {
           : [],
       );
 
+      const accounts = rows.map((r) => {
+        const name = templateAccountLabel(
+          countries.get(r.companyId),
+          r.code,
+          r.name,
+          locale,
+        );
+        return {
+          id: r.id,
+          code: r.code,
+          name,
+          officialName: name === r.name ? null : r.name,
+          type: r.type,
+          subtype: r.subtype,
+          parentId: r.parentId ?? null,
+          isPostable: r.isPostable,
+          isActive: r.isActive,
+          isSystem: r.isSystem,
+          description: r.description ?? null,
+          sortOrder: r.sortOrder,
+          companyId: r.companyId,
+          balances: data.postableOnly ? undefined : (balances.get(r.id) ?? []),
+        };
+      });
       return success({
-        total: total ?? 0,
-        accounts: rows.map((r) => {
-          const name = templateAccountLabel(
-            countries.get(r.companyId),
-            r.code,
-            r.name,
-            locale,
-          );
-          return {
-            id: r.id,
-            code: r.code,
-            name,
-            officialName: name === r.name ? null : r.name,
-            type: r.type,
-            subtype: r.subtype,
-            parentId: r.parentId ?? null,
-            isPostable: r.isPostable,
-            isActive: r.isActive,
-            isSystem: r.isSystem,
-            description: r.description ?? null,
-            sortOrder: r.sortOrder,
-            companyId: r.companyId,
-            balances: data.postableOnly
-              ? undefined
-              : (balances.get(r.id) ?? []),
-          };
-        }),
+        total,
+        accounts: orderedAccounts(accounts, data.search ?? "", locale).map(
+          (account) => ({
+            ...account,
+            balance:
+              account.balances?.length === 1
+                ? String(account.balances[0]?.amount)
+                : undefined,
+            balanceCurrency:
+              account.balances?.length === 1
+                ? account.balances[0]?.currency
+                : undefined,
+          }),
+        ),
       });
     } catch (error) {
       logger.error("Error listing accounts", parseError(error));
