@@ -69,7 +69,9 @@ async function openRunComposer({
 
 /** The visible composer's send button (see the hidden-instance note above). */
 function sendButton(page: E2EFixtures["page"]): Locator {
-  return page.locator(`button[title="${t("actions.sendMessage")}"]:visible`);
+  return page
+    .getByRole("button", { name: t("actions.sendMessage"), exact: true })
+    .filter({ visible: true });
 }
 
 describe("E2E: ai-run", () => {
