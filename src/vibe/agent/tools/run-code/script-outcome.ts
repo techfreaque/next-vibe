@@ -28,6 +28,32 @@ function exceptionLine(error: string): string {
   return error.trimEnd().split("\n").at(-1) ?? "";
 }
 
+/** Classify the first call from submitted code in the final Python traceback. */
+export function sandboxGapCaller(error: string): string | null {
+  const traceback = error.lastIndexOf("Traceback (most recent call last):");
+  if (traceback === -1) {
+    return null;
+  }
+  const frames = Array.from(
+    error.slice(traceback).matchAll(/^  File "([^"\r\n]+)", line \d+\b/gm),
+    (match) => match[1],
+  );
+  const script = frames.lastIndexOf("<exec>");
+  if (script === -1) {
+    return null;
+  }
+  const caller = frames[script + 1];
+  if (caller === undefined) {
+    return "script";
+  }
+  if (/^\/lib\/python\d+\.\d+\/site-packages\//.test(caller)) {
+    return "installed-package";
+  }
+  return /^\/lib\/python\d+(?:\.\d+)?(?:\.zip)?\//.test(caller)
+    ? "standard-library"
+    : "other-python-file";
+}
+
 export function sandboxGap(error: string | null): SandboxGap | null {
   if (error === null) {
     return null;

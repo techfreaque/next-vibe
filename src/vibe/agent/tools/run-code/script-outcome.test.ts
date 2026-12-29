@@ -12,6 +12,7 @@ import {
   countScriptException,
   missesFile,
   sandboxGap,
+  sandboxGapCaller,
   scriptCause,
 } from "./script-outcome";
 
@@ -44,6 +45,34 @@ describe("run_code script outcome", () => {
       .toEqual({ kind: "module", knownMissingModule: "pypdf" });
     expect(sandboxGap(trace("ModuleNotFoundError: No module named 'private_helper'")))
       .toEqual({ kind: "module", knownMissingModule: null });
+  });
+
+  it("classifies the initiating traceback frame without retaining paths", () => {
+    const header = "Traceback (most recent call last):";
+    const frame = (path: string): string => `  File "${path}", line 3, in run`;
+    const error = "ModuleNotFoundError: No module named 'private_helper'";
+    const script = [
+      header,
+      frame("<exec>"),
+      frame("/lib/python3.13/site-packages/_pyodide/_base.py"),
+      frame("<exec>"),
+    ];
+    const helper = frame("/documents/private_helper.py");
+    const stdlib = frame("/lib/python313.zip/importlib/__init__.py");
+    const packageFrame = frame("/lib/python3.13/site-packages/example/helper.py");
+    expect(sandboxGapCaller([...script, error].join("\n"))).toBe("script");
+    expect(sandboxGapCaller([...script, stdlib, error].join("\n"))).toBe(
+      "standard-library",
+    );
+    expect(
+      sandboxGapCaller([...script, packageFrame, stdlib, error].join("\n")),
+    ).toBe("installed-package");
+    expect(sandboxGapCaller([...script, helper, error].join("\n"))).toBe(
+      "other-python-file",
+    );
+    expect(sandboxGapCaller([...script, error, header, helper, error].join("\n")))
+      .toBeNull();
+    expect(sandboxGapCaller(error)).toBeNull();
   });
 
   it("recognizes the exact file a script did not find", () => {

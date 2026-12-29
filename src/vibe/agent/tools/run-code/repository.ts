@@ -65,7 +65,7 @@ import type { RunCodeResponseOutput } from "./definition";
 import { fileExtension } from "./file-types";
 import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
-import { missesFile, sandboxGap } from "./script-outcome";
+import { missesFile, sandboxGap, sandboxGapCaller } from "./script-outcome";
 import {
   idleCallEvidence,
   importEvidence,
@@ -467,13 +467,16 @@ export class RunCodeRepository {
       });
     }
     const gap = sandboxGap(result.error);
-    if (gap !== null) {
+    if (gap !== null && result.error !== null) {
       logger.error(`${LOG_TAG} The sandbox lacks what a script needed`, {
         gap: gap.kind,
         occurrenceEvidence: {
           gap: gap.kind,
           knownMissingModule:
             gap.kind === "module" ? gap.knownMissingModule : null,
+          caller: sandboxGapCaller(result.error),
+          platform,
+          incognito,
         },
         imports: importEvidence(code),
         toolMessageTag,
