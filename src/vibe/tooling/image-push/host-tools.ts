@@ -20,15 +20,13 @@ export function readHostTools(
   revision: string,
 ): Buffer | null {
   const result = spawnSync(
-    "git",
+    "bash",
     [
-      "archive",
-      "--format=tar",
+      "-c",
+      // Use the system Git for release exports, as the image builder does.
+      'command -p git archive --format=tar "$1" -- ha/install.sh ha/render-config.py ha/edge-lb',
+      "release-host-tools",
       revision,
-      "--",
-      "ha/install.sh",
-      "ha/render-config.py",
-      "ha/edge-lb",
     ],
     { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 },
   );
