@@ -40,12 +40,12 @@ import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
+import recordDefinition from "./[offsetId]/definition";
 import postDefinition from "./[offsetId]/post/definition";
 import createDefinition from "./create/definition";
 import { mutualOffsetAllocations, mutualOffsets } from "./db";
 import { scopedTranslation as offsetCopy } from "./i18n";
 import listDefinition from "./list/definition";
-import { NETTING_NOTICE_DISCLAIMER } from "./model";
 
 async function createCustomer(
   fixtures: E2EFixtures,
@@ -339,7 +339,7 @@ describe("E2E: Mutual AR/AP Offsetting / Bilateral Netting", () => {
         .where(eq(paymentInvoices.id, invoiceId));
       expect(Math.round(Number(invOpen?.openAmount ?? 0) * 100)).toBe(40_000);
 
-      // 5. Verify list API returns notice disclaimer & RBAC isolation for VIEWER / foreign tenant
+      // 5. The list shows the booked offset, its record carries the letter
       const listApiRes = await getAtlasFixture(
         `${api}/payment/offsetting/list`,
         { companyId },
@@ -351,9 +351,9 @@ describe("E2E: Mutual AR/AP Offsetting / Bilateral Netting", () => {
           data: z.object({
             offsets: z.array(
               z.object({
+                id: z.string(),
                 offsetNumber: z.string(),
                 status: z.literal("POSTED"),
-                noticeDisclaimer: z.literal(NETTING_NOTICE_DISCLAIMER),
               }),
             ),
           }),
@@ -362,6 +362,13 @@ describe("E2E: Mutual AR/AP Offsetting / Bilateral Netting", () => {
       expect(listJson.data.offsets[0]?.offsetNumber).toBe(
         draftOffset.offsetNumber,
       );
+      await fixtures.open(recordDefinition.GET, {
+        query: { offsetId: draftOffset.id },
+        ready: async () => {
+          await page.getByText(t("disclaimer")).first().waitFor();
+        },
+      });
+      await page.getByText("BILL-E2E-600").first().waitFor();
 
       // Foreign company access must be rejected with 403
       const foreignRes = await getAtlasFixture(

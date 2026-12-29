@@ -6,10 +6,14 @@
  * Zero DB imports so every invariant is directly unit-testable and reusable.
  */
 
-import type { MutualOffsetSide, MutualOffsetStatus } from "./enum";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 
-export const NETTING_NOTICE_DISCLAIMER =
-  "Draft bilateral netting notice — verify unilateral/bilateral statutory conditions and signatures with legal/accounting counsel.";
+import type { MutualOffsetSide } from "../enum";
+import type { MutualOffsetT } from "../i18n";
 
 export interface AllocationCandidate {
   documentId: string;
@@ -85,27 +89,7 @@ export interface NettingNoticeAllocationLine {
 }
 
 export interface DraftNettingNotice {
-  offsetNumber: string;
-  status: MutualOffsetStatus;
-  offsetDate: string;
-  companyName: string;
-  counterpartyName: string;
-  counterpartyTaxId: string | null;
-  currency: string;
-  totalOffsetCents: number;
-  totalOffsetFormatted: string;
-  writtenNoticeReference: string | null;
   disclaimer: string;
-  receivables: Array<{
-    documentNumber: string;
-    openBeforeFormatted: string;
-    allocatedFormatted: string;
-  }>;
-  payables: Array<{
-    documentNumber: string;
-    openBeforeFormatted: string;
-    allocatedFormatted: string;
-  }>;
   markdownText: string;
 }
 
@@ -469,90 +453,102 @@ export function matchEligibleCounterparties(
   );
 }
 
-/**
- * Generates a deterministic draft bilateral netting notice payload + Markdown
- * document suitable for review, archival, and download.
- */
-export function buildDraftNettingNotice(params: {
-  offsetNumber: string;
-  status: MutualOffsetStatus;
-  offsetDate: string;
-  companyName: string;
-  counterpartyName: string;
-  counterpartyTaxId: string | null;
-  currency: string;
-  totalOffsetCents: number;
-  writtenNoticeReference: string | null;
-  allocations: readonly NettingNoticeAllocationLine[];
-}): DraftNettingNotice {
-  const totalOffsetFormatted = formatCentsDecimal(params.totalOffsetCents);
-  const receivables = params.allocations
-    .filter((line) => line.side === "RECEIVABLE")
-    .map((line) => ({
-      documentNumber: line.documentNumber,
-      openBeforeFormatted: formatCentsDecimal(line.openBeforeCents),
-      allocatedFormatted: formatCentsDecimal(line.allocatedCents),
-    }));
-  const payables = params.allocations
-    .filter((line) => line.side === "PAYABLE")
-    .map((line) => ({
-      documentNumber: line.documentNumber,
-      openBeforeFormatted: formatCentsDecimal(line.openBeforeCents),
-      allocatedFormatted: formatCentsDecimal(line.allocatedCents),
-    }));
-
-  const lines: string[] = [
-    `# Draft Bilateral Netting Notice — ${params.offsetNumber}`,
+/** The draft letter to the other business, in the language of the reader. */
+export function buildDraftNettingNotice(
+  params: {
+    offsetNumber: string;
+    offsetDate: string;
+    companyName: string;
+    counterpartyName: string;
+    counterpartyTaxId: string | null;
+    currency: string;
+    totalOffsetCents: number;
+    writtenNoticeReference: string | null;
+    allocations: readonly NettingNoticeAllocationLine[];
+  },
+  t: MutualOffsetT,
+  locale: CountryLanguage,
+): DraftNettingNotice {
+  const money = (cents: number): string =>
+    formatMoney(formatCentsDecimal(cents), params.currency, locale);
+  const documents = (side: MutualOffsetSide, issuer: string): string[] => [
     "",
-    `- **Status:** ${params.status}`,
-    `- **Offset Date:** ${params.offsetDate}`,
-    `- **Company:** ${params.companyName}`,
-    `- **Counterparty:** ${params.counterpartyName}${params.counterpartyTaxId ? ` (Tax/VAT ID: ${params.counterpartyTaxId})` : ""}`,
-    `- **Currency:** ${params.currency}`,
-    `- **Total Mutual Offset Amount:** ${totalOffsetFormatted} ${params.currency}`,
+    `## ${t("letter.invoicesFrom", { name: issuer })}`,
+    "",
+    `| ${t("list.response.documentNumber")} | ${t("list.response.openBeforeFormatted")} | ${t("list.response.allocatedFormatted")} |`,
+    "| --- | ---: | ---: |",
+    ...params.allocations
+      .filter((line) => line.side === side)
+      .map(
+        (line) =>
+          `| ${line.documentNumber} | ${money(line.openBeforeCents)} | ${money(line.allocatedCents)} |`,
+      ),
   ];
-
-  if (params.writtenNoticeReference) {
-    lines.push(
-      `- **Written Notice Reference:** ${params.writtenNoticeReference}`,
-    );
-  }
-
-  lines.push(
-    "",
-    "## Offset Receivables (Customer Invoices — AR)",
-    "| Document | Open Before | Offset Amount |",
-    "| --- | ---: | ---: |",
-    ...receivables.map(
-      (row) =>
-        `| ${row.documentNumber} | ${row.openBeforeFormatted} ${params.currency} | ${row.allocatedFormatted} ${params.currency} |`,
-    ),
-    "",
-    "## Offset Payables (Supplier Bills — AP)",
-    "| Document | Open Before | Offset Amount |",
-    "| --- | ---: | ---: |",
-    ...payables.map(
-      (row) =>
-        `| ${row.documentNumber} | ${row.openBeforeFormatted} ${params.currency} | ${row.allocatedFormatted} ${params.currency} |`,
-    ),
-    "",
-    `> ${NETTING_NOTICE_DISCLAIMER}`,
-  );
-
+  const facts: [string, string | null][] = [
+    [t("list.response.offsetDate"), formatDocDate(params.offsetDate, locale)],
+    [
+      t("letter.between"),
+      `${params.companyName}, ${params.counterpartyName}${params.counterpartyTaxId ? ` (${params.counterpartyTaxId})` : ""}`,
+    ],
+    [t("list.response.totalOffsetFormatted"), money(params.totalOffsetCents)],
+    [
+      t("create.fields.writtenNoticeReference.label"),
+      params.writtenNoticeReference,
+    ],
+  ];
+  const disclaimer = t("disclaimer");
   return {
-    offsetNumber: params.offsetNumber,
-    status: params.status,
-    offsetDate: params.offsetDate,
-    companyName: params.companyName,
-    counterpartyName: params.counterpartyName,
-    counterpartyTaxId: params.counterpartyTaxId,
-    currency: params.currency,
-    totalOffsetCents: params.totalOffsetCents,
-    totalOffsetFormatted,
-    writtenNoticeReference: params.writtenNoticeReference,
-    disclaimer: NETTING_NOTICE_DISCLAIMER,
-    receivables,
-    payables,
-    markdownText: lines.join("\n"),
+    disclaimer,
+    markdownText: [
+      `# ${t("record.title")} ${params.offsetNumber}`,
+      "",
+      ...facts.flatMap(([label, value]) =>
+        value ? [`- **${label}:** ${value}`] : [],
+      ),
+      ...documents("RECEIVABLE", params.companyName),
+      ...documents("PAYABLE", params.counterpartyName),
+      "",
+      `> ${disclaimer}`,
+    ].join("\n"),
+  };
+}
+
+/** Fills the first documents until the shared amount is used up. */
+function spreadCents(
+  documents: readonly { id: string; openCents: number }[],
+  total: number,
+): { id: string; allocatedCents: number }[] {
+  let left = total;
+  return documents.flatMap(({ id, openCents }) => {
+    const allocatedCents = Math.min(openCents, left);
+    left -= Math.max(0, allocatedCents);
+    return allocatedCents > 0 ? [{ id, allocatedCents }] : [];
+  });
+}
+
+/** The largest offset with a business: both sides add up to the same amount. */
+export function suggestAllocations({
+  maxOffsettableCents,
+  receivables,
+  payables,
+}: Pick<
+  EligibleCounterpartyCandidate,
+  "maxOffsettableCents" | "receivables" | "payables"
+>): {
+  receivableAllocations: { invoiceId: string; allocatedCents: number }[];
+  payableAllocations: { billId: string; allocatedCents: number }[];
+} {
+  return {
+    receivableAllocations: spreadCents(
+      receivables.map(({ invoiceId, openCents }) => ({
+        id: invoiceId,
+        openCents,
+      })),
+      maxOffsettableCents,
+    ).map(({ id, allocatedCents }) => ({ invoiceId: id, allocatedCents })),
+    payableAllocations: spreadCents(
+      payables.map(({ billId, openCents }) => ({ id: billId, openCents })),
+      maxOffsettableCents,
+    ).map(({ id, allocatedCents }) => ({ billId: id, allocatedCents })),
   };
 }

@@ -17,6 +17,7 @@
  *   8. Cross-company tenant isolation & RBAC enforcement
  */
 
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
@@ -50,10 +51,10 @@ import {
   buildDraftNettingNotice,
   formatCentsDecimal,
   matchEligibleCounterparties,
-  NETTING_NOTICE_DISCLAIMER,
   validateOffsetAllocations,
-} from "./model";
-import { OFFSET_CLEARING_ACCOUNT_CODE } from "./shared";
+} from "./shared/model";
+import { scopedTranslation } from "./i18n";
+import { OFFSET_CLEARING_ACCOUNT_CODE } from "./shared/ledger";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
@@ -61,9 +62,10 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 let MutualOffsetListRepository: (typeof import("./list/repository"))["MutualOffsetListRepository"];
+let MutualOffsetRecordRepository: (typeof import("./[offsetId]/repository"))["MutualOffsetRecordRepository"];
 let MutualOffsetCreateRepository: (typeof import("./create/repository"))["MutualOffsetCreateRepository"];
 let MutualOffsetPostRepository: (typeof import("./[offsetId]/post/repository"))["MutualOffsetPostRepository"];
-let loadLiveBills: (typeof import("./shared"))["loadLiveBills"];
+let loadLiveBills: (typeof import("./shared/ledger"))["loadLiveBills"];
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -537,14 +539,17 @@ beforeAll(async () => {
   );
 
   ({ MutualOffsetListRepository } = await import("./list/repository"));
+  ({ MutualOffsetRecordRepository } = await import("./[offsetId]/repository"));
   ({ MutualOffsetCreateRepository } = await import("./create/repository"));
   ({ MutualOffsetPostRepository } = await import("./[offsetId]/post/repository"));
-  ({ loadLiveBills } = await import("./shared"));
+  ({ loadLiveBills } = await import("./shared/ledger"));
 });
 
 afterAll(async () => {
   await pg.close();
 });
+
+const { t } = scopedTranslation.scopedT(defaultLocale);
 
 describe("Mutual AR/AP Offsetting — Pure Domain Validation & Netting Notice", () => {
   it("validates balanced single-currency allocations and rejects unbalanced, mixed currency, zero/negative, duplicate, and over-allocated inputs", () => {
@@ -775,9 +780,9 @@ describe("Mutual AR/AP Offsetting — Pure Domain Validation & Netting Notice", 
     expect(eligible[0]?.counterpartyTaxId).toBe("SK2020123456");
     expect(eligible[0]?.maxOffsettableCents).toBe(60_000);
 
-    const notice = buildDraftNettingNotice({
+    const notice = buildDraftNettingNotice(
+      {
       offsetNumber: "OFF-2026-0001",
-      status: "DRAFT",
       offsetDate: "2026-01-15",
       companyName: "Danube Trading s.r.o.",
       counterpartyName: "Danube Partner s.r.o.",
@@ -799,15 +804,20 @@ describe("Mutual AR/AP Offsetting — Pure Domain Validation & Netting Notice", 
           allocatedCents: 60_000,
         },
       ],
-    });
+    },
+      t,
+      defaultLocale,
+    );
 
     expect(formatCentsDecimal(60_000)).toBe("600.00");
-    expect(notice.disclaimer).toBe(NETTING_NOTICE_DISCLAIMER);
+    expect(notice.disclaimer).toBe(t("disclaimer"));
     expect(notice.markdownText).toContain("OFF-2026-0001");
     expect(notice.markdownText).toContain("INV-100");
     expect(notice.markdownText).toContain("BILL-200");
-    expect(notice.markdownText).toContain("600.00 EUR");
-    expect(notice.markdownText).toContain(NETTING_NOTICE_DISCLAIMER);
+    expect(notice.markdownText).toContain(
+      formatMoney("600.00", "EUR", defaultLocale),
+    );
+    expect(notice.markdownText).toContain(t("disclaimer"));
   });
 });
 
@@ -869,7 +879,7 @@ describe("Mutual AR/AP Offsetting — Isolated PGlite DB Integration", () => {
     expect(createRes.data.offsetNumber).toBe("OFF-2026-0001");
     expect(createRes.data.status).toBe("DRAFT");
     expect(createRes.data.totalOffsetCents).toBe(60_000);
-    expect(createRes.data.noticeDisclaimer).toBe(NETTING_NOTICE_DISCLAIMER);
+    expect(createRes.data.noticeDisclaimer).toBe(t("disclaimer"));
     expect(createRes.data.noticeMarkdown).toContain("INV-2026-001");
     expect(createRes.data.noticeMarkdown).toContain("BILL-2026-001");
     postedOffsetId = createRes.data.id;
@@ -1249,6 +1259,33 @@ describe("Mutual AR/AP Offsetting — Isolated PGlite DB Integration", () => {
     expect(foreignPost.success).toBe(false);
     if (!foreignPost.success) {
       expect(foreignPost.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    // The record: members read it, a stranger does not learn that it exists
+    const viewerRecord = await MutualOffsetRecordRepository.get(
+      postedOffsetId,
+      viewerA,
+      logger,
+      defaultLocale,
+    );
+    expect(viewerRecord.success).toBe(true);
+    if (viewerRecord.success) {
+      expect(viewerRecord.data.canManage).toBe(false);
+      expect(viewerRecord.data.total).toBe("600.00");
+      expect(viewerRecord.data.allocations.map(({ side }) => side).toSorted()).toEqual(
+        ["PAYABLE", "RECEIVABLE"],
+      );
+      expect(viewerRecord.data.noticeMarkdown).toContain("INV-2026-001");
+    }
+    const foreignRecord = await MutualOffsetRecordRepository.get(
+      postedOffsetId,
+      accountantB,
+      logger,
+      defaultLocale,
+    );
+    expect(foreignRecord.success).toBe(false);
+    if (!foreignRecord.success) {
+      expect(foreignRecord.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
     }
 
     // Outsider cannot access companyA

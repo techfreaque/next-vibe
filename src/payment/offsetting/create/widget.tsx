@@ -35,7 +35,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import listDefinition from "../list/definition";
-import { formatCentsDecimal } from "../model";
+import { formatCentsDecimal, suggestAllocations } from "../shared/model";
 import type definition from "./definition";
 
 type EligibleCandidate = NonNullable<
@@ -46,23 +46,6 @@ interface OpenDocument {
   id: string;
   documentNumber: string;
   openCents: number;
-}
-
-/** Fills the oldest documents first until the shared amount is used up. */
-function spread(
-  documents: readonly OpenDocument[],
-  total: number,
-): Map<string, number> {
-  let left = total;
-  const amounts = new Map<string, number>();
-  for (const { id, openCents } of documents) {
-    const take = Math.min(openCents, left);
-    if (take > 0) {
-      amounts.set(id, take);
-      left -= take;
-    }
-  }
-  return amounts;
 }
 
 const invoicesOf = (candidate: EligibleCandidate): OpenDocument[] =>
@@ -257,10 +240,13 @@ export function MutualOffsetCreateWidget({
       options,
     );
     form.setValue("currency", candidate.currency, options);
-    setAmounts(
-      spread(invoicesOf(candidate), candidate.maxOffsettableCents),
-      spread(billsOf(candidate), candidate.maxOffsettableCents),
+    const suggested = suggestAllocations(candidate);
+    form.setValue(
+      "receivableAllocations",
+      suggested.receivableAllocations,
+      options,
     );
+    form.setValue("payableAllocations", suggested.payableAllocations, options);
   };
   const choose = (candidate: EligibleCandidate): void => {
     setChosenKey(candidate.key);

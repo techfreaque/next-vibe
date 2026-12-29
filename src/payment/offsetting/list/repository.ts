@@ -1,14 +1,6 @@
-/**
- * Mutual AR/AP Offsetting List Repository
- *
- * Returns paginated mutual offsets (with allocations and deterministic draft
- * netting notice) AND live eligible bilateral counterparties (counterparties
- * with both open AR invoices and open approved AP bills in the same currency).
- */
-
 import "server-only";
 
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -26,20 +18,15 @@ import {
   canManageDocumentsInCompanySelection,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
-import { documentPage } from "@/finance/document-list";
+import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
 import { mutualOffsets } from "../db";
 import { scopedTranslation } from "../i18n";
+import { loadLiveBills, loadLiveInvoices } from "../shared/ledger";
 import {
-  buildDraftNettingNotice,
   formatCentsDecimal,
   matchEligibleCounterparties,
-} from "../model";
-import {
-  loadAllocationsByOffsetIds,
-  loadLiveBills,
-  loadLiveInvoices,
-} from "../shared";
+} from "../shared/model";
 import type {
   MutualOffsetListRequestOutput,
   MutualOffsetListResponseOutput,
@@ -102,10 +89,20 @@ export class MutualOffsetListRepository {
         selectedCompanyId,
       );
 
+      const pattern = data.search
+        ? documentSearchPattern(data.search)
+        : undefined;
       const where = and(
         inArray(mutualOffsets.companyId, [...companyNames.keys()]),
         data.status ? eq(mutualOffsets.status, data.status) : undefined,
         data.currency ? eq(mutualOffsets.currency, data.currency) : undefined,
+        pattern
+          ? or(
+              ilike(mutualOffsets.offsetNumber, pattern),
+              ilike(mutualOffsets.counterpartyName, pattern),
+              ilike(mutualOffsets.counterpartyTaxId, pattern),
+            )
+          : undefined,
       );
 
       const [totalRow] = await db
@@ -140,11 +137,6 @@ export class MutualOffsetListRepository {
           : Promise.resolve([]),
       ]);
 
-      const allocationsMap = await loadAllocationsByOffsetIds(
-        db,
-        rows.map((row) => row.id),
-      );
-
       return success({
         totalCount: total,
         ...pagination,
@@ -152,63 +144,16 @@ export class MutualOffsetListRepository {
         selectedCompanyName,
         canManage,
         eligibleCounterparties,
-        offsets: rows.map((row) => {
-          const allocs = allocationsMap.get(row.id) ?? [];
-          const companyName = companyNames.get(row.companyId) ?? null;
-          const notice = buildDraftNettingNotice({
-            offsetNumber: row.offsetNumber,
-            status: row.status,
-            offsetDate: row.offsetDate,
-            companyName: companyName ?? row.companyId,
-            counterpartyName: row.counterpartyName,
-            counterpartyTaxId: row.counterpartyTaxId,
-            currency: row.currency,
-            totalOffsetCents: row.totalOffsetCents,
-            writtenNoticeReference: row.writtenNoticeReference,
-            allocations: allocs.map((alloc) => ({
-              side: alloc.side,
-              documentNumber: alloc.documentNumber,
-              openBeforeCents: alloc.openBeforeCents,
-              allocatedCents: alloc.allocatedCents,
-            })),
-          });
-          return {
-            id: row.id,
-            companyId: row.companyId,
-            companyName,
-            offsetNumber: row.offsetNumber,
-            counterpartyName: row.counterpartyName,
-            counterpartyTaxId: row.counterpartyTaxId,
-            currency: row.currency,
-            offsetDate: row.offsetDate,
-            totalOffsetCents: row.totalOffsetCents,
-            totalOffsetFormatted: formatCentsDecimal(row.totalOffsetCents),
-            status: row.status,
-            arAccountId: row.arAccountId,
-            apAccountId: row.apAccountId,
-            writtenNoticeReference: row.writtenNoticeReference,
-            notes: row.notes,
-            journalEntryId: row.journalEntryId,
-            reversalJournalEntryId: row.reversalJournalEntryId,
-            postedAt: row.postedAt,
-            reversedAt: row.reversedAt,
-            createdAt: row.createdAt,
-            noticeDisclaimer: notice.disclaimer,
-            noticeMarkdown: notice.markdownText,
-            allocations: allocs.map((alloc) => ({
-              id: alloc.id,
-              side: alloc.side,
-              invoiceId: alloc.invoiceId,
-              billId: alloc.billId,
-              documentNumber: alloc.documentNumber,
-              allocatedCents: alloc.allocatedCents,
-              allocatedFormatted: formatCentsDecimal(alloc.allocatedCents),
-              openBeforeCents: alloc.openBeforeCents,
-              openBeforeFormatted: formatCentsDecimal(alloc.openBeforeCents),
-              settlementJournalEntryId: alloc.settlementJournalEntryId,
-            })),
-          };
-        }),
+        offsets: rows.map((row) => ({
+          id: row.id,
+          offsetNumber: row.offsetNumber,
+          counterpartyName: row.counterpartyName,
+          counterpartyTaxId: row.counterpartyTaxId,
+          offsetDate: row.offsetDate,
+          total: formatCentsDecimal(row.totalOffsetCents),
+          currency: row.currency,
+          status: row.status,
+        })),
       });
     } catch (error) {
       logger.error("Failed to list mutual AR/AP offsets", parseError(error));

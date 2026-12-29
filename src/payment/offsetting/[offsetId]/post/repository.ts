@@ -82,18 +82,18 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { mutualOffsetAllocations, mutualOffsets } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import {
-  buildDraftNettingNotice,
-  formatCentsDecimal,
-  parseIsoCalendarDate,
-  validateOffsetAllocations,
-} from "../../model";
-import {
   computeCumulativeFunctionalAmounts,
   ensureOffsetClearingAccount,
   loadLiveBills,
   loadLiveInvoices,
   translateOffsetValidationError,
-} from "../../shared";
+} from "../../shared/ledger";
+import {
+  buildDraftNettingNotice,
+  formatCentsDecimal,
+  parseIsoCalendarDate,
+  validateOffsetAllocations,
+} from "../../shared/model";
 import type {
   MutualOffsetPostRequestOutput,
   MutualOffsetPostResponseOutput,
@@ -272,12 +272,9 @@ export class MutualOffsetPostRepository {
             asc(mutualOffsetAllocations.id),
           );
 
-        const buildNoticeForStatus = (
-          status: typeof offset.status,
-        ): ReturnType<typeof buildDraftNettingNotice> =>
-          buildDraftNettingNotice({
+        const notice = buildDraftNettingNotice(
+          {
             offsetNumber: offset.offsetNumber,
-            status,
             offsetDate: offset.offsetDate,
             companyName: companyMeta.name,
             counterpartyName: offset.counterpartyName,
@@ -291,7 +288,10 @@ export class MutualOffsetPostRepository {
               openBeforeCents: alloc.openBeforeCents,
               allocatedCents: alloc.allocatedCents,
             })),
-          });
+          },
+          t,
+          locale,
+        );
 
         if (data.action === "POST") {
           // Idempotent replay when already posted with the same idempotencyKey
@@ -303,7 +303,6 @@ export class MutualOffsetPostRepository {
               const settlementIds = allocations
                 .map((alloc) => alloc.settlementJournalEntryId)
                 .filter((id): id is string => Boolean(id));
-              const notice = buildNoticeForStatus("POSTED");
               return success({
                 id: offset.id,
                 offsetNumber: offset.offsetNumber,
@@ -676,8 +675,6 @@ export class MutualOffsetPostRepository {
             totalOffsetCents: offset.totalOffsetCents,
             settlementCount: settlementJournalEntryIds.length,
           });
-
-          const notice = buildNoticeForStatus("POSTED");
           return success({
             id: offset.id,
             offsetNumber: offset.offsetNumber,
@@ -718,7 +715,6 @@ export class MutualOffsetPostRepository {
                       ),
                     )
                 : [];
-            const notice = buildNoticeForStatus("REVERSED");
             return success({
               id: offset.id,
               offsetNumber: offset.offsetNumber,
@@ -966,8 +962,6 @@ export class MutualOffsetPostRepository {
           companyId: offset.companyId,
           reversalCount: reversalJournalEntryIds.length,
         });
-
-        const notice = buildNoticeForStatus("REVERSED");
         return success({
           id: offset.id,
           offsetNumber: offset.offsetNumber,

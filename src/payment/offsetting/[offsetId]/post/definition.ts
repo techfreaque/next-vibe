@@ -27,7 +27,7 @@ import {
   MutualOffsetPostActionOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { NETTING_NOTICE_DISCLAIMER } from "../../model";
+import { EXAMPLE_DISCLAIMER, EXAMPLE_LETTER } from "../../shared/examples";
 
 const MutualOffsetPostWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MutualOffsetPostWidget })),
@@ -58,6 +58,14 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
   ui: { kind: "action", job: "pay-bills", scope: "company" },
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshOffsets } = await import("../../shared/refresh");
+        await refreshOffsets(logger);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: MutualOffsetPostWidgetLazy,
@@ -261,8 +269,8 @@ const { POST } = createEndpoint({
         postedAt: new Date("2026-12-07T12:00:00.000Z"),
         reversedAt: null,
         idempotentReplay: false,
-        noticeDisclaimer: NETTING_NOTICE_DISCLAIMER,
-        noticeMarkdown: `# Draft Bilateral Netting Notice — OFF-2026-0001\n\n> ${NETTING_NOTICE_DISCLAIMER}`,
+        noticeDisclaimer: EXAMPLE_DISCLAIMER,
+        noticeMarkdown: EXAMPLE_LETTER,
       },
     },
   },

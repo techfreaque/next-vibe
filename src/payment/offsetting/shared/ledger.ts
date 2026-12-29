@@ -31,8 +31,8 @@ import {
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { mutualOffsetAllocations, mutualOffsets } from "./db";
-import type { MutualOffsetT } from "./i18n";
+import { mutualOffsetAllocations, mutualOffsets } from "../db";
+import type { MutualOffsetT } from "../i18n";
 import {
   extractInvoiceCounterparty,
   normalizeCounterpartyName,

@@ -34,21 +34,21 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { mutualOffsetAllocations, mutualOffsets } from "../db";
 import { scopedTranslation } from "../i18n";
 import {
-  buildDraftNettingNotice,
-  formatCentsDecimal,
-  normalizeCounterpartyName,
-  normalizeCounterpartyTaxId,
-  parseIsoCalendarDate,
-  validateOffsetAllocations,
-} from "../model";
-import {
   loadAllocationsByOffsetIds,
   loadLiveBills,
   loadLiveInvoices,
   nextMutualOffsetNumber,
   resolveOffsetControlAccounts,
   translateOffsetValidationError,
-} from "../shared";
+} from "../shared/ledger";
+import {
+  buildDraftNettingNotice,
+  formatCentsDecimal,
+  normalizeCounterpartyName,
+  normalizeCounterpartyTaxId,
+  parseIsoCalendarDate,
+  validateOffsetAllocations,
+} from "../shared/model";
 import type {
   MutualOffsetCreateRequestOutput,
   MutualOffsetCreateResponseOutput,
@@ -139,23 +139,26 @@ export class MutualOffsetCreateRepository {
               existing.id,
             ]);
             const allocs = allocsMap.get(existing.id) ?? [];
-            const notice = buildDraftNettingNotice({
-              offsetNumber: existing.offsetNumber,
-              status: existing.status,
-              offsetDate: existing.offsetDate,
-              companyName: companyMeta.name,
-              counterpartyName: existing.counterpartyName,
-              counterpartyTaxId: existing.counterpartyTaxId,
-              currency: existing.currency,
-              totalOffsetCents: existing.totalOffsetCents,
-              writtenNoticeReference: existing.writtenNoticeReference,
-              allocations: allocs.map((alloc) => ({
-                side: alloc.side,
-                documentNumber: alloc.documentNumber,
-                openBeforeCents: alloc.openBeforeCents,
-                allocatedCents: alloc.allocatedCents,
-              })),
-            });
+            const notice = buildDraftNettingNotice(
+              {
+                offsetNumber: existing.offsetNumber,
+                offsetDate: existing.offsetDate,
+                companyName: companyMeta.name,
+                counterpartyName: existing.counterpartyName,
+                counterpartyTaxId: existing.counterpartyTaxId,
+                currency: existing.currency,
+                totalOffsetCents: existing.totalOffsetCents,
+                writtenNoticeReference: existing.writtenNoticeReference,
+                allocations: allocs.map((alloc) => ({
+                  side: alloc.side,
+                  documentNumber: alloc.documentNumber,
+                  openBeforeCents: alloc.openBeforeCents,
+                  allocatedCents: alloc.allocatedCents,
+                })),
+              },
+              t,
+              locale,
+            );
             return success({
               id: existing.id,
               offsetNumber: existing.offsetNumber,
@@ -359,23 +362,26 @@ export class MutualOffsetCreateRepository {
           .values(allocationRowsToInsert)
           .returning();
 
-        const notice = buildDraftNettingNotice({
-          offsetNumber: createdOffset.offsetNumber,
-          status: createdOffset.status,
-          offsetDate: createdOffset.offsetDate,
-          companyName: companyMeta.name,
-          counterpartyName: createdOffset.counterpartyName,
-          counterpartyTaxId: createdOffset.counterpartyTaxId,
-          currency: createdOffset.currency,
-          totalOffsetCents: createdOffset.totalOffsetCents,
-          writtenNoticeReference: createdOffset.writtenNoticeReference,
-          allocations: insertedAllocations.map((alloc) => ({
-            side: alloc.side,
-            documentNumber: alloc.documentNumber,
-            openBeforeCents: alloc.openBeforeCents,
-            allocatedCents: alloc.allocatedCents,
-          })),
-        });
+        const notice = buildDraftNettingNotice(
+          {
+            offsetNumber: createdOffset.offsetNumber,
+            offsetDate: createdOffset.offsetDate,
+            companyName: companyMeta.name,
+            counterpartyName: createdOffset.counterpartyName,
+            counterpartyTaxId: createdOffset.counterpartyTaxId,
+            currency: createdOffset.currency,
+            totalOffsetCents: createdOffset.totalOffsetCents,
+            writtenNoticeReference: createdOffset.writtenNoticeReference,
+            allocations: insertedAllocations.map((alloc) => ({
+              side: alloc.side,
+              documentNumber: alloc.documentNumber,
+              openBeforeCents: alloc.openBeforeCents,
+              allocatedCents: alloc.allocatedCents,
+            })),
+          },
+          t,
+          locale,
+        );
 
         logger.info("Mutual AR/AP offset draft created", {
           offsetId: createdOffset.id,
