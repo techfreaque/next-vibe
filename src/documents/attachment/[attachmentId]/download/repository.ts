@@ -58,6 +58,7 @@ export class AttachmentDownloadRepository {
       const record = await recordAccess(
         userId,
         attachment.companyId,
+        role,
         attachment.recordType,
         attachment.recordId,
         logger,

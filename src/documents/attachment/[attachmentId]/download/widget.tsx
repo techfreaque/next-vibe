@@ -9,6 +9,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Image } from "next-vibe/ui/components/image";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
@@ -25,6 +26,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -73,13 +75,18 @@ export function AttachmentDownloadWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
   const logger = useWidgetLogger();
+  const response = useWidgetResponse();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
-  if (!file) {
+  if (!file || response?.success === false) {
     return (
       <WidgetShell layout="compact">
-        <FormAlertWidget field={{}} />
+        {response?.success === false ? (
+          <FormAlertWidget field={{}} />
+        ) : (
+          <LoadingBlock message={t("list.widget.loading")} />
+        )}
       </WidgetShell>
     );
   }
@@ -216,7 +223,7 @@ export function AttachmentDownloadWidget(): JSX.Element {
           {file.bytesNote ?? t("download.widget.webOnly")}
         </P>
       )}
-      {file.note ? <P>{file.note}</P> : null}
+      {file.note ? <P className="wrap-anywhere">{file.note}</P> : null}
       <Details className="rounded-md border px-3 py-2">
         <Summary className="cursor-pointer text-sm font-medium">
           {t("download.widget.details")}

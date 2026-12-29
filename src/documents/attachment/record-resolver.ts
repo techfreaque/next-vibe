@@ -142,6 +142,14 @@ function resolver({
   };
 }
 
+const companyResolver = resolver({
+  table: companies,
+  id: companies.id,
+  companyId: companies.id,
+  label: sql<string>`${companies.name}`,
+  evidence: false,
+});
+
 /** Exhaustive: adding a record type without a resolver fails the type check. */
 export const recordResolvers: Record<AttachmentRecordTypeKey, RecordResolver> =
   {
@@ -198,13 +206,8 @@ export const recordResolvers: Record<AttachmentRecordTypeKey, RecordResolver> =
       label: sql<string>`concat_ws(' ', ${catalogProducts.sku}, ${catalogProducts.name})`,
       evidence: false,
     }),
-    [AttachmentRecordType.COMPANY]: resolver({
-      table: companies,
-      id: companies.id,
-      companyId: companies.id,
-      label: sql<string>`${companies.name}`,
-      evidence: false,
-    }),
+    [AttachmentRecordType.COMPANY]: companyResolver,
+    [AttachmentRecordType.PRIVATE_COMPANY]: companyResolver,
     [AttachmentRecordType.CONTACT]: resolver({
       table: contactPartners,
       id: contactPartners.id,

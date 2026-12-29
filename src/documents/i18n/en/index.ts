@@ -7,6 +7,7 @@ export const translations = {
   enums: {
     recordType: {
       company: "General company file",
+      privateCompany: "Private company file (owners and admins)",
       invoice: "Invoice",
       estimate: "Quote",
       bill: "Vendor bill",

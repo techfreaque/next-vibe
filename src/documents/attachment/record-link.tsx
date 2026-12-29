@@ -68,6 +68,7 @@ function attachmentRecordAction(
             }),
         );
       };
+    case AttachmentRecordType.PRIVATE_COMPANY:
     case AttachmentRecordType.COMPANY:
       return () => {
         void import("@/companies/[companyId]/get/definition").then(

@@ -9,6 +9,8 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Archivo general de la empresa",
+      privateCompany:
+        "Archivo privado de empresa (propietarios y administradores)",
       invoice: "Factura",
       estimate: "Presupuesto",
       bill: "Factura de proveedor",

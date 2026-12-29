@@ -23,6 +23,7 @@ import { z } from "zod";
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { expenseReports } from "@/expenses/db";
+import { hrEmployees } from "@/hr/db";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import { AttachmentRecordType } from "../enum";
@@ -63,6 +64,7 @@ beforeAll(async () => {
   await pg.exec(`
     ${looseTable(installationModuleSettings)}
     ${looseTable(expenseReports)}
+    ${looseTable(hrEmployees)}
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text NOT NULL);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, is_active boolean NOT NULL DEFAULT true
@@ -497,6 +499,38 @@ test("deletes a file on a draft quote and hides it; evidence on a journal entry 
     uploaded,
   );
   await read(await remove(own.id), z.object({ id: z.uuid() }).loose());
+});
+
+test("refuses access to financial and private company attachments for ordinary members", async () => {
+  const f = await fixture();
+  const bankLine = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO bank_statement_lines VALUES ($1, $2, '2026-04-04', 'Example', 'Transfer')",
+    [bankLine, f.companyId],
+  );
+  for (const [type, recordId] of [
+    [AttachmentRecordType.JOURNAL_ENTRY, f.entry],
+    [AttachmentRecordType.BANK_STATEMENT_LINE, bankLine],
+    [AttachmentRecordType.PRIVATE_COMPANY, f.companyId],
+  ] as const) {
+    user = f.owner;
+    const input = uploadInput(f.companyId, type, recordId);
+    const file = await read(await upload(input), uploaded);
+
+    user = await addMember(f.companyId, CompanyMemberRole.MEMBER);
+    const page = await read(await list({ companyId: f.companyId }), listed);
+    expect(page.attachments).toEqual([]);
+    expect(page.countsByType).toEqual({});
+    expect((await list({ companyId: f.companyId, recordType: type, recordId })).status).toBe(404);
+    expect((await download(file.id)).status).toBe(404);
+    expect((await upload(input)).status).toBe(403);
+    expect((await remove(file.id)).status).toBe(404);
+
+    user = await addMember(f.companyId, CompanyMemberRole.ACCOUNTANT);
+    expect((await download(file.id)).status).toBe(
+      type === AttachmentRecordType.PRIVATE_COMPANY ? 404 : 200,
+    );
+  }
 });
 
 test("deleted files are visible to owners only", async () => {

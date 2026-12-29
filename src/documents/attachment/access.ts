@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq, ne, or, type SQL } from "drizzle-orm";
+import { and, eq, ne, or, type SQL } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -102,39 +102,65 @@ export function serverError(locale: CountryLanguage): ErrorResponseType {
   });
 }
 
-/**
- * Files the caller's role may not see in a company listing: receipts on
- * expense reports that are neither their own nor of an employee they
- * manage. Undefined when the role sees every record.
- */
+const FINANCIAL_RECORD_TYPES: readonly AttachmentRecordTypeKey[] = [
+  AttachmentRecordType.BANK_STATEMENT_LINE,
+  AttachmentRecordType.JOURNAL_ENTRY,
+];
+
+const RESTRICTED_RECORD_TYPES = [
+  ...FINANCIAL_RECORD_TYPES,
+  AttachmentRecordType.PRIVATE_COMPANY,
+];
+
+export function canAccessRecordType(
+  role: CompanyRole,
+  type: AttachmentRecordTypeKey,
+): boolean {
+  if (type === AttachmentRecordType.PRIVATE_COMPANY) {
+    return ATTACHMENT_MANAGE_ROLES.includes(role);
+  }
+  return (
+    !FINANCIAL_RECORD_TYPES.includes(type) ||
+    ATTACHMENT_MANAGE_ROLES.includes(role) ||
+    role === CompanyMemberRole.ACCOUNTANT
+  );
+}
+
+/** Limit both results and counts before resolving record labels. */
 export function hiddenRecordsFilter(
   role: CompanyRole,
   companyId: string,
   userId: string,
 ): SQL | undefined {
-  if (seesAllReports(role)) {
-    return undefined;
-  }
-  return or(
-    ne(recordAttachments.recordType, AttachmentRecordType.EXPENSE_REPORT),
-    isOwnOrManagedReport(recordAttachments.recordId, companyId, userId),
+  return and(
+    ...RESTRICTED_RECORD_TYPES.filter(
+      (type) => !canAccessRecordType(role, type),
+    ).map((type) => ne(recordAttachments.recordType, type)),
+    seesAllReports(role)
+      ? undefined
+      : or(
+          ne(recordAttachments.recordType, AttachmentRecordType.EXPENSE_REPORT),
+          isOwnOrManagedReport(recordAttachments.recordId, companyId, userId),
+        ),
   );
 }
 
 /**
- * Record-level access on top of company membership. An expense report is
- * NOT_FOUND unless the caller may read the report itself; every other
- * record is open to all members. `acceptsFiles` is false once the record
- * takes no new uploads (posted, paid or cancelled expense report).
+ * Protect financial files and inherit expense-report access. Return the
+ * same response for inaccessible and missing records.
  */
 export async function recordAccess(
   userId: string,
   companyId: string,
+  role: CompanyRole,
   recordType: AttachmentRecordTypeKey,
   recordId: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<ResponseType<{ acceptsFiles: boolean }>> {
+  if (!canAccessRecordType(role, recordType)) {
+    return notFound(locale);
+  }
   if (recordType !== AttachmentRecordType.EXPENSE_REPORT) {
     return success({ acceptsFiles: true });
   }

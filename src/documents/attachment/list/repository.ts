@@ -35,7 +35,7 @@ import { companies, companyMembers } from "@/companies/db";
 import { documentSearchPattern } from "@/finance/document-list";
 
 import { recordAttachments } from "../../db";
-import { AttachmentRecordTypeDB } from "../../enum";
+import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   ATTACHMENT_MANAGE_ROLES,
@@ -44,6 +44,7 @@ import {
   companyRole,
   forbidden,
   hiddenRecordsFilter,
+  recordAccess,
   serverError,
 } from "../access";
 import {
@@ -106,6 +107,27 @@ export class AttachmentListRepository {
           message: t("errors.includeDeleted"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+      }
+
+      let acceptsFiles = true;
+      if (data.recordType && data.recordId) {
+        const record = await recordAccess(
+          userId,
+          companyId,
+          role,
+          data.recordType,
+          data.recordId,
+          logger,
+          locale,
+        );
+        if (
+          !record.success &&
+          (data.recordType !== AttachmentRecordType.EXPENSE_REPORT ||
+            record.errorType !== ErrorResponseTypes.NOT_FOUND)
+        ) {
+          return record;
+        }
+        acceptsFiles = record.success && record.data.acceptsFiles;
       }
 
       // Conditions without the record type, so group counts cover every type.
@@ -198,7 +220,7 @@ export class AttachmentListRepository {
 
       return success({
         selectedCompanyId: companyId,
-        canWrite: ATTACHMENT_WRITE_ROLES.includes(role),
+        canWrite: acceptsFiles && ATTACHMENT_WRITE_ROLES.includes(role),
         canManage,
         total,
         currentPage: page,

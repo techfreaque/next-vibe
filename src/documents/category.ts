@@ -34,7 +34,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL":
       "Find every signed order, delivery note, contract and receipt attached to your records.",
     "de-DE":
-      "Jeder unterschriebene Auftrag, Lieferschein, Vertrag und Beleg zu Ihren Vorgängen an einem Ort.",
+      "Jeder unterschriebene Auftrag, Lieferschein, Vertrag und Beleg zu deinen Vorgängen an einem Ort.",
     "pl-PL":
       "Wszystkie podpisane zamówienia, WZ-ki, umowy i dowody księgowe przypięte do Twoich dokumentów.",
     "fr-FR":

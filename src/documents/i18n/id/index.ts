@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "File umum perusahaan",
+      privateCompany: "File privat perusahaan (pemilik dan admin)",
       invoice: "Faktur",
       estimate: "Penawaran",
       bill: "Tagihan pemasok",

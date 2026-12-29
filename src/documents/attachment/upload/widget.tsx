@@ -26,7 +26,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import { AttachmentRecordType, AttachmentRecordTypeOptions } from "../../enum";
+import { AttachmentRecordTypeOptions, isCompanyFileType } from "../../enum";
 import {
   attachmentRecordPickers,
   isPickableRecordType,
@@ -88,7 +88,7 @@ export function AttachmentUploadWidget({
       return;
     }
     if (!file.size || file.size > MAX_ATTACHMENT_BYTES) {
-      setFileError("tooLarge");
+      setFileError(file.size ? "tooLarge" : "unreadable");
       return;
     }
     const next = new FileReader();
@@ -114,10 +114,13 @@ export function AttachmentUploadWidget({
     next.readAsDataURL(file);
   };
 
-  const submitText =
-    recordType === AttachmentRecordType.COMPANY
-      ? "list.widget.upload"
-      : "upload.widget.submit";
+  const submitText = isCompanyFileType(recordType)
+    ? "list.widget.upload"
+    : "upload.widget.submit";
+
+  const hasDestination = Boolean(
+    companyId && (isCompanyFileType(recordType) || recordId),
+  );
 
   if (responseOnly || (!interactive && result?.id)) {
     return (
@@ -153,6 +156,7 @@ export function AttachmentUploadWidget({
           <Div className="flex flex-wrap gap-2">
             <Button
               type="button"
+              className="whitespace-normal"
               onClick={() => {
                 void import("../[attachmentId]/download/definition").then(
                   ({ default: download }) =>
@@ -162,7 +166,7 @@ export function AttachmentUploadWidget({
                 );
               }}
             >
-              {saved.savedFilename}
+              {t("list.widget.download")}
             </Button>
             <Button
               type="button"
@@ -195,7 +199,7 @@ export function AttachmentUploadWidget({
                 ...field.children.recordType,
                 options: AttachmentRecordTypeOptions.filter(
                   (option) =>
-                    option.value === AttachmentRecordType.COMPANY ||
+                    isCompanyFileType(option.value) ||
                     isPickableRecordType(option.value),
                 ),
               }}
@@ -216,7 +220,7 @@ export function AttachmentUploadWidget({
           )}
           {!recordGiven &&
             recordType &&
-            recordType !== AttachmentRecordType.COMPANY &&
+            !isCompanyFileType(recordType) &&
             !isPickableRecordType(recordType) && (
               <UuidFieldWidget
                 fieldName="recordId"
@@ -249,7 +253,7 @@ export function AttachmentUploadWidget({
           <TextareaFieldWidget fieldName="note" field={field.children.note} />
           <TagsFieldWidget fieldName="tags" field={field.children.tags} />
           <Div className="flex justify-end gap-2">
-            {!pending && filename ? (
+            {!pending && filename && hasDestination ? (
               <SubmitButtonWidget<typeof definition.POST>
                 field={{ text: submitText }}
               />

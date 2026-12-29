@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "कंपनी की सामान्य फ़ाइल",
+      privateCompany: "कंपनी की निजी फ़ाइल (मालिक और एडमिन)",
       invoice: "इनवॉइस",
       estimate: "कोटेशन",
       bill: "विक्रेता बिल",
