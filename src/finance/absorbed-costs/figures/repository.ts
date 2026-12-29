@@ -57,7 +57,7 @@ export class AbsorbedCostFiguresRepository {
           ? { from: win.previousFrom, to: win.previousTo }
           : null;
       const [groups, earlier] = await Promise.all([
-        absorbedCostGroups(win),
+        absorbedCostGroups({ from: win.from, to: win.to }),
         before ? absorbedCostGroups(before) : null,
       ]);
       const report = shapeAbsorbedCosts(groups, win);
