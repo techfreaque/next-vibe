@@ -2027,7 +2027,33 @@ async function* transformEvents(
         ) {
           opts.logger.info(message, evidence);
         } else {
-          opts.logger.warn(message, evidence);
+          const receipt = evidence.streamFailureEvidence;
+          opts.logger.warn(message, {
+            ...evidence,
+            occurrenceEvidence: {
+              model,
+              providerRequestId: providerRequestId?.match(
+                /^[a-z0-9._:-]{1,128}$/i,
+              )?.[0],
+              providerEdgeId: providerEdgeId?.match(
+                /^[a-z0-9._:-]{1,128}$/i,
+              )?.[0],
+              errorName: next.name.match(/^[a-z][a-z0-9_.-]{0,63}$/i)?.[0],
+              attemptElapsedMs: evidence.attemptElapsedMs,
+              hasRetryTransport: receipt.enabled,
+              transportSignalAborted: receipt.transportSignalAborted,
+              callerSignalAborted: receipt.callerSignalAborted,
+              abortReason,
+              cancelSource: receipt.cancelSource,
+              nativeErrorCode: bodyReadCause.nativeErrorCode,
+              nativeCauseCode: bodyReadCause.nativeCauseCode,
+              bodyBytes: receipt.bodyBytes,
+              parsedEvents: receipt.parsedEvents,
+              finishBoundary: receipt.finishBoundary,
+              answerChars: receipt.answerChars,
+              reasoningChars: receipt.reasoningChars,
+            },
+          });
         }
         if (canFailOver) {
           const outcome = yield* failOver("body-terminated", failedAt);

@@ -1032,6 +1032,52 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("keeps the Venice body abort receipt when neither caller nor transport aborted", async () => {
+    const failure = new DOMException("Connection closed", "AbortError");
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const body = new ReadableStream<Uint8Array>(
+      {
+        start(controller): void {
+          controller.enqueue(encoder.encode(text("Partial answer.")));
+        },
+        pull(controller): void {
+          controller.error(failure);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const buffered = withBufferedToolCalls(
+      new Response(body, {
+        headers: {
+          "content-type": "text/event-stream",
+          "x-request-id": "fixture-venice",
+          "cf-ray": "0123456789abcdef-FRA",
+        },
+      }),
+      { provider: "Venice.ai", logger: { ...logger, warn } },
+    );
+
+    await expect(buffered.text()).rejects.toBe(failure);
+    expect(warn).toHaveBeenCalledWith(
+      "[Venice.ai] Upstream response body read failed",
+      expect.objectContaining({
+        occurrenceEvidence: expect.objectContaining({
+          providerRequestId: "fixture-venice",
+          providerEdgeId: "0123456789abcdef-FRA",
+          errorName: "AbortError",
+          transportSignalAborted: false,
+          callerSignalAborted: null,
+          hasRetryTransport: false,
+          abortReason: null,
+          bodyBytes: expect.any(Number),
+          parsedEvents: 1,
+          finishBoundary: null,
+          answerChars: 15,
+        }),
+      }),
+    );
+  });
+
   it.each([
     {
       abortReason: AbortReason.USER_CANCELLED,
