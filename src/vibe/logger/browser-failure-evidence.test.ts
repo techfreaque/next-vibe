@@ -83,19 +83,40 @@ it("names only the promises our code registered", () => {
   expect(ownPromiseName(undefined)).toBeNull();
 });
 
-it("remembers a player that left the page after it started", () => {
+it("keeps playback and interruption events for the correct player", () => {
   const stop = observeMediaPlays();
   const video = dom.window.document.createElement("video");
-  dom.window.document.body.append(video);
+  const otherVideo = dom.window.document.createElement("video");
+  dom.window.document.body.append(video, otherVideo);
   video.dispatchEvent(new dom.window.Event("play"));
+  otherVideo.dispatchEvent(new dom.window.Event("playing"));
+  video.dispatchEvent(new dom.window.Event("pause"));
+  expect(recentMediaPlayEvidence()).toMatchObject([
+    {
+      playingAgeMs: null,
+      interruptionEvent: "pause",
+      interruptionAgeMs: expect.any(Number),
+    },
+  ]);
+  video.dispatchEvent(new dom.window.Event("play"));
+  video.dispatchEvent(new dom.window.Event("playing"));
+  video.dispatchEvent(new dom.window.Event("abort"));
+  stop();
+  video.dispatchEvent(new dom.window.Event("emptied"));
   video.remove();
   expect(recentMediaPlayEvidence()).toMatchObject([
-    { tag: "video", connected: false, paused: true, nativeControls: false },
+    {
+      tag: "video",
+      connected: false,
+      paused: true,
+      nativeControls: false,
+      playingAgeMs: expect.any(Number),
+      interruptionEvent: "abort",
+    },
   ]);
   expect(abortFacts(null, ["transport-race"])).toMatch(
-    /^promise=unnamed abort=transport-race media=video:\d+ms:detached:paused$/,
+    /^promise=unnamed abort=transport-race media=video:\d+ms:detached:paused:playing@\d+ms:abort@\d+ms$/,
   );
-  stop();
 });
 
 it("measures nesting and the remaining stack", () => {

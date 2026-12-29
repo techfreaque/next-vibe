@@ -35,29 +35,85 @@ export function ownPromiseName(promise: WeakKey | undefined): string | null {
 
 const MEDIA_PLAY_WINDOW_MS = 60_000;
 const MEDIA_PLAY_LIMIT = 3;
-let recentPlays: { element: WeakRef<HTMLMediaElement>; at: number }[] = [];
+const MEDIA_INTERRUPTION_EVENTS = [
+  "pause",
+  "abort",
+  "emptied",
+  "error",
+] as const;
+type MediaInterruptionEvent = (typeof MEDIA_INTERRUPTION_EVENTS)[number];
 
-/** `play` does not bubble, so it is read in the capture phase. */
+interface ObservedMediaPlay {
+  element: WeakRef<HTMLMediaElement>;
+  at: number;
+  playingAt: number | null;
+  interruption: { event: MediaInterruptionEvent; at: number } | null;
+}
+
+let recentPlays: ObservedMediaPlay[] = [];
+
+/** Media playback events do not bubble, so observe them in the capture phase. */
 export function observeMediaPlays(): () => void {
-  return addWindowListener(
+  const stopPlay = addWindowListener(
     "play",
     (event) => {
       const { target } = event;
       if (target instanceof HTMLMediaElement) {
         recentPlays = [
-          { element: new WeakRef(target), at: performance.now() },
-          ...recentPlays,
+          {
+            element: new WeakRef(target),
+            at: performance.now(),
+            playingAt: null,
+            interruption: null,
+          },
+          ...recentPlays.filter(({ element }) => element.deref() !== target),
         ].slice(0, MEDIA_PLAY_LIMIT);
       }
     },
     true,
   );
+  const stopPlaying = addWindowListener(
+    "playing",
+    ({ target }) => {
+      const play = recentPlays.find(
+        ({ element }) => element.deref() === target,
+      );
+      if (play && play.playingAt === null) {
+        play.playingAt = performance.now();
+      }
+    },
+    true,
+  );
+  const stopInterruptions = MEDIA_INTERRUPTION_EVENTS.map((event) =>
+    addWindowListener(
+      event,
+      ({ target }) => {
+        const play = recentPlays.find(
+          ({ element }) => element.deref() === target,
+        );
+        if (play) {
+          play.interruption = { event, at: performance.now() };
+        }
+      },
+      true,
+    ),
+  );
+  return () => {
+    stopPlay();
+    stopPlaying();
+    for (const stop of stopInterruptions) {
+      stop();
+    }
+  };
 }
 
 export interface MediaPlayEvidence {
   [key: string]: string | number | boolean | null;
   tag: string;
   playAgeMs: number;
+  playingAgeMs: number | null;
+  interruptionEvent: MediaInterruptionEvent | null;
+  interruptionAgeMs: number | null;
   connected: boolean;
   paused: boolean;
   nativeControls: boolean;
@@ -72,13 +128,18 @@ export interface MediaPlayEvidence {
  */
 export function recentMediaPlayEvidence(): MediaPlayEvidence[] {
   const now = performance.now();
-  return recentPlays.flatMap(({ element, at }) => {
+  return recentPlays.flatMap(({ element, at, playingAt, interruption }) => {
     const media = element.deref();
     return media && now - at <= MEDIA_PLAY_WINDOW_MS
       ? [
           {
             tag: media.localName,
             playAgeMs: Math.round(now - at),
+            playingAgeMs:
+              playingAt === null ? null : Math.round(now - playingAt),
+            interruptionEvent: interruption?.event ?? null,
+            interruptionAgeMs:
+              interruption === null ? null : Math.round(now - interruption.at),
             connected: media.isConnected,
             paused: media.paused,
             nativeControls: media.controls,
@@ -394,7 +455,11 @@ export function abortFacts(
 ): string {
   const plays = recentMediaPlayEvidence().map(
     (play) =>
-      `${play.tag}:${play.playAgeMs}ms:${play.connected ? "on-page" : "detached"}:${play.paused ? "paused" : "playing"}`,
+      `${play.tag}:${play.playAgeMs}ms:${play.connected ? "on-page" : "detached"}:${play.paused ? "paused" : "playing"}:${play.playingAgeMs === null ? "no-playing-event" : `playing@${play.playingAgeMs}ms`}${
+        play.interruptionEvent === null
+          ? ""
+          : `:${play.interruptionEvent}@${play.interruptionAgeMs}ms`
+      }`,
   );
   return [
     `promise=${rejectedPromise ?? "unnamed"}`,
