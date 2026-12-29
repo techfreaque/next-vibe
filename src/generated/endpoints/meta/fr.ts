@@ -9803,9 +9803,10 @@ const chunk0: EndpointMeta[] = [
         rows: "partners",
         identity: "id",
         title: "name",
-        presentation: { priority: ["city", "kind", "email"] },
+        presentation: { priority: ["openBalance", "email", "city", "kind"] },
         columns: [
           "name",
+          "openBalance",
           "parentName",
           "email",
           "phone",
@@ -11388,6 +11389,7 @@ const chunk1: EndpointMeta[] = [
     path: ["credits", "anti-farming", "report"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Rapport de farming des crédits gratuits",
     titleShort: "Rapport de farming",
     description:
@@ -11400,6 +11402,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: {}, week: { days: 7 } },
       responses: {
         default: {
+          view: {
+            dashboard: "anti-farming-report",
+            title: "Free credit farming",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             days: 30,
             from: "2026-10-14T00:00:00.000Z",
@@ -31995,12 +32009,19 @@ const chunk2: EndpointMeta[] = [
         presentation: {
           heading: "supplierName",
           reference: "billNumber",
-          priority: ["dueDate", "status", "billTotal", "openAmount"],
+          priority: [
+            "dueDate",
+            "status",
+            "actualCost",
+            "billTotal",
+            "openAmount",
+          ],
         },
         columns: [
           "billNumber",
           "supplierName",
           "billTotal",
+          "actualCost",
           "dueDate",
           "billDate",
           "status",
@@ -35139,7 +35160,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Envoyer le devis",
+    title: "Envoyer le devis ou noter l’envoi",
     titleShort: "Envoyer le devis",
     description:
       "Envoyez le devis au client par e-mail, ou notez que vous l'avez envoyé vous-même.",
@@ -41721,7 +41742,7 @@ const chunk3: EndpointMeta[] = [
     title: "Nouveau projet",
     titleShort: "Nouveau projet",
     description:
-      "Ouvrez un projet pour un client et choisissez son mode de facturation.",
+      "Donne un nom à ton projet et indique sa date de fin si tu la connais.",
     icon: "folder-plus",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -41774,13 +41795,14 @@ const chunk3: EndpointMeta[] = [
         title: "name",
         presentation: {
           reference: "partnerName",
-          priority: ["managerName", "status", "toInvoiceAmount"],
+          priority: ["endDate", "status", "managerName"],
         },
         columns: [
           "name",
           "partnerName",
           "managerName",
           "status",
+          "endDate",
           "hoursLogged",
           "budgetHours",
           "toInvoiceAmount",
@@ -41789,6 +41811,7 @@ const chunk3: EndpointMeta[] = [
           "search",
           "scope",
           "status",
+          "onlyOverdue",
           "partnerId",
           "managerEmployeeId",
         ],
@@ -41806,6 +41829,11 @@ const chunk3: EndpointMeta[] = [
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["scope", "status"],
         presets: [
+          {
+            id: "overdue",
+            title: "enums.inbox.overdue",
+            request: { onlyOverdue: true },
+          },
           {
             id: "active",
             title: "enums.projectStatus.active",
@@ -42138,7 +42166,7 @@ const chunk3: EndpointMeta[] = [
         title: "title",
         presentation: {
           reference: "projectName",
-          priority: ["deadline", "status", "assigneeName"],
+          priority: ["dueDate", "status", "assigneeName"],
         },
         columns: [
           "title",
@@ -42146,7 +42174,7 @@ const chunk3: EndpointMeta[] = [
           "assigneeName",
           "priority",
           "tagLine",
-          "deadline",
+          "dueDate",
           "lastActivityAt",
           "status",
         ],
@@ -42167,7 +42195,7 @@ const chunk3: EndpointMeta[] = [
           appliedPage: "currentPage",
           appliedPageSize: "pageSizeApplied",
         },
-        defaultLayout: "group",
+        defaultLayout: "list",
         group: {
           field: "status",
           counts: "statusCounts",
@@ -42181,10 +42209,15 @@ const chunk3: EndpointMeta[] = [
             },
           },
         },
-        calendar: { basis: "date", field: "deadline" },
+        calendar: { basis: "date", field: "dueDate" },
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["scope", "inbox", "projectId", "status"],
         presets: [
+          {
+            id: "overdue",
+            title: "enums.inbox.overdue",
+            request: { inbox: "enums.inbox.overdue" },
+          },
           {
             id: "open",
             title: "enums.inbox.open",
@@ -42279,6 +42312,7 @@ const chunk3: EndpointMeta[] = [
               newFromPeople: false,
               lastActivityAt: "2026-12-11T09:30:00.000Z",
               deadline: "2026-12-18",
+              dueDate: "2026-12-18",
               plannedHours: 12,
               loggedHours: 7.5,
               completedAt: null,
@@ -46776,7 +46810,7 @@ const chunk4: EndpointMeta[] = [
           partnerName: "Muster Möbel GmbH",
           deliveryPartnerId: null,
           shipToName: "Muster Möbel GmbH",
-          shipToAddress: ["Hauptstraße 1", "10115 Berlin", "DE"],
+          shipToAddress: ["Hauptstraße 1", "10115 Berlin", "Germany"],
           warehouseId: "323e4567-e89b-12d3-a456-426614174000",
           warehouseName: "Main warehouse",
           estimateId: null,
