@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title: "Prodotti",
     titleShort: "Prodotti",
     description:
-      "Recuperare tutti i prodotti nel vostro catalogo. Filtra per azienda, categoria, tipo o stato attivo.",
+      "Vedi tutti i prodotti del tuo catalogo. Filtra per azienda, categoria, tipo o stato.",
     companyId: {
       label: "Società",
       description: "Filtra i prodotti appartenenti a questa azienda",
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     widget: {
       checkout: "Offerte vendute dalla piattaforma",
       checkoutHint:
-        "Controlli i piani e i pacchetti ai prezzi di questo mercato. Per collegare una vendita alla contabilità, scelga un prodotto aziendale qui sotto e configuri la sua offerta di pagamento.",
+        "Consulta i prezzi dei piani e dei pacchetti per questo mercato. Per collegare la vendita alla contabilità, scegli un prodotto aziendale qui sotto e configura la relativa offerta di pagamento.",
       checkoutReference: "Riferimento di pagamento",
       checkoutCredits: "Crediti inclusi",
       oneTime: "Prezzo una tantum",

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver estas categorías",
+        description: "No tienes permiso para ver estas categorías",
       },
       conflict: {
         title: "Conflicto",

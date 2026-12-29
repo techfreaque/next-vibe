@@ -47,8 +47,7 @@ export const translations: typeof enTranslations = {
   // Free tier product
   free: {
     name: "Kostenlos",
-    description:
-      "Starten Sie mit kostenlosen Credits - keine Karte erforderlich",
+    description: "Starte mit kostenlosen Credits. Du brauchst keine Karte.",
   },
 
   // Subscription product

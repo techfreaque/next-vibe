@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title: "Neues Produkt",
     titleShort: "Neues Produkt",
     description:
-      "Fügen Sie ein Produkt oder eine Dienstleistung zu Ihrem Katalog hinzu.",
+      "Füge deinem Katalog ein Produkt oder eine Dienstleistung hinzu.",
     name: {
       label: "Produktname",
       description: "Name des Produkts oder der Dienstleistung",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     },
     sku: {
       label: "Artikelnummer",
-      description: "Ihre eigene Nummer für das Produkt",
+      description: "Deine eigene Nummer für das Produkt",
       placeholder: "WD-001",
     },
     type: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Kategorie",
-      description: "Gruppiert Ihre Produkte in Listen",
+      description: "Gruppiert deine Produkte in Listen",
     },
     imageUrl: {
       label: "Bild-URL",
@@ -87,16 +87,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Validierungsfehler",
-        description: "Prüfen Sie die Felder und versuchen Sie es erneut",
+        description: "Prüfe die Felder und versuch es noch einmal",
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Melden Sie sich an, um ein Produkt zu erstellen",
+        description: "Melde dich an, um ein Produkt anzulegen",
       },
       forbidden: {
         title: "Kein Zugriff",
-        description:
-          "Sie haben keine Berechtigung, dieses Produkt zu erstellen",
+        description: "Du hast keine Berechtigung, dieses Produkt anzulegen",
       },
       conflict: {
         title: "Bereits vorhanden",
@@ -120,12 +119,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
     },
     success: {
       title: "Produkt erstellt",
-      description: "Ihr Produkt ist jetzt im Katalog.",
+      description: "Dein Produkt ist jetzt im Katalog.",
     },
     response: {
       id: "Produkt-ID",

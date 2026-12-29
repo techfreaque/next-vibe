@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para crear esta categoría",
+        description: "No tienes permiso para crear esta categoría",
       },
       conflict: {
         title: "Ya existe.",

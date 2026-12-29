@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     type: {
       label: "Tipo de producto",
       description: "Ya sea un servicio, bien físico o elemento digital",
-      placeholder: "Seleccione el tipo",
+      placeholder: "Elige el tipo de producto",
     },
     unit: {
       label: "Unidad",
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para crear este producto",
+        description: "No tienes permiso para crear este producto",
       },
       conflict: {
         title: "Ya existe.",

@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver este catálogo",
+        description: "No tienes permiso para ver este catálogo",
       },
       conflict: {
         title: "Conflicto",
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     widget: {
       checkout: "Ofertas de pago de la plataforma",
       checkoutHint:
-        "Consulte los planes y paquetes y sus precios para este mercado. Para vincular la venta con la contabilidad, elija abajo un producto de empresa y configure su oferta de pago.",
+        "Consulta los planes, los paquetes y sus precios en este mercado. Para vincular la venta con la contabilidad, elige un producto de tu empresa y configura su oferta de pago.",
       checkoutReference: "Referencia de pago",
       checkoutCredits: "Créditos incluidos",
       oneTime: "Precio único",

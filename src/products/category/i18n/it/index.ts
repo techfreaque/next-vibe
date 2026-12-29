@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Categoria Creato",
-      description: "La vostra categoria di prodotto è pronta.",
+      description: "La tua categoria di prodotto è pronta.",
     },
     response: {
       id: "Categoria ID",

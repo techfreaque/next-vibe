@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     results: "Resultado por producto",
   },
   errors: {
-    noChange: "Elija un campo para cambiar.",
+    noChange: "Elige el campo que quieras cambiar.",
     validation: {
       title: "Revise el valor",
       description: "Falta el valor o tiene un formato incorrecto.",

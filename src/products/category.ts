@@ -29,7 +29,7 @@ export const category: CategoryDefinition = {
   },
   description: {
     "en-US": "Manage products, services, plans and prices.",
-    "de-DE": "Verwalten Sie Produkte, Leistungen, Tarife und Preise.",
+    "de-DE": "Verwalte Produkte, Leistungen, Tarife und Preise.",
     "pl-PL": "Zarządzaj produktami, usługami, planami i cenami.",
     "fr-FR": "Gérez les produits, les services, les offres et leurs prix.",
     "it-IT": "Gestisca prodotti, servizi, piani e prezzi.",
@@ -53,7 +53,7 @@ export const category: CategoryDefinition = {
       "products-catalog-list": {
         "en-US": "Plans, credit packs and goods you sell.",
         "en-GLOBAL": "Plans, credit packs and goods you sell.",
-        "de-DE": "Tarife, Credit-Pakete und Waren, die Sie verkaufen.",
+        "de-DE": "Tarife, Guthabenpakete und Waren, die du verkaufst.",
         "pl-PL": "Plany, pakiety kredytów i towary, które sprzedajesz.",
         "fr-FR": "Offres, packs de crédits et produits que vous vendez.",
         "it-IT": "Piani, pacchetti di crediti e prodotti che vende.",

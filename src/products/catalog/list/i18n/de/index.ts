@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title: "Produkte",
     titleShort: "Produkte",
     description:
-      "Alle Produkte in Ihrem Katalog abrufen. Nach Unternehmen, Kategorie, Typ oder Status filtern.",
+      "Zeig alle Produkte in deinem Katalog an. Filtere nach Unternehmen, Kategorie, Typ oder Status.",
     companyId: {
       label: "Unternehmen",
       description: "Produkte dieses Unternehmens filtern",
@@ -50,11 +50,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Melden Sie sich an, um Ihren Katalog anzuzeigen",
+        description: "Melde dich an, um deinen Katalog zu sehen",
       },
       forbidden: {
         title: "Kein Zugriff",
-        description: "Sie haben keine Berechtigung, diesen Katalog anzuzeigen",
+        description: "Du hast keine Berechtigung, diesen Katalog zu sehen",
       },
       conflict: {
         title: "Konflikt",
@@ -78,12 +78,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
     },
     success: {
       title: "Produkte abgerufen",
-      description: "Ihre Katalogprodukte sind unten aufgelistet.",
+      description: "Unten findest du die Produkte aus deinem Katalog.",
     },
     customFilters: "Filter für eigene Felder",
     response: {
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     widget: {
       checkout: "Checkout-Angebote der Plattform",
       checkoutHint:
-        "Hier sehen Sie die Tarife und Guthabenpakete für diesen Markt. Wählen Sie unten ein Unternehmensprodukt, um ein Prozessorangebot für die Buchhaltung zu verknüpfen.",
+        "Hier findest du die Tarife und Guthabenpakete für diesen Markt. Wähle unten ein Firmenprodukt, um das Angebot des Zahlungsanbieters mit deiner Buchhaltung zu verknüpfen.",
       checkoutReference: "Checkout-Referenz",
       checkoutCredits: "Enthaltene Credits",
       oneTime: "Einmalpreis",
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       columnPrice: "Preis",
       emptyTitle: "Noch keine Produkte",
       emptyMessage:
-        "Hier liegen die Produkte und Leistungen, die Sie verkaufen. Rechnungen, Kasse und Einkauf übernehmen Preis, Einheit und Steuersatz.",
+        "Hier findest du die Produkte und Leistungen, die du verkaufst. Rechnungen, Kasse und Einkauf übernehmen Preis, Einheit und Steuersatz.",
       clearFilters: "Filter zurücksetzen",
     },
   },

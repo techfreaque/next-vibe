@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       noOffers: "Mit diesem Produkt ist kein aktives Angebot verknüpft.",
       configureOffer: "Zahlungsangebot konfigurieren",
       offerNeedsSku:
-        "Aktivieren Sie das Produkt und ergänzen Sie eine Artikelnummer, um ein Angebot zu verknüpfen.",
+        "Aktiviere das Produkt und ergänze eine Artikelnummer, um ein Angebot zu verknüpfen.",
       revenueAccount: "Erlöskonto",
       liabilityAccount: "Konto für abgegrenzte Erlöse",
       edit: "Bearbeiten",

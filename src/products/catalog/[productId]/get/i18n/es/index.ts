@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Compruebe el producto ID e inténtelo de nuevo",
+        description: "Revisa el ID del producto y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para ver este producto",
+        description: "No tienes permiso para ver este producto",
       },
       conflict: {
         title: "Conflicto",
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
       billingYearly: "Anual",
       addToInvoice: "Añadir a factura",
       details: "Detalles",
-      select: "Seleccione el producto",
+      select: "Elige un producto",
     },
   },
 };

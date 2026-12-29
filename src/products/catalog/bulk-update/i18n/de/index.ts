@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
   success: {
     title: "Produkte aktualisiert",
     description:
-      "Zu jedem ausgewählten Produkt sehen Sie, ob es geändert wurde.",
+      "Du siehst bei jedem ausgewählten Produkt, ob es geändert wurde.",
   },
   fields: {
     ids: "Produkte",
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     results: "Ergebnis je Produkt",
   },
   errors: {
-    noChange: "Wählen Sie ein Feld, das geändert werden soll.",
+    noChange: "Wähle ein Feld, das du ändern willst.",
     validation: {
       title: "Wert prüfen",
       description: "Der Wert fehlt oder hat das falsche Format.",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Nicht erlaubt",
-      description: "Für Firmenprodukte brauchen Sie Admin-Rechte.",
+      description: "Für Firmenprodukte brauchst du Admin-Rechte.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie Ihre Änderungen zuerst.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",

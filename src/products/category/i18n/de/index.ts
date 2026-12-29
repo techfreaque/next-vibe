@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     title: "Produktkategorie erstellen",
     titleShort: "Kategorie erstellen",
     description:
-      "Fügen Sie eine Kategorie zur Organisation Ihrer Katalogprodukte hinzu.",
+      "Lege eine Kategorie an, um die Produkte in deinem Katalog zu gruppieren.",
     name: {
       label: "Kategoriename",
       placeholder: "Designdienstleistungen",
@@ -51,12 +51,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Melden Sie sich an, um eine Kategorie zu erstellen",
+        description: "Melde dich an, um eine Kategorie anzulegen",
       },
       forbidden: {
         title: "Kein Zugriff",
-        description:
-          "Sie haben keine Berechtigung, diese Kategorie zu erstellen",
+        description: "Du hast keine Berechtigung, diese Kategorie anzulegen",
       },
       conflict: {
         title: "Bereits vorhanden",
@@ -80,12 +79,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
     },
     success: {
       title: "Kategorie erstellt",
-      description: "Ihre Produktkategorie ist bereit.",
+      description: "Deine Produktkategorie ist bereit.",
     },
     response: {
       id: "Kategorie-ID",

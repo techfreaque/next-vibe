@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Los datos cambiaron, vuelva a ejecutar",
+      description: "Los datos han cambiado. Vuelve a ejecutar la operación",
     },
     server: {
       title: "Error del servidor",

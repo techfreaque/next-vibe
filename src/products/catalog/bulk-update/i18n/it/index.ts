@@ -38,14 +38,14 @@ export const translations: typeof enTranslations = {
     results: "Esito per prodotto",
   },
   errors: {
-    noChange: "Scelga un campo da modificare.",
+    noChange: "Scegli il campo da modificare.",
     validation: {
       title: "Controlli il valore",
       description: "Il valore manca o ha un formato errato.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Il server non risponde. Riprovi.",
+      description: "Il server non risponde. Riprova.",
     },
     unauthorized: {
       title: "Acceda prima",
@@ -62,11 +62,11 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Qualcosa è andato storto da parte nostra. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Riprovi o ricarichi la pagina.",
+      description: "Riprova o ricarica la pagina.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -74,7 +74,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "Un'altra modifica è arrivata prima. Ricarichi e riprovi.",
+      description:
+        "Nel frattempo è stata salvata un'altra modifica. Ricarica la pagina e riprova.",
     },
   },
 };

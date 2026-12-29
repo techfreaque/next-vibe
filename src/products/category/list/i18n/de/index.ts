@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Kategorien",
     titleShort: "Kategorien",
     description:
-      "Gruppen für Ihre Produkte, zum Beispiel Dienstleistungen oder Merchandise.",
+      "Gruppen für deine Produkte, zum Beispiel Dienstleistungen oder Fanartikel.",
     companyId: {
       label: "Unternehmens-ID",
       description: "Kategorien dieses Unternehmens filtern",
@@ -30,12 +30,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Melden Sie sich an, um Kategorien anzuzeigen",
+        description: "Melde dich an, um die Kategorien zu sehen",
       },
       forbidden: {
         title: "Kein Zugriff",
-        description:
-          "Sie haben keine Berechtigung, diese Kategorien anzuzeigen",
+        description: "Du hast keine Berechtigung, diese Kategorien zu sehen",
       },
       conflict: {
         title: "Konflikt",
@@ -59,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast deine Änderungen noch nicht gespeichert",
       },
     },
     success: {

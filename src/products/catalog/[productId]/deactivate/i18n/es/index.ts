@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Compruebe el producto ID e inténtelo de nuevo",
+        description: "Revisa el ID del producto y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para desactivar este producto",
+        description: "No tienes permiso para desactivar este producto",
       },
       conflict: {
         title: "Conflicto",
