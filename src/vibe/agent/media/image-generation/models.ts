@@ -6,6 +6,7 @@ import {
   ChatModelId,
   chatModelOptionsIndex,
   isChatModelId,
+  isRetiredChatModel,
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import {
@@ -2003,6 +2004,12 @@ function chatModelToImageGenOption(
   chatModelId: ChatModelId,
   providers: (ModelProviderConfigTokenBased | ModelProviderConfigImageBased)[],
 ): ImageGenModelOption[] {
+  if (
+    isRetiredChatModel(chatModelId) ||
+    !chatModelDefinitions[chatModelId].outputs.includes("image")
+  ) {
+    return [];
+  }
   const chat = chatModelOptionsIndex[chatModelId];
   const sortedProviders = [...providers].toSorted(
     (a, b) => getProviderPrice(a) - getProviderPrice(b),

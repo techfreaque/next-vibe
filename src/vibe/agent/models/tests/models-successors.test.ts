@@ -28,6 +28,7 @@ import { ModelsListRepository } from "../list/repository";
 import { ApiProvider } from "../models";
 import { IntelligenceLevel, ModelSelectionType } from "../../skills/enum";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
+import { generateMediaGenInlineEnumContent } from "../../ai-stream/model-enums-generator/media-gen-enum-generator";
 import {
   chatModelDefinitions,
   chatModelSelectionSchema,
@@ -482,6 +483,24 @@ describe("published model selection IDs", () => {
         expect(schema.safeParse(picked).data, `${role}: ${id}`).toEqual(picked);
       }
     }
+  });
+
+  it("keeps a published image-generation ID when its chat model retires", () => {
+    const source = readFileSync(
+      new URL("../../media/image-generation/models.ts", import.meta.url),
+      "utf8",
+    );
+    const id = ChatModelId.GEMINI_3_PRO_IMAGE_PREVIEW;
+    const updated = generateMediaGenInlineEnumContent(
+      source,
+      "image",
+      {
+        ...chatModelDefinitions,
+        [id]: { ...chatModelDefinitions[id], enabled: false, outputs: ["text"] },
+      },
+      Object.entries(ChatModelId),
+    );
+    expect(updated).toContain(`  GEMINI_3_PRO_IMAGE_PREVIEW = "${id}",`);
   });
 
   it.each([

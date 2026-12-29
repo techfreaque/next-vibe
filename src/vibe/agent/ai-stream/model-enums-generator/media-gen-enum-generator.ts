@@ -24,38 +24,6 @@ interface EnumEntry {
   value: string;
 }
 
-function collectEntriesForModality(
-  modality: Modality,
-  chatDefs: Record<string, ModelDefinition>,
-  chatEnumEntries: Array<[string, string]>,
-): EnumEntry[] {
-  const entries: EnumEntry[] = [];
-  for (const [key, value] of chatEnumEntries) {
-    const def = chatDefs[value];
-    if (!def || def.enabled === false) {
-      continue;
-    }
-    if (def.outputs.includes(modality)) {
-      entries.push({ key, value });
-    }
-  }
-  return entries;
-}
-
-function spliceEnumEntries(source: string, entries: EnumEntry[]): string {
-  const beginIdx = source.indexOf(BEGIN_MARKER);
-  const endIdx = source.indexOf(END_MARKER);
-  if (beginIdx === -1 || endIdx === -1) {
-    // Return source unchanged - caller handles missing markers gracefully
-    return source;
-  }
-  const before = source.slice(0, beginIdx + BEGIN_MARKER.length);
-  const after = source.slice(endIdx);
-  const lines = entries.map((e) => `  ${e.key} = "${e.value}",`);
-  const middle = lines.length > 0 ? `\n${lines.join("\n")}\n` : "\n";
-  return before + middle + after;
-}
-
 /** Render the LLM-generated section of a media-gen enum in memory. */
 export function generateMediaGenInlineEnumContent(
   source: string,
@@ -63,12 +31,33 @@ export function generateMediaGenInlineEnumContent(
   chatDefs: Record<string, ModelDefinition>,
   chatEnumEntries: Array<[string, string]>,
 ): string {
-  const entries = collectEntriesForModality(
-    modality,
-    chatDefs,
-    chatEnumEntries,
+  const begin = source.indexOf(BEGIN_MARKER);
+  const end = source.indexOf(END_MARKER);
+  if (begin === -1 || end === -1) {
+    return source;
+  }
+  const start = begin + BEGIN_MARKER.length;
+  // This is a persisted ID enum. Keep previously published chat-backed
+  // entries when a model retires or drops the corresponding output.
+  const publishedIds = new Set(
+    [...source.slice(start, end).matchAll(/^ {2}\w+ = "([^"]+)",$/gm)].map(
+      ([, id]) => id,
+    ),
   );
-  return spliceEnumEntries(source, entries);
+  const entries: EnumEntry[] = [];
+  for (const [key, value] of chatEnumEntries) {
+    const definition = chatDefs[value];
+    if (
+      definition &&
+      (publishedIds.has(value) ||
+        (definition.enabled !== false && definition.outputs.includes(modality)))
+    ) {
+      entries.push({ key, value });
+    }
+  }
+  const lines = entries.map(({ key, value }) => `  ${key} = "${value}",`);
+  const middle = lines.length > 0 ? `\n${lines.join("\n")}\n` : "\n";
+  return source.slice(0, start) + middle + source.slice(end);
 }
 
 /** Update the LLM-generated section on disk and return whether it changed. */
