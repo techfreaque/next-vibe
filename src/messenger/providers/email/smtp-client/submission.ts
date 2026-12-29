@@ -42,8 +42,18 @@ export function classifySmtpSubmissionError(error: Error): SmtpSubmission {
       ? error.response
       : undefined;
 
-  // A local timeout/disconnect has no SMTP reply. Even a DATA command on the
-  // error does not tell us whether the final reply was lost.
+  // Nodemailer's greeting timer runs before the first SMTP command is sent.
+  if (
+    command === "CONN" &&
+    "code" in error &&
+    error.code === "ETIMEDOUT" &&
+    "timeoutType" in error &&
+    error.timeoutType === "GREETING_TIMEOUT"
+  ) {
+    return { kind: "definite", phase: "pre-submit", retryable: true, command };
+  }
+
+  // A disconnected submission can have lost the server's final reply.
   if (
     status !== undefined &&
     /^[45]\d{2}$/u.test(String(status)) &&
