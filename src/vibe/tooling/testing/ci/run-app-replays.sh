@@ -9,6 +9,10 @@ if [[ "${VIBE_RELEASE_TESTS:-}" != 1 ]]; then
 fi
 
 root=$(git rev-parse --show-toplevel)
+if [[ ! -d "$root/.git" || -s "$root/.env" || "$root" != */.tmp/image-build/* ]]; then
+  echo "This runs in the release export with an empty .env." >&2
+  exit 2
+fi
 cd "$root"
 
 export VIBE_TEST_ATLAS_URL=http://localhost:3150
@@ -80,7 +84,7 @@ export WS_PUBSUB_TYPE=redis REDIS_URL="$atlas_redis_url"
 
 for app_root in "$atlas_root" "$hermes_root"; do
   mkdir -p "$app_root"
-  git archive HEAD | tar -xf - -C "$app_root"
+  command -p git archive --format=tar HEAD | tar -x -C "$app_root"
   git init -q "$app_root"
   ln -s "$root/node_modules" "$app_root/node_modules"
   cp -a "$root/src/generated/." "$app_root/src/generated/"

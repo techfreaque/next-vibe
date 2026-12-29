@@ -130,7 +130,7 @@ if [[ "${names[0]}" != browsers && ! -e "$installed" ]]; then
   names+=(install)
   run_job 6 env -u CI "BUN_INSTALL_CACHE_DIR=$(bun pm cache)" bash -euo pipefail -c '
     mkdir "$1"
-    git archive HEAD | tar -xf - -C "$1"
+    command -p git archive --format=tar HEAD | tar -x -C "$1"
     cd "$1"
     git init -q
     : > .env # without it the setup takes the .env of a folder above

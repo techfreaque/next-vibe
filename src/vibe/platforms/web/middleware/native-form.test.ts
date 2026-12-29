@@ -90,7 +90,7 @@ describe("a form the browser posted itself", () => {
     expect(response?.headers.get("cache-control")).toBe("no-store");
     const html = await response?.text();
     expect(html).toContain('<html lang="de">');
-    expect(html).toContain("Ihr Formular wurde nicht gesendet");
+    expect(html).toContain("<h1>Deine Eingaben wurden nicht gesendet</h1>");
   });
 
   it("leaves API calls, server actions and other sites' posts alone", () => {

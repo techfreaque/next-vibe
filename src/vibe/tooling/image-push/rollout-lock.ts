@@ -13,6 +13,15 @@ import { shellQuote } from "./transfer";
 
 const HEARTBEAT_MS = 15_000;
 
+function workstationUser(): string {
+  try {
+    return userInfo().username || "unknown";
+  } catch {
+    // A minimal environment may have no account entry for the current UID.
+    return "unknown";
+  }
+}
+
 /** held: another rollout. alive: takeover refused. step: a step still runs. */
 export type RolloutRefusal = "held" | "alive" | "step" | "lost";
 
@@ -80,7 +89,7 @@ export class RolloutLock {
   }
 
   private open(mode: "new" | "takeover" | "rejoin"): Promise<HoldResult> {
-    const owner = `${userInfo().username}@${hostname()}:${String(process.pid)}`;
+    const owner = `${workstationUser()}@${hostname()}:${String(process.pid)}`;
     const child = this.spawnRemote(
       this.command(["hold", this.token, owner, this.tag, this.startedAt, mode]),
     );

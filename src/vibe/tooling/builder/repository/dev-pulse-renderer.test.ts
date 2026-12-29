@@ -32,6 +32,7 @@ const fetchableEnvironment = z.object({
 it("dispatches accepted revisions and drains the worker holding the previous revision", async () => {
   const dir = mkdtempSync(resolve(".tmp/dev-pulse-fixture-"));
   const events = join(dir, "events");
+  const finishLateReload = join(dir, "finish-late-reload");
   const release = join(dir, "release");
   const flush = join(dir, "flush");
   const workerModule = join(dir, "worker.mjs");
@@ -57,7 +58,7 @@ it("dispatches accepted revisions and drains the worker holding the previous rev
     import { setModuleRunner, setReloadWaitTimeout } from "./worker.mjs";
     export * from "./worker.mjs";
     setModuleRunner(runner);
-    setReloadWaitTimeout(300);
+    setReloadWaitTimeout(2000);
   `);
   const handler = resolve(import.meta.dir, "../../../tasks/pulse/dev-worker-handler.ts");
   writeFileSync(entry, `
@@ -119,14 +120,18 @@ it("dispatches accepted revisions and drains the worker holding the previous rev
   `);
   writeFileSync(events, "");
   const readEvents = (): string => readFileSync(events, "utf8");
-  const waitForEvent = async (pattern: RegExp): Promise<void> => {
-    for (let attempt = 0; attempt < 400; attempt++) {
-      if (pattern.test(readEvents())) {
+  const waitForEvent = async (
+    pattern: RegExp,
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    const deadline = performance.now() + 10_000;
+    while (!signal?.aborted && !pattern.test(readEvents())) {
+      if (performance.now() >= deadline) {
+        expect(readEvents()).toMatch(pattern);
         return;
       }
       await Bun.sleep(5);
     }
-    expect(readEvents()).toMatch(pattern);
   };
 
   const token = crypto.randomUUID();
@@ -207,14 +212,28 @@ it("dispatches accepted revisions and drains the worker holding the previous rev
     };
     const receiver = createDevPulseRenderer(server, token, () => undefined);
     const input: DevPulseInput = { systemLocale: "en-US" };
+    // Startup transforms must finish before testing the reload admission deadline.
+    await waitForEvent(/^accepted v1 \d+$/m);
     const previousPulse = receiver.dispatch(input);
-    void previousPulse.catch(() => undefined);
-    await waitForEvent(/^claimed v1 \d+$/m);
+    const claimWait = new AbortController();
+    await Promise.race([
+      waitForEvent(/^claimed v1 \d+$/m, claimWait.signal),
+      previousPulse.then(() => {
+        expect.unreachable("The held pulse returned before the fixture released it");
+      }),
+    ]).finally(() => claimWait.abort());
     const previousWorkerPid = Number(/^claimed v1 (\d+)$/m.exec(readEvents())?.[1]);
     process.kill(previousWorkerPid, "SIGINT");
 
-    change(leaf, 'await Bun.sleep(420); export const version = "late";');
+    change(leaf, `
+      import { existsSync } from "node:fs";
+      while (!existsSync(${JSON.stringify(finishLateReload)})) {
+        await Bun.sleep(5);
+      }
+      export const version = "late";
+    `);
     await expect(receiver.dispatch(input)).rejects.toThrow("has not accepted its reload");
+    appendFileSync(finishLateReload, "released");
     await waitForEvent(/^accepted late \d+$/m);
     expect(readEvents()).not.toContain("skip held late");
 
@@ -279,6 +298,7 @@ it("dispatches accepted revisions and drains the worker holding the previous rev
       event: "nitro:vite-env",
       data: { name: "nitro", entry },
     });
+    await waitForEvent(new RegExp(`^accepted v2 (?!${String(previousWorkerPid)}$)\\d+$`, "m"));
     const current = createDevPulseRenderer(server, token, () => undefined);
     expect((await current.dispatch(input)).tasksSucceeded).toEqual(["v2"]);
     const currentWorkerPid = Number(/^claimed v2 (\d+)$/m.exec(readEvents())?.[1]);
@@ -286,6 +306,7 @@ it("dispatches accepted revisions and drains the worker holding the previous rev
     expect(server.httpServer?.address()).toEqual(address);
     await current.drain();
   } finally {
+    appendFileSync(finishLateReload, "cleanup");
     appendFileSync(release, "cleanup");
     appendFileSync(flush, "cleanup");
     await server?.close();
@@ -297,7 +318,7 @@ it("dispatches accepted revisions and drains the worker holding the previous rev
     }
     await Bun.$`find ${dir} -delete`.quiet();
   }
-}, 15_000);
+}, 30_000);
 
 
 it.each(["SIGINT", "SIGTERM"])("keeps the CLI in charge of %s during Vite startup", (signal) => {
