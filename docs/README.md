@@ -160,6 +160,8 @@ Embed any endpoint as an isolated iframe on any website:
 </script>
 ```
 
+`vibe build` makes the script. In a fresh checkout run it once before you embed from the dev server.
+
 **Display modes:** `inline`, `modal`, `slideIn`, `bottomSheet`
 
 **Trigger modes:** `immediate`, `scroll`, `time`, `exitIntent`, `click`

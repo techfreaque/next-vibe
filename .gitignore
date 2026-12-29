@@ -24,6 +24,9 @@ __pycache__/
 # react native
 /.expo
 
+# Vibe Frame bundles (every `vibe build` makes them, build.config.ts)
+/public/vibe-frame
+
 # Legacy project-local key. Current keys live outside the checkout.
 /.vibe.key
 
