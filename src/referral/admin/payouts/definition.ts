@@ -7,18 +7,21 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
-  EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   backButton,
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
   submitButton,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -34,47 +37,217 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { adminPayoutActions } from "../../payout-actions";
+import payoutDetail from "./[requestId]/definition";
+import {
+  payoutErrorTypes,
+  payoutExample,
+  payoutSchema,
+  payoutSuccessTypes,
+} from "./shared";
 
 const AdminPayoutsContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AdminPayoutsContainer })),
+);
+
+const PayoutCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.PayoutCollectionControls })),
 );
 
 const PayoutActionContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PayoutActionContainer })),
 );
 
-const payoutExample = {
-  id: "123e4567-e89b-12d3-a456-426614174101",
-  userId: "123e4567-e89b-12d3-a456-426614174000",
-  userEmail: "partner@example.test",
-  amountCents: 2505,
-  currency: PayoutCurrency.USDC,
-  status: PayoutStatus.PENDING,
-  walletAddress: "0x46836cbe9fc7ec2040a2203149ca7e1a178ad013",
-  externalReference: null,
-  adminNotes: null,
-  rejectionReason: null,
-  createdAt: "2026-11-18T15:20:00.000Z",
-  processedAt: null,
-  partnerName: "MoeMoe AI",
-  duplicateCount: 0,
-  partnerCodes: ["moemoe"],
-  partner: {
-    confirmedCents: 12000,
-    pendingCents: 1600,
-    paidOutCents: 4000,
-    availableCents: 8000,
-    freeCents: 5495,
-    openCents: 2505,
-    openCount: 1,
-    referredUsers: 41,
-  },
-};
-
 const summaryExample = [
   { status: PayoutStatus.PENDING, count: 1, amountCents: 2505 },
   { status: PayoutStatus.APPROVED, count: 1, amountCents: 5030 },
 ];
+
+const listFields = customWidgetObject({
+  render: AdminPayoutsContainer,
+  usage: { request: "data", response: true } as const,
+  children: {
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      includeInCacheKey: true,
+      schema: z.string().trim().max(200).optional(),
+      label: "admin.payouts.fields.search.label",
+      placeholder: "admin.payouts.widget.searchPlaceholder",
+      description: "admin.payouts.fields.search.description",
+    }),
+    userId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      schema: z.uuid().optional(),
+      label: "admin.payouts.fields.userId.label",
+      hidden: true,
+      includeInCacheKey: true,
+    }),
+    requestId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      schema: z.uuid().optional(),
+      label: "admin.payouts.fields.requestId.label",
+      hidden: true,
+      includeInCacheKey: true,
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      schema: z.coerce.number().int().min(1).max(10_000_000).default(1),
+      label: "admin.payouts.fields.page.label",
+      hidden: true,
+    }),
+    limit: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      schema: z.coerce.number().int().min(1).max(100).default(20),
+      label: "admin.payouts.fields.limit.label",
+      hidden: true,
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "admin.payouts.fields.status.label" as const,
+      description: "admin.payouts.fields.status.description" as const,
+      placeholder: "admin.payouts.fields.status.all",
+      includeInCacheKey: true,
+      schema: z.enum(PayoutStatusDB).optional(),
+      options: PayoutStatusOptions,
+    }),
+    currency: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "admin.payouts.fields.currency.label" as const,
+      description: "admin.payouts.fields.currency.description" as const,
+      placeholder: "admin.payouts.fields.currency.all",
+      includeInCacheKey: true,
+      schema: z.enum(PayoutCurrencyDB).optional(),
+      options: PayoutCurrencyOptions,
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      schema: z.array(
+        z.object({
+          status: z.enum(PayoutStatusDB),
+          count: z.coerce.number(),
+          amountCents: z.coerce.number(),
+        }),
+      ),
+    }),
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.record(z.string(), z.number().int().nonnegative()).optional(),
+    }),
+    items: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.id,
+          }),
+          partnerName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "admin.payouts.widget.col.partner",
+            schema: payoutSchema.shape.partnerName,
+          }),
+          userEmail: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "admin.payouts.fields.search.label",
+            placeholder: "admin.payouts.widget.searchPlaceholder",
+            schema: payoutSchema.shape.userEmail,
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "admin.payouts.widget.col.requested",
+            fieldType: FieldDataType.DATE,
+            schema: payoutSchema.shape.createdAt,
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "admin.payouts.widget.col.method",
+            options: PayoutCurrencyOptions,
+            schema: payoutSchema.shape.currency,
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "admin.payouts.widget.col.status",
+            options: PayoutStatusOptions,
+            schema: payoutSchema.shape.status,
+          }),
+          amountCents: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "admin.payouts.widget.col.amount",
+            schema: payoutSchema.shape.amountCents,
+          }),
+          userId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.userId,
+          }),
+          walletAddress: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.walletAddress,
+          }),
+          externalReference: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.externalReference,
+          }),
+          adminNotes: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.adminNotes,
+          }),
+          rejectionReason: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.rejectionReason,
+          }),
+          processedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.processedAt,
+          }),
+          duplicateCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.duplicateCount,
+          }),
+          partnerCodes: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.partnerCodes,
+          }),
+          partner: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: payoutSchema.shape.partner,
+          }),
+        },
+      }),
+    }),
+    resultPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      schema: z.coerce.number(),
+    }),
+    pageSize: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      schema: z.coerce.number(),
+    }),
+    totalCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      schema: z.coerce.number(),
+    }),
+  },
+});
 
 /**
  * GET: list all payout requests
@@ -92,125 +265,53 @@ export const { GET } = createEndpoint({
   tags: ["tags.referral", "tags.get"],
   allowedRoles: [UserRole.ADMIN] as const,
 
-  fields: customWidgetObject({
-    render: AdminPayoutsContainer,
-    usage: { request: "data", response: true } as const,
-    children: {
-      backButton: backButton(scopedTranslation, {
-        usage: { request: "data", response: true },
-      }),
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        schema: z.string().trim().max(200).optional(),
-        label: "admin.payouts.fields.search.label",
-        description: "admin.payouts.fields.search.description",
-      }),
-      userId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        schema: z.uuid().optional(),
-        label: "admin.payouts.fields.userId.label",
-        hidden: true,
-        includeInCacheKey: true,
-      }),
-      requestId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        schema: z.uuid().optional(),
-        label: "admin.payouts.fields.requestId.label",
-        hidden: true,
-        includeInCacheKey: true,
-      }),
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        schema: z.coerce.number().int().min(1).max(10_000_000).default(1),
-        label: "admin.payouts.fields.page.label",
-        hidden: true,
-      }),
-      limit: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        schema: z.coerce.number().int().min(1).max(100).default(20),
-        label: "admin.payouts.fields.limit.label",
-        hidden: true,
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "admin.payouts.fields.status.label" as const,
-        description: "admin.payouts.fields.status.description" as const,
-        placeholder: "admin.payouts.fields.status.all",
-        schema: z.enum(PayoutStatusDB).optional(),
-        options: PayoutStatusOptions,
-      }),
-      currency: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "admin.payouts.fields.currency.label" as const,
-        description: "admin.payouts.fields.currency.description" as const,
-        placeholder: "admin.payouts.fields.currency.all",
-        schema: z.enum(PayoutCurrencyDB).optional(),
-        options: PayoutCurrencyOptions,
-      }),
-      summary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.array(
-          z.object({
-            status: z.enum(PayoutStatusDB),
-            count: z.coerce.number(),
-            amountCents: z.coerce.number(),
-          }),
-        ),
-      }),
-      items: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.array(
-          z.object({
-            id: z.string(),
-            userId: z.string(),
-            userEmail: z.string(),
-            amountCents: z.coerce.number(),
-            currency: z.enum(PayoutCurrencyDB),
-            status: z.enum(PayoutStatusDB),
-            walletAddress: z.string().nullable(),
-            externalReference: z.string().nullable().optional(),
-            adminNotes: z.string().nullable(),
-            rejectionReason: z.string().nullable(),
-            createdAt: z.string(),
-            processedAt: z.string().nullable(),
-            partnerName: z.string().nullable(),
-            /** Other open requests of the partner with the same amount, currency and wallet. */
-            duplicateCount: z.coerce.number(),
-            partnerCodes: z.array(z.string()),
-            partner: z.object({
-              confirmedCents: z.coerce.number(),
-              pendingCents: z.coerce.number(),
-              paidOutCents: z.coerce.number(),
-              availableCents: z.coerce.number(),
-              freeCents: z.coerce.number(),
-              openCents: z.coerce.number(),
-              openCount: z.coerce.number(),
-              referredUsers: z.coerce.number(),
-            }),
-          }),
-        ),
-      }),
-      resultPage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
-      }),
-      pageSize: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
-      }),
-      totalCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        schema: z.coerce.number(),
+  ui: {
+    kind: "collection",
+    recordOf: "referral-payout",
+    scope: "platform",
+    view: {
+      rows: "items",
+      identity: "id",
+      title: "partnerName",
+      presentation: {
+        reference: "userEmail",
+        priority: ["amountCents", "status", "currency", "createdAt"],
+      },
+      columns: [
+        "partnerName",
+        "userEmail",
+        "createdAt",
+        "currency",
+        "status",
+        "amountCents",
+      ],
+      filters: ["search", "status", "currency", "userId", "requestId"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "limit",
+        total: "totalCount",
+        appliedPage: "resultPage",
+        appliedPageSize: "pageSize",
+      },
+      group: {
+        field: "status",
+        filter: "status",
+        counts: "statusCounts",
+        tabs: true,
+      },
+      create: false,
+      empty: {
+        title: "admin.payouts.widget.emptyAll",
+        hint: "admin.payouts.widget.emptyAllHint",
+      },
+      controls: PayoutCollectionControls,
+      open: resourceViewRef(listFields, "items", payoutDetail.GET, {
+        urlPathParams: { requestId: "id" },
       }),
     },
-  }),
+  },
+  fields: listFields,
 
   options: {
     formOptions: { autoSubmit: true, debounceMs: 300 },
@@ -302,45 +403,8 @@ export const { GET } = createEndpoint({
     },
   },
 
-  errorTypes: {
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "errors.validation.title" as const,
-      description: "errors.validation.description" as const,
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "errors.notFound.title" as const,
-      description: "errors.notFound.description" as const,
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "errors.serverError.title" as const,
-      description: "errors.serverError.description" as const,
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "errors.network.title" as const,
-      description: "errors.network.description" as const,
-    },
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "errors.unauthorized.title" as const,
-      description: "errors.unauthorized.description" as const,
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "errors.forbidden.title" as const,
-      description: "errors.forbidden.description" as const,
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "errors.conflict.title" as const,
-      description: "errors.conflict.description" as const,
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "errors.unknown.title" as const,
-      description: "errors.unknown.description" as const,
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "errors.unsavedChanges.title" as const,
-      description: "errors.unsavedChanges.description" as const,
-    },
-  },
-  successTypes: { title: "success.title", description: "success.description" },
+  errorTypes: payoutErrorTypes,
+  successTypes: payoutSuccessTypes,
 });
 
 export async function invalidateAdminPayoutLists(
@@ -349,17 +413,19 @@ export async function invalidateAdminPayoutLists(
   const { buildKey } =
     await import("next-vibe/unified-ui/hooks/query-key-builder");
   const { queryClient } = await import("next-vibe/unified-ui/hooks/store");
-  const key = buildKey<CreateApiEndpointAny>(
-    "query",
-    GET,
-    undefined,
-    logger,
-    undefined,
+  const keys = [GET, payoutDetail.GET].map((endpoint) =>
+    buildKey<CreateApiEndpointAny>(
+      "query",
+      endpoint,
+      undefined,
+      logger,
+      undefined,
+    ),
   );
   await queryClient.invalidateQueries({
     predicate: ({ queryKey: [query] }) =>
       typeof query === "string" &&
-      (query === key || query.startsWith(`${key}-`)),
+      keys.some((key) => query === key || query.startsWith(`${key}-`)),
   });
 }
 
@@ -458,45 +524,8 @@ export const { POST } = createEndpoint({
     },
   },
 
-  errorTypes: {
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "errors.validation.title" as const,
-      description: "errors.validation.description" as const,
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "errors.notFound.title" as const,
-      description: "errors.notFound.description" as const,
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "errors.serverError.title" as const,
-      description: "errors.serverError.description" as const,
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "errors.network.title" as const,
-      description: "errors.network.description" as const,
-    },
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "errors.unauthorized.title" as const,
-      description: "errors.unauthorized.description" as const,
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "errors.forbidden.title" as const,
-      description: "errors.forbidden.description" as const,
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "errors.conflict.title" as const,
-      description: "errors.conflict.description" as const,
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "errors.unknown.title" as const,
-      description: "errors.unknown.description" as const,
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "errors.unsavedChanges.title" as const,
-      description: "errors.unsavedChanges.description" as const,
-    },
-  },
-  successTypes: { title: "success.title", description: "success.description" },
+  errorTypes: payoutErrorTypes,
+  successTypes: payoutSuccessTypes,
 });
 
 export type AdminPayoutsGetResponseOutput = typeof GET.types.ResponseOutput;

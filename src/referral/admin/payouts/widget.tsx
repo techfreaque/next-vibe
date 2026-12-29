@@ -1,7 +1,6 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   formatCurrency,
   formatDate,
@@ -23,19 +22,7 @@ import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
-import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
-import { Search } from "next-vibe/ui/components/icons/Search";
-import { Wallet } from "next-vibe/ui/components/icons/Wallet";
-import { Input } from "next-vibe/ui/components/input";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { RecordTable } from "next-vibe/ui/components/record-table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import {
   StatusPill,
@@ -57,25 +44,29 @@ import {
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetPlatform,
-  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
+import {
+  RecordFormView,
+  RecordSheet,
+  RecordSheetTitle,
+} from "next-vibe/unified-ui/templates/record/form-view";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import {
   PayoutCurrency,
-  PayoutCurrencyDB,
   PayoutStatus,
-  PayoutStatusDB,
   type PayoutStatusValue,
 } from "../../enum";
 import type { ReferralT } from "../../i18n";
@@ -84,21 +75,9 @@ import {
   canDocumentReferralPayout,
   getAdminPayoutActions,
 } from "../../payout-actions";
-import definitions, { type AdminPayoutsGetResponseOutput } from "./definition";
-
-type Payout = AdminPayoutsGetResponseOutput["items"][number];
-
-/** Work queue order: what needs a decision first, finished states last. */
-const TAB_ORDER = [
-  PayoutStatus.PENDING,
-  PayoutStatus.APPROVED,
-  PayoutStatus.PROCESSING,
-  PayoutStatus.FAILED,
-  PayoutStatus.COMPLETED,
-  PayoutStatus.REJECTED,
-] as const;
-
-const ALL_METHODS = "__all_payout_methods";
+import payoutDetail from "./[requestId]/definition";
+import definitions from "./definition";
+import type { Payout } from "./shared";
 
 const statusVariants: Record<typeof PayoutStatusValue, StatusPillVariant> = {
   [PayoutStatus.PENDING]: "info",
@@ -155,14 +134,6 @@ function nextStepKey(
     return "admin.payouts.widget.nextStep.credits";
   }
   return null;
-}
-
-function summaryByStatus(
-  summary: AdminPayoutsGetResponseOutput["summary"],
-  status: typeof PayoutStatusValue,
-): { count: number; amountCents: number } {
-  const row = summary.find((candidate) => candidate.status === status);
-  return { count: row?.count ?? 0, amountCents: row?.amountCents ?? 0 };
 }
 
 function formatPayoutValue(
@@ -250,78 +221,163 @@ function flagOf(item: Payout): PayoutFlag {
   return null;
 }
 
-export function AdminPayoutsContainer({
-  field: { children },
+function PayoutStatusPill({
+  status,
 }: {
-  field: typeof definitions.GET.fields;
+  status: Payout["status"];
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  return <StatusPill status={t(status)} variant={statusVariants[status]} />;
+}
+
+function PayoutFlagLine({ item }: { item: Payout }): JSX.Element | null {
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const flag = flagOf(item);
+  if (!flag) {
+    return null;
+  }
+  return (
+    <Span className="inline-flex items-center gap-1 text-xs font-medium text-destructive">
+      <AlertTriangle className="size-3.5 shrink-0" />
+      {flag === "over"
+        ? t("admin.payouts.widget.flagOver")
+        : t("admin.payouts.widget.flagDuplicate", {
+            count: item.duplicateCount,
+          })}
+    </Span>
+  );
+}
+
+export function PayoutCollectionControls({
+  children,
+}: {
+  children: ReactNode;
 }): JSX.Element {
   const data = useWidgetValue<typeof definitions.GET>();
   const form = useWidgetForm<typeof definitions.GET>();
   const t = useWidgetTranslation<typeof definitions.GET>();
   const locale = useWidgetLocale();
-  const response = useWidgetResponse();
+  const navigate = useRelatedEntityNavigation();
+  const read = useWidgetEndpointMutations()?.read;
+  const userId = form?.watch("userId");
+  const rows = new Map(data?.items.map((item) => [item.id, item]));
+
+  return (
+    <CollectionButtons
+      allowed
+      main={{
+        label: t("admin.payouts.manual.submit"),
+        onClick: () =>
+          navigate(
+            async () => (await import("./manual/definition")).default.POST,
+            {
+              data: userId ? { userId } : undefined,
+              renderInModal: true,
+            },
+          ),
+      }}
+      toolbarLeading={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={read?.isFetching}
+          onClick={() => {
+            void read?.refetch();
+          }}
+        >
+          {t("admin.payouts.widget.refresh")}
+        </Button>
+      }
+      rowTitle={({ id }) => {
+        const item = typeof id === "string" ? rows.get(id) : undefined;
+        return item?.partnerName ?? item?.userEmail;
+      }}
+      renderCell={(...[column, , row]) => {
+        const item = typeof row.id === "string" ? rows.get(row.id) : undefined;
+        if (!item) {
+          return undefined;
+        }
+        switch (column) {
+          case "status":
+            return (
+              <Div className="flex flex-col items-start gap-1">
+                <PayoutStatusPill status={item.status} />
+                <PayoutFlagLine item={item} />
+              </Div>
+            );
+          case "amountCents":
+            return (
+              <Span className="tabular-nums whitespace-nowrap">
+                {formatMoney(item.amountCents / 100, "USD", locale)}
+              </Span>
+            );
+          default:
+            return undefined;
+        }
+      }}
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
+
+function payoutStatusBadge(status: Payout["status"]): JSX.Element {
+  return <PayoutStatusPill status={status} />;
+}
+
+export function AdminPayoutsContainer(): JSX.Element {
+  const data = useWidgetValue<typeof definitions.GET>();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const locale = useWidgetLocale();
   const navigate = useRelatedEntityNavigation();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const platform = useWidgetPlatform();
-  const isText = isCliPlatform(platform) || isAgentPlatform(platform);
-  const { read } = useWidgetEndpointMutations() ?? {};
-  const isFetching = read?.isFetching ?? false;
-  const canAct = interactive && !responseOnly;
-  const [openId, setOpenId] = useState<string | null>(null);
-  const userId = form?.watch("userId");
-  const activeStatus = form?.watch("status");
-  const activeCurrency = form?.watch("currency");
-  const search = form?.watch("search") ?? "";
-  const page = data?.resultPage ?? 1;
-  const pageSize = data?.pageSize ?? form?.watch("limit") ?? 20;
-  const totalCount = data?.totalCount ?? 0;
-  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
-  const hasError = response?.success === false;
-  const filtered = Boolean(search || activeCurrency || activeStatus);
+  const showEvidence = isCliPlatform(platform) || isAgentPlatform(platform);
+  return (
+    <CollectionResult
+      title={t("admin.payouts.get.title")}
+      description={t("admin.payouts.widget.subtitle")}
+      empty={t("admin.payouts.widget.emptyAll")}
+      emptyHint={t("admin.payouts.widget.emptyAllHint")}
+      rows={(data?.items ?? []).map((item) => ({
+        id: item.id,
+        title: item.partnerName ?? item.userEmail,
+        facts: [
+          item.partnerName ? item.userEmail : undefined,
+          t(item.currency),
+          formatDocDate(item.createdAt, locale),
+          formatMoney(item.amountCents / 100, "USD", locale),
+        ],
+        badges: payoutStatusBadge(item.status),
+        meta: showEvidence
+          ? [
+              item.walletAddress,
+              item.externalReference,
+              item.adminNotes,
+              item.rejectionReason,
+              item.id,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : undefined,
+        onClick:
+          interactive && !responseOnly
+            ? () =>
+                navigate(() => Promise.resolve(payoutDetail.GET), {
+                  urlPathParams: { requestId: item.id },
+                })
+            : undefined,
+      }))}
+    />
+  );
+}
 
-  function setFilter(
-    key: "status" | "currency",
-    value: string | undefined,
-  ): void {
-    form.setValue("page", 1);
-    if (key === "status") {
-      form.setValue(
-        "status",
-        PayoutStatusDB.find((status) => status === value),
-      );
-    } else {
-      form.setValue(
-        "currency",
-        PayoutCurrencyDB.find((currency) => currency === value),
-      );
-    }
-  }
-
-  function clearFilters(): void {
-    form.setValue("page", 1);
-    form.setValue("search", undefined);
-    form.setValue("status", undefined);
-    form.setValue("currency", undefined);
-  }
-
-  const firstOpenIds = new Set<string>();
-  const seenPartners = new Set<string>();
-  for (const candidate of data?.items ?? []) {
-    if (isOpenStatus(candidate.status) && !seenPartners.has(candidate.userId)) {
-      seenPartners.add(candidate.userId);
-      firstOpenIds.add(candidate.id);
-    }
-  }
-
-  function money(cents: number): string {
-    return formatMoney(cents / 100, "USD", locale);
-  }
-
-  function openAction(
-    item: Payout,
-    action: (typeof adminPayoutActions)[number],
-  ): void {
+function PayoutActions({ item }: { item: Payout }): JSX.Element {
+  const t = useWidgetTranslation<typeof payoutDetail.GET>();
+  const navigate = useRelatedEntityNavigation();
+  function openAction(action: (typeof adminPayoutActions)[number]): void {
     navigate(() => Promise.resolve(definitions.POST), {
       data: { requestId: item.id, action },
       renderInModal: true,
@@ -329,7 +385,7 @@ export function AdminPayoutsContainer({
     });
   }
 
-  function openPartner(item: Payout): void {
+  function openPartner(): void {
     navigate(
       () =>
         import("@/users/view/definition").then((module) => module.default.GET),
@@ -348,7 +404,7 @@ export function AdminPayoutsContainer({
     );
   }
 
-  function prepareBill(item: Payout): void {
+  function prepareBill(): void {
     navigate(
       async () =>
         (await import("@/finance/supplier-evidence/definition")).default.POST,
@@ -362,665 +418,248 @@ export function AdminPayoutsContainer({
     );
   }
 
-  function statusPill(item: Payout): JSX.Element {
-    return (
-      <StatusPill
-        status={t(item.status)}
-        variant={statusVariants[item.status]}
-      />
-    );
-  }
-
-  function flagLine(item: Payout): JSX.Element | null {
-    const flag = flagOf(item);
-    if (!flag) {
-      return null;
-    }
-    return (
-      <Span className="inline-flex items-center gap-1 text-xs font-medium text-destructive">
-        <AlertTriangle className="size-3.5 shrink-0" />
-        {flag === "over"
-          ? t("admin.payouts.widget.flagOver")
-          : t("admin.payouts.widget.flagDuplicate", {
-              count: item.duplicateCount,
-            })}
-      </Span>
-    );
-  }
-
-  function rowActions(item: Payout): JSX.Element | null {
-    if (!canAct) {
-      return null;
-    }
-    const actions = getAdminPayoutActions(item);
-    const primary = actions.find((action) => action !== "reject");
-    const canReject = actions.includes("reject");
-    const overCommitted =
-      isOpenStatus(item.status) && item.partner.freeCents < 0;
-    return (
-      <Div className="flex items-center justify-end gap-1">
-        {primary && (
+  const actions = getAdminPayoutActions(item);
+  const primary = actions.find((action) => action !== "reject");
+  const canReject = actions.includes("reject");
+  const overCommitted = isOpenStatus(item.status) && item.partner.freeCents < 0;
+  return (
+    <Div className="flex items-center justify-end gap-1">
+      {primary && (
+        <Button
+          type="button"
+          size="sm"
+          variant={overCommitted ? "outline" : "default"}
+          className="h-8"
+          aria-label={t("admin.payouts.widget.actionFor", {
+            action: t(actionLabels[primary]),
+            email: item.userEmail,
+          })}
+          onClick={() => openAction(primary)}
+        >
+          {primary === "approve" && overCommitted
+            ? t("admin.payouts.widget.approveOverBalance")
+            : t(actionLabels[primary])}
+        </Button>
+      )}
+      {!primary && canReject && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8"
+          aria-label={t("admin.payouts.widget.actionFor", {
+            action: t(actionLabels.reject),
+            email: item.userEmail,
+          })}
+          onClick={() => openAction("reject")}
+        >
+          {t(actionLabels.reject)}
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            size="sm"
-            variant={overCommitted ? "outline" : "default"}
-            className="h-8"
-            aria-label={t("admin.payouts.widget.actionFor", {
-              action: t(actionLabels[primary]),
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground"
+            aria-label={t("admin.payouts.widget.moreFor", {
               email: item.userEmail,
             })}
-            onClick={(event) => {
-              event.stopPropagation();
-              openAction(item, primary);
-            }}
           >
-            {primary === "approve" && overCommitted
-              ? t("admin.payouts.widget.approveOverBalance")
-              : t(actionLabels[primary])}
+            <MoreHorizontal className="size-4" />
           </Button>
-        )}
-        {!primary && canReject && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-8"
-            aria-label={t("admin.payouts.widget.actionFor", {
-              action: t(actionLabels.reject),
-              email: item.userEmail,
-            })}
-            onClick={(event) => {
-              event.stopPropagation();
-              openAction(item, "reject");
-            }}
-          >
-            {t(actionLabels.reject)}
-          </Button>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 text-muted-foreground"
-              aria-label={t("admin.payouts.widget.moreFor", {
-                email: item.userEmail,
-              })}
-              onClick={(event) => event.stopPropagation()}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48" stopPropagation>
+          <DropdownMenuItem onSelect={() => openPartner()}>
+            {t("admin.payouts.widget.openPartner")}
+          </DropdownMenuItem>
+          {item.partnerCodes[0] && (
+            <DropdownMenuItem
+              onSelect={() => openCodeReport(item.partnerCodes[0] ?? "")}
             >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48" stopPropagation>
-            <DropdownMenuItem onSelect={() => openPartner(item)}>
-              {t("admin.payouts.widget.openPartner")}
+              {t("admin.payouts.widget.codeReport")}
             </DropdownMenuItem>
-            {item.partnerCodes[0] && (
+          )}
+          {canDocumentReferralPayout(item) && (
+            <DropdownMenuItem onSelect={() => prepareBill()}>
+              {t("admin.payouts.widget.prepareBill")}
+            </DropdownMenuItem>
+          )}
+          {primary && canReject && (
+            <>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
-                onSelect={() => openCodeReport(item.partnerCodes[0] ?? "")}
+                className="text-destructive focus:text-destructive"
+                onSelect={() => openAction("reject")}
               >
-                {t("admin.payouts.widget.codeReport")}
+                {t("admin.payouts.widget.rejectEllipsis")}
               </DropdownMenuItem>
-            )}
-            {canDocumentReferralPayout(item) && (
-              <DropdownMenuItem onSelect={() => prepareBill(item)}>
-                {t("admin.payouts.widget.prepareBill")}
-              </DropdownMenuItem>
-            )}
-            {primary && canReject && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={() => openAction(item, "reject")}
-                >
-                  {t("admin.payouts.widget.rejectEllipsis")}
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </Div>
-    );
-  }
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </Div>
+  );
+}
 
-  function details(item: Payout): JSX.Element {
-    const nextStep = nextStepKey(item);
-    const overCommitted =
-      isOpenStatus(item.status) && item.partner.freeCents < 0;
-    const firstOpenOfPartner = firstOpenIds.has(item.id);
-    return (
-      <Div className="flex min-w-0 flex-col gap-3 text-sm">
-        {overCommitted && (
-          <Span className="font-medium text-destructive">
-            {!firstOpenOfPartner
-              ? t("admin.payouts.widget.overBalanceShort")
-              : item.partner.openCount > 1
-                ? t("admin.payouts.widget.overBalance", {
-                    count: item.partner.openCount,
-                    open: money(item.partner.openCents),
-                    available: money(item.partner.availableCents),
-                  })
-                : t("admin.payouts.widget.overBalanceSingle", {
-                    amount: money(item.amountCents),
-                    available: money(item.partner.availableCents),
-                  })}
-          </Span>
+function PayoutEvidence({ item }: { item: Payout }): JSX.Element {
+  const t = useWidgetTranslation<typeof payoutDetail.GET>();
+  const locale = useWidgetLocale();
+  const money = (cents: number): string =>
+    formatMoney(cents / 100, "USD", locale);
+  const nextStep = nextStepKey(item);
+  const overCommitted = isOpenStatus(item.status) && item.partner.freeCents < 0;
+  return (
+    <Div className="flex min-w-0 flex-col gap-3 text-sm">
+      {overCommitted && (
+        <Span className="font-medium text-destructive">
+          {item.partner.openCount > 1
+            ? t("admin.payouts.widget.overBalance", {
+                count: item.partner.openCount,
+                open: money(item.partner.openCents),
+                available: money(item.partner.availableCents),
+              })
+            : t("admin.payouts.widget.overBalanceSingle", {
+                amount: money(item.amountCents),
+                available: money(item.partner.availableCents),
+              })}
+        </Span>
+      )}
+      {item.duplicateCount > 0 && isOpenStatus(item.status) && (
+        <Span className="font-medium text-destructive">
+          {t("admin.payouts.widget.possibleDuplicate", {
+            count: item.duplicateCount,
+          })}
+        </Span>
+      )}
+      {nextStep && <Span className="text-muted-foreground">{t(nextStep)}</Span>}
+      <DetailGrid columns={3}>
+        <DetailField
+          label={t("admin.payouts.widget.freeLabel")}
+          value={
+            <Span
+              className={
+                item.partner.freeCents < 0
+                  ? "tabular-nums text-destructive"
+                  : "tabular-nums"
+              }
+            >
+              {money(item.partner.freeCents)}
+            </Span>
+          }
+        />
+        <DetailField
+          label={t("admin.payouts.widget.earnedLabel")}
+          value={t("admin.payouts.widget.earnedValue", {
+            confirmed: money(item.partner.confirmedCents),
+            pending: money(item.partner.pendingCents),
+          })}
+        />
+        <DetailField
+          label={t("admin.payouts.widget.paidLabel")}
+          value={money(item.partner.paidOutCents)}
+        />
+        <DetailField
+          label={t("admin.payouts.widget.codesLabel")}
+          value={
+            item.partnerCodes.length > 0
+              ? t("admin.payouts.widget.codesValue", {
+                  codes: item.partnerCodes.join(", "),
+                  referred: item.partner.referredUsers,
+                })
+              : t("admin.payouts.widget.partnerNoCodes", {
+                  referred: item.partner.referredUsers,
+                })
+          }
+        />
+        <DetailField
+          label={t("admin.payouts.widget.valueLabel")}
+          value={formatPayoutValue(item, locale, t)}
+        />
+        {item.processedAt && (
+          <DetailField
+            label={t("admin.payouts.widget.updatedLabel")}
+            value={formatDate(new Date(item.processedAt), locale, "PP p")}
+          />
         )}
-        {item.duplicateCount > 0 && isOpenStatus(item.status) && (
-          <Span className="font-medium text-destructive">
-            {t("admin.payouts.widget.possibleDuplicate", {
-              count: item.duplicateCount,
-            })}
-          </Span>
+        {item.rejectionReason && (
+          <DetailField
+            label={t("admin.payouts.fields.rejectionReason.label")}
+            value={item.rejectionReason}
+          />
         )}
-        {nextStep && (
-          <Span className="text-muted-foreground">{t(nextStep)}</Span>
+        {item.adminNotes && (
+          <DetailField
+            label={t("admin.payouts.fields.adminNotes.label")}
+            value={item.adminNotes}
+          />
         )}
-        <DetailGrid columns={3}>
-          <DetailField
-            label={t("admin.payouts.widget.freeLabel")}
-            value={
-              <Span
-                className={
-                  item.partner.freeCents < 0
-                    ? "tabular-nums text-destructive"
-                    : "tabular-nums"
-                }
-              >
-                {money(item.partner.freeCents)}
-              </Span>
-            }
-          />
-          <DetailField
-            label={t("admin.payouts.widget.earnedLabel")}
-            value={t("admin.payouts.widget.earnedValue", {
-              confirmed: money(item.partner.confirmedCents),
-              pending: money(item.partner.pendingCents),
-            })}
-          />
-          <DetailField
-            label={t("admin.payouts.widget.paidLabel")}
-            value={money(item.partner.paidOutCents)}
-          />
-          <DetailField
-            label={t("admin.payouts.widget.codesLabel")}
-            value={
-              item.partnerCodes.length > 0
-                ? t("admin.payouts.widget.codesValue", {
-                    codes: item.partnerCodes.join(", "),
-                    referred: item.partner.referredUsers,
-                  })
-                : t("admin.payouts.widget.partnerNoCodes", {
-                    referred: item.partner.referredUsers,
-                  })
-            }
-          />
-          <DetailField
-            label={t("admin.payouts.widget.valueLabel")}
-            value={formatPayoutValue(item, locale, t)}
-          />
-          {item.processedAt && (
-            <DetailField
-              label={t("admin.payouts.widget.updatedLabel")}
-              value={formatDate(new Date(item.processedAt), locale, "PP p")}
-            />
-          )}
-          {item.rejectionReason && (
-            <DetailField
-              label={t("admin.payouts.fields.rejectionReason.label")}
-              value={item.rejectionReason}
-            />
-          )}
-          {item.adminNotes && (
-            <DetailField
-              label={t("admin.payouts.fields.adminNotes.label")}
-              value={item.adminNotes}
-            />
-          )}
-          {item.walletAddress && (
-            <CopyValue
-              value={item.walletAddress}
-              label={t("payout.fields.walletAddress.label")}
-              copyLabel={t("admin.payouts.widget.copy")}
-              copiedLabel={t("admin.payouts.widget.copied")}
-            />
-          )}
-          {item.externalReference && (
-            <CopyValue
-              value={item.externalReference}
-              label={t("admin.payouts.manual.reference")}
-              copyLabel={t("admin.payouts.widget.copy")}
-              copiedLabel={t("admin.payouts.widget.copied")}
-            />
-          )}
+        {item.walletAddress && (
           <CopyValue
-            value={item.id}
-            label={t("admin.payouts.widget.reference")}
+            value={item.walletAddress}
+            label={t("payout.fields.walletAddress.label")}
             copyLabel={t("admin.payouts.widget.copy")}
             copiedLabel={t("admin.payouts.widget.copied")}
           />
-        </DetailGrid>
-      </Div>
-    );
-  }
-
-  const items = data?.items ?? [];
-  const columns = [
-    { id: "partner", label: t("admin.payouts.widget.col.partner") },
-    { id: "requested", label: t("admin.payouts.widget.col.requested") },
-    { id: "method", label: t("admin.payouts.widget.col.method") },
-    { id: "status", label: t("admin.payouts.widget.col.status") },
-    {
-      id: "amount",
-      label: t("admin.payouts.widget.col.amount"),
-      numeric: true,
-    },
-    ...(canAct
-      ? [{ id: "actions", label: t("admin.payouts.widget.col.actions") }]
-      : []),
-  ];
-  function partnerCell(item: Payout): JSX.Element {
-    return (
-      <Div className="flex min-w-0 flex-col">
-        <Span className="truncate font-medium">
-          {item.partnerName ?? item.userEmail}
-        </Span>
-        {item.partnerName && (
-          <Span className="truncate text-xs text-muted-foreground">
-            {item.userEmail}
-          </Span>
         )}
-        {flagLine(item)}
-      </Div>
-    );
-  }
-
-  function dateCell(item: Payout): JSX.Element {
-    return (
-      <Span className="whitespace-nowrap text-muted-foreground">
-        {formatDocDate(item.createdAt, locale)}
-      </Span>
-    );
-  }
-
-  function methodCell(item: Payout): JSX.Element {
-    return <Span className="whitespace-nowrap">{t(item.currency)}</Span>;
-  }
-
-  function amountCell(item: Payout): JSX.Element {
-    return <Span className="font-semibold">{money(item.amountCents)}</Span>;
-  }
-
-  const rows = items.map((item) => ({
-    id: item.id,
-    onOpen: (): void => setOpenId(openId === item.id ? null : item.id),
-    expanded: openId === item.id ? details(item) : undefined,
-    cells: {
-      partner: partnerCell(item),
-      requested: dateCell(item),
-      method: methodCell(item),
-      status: statusPill(item),
-      amount: amountCell(item),
-      actions: rowActions(item),
-    },
-  }));
-
-  const compact = (
-    <Div className="flex min-w-0 flex-col gap-2">
-      {items.map((item) => (
-        <Div
-          key={item.id}
-          className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-3"
-        >
-          <Div className="flex min-w-0 items-start justify-between gap-3">
-            <Div className="flex min-w-0 flex-col">
-              <Span className="truncate text-sm font-semibold">
-                {item.partnerName ?? item.userEmail}
-              </Span>
-              <Span className="truncate text-xs text-muted-foreground">
-                {t("admin.payouts.widget.compactMeta", {
-                  method: t(item.currency),
-                  date: formatDocDate(item.createdAt, locale),
-                })}
-                {isText ? ` · ${money(item.amountCents)}` : ""}
-              </Span>
-            </Div>
-            <Div className="flex shrink-0 flex-col items-end gap-1">
-              {!isText && (
-                <Span className="text-sm font-semibold tabular-nums">
-                  {money(item.amountCents)}
-                </Span>
-              )}
-              {statusPill(item)}
-            </Div>
-          </Div>
-          {flagLine(item)}
-          {(isText || openId === item.id) && details(item)}
-          {canAct && (
-            <Div className="flex items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-9 px-2 text-muted-foreground"
-                aria-expanded={openId === item.id}
-                onClick={() => setOpenId(openId === item.id ? null : item.id)}
-              >
-                {openId === item.id
-                  ? t("admin.payouts.widget.hideDetails")
-                  : t("admin.payouts.widget.showDetails")}
-              </Button>
-              {rowActions(item)}
-            </Div>
-          )}
-        </Div>
-      ))}
+        {item.externalReference && (
+          <CopyValue
+            value={item.externalReference}
+            label={t("admin.payouts.manual.reference")}
+            copyLabel={t("admin.payouts.widget.copy")}
+            copiedLabel={t("admin.payouts.widget.copied")}
+          />
+        )}
+        <CopyValue
+          value={item.id}
+          label={t("admin.payouts.widget.reference")}
+          copyLabel={t("admin.payouts.widget.copy")}
+          copiedLabel={t("admin.payouts.widget.copied")}
+        />
+      </DetailGrid>
     </Div>
   );
+}
 
-  const allCount = (data?.summary ?? []).reduce(
-    (sum, row) => sum + row.count,
-    0,
-  );
-  const tabs: { value: typeof PayoutStatusValue | undefined; count: number }[] =
-    [
-      { value: undefined, count: allCount },
-      ...TAB_ORDER.map((status) => ({
-        value: status,
-        count: summaryByStatus(data?.summary ?? [], status).count,
-      })),
-    ];
-  const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(totalCount, page * pageSize);
-  const scopedEmail = userId ? (items[0]?.userEmail ?? null) : null;
+export function PayoutDetailWidget(): JSX.Element {
+  const item = useWidgetValue<typeof payoutDetail.GET>()?.payout;
+  const t = useWidgetTranslation<typeof payoutDetail.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+
+  if (!item) {
+    return <FormAlertWidget field={{}} />;
+  }
 
   return (
-    <WidgetShell layout="page" className="min-w-0">
-      <WidgetHeader
-        size="page"
-        title={t("admin.payouts.get.title")}
-        subtitle={t("admin.payouts.widget.subtitle")}
-        backButton={
-          canAct ? (
-            <NavigateButtonWidget field={children.backButton} />
-          ) : undefined
-        }
-        actions={
-          canAct ? (
-            <Div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() =>
-                  navigate(
-                    async () =>
-                      (await import("./manual/definition")).default.POST,
-                    {
-                      data: userId ? { userId } : undefined,
-                      renderInModal: true,
-                    },
-                  )
-                }
-              >
-                {t("admin.payouts.manual.submit")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                aria-label={t("admin.payouts.widget.refresh")}
-                disabled={isFetching}
-                onClick={() => {
-                  void read?.refetch();
-                }}
-              >
-                <RefreshCw
-                  className={isFetching ? "size-4 animate-spin" : "size-4"}
-                />
-                <Span className="hidden @sm:inline">
-                  {t("admin.payouts.widget.refresh")}
-                </Span>
-              </Button>
-            </Div>
-          ) : undefined
-        }
-      />
-      {userId && (
-        <Div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
-          <Span className="min-w-0 [overflow-wrap:anywhere]">
-            {t("admin.payouts.widget.partnerScope", {
-              email: scopedEmail ?? t("admin.payouts.fields.userId.label"),
-            })}
-          </Span>
-          {canAct && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="ms-auto h-8"
-              onClick={() => {
-                form.setValue("page", 1);
-                form.setValue("userId", undefined);
-              }}
-            >
-              {t("admin.payouts.widget.showAllPartners")}
-            </Button>
-          )}
-        </Div>
-      )}
-      <FormAlertWidget field={{}} />
-      <Div className="flex min-w-0 flex-col gap-3">
-        {data && (
-          <Div
-            role="tablist" // oxlint-disable-line jsx-a11y/prefer-tag-over-role -- Shared UI has no cross-platform tablist component.
-            ariaLabel={t("admin.payouts.fields.status.label")}
-            className="flex min-w-0 flex-wrap gap-1.5 pb-1"
-          >
-            {tabs.map(({ value, count }) => {
-              const selected = activeStatus === value;
-              const alert =
-                count > 0 &&
-                (value === PayoutStatus.PENDING ||
-                  value === PayoutStatus.FAILED);
-              return (
-                <Button
-                  key={value ?? "all"}
-                  type="button"
-                  size="sm"
-                  role="tab"
-                  aria-selected={selected}
-                  variant={selected ? "secondary" : "ghost"}
-                  className="h-9 shrink-0 gap-1.5"
-                  disabled={!canAct}
-                  onClick={() => setFilter("status", value)}
-                >
-                  {value ? t(value) : t("admin.payouts.widget.tabAll")}
-                  <Span
-                    className={
-                      alert
-                        ? value === PayoutStatus.FAILED
-                          ? "rounded-full bg-destructive/10 px-1.5 text-xs tabular-nums text-destructive"
-                          : "rounded-full bg-warning/15 px-1.5 text-xs tabular-nums text-warning"
-                        : "rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground"
-                    }
-                  >
-                    {count.toLocaleString(stableIntlLocale(locale))}
-                  </Span>
-                </Button>
-              );
-            })}
-          </Div>
-        )}
-        {canAct && (
-          <Div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Div className="relative min-w-0 flex-1 basis-56 @md:max-w-sm">
-              <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="text"
-                name="search"
-                className="h-9 ps-8"
-                aria-label={t("admin.payouts.fields.search.label")}
-                placeholder={t("admin.payouts.widget.searchPlaceholder")}
-                value={search}
-                onChangeText={(value) => {
-                  form.setValue("page", 1);
-                  form.setValue("search", value || undefined);
-                }}
-              />
-            </Div>
-            <Select
-              value={activeCurrency ?? ALL_METHODS}
-              onValueChange={(value) =>
-                setFilter("currency", value === ALL_METHODS ? undefined : value)
-              }
-            >
-              <SelectTrigger
-                className={
-                  activeCurrency
-                    ? "h-9 w-auto min-w-36 border-primary"
-                    : "h-9 w-auto min-w-36"
-                }
-                aria-label={t("admin.payouts.fields.currency.label")}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_METHODS}>
-                  {t("admin.payouts.fields.currency.all")}
-                </SelectItem>
-                {PayoutCurrencyDB.map((currency) => (
-                  <SelectItem key={currency} value={currency}>
-                    {t(currency)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {filtered && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-9"
-                onClick={clearFilters}
-              >
-                {t("admin.payouts.widget.clear")}
-              </Button>
-            )}
-            {data && (
-              <Span
-                aria-live="polite"
-                className="ms-auto text-sm tabular-nums text-muted-foreground"
-              >
-                {t("admin.payouts.widget.results", {
-                  count: totalCount.toLocaleString(stableIntlLocale(locale)),
-                })}
-              </Span>
-            )}
-          </Div>
-        )}
-        {hasError && (
-          <EmptyBlock
-            icon={<AlertTriangle className="size-6" />}
-            title={t("admin.payouts.widget.loadFailed")}
-            message={response?.message}
-            action={
-              canAct
-                ? {
-                    label: t("admin.payouts.widget.retry"),
-                    onClick: () => {
-                      void read?.refetch();
-                    },
-                  }
-                : undefined
-            }
+    <RecordFormView
+      locale={locale}
+      title={item.partnerName ?? item.userEmail}
+      buttons={
+        interactive && !responseOnly ? <PayoutActions item={item} /> : undefined
+      }
+    >
+      <RecordSheet>
+        <RecordSheetTitle
+          title={item.partnerName ?? item.userEmail}
+          subtitle={item.partnerName ? item.userEmail : undefined}
+          badges={<PayoutStatusPill status={item.status} />}
+        />
+        <DetailGrid columns={2}>
+          <DetailField
+            label={t("admin.payouts.widget.col.method")}
+            value={t(item.currency)}
           />
-        )}
-        {!data && !hasError && (
-          <LoadingBlock message={t("admin.payouts.widget.loading")} size="sm" />
-        )}
-        {data && !hasError && items.length === 0 && (
-          <EmptyBlock
-            icon={<Wallet className="size-6" />}
-            title={
-              filtered
-                ? t("admin.payouts.widget.empty")
-                : t("admin.payouts.widget.emptyAll")
-            }
-            message={
-              filtered
-                ? t("admin.payouts.widget.emptyHint")
-                : t("admin.payouts.widget.emptyAllHint")
-            }
-            action={
-              canAct && filtered
-                ? {
-                    label: t("admin.payouts.widget.clear"),
-                    onClick: clearFilters,
-                  }
-                : undefined
-            }
+          <DetailField
+            label={t("admin.payouts.widget.col.requested")}
+            value={formatDate(new Date(item.createdAt), locale, "PP p")}
           />
-        )}
-        {data && !hasError && items.length > 0 && (
-          <Div
-            className={
-              isFetching
-                ? "min-w-0 opacity-60 transition-opacity"
-                : "min-w-0 transition-opacity"
-            }
-          >
-            <RecordTable
-              label={t("admin.payouts.get.title")}
-              columns={columns}
-              rows={rows}
-              compact={compact}
-            />
-          </Div>
-        )}
-        {data && !hasError && totalCount > 0 && (
-          <Div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <Span className="text-sm tabular-nums text-muted-foreground">
-              {t("admin.payouts.widget.showing", {
-                from: from.toLocaleString(stableIntlLocale(locale)),
-                to: to.toLocaleString(stableIntlLocale(locale)),
-                total: totalCount.toLocaleString(stableIntlLocale(locale)),
-              })}
-            </Span>
-            {canAct && pageCount > 1 && (
-              <Div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={page <= 1 || isFetching}
-                  onClick={() => form.setValue("page", page - 1)}
-                >
-                  {t("admin.payouts.widget.previous")}
-                </Button>
-                <Span className="text-sm tabular-nums text-muted-foreground">
-                  {t("admin.payouts.widget.page", {
-                    page,
-                    total: pageCount,
-                  })}
-                </Span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={page >= pageCount || isFetching}
-                  onClick={() => form.setValue("page", page + 1)}
-                >
-                  {t("admin.payouts.widget.next")}
-                </Button>
-              </Div>
-            )}
-          </Div>
-        )}
-      </Div>
-    </WidgetShell>
+        </DetailGrid>
+        <PayoutEvidence item={item} />
+      </RecordSheet>
+    </RecordFormView>
   );
 }
 

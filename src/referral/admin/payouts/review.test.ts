@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { bindResourceViewRef, resolveResourceView } from "next-vibe/core/definition/resource-view-resolver";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -10,7 +11,9 @@ import ledger from "@/credits/history/definition";
 
 import { PayoutCurrency, PayoutStatus } from "../../enum";
 import { getAdminPayoutActions } from "../../payout-actions";
+import payoutDetail from "./[requestId]/definition";
 import payouts from "./definition";
+import { payoutExample } from "./shared";
 
 const customer: JwtPrivatePayloadType = {
   isPublic: false,
@@ -22,7 +25,7 @@ const customer: JwtPrivatePayloadType = {
 describe("credit grants and partner payout review", () => {
   test("only administrators can verify a recipient, grant credits or review payouts", () => {
     const admin: JwtPrivatePayloadType = { ...customer, roles: [UserRole.ADMIN] };
-    for (const endpoint of [grant.GET, grant.POST, payouts.GET, payouts.POST]) {
+    for (const endpoint of [grant.GET, grant.POST, payouts.GET, payouts.POST, payoutDetail.GET]) {
       expect(
         permissionsRegistry.validateEndpointAccess(endpoint, customer, Platform.NEXT_API).allowed,
       ).toBe(false);
@@ -90,6 +93,31 @@ describe("credit grants and partner payout review", () => {
     expect(payouts.GET.responseSchema.parse(payouts.GET.examples.responses?.empty).items).toEqual(
       [],
     );
+  });
+
+  test("opens the selected payout by ID independently of the list filters", () => {
+    const plan = resolveResourceView(payouts.GET, payouts.GET.ui?.view, () => payoutDetail.GET);
+    expect(plan.ok ? plan.plan.view.filters : plan.issues).toEqual([
+      "search",
+      "status",
+      "currency",
+      "userId",
+      "requestId",
+    ]);
+    const open = plan.ok ? plan.plan.view.open : undefined;
+    expect(open).toBeDefined();
+    if (open) {
+      expect(
+        bindResourceViewRef(open, payoutDetail.GET, payoutExample, {
+          search: "partner@example.test",
+          status: PayoutStatus.PENDING,
+          page: 2,
+        }),
+      ).toEqual({
+        ok: true,
+        args: { urlPathParams: { requestId: payoutExample.id }, data: {} },
+      });
+    }
   });
 
   test("limits manual actions to pending or approved crypto payouts and stuck credit payouts", () => {
