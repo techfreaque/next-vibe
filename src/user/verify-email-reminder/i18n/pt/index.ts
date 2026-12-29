@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     container: {
       title: "Lembrete para confirmar e-mail",
       description:
-        "Contas criadas há 24 a 25 horas que ainda não confirmaram o e-mail",
+        "Contas criadas há 24 a 48 horas que ainda não confirmaram o e-mail",
     },
     fields: {
       batchSize: {

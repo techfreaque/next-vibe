@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     tag: "Przypomnienie",
     container: {
       title: "Przypomnienie o potwierdzeniu e-maila",
-      description: "Niepotwierdzone konta założone 24-25 godzin temu",
+      description: "Niepotwierdzone konta założone 24-48 godzin temu",
     },
     fields: {
       batchSize: {

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     container: {
       title: "Recordatorio de correo electrónico",
       description:
-        "Cuentas creadas hace entre 24 y 25 horas que aún no confirmaron su correo",
+        "Cuentas creadas hace entre 24 y 48 horas que aún no confirmaron su correo",
     },
     fields: {
       batchSize: {
