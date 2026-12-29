@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Anmelden um Ihre Unternehmen anzuzeigen",
+        description: "Melde dich an, um deine Unternehmen zu sehen",
       },
       forbidden: {
         title: "Keine Berechtigung",
@@ -79,21 +79,16 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       noMembership: "Keine Mitgliedschaft",
-      back: "Zurück",
-      loading: "Unternehmen werden geladen...",
       title: "Unternehmen",
       create: "Neues Unternehmen",
       previous: "Zurück",
       next: "Weiter",
-      total: "Unternehmen",
-      totalSingular: "Unternehmen",
       inactive: "Inaktiv",
       searchPlaceholder: "Unternehmen nach Name, Land oder Währung filtern...",
       selectedWorkspace: "Aktiv",
       empty: {
         title: "Noch keine Unternehmen",
-        hint: "Erstellen Sie ein Unternehmen, um Buchhaltung, Rechnungsstellung und Ihr Team zu verwalten.",
-        cta: "Erstes Unternehmen anlegen",
+        hint: "Lege ein Unternehmen an, um Buchhaltung, Rechnungen und dein Team zu verwalten.",
       },
     },
     response: {
@@ -101,12 +96,10 @@ export const translations: typeof enTranslations = {
       id: "ID",
       name: "Name",
       type: "Typ",
-      role: "Ihre Rolle",
+      role: "Deine Rolle",
       isActive: "Aktiv",
       country: "Land",
       currency: "Währung",
-      email: "E-Mail",
-      createdAt: "Erstellt",
     },
   },
 };

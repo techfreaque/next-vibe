@@ -117,8 +117,6 @@ export class CompaniesListRepository {
           isActive: companies.isActive,
           country: companies.country,
           currency: companies.currency,
-          email: companies.email,
-          createdAt: companies.createdAt,
         })
         .from(companies)
         .leftJoin(companyMembers, membership)
@@ -127,7 +125,11 @@ export class CompaniesListRepository {
         .limit(pageSize)
         .offset(offset);
 
-      return success({ total: total ?? 0, companies: rows });
+      return success({
+        total: total ?? 0,
+        pageSizeApplied: pageSize,
+        companies: rows,
+      });
     } catch (error) {
       logger.error("Error listing user companies", parseError(error));
       return fail({

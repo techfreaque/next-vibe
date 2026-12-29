@@ -78,21 +78,16 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       noMembership: "कोई सदस्यता नहीं",
-      back: "वापस",
-      loading: "कंपनियाँ लोड हो रही हैं...",
       title: "कंपनियाँ",
       create: "नई कंपनी",
       previous: "पिछला",
       next: "अगला",
-      total: "कंपनियाँ",
-      totalSingular: "कंपनी",
       inactive: "निष्क्रिय",
       searchPlaceholder: "नाम, देश या करेंसी से कंपनियाँ फ़िल्टर करें...",
       selectedWorkspace: "सक्रिय",
       empty: {
         title: "अभी कोई कंपनी नहीं",
         hint: "अपनी अकाउंटिंग, इनवॉइसिंग और टीम मैनेज करने के लिए कंपनी बनाएँ।",
-        cta: "अपनी पहली कंपनी बनाएँ",
       },
     },
     response: {
@@ -104,8 +99,6 @@ export const translations: typeof enTranslations = {
       isActive: "सक्रिय",
       country: "देश",
       currency: "करेंसी",
-      email: "ईमेल",
-      createdAt: "बनाया गया",
     },
   },
 };
