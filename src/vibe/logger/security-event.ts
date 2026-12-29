@@ -274,6 +274,10 @@ export function httpRefusalOccurrenceForLogger(
     evidence && "threadTargetTag" in evidence
       ? evidence.threadTargetTag
       : undefined;
+  const recordTargetTag =
+    evidence && "recordTargetTag" in evidence
+      ? evidence.recordTargetTag
+      : undefined;
   return {
     ...refusalOccurrenceEvidence(caller, headers ?? context?.headers),
     stage: failure.stage,
@@ -287,6 +291,8 @@ export function httpRefusalOccurrenceForLogger(
       workspaceLink === "absent") && { workspaceLink }),
     ...(typeof threadTargetTag === "string" &&
       /^[0-9a-f]{16}$/u.test(threadTargetTag) && { threadTargetTag }),
+    ...(typeof recordTargetTag === "string" &&
+      /^[A-Za-z0-9_-]{16}$/u.test(recordTargetTag) && { recordTargetTag }),
     ...catalogMissOccurrenceEvidence(failure.source),
     ...(body && {
       bodyType: body.contentTypeFamily,

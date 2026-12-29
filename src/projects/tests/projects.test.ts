@@ -11,6 +11,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { hashHttpRefusalGroup } from "next-vibe/logger/fingerprint-identity";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -588,18 +589,27 @@ describe("projects", () => {
           urlPathParams: { taskId },
           user: outsider,
         });
-      const missingTask = await readTaskAsOutsider(crypto.randomUUID());
+      const missingTaskId = crypto.randomUUID();
+      const missingTask = await readTaskAsOutsider(missingTaskId);
       const hiddenTask = await readTaskAsOutsider(designTaskId);
       expect(!missingTask.success && missingTask.errorType).toBe(
         ErrorResponseTypes.NOT_FOUND,
       );
       expect(hiddenTask).toEqual(missingTask);
-      expect(httpFailureSource(missingTask)?.denialCode).toBe(
-        "projects-record-missing",
-      );
-      expect(httpFailureSource(hiddenTask)?.denialCode).toBe(
-        "projects-record-company-access-denied",
-      );
+      expect(JSON.stringify(missingTask)).not.toContain(missingTaskId);
+      expect(httpFailureSource(missingTask)).toMatchObject({
+        denialCode: "projects-record-missing",
+        evidence: {
+          recordTargetTag: hashHttpRefusalGroup("projects-record-target", [
+            "task",
+            missingTaskId,
+          ]),
+        },
+      });
+      expect(httpFailureSource(hiddenTask)).toMatchObject({
+        denialCode: "projects-record-company-access-denied",
+      });
+      expect(httpFailureSource(hiddenTask)?.evidence).toBeUndefined();
       const foreignTask = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: taskCreate.POST,

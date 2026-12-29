@@ -18,6 +18,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { hashHttpRefusalGroup } from "next-vibe/logger/fingerprint-identity";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -176,6 +177,7 @@ export async function resolveProjectsCompany(
 /** Company-scoped row: other companies' rows are NOT_FOUND. */
 async function authorizeRow<TRow extends { companyId: string }>(
   row: TRow | undefined,
+  target: { kind: "project" | "task" | "timesheet-entry"; id: string },
   userId: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
@@ -186,6 +188,12 @@ async function authorizeRow<TRow extends { companyId: string }>(
       projectsNotFound(locale),
       "handler-result",
       "projects-record-missing",
+      {
+        recordTargetTag: hashHttpRefusalGroup("projects-record-target", [
+          target.kind,
+          target.id.toLowerCase(),
+        ]),
+      },
     );
   }
   const member = await requireProjectsMember(
@@ -220,7 +228,14 @@ export async function loadProject(
     .from(projects)
     .where(eq(projects.id, projectId))
     .limit(1);
-  return authorizeRow(row, userId, logger, locale, reader);
+  return authorizeRow(
+    row,
+    { kind: "project", id: projectId },
+    userId,
+    logger,
+    locale,
+    reader,
+  );
 }
 
 export async function loadTask(
@@ -237,7 +252,14 @@ export async function loadTask(
     .where(eq(projectTasks.id, taskId))
     .limit(1);
   const [row] = await (lock ? query.for(lock) : query);
-  return authorizeRow(row, userId, logger, locale, reader);
+  return authorizeRow(
+    row,
+    { kind: "task", id: taskId },
+    userId,
+    logger,
+    locale,
+    reader,
+  );
 }
 
 export async function loadEntry(
@@ -252,7 +274,14 @@ export async function loadEntry(
     .from(timesheetEntries)
     .where(eq(timesheetEntries.id, entryId))
     .limit(1);
-  return authorizeRow(row, userId, logger, locale, reader);
+  return authorizeRow(
+    row,
+    { kind: "timesheet-entry", id: entryId },
+    userId,
+    logger,
+    locale,
+    reader,
+  );
 }
 
 /** The employee of this company linked to the login, if any. */
