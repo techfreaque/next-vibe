@@ -8,18 +8,18 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: {
       label: "Azienda",
-      description: "L'azienda di cui gestisce i listini fornitori.",
-      placeholder: "Selezioni un'azienda",
+      description: "L’azienda di cui gestisci i listini dei fornitori.",
+      placeholder: "Scegli un’azienda",
     },
     vendorId: {
       label: "Fornitore",
-      description: "Il fornitore da cui acquista questo prodotto.",
-      placeholder: "Selezioni un fornitore",
+      description: "Il fornitore da cui acquisti il prodotto.",
+      placeholder: "Scegli un fornitore",
     },
     productId: {
       label: "Prodotto",
-      description: "Il prodotto che acquista da questo fornitore.",
-      placeholder: "Selezioni un prodotto",
+      description: "Il prodotto che acquisti da questo fornitore.",
+      placeholder: "Scegli un prodotto",
     },
     vendorProductCode: {
       label: "Codice articolo fornitore",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       edit: "Modifica",
       archive: "Archivia",
       empty:
-        "Nessun prezzo fornitore. Ne aggiunga uno, così ordini d'acquisto e riapprovvigionamento sanno quanto pagare.",
+        "Non ci sono ancora prezzi dei fornitori. Aggiungine uno da usare negli ordini di acquisto e per il riordino delle scorte.",
       preferred: "Preferito",
       archived: "Archiviato",
       expired: "Scaduto",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       validFromOnly: "dal {{from}}",
       validToOnly: "fino al {{to}}",
       always: "Sempre valido",
-      noCompany: "Non fa ancora parte di nessuna azienda.",
+      noCompany: "Non fai ancora parte di un’azienda.",
       panelTitle: "Listini fornitori",
     },
   },
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     title: "Aggiungi prezzo fornitore",
     titleShort: "Nuovo prezzo fornitore",
     description:
-      "Registri quanto chiede un fornitore per un prodotto. Lo usano le righe degli ordini d'acquisto e il riapprovvigionamento.",
+      "Registra il prezzo di un prodotto di un fornitore. Si userà negli ordini di acquisto e per il riordino delle scorte.",
     success: {
       title: "Prezzo fornitore salvato",
       description:
@@ -130,7 +130,8 @@ export const translations: typeof enTranslations = {
   update: {
     title: "Modifica prezzo fornitore",
     titleShort: "Modifica prezzo",
-    description: "Cambi prezzo, quantità, tempo di consegna o validità.",
+    description:
+      "Modifica il prezzo, la quantità, il tempo di consegna o la validità.",
     success: {
       title: "Prezzo fornitore aggiornato",
       description: "La modifica vale per le nuove righe d'ordine.",
@@ -156,16 +157,16 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Controlli il prezzo",
+      title: "Controlla il prezzo",
       description: "Uno o più campi mancano o non sono validi.",
     },
     network: {
       title: "Problema di connessione",
-      description: "Il server non è raggiungibile. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire i prezzi dei fornitori.",
+      description: "Accedi per gestire i prezzi dei fornitori.",
     },
     forbidden: {
       title: "Accesso negato",
@@ -179,21 +180,20 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description:
-        "Non è stato possibile salvare il prezzo fornitore. Riprovi.",
+      description: "Non è stato possibile salvare il prezzo. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima salvi o annulli le modifiche.",
+      description: "Salva o annulla prima le modifiche.",
     },
     conflict: {
       title: "Conflitto",
       description:
-        "Il prezzo fornitore è stato modificato nel frattempo. Ricarichi e riprovi.",
+        "Il prezzo è cambiato nel frattempo. Ricarica la pagina e riprova.",
     },
     vendorNotFound:
       "Questo fornitore non esiste, è inattivo o appartiene a un'altra azienda.",
@@ -201,6 +201,6 @@ export const translations: typeof enTranslations = {
       "Questo prodotto non esiste o appartiene a un'altra azienda.",
     invalidValidity:
       "La data di fine deve essere uguale o successiva alla data di inizio.",
-    noCompany: "Non fa ancora parte di nessuna azienda.",
+    noCompany: "Non fai ancora parte di un’azienda.",
   },
 };

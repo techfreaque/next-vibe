@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito a creare il venditore. riprovare",
+          description: "Non è stato possibile creare il fornitore. Riprova.",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         unsavedChanges: {
@@ -166,8 +166,8 @@ export const translations: typeof enTranslations = {
     partnerId: {
       label: "Da contatto",
       description:
-        "Scelga un contatto esistente come fornitore. Nome, indirizzo e codici fiscali vengono ripresi.",
-      nameRequired: "Inserisca il nome del fornitore o scelga un contatto.",
+        "Scegli un contatto esistente come fornitore. Verranno copiati il nome, l’indirizzo e i codici fiscali.",
+      nameRequired: "Inserisci il nome del fornitore o scegli un contatto.",
     },
     companyId: {
       label: "Società",
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori.",
         },
         unauthorized: {
           title: "Non firmata",
@@ -309,7 +309,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         unsavedChanges: {
@@ -344,7 +344,7 @@ export const translations: typeof enTranslations = {
     get: {
       title: "Ottenere il venditore",
       titleShort: "Dettagli del fornitore",
-      description: "Recuperare i dettagli completi per un venditore.",
+      description: "Consulta tutti i dati di un fornitore.",
       widget: {
         companyName: "Azienda",
         orderCount: "Ordini di acquisto",
@@ -358,7 +358,7 @@ export const translations: typeof enTranslations = {
         uploadInvoice: "Carica fattura",
         viewOrders: "Visualizza gli ordini",
         deactivate: "Disattivare",
-        select: "Selezionare il fornitore",
+        select: "Scegli il fornitore.",
         paymentTerms: "Termini di pagamento",
         dueOnReceipt: "Pagamento alla ricezione",
         netDays: "{{days}} giorni netti",
@@ -392,7 +392,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Vendor non trovato",
@@ -539,7 +539,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori.",
         },
         unauthorized: {
           title: "Non firmata",
@@ -563,7 +563,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Vendor non trovato",
@@ -634,7 +634,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Vendor non trovato",
@@ -661,8 +661,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Nuovo ordine d'acquisto",
       titleShort: "Nuovo ordine",
-      description:
-        "Creare un nuovo ordine di acquisto in Situazione di progetto.",
+      description: "Crea una bozza di ordine di acquisto.",
       errors: {
         linePrice:
           "Per «{{line}}» non è salvato alcun prezzo fornitore. Inserisci un prezzo unitario.",
@@ -683,7 +682,8 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non creato ordine di acquisto. riprovare",
+          description:
+            "Non è stato possibile creare l’ordine di acquisto. Riprova.",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -691,7 +691,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Non trovato",
@@ -704,7 +704,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Ordine di acquisto Creato",
-        description: "Ordine di acquisto creato in Situazione di progetto",
+        description: "L’ordine di acquisto è stato salvato come bozza.",
       },
       widget: {
         submit: "Salva ordine",
@@ -839,7 +839,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori.",
         },
         unauthorized: {
           title: "Non firmata",
@@ -860,7 +860,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         unsavedChanges: {
@@ -907,7 +907,7 @@ export const translations: typeof enTranslations = {
         addLine: "+ Aggiungi riga",
         cancel: "Annullare l'Ordine",
         edit: "Modifica",
-        select: "Selezionare l'ordine di acquisto",
+        select: "Scegli l’ordine di acquisto.",
         linesHeader: "Elementi di linea",
         receiptsHeader: "Ricezione della storia",
         noLines: "Niente articoli di linea.",
@@ -949,7 +949,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1006,7 +1006,7 @@ export const translations: typeof enTranslations = {
       title: "Aggiornare l'ordine di acquisto",
       titleShort: "Modifica ordine",
       description:
-        "Modificare un progetto di ordine di acquisto. campi e linee.",
+        "Modifica i campi e le righe di un ordine di acquisto in bozza.",
       widget: {
         backToPO: "Torna all'acquisto",
         title: "Modifica ordine",
@@ -1082,7 +1082,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori.",
         },
         unauthorized: {
           title: "Non firmata",
@@ -1093,9 +1093,8 @@ export const translations: typeof enTranslations = {
           description: "Nessun accesso a questo ordine di acquisto",
         },
         conflict: {
-          title: "Non un progetto",
-          description:
-            "Possono essere modificati solo gli ordini di acquisto del progetto",
+          title: "L’ordine non è in bozza",
+          description: "Puoi modificare solo gli ordini di acquisto in bozza.",
         },
         server: {
           title: "Errore del server",
@@ -1107,7 +1106,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1167,7 +1166,7 @@ export const translations: typeof enTranslations = {
           description: "Nessun accesso a questo ordine di acquisto",
         },
         conflict: {
-          title: "Non un progetto",
+          title: "L’ordine non è in bozza",
           description:
             "Solo gli ordini di acquisto di bozza possono essere inviati",
         },
@@ -1181,7 +1180,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1209,7 +1208,7 @@ export const translations: typeof enTranslations = {
       title: "Confermare l'ordine di acquisto",
       titleShort: "Confermare l'ordine",
       description:
-        "Il venditore ha confermato l'ordine di acquisto. marchio come confermato.",
+        "Segna l’ordine di acquisto come confermato quando il fornitore lo accetta.",
       poId: {
         label: "Ordine ID",
         description: "Ordine di acquisto per confermare",
@@ -1249,7 +1248,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1278,7 +1277,7 @@ export const translations: typeof enTranslations = {
       title: "Ricevere i beni",
       titleShort: "Ricevere i beni",
       description:
-        "Registrazione della merce contro un ordine di acquisto. Crea movimenti azionari.",
+        "Registra la merce ricevuta per un ordine di acquisto. Verranno creati i movimenti di magazzino.",
       widget: {
         retry: "Riprova",
         loading: "Caricamento dell’ordine…",
@@ -1329,7 +1328,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non ha registrato la ricevuta",
+          description: "Non è stato possibile registrare la merce ricevuta.",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1337,7 +1336,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1409,7 +1408,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1468,7 +1467,7 @@ export const translations: typeof enTranslations = {
       unitPrice: {
         label: "Prezzo unitario",
         description:
-          "Prezzo per unità. Lasci vuoto per usare il listino del fornitore per questo prodotto.",
+          "Prezzo unitario. Lascia vuoto il campo per usare il prezzo del fornitore per questo prodotto.",
         placeholder: "99.00",
       },
       taxRate: {
@@ -1490,9 +1489,8 @@ export const translations: typeof enTranslations = {
           description: "Nessun accesso a questo ordine di acquisto",
         },
         conflict: {
-          title: "Non un progetto",
-          description:
-            "Possono essere modificati solo gli ordini di acquisto del progetto",
+          title: "L’ordine non è in bozza",
+          description: "Puoi modificare solo gli ordini di acquisto in bozza.",
         },
         server: {
           title: "Errore del server",
@@ -1504,7 +1502,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",
@@ -1533,7 +1531,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Rimuovi l'articolo",
       titleShort: "Rimuovi la linea",
-      description: "Rimuovere un elemento linea da un ordine di acquisto.",
+      description: "Togli una riga dall’ordine di acquisto.",
       poId: {
         label: "Ordine ID",
         description: "Ordine di acquisto per rimuovere una linea da",
@@ -1566,9 +1564,8 @@ export const translations: typeof enTranslations = {
           description: "Nessun accesso a questo ordine di acquisto",
         },
         conflict: {
-          title: "Non un progetto",
-          description:
-            "Possono essere modificati solo gli ordini di acquisto del progetto",
+          title: "L’ordine non è in bozza",
+          description: "Puoi modificare solo gli ordini di acquisto in bozza.",
         },
         server: {
           title: "Errore del server",
@@ -1580,7 +1577,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Non trovato",
@@ -1610,7 +1607,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Annulla l'ordine di acquisto",
       titleShort: "Annullare l'Ordine",
-      description: "Annullare un ordine di acquisto bozza o Invia.",
+      description: "Annulla un ordine di acquisto in bozza o già inviato.",
       poId: {
         label: "Ordine ID",
         description: "Ordine di acquisto per annullare",
@@ -1641,7 +1638,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non ha annullato l'ordine di acquisto",
+          description: "Non è stato possibile annullare l’ordine di acquisto.",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1649,7 +1646,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Ordine di acquisto non trovato",

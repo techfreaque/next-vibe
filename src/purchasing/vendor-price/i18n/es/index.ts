@@ -8,18 +8,18 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: {
       label: "Empresa",
-      description: "La empresa cuyas tarifas de proveedor gestiona.",
-      placeholder: "Seleccione una empresa",
+      description: "La empresa cuyos precios de proveedores gestionas.",
+      placeholder: "Elige una empresa",
     },
     vendorId: {
       label: "Proveedor",
-      description: "El proveedor que le vende este producto.",
-      placeholder: "Seleccione un proveedor",
+      description: "El proveedor que te vende este producto.",
+      placeholder: "Elige un proveedor",
     },
     productId: {
       label: "Producto",
-      description: "El producto que compra a este proveedor.",
-      placeholder: "Seleccione un producto",
+      description: "El producto que compras a este proveedor.",
+      placeholder: "Elige un producto",
     },
     vendorProductCode: {
       label: "Referencia del proveedor",
@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     },
     priceId: {
       label: "Precio del proveedor",
-      description: "El precio del proveedor que quiere cambiar.",
+      description: "El precio del proveedor que quieres cambiar.",
     },
   },
   response: {
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       edit: "Editar",
       archive: "Archivar",
       empty:
-        "Aún no hay precios de proveedor. Añada uno para que los pedidos de compra y el reaprovisionamiento sepan cuánto pagar.",
+        "Aún no hay precios de proveedor. Añade uno para que se use en los pedidos y en la reposición de existencias.",
       preferred: "Preferente",
       archived: "Archivado",
       expired: "Caducado",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       validFromOnly: "desde el {{from}}",
       validToOnly: "hasta el {{to}}",
       always: "Sin límite",
-      noCompany: "Aún no pertenece a ninguna empresa.",
+      noCompany: "Todavía no perteneces a ninguna empresa.",
       panelTitle: "Tarifas de proveedores",
     },
   },
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
     title: "Añadir precio de proveedor",
     titleShort: "Nuevo precio",
     description:
-      "Registre cuánto cobra un proveedor por un producto. Lo usan las líneas de pedido de compra y el reaprovisionamiento.",
+      "Registra el precio de un producto de un proveedor. Se usará en los pedidos y en la reposición de existencias.",
     success: {
       title: "Precio de proveedor guardado",
       description:
@@ -133,7 +133,7 @@ export const translations: typeof enTranslations = {
     title: "Editar precio de proveedor",
     titleShort: "Editar precio",
     description:
-      "Cambie el precio, la cantidad, el plazo de entrega o la vigencia.",
+      "Cambia el precio, la cantidad, el plazo de entrega o la vigencia.",
     success: {
       title: "Precio de proveedor actualizado",
       description: "El cambio se aplica a las nuevas líneas de pedido.",
@@ -159,21 +159,22 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise el precio",
+      title: "Revisa el precio",
       description: "Falta algún campo o no es válido.",
     },
     network: {
       title: "Problema de conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para gestionar los precios de proveedor.",
+      title: "Inicia sesión",
+      description:
+        "Inicia sesión para gestionar los precios de los proveedores.",
     },
     forbidden: {
       title: "Sin acceso",
       description:
-        "Necesita permiso de escritura en las compras de esta empresa.",
+        "Necesitas permiso para modificar las compras de esta empresa.",
     },
     notFound: {
       title: "Precio de proveedor no encontrado",
@@ -183,26 +184,26 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Error del servidor",
       description:
-        "No se pudo guardar el precio del proveedor. Inténtelo de nuevo.",
+        "No se pudo guardar el precio del proveedor. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo ha fallado. Inténtelo de nuevo.",
+      description: "Algo ha fallado. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Conflicto",
       description:
-        "El precio del proveedor ha cambiado mientras tanto. Recargue e inténtelo de nuevo.",
+        "El precio cambió mientras tanto. Recarga la página e inténtalo de nuevo.",
     },
     vendorNotFound:
       "Este proveedor no existe, está inactivo o pertenece a otra empresa.",
     productNotFound: "Este producto no existe o pertenece a otra empresa.",
     invalidValidity:
       "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
-    noCompany: "Aún no pertenece a ninguna empresa.",
+    noCompany: "Todavía no perteneces a ninguna empresa.",
   },
 };

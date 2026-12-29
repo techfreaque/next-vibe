@@ -71,7 +71,8 @@ export const translations: typeof enTranslations = {
     detail: {
       title: "Solicitud de compra",
       titleShort: "Solicitud",
-      description: "Pida a un proveedor o pregunte antes precios a varios.",
+      description:
+        "Haz el pedido a un proveedor o pide antes precios a varios.",
       success: "Solicitud de compra cargada",
       toOrder: "Crear pedido de compra",
       toRfq: "Pedir presupuestos",
@@ -318,7 +319,7 @@ export const translations: typeof enTranslations = {
     quotePriceWeight: "Peso del precio",
     quoteLeadTimeWeight: "Peso del plazo de entrega",
     quotePerformanceWeight: "Peso del historial",
-    fromProducts: "De sus productos",
+    fromProducts: "De tus productos",
   },
   errors: {
     validation: {

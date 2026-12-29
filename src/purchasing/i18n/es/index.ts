@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Crear proveedor",
       titleShort: "Crear proveedor",
-      description: "Registre un nuevo proveedor para su empresa.",
+      description: "Registra un proveedor para tu empresa.",
       widget: {
         back: "Atrás",
         viewVendor: "Vendedor abierto",
@@ -119,11 +119,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Revise todos los campos e inténtelo de nuevo",
+          description: "Revisa los campos e inténtalo de nuevo.",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para crear proveedores",
+          description: "Inicia sesión para crear proveedores.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "No encontrado",
@@ -170,8 +170,8 @@ export const translations: typeof enTranslations = {
     partnerId: {
       label: "Desde contacto",
       description:
-        "Elija un contacto existente como proveedor. Se copian el nombre, la dirección y los números fiscales.",
-      nameRequired: "Indique el nombre del proveedor o elija un contacto.",
+        "Elige un contacto como proveedor. Se copiarán el nombre, la dirección y los números fiscales.",
+      nameRequired: "Indica el nombre del proveedor o elige un contacto.",
     },
     companyId: {
       label: "Company",
@@ -297,7 +297,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión en la lista de proveedores",
+          description: "Inicia sesión para ver la lista de proveedores.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -314,7 +314,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "No encontrado",
@@ -366,7 +366,7 @@ export const translations: typeof enTranslations = {
         uploadInvoice: "Subir factura",
         viewOrders: "Ver pedidos",
         deactivate: "Desactivar",
-        select: "Seleccione el proveedor",
+        select: "Elige el proveedor.",
         paymentTerms: "Condiciones de pago",
         dueOnReceipt: "Pago a la recepción",
         netDays: "{{days}} días netos",
@@ -383,7 +383,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para ver proveedores",
+          description: "Inicia sesión para ver los proveedores.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -392,7 +392,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflicto", description: "Conflicto de datos" },
         server: {
           title: "Error del servidor",
-          description: "Fallado para cargar el proveedor",
+          description: "No se pudo cargar el proveedor.",
         },
         unknown: {
           title: "Error desconocido",
@@ -400,7 +400,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Vendor no encontrado",
@@ -548,7 +548,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para actualizar proveedores",
+          description: "Inicia sesión para actualizar proveedores.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -560,7 +560,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para actualizar el proveedor",
+          description: "No se pudo actualizar el proveedor.",
         },
         unknown: {
           title: "Error desconocido",
@@ -568,7 +568,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Vendor no encontrado",
@@ -619,7 +619,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para desactivar los proveedores",
+          description: "Inicia sesión para desactivar proveedores.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -636,7 +636,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Vendor no encontrado",
@@ -663,7 +663,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Nuevo pedido de compra",
       titleShort: "Nuevo pedido",
-      description: "Crear un nuevo pedido de compra en Borrador de estado.",
+      description: "Crea un borrador de pedido de compra.",
       errors: {
         linePrice:
           "No hay precio de proveedor guardado para «{{line}}». Introduce un precio unitario.",
@@ -671,7 +671,7 @@ export const translations: typeof enTranslations = {
           "«{{line}}»: la cantidad o el precio tiene más de cuatro decimales o es demasiado alto.",
         validation: {
           title: "Error de validación",
-          description: "Revise todos los campos e inténtelo de nuevo",
+          description: "Revisa los campos e inténtalo de nuevo.",
         },
         unauthorized: {
           title: "No se registró",
@@ -685,7 +685,7 @@ export const translations: typeof enTranslations = {
         server: {
           title: "Error del servidor",
           description:
-            "Fallado para crear el pedido de compra. inténtelo de nuevo",
+            "No se pudo crear el pedido de compra. Inténtalo de nuevo.",
         },
         unknown: {
           title: "Error desconocido",
@@ -693,7 +693,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "No encontrado",
@@ -827,7 +827,7 @@ export const translations: typeof enTranslations = {
       },
       companyId: {
         label: "Company",
-        description: "Empresa cuyos pedidos de compra quiere ver",
+        description: "Empresa cuyos pedidos de compra quieres ver",
       },
       search: {
         label: "Buscar",
@@ -845,7 +845,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión en la lista de pedidos de compra",
+          description: "Inicia sesión para ver la lista de pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -862,7 +862,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "No encontrado",
@@ -912,7 +912,7 @@ export const translations: typeof enTranslations = {
         addLine: "+ Agregar línea",
         cancel: "Cancela la orden",
         edit: "Editar",
-        select: "Seleccione el pedido de compra",
+        select: "Elige el pedido de compra.",
         linesHeader: "Temas de línea",
         receiptsHeader: "Historia de los recreos",
         noLines: "No hay artículos de línea.",
@@ -937,7 +937,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para ver las órdenes de compra",
+          description: "Inicia sesión para ver los pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -954,7 +954,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1010,7 +1010,8 @@ export const translations: typeof enTranslations = {
     patch: {
       title: "Editar pedido de compra",
       titleShort: "Editar pedido",
-      description: "Editar un Borrador de pedido de compra. campos y líneas.",
+      description:
+        "Edita los campos y las líneas de un pedido de compra en borrador.",
       widget: {
         backToPO: "Volver a la orden de compra",
         title: "Editar pedido",
@@ -1090,7 +1091,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para actualizar las órdenes de compra",
+          description: "Inicia sesión para actualizar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1110,7 +1111,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1141,7 +1142,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Marcar pedido como enviado",
       titleShort: "Marcar como enviado",
-      description: "Registre el envío del pedido de compra.",
+      description: "Registra el envío del pedido de compra.",
       poId: {
         label: "Orden de compra ID",
         description: "Orden de compra para enviar",
@@ -1163,7 +1164,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para enviar pedidos de compra",
+          description: "Inicia sesión para enviar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1183,7 +1184,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1209,7 +1210,7 @@ export const translations: typeof enTranslations = {
   orderConfirm: {
     post: {
       title: "Confirme la orden de compra",
-      titleShort: "Confirme la orden",
+      titleShort: "Confirmar pedido",
       description:
         "El vendedor ha confirmado la orden de compra - marca como Confirmado.",
       poId: {
@@ -1230,7 +1231,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para confirmar las órdenes de compra",
+          description: "Inicia sesión para confirmar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1250,7 +1251,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1279,7 +1280,7 @@ export const translations: typeof enTranslations = {
       title: "Recibir bienes",
       titleShort: "Recibir bienes",
       description:
-        "Registro de recibo de mercancías contra una orden de compra. Crea movimientos de acciones.",
+        "Registra la mercancía que recibes de un pedido de compra. Se crean los movimientos de existencias.",
       widget: {
         retry: "Volver a intentar",
         loading: "Cargando pedido…",
@@ -1320,7 +1321,8 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para recibir bienes",
+          description:
+            "Inicia sesión para registrar la recepción de mercancías.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1333,7 +1335,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado en el registro de recibo",
+          description: "No se pudo registrar la recepción.",
         },
         unknown: {
           title: "Error desconocido",
@@ -1341,7 +1343,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1392,7 +1394,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para crear facturas",
+          description: "Inicia sesión para crear facturas.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1405,7 +1407,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para crear la cuenta",
+          description: "No se pudo crear la factura de proveedor.",
         },
         unknown: {
           title: "Error desconocido",
@@ -1413,7 +1415,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1449,7 +1451,7 @@ export const translations: typeof enTranslations = {
       },
       title: "Add Line Item",
       titleShort: "Añadir línea",
-      description: "Añadir un artículo de línea a una orden de compra.",
+      description: "Añade una línea a un pedido de compra.",
       poId: {
         label: "Orden de compra ID",
         description: "Orden de compra para añadir una línea a",
@@ -1472,7 +1474,7 @@ export const translations: typeof enTranslations = {
       unitPrice: {
         label: "Precio unitario",
         description:
-          "Precio por unidad. Déjelo vacío para usar la tarifa del proveedor para este producto.",
+          "Precio por unidad. Deja el campo vacío para usar el precio del proveedor para este producto.",
         placeholder: "99.00",
       },
       taxRate: {
@@ -1483,11 +1485,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Revise todos los campos e inténtelo de nuevo",
+          description: "Revisa los campos e inténtalo de nuevo.",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para añadir elementos de línea",
+          description: "Inicia sesión para añadir líneas al pedido.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1508,7 +1510,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",
@@ -1551,7 +1553,7 @@ export const translations: typeof enTranslations = {
         cancel: "Cancelar",
         verifying: "Comprobando la línea seleccionada…",
         unavailable:
-          "Vuelva a abrir el pedido en borrador y seleccione la línea que quiere quitar.",
+          "Vuelve a abrir el borrador del pedido y elige la línea que quieres quitar.",
         backToOrder: "Volver al pedido de compra",
         warning:
           "Esto eliminará permanentemente el artículo de la línea del pedido de compra.",
@@ -1563,7 +1565,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para eliminar los elementos de línea",
+          description: "Inicia sesión para quitar líneas del pedido.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1584,7 +1586,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "No encontrado",
@@ -1614,7 +1616,8 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Cancelar Orden de compra",
       titleShort: "Cancela la orden",
-      description: "Cancele una orden de compra Borrador o enviado.",
+      description:
+        "Cancela un pedido de compra en borrador o que ya hayas enviado.",
       poId: {
         label: "Orden de compra ID",
         description: "Orden de compra para cancelar",
@@ -1632,7 +1635,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para cancelar las órdenes de compra",
+          description: "Inicia sesión para cancelar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1653,7 +1656,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
           title: "Orden de compra no encontrado",

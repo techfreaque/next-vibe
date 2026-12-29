@@ -330,7 +330,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
@@ -347,12 +347,11 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Etwas ist schiefgelaufen",
-      description:
-        "Die Änderung wurde nicht gespeichert. Bitte erneut versuchen.",
+      description: "Die Änderung wurde nicht gespeichert. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+      description: "Etwas Unerwartetes ist passiert. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",

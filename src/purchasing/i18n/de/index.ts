@@ -670,7 +670,7 @@ export const translations: typeof enTranslations = {
       description: "Neue Bestellung im Entwurfsstatus anlegen.",
       errors: {
         linePrice:
-          "Für „{{line}}“ ist kein Lieferantenpreis hinterlegt. Bitte einen Einzelpreis eingeben.",
+          "Für „{{line}}“ fehlt ein Lieferantenpreis. Gib den Einzelpreis ein.",
         lineAmount:
           "„{{line}}“: Menge oder Preis hat mehr als vier Nachkommastellen oder ist zu groß.",
         validation: {
