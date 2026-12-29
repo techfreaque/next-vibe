@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Panoramica",
     description:
       "Traffico, lead, registrazioni, clienti paganti, ricavi, costo AI e avvisi di un periodo, confrontati con il periodo precedente. Ogni numero apre il report che c'è dietro.",
-    response: {
-      window: "Periodo",
-      generatedAt: "Dati delle",
-      acquisition: "Acquisizione",
-      referral: "Referral",
-      money: "Finanze",
-      ops: "Operazioni",
-    },
+    response: { window: "Periodo" },
     widget: {
       today: "Oggi (UTC)",
       topCustomers: "Clienti per importo pagato",
@@ -89,22 +82,14 @@ export const translations: typeof enTranslations = {
         revenue: "Incassi lordi",
         revenueHint:
           "Pagamenti ricevuti prima dei rimborsi, in USD approssimativi",
-        revenueNetHint:
-          "Incassato, circa USD. {{net}} dopo i costi dei fornitori AI.",
         creditSpend: "Uso AI (crediti consumati)",
-        guestSpendHint: "{{amount}} da ospiti",
         creditSpendHint:
           "Costo fornitori {{cost}} (vs {{previous}}). {{guests}} da ospiti.",
         margin: "Margine sull'uso AI",
-        marginPartial: "Margine AI (parziale)",
         marginHint:
           "Costo fornitori {{cost}}. Fatturato meno costo, dove il costo è noto.",
-        marginBaseHint:
-          "{{rate}} di {{base}} di uso fatturato con dati di costo. Costo fornitori {{cost}}.",
         marginRateHint:
           "{{margin}} su {{base}} con dati di costo ({{coverage}} dell'uso).",
-        errors: "Errori aperti",
-        errorsHint: "{{count}} occorrenze nel periodo",
         botShare: "Quota di bot nei lead",
         botShareHint:
           "{{count}} lead di bot, fonte principale in Da controllare",
@@ -115,12 +100,9 @@ export const translations: typeof enTranslations = {
       moneyChart: "Andamento degli incassi lordi",
       moneyChartHint: "Pagamenti ricevuti per periodo, prima dei rimborsi.",
       series: {
-        visits: "Visite",
         leads: "Nuovi lead",
         signups: "Registrazioni",
         revenueUsd: "Ricavi",
-        spendUsd: "Uso AI fatturato",
-        upstreamCostUsd: "Costo fornitori",
       },
       sources: "Da dove arrivano i lead (primo contatto)",
       sourcesDimension: "Canale",
@@ -128,7 +110,6 @@ export const translations: typeof enTranslations = {
         "Attività del periodo per canale di primo contatto di ogni persona",
       referralsHint:
         "Clic, registrazioni e pagamenti attribuiti al codice in questo periodo",
-      leadShare: "Quota lead",
       revenueShare: "Quota ricavi",
       footerSources:
         "Ricavi in queste righe: {{rows}} su {{total}} incassati nel periodo",
@@ -142,11 +123,9 @@ export const translations: typeof enTranslations = {
         payers: "Paganti",
         clicks: "Clic",
         revenueUsd: "Ricavi",
-        conversion: "Da lead a registrazione",
         clickToSignup: "Da clic a registrazione",
       },
       alerts: {
-        severity: { high: "Alta", medium: "Media", low: "Bassa" },
         title: "Da controllare",
         none: "Niente da segnalare in questo periodo.",
         abuse:
@@ -170,11 +149,7 @@ export const translations: typeof enTranslations = {
         funnel: "Funnel",
         referrals: "Panoramica referral",
         revenue: "Report ricavi",
-        usage: "Report uso AI",
-        errors: "Log errori",
       },
-      unavailable: "Impossibile caricare questa sezione.",
-      asOf: "Dati delle {{time}}. In cache per un minuto.",
       loading: "Caricamento panoramica",
     },
     errors: {

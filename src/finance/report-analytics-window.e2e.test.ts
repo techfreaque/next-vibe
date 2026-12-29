@@ -2,6 +2,7 @@ import {
   endpointMethod,
   readFields,
 } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import { scopedTranslation as dashboardTranslation } from "next-vibe/dataflow/dashboard/i18n";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -70,7 +71,7 @@ describe("E2E: analytics report periods", () => {
           if (report.view === "business-overview") {
             await page
               .getByRole("heading", {
-                name: businessT("get.titleShort"),
+                name: businessT("get.title"),
                 exact: true,
               })
               .waitFor();
@@ -80,9 +81,10 @@ describe("E2E: analytics report periods", () => {
                 exact: true,
               })
               .waitFor();
+            const { t: dashboardT } = dashboardTranslation.scopedT(locale);
             expect(
               await page
-                .getByText(businessT("get.widget.unavailable"), { exact: true })
+                .getByText(dashboardT("view.failed"), { exact: true })
                 .count(),
             ).toBe(0);
           }

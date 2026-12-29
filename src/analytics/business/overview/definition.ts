@@ -1,8 +1,7 @@
 /**
  * Business Overview
- * GET: the first screen of the admin. Acquisition, referrals, money and
- * operations for a period with previous-period deltas; every block drills into
- * the report that owns it.
+ * GET: the first screen of the admin, a dashboard of the business figures.
+ * Every block opens the report behind it.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -11,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -19,82 +19,17 @@ import {
   AnalyticsGranularity,
   AnalyticsRange,
 } from "next-vibe/unified-ui/analytics/enum";
-import {
-  analyticsWindowSchema,
-  breakdownSchema,
-  kpiSchema,
-  timeSeriesSchema,
-} from "next-vibe/unified-ui/analytics/schema";
-import { z } from "zod";
+import { analyticsWindowSchema } from "next-vibe/unified-ui/analytics/schema";
 
 import { reportAnalyticsWindowFields } from "@/finance/report-analytics-fields";
 
+import { BUSINESS_FIGURES_ALIAS } from "../figures/constants";
 import { BUSINESS_OVERVIEW_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const BusinessOverviewWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.BusinessOverviewWidget })),
 );
-
-export const acquisitionSectionSchema = z.object({
-  kpis: z.object({
-    visits: kpiSchema,
-    botVisits: kpiSchema.optional(),
-    unknownVisits: kpiSchema.optional(),
-    humanLeads: kpiSchema,
-    botLeads: kpiSchema,
-    unknownLeads: kpiSchema.optional(),
-    signups: kpiSchema,
-    firstChats: kpiSchema,
-    payers: kpiSchema,
-  }),
-  trend: timeSeriesSchema,
-  topSources: breakdownSchema,
-  abuse: z.object({
-    flaggedPrefixes: z.number(),
-    topPrefix: z.string().nullable(),
-    topPrefixLeads: z.number(),
-  }),
-});
-
-export const referralSectionSchema = z.object({
-  kpis: z.object({
-    clicks: kpiSchema,
-    leads: kpiSchema,
-    signups: kpiSchema,
-    payers: kpiSchema,
-    revenueUsd: kpiSchema,
-    commissionUsd: kpiSchema,
-  }),
-  pendingPayouts: z.object({
-    count: z.number(),
-    amountUsd: z.number(),
-  }),
-  topCodes: breakdownSchema,
-});
-
-export const moneySectionSchema = z.object({
-  kpis: z.object({
-    revenueUsd: kpiSchema,
-    payingCustomers: kpiSchema,
-    activeSubscriptions: kpiSchema,
-    creditSpendUsd: kpiSchema,
-    guestSpendUsd: kpiSchema,
-    upstreamCostUsd: kpiSchema,
-    marginUsd: kpiSchema,
-    costedSpendUsd: kpiSchema.optional(),
-  }),
-  trend: timeSeriesSchema,
-});
-
-export const opsSectionSchema = z.object({
-  unresolvedErrors: z.number(),
-  errorOccurrences: kpiSchema,
-  errorOccurrencesSince: z.string().nullable().optional(),
-  failingTasks: z.number(),
-  unhealthyConnections: z.number(),
-  toolOutOfCreditsRefusals: z.number().optional(),
-});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -128,31 +63,7 @@ const { GET } = createEndpoint({
         label: "get.response.window" as const,
         schema: analyticsWindowSchema,
       }),
-      generatedAt: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.generatedAt" as const,
-        schema: z.string(),
-      }),
-      acquisition: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.acquisition" as const,
-        schema: acquisitionSectionSchema.nullable(),
-      }),
-      referral: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.referral" as const,
-        schema: referralSectionSchema.nullable(),
-      }),
-      money: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.money" as const,
-        schema: moneySectionSchema.nullable(),
-      }),
-      ops: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.ops" as const,
-        schema: opsSectionSchema.nullable(),
-      }),
+      ...dashboardFields(scopedTranslation, { period: "get.response.window" }),
     },
   }),
 
@@ -216,79 +127,34 @@ const { GET } = createEndpoint({
           previousTo: "2026-10-22",
           bucket: "day",
         },
-        generatedAt: "2026-11-21T20:05:00.000Z",
-        acquisition: {
-          kpis: {
-            visits: { value: 4210, previous: 3180 },
-            botVisits: { value: 9800, previous: 450 },
-            unknownVisits: { value: 3, previous: 5 },
-            humanLeads: { value: 1320, previous: 1105 },
-            botLeads: { value: 2890, previous: 140 },
-            unknownLeads: { value: 12, previous: 30 },
-            signups: { value: 96, previous: 81 },
-            firstChats: { value: 870, previous: 702 },
-            payers: { value: 7, previous: 5 },
+        view: {
+          dashboard: BUSINESS_OVERVIEW_ALIAS,
+          title: "Business overview",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: {
+            from: "2026-10-23T00:00:00.000Z",
+            to: "2026-11-22T00:00:00.000Z",
           },
-          trend: {
-            buckets: ["2026-11-20", "2026-11-21"],
-            series: [
-              { key: "visits", values: [140, 152] },
-              { key: "leads", values: [41, 47] },
-              { key: "signups", values: [3, 4] },
-            ],
-          },
-          topSources: [
-            { key: "search", metrics: { leads: 610, signups: 41, payers: 3 } },
-            { key: "direct", metrics: { leads: 402, signups: 30, payers: 2 } },
-          ],
-          abuse: {
-            flaggedPrefixes: 3,
-            topPrefix: "31.13.127.0/24",
-            topPrefixLeads: 2604,
-          },
-        },
-        referral: {
-          kpis: {
-            clicks: { value: 812, previous: 640 },
-            leads: { value: 301, previous: 255 },
-            signups: { value: 22, previous: 17 },
-            payers: { value: 3, previous: 2 },
-            revenueUsd: { value: 84, previous: 52 },
-            commissionUsd: { value: 8.4, previous: 5.2 },
-          },
-          pendingPayouts: { count: 1, amountUsd: 40 },
-          topCodes: [
+          actions: [],
+          links: [],
+          blocks: [
             {
-              key: "moemoe",
-              metrics: { clicks: 512, signups: 14, payers: 2, revenueUsd: 56 },
+              id: "signups",
+              source: { tool: BUSINESS_FIGURES_ALIAS, figure: "signups" },
+              display: "tile",
+              width: 3,
+              heading: "Signups",
+              result: {
+                kind: "scalar",
+                unit: { kind: "count" },
+                current: { value: 96, state: "ready" },
+                baseline: { value: 81, state: "ready" },
+              },
             },
           ],
-        },
-        money: {
-          kpis: {
-            revenueUsd: { value: 1240, previous: 980 },
-            payingCustomers: { value: 41, previous: 36 },
-            activeSubscriptions: { value: 38, previous: 33 },
-            creditSpendUsd: { value: 812, previous: 701 },
-            guestSpendUsd: { value: 96, previous: 88 },
-            upstreamCostUsd: { value: 402, previous: 351 },
-            marginUsd: { value: 410, previous: 350 },
-          },
-          trend: {
-            buckets: ["2026-11-20", "2026-11-21"],
-            series: [
-              { key: "revenueUsd", values: [40, 62] },
-              { key: "spendUsd", values: [27, 30] },
-              { key: "upstreamCostUsd", values: [13, 15] },
-            ],
-          },
-        },
-        ops: {
-          unresolvedErrors: 4,
-          errorOccurrences: { value: 37, previous: 52 },
-          errorOccurrencesSince: null,
-          failingTasks: 1,
-          unhealthyConnections: 0,
         },
       },
     },

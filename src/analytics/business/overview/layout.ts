@@ -1,0 +1,56 @@
+import type { DashboardDefault } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseBlock } from "next-vibe/dataflow/dashboard/schema";
+
+import { CREDIT_FIGURES_ALIAS } from "@/credits/analytics/figures/constants";
+import { FUNNEL_FIGURES_ALIAS } from "@/leads/analytics/figures/constants";
+import { REVENUE_FIGURES_ALIAS } from "@/payment/analytics/figures/constants";
+import { SUBSCRIPTION_FIGURES_ALIAS } from "@/subscription/figures/constants";
+
+import { BUSINESS_FIGURES_ALIAS } from "../figures/constants";
+import type { BusinessFiguresResponseOutput } from "../figures/definition";
+import { BUSINESS_OVERVIEW_ALIAS } from "./constants";
+
+function block(
+  figure: keyof BusinessFiguresResponseOutput,
+  width: SenseBlock["width"] = 4,
+  display: SenseBlock["display"] = "tile",
+  steps?: SenseBlock["steps"],
+): SenseBlock {
+  return {
+    id: figure,
+    source: { tool: BUSINESS_FIGURES_ALIAS, figure },
+    display,
+    width,
+    steps,
+  };
+}
+
+/** The first screen of an admin until they change the blocks. */
+export const businessDashboard: DashboardDefault = {
+  dashboard: BUSINESS_OVERVIEW_ALIAS,
+  sources: [
+    BUSINESS_FIGURES_ALIAS,
+    FUNNEL_FIGURES_ALIAS,
+    REVENUE_FIGURES_ALIAS,
+    SUBSCRIPTION_FIGURES_ALIAS,
+    CREDIT_FIGURES_ALIAS,
+  ],
+  blocks: [
+    block("visits"),
+    block("newLeads"),
+    block("signups"),
+    block("payers"),
+    block("collected"),
+    block("aiUsage"),
+    block("aiMargin", 4, "tile", [{ kind: "limit", when: "below", value: 0 }]),
+    block("botShare", 4, "tile", [
+      { kind: "limit", when: "above", value: 0.5 },
+    ]),
+    block("refusedToolCalls"),
+    block("attention", 12, "list"),
+    block("leadsOverTime", 6, "line"),
+    block("collectedOverTime", 6, "bar"),
+    block("sources", 12, "table"),
+    block("referralCodes", 12, "table"),
+  ],
+};

@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Vue d'ensemble",
     description:
       "Trafic, leads, inscriptions, clients payants, revenus, coût IA et alertes sur une période, comparés à la période précédente. Chaque chiffre ouvre le rapport correspondant.",
-    response: {
-      window: "Période",
-      generatedAt: "Données de",
-      acquisition: "Acquisition",
-      referral: "Parrainage",
-      money: "Finances",
-      ops: "Exploitation",
-    },
+    response: { window: "Période" },
     widget: {
       today: "Aujourd’hui (UTC)",
       topCustomers: "Clients classés par montant payé",
@@ -87,22 +80,14 @@ export const translations: typeof enTranslations = {
         revenue: "Encaissements bruts",
         revenueHint:
           "Paiements reçus avant remboursements, en USD approximatifs",
-        revenueNetHint:
-          "Argent encaissé, env. USD. {{net}} après coût fournisseurs IA.",
         creditSpend: "Usage IA (crédits consommés)",
-        guestSpendHint: "{{amount}} par des invités",
         creditSpendHint:
           "Coût fournisseurs {{cost}} (vs {{previous}}). {{guests}} par des invités.",
         margin: "Marge sur l'usage IA",
-        marginPartial: "Marge IA (partielle)",
         marginHint:
           "Coût fournisseurs {{cost}}. Facturé moins coût, quand le coût est connu.",
-        marginBaseHint:
-          "{{rate}} de {{base}} d'usage facturé avec données de coût. Coût fournisseurs {{cost}}.",
         marginRateHint:
           "{{margin}} sur {{base}} avec données de coût ({{coverage}} de l'usage).",
-        errors: "Erreurs non résolues",
-        errorsHint: "{{count}} occurrences sur la période",
         botShare: "Part de bots dans les leads",
         botShareHint:
           "{{count}} leads de bots, source principale dans À surveiller",
@@ -113,12 +98,9 @@ export const translations: typeof enTranslations = {
       moneyChart: "Évolution des encaissements bruts",
       moneyChartHint: "Paiements reçus avant remboursements par période.",
       series: {
-        visits: "Visites",
         leads: "Nouveaux leads",
         signups: "Inscriptions",
         revenueUsd: "Revenus",
-        spendUsd: "Usage IA facturé",
-        upstreamCostUsd: "Coût fournisseurs",
       },
       sources: "D'où viennent les leads (premier contact)",
       sourcesDimension: "Canal",
@@ -126,7 +108,6 @@ export const translations: typeof enTranslations = {
         "Activité de la période selon le canal de premier contact de chaque personne",
       referralsHint:
         "Clics, inscriptions et paiements attribués au code sur cette période",
-      leadShare: "Part des leads",
       revenueShare: "Part des revenus",
       footerSources:
         "Revenus de ces lignes : {{rows}} sur {{total}} encaissés sur la période",
@@ -140,11 +121,9 @@ export const translations: typeof enTranslations = {
         payers: "Payants",
         clicks: "Clics",
         revenueUsd: "Revenus",
-        conversion: "Lead vers inscription",
         clickToSignup: "Clic vers inscription",
       },
       alerts: {
-        severity: { high: "Élevé", medium: "Moyen", low: "Faible" },
         title: "À surveiller",
         none: "Rien à signaler sur cette période.",
         abuse:
@@ -168,11 +147,7 @@ export const translations: typeof enTranslations = {
         funnel: "Entonnoir",
         referrals: "Vue parrainage",
         revenue: "Rapport de revenus",
-        usage: "Rapport d'usage IA",
-        errors: "Journal des erreurs",
       },
-      unavailable: "Cette section n'a pas pu être chargée.",
-      asOf: "Données de {{time}}. Mises en cache une minute.",
       loading: "Chargement de la vue d'ensemble",
     },
     errors: {

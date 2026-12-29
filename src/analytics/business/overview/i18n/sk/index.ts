@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Prehľad",
     description:
       "Návštevnosť, kontakty, registrácie, platiaci zákazníci, tržby, náklady na AI a upozornenia za vybrané obdobie v porovnaní s predchádzajúcim. Každé číslo otvorí príslušný prehľad.",
-    response: {
-      window: "Obdobie",
-      generatedAt: "Stav údajov k",
-      acquisition: "Získavanie kontaktov",
-      referral: "Odporúčania",
-      money: "Financie",
-      ops: "Prevádzka",
-    },
+    response: { window: "Obdobie" },
     widget: {
       today: "Dnes (UTC)",
       topCustomers: "Zákazníci podľa zaplatenej sumy",
@@ -89,22 +82,14 @@ export const translations: typeof enTranslations = {
         revenue: "Prijaté platby pred vrátením",
         revenueHint:
           "Prijaté platby pred odpočítaním vrátených súm, približne v USD",
-        revenueNetHint:
-          "Prijaté platby, približne v USD. Po odpočítaní nákladov na AI: {{net}}.",
         creditSpend: "Spotreba AI (spotrebované kredity)",
-        guestSpendHint: "Spotreba hostí: {{amount}}",
         creditSpendHint:
           "Náklady na služby poskytovateľov: {{cost}} (predtým {{previous}}). Spotreba hostí: {{guests}}.",
         margin: "Marža z používania AI",
-        marginPartial: "Marža za AI (čiastočné údaje)",
         marginHint:
           "Náklady na služby poskytovateľov: {{cost}}. Marža je rozdiel medzi vyúčtovanou sumou a nákladmi pri položkách so známymi nákladmi.",
-        marginBaseHint:
-          "Pokrytie údajmi o nákladoch: {{rate}} z vyúčtovanej spotreby {{base}}. Náklady na služby poskytovateľov: {{cost}}.",
         marginRateHint:
           "Marža {{margin}} z vyúčtovanej spotreby {{base}} so známymi nákladmi ({{coverage}} celkovej spotreby).",
-        errors: "Nevyriešené chyby",
-        errorsHint: "Počet výskytov za obdobie: {{count}}",
         botShare: "Podiel kontaktov od botov",
         botShareHint:
           "Kontakty od botov: {{count}}. Hlavný zdroj nájdete v časti Vyžaduje pozornosť.",
@@ -117,12 +102,9 @@ export const translations: typeof enTranslations = {
       moneyChartHint:
         "Prijaté platby po obdobiach pred odpočítaním vrátených súm.",
       series: {
-        visits: "Návštevy",
         leads: "Nové kontakty",
         signups: "Registrácie",
         revenueUsd: "Tržby",
-        spendUsd: "Vyúčtovaná spotreba AI",
-        upstreamCostUsd: "Náklady na služby poskytovateľa",
       },
       sources: "Zdroje kontaktov pri prvej návšteve",
       sourcesDimension: "Kanál",
@@ -130,7 +112,6 @@ export const translations: typeof enTranslations = {
         "Aktivita v tomto období podľa kanála, cez ktorý človek prišiel prvýkrát",
       referralsHint:
         "Kliknutia, registrácie a platby pripísané ku kódu v tomto období",
-      leadShare: "Podiel kontaktov",
       revenueShare: "Podiel tržieb",
       footerSources:
         "Tržby v týchto riadkoch: {{rows}} z celkovej sumy {{total}} prijatej za obdobie",
@@ -144,11 +125,9 @@ export const translations: typeof enTranslations = {
         payers: "Platiaci zákazníci",
         clicks: "Kliknutia",
         revenueUsd: "Tržby",
-        conversion: "Podiel kontaktov, ktoré sa zaregistrovali",
         clickToSignup: "Podiel kliknutí, ktoré viedli k registrácii",
       },
       alerts: {
-        severity: { high: "Vysoká", medium: "Stredná", low: "Nízka" },
         title: "Vyžaduje pozornosť",
         none: "Za toto obdobie bez upozornení.",
         abuse:
@@ -171,11 +150,7 @@ export const translations: typeof enTranslations = {
         funnel: "Konverzný lievik",
         referrals: "Prehľad odporúčaní",
         revenue: "Prehľad tržieb",
-        usage: "Prehľad spotreby AI",
-        errors: "Záznamy chýb",
       },
-      unavailable: "Túto časť sa nepodarilo načítať.",
-      asOf: "Stav údajov k {{time}}. Vyrovnávacia pamäť ich uchováva jednu minútu.",
       loading: "Načítava sa prehľad",
     },
     errors: {

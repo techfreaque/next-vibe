@@ -56,14 +56,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Übersicht",
     description:
       "Traffic, Leads, Registrierungen, Zahlende, Umsatz, KI-Kosten und Warnungen eines Zeitraums im Vergleich zur Vorperiode. Jede Zahl öffnet den Bericht dahinter.",
-    response: {
-      window: "Zeitraum",
-      generatedAt: "Stand",
-      acquisition: "Akquise",
-      referral: "Empfehlungen",
-      money: "Finanzen",
-      ops: "Betrieb",
-    },
+    response: { window: "Zeitraum" },
     widget: {
       today: "Heute (UTC)",
       topCustomers: "Kunden nach Zahlungsvolumen",
@@ -89,22 +82,14 @@ export const translations: typeof enTranslations = {
         revenue: "Zahlungseingänge vor Erstattungen",
         revenueHint:
           "Eingegangene Zahlungen vor Erstattungen in ungefährer USD-Umrechnung",
-        revenueNetHint:
-          "Eingenommenes Geld, ca. USD. {{net}} nach KI-Anbieterkosten.",
         creditSpend: "KI-Nutzung (verbrauchte Credits)",
-        guestSpendHint: "{{amount}} durch Gäste",
         creditSpendHint:
           "Anbieterkosten {{cost}} (ggü. {{previous}}). {{guests}} durch Gäste.",
         margin: "Marge KI-Nutzung",
-        marginPartial: "KI-Marge (unvollständig)",
         marginHint:
           "Anbieterkosten {{cost}}. Abgerechnet minus Kosten, wo Kosten bekannt sind.",
-        marginBaseHint:
-          "{{rate}} von {{base}} abgerechneter Nutzung mit Kostendaten. Anbieterkosten {{cost}}.",
         marginRateHint:
           "{{margin}} auf {{base}} mit Kostendaten ({{coverage}} der Nutzung).",
-        errors: "Offene Fehler",
-        errorsHint: "{{count}} Vorkommen im Zeitraum",
         botShare: "Bot-Anteil der Leads",
         botShareHint:
           "{{count}} Bot-Leads, Hauptquelle unter Braucht Aufmerksamkeit",
@@ -115,12 +100,9 @@ export const translations: typeof enTranslations = {
       moneyChart: "Zahlungseingänge im Zeitverlauf",
       moneyChartHint: "Eingegangene Zahlungen je Zeitraum vor Erstattungen.",
       series: {
-        visits: "Besuche",
         leads: "Neue Leads",
         signups: "Registrierungen",
         revenueUsd: "Umsatz",
-        spendUsd: "Abgerechnete KI-Nutzung",
-        upstreamCostUsd: "Anbieterkosten",
       },
       sources: "Woher die Leads kommen (Erstkontakt)",
       sourcesDimension: "Kanal",
@@ -128,7 +110,6 @@ export const translations: typeof enTranslations = {
         "Aktivität im Zeitraum nach dem Erstkontakt-Kanal jeder Person",
       referralsHint:
         "Klicks, Registrierungen und Zahlungen, die dem Code in diesem Zeitraum gutgeschrieben wurden",
-      leadShare: "Lead-Anteil",
       revenueShare: "Umsatzanteil",
       footerSources:
         "Umsatz in diesen Zeilen: {{rows}} von {{total}} im Zeitraum",
@@ -142,11 +123,9 @@ export const translations: typeof enTranslations = {
         payers: "Zahlende",
         clicks: "Klicks",
         revenueUsd: "Umsatz",
-        conversion: "Lead zu Registrierung",
         clickToSignup: "Klick zu Registrierung",
       },
       alerts: {
-        severity: { high: "Hoch", medium: "Mittel", low: "Niedrig" },
         title: "Braucht Aufmerksamkeit",
         none: "In diesem Zeitraum ist nichts auffällig.",
         abuse:
@@ -171,11 +150,7 @@ export const translations: typeof enTranslations = {
         funnel: "Funnel",
         referrals: "Empfehlungsübersicht",
         revenue: "Umsatzbericht",
-        usage: "KI-Nutzungsbericht",
-        errors: "Fehlerprotokoll",
       },
-      unavailable: "Dieser Bereich konnte nicht geladen werden.",
-      asOf: "Stand {{time}}. Eine Minute zwischengespeichert.",
       loading: "Übersicht wird geladen",
     },
     errors: {
