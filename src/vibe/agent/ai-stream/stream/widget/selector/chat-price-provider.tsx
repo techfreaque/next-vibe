@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyManager } from "@tanstack/react-query";
 import {
   useWidgetLogger,
   useWidgetUser,
@@ -110,7 +111,10 @@ export function chargedTurns(
 }
 
 function subscribeToMessages(onChange: () => void): () => void {
-  return queryClient.getQueryCache().subscribe(onChange);
+  // Not in the middle of another component's render.
+  return queryClient
+    .getQueryCache()
+    .subscribe(notifyManager.batchCalls(onChange));
 }
 
 /**

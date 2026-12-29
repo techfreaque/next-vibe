@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { notifyManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -30,12 +30,16 @@ export function useCachedEndpointValue<
   const client = useQueryClient();
   const key = buildKey("query", endpoint, urlPathParams, logger, requestData);
   const subscribe = useCallback(
-    (onChange: () => void) =>
-      client.getQueryCache().subscribe((event) => {
+    (onChange: () => void) => {
+      // The cache reports a query that another component creates while it
+      // renders. React allows no update from there, so it waits a tick.
+      const notify = notifyManager.batchCalls(onChange);
+      return client.getQueryCache().subscribe((event) => {
         if (event.query.queryKey[0] === key) {
-          onChange();
+          notify();
         }
-      }),
+      });
+    },
     [client, key],
   );
   const read = (): TValue | undefined => {
