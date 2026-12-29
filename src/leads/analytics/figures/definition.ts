@@ -6,6 +6,7 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -13,10 +14,15 @@ import {
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
 
+import { landingPageFilters } from "../landing-pages/definition";
 import { FUNNEL_FIGURES_ALIAS } from "./constants";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "./translations";
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -39,6 +45,26 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      ...landingPageFilters,
+      onLandingReport: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "figures.landingPages",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      landingSignups: senseFigureField(scopedTranslation, "scalar", {
+        label: "landing.signups",
+      }),
+      landingPaidSignups: senseFigureField(scopedTranslation, "scalar", {
+        label: "landing.paidSignups",
+      }),
+      landingFirstPurchases: senseFigureField(scopedTranslation, "scalar", {
+        label: "landing.firstPurchases",
+      }),
+      landingCoverage: senseFigureField(scopedTranslation, "scalar", {
+        label: "landing.coverage",
+      }),
       leadFunnel: senseFigureField(scopedTranslation, "funnel", {
         label: "figures.leadFunnel",
       }),

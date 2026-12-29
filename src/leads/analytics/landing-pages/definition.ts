@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -87,6 +88,31 @@ const exampleResponse = {
   ],
 };
 
+export const landingPageFilters = {
+  groupBy: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.groupBy.label",
+    description: "get.fields.groupBy.description",
+    options: LandingPagesGroupByOptions,
+    columns: 4,
+    schema: z.enum(LandingPagesGroupBy).optional(),
+  }),
+  limit: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.NUMBER,
+    label: "get.fields.limit.label",
+    description: "get.fields.limit.description",
+    columns: 4,
+    schema: z.coerce.number().int().min(1).max(200).optional(),
+  }),
+};
+
+const { view: landingView, ...dashboardRequests } = dashboardFields(
+  scopedTranslation,
+  { period: "get.response.window" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -113,23 +139,9 @@ const { GET } = createEndpoint({
     render: LandingPagesReportWidget,
     children: {
       ...analyticsWindowFields,
-      groupBy: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.groupBy.label",
-        description: "get.fields.groupBy.description",
-        options: LandingPagesGroupByOptions,
-        columns: 4,
-        schema: z.enum(LandingPagesGroupBy).optional(),
-      }),
-      limit: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.fields.limit.label",
-        description: "get.fields.limit.description",
-        columns: 4,
-        schema: z.coerce.number().int().min(1).max(200).optional(),
-      }),
+      ...landingPageFilters,
+      ...dashboardRequests,
+      view: { ...landingView, schema: landingView.schema.optional() },
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.window",

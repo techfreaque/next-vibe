@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -9,9 +10,16 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
-import { serializeWindow } from "next-vibe/unified-ui/analytics/window";
+import {
+  nextBucket,
+  serializeWindow,
+  toDayKey,
+} from "next-vibe/unified-ui/analytics/window";
 import {
   inPreviousWindowSql,
   inWindowSql,
@@ -27,6 +35,7 @@ import type {
 } from "./definition";
 import { LandingPagesGroupBy, type LandingPagesGroupByValue } from "./enum";
 import type { LandingPagesReportT } from "./i18n";
+import { landingPagesDashboard } from "./layout";
 
 /**
  * Signups and first purchases per first landing page, signup page or first
@@ -36,6 +45,59 @@ import type { LandingPagesReportT } from "./i18n";
  */
 export class LandingPagesReportRepository {
   private static readonly DEFAULT_LIMIT = 30;
+
+  static async openDashboard(
+    data: LandingPagesReportRequestOutput,
+    t: LandingPagesReportT,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<LandingPagesReportResponseOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const report = await this.getReport(
+      preset
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: toDayKey(preset.from),
+            to: toDayKey(new Date(preset.to.getTime() - 1)),
+          }
+        : data,
+      t,
+      logger,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const reportPeriod = report.data.window;
+    const { SenseDashboardRepository } =
+      await import("next-vibe/dataflow/dashboard/repository");
+    const opened = await SenseDashboardRepository.open({
+      shipped: landingPagesDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(reportPeriod.from),
+        to: nextBucket(new Date(reportPeriod.to), "day"),
+      },
+      defaultSourceParams: reportPeriod.previousFrom
+        ? undefined
+        : { compare: false },
+      sourceParams: {
+        onLandingReport: true,
+        groupBy: report.data.groupByUsed,
+        limit: report.data.limitUsed,
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
 
   static async getReport(
     data: LandingPagesReportRequestOutput,

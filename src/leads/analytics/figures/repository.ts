@@ -42,7 +42,14 @@ export class LeadFiguresRepository {
       wantsFigure(data.figures, "leadFunnel", "signupFunnel")
         ? funnelFigures(data, logger, locale)
         : success({}),
-      wantsFigure(data.figures, "landingPages")
+      wantsFigure(
+        data.figures,
+        "landingPages",
+        "landingSignups",
+        "landingPaidSignups",
+        "landingFirstPurchases",
+        "landingCoverage",
+      )
         ? landingPageFigures(data, logger, locale)
         : success({}),
       wantsFigure(data.figures, ...ABUSE_FIGURES)
