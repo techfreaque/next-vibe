@@ -586,7 +586,8 @@ function Rows({
     );
   }
   // Without column heads only the leading amount explains itself; a plain
-  // number needs its name.
+  // number, or another amount standing in for a missing one, needs its name.
+  const leading = rest.find(isNumeric);
   const amount = (row: Row): string | undefined => {
     const column = rest.find(
       (candidate) =>
@@ -596,7 +597,7 @@ function Rows({
       return undefined;
     }
     const value = formatCell(column, row, locale);
-    return column.currencyColumn || column.unit
+    return column === leading && (column.currencyColumn || column.unit)
       ? value
       : `${column.label ?? ""} ${value}`.trim();
   };
