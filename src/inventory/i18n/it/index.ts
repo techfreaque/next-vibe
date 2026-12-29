@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
         id: "Magazzino ID",
         name: "Nome del magazzino",
         code: "Codice",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         isActive: "Attivo",
         isDefault: "Predefinito",
         negativeStockPolicy: "Regola giacenza negativa",
@@ -309,7 +309,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "Magazzino ID",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         name: "Nome",
         code: "Codice",
         address: "Indirizzo",
@@ -1073,7 +1073,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "ID trasferimento",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         fromWarehouseId: "Magazzino di origine",
         fromWarehouseName: "Magazzino di origine",
         toWarehouseId: "Magazzino di destinazione",
