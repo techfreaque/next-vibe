@@ -13,6 +13,9 @@ import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { Environment } from "next-vibe/env/env-util";
 
+/** Id prefix of the disabled resume-stream task a parked call revives through. */
+export const PARKED_RESUME_TASK_PREFIX = "resume-stream-parked-";
+
 /**
  * Fixture record/replay only runs in development and test (fetch-cache.ts).
  * Everywhere else a toolCallId is a per-turn counter for some providers, so a

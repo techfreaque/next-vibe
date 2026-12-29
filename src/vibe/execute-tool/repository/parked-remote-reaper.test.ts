@@ -34,7 +34,8 @@ import { CallbackMode } from "../constants";
 import { scopedTranslation as revivalTranslation } from "../revival/i18n";
 import { RevivalRepository } from "../revival/repository";
 import { pendingCallResults } from "../db";
-import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
+import { TaskCompletion } from "./completion";
+import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import { pendingResultKey } from "./inbound-guards";
 import {
   connectionForCallId,

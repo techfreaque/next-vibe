@@ -63,6 +63,7 @@ import { isDrainRequested } from "../../platforms/web/drain";
 import { dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
+import { PARKED_RESUME_TASK_PREFIX } from "../repository/task-id";
 import {
   endpoints as revivalEndpoints,
   type RevivalRequestOutput,
@@ -748,7 +749,7 @@ export class RevivalRepository {
 
       // A wakeUp cron run intercepted by await-task (converted to WAIT mode).
       if (wakeUpTaskId && callbackMode === "wakeUp") {
-        const parkedId = `resume-stream-parked-${wakeUpTaskId}`;
+        const parkedId = `${PARKED_RESUME_TASK_PREFIX}${wakeUpTaskId}`;
         const parkedTask = await CronTasksRepository.findByIdTyped(
           revivalEndpoints.POST,
           parkedId,

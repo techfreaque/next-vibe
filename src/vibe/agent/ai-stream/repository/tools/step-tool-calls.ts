@@ -43,7 +43,7 @@ async function linkParkedTask(
     const { eq: drizzleEq } = await import("drizzle-orm");
     // Backfill wakeUpToolMessageId into the parked resume-stream task's taskInput jsonb.
     const { PARKED_RESUME_TASK_PREFIX } =
-      await import("next-vibe/execute-tool/repository/completion");
+      await import("next-vibe/execute-tool/repository/task-id");
     const parkedId = `${PARKED_RESUME_TASK_PREFIX}${escalatedId}`;
     const { sql: drizzleSql } = await import("drizzle-orm");
     await dbInst

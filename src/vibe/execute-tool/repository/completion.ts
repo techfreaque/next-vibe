@@ -69,10 +69,8 @@ import {
   type RevivalRequestOutput,
 } from "../revival/definition";
 import { scopedTranslation as revivalScopedTranslation } from "../revival/i18n";
+import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
-
-/** Id prefix of the disabled resume-stream task a parked call revives through. */
-export const PARKED_RESUME_TASK_PREFIX = "resume-stream-parked-";
 
 export class TaskCompletion {
   /**
@@ -820,7 +818,7 @@ export class TaskCompletion {
 
     // Backfill wakeUpToolMessageId into the parked resume-stream task's taskInput jsonb.
     if (pendingTaskId) {
-      const parkedId = `resume-stream-parked-${pendingTaskId}`;
+      const parkedId = `${PARKED_RESUME_TASK_PREFIX}${pendingTaskId}`;
       try {
         await db
           .update(cronTasks)
