@@ -9049,8 +9049,9 @@ const chunk0: EndpointMeta[] = [
         identity: "id",
         title: "title",
         presentation: {
+          wrapTitle: true,
           reference: "requesterName",
-          priority: ["waitingSince", "status"],
+          priority: ["ticketRef", "waitingSince", "status"],
         },
         columns: [
           "title",
@@ -40304,13 +40305,22 @@ const chunk3: EndpointMeta[] = [
         identity: "id",
         title: "orderNumber",
         presentation: {
-          reference: "terminalName",
-          priority: ["createdAt", "status", "total"],
+          heading: "products",
+          reference: "orderNumber",
+          priority: [
+            "createdAt",
+            "status",
+            "total",
+            "refundedTotal",
+            "terminalName",
+          ],
         },
         columns: [
           "orderNumber",
+          "products",
           "terminalName",
           "total",
+          "refundedTotal",
           "createdAt",
           "completedAt",
           "status",
@@ -40329,6 +40339,7 @@ const chunk3: EndpointMeta[] = [
           filter: "input.status",
         },
         sums: [{ field: "total", currency: "currency", total: "totals" }],
+        money: [{ field: "refundedTotal", currency: "currency" }],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["input.status"],
         presets: [
@@ -42962,6 +42973,7 @@ const chunk4: EndpointMeta[] = [
           heading: "vendorName",
           reference: "poNumber",
           priority: [
+            "outstandingItems",
             "outstandingValue",
             "expectedDeliveryDate",
             "status",
@@ -42972,6 +42984,7 @@ const chunk4: EndpointMeta[] = [
           "poNumber",
           "vendorName",
           "expectedDeliveryDate",
+          "outstandingItems",
           "outstandingValue",
           "total",
           "status",
@@ -42988,17 +43001,17 @@ const chunk4: EndpointMeta[] = [
         presets: [
           {
             id: "outstanding",
-            title: "deliveryProgress.openDeliveries",
+            title: "deliveryProgress.openShort",
             request: { outstanding: true },
           },
           {
             id: "late",
-            title: "orderList.get.lateDeliveries",
+            title: "deliveryProgress.lateShort",
             request: { overdue: true },
           },
           {
             id: "ready-to-bill",
-            title: "orderList.get.widget.readyToBill",
+            title: "deliveryProgress.billShort",
             request: { readyToBill: true },
           },
         ],
