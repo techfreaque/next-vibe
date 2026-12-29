@@ -263,8 +263,8 @@ export const translations: typeof enTranslations = {
         total: "कुल",
         createVendor: "नया वेंडर",
         empty: "अभी कोई वेंडर नहीं",
-        vatLabel: "VAT",
-        vatPrefix: "VAT:",
+        vatLabel: "वैट",
+        vatPrefix: "वैट:",
         paymentTerms: "नेट {{days}} दिन",
         paymentTermsPrefix: "नेट",
         paymentTermsSuffix: "दिन",
@@ -324,7 +324,7 @@ export const translations: typeof enTranslations = {
         name: "नाम",
         code: "कोड",
         email: "ईमेल",
-        vatNumber: "VAT",
+        vatNumber: "वैट",
         defaultCurrency: "करेंसी",
         defaultPaymentTermsDays: "पेमेंट शर्तें",
         isActive: "सक्रिय",
@@ -902,7 +902,7 @@ export const translations: typeof enTranslations = {
         delivery: "अपेक्षित डिलीवरी:",
         overdue: "(देर हो चुकी)",
         received: "प्राप्त",
-        billCreated: "इस परचेज़ ऑर्डर से AP बिल बना।",
+        billCreated: "इस खरीद ऑर्डर से सप्लायर का बिल बना।",
         vendorLabel: "वेंडर:",
       },
       poId: {
@@ -1396,7 +1396,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "बिल बन गया",
-        description: "परचेज़ ऑर्डर से AP बिल बन गया",
+        description: "खरीद ऑर्डर से सप्लायर का बिल बन गया",
       },
       response: {
         billId: "बिल ID",

@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       add: "Tambah harga pemasok",
-      edit: "Edit",
+      edit: "Ubah",
       archive: "Arsipkan",
       empty:
         "Belum ada harga pemasok. Tambahkan satu agar pesanan pembelian dan pengisian ulang stok tahu berapa yang harus dibayar.",

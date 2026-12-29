@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
       many: "{{count}} pagamenti",
     },
     dueSoon: {
-      one: "1 prevista nei prossimi 7 giorni",
-      many: "{{count}} previste nei prossimi 7 giorni",
+      one: "1 in scadenza nei prossimi 7 giorni",
+      many: "{{count}} in scadenza nei prossimi 7 giorni",
     },
     columns: {
       supplier: "Fornitore",

@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     confirm: "Potwierdź",
     receive: "Odbierz",
     cancel: "Anuluj",
-    convertToBill: "Konwertuj do faktury",
+    convertToBill: "Utwórz fakturę zakupu",
     addLine: "Dodaj pozycję",
     removeLine: "Usuń pozycję",
   },
@@ -890,7 +890,7 @@ export const translations: typeof enTranslations = {
         send: "Oznacz jako wysłane",
         confirm: "Oznacz jako potwierdzone",
         receive: "Odbierz towar",
-        convertToBill: "Konwertuj do faktury",
+        convertToBill: "Utwórz fakturę zakupu",
         viewBill: "Pokaż fakturę",
         addLine: "+ Dodaj pozycję",
         cancel: "Anuluj zamówienie",
@@ -1335,8 +1335,8 @@ export const translations: typeof enTranslations = {
 
   orderConvertToBill: {
     post: {
-      title: "Konwertuj do faktury",
-      titleShort: "Konwertuj na rachunek",
+      title: "Utwórz fakturę zakupu",
+      titleShort: "Utwórz fakturę zakupu",
       description:
         "Tworzy fakturę zakupu na wszystko, co przyjęto i jeszcze nie zafakturowano. Zobowiązanie księguje się dopiero po zatwierdzeniu.",
       widget: {

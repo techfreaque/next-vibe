@@ -196,7 +196,7 @@ export const translations: typeof enTranslations = {
     rulesSummary:
       "Načas {{onTime}}, kompletne {{fill}}, faktúry {{bill}}, ponuky {{response}}",
     thresholds: "Rizikový pod {{atRisk}}, sledovať pod {{watch}}",
-    filter: "Filter",
+    filter: "Filtrovať",
   },
   rules: {
     title: "Pravidlá hodnotenia dodávateľov",

@@ -66,19 +66,19 @@ export const translations: typeof enTranslations = {
   },
   tags: {
     purchasing: "Compras",
-    vendor: "Vendor",
+    vendor: "Proveedor",
     order: "Pedido de compra",
-    receipt: "Receipt",
+    receipt: "Recepción de mercancía",
     create: "Crear",
     list: "Lista",
-    get: "¡Vamos!",
+    get: "Consultar",
     update: "Actualización",
     deactivate: "Desactivar",
     send: "Enviar",
     confirm: "Confirmar",
     receive: "Recibido",
     cancel: "Cancelar",
-    convertToBill: "Convertir en Bill",
+    convertToBill: "Crear factura de proveedor",
     addLine: "Añadir línea",
     removeLine: "Quitar la línea",
   },
@@ -92,11 +92,11 @@ export const translations: typeof enTranslations = {
   enums: {
     poStatus: {
       draft: "Borrador",
-      sent: "Sent",
+      sent: "Enviado",
       confirmed: "Confirmado",
       partiallyReceived: "Recibido parcialmente",
-      received: "Recibidos",
-      billed: "Billed",
+      received: "Recibido",
+      billed: "Facturado",
       cancelled: "Cancelada",
     },
   },
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
         viewVendor: "Vendedor abierto",
         createAnother: "Crear otro",
         subtitle:
-          "Añade un proveedor una vez. Pedidos y facturas lo eligen por nombre.",
+          "Da de alta al proveedor para seleccionarlo por nombre en pedidos y facturas de proveedor.",
         cancel: "Cancelar",
         allVendors: "Todos los proveedores",
       },
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
           description: "Revisa los campos e inténtalo de nuevo.",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para crear proveedores.",
         },
         forbidden: {
@@ -155,11 +155,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Vendor Creado",
-        description: "Vendor registrado con éxito",
+        title: "Proveedor creado",
+        description: "Datos del proveedor guardados",
       },
       response: {
-        id: "Vendor ID",
+        id: "ID del proveedor",
         name: "Nombre",
         code: "Código",
         email: "Correo electrónico",
@@ -174,9 +174,9 @@ export const translations: typeof enTranslations = {
       nameRequired: "Indica el nombre del proveedor o elige un contacto.",
     },
     companyId: {
-      label: "Company",
+      label: "Empresa",
       description: "Empresa este vendedor pertenece a",
-      placeholder: "Company UUID",
+      placeholder: "UUID de empresa",
     },
     name: {
       label: "Nombre del vendedor",
@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
     },
     vatNumber: {
       label: "Número de VAT",
-      description: "Número de registro del vendedor VAT",
+      description: "NIF a efectos del IVA del proveedor",
       placeholder: "DE123456789",
     },
     taxId: {
@@ -216,7 +216,7 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "Línea de dirección 1",
       description: "Calle y número",
-      placeholder: "123 Main Street",
+      placeholder: "Calle Mayor, 123",
     },
     addressLine2: {
       label: "Línea de dirección 2",
@@ -245,8 +245,8 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultPaymentTermsDays: {
-      label: "Términos de pago (días)",
-      description: "Términos de pago predeterminados en días",
+      label: "Plazo de pago (días)",
+      description: "Plazo de pago habitual, en días",
       placeholder: "30",
     },
     notes: {
@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
     get: {
       title: "Proveedores",
       titleShort: "Proveedores",
-      description: "Lista a todos los vendedores para una empresa.",
+      description: "Consulta los proveedores de una empresa.",
       widget: {
         back: "Atrás",
         active: "Activa",
@@ -270,10 +270,10 @@ export const translations: typeof enTranslations = {
         createVendor: "Nuevo proveedor",
         empty: "Aún no hay proveedores",
         vatLabel: "NIF-IVA",
-        vatPrefix: "VAT:",
+        vatPrefix: "IVA:",
         paymentTerms: "Pago a {{days}} días",
-        paymentTermsPrefix: "Cifra",
-        paymentTermsSuffix: "d",
+        paymentTermsPrefix: "A",
+        paymentTermsSuffix: "días",
         loading: "Cargando…",
         subtitle:
           "Los proveedores a los que compras, con condiciones y contacto.",
@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
         colCurrency: "Moneda",
         colStatus: "Estado",
         emptyHint:
-          "Añade los proveedores a los que compras. Pedidos y facturas de proveedor los eligen por nombre.",
+          "Da de alta a tus proveedores para seleccionarlos por nombre en pedidos y facturas.",
         noMatch: "Ningún proveedor coincide con el filtro",
         clearFilters: "Borrar filtros",
         count: "{{shown}} de {{total}} proveedores",
@@ -293,10 +293,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para ver la lista de proveedores.",
         },
         forbidden: {
@@ -330,11 +330,11 @@ export const translations: typeof enTranslations = {
         description: "Lista de proveedores recuperada",
       },
       response: {
-        id: "Vendor ID",
+        id: "ID del proveedor",
         name: "Nombre",
         code: "Código",
         email: "Correo electrónico",
-        vatNumber: "VAT",
+        vatNumber: "IVA",
         defaultCurrency: "Moneda",
         defaultPaymentTermsDays: "Condiciones de pago",
         isActive: "Activa",
@@ -342,7 +342,7 @@ export const translations: typeof enTranslations = {
       },
     },
     companyId: {
-      label: "Company",
+      label: "Empresa",
       description: "Empresa para listar proveedores",
     },
   },
@@ -375,14 +375,17 @@ export const translations: typeof enTranslations = {
         retry: "Reintentar",
         loading: "Cargando proveedor",
       },
-      vendorId: { label: "Vendor ID", description: "Vendor para recuperar" },
+      vendorId: {
+        label: "ID del proveedor",
+        description: "Proveedor que quieres consultar",
+      },
       errors: {
         validation: {
           title: "Error de validación",
           description: "Vendedor inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para ver los proveedores.",
         },
         forbidden: {
@@ -403,7 +406,7 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Vendor no encontrado",
+          title: "Proveedor no encontrado",
           description: "El vendedor no existe",
         },
         unsavedChanges: {
@@ -412,12 +415,12 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Vendor cargado",
+        title: "Datos del proveedor cargados",
         description: "Detalles del vendedor recuperados",
       },
       response: {
-        id: "Vendor ID",
-        companyId: "Company ID",
+        id: "ID del proveedor",
+        companyId: "ID de empresa",
         name: "Nombre",
         code: "Código",
         email: "Correo electrónico",
@@ -432,7 +435,7 @@ export const translations: typeof enTranslations = {
         postalCode: "Código postal",
         country: "País",
         defaultCurrency: "Moneda por defecto",
-        defaultPaymentTermsDays: "Términos de pago (días)",
+        defaultPaymentTermsDays: "Plazo de pago (días)",
         isActive: "Activa",
         notes: "Notas",
         createdAt: "Creado",
@@ -464,7 +467,10 @@ export const translations: typeof enTranslations = {
         sectionAddress: "Dirección",
         sectionTerms: "Condiciones de compra",
       },
-      vendorId: { label: "Vendor ID", description: "Vendor para actualizar" },
+      vendorId: {
+        label: "ID del proveedor",
+        description: "Proveedor que quieres editar",
+      },
       name: {
         label: "Nombre del vendedor",
         description: "Nombre jurídico del proveedor",
@@ -492,7 +498,7 @@ export const translations: typeof enTranslations = {
       },
       vatNumber: {
         label: "Número de VAT",
-        description: "Número de registro del vendedor VAT",
+        description: "NIF a efectos del IVA del proveedor",
         placeholder: "DE123456789",
       },
       taxId: {
@@ -503,7 +509,7 @@ export const translations: typeof enTranslations = {
       addressLine1: {
         label: "Línea de dirección 1",
         description: "Calle y número",
-        placeholder: "123 Main Street",
+        placeholder: "Calle Mayor, 123",
       },
       addressLine2: {
         label: "Línea de dirección 2",
@@ -532,8 +538,8 @@ export const translations: typeof enTranslations = {
         placeholder: "EUR",
       },
       defaultPaymentTermsDays: {
-        label: "Términos de pago (días)",
-        description: "Términos de pago predeterminados en días",
+        label: "Plazo de pago (días)",
+        description: "Plazo de pago habitual, en días",
         placeholder: "30",
       },
       notes: {
@@ -544,10 +550,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para actualizar proveedores.",
         },
         forbidden: {
@@ -571,7 +577,7 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Vendor no encontrado",
+          title: "Proveedor no encontrado",
           description: "El vendedor no existe",
         },
         unsavedChanges: {
@@ -580,11 +586,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Vendor Actualizado",
-        description: "Vendor actualizado con éxito",
+        title: "Proveedor actualizado",
+        description: "Cambios del proveedor guardados",
       },
       response: {
-        id: "Vendor ID",
+        id: "ID del proveedor",
         name: "Nombre",
         isActive: "Activa",
         updatedAt: "Actualizado",
@@ -598,8 +604,11 @@ export const translations: typeof enTranslations = {
       title: "Deactivar el vendedor",
       titleShort: "Desactivar",
       description:
-        "Marcar un vendedor como inactivo. Las órdenes de compra existentes no se ven afectadas.",
-      vendorId: { label: "Vendor ID", description: "Vendor para desactivar" },
+        "Desactiva el proveedor para que deje de estar disponible en pedidos nuevos. Podrás seguir consultando sus pedidos anteriores.",
+      vendorId: {
+        label: "ID del proveedor",
+        description: "Proveedor que quieres desactivar",
+      },
       widget: {
         warning:
           "Los nuevos pedidos ya no pueden elegir este proveedor. Los pedidos, recepciones y facturas existentes no cambian. Puedes reactivarlo más tarde desde Editar proveedor.",
@@ -618,7 +627,7 @@ export const translations: typeof enTranslations = {
           description: "Vendedor inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para desactivar proveedores.",
         },
         forbidden: {
@@ -628,7 +637,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflicto", description: "Conflicto de datos" },
         server: {
           title: "Error del servidor",
-          description: "No desactivar el vendedor",
+          description: "No se pudo desactivar el proveedor",
         },
         unknown: {
           title: "Error desconocido",
@@ -639,7 +648,7 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Vendor no encontrado",
+          title: "Proveedor no encontrado",
           description: "El vendedor no existe",
         },
         unsavedChanges: {
@@ -648,11 +657,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Vendor desactivado",
+        title: "Proveedor desactivado",
         description: "El vendedor está ahora inactivo",
       },
       response: {
-        id: "Vendor ID",
+        id: "ID del proveedor",
         isActive: "Activa",
       },
     },
@@ -674,7 +683,7 @@ export const translations: typeof enTranslations = {
           description: "Revisa los campos e inténtalo de nuevo.",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para crear pedidos de compra",
         },
         forbidden: {
@@ -705,14 +714,14 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Pedido de compra Creado",
-        description: "Orden de compra creado en Borrador de estado",
+        title: "Pedido de compra creado",
+        description: "El pedido se ha guardado como borrador",
       },
       widget: {
         submit: "Guardar pedido",
         browseVendors: "Explorar proveedores",
         browseWarehouses: "Navega los Almacenes",
-        viewOrder: "Orden de compra abierta",
+        viewOrder: "Abrir pedido de compra",
         backToList: "Volver a la lista",
         subtitle:
           "A quién pides, qué y dónde se entrega. Es un borrador hasta que lo envíes.",
@@ -723,7 +732,7 @@ export const translations: typeof enTranslations = {
         sectionDelivery: "Entrega",
       },
       response: {
-        id: "Orden de compra ID",
+        id: "ID del pedido de compra",
         poNumber: "Número de pedido de compra",
         status: "Situación",
         subtotal: "Subtotal",
@@ -733,14 +742,14 @@ export const translations: typeof enTranslations = {
       },
     },
     companyId: {
-      label: "Company",
+      label: "Empresa",
       description: "Empresa que emite este pedido de compra",
-      placeholder: "Company UUID",
+      placeholder: "UUID de empresa",
     },
     vendorId: {
-      label: "Vendor",
+      label: "Proveedor",
       description: "Proveedor que recibe este pedido de compra",
-      placeholder: "Vendor UUID",
+      placeholder: "UUID del proveedor",
     },
     currency: {
       label: "Moneda",
@@ -755,7 +764,7 @@ export const translations: typeof enTranslations = {
     deliveryWarehouseId: {
       label: "Almacén de entrega",
       description: "Almacén para recibir bienes (opcional)",
-      placeholder: "Warehouse UUID",
+      placeholder: "UUID del almacén",
     },
     notes: {
       label: "Notas",
@@ -763,7 +772,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Opcional",
     },
     lines: {
-      label: "Temas de línea",
+      label: "Líneas del pedido",
       description: "Productos y cantidades a pedido",
     },
     lineDescription: {
@@ -807,11 +816,11 @@ export const translations: typeof enTranslations = {
         "Listar pedidos de compra para una empresa con filtro de estado opcional.",
       lateDeliveries: "Entregas atrasadas",
       widget: {
-        newOrder: "Nueva Orden de Compra",
-        empty: "No hay órdenes de compra encontradas.",
+        newOrder: "Nuevo pedido de compra",
+        empty: "No se encontraron pedidos de compra.",
         statusAll: "Todos",
-        orders: "órdenes de compra",
-        order: "orden de compra",
+        orders: "pedidos de compra",
+        order: "pedido de compra",
         colPoVendor: "Pedido de compra / proveedor",
         colDate: "Fecha",
         colAmount: "Monto",
@@ -821,12 +830,12 @@ export const translations: typeof enTranslations = {
         readyToBill: "Recibidos, pendientes de facturar",
         openAttentionOrder: "Abrir el pedido {{reference}}",
         attentionCount: "Pedidos que requieren atención: {{count}}",
-        actionNeeded: "órdenes de compra necesitan atención",
+        actionNeeded: "pedidos de compra requieren atención",
         back: "Atrás",
         loading: "Cargando…",
       },
       companyId: {
-        label: "Company",
+        label: "Empresa",
         description: "Empresa cuyos pedidos de compra quieres ver",
       },
       search: {
@@ -841,10 +850,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para ver la lista de pedidos de compra.",
         },
         forbidden: {
@@ -878,10 +887,10 @@ export const translations: typeof enTranslations = {
         description: "Lista de pedido de compra recuperada",
       },
       response: {
-        id: "Orden de compra ID",
+        id: "ID del pedido de compra",
         poNumber: "Número de pedido de compra",
-        vendorId: "Vendor",
-        vendorName: "Vendor",
+        vendorId: "Proveedor",
+        vendorName: "Proveedor",
         status: "Situación",
         currency: "Moneda",
         total: "Total",
@@ -894,10 +903,10 @@ export const translations: typeof enTranslations = {
   // PO get
   orderGet: {
     get: {
-      title: "Ver orden de compra",
+      title: "Ver pedido de compra",
       titleShort: "Detalles del pedido",
       description:
-        "Recuperar una orden de compra con todas las líneas y la historia de la recepción.",
+        "Consulta el pedido de compra, sus líneas y las recepciones de mercancía.",
       widget: {
         vendorTierDifference:
           "El precio unitario del pedido ({{order}}) difiere del precio actual por tramo del proveedor ({{tier}}).",
@@ -907,27 +916,27 @@ export const translations: typeof enTranslations = {
         send: "Marcar como enviado",
         confirm: "Mark confirmó",
         receive: "Recibir bienes",
-        convertToBill: "Convertirse en factura",
-        viewBill: "Ver la cuenta",
+        convertToBill: "Crear factura de proveedor",
+        viewBill: "Ver factura de proveedor",
         addLine: "+ Agregar línea",
         cancel: "Cancela la orden",
         edit: "Editar",
         select: "Elige el pedido de compra.",
-        linesHeader: "Temas de línea",
+        linesHeader: "Líneas del pedido",
         receiptsHeader: "Historia de los recreos",
         noLines: "No hay artículos de línea.",
-        noReceipts: "Todavía no hay recibos.",
+        noReceipts: "Aún no se ha registrado ninguna recepción.",
         colDescription: "Descripción",
         colQtyPrice: "Qty × precio",
         colLineTotal: "Total",
         delivery: "Entrega esperada:",
-        overdue: "(debido)",
+        overdue: "(entrega atrasada)",
         received: "recibidos",
-        billCreated: "La factura AP creada a partir de esta orden de compra.",
-        vendorLabel: "Vendor:",
+        billCreated: "Este pedido ya tiene una factura de proveedor.",
+        vendorLabel: "Proveedor:",
       },
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para recuperar",
       },
       errors: {
@@ -936,12 +945,12 @@ export const translations: typeof enTranslations = {
           description: "Orden de compra inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para ver los pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: { title: "Conflicto", description: "Conflicto de datos" },
         server: {
@@ -957,8 +966,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -970,9 +979,9 @@ export const translations: typeof enTranslations = {
         description: "Detalles del pedido de compra recuperados",
       },
       response: {
-        id: "Orden de compra ID",
-        companyId: "Company ID",
-        vendorId: "Vendor ID",
+        id: "ID del pedido de compra",
+        companyId: "ID de empresa",
+        vendorId: "ID del proveedor",
         poNumber: "Número de pedido de compra",
         status: "Situación",
         currency: "Moneda",
@@ -982,23 +991,23 @@ export const translations: typeof enTranslations = {
         subtotal: "Subtotal",
         taxAmount: "Impuestos",
         total: "Total",
-        billId: "Bill ID",
+        billId: "ID de la factura de proveedor",
         confirmedAt: "Confirmado",
-        receivedAt: "Recibidos",
+        receivedAt: "Recibido",
         createdAt: "Creado",
         updatedAt: "Actualizado",
         lines: "Líneas",
         lineId: "Línea ID",
         lineProductId: "Producto ID",
         lineDescription: "Descripción",
-        lineQuantity: "Qty",
+        lineQuantity: "Cantidad",
         lineUnitPrice: "Precio unitario",
         lineTaxRate: "Tasa de impuestos",
         lineTaxAmount: "Impuestos",
         lineTotal: "Total",
-        lineQuantityReceived: "Recibidos",
+        lineQuantityReceived: "Recibido",
         receipts: "Recibos",
-        receiptId: "Receipt ID",
+        receiptId: "ID de la recepción",
         receiptReceivedAt: "Recibido",
         receiptNotes: "Notas",
       },
@@ -1022,13 +1031,13 @@ export const translations: typeof enTranslations = {
           "Este pedido ya se envió. Cancélalo y crea uno nuevo para cambiar proveedor, moneda o entrega.",
       },
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para actualizar",
       },
       vendorId: {
-        label: "Vendor",
+        label: "Proveedor",
         description: "Vendedor de cambio (opcional)",
-        placeholder: "Vendor UUID",
+        placeholder: "UUID del proveedor",
       },
       currency: {
         label: "Moneda",
@@ -1043,7 +1052,7 @@ export const translations: typeof enTranslations = {
       deliveryWarehouseId: {
         label: "Almacén de entrega",
         description: "Almacén para recibir mercancías",
-        placeholder: "Warehouse UUID",
+        placeholder: "UUID del almacén",
       },
       notes: {
         label: "Notas",
@@ -1051,7 +1060,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Opcional",
       },
       lines: {
-        label: "Temas de línea",
+        label: "Líneas del pedido",
         description: "Sustitúyase todos los elementos de línea (opcional)",
       },
       lineDescription: {
@@ -1087,15 +1096,15 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para actualizar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "No es un borrador",
@@ -1114,8 +1123,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1127,7 +1136,7 @@ export const translations: typeof enTranslations = {
         description: "Orden de compra actualizada",
       },
       response: {
-        id: "Orden de compra ID",
+        id: "ID del pedido de compra",
         status: "Situación",
         subtotal: "Subtotal",
         taxAmount: "Impuestos",
@@ -1144,7 +1153,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Marcar como enviado",
       description: "Registra el envío del pedido de compra.",
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para enviar",
       },
       widget: {
@@ -1163,12 +1172,12 @@ export const translations: typeof enTranslations = {
           description: "Orden de compra inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para enviar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "No es un borrador",
@@ -1187,8 +1196,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1200,7 +1209,7 @@ export const translations: typeof enTranslations = {
         description: "El pedido está ahora en estado Enviado.",
       },
       response: {
-        id: "Orden de compra ID",
+        id: "ID del pedido de compra",
         status: "Situación",
       },
     },
@@ -1214,7 +1223,7 @@ export const translations: typeof enTranslations = {
       description:
         "El vendedor ha confirmado la orden de compra - marca como Confirmado.",
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para confirmar",
       },
       widget: {
@@ -1230,12 +1239,12 @@ export const translations: typeof enTranslations = {
           description: "Orden de compra inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para confirmar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "Estado inválido",
@@ -1243,7 +1252,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "No confirma la orden de compra",
+          description: "No se pudo confirmar el pedido de compra",
         },
         unknown: {
           title: "Error desconocido",
@@ -1254,8 +1263,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1267,7 +1276,7 @@ export const translations: typeof enTranslations = {
         description: "Orden de compra marcada como confirmada",
       },
       response: {
-        id: "Orden de compra ID",
+        id: "ID del pedido de compra",
         status: "Situación",
         confirmedAt: "Confirmado en",
       },
@@ -1289,13 +1298,13 @@ export const translations: typeof enTranslations = {
         backToPO: "Volver a la orden de compra",
       },
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para recibir contra",
       },
       warehouseId: {
-        label: "Warehouse",
+        label: "Almacén",
         description: "Almacén que recibe las mercancías (opcional)",
-        placeholder: "Warehouse UUID",
+        placeholder: "UUID del almacén",
       },
       notes: {
         label: "Notas",
@@ -1320,13 +1329,13 @@ export const translations: typeof enTranslations = {
           description: "Ver todos los campos y cantidades",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description:
             "Inicia sesión para registrar la recepción de mercancías.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "Estado inválido",
@@ -1346,7 +1355,7 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
+          title: "Pedido de compra no encontrado",
           description: "Orden de compra o línea no encontrada",
         },
         unsavedChanges: {
@@ -1356,10 +1365,10 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Mercancías recibidas",
-        description: "Receipt recorded and stock updated",
+        description: "Recepción registrada y existencias actualizadas",
       },
       response: {
-        receiptId: "Receipt ID",
+        receiptId: "ID de la recepción",
         status: "Estado de la orden de compra",
         receivedAt: "Recibido",
         valuation: "Asiento contable",
@@ -1370,8 +1379,8 @@ export const translations: typeof enTranslations = {
   // PO convert to bill
   orderConvertToBill: {
     post: {
-      title: "Convertir en Bill",
-      titleShort: "Convertir en Bill",
+      title: "Crear factura de proveedor",
+      titleShort: "Crear factura de proveedor",
       description:
         "Crea una factura de proveedor por todo lo recibido y aún no facturado. La deuda se contabiliza al aprobarla.",
       widget: {
@@ -1379,12 +1388,12 @@ export const translations: typeof enTranslations = {
         consequence:
           "Crea una factura de proveedor sin contabilizar por las cantidades recibidas aún no facturadas. Revísala y apruébala en facturas.",
         blocked:
-          "Solo se pueden convertir pedidos con mercancía recibida aún no facturada.",
-        viewBill: "Ver la cuenta",
+          "Para crear la factura, el pedido debe tener mercancía recibida pendiente de facturar.",
+        viewBill: "Ver factura de proveedor",
       },
       poId: {
-        label: "Orden de compra ID",
-        description: "Orden de compra para convertir",
+        label: "ID del pedido de compra",
+        description: "Pedido del que quieres crear la factura",
       },
       errors: {
         validation: {
@@ -1393,12 +1402,12 @@ export const translations: typeof enTranslations = {
             "La moneda de la factura debe estar admitida y cada línea del pedido debe tener importes coherentes.",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para crear facturas.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "Nada que facturar",
@@ -1418,8 +1427,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1427,13 +1436,14 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Bill Created",
-        description: "AP bill creado a partir de la orden de compra",
+        title: "Factura de proveedor creada",
+        description:
+          "Se creó la factura de proveedor a partir del pedido de compra",
       },
       response: {
-        billId: "Bill ID",
-        billNumber: "Número de facturas",
-        poId: "Orden de compra ID",
+        billId: "ID de la factura de proveedor",
+        billNumber: "Número de factura",
+        poId: "ID del pedido de compra",
         lineCount: "Líneas facturadas",
         fullyBilled: "Pedido facturado por completo",
       },
@@ -1453,7 +1463,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Añadir línea",
       description: "Añade una línea a un pedido de compra.",
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para añadir una línea a",
       },
       productId: {
@@ -1488,12 +1498,12 @@ export const translations: typeof enTranslations = {
           description: "Revisa los campos e inténtalo de nuevo.",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para añadir líneas al pedido.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "No es un borrador",
@@ -1502,7 +1512,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Failed to add line item",
+          description: "No se pudo añadir la línea",
         },
         unknown: {
           title: "Error desconocido",
@@ -1513,8 +1523,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1541,7 +1551,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Quitar la línea",
       description: "Retire un artículo de línea de una orden de compra.",
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para eliminar una línea de",
       },
       lineId: {
@@ -1564,12 +1574,12 @@ export const translations: typeof enTranslations = {
           description: "IDs inválidas",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para quitar líneas del pedido.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "No es un borrador",
@@ -1578,7 +1588,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Failed to remove line item",
+          description: "No se pudo quitar la línea",
         },
         unknown: {
           title: "Error desconocido",
@@ -1619,7 +1629,7 @@ export const translations: typeof enTranslations = {
       description:
         "Cancela un pedido de compra en borrador o que ya hayas enviado.",
       poId: {
-        label: "Orden de compra ID",
+        label: "ID del pedido de compra",
         description: "Orden de compra para cancelar",
       },
       widget: {
@@ -1634,12 +1644,12 @@ export const translations: typeof enTranslations = {
           description: "Orden de compra inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para cancelar pedidos de compra.",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden de compra",
+          description: "No tienes acceso a este pedido de compra",
         },
         conflict: {
           title: "No puedo cancelar",
@@ -1659,8 +1669,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión e inténtalo de nuevo.",
         },
         notFound: {
-          title: "Orden de compra no encontrado",
-          description: "La orden de compra no existe",
+          title: "Pedido de compra no encontrado",
+          description: "El pedido de compra no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1672,7 +1682,7 @@ export const translations: typeof enTranslations = {
         description: "Orden de compra cancelada",
       },
       response: {
-        id: "Orden de compra ID",
+        id: "ID del pedido de compra",
         status: "Situación",
       },
     },

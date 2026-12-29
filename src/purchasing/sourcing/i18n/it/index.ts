@@ -304,7 +304,7 @@ export const translations: typeof enTranslations = {
     thresholds: "Soglie di valutazione",
     rating: "Valutazione",
     onTimeRate: "Puntuali",
-    fillRate: "Complete",
+    fillRate: "Consegne complete",
     billAccuracyRate: "Fatture corrette",
     responseRate: "Offerte inviate",
     avgLeadTimeDays: "Giorni medi di consegna",

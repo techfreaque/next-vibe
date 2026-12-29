@@ -196,7 +196,7 @@ export const translations: typeof enTranslations = {
     rulesSummary:
       "Tepat waktu {{onTime}}, lengkap {{fill}}, tagihan {{bill}}, penawaran {{response}}",
     thresholds: "Berisiko di bawah {{atRisk}}, pantau di bawah {{watch}}",
-    filter: "Filter",
+    filter: "Saring",
   },
   rules: {
     title: "Aturan penilaian pemasok",

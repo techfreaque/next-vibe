@@ -919,7 +919,7 @@ export const translations: typeof enTranslations = {
         viewBill: "Lihat tagihan",
         addLine: "+ Tambah item",
         cancel: "Batalkan pesanan",
-        edit: "Edit",
+        edit: "Ubah",
         select: "Pilih pesanan pembelian",
         linesHeader: "Daftar item",
         receiptsHeader: "Riwayat penerimaan barang",

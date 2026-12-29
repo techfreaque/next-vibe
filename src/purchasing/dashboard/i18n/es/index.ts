@@ -3,13 +3,13 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     purchasing: "Compras",
-    dashboard: "dashboard",
+    dashboard: "panel",
   },
   get: {
     title: "Resumen de compras",
     titleShort: "Resumen",
     description:
-      "Pagos a proveedores, últimas facturas, pedidos abiertos y entregas de su empresa.",
+      "Pagos a proveedores, últimas facturas, pedidos abiertos y entregas de tu empresa.",
     companyId: {
       label: "Empresa",
       description: "La empresa para mostrar datos de panel de control",

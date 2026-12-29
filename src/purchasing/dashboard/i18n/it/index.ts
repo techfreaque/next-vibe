@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Panoramica acquisti",
     titleShort: "Panoramica",
     description:
-      "Pagamenti ai fornitori, ultime fatture, ordini aperti e consegne della Sua azienda.",
+      "Pagamenti ai fornitori, ultime fatture, ordini aperti e consegne della tua azienda.",
     companyId: {
       label: "Azienda",
       description: "La società per mostrare i dati del cruscotto per",
