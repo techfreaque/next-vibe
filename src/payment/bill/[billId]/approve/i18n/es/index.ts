@@ -91,8 +91,8 @@ export const translations: typeof enTranslations = {
     description:
       "Actualiza el estado de una factura de proveedor en borrador o recibida.",
     billId: {
-      label: "Bill ID",
-      description: "El proyecto de ley para aprobar",
+      label: "ID de factura",
+      description: "Factura que quieres aprobar",
     },
     errors: {
       existingPosting:
@@ -105,23 +105,23 @@ export const translations: typeof enTranslations = {
         "Revisa los importes, la moneda de la empresa, el periodo contable y las cuentas de registro.",
       validation: {
         title: "Error de validación",
-        description: "factura inválida ID",
+        description: "ID de factura no válido",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para aprobar facturas",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Función contable o de personal",
+        description: "Necesitas permisos de contabilidad o administración",
       },
       conflict: {
-        title: "Ya aprobado",
-        description: "Bill ya está aprobado o pagado",
+        title: "Ya aprobada",
+        description: "La factura ya está aprobada o pagada",
       },
       server: {
         title: "Error del servidor",
-        description: "No podría aprobar la ley",
+        description: "No se pudo aprobar la factura",
       },
       unknown: {
         title: "Error desconocido",
@@ -129,8 +129,8 @@ export const translations: typeof enTranslations = {
       },
       network: { title: "Error de red", description: "Comprueba tu conexión" },
       notFound: {
-        title: "Bill no se encontró",
-        description: "Esta medida no existe",
+        title: "Factura no encontrada",
+        description: "Esta factura no existe",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -138,12 +138,12 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Proyecto de ley aprobado",
-      description: "Estado de la ley avanzado con éxito",
+      title: "Factura aprobada",
+      description: "Se ha actualizado el estado de la factura",
     },
     response: {
-      status: "Estado nuevo",
-      journalEntryId: "Journal Entry ID",
+      status: "Nuevo estado",
+      journalEntryId: "ID del asiento contable",
     },
     widget: {
       receiveDescription:
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
         "La factura se contabiliza como gasto y queda lista para pagar. No se envía dinero.",
       confirmButton: "Sí, aprobar",
       cancelButton: "Cancelar",
-      approved: "Actualización de la situación de los proyectos",
+      approved: "Estado de la factura actualizado",
     },
   },
 };

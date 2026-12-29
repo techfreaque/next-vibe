@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
     description:
       "Aggiorna lo stato di una fattura fornitore in bozza o ricevuta.",
     billId: {
-      label: "Bill ID",
-      description: "Il disegno di legge per approvare",
+      label: "ID fattura",
+      description: "Fattura da approvare",
     },
     errors: {
       existingPosting:
@@ -109,23 +109,23 @@ export const translations: typeof enTranslations = {
         "Controlla gli importi, la valuta aziendale, il periodo contabile e i conti di registrazione.",
       validation: {
         title: "Errore di convalida",
-        description: "fattura non valida ID",
+        description: "ID fattura non valido",
       },
       unauthorized: {
-        title: "Non firmata",
-        description: "Accedi per approvare le bollette",
+        title: "Accedi per continuare",
+        description: "Accedi per approvare le fatture",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Il ruolo contabile o amministrativo richiesto",
+        description: "Servono i permessi di contabile o amministratore",
       },
       conflict: {
-        title: "Già approvato",
-        description: "La legge è già approvata o pagata",
+        title: "Già approvata",
+        description: "La fattura è già stata approvata o pagata",
       },
       server: {
         title: "Errore del server",
-        description: "Non puoi approvare la fattura",
+        description: "Impossibile approvare la fattura",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         description: "Controlla la connessione",
       },
       notFound: {
-        title: "Bill non trovato",
-        description: "Questa legge non esiste",
+        title: "Fattura non trovata",
+        description: "Questa fattura non esiste",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -145,12 +145,12 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Approvazione di Bill",
-      description: "Stato di Bill avanzato con successo",
+      title: "Fattura approvata",
+      description: "Lo stato della fattura è stato aggiornato",
     },
     response: {
       status: "Nuovo stato",
-      journalEntryId: "Entrata di giornale ID",
+      journalEntryId: "ID registrazione contabile",
     },
     widget: {
       receiveDescription:
@@ -160,9 +160,9 @@ export const translations: typeof enTranslations = {
       confirmTitle: "Approvare questa fattura?",
       confirmDescription:
         "La fattura viene registrata come costo ed è poi pronta da pagare. Non viene inviato denaro.",
-      confirmButton: "Sì, Approvo",
+      confirmButton: "Sì, approva",
       cancelButton: "Annulla",
-      approved: "Stato di fattura aggiornato",
+      approved: "Stato della fattura aggiornato",
     },
   },
 };

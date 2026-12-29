@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Registra pagamento",
     titleShort: "Registra pagamento",
     description:
-      "Paga una fattura passiva approvata in tutto o in parte. Abbuona una piccola differenza o tieni l'eccedenza come anticipo.",
+      "Registra il pagamento totale o parziale di una fattura approvata. Puoi registrare un abbuono per una piccola differenza o tenere l’eccedenza come anticipo.",
     billId: {
       label: "Fattura",
       description: "La fattura da segnare come pagata.",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         "Controlla la data di pagamento, la valuta aziendale e i conti di registrazione.",
       validation: {
         title: "Errore di convalida",
-        description: "Input non valido",
+        description: "Dati non validi",
       },
       unauthorized: {
         title: "Accedi per continuare",
@@ -106,8 +106,7 @@ export const translations: typeof enTranslations = {
       fxHint: "Solo se hai pagato in una valuta diversa dalla fattura.",
       convertedAmount: "Salda {{amount}} della fattura",
       rateHint: "1 {{from}} = {{rate}} {{to}}",
-      rateMissing:
-        "Nessun tasso registrato per questo giorno. Inserisci il tasso.",
+      rateMissing: "Manca il cambio per questa data. Inseriscilo qui.",
       partialRecorded:
         "Pagamento parziale registrato. Restano aperti {{amount}}.",
       openAmount: "{{amount}} aperto",
@@ -179,7 +178,7 @@ export const translations: typeof enTranslations = {
     placeholder: "1,10",
   },
   requestKey: {
-    label: "Chiave richiesta",
+    label: "Chiave della richiesta",
     description:
       "Invia la stessa chiave per riprovare senza registrare due volte. Usa una chiave nuova per la prossima.",
   },

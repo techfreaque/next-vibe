@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nuova fattura fornitore",
     description: "Aggiungi il fornitore e le righe, poi salva la bozza.",
     form: {
-      title: "Nuovo fornitore Bill",
+      title: "Nuova fattura fornitore",
       description: "Inserisci i dettagli della fattura che hai ricevuto",
     },
     errors: {
@@ -31,12 +31,12 @@ export const translations: typeof enTranslations = {
         description: "Controlla tutti i campi e riprova",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi per continuare",
         description: "Accedi per creare fatture",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Hai bisogno di ruolo Contabile o Amministratore",
+        description: "Servono i permessi di contabile o amministratore",
       },
       conflict: {
         title: "Conflitto",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non poteva creare il disegno di legge. riprovare",
+        description: "Impossibile creare la fattura. Riprova.",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
       unsavedChanges: {
@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Creato da Bill",
-      description: "Il conto del fornitore registrato con successo",
+      title: "Fattura creata",
+      description: "Fattura fornitore registrata",
     },
     widget: {
       more: "Ordine, partita IVA e note",
@@ -98,18 +98,18 @@ export const translations: typeof enTranslations = {
 
       back: "Indietro",
       submit: "Salva bozza",
-      viewButton: "Visualizza Bill",
-      addAnotherButton: "Aggiungi un altro",
+      viewButton: "Apri fattura",
+      addAnotherButton: "Aggiungi un’altra",
     },
     response: {
-      id: "Bill ID",
-      companyId: "Società ID",
+      id: "ID fattura",
+      companyId: "ID azienda",
       supplierName: "Fornitore",
       billNumber: "Numero della fattura",
-      billDate: "Data di pubblicazione",
+      billDate: "Data fattura",
       dueDate: "Data di scadenza",
       currency: "Valuta",
-      subtotal: "Totale parziale",
+      subtotal: "Imponibile",
       taxAmount: "Imposte",
       total: "Totale",
       status: "Stato",
@@ -128,9 +128,9 @@ export const translations: typeof enTranslations = {
     },
   },
   companyId: {
-    label: "Società",
-    description: "La società che riceve questa fattura",
-    placeholder: "Società UUID",
+    label: "Azienda",
+    description: "Azienda che riceve la fattura",
+    placeholder: "UUID azienda",
   },
   purchaseOrderId: {
     label: "Ordine di acquisto",
@@ -147,23 +147,23 @@ export const translations: typeof enTranslations = {
     placeholder: "Acme GmbH",
   },
   supplierVatNumber: {
-    label: "Numero di fornitore VAT",
-    description: "Numero di identificazione del fornitore VAT /tax",
+    label: "Partita IVA del fornitore",
+    description: "Partita IVA o codice fiscale del fornitore",
     placeholder: "DE123456789",
   },
   billNumber: {
     label: "Numero della fattura",
-    description: "Numero di riferimento fattura/bill del fornitore",
+    description: "Numero riportato sulla fattura del fornitore",
     placeholder: "INV-2024-001",
   },
   billDate: {
-    label: "Data di pubblicazione",
-    description: "Data dell'emissione della legge",
+    label: "Data fattura",
+    description: "Data di emissione della fattura",
     placeholder: "Scegli la data della fattura",
   },
   dueDate: {
     label: "Data di scadenza",
-    description: "Data di pagamento",
+    description: "Termine per il pagamento",
     placeholder: "Scegli la data di scadenza",
   },
   currency: {
