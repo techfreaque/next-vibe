@@ -2,7 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivKeyboardEvent } from "next-vibe/ui/components/div";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -15,6 +15,7 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Columns3 } from "next-vibe/ui/components/icons/Columns3";
 import { Eye } from "next-vibe/ui/components/icons/Eye";
 import { X } from "next-vibe/ui/components/icons/X";
+import { Section } from "next-vibe/ui/components/section";
 import {
   Sheet,
   SheetContent,
@@ -260,12 +261,23 @@ function LoadingRows(): JSX.Element {
   );
 }
 
+/** The focusable buttons of one row, once in the table and once on phones. */
+const ROW_BUTTONS = [
+  "open-table",
+  "open-phone",
+  "preview-table",
+  "preview-phone",
+] as const;
+type RowButton = (typeof ROW_BUTTONS)[number];
+
 /** Title link that keeps keyboard access to the record form. */
 function RowTitle({
+  id,
   row,
   locale,
   className,
 }: {
+  id?: string;
   row: ResourceRowView;
   locale: CountryLanguage;
   className?: string;
@@ -284,6 +296,7 @@ function RowTitle({
   }
   return (
     <Button
+      id={id}
       type="button"
       variant="ghost"
       size="unset"
@@ -741,7 +754,9 @@ export function ResourceWorkspace({
     key: string;
     sheet: boolean;
   }>();
-  const previewId = useId();
+  const listId = useId();
+  const rowButtonId = (key: string, button: RowButton): string =>
+    `${listId}-${button}-${key}`;
   const previewTrigger = useRef<string | undefined>(undefined);
   const previewRow =
     mode === "list" && rows.find(({ key }) => key === previewState?.key);
@@ -964,7 +979,7 @@ export function ResourceWorkspace({
         variant="ghost"
         size="unset"
         className="relative z-10 size-9 shrink-0 text-muted-foreground hover:text-primary print:hidden"
-        id={`${previewId}-${row.key}-${sheet}`}
+        id={rowButtonId(row.key, sheet ? "preview-phone" : "preview-table")}
         aria-label={collectionT("previewRecord", { name: row.title })}
         aria-expanded={previewRow === row}
         onClick={(event) => {
@@ -977,10 +992,53 @@ export function ResourceWorkspace({
     );
 
   const openPreview = (row: ResourceRowView, sheet: boolean): void => {
-    previewTrigger.current = `${previewId}-${row.key}-${sheet}`;
+    previewTrigger.current = rowButtonId(
+      row.key,
+      sheet ? "preview-phone" : "preview-table",
+    );
     setPreviewState((previous) =>
       previous?.key === row.key ? undefined : { key: row.key, sheet },
     );
+  };
+
+  const closePreview = (): void => {
+    setPreviewState(undefined);
+    if (previewTrigger.current) {
+      getElementById(previewTrigger.current)?.focus();
+    }
+  };
+
+  /** J and K move between rows, Escape closes the preview beside the list. */
+  const handleRowKeys = (event: DivKeyboardEvent): void => {
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    if (event.key === "Escape" && previewRow && !previewState?.sheet) {
+      event.preventDefault();
+      closePreview();
+      return;
+    }
+    const pressed = event.key.toLowerCase();
+    const step = pressed === "j" ? 1 : pressed === "k" ? -1 : 0;
+    const focused = event.target.closest?.("button")?.id;
+    const button = ROW_BUTTONS.find((name) =>
+      focused?.startsWith(rowButtonId("", name)),
+    );
+    if (!step || !button) {
+      return;
+    }
+    const at = rowKeys.findIndex((key) => rowButtonId(key, button) === focused);
+    const next = rowKeys[at + step];
+    if (at >= 0 && next) {
+      event.preventDefault();
+      getElementById(rowButtonId(next, button))?.focus();
+    }
   };
 
   const runFromPreview = (action: () => void): void => {
@@ -1126,7 +1184,12 @@ export function ResourceWorkspace({
           >
             {column.id === titleColumn ? (
               <Div className="min-w-0">
-                <RowTitle row={row} locale={locale} className="font-semibold" />
+                <RowTitle
+                  id={rowButtonId(row.key, "open-table")}
+                  row={row}
+                  locale={locale}
+                  className="font-semibold"
+                />
                 {(row.reference ?? row.summary) && (
                   <Span className="block break-words text-xs text-muted-foreground">
                     {row.reference ?? row.summary}
@@ -1242,6 +1305,7 @@ export function ResourceWorkspace({
       <Div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
         {row.open ? (
           <Button
+            id={rowButtonId(row.key, "open-phone")}
             type="button"
             variant="ghost"
             size="unset"
@@ -1540,12 +1604,13 @@ export function ResourceWorkspace({
               !previewState?.sheet &&
               "grid items-start gap-4 @4xl/rw:grid-cols-[minmax(0,1fr)_19rem]",
           )}
+          onKeyDown={handleRowKeys}
         >
           {content}
           {previewRow && !previewState?.sheet && (
-            <Div
+            <Section
               className="min-w-0 overflow-hidden rounded-xl border bg-card @4xl/rw:sticky @4xl/rw:top-2"
-              data-resource-preview=""
+              ariaLabel={previewRow.title}
             >
               <Div className="flex items-center justify-between gap-2 border-b px-4 py-2">
                 <Div className="min-w-0">
@@ -1562,18 +1627,13 @@ export function ResourceWorkspace({
                   variant="ghost"
                   size="icon"
                   aria-label={collectionT("closePreview")}
-                  onClick={() => {
-                    setPreviewState(undefined);
-                    if (previewTrigger.current) {
-                      getElementById(previewTrigger.current)?.focus();
-                    }
-                  }}
+                  onClick={closePreview}
                 >
                   <X className="size-4" />
                 </Button>
               </Div>
               {previewBody(previewRow)}
-            </Div>
+            </Section>
           )}
         </Div>
         {mode === "list" && pager && (

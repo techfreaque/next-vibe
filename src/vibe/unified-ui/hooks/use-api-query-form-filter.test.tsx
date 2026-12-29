@@ -101,6 +101,8 @@ async function openHistory(): Promise<{
   /** A busy machine needs longer than `settle` waits. */
   eventually: (check: () => void) => Promise<void>;
   reload: () => Promise<void>;
+  /** The visitor leaves the page and comes back to it. */
+  leaveAndReturn: () => Promise<void>;
 }> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
@@ -140,13 +142,13 @@ async function openHistory(): Promise<{
   }
   const container = dom.window.document.createElement("div");
   const root = createRoot(container);
-  await act(async () => {
-    root.render(
-      <QueryClientProvider client={queryClient}>
-        <History />
-      </QueryClientProvider>,
-    );
-  });
+  const show = (page: JSX.Element | null): Promise<void> =>
+    act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>{page}</QueryClientProvider>,
+      );
+    });
+  await show(<History />);
   close = (): Promise<void> => act(async () => root.unmount());
   const settle = async (run: () => void): Promise<void> => {
     await act(async () => {
@@ -187,6 +189,11 @@ async function openHistory(): Promise<{
       settle(() => {
         void read?.refetch();
       }),
+    leaveAndReturn: async () => {
+      await show(null);
+      await settle(() => undefined);
+      await show(<History />);
+    },
   };
 }
 
@@ -249,4 +256,17 @@ it("answers a second choice made while the first is still being read", async () 
     }
   });
   await page.eventually(() => expect(page.view()).toBe("usage: 11"));
+});
+
+it("reads again when the page was left before its read had an answer", async () => {
+  const page = await openHistory();
+  await page.reload();
+  await page.eventually(() => expect(calls).toHaveLength(1));
+  await page.leaveAndReturn();
+  await page.eventually(() => expect(calls).toHaveLength(2));
+  await page.settle(() => calls[1]?.answer(USAGE));
+  await page.eventually(() => expect(page.view()).toBe("all: 11"));
+  // An answered read is fresh again.
+  await page.leaveAndReturn();
+  expect(calls).toHaveLength(2);
 });

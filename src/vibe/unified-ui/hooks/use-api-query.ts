@@ -34,6 +34,7 @@ import { noteReadStart } from "./page-read-time";
 import { executeQuery, isQueryRequestValid } from "./query-executor";
 import { buildKey } from "./query-key-builder";
 import { consumeServerRefetch } from "./server-refetch";
+import { wasReadCut, watchForCutRead } from "./stale-reads";
 import { deserializeQueryParams, queryClient, useApiStore } from "./store";
 import type { ApiQueryReturn } from "./types";
 
@@ -227,7 +228,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // goes away (e.g. a deleted chat thread's view unmounts). Without it a
     // read cut while the tab was hidden was sent again on the next visible
     // return, for data nobody showed anymore (prod K4LG7XX232rUITQz).
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ client, signal }) => {
       // When staleTime is Infinity the caller explicitly opted out of refetching.
       // A forced refetch (e.g. from useApiQueryForm's queryParam-change effect) can
       // still invoke this queryFn. If the cache already has valid data, return it
@@ -299,6 +300,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       );
 
       noteReadStart(queryKey[0]);
+      const answered = watchForCutRead(client, queryKey, signal);
       const response = await executeQuery<TEndpoint>({
         endpoint,
         logger,
@@ -352,15 +354,19 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
           onError,
         },
       });
+      answered();
 
       return response;
     },
     enabled,
     // A read the network lost before any response is stale at once, so
     // TanStack's reconnect (online-manager.ts) and the next mount read it
-    // again instead of showing the failure for the whole staleTime.
+    // again instead of showing the failure for the whole staleTime. The same
+    // holds for rows a cut read left behind.
     staleTime: (cached) =>
-      isInterruptedRead(cached.state.data) ? 0 : staleTime,
+      isInterruptedRead(cached.state.data) || wasReadCut(cached)
+        ? 0
+        : staleTime,
     gcTime,
     refetchOnWindowFocus,
     refetchInterval,
