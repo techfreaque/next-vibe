@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BreakdownTable,
   FunnelChart,
   KpiTile,
   TimeSeriesChart,
@@ -11,7 +10,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import {
   StatusPill,
@@ -25,37 +23,24 @@ import type { AnalyticsTone } from "../../../unified-ui/analytics/chart";
 import type { AnalyticsBucket } from "../../../unified-ui/analytics/enum";
 import { formatBucketLabel } from "../../../unified-ui/analytics/format";
 import { bucketKey, listBuckets } from "../../../unified-ui/analytics/window";
-import type {
-  SenseColumn,
-  SenseLink,
-  SenseResult,
-  SenseUnit,
-} from "../../views/contracts/schema";
+import type { SenseLink, SenseUnit } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import type { SenseDisplay, SensePeriod, ShownBlock } from "../schema";
 import {
-  cellUnit,
-  formatCell,
   formatUnit,
-  isNumeric,
-  shownColumns,
+  hasMixedCurrencies,
   unitFormat,
   unitValue,
 } from "./format";
-
-type Result<TKind extends SenseResult["kind"]> = Extract<
-  SenseResult,
-  { kind: TKind }
->;
-
-interface DisplayProps<TKind extends SenseResult["kind"]> {
-  result: Result<TKind>;
-  heading: string;
-  alert: boolean;
-  locale: CountryLanguage;
-  /** Missing where nothing can be opened (CLI, printed answers). */
-  onOpen?: (link: SenseLink) => void;
-}
+import {
+  type DisplayProps,
+  Note,
+  opener,
+  type Result,
+  ROW,
+  Section,
+} from "./frame";
+import { Ranking, Rows } from "./rows";
 
 /** One block as people see it: its result through the chosen display. */
 export function BlockResult({
@@ -102,10 +87,13 @@ export function BlockResult({
       );
     case "groups":
     case "records":
-      return display === "ranking" || display === "share" ? (
-        <Ranking result={result} display={display} {...shared} />
+      if (display !== "ranking" && display !== "share") {
+        return <Rows result={result} display={display} {...shared} />;
+      }
+      return hasMixedCurrencies(result.columns, result.rows) ? (
+        <Rows result={result} display="table" {...shared} />
       ) : (
-        <Rows result={result} display={display} {...shared} />
+        <Ranking result={result} display={display} {...shared} />
       );
     case "funnel":
       return <Funnel result={result} display={display} {...shared} />;
@@ -114,63 +102,6 @@ export function BlockResult({
     case "status":
       return <StatusList result={result} display={display} {...shared} />;
   }
-}
-
-// ─── Frame ───────────────────────────────────────────────────────────────────
-
-function Section({
-  heading,
-  count,
-  link,
-  onOpen,
-  children,
-}: {
-  heading: string;
-  count?: string;
-  link?: SenseLink;
-  onOpen?: (link: SenseLink) => void;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <SectionGroup
-      title={heading}
-      subtitle={count}
-      className="h-full min-w-0 overflow-hidden"
-    >
-      {children}
-      {link?.label && onOpen && (
-        <Div className="mt-auto border-t p-1">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="w-full"
-            onClick={() => onOpen(link)}
-          >
-            {link.label}
-          </Button>
-        </Div>
-      )}
-    </SectionGroup>
-  );
-}
-
-/** The section already draws the frame. */
-const ROW = "rounded-none border-0";
-
-function Note({ children }: { children: ReactNode }): JSX.Element {
-  return (
-    <P className="px-4 py-2 text-center text-sm text-muted-foreground">
-      {children}
-    </P>
-  );
-}
-
-function opener(
-  link: SenseLink | undefined,
-  onOpen: ((link: SenseLink) => void) | undefined,
-): (() => void) | undefined {
-  return link && onOpen ? (): void => onOpen(link) : undefined;
 }
 
 // ─── One number ──────────────────────────────────────────────────────────────
@@ -433,241 +364,6 @@ function SeriesTable({
               ))}
             </Div>
           }
-        />
-      )}
-    </Section>
-  );
-}
-
-// ─── Rows ────────────────────────────────────────────────────────────────────
-
-type RowsResult = Result<"groups"> | Result<"records">;
-type Row = RowsResult["rows"][number];
-
-/** Not a column id a source can use. */
-const ACTIONS_COLUMN = "$actions";
-
-interface RowsProps extends Omit<DisplayProps<"records">, "result"> {
-  result: RowsResult;
-  display: SenseDisplay;
-}
-
-function Ranking({
-  result,
-  display,
-  heading,
-  locale,
-  onOpen,
-}: RowsProps): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const columns = shownColumns(result.columns);
-  const name = columns.find((column) => !isNumeric(column));
-  const numbers = columns.filter(isNumeric);
-  return (
-    <BreakdownTable
-      className="h-full"
-      title={heading}
-      dimensionLabel={name?.label ?? ""}
-      columns={numbers.map((column) => ({
-        key: column.id,
-        label: column.label ?? "",
-        ...unitFormat(column.unit),
-      }))}
-      rows={result.rows.map((row) => ({
-        id: row.key,
-        label: name ? formatCell(name, row, locale) : row.key,
-        values: Object.fromEntries(
-          numbers.map((column) => {
-            const value = row.cells[column.id];
-            return [
-              column.id,
-              typeof value === "boolean"
-                ? null
-                : unitValue(value, cellUnit(column, row)),
-            ];
-          }),
-        ),
-        onClick: opener(row.link, onOpen),
-      }))}
-      showShare={display === "share"}
-      locale={locale}
-      emptyLabel={t("view.empty")}
-    />
-  );
-}
-
-function pill(
-  column: SenseColumn,
-  row: Row,
-  locale: CountryLanguage,
-): ReactNode {
-  const text = formatCell(column, row, locale);
-  return text === "–" ? null : (
-    <StatusPill
-      key={column.id}
-      status={text}
-      variant={row.tone ? TONE_VARIANT[row.tone] : "info"}
-    />
-  );
-}
-
-const TONE_VARIANT = {
-  good: "success",
-  warning: "warning",
-  critical: "danger",
-  quiet: "muted",
-} as const satisfies Record<string, StatusPillVariant>;
-
-/** Of several actions the first is the one people come for. */
-function rowActions(row: Row, onOpen: (link: SenseLink) => void): ReactNode {
-  return row.actions?.map((link, index, all) => (
-    <Button
-      key={link.tool}
-      type="button"
-      size="sm"
-      variant={index === 0 && all.length > 1 ? "default" : "outline"}
-      onClick={(event) => {
-        event.stopPropagation();
-        onOpen(link);
-      }}
-    >
-      {link.label}
-    </Button>
-  ));
-}
-
-function rowActionCell(
-  row: Row,
-  onOpen: (link: SenseLink) => void,
-): JSX.Element {
-  return (
-    <Div className="flex justify-end gap-2">{rowActions(row, onOpen)}</Div>
-  );
-}
-
-function tableCell(
-  column: SenseColumn,
-  row: Row,
-  locale: CountryLanguage,
-): ReactNode {
-  if (column.type === "status") {
-    return pill(column, row, locale);
-  }
-  const value = formatCell(column, row, locale);
-  return column.type === "timestamp" ? (
-    <Span className="whitespace-nowrap">{value}</Span>
-  ) : (
-    value
-  );
-}
-
-function Rows({
-  result,
-  display,
-  heading,
-  locale,
-  onOpen,
-}: RowsProps): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const columns = shownColumns(result.columns);
-  // A list leads with who or what it is about, a date follows below.
-  const name = columns.find(({ type }) => type !== "timestamp") ?? columns[0];
-  const rest = columns.filter((column) => column !== name);
-  const count =
-    result.filteredTotal > result.rows.length || display === "list"
-      ? formatUnit(result.filteredTotal, undefined, locale)
-      : undefined;
-  const frame = { heading, count, link: result.link, onOpen };
-  if (result.rows.length === 0 || !name) {
-    return (
-      <Section {...frame}>
-        <Note>{t("view.empty")}</Note>
-      </Section>
-    );
-  }
-  // Without column heads only the leading amount explains itself; a plain
-  // number, or another amount standing in for a missing one, needs its name.
-  const leading = rest.find(isNumeric);
-  const amount = (row: Row): string | undefined => {
-    const column = rest.find(
-      (candidate) =>
-        isNumeric(candidate) && typeof row.cells[candidate.id] === "number",
-    );
-    if (!column) {
-      return undefined;
-    }
-    const value = formatCell(column, row, locale);
-    return column === leading && (column.currencyColumn || column.unit)
-      ? value
-      : `${column.label ?? ""} ${value}`.trim();
-  };
-  const hasActions =
-    onOpen !== undefined && result.rows.some((row) => row.actions?.length);
-  const list = (
-    <Div className="divide-y">
-      {result.rows.map((row) => (
-        <Div key={row.key} className="flex min-w-0 flex-col">
-          <ListItem
-            className={ROW}
-            title={formatCell(name, row, locale)}
-            subtitle={rest
-              .filter(
-                (column) => !isNumeric(column) && column.type !== "status",
-              )
-              .map((column) => formatCell(column, row, locale))
-              .filter((text) => text !== "–")
-              .join(" · ")}
-            badges={rest
-              .filter(({ type }) => type === "status")
-              .map((column) => pill(column, row, locale))}
-            trailing={
-              <Span className="text-sm tabular-nums">{amount(row)}</Span>
-            }
-            onClick={opener(row.link, onOpen)}
-          />
-          {onOpen && row.actions?.length ? (
-            <Div className="flex flex-wrap gap-2 px-3 pb-3">
-              {rowActions(row, onOpen)}
-            </Div>
-          ) : null}
-        </Div>
-      ))}
-    </Div>
-  );
-  return (
-    <Section {...frame}>
-      {display === "list" ? (
-        list
-      ) : (
-        <RecordTable
-          plain
-          label={heading}
-          columns={[
-            ...columns.map((column) => ({
-              id: column.id,
-              label: column.label ?? "",
-              numeric: isNumeric(column),
-            })),
-            ...(hasActions
-              ? [{ id: ACTIONS_COLUMN, label: "", numeric: true }]
-              : []),
-          ]}
-          rows={result.rows.map((row) => ({
-            id: row.key,
-            onOpen: opener(row.link, onOpen),
-            cells: {
-              ...Object.fromEntries(
-                columns.map((column) => [
-                  column.id,
-                  tableCell(column, row, locale),
-                ]),
-              ),
-              ...(onOpen && hasActions
-                ? { [ACTIONS_COLUMN]: rowActionCell(row, onOpen) }
-                : {}),
-            },
-          }))}
-          compact={list}
         />
       )}
     </Section>

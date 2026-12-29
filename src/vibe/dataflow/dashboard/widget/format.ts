@@ -65,6 +65,18 @@ export function cellUnit(column: SenseColumn, row: Row): SenseUnit | undefined {
     : column.unit;
 }
 
+/** The rows of a column stand in different currencies: nothing to compare. */
+export function hasMixedCurrencies(
+  columns: readonly SenseColumn[],
+  rows: readonly Row[],
+): boolean {
+  return columns.some(({ currencyColumn }) =>
+    currencyColumn
+      ? new Set(rows.map(({ cells }) => cells[currencyColumn])).size > 1
+      : false,
+  );
+}
+
 export function formatCell(
   column: SenseColumn,
   row: Row,
