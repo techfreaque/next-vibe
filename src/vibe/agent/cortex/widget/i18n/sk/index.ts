@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     "Ste offline. Načítané si môžete čítať. Zmeny, nahrávanie a hľadanie v súboroch pôjdu až s pripojením.",
   notLoaded: "Toto sa nenačítalo",
   waits: "Zobrazí sa, hneď ako budete znova online.",
+  needsConnection: "Na toto treba pripojenie. Nič sa neodoslalo.",
   offlineDraft: "Ste offline. Čo napíšete, zostane tu, kým sa to nedá uložiť.",
   signIn: {
     title: "Tvoja AI si ťa zapamätá, keď ťa spozná.",
@@ -149,6 +150,8 @@ export const translations: typeof enTranslations = {
     background: "Vaša AI, automaticky",
     sync: "Iné zariadenie",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "z vášho chatu z {{date}}",
+    fromRun: "z automatickej úlohy z {{date}}",
   },
   file: {
     showHeader: "Upraviť aj vlastnosti",
@@ -220,6 +223,8 @@ export const translations: typeof enTranslations = {
     pathHint: "Takto vaša AI nájde súbor. Vložte ju do chatu.",
   },
   history: {
+    wrote: "Nové: {{text}}",
+    tookAway: "Odstránené: {{text}}",
     inTrash: "Zobraziť v koši",
     always: "Platí v každom chate",
     whenFits: "Len keď sa chat týka tejto témy",
@@ -233,7 +238,7 @@ export const translations: typeof enTranslations = {
     before: "Predtým",
     after: "Potom",
     now: "Teraz",
-    restored: "Obnovená verzia z {{date}}",
+    restored: "Verzia z {{date}}",
     toFile: "Späť k textu",
     undoChange: "Vrátiť späť túto zmenu",
   },

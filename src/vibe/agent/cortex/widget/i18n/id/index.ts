@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     "Anda sedang offline. Yang sudah dimuat tetap bisa dibaca. Mengubah, mengunggah, dan mencari di dalam file menunggu koneksi kembali.",
   notLoaded: "Ini tidak termuat",
   waits: "Ini muncul begitu Anda kembali online.",
+  needsConnection: "Ini memerlukan koneksi. Tidak ada yang terkirim.",
   offlineDraft:
     "Anda sedang offline. Tulisan Anda tetap di sini sampai bisa disimpan.",
   signIn: {
@@ -152,6 +153,8 @@ export const translations: typeof enTranslations = {
     background: "AI Anda, otomatis",
     sync: "Perangkat lain",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "dari obrolan Anda pada {{date}}",
+    fromRun: "dari tugas otomatis pada {{date}}",
   },
   file: {
     showHeader: "Edit propertinya juga",
@@ -223,6 +226,8 @@ export const translations: typeof enTranslations = {
     pathHint: "Begini AI Anda menemukan file ini. Tempelkan di chat.",
   },
   history: {
+    wrote: "Baru: {{text}}",
+    tookAway: "Dihapus: {{text}}",
     inTrash: "Lihat di sampah",
     always: "Berlaku di setiap obrolan",
     whenFits: "Hanya saat obrolan membahasnya",
@@ -236,7 +241,7 @@ export const translations: typeof enTranslations = {
     before: "Sebelum",
     after: "Sesudah",
     now: "Sekarang",
-    restored: "Versi yang dipulihkan dari {{date}}",
+    restored: "Versi {{date}}",
     toFile: "Kembali ke teks",
     undoChange: "Urungkan perubahan ini",
   },

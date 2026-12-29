@@ -9,6 +9,7 @@ import {
   operationLabel,
 } from "next-vibe/agent/cortex/revisions/from-to";
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
+import { LoadFailed } from "next-vibe/agent/cortex/revisions/load-failed";
 import { RestoreVersionButton } from "next-vibe/agent/cortex/revisions/restore/widget";
 import { CORTEX_REVISION_SOURCE_LABELS } from "next-vibe/agent/cortex/revisions/source-labels";
 import viewDefinitions from "next-vibe/agent/cortex/revisions/view/definition";
@@ -31,7 +32,12 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import { FileText } from "../file/file-content";
+import { NeedsConnection } from "../needs-connection";
 import { DiffView } from "./diff-view";
+
+const MINUTE_MS = 60_000;
+const minuteOf = (at: Date | string): number =>
+  Math.floor(new Date(at).getTime() / MINUTE_MS);
 
 interface HistoryPanelProps {
   locale: CountryLanguage;
@@ -85,16 +91,19 @@ export function HistoryPanel({
     <Div className="flex h-full min-h-0 flex-col">
       <Div className="min-h-0 flex-1 overflow-y-auto">
         {!data ? (
-          response?.success === false ? (
-            <Div className="p-3 text-xs text-destructive">
-              {response.message}
-            </Div>
-          ) : (
-            <Div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t("history.loading")}
-            </Div>
-          )
+          <NeedsConnection loaded={false} locale={locale}>
+            {response?.success === false ? (
+              <LoadFailed
+                endpoint={revisionsDefinitions.GET}
+                name={t("file.history")}
+              />
+            ) : (
+              <Div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("history.loading")}
+              </Div>
+            )}
+          </NeedsConnection>
         ) : (
           <Div className="flex flex-col gap-2 p-3">
             {!data.fileExists && (
@@ -111,7 +120,14 @@ export function HistoryPanel({
                 })}
               />
             ) : (
-              data.revisions.map((revision) => {
+              data.revisions.map((revision, at, all) => {
+                const { firstChange } = revision;
+                // The time does not tell these apart.
+                const isSameMinute = [all[at - 1], all[at + 1]].some(
+                  (next) =>
+                    next !== undefined &&
+                    minuteOf(next.createdAt) === minuteOf(revision.createdAt),
+                );
                 const isSelected = selected === revision.revisionId;
                 return (
                   <Div
@@ -170,6 +186,16 @@ export function HistoryPanel({
                           />
                         ) : null}
                       </Div>
+                      {isSameMinute && firstChange ? (
+                        <Span className="line-clamp-2 w-full whitespace-normal text-xs [overflow-wrap:anywhere]">
+                          {t(
+                            firstChange.removed
+                              ? "history.tookAway"
+                              : "history.wrote",
+                            { text: firstChange.text },
+                          )}
+                        </Span>
+                      ) : null}
                       <FromTo change={revision} locale={locale} />
                     </Button>
                     {isSelected && inline ? (
@@ -239,15 +265,17 @@ export function VersionDetail({
   const response = view.read?.response;
 
   if (!value) {
-    return response?.success === false ? (
-      <Div className="px-3 pb-3 text-xs text-destructive">
-        {response.message}
-      </Div>
-    ) : (
-      <Div className="flex items-center gap-2 px-3 pb-3 text-xs text-muted-foreground">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        {t("history.loading")}
-      </Div>
+    return (
+      <NeedsConnection loaded={false} locale={locale}>
+        {response?.success === false ? (
+          <LoadFailed endpoint={viewDefinitions.GET} name={t("file.history")} />
+        ) : (
+          <Div className="flex items-center gap-2 px-3 pb-3 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            {t("history.loading")}
+          </Div>
+        )}
+      </NeedsConnection>
     );
   }
 

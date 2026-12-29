@@ -194,6 +194,18 @@ export function cortexFolderName(
       : (ownName ?? last);
 }
 
+/** What a file is and where it lies: "Documents / Moving", "Chats". */
+export function cortexPlaceName(path: string, locale: CountryLanguage): string {
+  const folder = path.slice(0, path.lastIndexOf("/"));
+  const root = cortexRootOf(path);
+  return [
+    ...new Set([
+      ...(root ? [cortexFolderName(root, locale)] : []),
+      ...(isOwnCortexPath(path) ? [cortexFolderName(folder, locale)] : []),
+    ]),
+  ].join(" / ");
+}
+
 /** "tax-return-2026" as a person writes it: "Tax return 2026". */
 export function readableName(name: string): string {
   const words = name

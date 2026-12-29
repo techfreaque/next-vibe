@@ -277,6 +277,8 @@ export function OverviewView({
               size="sm"
               // On a phone "New" stands right above.
               className="hidden @2xl:inline-flex"
+              disabled={!connected}
+              title={connected ? undefined : t("needsConnection")}
               onClick={() => onNewFile(MEMORIES_PREFIX)}
             >
               <Plus className="h-4 w-4" />
@@ -312,11 +314,18 @@ export function OverviewView({
             {data.guarded.length > 0 ? (
               <CardRow
                 label={t("start.guarded")}
-                value={data.guarded
-                  .map(({ path, isFolder }) =>
-                    isFolder ? cortexFolderName(path, locale) : nameOf(path),
-                  )
-                  .join(", ")}
+                value={
+                  // Unfolded, the names stand right below.
+                  guardedOpen
+                    ? null
+                    : data.guarded
+                        .map(({ path, isFolder }) =>
+                          isFolder
+                            ? cortexFolderName(path, locale)
+                            : nameOf(path),
+                        )
+                        .join(", ")
+                }
                 open={guardedOpen}
                 onClick={() => setGuardedOpen(!guardedOpen)}
               >
@@ -588,7 +597,6 @@ function StarterRow({
           onText={(next) => onStarting({ ...starting, text: next })}
           isWritten={starting.text.trim() !== ""}
           saving={starting.saving}
-          canSave={connected}
           problem={null}
           onSave={onSave}
           onCancel={() => onStarting(null)}
@@ -608,6 +616,7 @@ function StarterRow({
         variant={isFirst ? "default" : "outline"}
         size="unset"
         disabled={!connected}
+        title={connected ? undefined : t("needsConnection")}
         aria-label={t("start.writeNamed", { name })}
         onClick={() => onWrite(name)}
         // The whole row opens the field.

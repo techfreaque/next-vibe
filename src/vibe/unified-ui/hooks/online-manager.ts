@@ -48,6 +48,31 @@ export function useIsOnline(): boolean {
   );
 }
 
+/**
+ * Work that is done now or not at all. Offline it does not start. A read that
+ * would wait for the connection ends when that is lost (`signal`), so that no
+ * write follows later that nobody expects any more.
+ */
+export async function whileConnected<T>(
+  work: (signal: AbortSignal) => Promise<T>,
+  refused: () => T,
+): Promise<T> {
+  if (!onlineManager.isOnline()) {
+    return refused();
+  }
+  const lost = new AbortController();
+  const stop = onlineManager.subscribe((online) => {
+    if (!online) {
+      lost.abort();
+    }
+  });
+  try {
+    return await work(lost.signal);
+  } finally {
+    stop();
+  }
+}
+
 declare global {
   var __vibeOnlineManagerInstalled: boolean | undefined;
 }

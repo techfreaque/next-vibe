@@ -65,7 +65,10 @@ import {
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { WidgetIsland } from "next-vibe/unified-ui/_shared/widget-island";
-import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
+import {
+  useIsOnline,
+  whileConnected,
+} from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
@@ -607,17 +610,26 @@ function Workspace({
     const say = (state: SaveState): void =>
       setSaves((now) => ({ ...now, [path]: state }));
     say({ status: "saving" });
-    const stored = await apiClient.fetch(
-      readDefinitions.GET,
-      logger,
-      user,
-      { path },
-      undefined,
-      locale,
-      { staleTime: 0 },
+    const stored = await whileConnected(
+      async (signal) => {
+        const answer = await apiClient.fetch(
+          readDefinitions.GET,
+          logger,
+          user,
+          { path },
+          undefined,
+          locale,
+          { staleTime: 0, signal },
+        );
+        return signal.aborted ? null : answer;
+      },
+      () => null,
     );
-    if (!stored.success) {
-      say({ status: "error", message: stored.message });
+    if (!stored?.success) {
+      say({
+        status: "error",
+        message: stored?.message ?? t("needsConnection"),
+      });
       return false;
     }
     if (base !== undefined && stored.data.content !== base) {
@@ -1102,6 +1114,8 @@ function Workspace({
       names={named}
       roomy={narrow}
       locale={locale}
+      user={user}
+      logger={logger}
       onOpen={openPlace}
       onSearch={(query) => {
         const next: Place = { view: "search", query };
@@ -1138,7 +1152,7 @@ function Workspace({
           // Nothing can be made without a connection.
           disabled={!online}
           aria-label={t("create.label")}
-          title={t("create.label")}
+          title={online ? t("create.label") : t("needsConnection")}
           className="shrink-0"
         >
           <Plus className="h-4 w-4" />

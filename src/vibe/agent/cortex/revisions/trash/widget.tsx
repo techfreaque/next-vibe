@@ -32,6 +32,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -43,6 +44,7 @@ import { CortexNav, parentDir } from "../../_shared/cortex-nav";
 import { formatBytes } from "../../_shared/format-bytes";
 import { readableFileName } from "../../_shared/readable-file-name";
 import { cortexFolderName } from "../../_shared/roots";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import { CortexRevisionSource } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { LoadFailed } from "../load-failed";
@@ -57,6 +59,7 @@ function DeleteForGoodButton({
 }): JSX.Element | null {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: tw } = widgetTranslation.scopedT(locale);
   const user = useWidgetUser();
   const erase = useApiMutation(
     definitions.DELETE,
@@ -66,6 +69,7 @@ function DeleteForGoodButton({
   );
   const name = file && (file.title ?? readableFileName(file.path, locale));
   const label = file ? t("widget.deleteForGood") : t("widget.emptyTrash");
+  const connected = useIsOnline();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -97,7 +101,8 @@ function DeleteForGoodButton({
         type="button"
         variant="ghost"
         size="xs"
-        disabled={pending}
+        disabled={pending || !connected}
+        title={connected ? undefined : tw("needsConnection")}
         aria-label={name ? `${label}: ${name}` : undefined}
         onClick={() => setAsking(true)}
         className="gap-1.5 text-muted-foreground hover:text-destructive"
@@ -125,6 +130,7 @@ function DeleteForGoodButton({
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={!connected}
               onClick={() => {
                 setAsking(false);
                 void run();

@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     "Sei offline. Puoi leggere quello che è già caricato. Per modificare, caricare file o cercare al loro interno serve la connessione.",
   notLoaded: "Non si è caricato",
   waits: "Comparirà appena torni online.",
+  needsConnection: "Serve la connessione. Non è stato inviato nulla.",
   offlineDraft:
     "Sei offline. Quello che scrivi resta qui finché non puoi salvarlo.",
   signIn: {
@@ -152,6 +153,8 @@ export const translations: typeof enTranslations = {
     background: "La tua IA, in automatico",
     sync: "Un altro dispositivo",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "dalla tua chat del {{date}}",
+    fromRun: "da un’attività automatica del {{date}}",
   },
   file: {
     showHeader: "Modifica anche le proprietà",
@@ -223,6 +226,8 @@ export const translations: typeof enTranslations = {
     pathHint: "Così la tua IA trova il file. Incollalo in una chat.",
   },
   history: {
+    wrote: "Nuovo: {{text}}",
+    tookAway: "Rimosso: {{text}}",
     inTrash: "Vedi nel cestino",
     always: "Vale in ogni chat",
     whenFits: "Solo quando la chat ne parla",
@@ -236,7 +241,7 @@ export const translations: typeof enTranslations = {
     before: "Prima",
     after: "Dopo",
     now: "Adesso",
-    restored: "Versione ripristinata del {{date}}",
+    restored: "Versione del {{date}}",
     toFile: "Torna al testo",
     undoChange: "Annulla questa modifica",
   },

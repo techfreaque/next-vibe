@@ -4,6 +4,7 @@ import { typedFileName, typedFolderName } from "./entry/entry-name";
 import { canEditFormatted, splitHeader } from "./file/file-content";
 import { realHref } from "./entry/real-href";
 import {
+  bestOfEach,
   findLoaded,
   type CortexEntry,
   type Place,
@@ -177,6 +178,26 @@ describe("what the search box offers while somebody types", () => {
     expect(found[0]?.around).toBeUndefined();
     expect(found[1]?.around).toStartWith("… ");
     expect(found[1]?.around).toContain("to Graz in March");
+  });
+
+  it("the best memory, document and chat, in the order they were found", () => {
+    const hits = [
+      "/memories/a.md",
+      "/memories/b.md",
+      "/memories/c.md",
+      "/uploads/d.pdf",
+      "/documents/e.md",
+      "/documents/f.md",
+      "/threads/private/g.md",
+    ].map((path) => ({ path }));
+    expect(bestOfEach(hits, 5).map(({ path }) => path)).toEqual([
+      "/memories/a.md",
+      "/memories/b.md",
+      "/memories/c.md",
+      "/documents/e.md",
+      "/threads/private/g.md",
+    ]);
+    expect(bestOfEach(hits.slice(0, 2), 5)).toEqual(hits.slice(0, 2));
   });
 
   it("nothing for an empty box", () => {

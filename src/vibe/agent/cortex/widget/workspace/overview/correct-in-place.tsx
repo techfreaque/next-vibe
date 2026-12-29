@@ -13,6 +13,7 @@ import {
   Textarea,
   type TextareaRefObject,
 } from "next-vibe/ui/components/textarea";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   type JSX,
@@ -184,6 +185,7 @@ export function NoteField({
   children?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const connected = useIsOnline();
   return (
     <Div className="flex flex-col gap-2 pb-2">
       <Textarea
@@ -211,12 +213,16 @@ export function NoteField({
       />
       {problem ? (
         <Span className="text-sm text-destructive">{problem}</Span>
-      ) : null}
+      ) : connected ? null : (
+        <Span className="text-sm text-muted-foreground">
+          {t("needsConnection")}
+        </Span>
+      )}
       <Div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
-          disabled={!isWritten || saving || !canSave}
+          disabled={!isWritten || saving || !canSave || !connected}
           onClick={onSave}
           className="[@media(hover:none)]:h-11 [@media(hover:none)]:px-5"
           title={t("done.saveKeys")}

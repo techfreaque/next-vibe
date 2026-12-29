@@ -2,11 +2,7 @@
 
 import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
 import { readableFileName } from "next-vibe/agent/cortex/_shared/readable-file-name";
-import {
-  cortexFolderName,
-  cortexRootOf,
-  isOwnCortexPath,
-} from "next-vibe/agent/cortex/_shared/roots";
+import { cortexPlaceName } from "next-vibe/agent/cortex/_shared/roots";
 import { readableText } from "next-vibe/agent/cortex/_shared/text-utils";
 import searchDefinitions, {
   type CortexSearchResponseOutput,
@@ -27,11 +23,14 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useEffect, useMemo } from "react";
 
 import { EntryIcon } from "../entry/entry-icon";
+import { FilePreview } from "../folder/file-preview";
 import { PlaceTitle } from "../place-title";
-import { findByName, folderOf, type Named } from "../workspace-types";
+import { findByName, type Named } from "../workspace-types";
 
 const MAX_RESULTS = 30;
 const MAX_NAMES = 10;
+/** So few leave room for the text of the best one. */
+const FEW_RESULTS = 3;
 /** What is only loosely related is no list to work through. */
 const MAX_DISTANT = 3;
 
@@ -93,6 +92,7 @@ export function SearchView({
   onRetry: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const opener = useFileOpener();
   const search = useEndpoint(
     searchDefinitions,
     useMemo(
@@ -133,6 +133,14 @@ export function SearchView({
   );
   const distant = (found.get("distant") ?? []).slice(0, MAX_DISTANT);
   const nothingFits = words.length === 0 && meaning.length === 0;
+  // One hit, or few and one of that name: what it says is the next question.
+  const fitting = [...words, ...meaning];
+  const best =
+    results &&
+    (fitting.length === 1 ||
+      (byName.length === 1 && fitting.length <= FEW_RESULTS))
+      ? fitting[0]
+      : undefined;
   const isBack =
     cameFrom !== null &&
     [...words, ...meaning, ...distant].some(
@@ -200,6 +208,21 @@ export function SearchView({
             {hits(meaning)}
           </Div>
         ) : null}
+        {best ? (
+          <FilePreview
+            path={best.resultPath}
+            name={
+              opener?.nameOf(best.resultPath) ??
+              best.title ??
+              readableFileName(best.resultPath, locale)
+            }
+            short={false}
+            locale={locale}
+            user={user}
+            logger={logger}
+            onOpen={() => onOpenFile(best.resultPath)}
+          />
+        ) : null}
         {nothingFits && distant.length > 0 ? (
           <Div className="flex flex-col gap-1">
             <H3 className="m-0 text-sm font-medium text-muted-foreground">
@@ -226,8 +249,7 @@ function HitList({
   return (
     <Div className="flex flex-col">
       {hits.map(({ resultPath, title, excerpt }) => {
-        const root = cortexRootOf(resultPath);
-        const folder = folderOf(resultPath);
+        const place = cortexPlaceName(resultPath, locale);
         const text = readableText(excerpt);
         return (
           <Button
@@ -247,17 +269,8 @@ function HitList({
                     title ??
                     readableFileName(resultPath, locale)}
                 </Span>
-                {root ? (
-                  <Span className="text-xs text-muted-foreground">
-                    {[
-                      ...new Set([
-                        cortexFolderName(root, locale),
-                        ...(isOwnCortexPath(resultPath)
-                          ? [cortexFolderName(folder, locale)]
-                          : []),
-                      ]),
-                    ].join(" / ")}
-                  </Span>
+                {place ? (
+                  <Span className="text-xs text-muted-foreground">{place}</Span>
                 ) : null}
               </Span>
               {text ? (

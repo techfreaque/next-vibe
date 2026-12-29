@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
     "Jesteś offline. Możesz czytać to, co się wczytało. Zmiany, przesyłanie i szukanie w plikach zadziałają po odzyskaniu połączenia.",
   notLoaded: "To się nie wczytało",
   waits: "Pojawi się, gdy tylko wrócisz do sieci.",
+  needsConnection:
+    "Do tego potrzebne jest połączenie. Nic nie zostało wysłane.",
   offlineDraft:
     "Jesteś offline. To, co piszesz, zostaje tutaj, dopóki nie da się tego zapisać.",
   signIn: {
@@ -150,6 +152,8 @@ export const translations: typeof enTranslations = {
     background: "Twoja AI, automatycznie",
     sync: "Inne urządzenie",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "z Twojego czatu z {{date}}",
+    fromRun: "z automatycznego zadania z {{date}}",
   },
   file: {
     showHeader: "Edytuj też właściwości",
@@ -221,6 +225,8 @@ export const translations: typeof enTranslations = {
     pathHint: "Tak Twoja AI znajduje plik. Wklej ją do czatu.",
   },
   history: {
+    wrote: "Nowe: {{text}}",
+    tookAway: "Usunięte: {{text}}",
     inTrash: "Zobacz w koszu",
     always: "Obowiązuje w każdym czacie",
     whenFits: "Tylko gdy czat tego dotyczy",
@@ -234,7 +240,7 @@ export const translations: typeof enTranslations = {
     before: "Przedtem",
     after: "Potem",
     now: "Teraz",
-    restored: "Przywrócona wersja z {{date}}",
+    restored: "Wersja z {{date}}",
     toFile: "Wróć do tekstu",
     undoChange: "Cofnij tę zmianę",
   },

@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
     "Du bist offline. Was geladen ist, kannst du lesen. Ändern, Hochladen und die Suche in Dateien gehen erst wieder mit Verbindung.",
   notLoaded: "Das wurde nicht geladen",
   waits: "Es erscheint, sobald du wieder online bist.",
+  needsConnection:
+    "Dafür brauchst du eine Verbindung. Es wurde nichts gesendet.",
   offlineDraft:
     "Du bist offline. Was du schreibst, bleibt hier, bis du es speichern kannst.",
   signIn: {
@@ -154,6 +156,8 @@ export const translations: typeof enTranslations = {
     background: "Deine KI, automatisch",
     sync: "Anderes Gerät",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "aus deinem Chat vom {{date}}",
+    fromRun: "aus einem automatischen Lauf vom {{date}}",
   },
   file: {
     showHeader: "Auch die Eigenschaften bearbeiten",
@@ -225,6 +229,8 @@ export const translations: typeof enTranslations = {
     pathHint: "So findet deine KI die Datei. Füg ihn in einen Chat ein.",
   },
   history: {
+    wrote: "Neu: {{text}}",
+    tookAway: "Entfernt: {{text}}",
     inTrash: "Im Papierkorb ansehen",
     always: "Gilt in jedem Chat",
     whenFits: "Nur wenn es im Chat darum geht",
@@ -238,7 +244,7 @@ export const translations: typeof enTranslations = {
     before: "Vorher",
     after: "Nachher",
     now: "Jetzt",
-    restored: "Wiederhergestellter Stand vom {{date}}",
+    restored: "Stand vom {{date}}",
     toFile: "Zurück zum Text",
     undoChange: "Diese Änderung rückgängig machen",
   },

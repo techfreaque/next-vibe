@@ -25,6 +25,7 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, useMemo, useState } from "react";
 
@@ -32,6 +33,16 @@ import { Breadcrumbs } from "./breadcrumbs";
 import { EntryIcon } from "./entry/entry-icon";
 import { entryName } from "./entry/entry-name";
 import { folderOf, isDirEntry, isInside, ROOT_PATH } from "./workspace-types";
+
+/** Why the button below cannot be pressed. */
+function NeedsLine({ text }: { text: string }): JSX.Element {
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Span needs the role to announce it
+    <Span role="status" className="text-sm text-muted-foreground">
+      {text}
+    </Span>
+  );
+}
 
 /** One line of text for a new file, a new folder or a new name. */
 export function NameDialog({
@@ -55,7 +66,9 @@ export function NameDialog({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [name, setName] = useState(initial);
-  const ready = name.trim() !== "" && name.trim() !== initial && !busy;
+  const connected = useIsOnline();
+  const ready =
+    name.trim() !== "" && name.trim() !== initial && !busy && connected;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -78,6 +91,7 @@ export function NameDialog({
             }
           }}
         />
+        {connected ? null : <NeedsLine text={t("needsConnection")} />}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("dialogs.cancel")}
@@ -115,6 +129,7 @@ export function MoveDialog({
   onClose: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const connected = useIsOnline();
   const from = folderOf(paths[0] ?? DOCUMENTS_PREFIX);
   // One level up stand the folders next to this one.
   const [folder, setFolder] = useState(
@@ -182,13 +197,16 @@ export function MoveDialog({
             ))
           )}
         </Div>
+        {connected ? null : <NeedsLine text={t("needsConnection")} />}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("dialogs.cancel")}
           </Button>
           <Button
             type="button"
-            disabled={folder === ROOT_PATH || folder === from || busy}
+            disabled={
+              folder === ROOT_PATH || folder === from || busy || !connected
+            }
             onClick={() => onMove(folder)}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

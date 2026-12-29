@@ -19,6 +19,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -40,6 +41,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
     user,
     definitions.POST.options?.mutationOptions ?? {},
   );
+  const connected = useIsOnline();
   const [state, setState] = useState(line.state);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             type="button"
             variant="outline"
             size="xs"
-            disabled={pending}
+            disabled={pending || !connected}
             aria-label={`${yes}: ${line.text}`}
             onClick={() => void choose("fact")}
             className="min-h-9 gap-1.5"
@@ -95,7 +97,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             type="button"
             variant="ghost"
             size="xs"
-            disabled={pending}
+            disabled={pending || !connected}
             aria-label={`${no}: ${line.text}`}
             onClick={() => void choose("deleted")}
             className="min-h-9 gap-1.5"
@@ -115,7 +117,7 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
               type="button"
               variant="ghost"
               size="xs"
-              disabled={pending}
+              disabled={pending || !connected}
               onClick={() => void choose("open")}
               className="min-h-9 gap-1.5"
             >

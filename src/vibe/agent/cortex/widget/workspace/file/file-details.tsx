@@ -144,6 +144,7 @@ export function FileDetails({
           lastChange={file.lastChange}
           updatedAt={file.updatedAt}
           locale={locale}
+          linked
           className="text-sm text-muted-foreground"
         />
       </Section>

@@ -248,6 +248,21 @@ export function findLoaded(
   ];
 }
 
+/** What people look for. The best of each is among the few that are shown. */
+const MAIN_KINDS = ["/memories", "/documents", "/threads"] as const;
+
+/** The first ones, but with the best memory, document and chat among them. */
+export function bestOfEach<T extends { path: string }>(
+  hits: readonly T[],
+  count: number,
+): T[] {
+  const sure = MAIN_KINDS.flatMap(
+    (kind) => hits.find(({ path }) => isInside(path, kind)) ?? [],
+  );
+  const chosen = new Set([...new Set([...sure, ...hits])].slice(0, count));
+  return hits.filter((hit) => chosen.has(hit));
+}
+
 const SHOWN_SIMILAR = 3;
 
 /** Files whose name shares a word with the one that is not there, closest first. */

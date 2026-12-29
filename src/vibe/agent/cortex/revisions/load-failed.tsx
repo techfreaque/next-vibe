@@ -9,15 +9,21 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import type { JSX } from "react";
 
 import type changesDefinitions from "./changes/definition";
+import type revisionsDefinitions from "./definition";
 import { scopedTranslation } from "./i18n";
 import type trashDefinitions from "./trash/definition";
+import type viewDefinitions from "./view/definition";
 
-/** The changes or the trash did not come: what that means, and once more. */
+/** Changes, versions or the trash did not come: what that means, and once more. */
 export function LoadFailed({
   endpoint,
   name,
 }: {
-  endpoint: typeof changesDefinitions.GET | typeof trashDefinitions.GET;
+  endpoint:
+    | typeof changesDefinitions.GET
+    | typeof trashDefinitions.GET
+    | typeof revisionsDefinitions.GET
+    | typeof viewDefinitions.GET;
   /** What did not come, as its page is called. */
   name: string;
 }): JSX.Element {

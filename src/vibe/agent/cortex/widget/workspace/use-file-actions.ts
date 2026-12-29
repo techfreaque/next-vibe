@@ -19,13 +19,18 @@ import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
 import uploadDefinitions from "next-vibe/agent/cortex/write/upload/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Kbd } from "next-vibe/ui/components/kbd";
 import { ToastAction } from "next-vibe/ui/components/toast";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { downloadFromUrl } from "next-vibe/ui/lib/download";
+import { whileConnected } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { createElement, useCallback, useMemo, useRef, useState } from "react";
 
@@ -94,6 +99,8 @@ export function useFileActions({
   const [running, setRunning] = useState(0);
   const shown = useRef<{ dismiss: () => void } | null>(null);
   const last = useRef<(() => void) | null>(null);
+  /** The last call reached the server. */
+  const arrived = useRef(true);
   const { t } = scopedTranslation.scopedT(locale);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -113,18 +120,38 @@ export function useFileActions({
     const failed = (message: string): void => {
       toast({ title: message, variant: "destructive" });
     };
-    const run = async <T>(work: () => Promise<T>): Promise<T> => {
-      setRunning((count) => count + 1);
-      try {
-        return await work();
-      } finally {
-        await refresh();
-        setRunning((count) => count - 1);
-      }
+    const refused = (problem: ErrorResponseType): void => {
+      arrived.current = problem.noHttpResponse !== true;
+      failed(arrived.current ? problem.message : t("needsConnection"));
     };
+    /** `nothing` is the answer when there is no connection. */
+    const run = <T>(
+      nothing: T,
+      work: (signal: AbortSignal) => Promise<T>,
+    ): Promise<T> =>
+      whileConnected(
+        async (signal) => {
+          setRunning((count) => count + 1);
+          arrived.current = true;
+          try {
+            return await work(signal);
+          } finally {
+            // What did not arrive changed nothing. To ask again would only
+            // take away what is loaded.
+            if (!signal.aborted && arrived.current) {
+              await refresh();
+            }
+            setRunning((count) => count - 1);
+          }
+        },
+        () => {
+          failed(t("needsConnection"));
+          return nothing;
+        },
+      );
 
     const undo = (changeId: string, names: readonly string[]): Promise<void> =>
-      run(async () => {
+      run(undefined, async () => {
         const result = await apiClient.mutate(
           undoDefinitions.POST,
           logger,
@@ -159,12 +186,17 @@ export function useFileActions({
       names: readonly string[],
       onUndo?: () => void,
     ): (() => void) => {
-      const takeBack = (): void => {
-        last.current = null;
-        shown.current?.dismiss();
-        onUndo?.();
-        void undo(changeId, names);
-      };
+      const takeBack = (): void =>
+        void whileConnected(
+          async () => {
+            last.current = null;
+            shown.current?.dismiss();
+            onUndo?.();
+            await undo(changeId, names);
+          },
+          // It can still be taken back later.
+          () => failed(t("needsConnection")),
+        );
       last.current = takeBack;
       return takeBack;
     };
@@ -199,22 +231,35 @@ export function useFileActions({
 
     /** Run one tool call per item and stop at the first refusal. */
     const each = async <T, R>(
+      signal: AbortSignal,
       items: readonly T[],
       call: (item: T) => Promise<ResponseType<R>>,
     ): Promise<number> => {
       let done = 0;
       for (const item of items) {
+        if (signal.aborted) {
+          failed(t("needsConnection"));
+          break;
+        }
         const result = await call(item);
         if (!result.success) {
-          failed(result.message);
+          refused(result);
           break;
         }
         done += 1;
       }
+      if (done > 0) {
+        // What was done before the connection went has to show.
+        arrived.current = true;
+      }
       return done;
     };
 
-    const entriesIn = async (folder: string): Promise<CortexEntry[]> => {
+    /** What a folder holds. Null, and said, when that is not known. */
+    const entriesIn = async (
+      folder: string,
+      signal: AbortSignal,
+    ): Promise<CortexEntry[] | null> => {
       const result = await apiClient.fetch(
         listDefinitions.GET,
         logger,
@@ -222,21 +267,46 @@ export function useFileActions({
         { path: folder },
         undefined,
         locale,
-        { staleTime: 0 },
+        { staleTime: 0, signal },
       );
-      return result.success ? result.data.entries : [];
+      if (signal.aborted) {
+        failed(t("needsConnection"));
+        return null;
+      }
+      if (result.success) {
+        return result.data.entries;
+      }
+      // The folder is made with its first file.
+      if (
+        result.errorType.errorCode === ErrorResponseTypes.NOT_FOUND.errorCode
+      ) {
+        return [];
+      }
+      refused(result);
+      return null;
     };
-    const freeIn = async (folder: string, name: string): Promise<string> =>
-      `${folder}/${freeName(
-        name,
-        (await entriesIn(folder)).map((entry) => entry.name),
-      )}`;
+    /** Null when the names in the folder are not known: one could be replaced. */
+    const freeIn = async (
+      folder: string,
+      name: string,
+      signal: AbortSignal,
+    ): Promise<string | null> => {
+      const entries = await entriesIn(folder, signal);
+      return (
+        entries &&
+        `${folder}/${freeName(
+          name,
+          entries.map((entry) => entry.name),
+        )}`
+      );
+    };
 
     /** A stored file gets its own bytes: deleting one keeps the other. */
     const copyFile = async (
       source: string,
       path: string,
       changeId: string,
+      signal: AbortSignal,
     ): Promise<ResponseType<{ responsePath: string }>> => {
       const file = await apiClient.fetch(
         readDefinitions.GET,
@@ -245,7 +315,7 @@ export function useFileActions({
         { path: source },
         undefined,
         locale,
-        { staleTime: 0 },
+        { staleTime: 0, signal },
       );
       if (!file.success) {
         return file;
@@ -273,14 +343,19 @@ export function useFileActions({
             locale,
           );
     };
-    const filesUnder = async (entry: CortexEntry): Promise<string[]> =>
-      isDirEntry(entry)
-        ? (
-            await Promise.all(
-              (await entriesIn(entry.entryPath)).map(filesUnder),
-            )
-          ).flat()
-        : [entry.entryPath];
+    const filesUnder = async (
+      entry: CortexEntry,
+      signal: AbortSignal,
+    ): Promise<string[] | null> => {
+      if (!isDirEntry(entry)) {
+        return [entry.entryPath];
+      }
+      const entries = await entriesIn(entry.entryPath, signal);
+      const below =
+        entries &&
+        (await Promise.all(entries.map((one) => filesUnder(one, signal))));
+      return below?.every((paths) => paths !== null) ? below.flat() : null;
+    };
 
     return {
       undoLast: () => last.current?.(),
@@ -289,9 +364,16 @@ export function useFileActions({
       busy: running > 0,
       refresh,
       createFile: (path, content = "", changeId) =>
-        run(async () => {
+        run(null, async (signal) => {
           const folder = folderOf(path);
-          const free = await freeIn(folder, path.slice(folder.length + 1));
+          const free = await freeIn(
+            folder,
+            path.slice(folder.length + 1),
+            signal,
+          );
+          if (free === null) {
+            return null;
+          }
           const result = await apiClient.mutate(
             writeDefinitions.POST,
             logger,
@@ -301,13 +383,13 @@ export function useFileActions({
             locale,
           );
           if (!result.success) {
-            failed(result.message);
+            refused(result);
             return null;
           }
           return result.data.responsePath;
         }),
       createFolder: (path) =>
-        run(async () => {
+        run(null, async () => {
           const result = await apiClient.mutate(
             mkdirDefinitions.POST,
             logger,
@@ -317,15 +399,15 @@ export function useFileActions({
             locale,
           );
           if (!result.success) {
-            failed(result.message);
+            refused(result);
             return null;
           }
           return result.data.responsePath;
         }),
       move: (moves, onMoved) =>
-        run(async () => {
+        run(undefined, async (signal) => {
           const changeId = crypto.randomUUID();
-          const done = await each(moves, ({ from, to }) =>
+          const done = await each(signal, moves, ({ from, to }) =>
             apiClient.mutate(
               moveDefinitions.POST,
               logger,
@@ -349,11 +431,14 @@ export function useFileActions({
           }
         }),
       copy: (entry) =>
-        run(async () => {
+        run(null, async (signal) => {
           const source = entry.entryPath;
-          const target = await freeIn(folderOf(source), entry.name);
+          const target = await freeIn(folderOf(source), entry.name, signal);
+          const files = target && (await filesUnder(entry, signal));
+          if (!target || !files) {
+            return null;
+          }
           const changeId = crypto.randomUUID();
-          const files = await filesUnder(entry);
           if (files.length === 0) {
             const folder = await apiClient.mutate(
               mkdirDefinitions.POST,
@@ -364,13 +449,18 @@ export function useFileActions({
               locale,
             );
             if (!folder.success) {
-              failed(folder.message);
+              refused(folder);
               return null;
             }
             return target;
           }
-          const done = await each(files, (path) =>
-            copyFile(path, `${target}${path.slice(source.length)}`, changeId),
+          const done = await each(signal, files, (path) =>
+            copyFile(
+              path,
+              `${target}${path.slice(source.length)}`,
+              changeId,
+              signal,
+            ),
           );
           if (done > 0) {
             sayWithUndo(
@@ -382,9 +472,9 @@ export function useFileActions({
           return done === files.length ? target : null;
         }),
       remove: (entries) =>
-        run(async () => {
+        run([], async (signal) => {
           const changeId = crypto.randomUUID();
-          const done = await each(entries, (entry) =>
+          const done = await each(signal, entries, (entry) =>
             apiClient.mutate(
               deleteDefinitions.DELETE,
               logger,
@@ -411,10 +501,10 @@ export function useFileActions({
           return entries.slice(0, done);
         }),
       upload: (folder, files) =>
-        run(async () => {
+        run([], async (signal) => {
           const paths: string[] = [];
           const changeId = crypto.randomUUID();
-          const done = await each(files, async (file) => {
+          const done = await each(signal, files, async (file) => {
             const result = await apiClient.mutate(
               uploadDefinitions.POST,
               logger,
@@ -438,7 +528,7 @@ export function useFileActions({
           return paths;
         }),
       keepMedia: (path) =>
-        run(async () => {
+        run(null, async () => {
           const changeId = crypto.randomUUID();
           const result = await apiClient.mutate(
             saveMediaDefinitions.POST,
@@ -449,7 +539,7 @@ export function useFileActions({
             locale,
           );
           if (!result.success) {
-            failed(result.message);
+            refused(result);
             return null;
           }
           sayWithUndo(t("done.kept"), changeId, [
@@ -458,7 +548,7 @@ export function useFileActions({
           return result.data.responsePath;
         }),
       setPinned: (path, pinned) =>
-        run(async () => {
+        run(undefined, async () => {
           const result = await apiClient.mutate(
             pinDefinitions.POST,
             logger,
@@ -470,7 +560,7 @@ export function useFileActions({
           if (result.success) {
             toast({ title: t(pinned ? "done.pinned" : "done.unpinned") });
           } else {
-            failed(result.message);
+            refused(result);
           }
         }),
       download: (path, isFolder) =>

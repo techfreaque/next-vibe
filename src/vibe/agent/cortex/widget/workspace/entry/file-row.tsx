@@ -73,6 +73,7 @@ export function FileRow({
       lastChange={file.lastChange}
       updatedAt={file.updatedAt}
       locale={locale}
+      linked={onEdit !== undefined}
       className="text-sm text-muted-foreground"
     />
   );
@@ -171,7 +172,11 @@ export function FileRow({
             // What is typed is saved only with a connection.
             disabled={!connected}
             aria-label={t("start.edit", { name: shown })}
-            title={t("start.edit", { name: shown })}
+            title={
+              connected
+                ? t("start.edit", { name: shown })
+                : t("needsConnection")
+            }
             onClick={() => onEdit(file.path)}
             className={cn(
               "relative z-10 col-start-2 gap-1.5 text-xs font-medium",

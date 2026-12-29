@@ -31,6 +31,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -109,6 +110,7 @@ export function UndoChangeButton({
     user,
     undoDefinitions.POST.options?.mutationOptions ?? {},
   );
+  const connected = useIsOnline();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<CortexUndoResponseOutput | null>(null);
@@ -142,7 +144,7 @@ export function UndoChangeButton({
         type="button"
         variant={prominent ? "outline" : "ghost"}
         size="xs"
-        disabled={pending}
+        disabled={pending || !connected}
         aria-label={about && !pending ? `${label}: ${about}` : undefined}
         onClick={() => setAsking(true)}
         className={cn(
@@ -172,6 +174,7 @@ export function UndoChangeButton({
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={!connected}
               onClick={() => {
                 setAsking(false);
                 void run();

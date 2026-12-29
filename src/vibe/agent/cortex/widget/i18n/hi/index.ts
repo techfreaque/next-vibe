@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     "आप ऑफ़लाइन हैं। जो लोड हो चुका है उसे पढ़ सकते हैं। बदलाव, अपलोड और फ़ाइलों के अंदर खोज कनेक्शन आने पर ही होंगे।",
   notLoaded: "यह लोड नहीं हुआ",
   waits: "दोबारा ऑनलाइन होते ही यह दिख जाएगा।",
+  needsConnection: "इसके लिए कनेक्शन चाहिए। कुछ भी भेजा नहीं गया।",
   offlineDraft: "आप ऑफ़लाइन हैं। आप जो लिखेंगे वह सेव होने तक यहीं रहेगा।",
   signIn: {
     title: "आपका AI याद रखता है। बस उसे आपको जानने दें।",
@@ -148,6 +149,8 @@ export const translations: typeof enTranslations = {
     background: "आपका AI, अपने-आप",
     sync: "दूसरा डिवाइस",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "{{date}} की आपकी चैट से",
+    fromRun: "{{date}} के ऑटोमैटिक रन से",
   },
   file: {
     showHeader: "गुण भी बदलें",
@@ -218,6 +221,8 @@ export const translations: typeof enTranslations = {
     pathHint: "आपका AI इसी से फ़ाइल ढूँढता है। इसे चैट में पेस्ट करें।",
   },
   history: {
+    wrote: "नया: {{text}}",
+    tookAway: "हटाया गया: {{text}}",
     inTrash: "ट्रैश में देखें",
     always: "हर चैट में लागू",
     whenFits: "सिर्फ़ जब चैट इसी बारे में हो",
@@ -230,7 +235,7 @@ export const translations: typeof enTranslations = {
     before: "पहले",
     after: "बाद में",
     now: "अभी",
-    restored: "{{date}} का वापस लाया गया वर्ज़न",
+    restored: "{{date}} का वर्ज़न",
     toFile: "टेक्स्ट पर वापस जाएँ",
     undoChange: "यह बदलाव वापस लें",
   },

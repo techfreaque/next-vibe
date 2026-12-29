@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
@@ -106,6 +107,7 @@ export function EntryMenu({
   className?: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const connected = useIsOnline();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -121,6 +123,11 @@ export function EntryMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        {connected ? null : (
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+            {t("needsConnection")}
+          </DropdownMenuLabel>
+        )}
         {onEdit ? (
           <DropdownMenuItem onSelect={onEdit} className="gap-2">
             <Icon icon="pencil" className="h-4 w-4" />

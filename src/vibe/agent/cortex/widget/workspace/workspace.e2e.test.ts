@@ -175,6 +175,43 @@ describe("E2E: the Cortex workspace", () => {
   );
 
   e2e.it(
+    "finds a word of the text while typing and shows the only file with it",
+    async ({ page, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("cortex-find", 0);
+      cleanup(owner.remove);
+      const saved = await sendTestRequest({
+        endpoint: writeEndpoints.POST,
+        data: {
+          path: "/documents/moving/van.md",
+          content: "Rented in Graz.\n\nThe key lies with the neighbour.",
+          createParents: true,
+        },
+        user: owner.user,
+        toolExecutionContext: undefined,
+      });
+      expect(saved.success, saved.message).toBe(true);
+      await loginAs(owner.user);
+      const box = page.getByRole("combobox");
+      await gotoReady("/cortex", () => box.waitFor());
+      await box.fill("neighbour");
+      await page
+        .getByRole("option", { name: "Van" })
+        .getByText("Documents / Moving")
+        .waitFor();
+      await box.press("Shift+Enter");
+      await page.getByText("Rented in Graz.", { exact: true }).waitFor();
+      await page.getByRole("button", { name: t("folder.open") }).click();
+      const history = page.getByRole("button", { name: t("file.history") });
+      await history.waitFor();
+      await page.context().setOffline(true);
+      await history.click();
+      await page.getByText(t("waits")).waitFor();
+      await page.context().setOffline(false);
+      await page.getByText(revisions("widget.current")).waitFor();
+    },
+  );
+
+  e2e.it(
     "keeps everything loaded when a view is opened offline for the first time",
     async ({ page, gotoReady, loginAs, cleanup }) => {
       const owner = await createE2ECreditUser("cortex-offline", 0);
@@ -193,7 +230,28 @@ describe("E2E: the Cortex workspace", () => {
       }
       await place(t("nav.start")).click();
       await page.getByText(t("start.starters.context.name")).waitFor();
+      // A note that is being named when the connection goes is not made later.
       await page.context().setOffline(false);
+      const create = page.getByRole("button", { name: "New", exact: true });
+      await create.and(page.locator(":enabled")).click();
+      await page.getByRole("menuitem", { name: t("create.file") }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("textbox").fill("Too late");
+      await page.context().setOffline(true);
+      await dialog.getByText(t("needsConnection")).waitFor();
+      await dialog.getByRole("textbox").press("Enter");
+      expect(
+        await dialog
+          .getByRole("button", { name: t("dialogs.create") })
+          .isDisabled(),
+      ).toBe(true);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await page.context().setOffline(false);
+      await create.and(page.locator(":enabled")).waitFor();
+      expect(
+        await getNode(owner.user.id, "/documents/Too-late.md"),
+      ).toBeNull();
       await place(t("nav.trash")).click();
       await page.getByText(t("waits")).waitFor({ state: "detached" });
     },

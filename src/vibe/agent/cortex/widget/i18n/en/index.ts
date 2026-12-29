@@ -8,6 +8,7 @@ export const translations = {
     "You are offline. You can read what is loaded. Changing, uploading and searching inside files wait for the connection.",
   notLoaded: "This did not load",
   waits: "It appears as soon as you are back online.",
+  needsConnection: "This needs a connection. Nothing was sent.",
   offlineDraft:
     "You are offline. What you write stays here until you can save it.",
   signIn: {
@@ -148,6 +149,8 @@ export const translations = {
     background: "Your AI, automatically",
     sync: "Another device",
     byWhen: "{{who}}, {{when}}",
+    fromChat: "from your chat of {{date}}",
+    fromRun: "from an automatic run on {{date}}",
   },
   file: {
     showHeader: "Edit properties too",
@@ -218,6 +221,8 @@ export const translations = {
     pathHint: "This is how your AI finds the file. Paste it into a chat.",
   },
   history: {
+    wrote: "New: {{text}}",
+    tookAway: "Removed: {{text}}",
     inTrash: "View in trash",
     always: "Applies in every chat",
     whenFits: "Only when the chat is about it",
@@ -231,7 +236,7 @@ export const translations = {
     before: "Before",
     after: "After",
     now: "Now",
-    restored: "Restored version from {{date}}",
+    restored: "Version from {{date}}",
     toFile: "Back to the text",
     undoChange: "Undo this change",
   },

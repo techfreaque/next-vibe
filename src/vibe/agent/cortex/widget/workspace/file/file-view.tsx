@@ -391,6 +391,8 @@ export function FileView({
                     <Button
                       type="button"
                       size="sm"
+                      disabled={!connected}
+                      title={connected ? undefined : t("needsConnection")}
                       onClick={() => onAction("keep", entry)}
                     >
                       {t("actions.keep")}
@@ -425,9 +427,13 @@ export function FileView({
                       <Button
                         type="button"
                         size="sm"
-                        disabled={save.status === "saving" || conflict}
+                        disabled={
+                          save.status === "saving" || conflict || !connected
+                        }
                         onClick={() => onSave(path)}
-                        title={t("done.saveKeys")}
+                        title={
+                          connected ? t("done.saveKeys") : t("needsConnection")
+                        }
                       >
                         {t("file.save")}
                       </Button>
@@ -438,6 +444,8 @@ export function FileView({
                       type="button"
                       size="sm"
                       variant={original ? "outline" : "default"}
+                      disabled={!connected}
+                      title={connected ? undefined : t("needsConnection")}
                       onClick={() => setEditing(true)}
                     >
                       <Pencil className="h-4 w-4" />
@@ -494,6 +502,7 @@ export function FileView({
                     lastChange={data.lastChange}
                     updatedAt={data.updatedAt}
                     locale={locale}
+                    linked
                   />
                   <EntryBadges
                     pinned={data.pinned}
@@ -581,7 +590,16 @@ export function FileView({
                       : response.errorType.errorCode ===
                           ErrorResponseTypes.NOT_FOUND.errorCode
                         ? null
-                        : response.message
+                        : t("search.failedText")
+                  }
+                  onRetry={
+                    response?.success === false
+                      ? () =>
+                          void apiClient.refetchEndpointVariants(
+                            readDefinitions.GET,
+                            logger,
+                          )
+                      : undefined
                   }
                   similar={similarPaths(path, paths, locale)}
                   locale={locale}
@@ -789,6 +807,7 @@ export function FileView({
 
 function MissingFile({
   message,
+  onRetry,
   similar,
   locale,
   onOpenFile,
@@ -797,6 +816,8 @@ function MissingFile({
 }: {
   /** What went wrong, null when there is no such file. */
   message: string | null;
+  /** Asks for it again. */
+  onRetry: (() => void) | undefined;
   similar: readonly string[];
   locale: CountryLanguage;
   onOpenFile: (path: string) => void;
@@ -809,7 +830,11 @@ function MissingFile({
       <EmptyBlock
         title={t(message === null ? "file.missing" : "file.failed")}
         message={message ?? t("file.missingText")}
-        action={{ label: t("file.toFolder"), onClick: onOpenFolder }}
+        action={
+          message !== null && onRetry
+            ? { label: t("folder.retry"), onClick: onRetry }
+            : { label: t("file.toFolder"), onClick: onOpenFolder }
+        }
         className="pb-4"
       />
       {message === null ? (

@@ -34,6 +34,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -47,6 +48,7 @@ import { formatBytes } from "../../_shared/format-bytes";
 import { readableFileName } from "../../_shared/readable-file-name";
 import { AskedFields } from "../../preview/change-preview";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
+import { scopedTranslation as widgetTranslation } from "../../widget/i18n";
 import { scopedTranslation } from "../i18n";
 import { AskedVersion } from "./asked-version";
 import restoreDefinitions from "./definition";
@@ -86,6 +88,7 @@ export function RestoreVersionButton({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: tw } = widgetTranslation.scopedT(locale);
   const restore = useApiMutation(
     restoreDefinitions.POST,
     logger,
@@ -94,6 +97,7 @@ export function RestoreVersionButton({
   );
   const opener = useFileOpener();
   const name = title ?? opener?.nameOf(path) ?? readableFileName(path, locale);
+  const connected = useIsOnline();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<RestoreState>({ kind: "idle" });
@@ -144,7 +148,7 @@ export function RestoreVersionButton({
               type="button"
               variant="ghost"
               size="xs"
-              disabled={pending}
+              disabled={pending || !connected}
               onClick={() => {
                 if (state.undoId) {
                   void run(state.undoId, true, true);
@@ -160,7 +164,8 @@ export function RestoreVersionButton({
           type="button"
           variant="outline"
           size="xs"
-          disabled={pending || disabled}
+          disabled={pending || disabled || !connected}
+          title={connected ? undefined : tw("needsConnection")}
           aria-label={pending ? undefined : `${label}: ${name}`}
           onClick={() =>
             date
@@ -206,6 +211,7 @@ export function RestoreVersionButton({
           <AlertDialogFooter>
             <AlertDialogCancel>{t("widget.confirmCancel")}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={!connected}
               onClick={() => {
                 setConfirmOpen(false);
                 void run(revisionId, beforeChange, false);

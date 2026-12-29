@@ -31,6 +31,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useMemo, useState } from "react";
 
@@ -108,6 +109,7 @@ export function RevisionChanges({
   const { t } = scopedTranslation.scopedT(locale);
   const revert = useApiMutation(revertDefinitions.POST, logger, user);
 
+  const connected = useIsOnline();
   const [expanded, setExpanded] = useState(false);
   const [state, setState] = useState<RevertState>({ kind: "idle" });
   const [pending, setPending] = useState(false);
@@ -179,7 +181,7 @@ export function RevisionChanges({
             type="button"
             variant="outline"
             size="xs"
-            disabled={pending}
+            disabled={pending || !connected}
             onClick={() => void run(revisionId, false, false)}
             className="gap-1.5"
           >
@@ -238,7 +240,7 @@ export function RevisionChanges({
               type="button"
               variant="ghost"
               size="xs"
-              disabled={pending}
+              disabled={pending || !connected}
               onClick={() => {
                 if (state.undoId) {
                   void run(state.undoId, false, true);
@@ -268,7 +270,7 @@ export function RevisionChanges({
             type="button"
             variant="outline"
             size="xs"
-            disabled={pending}
+            disabled={pending || !connected}
             onClick={() => setConfirmOpen(true)}
             className="self-start"
           >
