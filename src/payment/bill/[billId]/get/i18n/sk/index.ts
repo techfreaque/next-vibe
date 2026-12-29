@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Spolu dlžíte tomuto dodávateľovi",
+    supplierStillOwed:
+      "Tomuto dodávateľovi ešte dlžíte {{amount}} z iných faktúr.",
+    showSupplierOpen: "Zobraziť otvorené faktúry",
     paymentOn: "Platba z {{date}}",
     approveNext: "Po schválení ju možno zaplatiť.",
     draftNext: "Porovnajte ju s originálom a potvrďte, že prišla.",

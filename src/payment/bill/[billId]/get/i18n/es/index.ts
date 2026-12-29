@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Pendiente con este proveedor",
+    supplierStillOwed:
+      "Aún debes {{amount}} a este proveedor por otras facturas.",
+    showSupplierOpen: "Ver facturas pendientes",
     paymentOn: "Pago del {{date}}",
     approveNext: "Una vez aprobada, se puede pagar.",
     draftNext: "Compárala con el original y confirma que llegó.",

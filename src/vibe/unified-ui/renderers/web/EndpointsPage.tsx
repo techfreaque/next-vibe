@@ -542,6 +542,15 @@ function EndpointsPageBody<
       undefined,
       filterUserPermissionRoles(user.roles),
     );
+    if (!resolved.ok) {
+      // Falling back to the endpoint's own widget must not pass unnoticed.
+      logger.error("List view declaration is invalid, showing the widget", {
+        endpoint: activeEndpoint.path.join("/"),
+        issues: resolved.issues
+          .map(({ path, message }) => `${path}: ${message}`)
+          .join("; "),
+      });
+    }
     return resolved.ok && resolved.plan.columns.length
       ? resolved.plan
       : undefined;
@@ -551,6 +560,7 @@ function EndpointsPageBody<
     disabled,
     endpointOptions?.read?.initialState,
     isGetEndpoint,
+    logger,
     pickerMode,
     platform,
     providedEndpointInstance,

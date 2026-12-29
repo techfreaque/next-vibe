@@ -422,6 +422,7 @@ const { GET } = createEndpoint({
         "status",
         "dateFrom",
         "dateTo",
+        "unpaid",
         "needsReview",
         "dueInSevenDays",
       ],

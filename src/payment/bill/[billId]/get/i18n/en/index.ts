@@ -79,6 +79,9 @@ export const translations = {
     },
   },
   widget: {
+    supplierOpen: "Owed to this supplier in total",
+    supplierStillOwed: "You still owe this supplier {{amount}} on other bills.",
+    showSupplierOpen: "Show open bills",
     paymentOn: "Payment on {{date}}",
     approveNext: "Once it is approved, it can be paid.",
     draftNext: "Compare it with the original, then confirm that it came in.",

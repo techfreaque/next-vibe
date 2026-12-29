@@ -101,6 +101,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Total dû à ce fournisseur",
+    supplierStillOwed:
+      "Vous devez encore {{amount}} à ce fournisseur sur d’autres factures.",
+    showSupplierOpen: "Voir les factures ouvertes",
     paymentOn: "Paiement du {{date}}",
     approveNext: "Une fois approuvée, elle peut être payée.",
     draftNext: "Comparez-la avec l'original, puis confirmez la réception.",

@@ -65,6 +65,7 @@ import {
   readExistingBookingLink,
 } from "../../shared/existing-booking-match";
 import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
+import { UNPAID_BILL } from "../../shared/unpaid";
 import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
 import { ExistingBookingState } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -433,6 +434,28 @@ export class BillGetRepository {
       const vendor = z.object({ vendorId: z.uuid() }).safeParse(bill.metadata);
       const tierVendorId =
         bill.vendorId ?? (vendor.success ? vendor.data.vendorId : undefined);
+      const supplierBalance = bill.supplierName
+        ? (
+            await db
+              .select({
+                open: sql<string>`coalesce(sum(greatest(0, ${paymentBills.total} - coalesce(${billPayments.paid}, 0))), 0)`,
+              })
+              .from(paymentBills)
+              .leftJoin(
+                billPayments,
+                sql`${billPayments.billId} = ${paymentBills.id}`,
+              )
+              .where(
+                and(
+                  eq(paymentBills.companyId, bill.companyId),
+                  eq(paymentBills.currency, bill.currency),
+                  inArray(paymentBills.status, UNPAID_BILL),
+                  // Bills from mail or bank often carry only the name.
+                  eq(paymentBills.supplierName, bill.supplierName),
+                ),
+              )
+          )[0]
+        : undefined;
       const tierDifferences = tierVendorId
         ? await BillGetRepository.reviewTierPrices(bill, lines, tierVendorId)
         : undefined;
@@ -541,6 +564,7 @@ export class BillGetRepository {
         openAmount: settles
           ? Math.max(0, totalUnits - paidUnits) / 10_000
           : null,
+        supplierOpen: supplierBalance && Number(supplierBalance.open),
         amountCredited: creditedUnits / 10_000,
         creditNotes: creditRows,
         createdAt: bill.createdAt,

@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Total utang ke pemasok ini",
+    supplierStillOwed:
+      "Anda masih berutang {{amount}} ke pemasok ini dari tagihan lain.",
+    showSupplierOpen: "Lihat tagihan terbuka",
     paymentOn: "Pembayaran {{date}}",
     approveNext: "Setelah disetujui, tagihan bisa dibayar.",
     draftNext: "Bandingkan dengan aslinya, lalu konfirmasi sudah diterima.",

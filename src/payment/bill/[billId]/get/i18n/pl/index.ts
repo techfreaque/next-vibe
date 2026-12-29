@@ -91,6 +91,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Do zapłaty temu dostawcy łącznie",
+    supplierStillOwed:
+      "Masz jeszcze {{amount}} do zapłaty temu dostawcy z innych faktur.",
+    showSupplierOpen: "Pokaż otwarte faktury",
     paymentOn: "Płatność z {{date}}",
     approveNext: "Po zatwierdzeniu można ją opłacić.",
     draftNext: "Porównaj z oryginałem i potwierdź, że wpłynęła.",

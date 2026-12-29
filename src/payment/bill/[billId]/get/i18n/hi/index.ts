@@ -82,6 +82,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "इस सप्लायर को कुल देना है",
+    supplierStillOwed: "इस सप्लायर को दूसरे बिलों के {{amount}} अब भी देने हैं।",
+    showSupplierOpen: "बाकी बिल देखें",
     paymentOn: "{{date}} का भुगतान",
     approveNext: "मंज़ूरी के बाद इसका भुगतान हो सकता है।",
     draftNext: "मूल बिल से मिलाएं, फिर मिलने की पुष्टि करें।",

@@ -332,6 +332,13 @@ const { GET } = createEndpoint({
         label: "get.response.openAmount" as const,
         schema: z.number().nullable(),
       }),
+      /** Still to pay to this supplier over all bills, this one included. */
+      supplierOpen: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.supplierOpen" as const,
+        hidden: true,
+        schema: z.number().optional(),
+      }),
       /** Supplier credit set against this bill (live allocations). */
       amountCredited: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

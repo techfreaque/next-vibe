@@ -91,6 +91,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Offen bei diesem Lieferanten",
+    supplierStillOwed:
+      "Du schuldest diesem Lieferanten noch {{amount}} aus anderen Rechnungen.",
+    showSupplierOpen: "Offene Rechnungen zeigen",
     paymentOn: "Zahlung vom {{date}}",
     approveNext: "Nach der Freigabe kann sie bezahlt werden.",
     draftNext: "Mit dem Original vergleichen, dann den Eingang bestätigen.",

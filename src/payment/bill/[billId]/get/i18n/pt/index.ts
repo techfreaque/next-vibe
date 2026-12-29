@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    supplierOpen: "Em aberto com este fornecedor",
+    supplierStillOwed:
+      "Você ainda deve {{amount}} a este fornecedor de outras contas.",
+    showSupplierOpen: "Ver contas em aberto",
     paymentOn: "Pagamento de {{date}}",
     approveNext: "Depois de aprovada, ela pode ser paga.",
     draftNext: "Compare com o original e confirme que chegou.",
