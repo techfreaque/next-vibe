@@ -18,6 +18,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { ThreadStreamingState } from "../../../chat/enum";
+import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { splitThinking } from "../../../chat/threads/[threadId]/messages/widget/details-display";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool, getChatModelById } from "../../models";
@@ -31,6 +32,7 @@ import {
   StreamAbortError,
 } from "../run-state/constants";
 import * as stream from "../run-state/stream";
+import * as answerFileLinks from "./answer-file-links";
 import { StreamLoop } from "./loop";
 
 const locale = "en-US";
@@ -293,6 +295,32 @@ function setup(
     requestSignal: () => signal,
   };
 }
+
+it("checks file links in the published answer after repairing a malformed storage URL", async () => {
+  const { loop, ctx } = setup();
+  const report = spyOn(answerFileLinks, "reportMissingFileLinks").mockResolvedValue(
+    undefined,
+  );
+  const published = spyOn(ctx.dbWriter, "emitContentDone").mockResolvedValue(
+    undefined,
+  );
+  const filename = "33333333-3333-4333-8333-333333333333.png";
+  await loop.finalizeAssistant({
+    currentAssistantMessageId: crypto.randomUUID(),
+    currentAssistantContent: `![Picture](${buildStorageFilePath("bad-thread", filename)})`,
+    isInReasoningBlock: false,
+    finishReason: "stop",
+    totalTokens: null,
+    promptTokens: null,
+    completionTokens: null,
+  });
+
+  const content = published.mock.calls[0]?.[0].content;
+  expect(content).toBe(`![Picture](${buildStorageFilePath(loop.p.threadId, filename)})`);
+  expect(report).toHaveBeenCalledWith(
+    expect.objectContaining({ answer: content }),
+  );
+});
 
 it("keeps typed provider reasoning out of every live and final answer projection", async () => {
   const { loop, ctx } = setup("reasoning-delimiter");

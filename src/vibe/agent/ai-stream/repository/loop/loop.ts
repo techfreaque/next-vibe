@@ -572,9 +572,9 @@ export class StreamLoop implements StreamLoopState {
     promptTokens: number | null | undefined;
     completionTokens: number | null | undefined;
   }): Promise<void> {
-    await finalizeAssistant(this, params);
+    const answer = await finalizeAssistant(this, params);
     await reportMissingFileLinks({
-      answer: params.currentAssistantContent,
+      answer,
       promptMessages: this.sent.messages,
       threadId: this.p.threadId,
       isIncognito: this.p.isIncognito,

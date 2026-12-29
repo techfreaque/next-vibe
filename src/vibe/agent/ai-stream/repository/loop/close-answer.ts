@@ -15,7 +15,8 @@ import type { StreamLoopState } from "./state";
  * Finalize ASSISTANT message at stream end.
  *
  * Closes any open reasoning block, emits CONTENT_DONE SSE, flushes + writes
- * final content to DB, and writes token metadata. Pass null for token params
+ * final content to DB, writes token metadata, and returns the saved text.
+ * Pass null for token params
  * when usage is not available (e.g. mid-stream tool-loop step finalization).
  */
 export async function finalizeAssistant(
@@ -29,7 +30,7 @@ export async function finalizeAssistant(
     promptTokens: number | null | undefined;
     completionTokens: number | null | undefined;
   },
-): Promise<void> {
+): Promise<string> {
   const { logger } = state.p;
   const { dbWriter, currentReasoningSignature, currentReasoningRedactedData } =
     state.p.ctx;
@@ -80,4 +81,5 @@ export async function finalizeAssistant(
     messageId: currentAssistantMessageId,
     contentLength: currentAssistantContent.length,
   });
+  return currentAssistantContent;
 }
