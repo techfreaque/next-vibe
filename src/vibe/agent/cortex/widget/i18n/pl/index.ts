@@ -25,8 +25,6 @@ export const translations: typeof enTranslations = {
     history: "Historia",
     changes: "Zmiany",
     trash: "Kosz",
-    openFolder: "Rozwiń {{name}}",
-    closeFolder: "Zwiń {{name}}",
     openFiles: "Otwarte pliki",
     closeFile: "Zamknij {{name}}",
   },

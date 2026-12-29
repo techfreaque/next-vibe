@@ -25,14 +25,25 @@ describe("the changed words of a line", () => {
     expect(parts.has(0)).toBe(false);
   });
 
-  test("are the whole line where another sentence stands now", () => {
+  test("are the whole removed line where another sentence stands now", () => {
     const parts = wordParts([
       { kind: "remove", text: "Lives in Vienna." },
       { kind: "add", text: "Two employees: Jonas and Petra" },
       { kind: "add", text: "A line of its own" },
     ]);
     expect(changed(parts, 0)).toEqual(["Lives in Vienna."]);
-    expect(changed(parts, 1)).toEqual(["Two employees: Jonas and Petra"]);
+    expect(parts.has(1)).toBe(false);
     expect(parts.has(2)).toBe(false);
+  });
+
+  test("are found below new lines that came before the changed one", () => {
+    const parts = wordParts([
+      { kind: "remove", text: "☐ Book a van" },
+      { kind: "add", text: "Date: 14 March" },
+      { kind: "add", text: "☑ Book a van (Tom drives)" },
+    ]);
+    expect(changed(parts, 0)).toEqual(["☐"]);
+    expect(parts.has(1)).toBe(false);
+    expect(changed(parts, 2)).toEqual(["☑", "(Tom drives)"]);
   });
 });

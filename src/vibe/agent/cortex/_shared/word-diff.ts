@@ -9,32 +9,38 @@ export interface WordPart {
 }
 
 /** Less in common, and the two lines are two sentences and not one edit. */
-const SAME_LINE_FROM = 0.4;
+const SAME_LINE_FROM = 0.45;
 
-function linePair(before: string, after: string): [WordPart[], WordPart[]] {
+/** So many added lines are compared with a removed one. A rewritten file stays fast. */
+const LINES_AHEAD = 12;
+
+interface LinePair {
+  /** How much of both lines is the same, 0 to 1. */
+  alike: number;
+  old: WordPart[];
+  now: WordPart[];
+}
+
+function linePair(before: string, after: string): LinePair {
   const parts = diffWordsWithSpace(before, after);
   const kept = parts
     .filter(({ added, removed }) => !added && !removed)
     .reduce((sum, { value }) => sum + value.trim().length, 0);
-  if (kept < SAME_LINE_FROM * Math.max(before.length, after.length)) {
-    return [
-      [{ text: before, changed: true }],
-      [{ text: after, changed: true }],
-    ];
-  }
-  return [
-    parts
+  return {
+    alike: (2 * kept) / Math.max(before.length + after.length, 1),
+    old: parts
       .filter(({ added }) => !added)
       .map(({ value, removed }) => ({ text: value, changed: removed })),
-    parts
+    now: parts
       .filter(({ removed }) => !removed)
       .map(({ value, added }) => ({ text: value, changed: added })),
-  ];
+  };
 }
 
 /**
- * The changed words of each row, by its index. A run of removed lines and the
- * added lines right after it are the same lines, before and after.
+ * The changed words of each row, by its index. In a run of removed lines and
+ * the added lines right after it, each removed line belongs to the added one it
+ * is most like, in the same order. One that is like none is gone as a whole.
  */
 export function wordParts(
   rows: readonly Pick<CortexDiffRow, "kind" | "text">[],
@@ -50,13 +56,24 @@ export function wordParts(
     while (rows[at]?.kind === "add") {
       at += 1;
     }
-    for (let pair = 0; pair < Math.min(added - from, at - added); pair += 1) {
-      const before = rows[from + pair];
-      const after = rows[added + pair];
-      if (before && after) {
-        const [old, now] = linePair(before.text, after.text);
-        parts.set(from + pair, old);
-        parts.set(added + pair, now);
+    let next = added;
+    for (const [offset, before] of rows.slice(from, added).entries()) {
+      let best: (LinePair & { index: number }) | null = null;
+      for (const [ahead, after] of rows
+        .slice(next, Math.min(at, next + LINES_AHEAD))
+        .entries()) {
+        const pair = linePair(before.text, after.text);
+        if (pair.alike >= SAME_LINE_FROM && pair.alike > (best?.alike ?? 0)) {
+          best = { ...pair, index: next + ahead };
+        }
+      }
+      parts.set(
+        from + offset,
+        best?.old ?? [{ text: before.text, changed: true }],
+      );
+      if (best) {
+        parts.set(best.index, best.now);
+        next = best.index + 1;
       }
     }
     at = Math.max(at, from + 1);

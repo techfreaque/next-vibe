@@ -151,7 +151,7 @@ export function DiffView({
                 aria-hidden="true"
                 className="w-3 shrink-0 select-none text-center font-medium"
               >
-                {SIGN[row.kind]}
+                {row.text.trim() || !wordsChanged ? SIGN[row.kind] : null}
               </Span>
               {row.cells ? (
                 <Div className="flex min-w-0 flex-1 gap-3">

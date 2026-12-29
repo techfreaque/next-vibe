@@ -377,7 +377,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                 id={`${treeId}${row.id}`}
                 role="treeitem"
                 ariaLabel={label}
-                title={row.kind === "entry" ? `${label}\n${row.id}` : undefined}
+                title={row.kind === "entry" ? label : undefined}
                 aria-level={row.kind === "entry" ? row.level : 1}
                 aria-selected={current}
                 aria-expanded={
@@ -423,24 +423,16 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                   <>
                     <Indent level={row.level} />
                     {isFolder && !props.roomy ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="unset"
-                        tabIndex={-1}
-                        aria-label={t(
-                          row.open ? "nav.closeFolder" : "nav.openFolder",
-                          {
-                            name: label,
-                          },
-                        )}
+                      // The row itself says and changes open and closed for the keyboard and the screen reader.
+                      <Span
+                        aria-hidden="true"
                         onClick={(event) => {
                           event.stopPropagation();
                           setReached({ id: row.id, from: currentId });
                           onToggle(row.id, !row.open);
                         }}
                         className={cn(
-                          "-mx-1 h-6 w-5 shrink-0 text-muted-foreground",
+                          "-mx-1 flex h-6 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground",
                         )}
                       >
                         <ChevronRight
@@ -449,7 +441,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                             row.open && "rotate-90",
                           )}
                         />
-                      </Button>
+                      </Span>
                     ) : props.roomy ? null : (
                       <Span className="w-3 shrink-0" />
                     )}

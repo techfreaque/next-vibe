@@ -23,8 +23,6 @@ export const translations = {
     history: "History",
     changes: "Changes",
     trash: "Trash",
-    openFolder: "Open {{name}}",
-    closeFolder: "Close {{name}}",
     openFiles: "Open files",
     closeFile: "Close {{name}}",
   },
