@@ -76,10 +76,14 @@ describe("sources built on an analytics report", () => {
     });
   });
 
-  it("gives every bucket of a line a value", () => {
+  it("gives every bucket of a line a value, from the first recorded one on", () => {
     const { lines } = linesFigure(
-      { bucket: "day", buckets: ["2026-12-01", "2026-12-02"] },
-      [{ key: "a", label: "A", unit: { kind: "count" }, values: [3] }],
+      {
+        from: new Date("2026-12-01T12:00:00Z"),
+        bucket: "day",
+        buckets: ["2026-11-30", "2026-12-01", "2026-12-02"],
+      },
+      [{ key: "a", label: "A", unit: { kind: "count" }, values: [0, 3] }],
     );
     expect(lines[0]?.points.map(({ at, value }) => [at, value])).toEqual([
       ["2026-12-01T00:00:00.000Z", 3],

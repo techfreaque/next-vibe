@@ -13,6 +13,7 @@ import {
 import { scopedTranslation } from "../../unified-ui/analytics/i18n";
 import {
   type AnalyticsWindow,
+  bucketKey,
   resolveAnalyticsWindow,
   serializeWindow,
 } from "../../unified-ui/analytics/window";
@@ -113,9 +114,13 @@ export function comparedFigure(
   };
 }
 
-/** Lines of an analytics report: every bucket has a value. */
+/** Lines of an analytics report: every bucket from the start of the period on. */
 export function linesFigure(
-  { bucket, buckets }: Pick<AnalyticsWindow, "bucket" | "buckets">,
+  {
+    from,
+    bucket,
+    buckets,
+  }: Pick<AnalyticsWindow, "from" | "bucket" | "buckets">,
   lines: readonly {
     key: string;
     label: string;
@@ -125,16 +130,19 @@ export function linesFigure(
   extras: Pick<Extras, "link" | "note" | "range"> &
     Pick<Series, "pointLink"> = {},
 ): Series {
+  const first = bucketKey(from, bucket);
   return {
     kind: "series",
     granularity: bucket,
     lines: lines.map(({ values, ...line }) => ({
       ...line,
-      points: buckets.map((day, index) => ({
-        at: `${day}T00:00:00.000Z`,
-        value: values[index] ?? 0,
-        state: "ready" as const,
-      })),
+      points: buckets
+        .map((day, index) => ({
+          at: `${day}T00:00:00.000Z`,
+          value: values[index] ?? 0,
+          state: "ready" as const,
+        }))
+        .slice(Math.max(buckets.indexOf(first), 0)),
     })),
     ...context(extras),
   };

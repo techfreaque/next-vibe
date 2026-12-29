@@ -18,6 +18,7 @@ import {
 import { countFigure, wantsFigure } from "../../dataflow/dashboard/figures";
 import { getUnhealthyConnectionCount } from "../../remote-connection/health-summary";
 import { getFailingTaskCount } from "../../tasks/cron/health-summary";
+import { dailyHistoryWindow } from "../error-monitor/daily";
 import { ERROR_LOGS_ALIAS } from "../error-monitor/logs/constants";
 import { getErrorOccurrencesKpi } from "../error-monitor/overview";
 import { scopedTranslation } from "../operations-summary/i18n";
@@ -70,7 +71,7 @@ export class OperationsFiguresRepository {
             occurrences,
             { kind: "count" },
             {
-              range: win,
+              range: dailyHistoryWindow(win),
               better: "lower",
               note: t("figures.onlyOpen"),
               link: analyticsLink(win)(ERROR_LOGS_ALIAS),
