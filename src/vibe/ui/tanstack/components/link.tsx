@@ -49,7 +49,7 @@ export function Link({
         href={href}
         className={className}
         target={target}
-        rel={rel}
+        rel={crawlLinkRel(href, rel)}
         onClick={(event) => {
           onClick?.();
           if (
