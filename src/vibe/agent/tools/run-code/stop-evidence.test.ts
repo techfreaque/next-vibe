@@ -38,6 +38,29 @@ describe("run stop evidence", () => {
     });
   });
 
+  it("names standard imports associated with sandbox capability failures", () => {
+    const code = [
+      "import _thread, multiprocessing, socket, subprocess, threading",
+      "from concurrent.futures import ThreadPoolExecutor",
+      "from http.client import HTTPConnection",
+      "import urllib.request",
+      "import private_helper",
+    ].join("\n");
+    expect(importEvidence(code)).toEqual({
+      knownModules: [
+        "_thread",
+        "concurrent",
+        "http",
+        "multiprocessing",
+        "socket",
+        "subprocess",
+        "threading",
+        "urllib",
+      ],
+      otherModuleCount: 1,
+    });
+  });
+
   it("counts input files per known extension", () => {
     expect(
       inputExtensionCounts([
