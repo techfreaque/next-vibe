@@ -71,7 +71,6 @@ export function TaxRateDeleteWidget({
   const rate =
     !lookup.isLoadingFresh &&
     lookup.data?.rates?.find((row) => row.id === rateId);
-  const title = rate ? rate.name : t("rate.delete.title");
   const back = (): void => {
     if (navigation.canGoBack) {
       navigation.pop();
@@ -82,7 +81,8 @@ export function TaxRateDeleteWidget({
 
   return (
     <AdminForm
-      title={title}
+      title={t("rate.delete.title")}
+      about={rate ? rate.name : undefined}
       backButton={
         interactive && (
           <Button type="button" variant="ghost" onClick={back}>

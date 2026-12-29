@@ -75,13 +75,13 @@ export function VendorDeactivateWidget({
     </Button>
   ) : undefined;
 
-  const title = vendor?.name ?? t("vendorDeactivate.post.title");
   const done = data?.result !== undefined;
   const alreadyInactive = !done && vendor?.isActive === false;
 
   return (
     <AdminForm
-      title={title}
+      title={t("vendorDeactivate.post.title")}
+      about={vendor?.name}
       description={
         done || alreadyInactive
           ? undefined

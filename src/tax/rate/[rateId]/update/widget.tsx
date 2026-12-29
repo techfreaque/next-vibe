@@ -154,11 +154,11 @@ export function TaxRateUpdateWidget({
     <AdminForm
       className="mx-auto max-w-3xl"
       title={
-        stored?.name ??
-        (selected && lookup.isSuccess && !lookup.isFetching
+        !stored && selected && lookup.isSuccess && !lookup.isFetching
           ? t("rate.list.titleShort")
-          : t("rate.update.title"))
+          : t("rate.update.title")
       }
+      about={stored?.name}
       description={
         stored
           ? t("rate.update.widget.subtitle", {

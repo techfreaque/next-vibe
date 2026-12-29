@@ -150,8 +150,10 @@ describe("Accounting administration on Atlas", () => {
         locale,
       );
       await name.waitFor();
-      await updateView
-        .getByRole("heading", { name: `${accountCode} · ${accountName}` })
+      // The page header names the account, above the tool itself.
+      await page
+        .getByText(`${accountCode} · ${accountName}`, { exact: true })
+        .first()
         .waitFor();
       expect(await name.inputValue()).toBe(accountName);
       await name.fill(revisedName);
@@ -165,7 +167,7 @@ describe("Accounting administration on Atlas", () => {
         success: true,
         data: { updated: true },
       });
-      await updateView
+      await page
         .getByText(updateT("patch.widget.successTitle"), { exact: true })
         .first()
         .waitFor();

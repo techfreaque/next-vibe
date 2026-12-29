@@ -282,7 +282,10 @@ describe("E2E: invoice draft save and retry", () => {
             new URL(response.url()).pathname === createPath &&
             response.request().method() === "POST",
         );
-        await retry.click();
+        // Saving opens the invoice by itself.
+        const opened = await captureCall(invoiceDetail.GET, () =>
+          retry.click(),
+        );
         expect((await saved).ok()).toBe(true);
         expect(submissions).toBe(2);
         const invoices = await db
@@ -310,23 +313,9 @@ describe("E2E: invoice draft save and retry", () => {
           locale + "-saved",
           async () => {
             await page
-              .getByText(
-                t("post.widget.draftSavedNumber", {
-                  number: invoice.invoiceSequenceNumber ?? 0,
-                }),
-                { exact: true },
-              )
-              .waitFor();
-            await page
               .getByText(customerName, { exact: true })
               .filter({ visible: true })
               .first()
-              .waitFor();
-            await page
-              .getByRole("button", {
-                name: t("post.widget.viewButton"),
-                exact: true,
-              })
               .waitFor();
             await page
               .getByText(formatMoney(90, "EUR", locale), { exact: true })
@@ -334,15 +323,6 @@ describe("E2E: invoice draft save and retry", () => {
               .first()
               .waitFor();
           },
-        );
-        const opened = await captureCall(invoiceDetail.GET, () =>
-          page
-            .getByRole("button", {
-              name: t("post.widget.viewButton"),
-              exact: true,
-            })
-            .last()
-            .click(),
         );
         expect(
           opened.response.success && opened.response.data.companyName,

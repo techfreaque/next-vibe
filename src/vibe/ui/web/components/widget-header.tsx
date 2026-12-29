@@ -12,6 +12,8 @@ import { SlotPortal } from "./slot-portal";
 
 export type WidgetHeaderProps = {
   title: string;
+  /** The record this page acts on ("Archive contact" about "Alex Example"). */
+  about?: string;
   titleAccessory?: React.ReactNode;
   size?: "section" | "page";
   subtitle?: string;
@@ -23,6 +25,7 @@ export type WidgetHeaderProps = {
 
 export function WidgetHeader({
   title,
+  about,
   titleAccessory,
   size = "section",
   subtitle,
@@ -41,6 +44,7 @@ export function WidgetHeader({
       <FramedPageHeader
         frame={frame}
         title={title}
+        about={about}
         titleAccessory={titleAccessory}
         subtitle={subtitle}
         actions={actions}
@@ -60,7 +64,7 @@ export function WidgetHeader({
         style={style}
       >
         <h2 className="mr-auto min-w-0 break-words text-base font-semibold leading-6">
-          {title}
+          {about ?? title}
         </h2>
         {titleAccessory}
         {actions && (
@@ -93,7 +97,7 @@ export function WidgetHeader({
           <div className="mr-auto min-w-0 basis-full @lg:min-w-48 @lg:flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Title className="min-w-0 break-words text-2xl font-semibold leading-tight tracking-tight">
-                {title}
+                {about ?? title}
               </Title>
               {titleAccessory}
             </div>
@@ -139,12 +143,14 @@ WidgetHeader.displayName = "WidgetHeader";
 function FramedPageHeader({
   frame,
   title,
+  about,
   titleAccessory,
   subtitle,
   actions,
 }: {
   frame: ToolPageFrame;
   title: string;
+  about?: string;
   titleAccessory?: React.ReactNode;
   subtitle?: string;
   actions?: React.ReactNode;
@@ -160,8 +166,13 @@ function FramedPageHeader({
   return (
     <>
       {actions && <SlotPortal target={slots.actions}>{actions}</SlotPortal>}
-      {(titleAccessory || subtitle) && (
+      {(about || titleAccessory || subtitle) && (
         <SlotPortal target={slots.caption}>
+          {about && (
+            <span className="min-w-0 font-medium text-foreground wrap-anywhere">
+              {about}
+            </span>
+          )}
           {titleAccessory}
           {subtitle && <span className="min-w-0">{subtitle}</span>}
         </SlotPortal>

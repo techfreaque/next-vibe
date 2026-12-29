@@ -91,11 +91,8 @@ export function RfqQuoteWidget({
 
   return (
     <AdminForm
-      title={
-        detail
-          ? `${t("rfqs.quote.title")}: ${detail.rfq.rfqNumber}`
-          : t("rfqs.quote.title")
-      }
+      title={t("rfqs.quote.title")}
+      about={detail?.rfq.rfqNumber}
       description={t("rfqs.quote.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

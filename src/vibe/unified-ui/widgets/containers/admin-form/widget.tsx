@@ -19,6 +19,7 @@ import { FormAlertWidget } from "../../interactive/form-alert/widget";
  */
 export function AdminForm({
   title,
+  about,
   description,
   backButton,
   primaryAction,
@@ -32,6 +33,8 @@ export function AdminForm({
   children,
 }: {
   title: string;
+  /** The record the form acts on, by name. */
+  about?: string;
   description?: string;
   backButton?: ReactNode;
   primaryAction?: ReactNode;
@@ -85,6 +88,7 @@ export function AdminForm({
       <WidgetHeader
         size="page"
         title={title}
+        about={about}
         subtitle={description}
         backButton={backButton}
         border={!inTools}
