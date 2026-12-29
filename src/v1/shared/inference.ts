@@ -81,6 +81,8 @@ export interface InferenceToolCall {
 export interface InferenceRequest {
   cacheControl?: CacheControl;
   model: ChatModelOption;
+  /** Route whose price the person was shown; caps what this call costs them. */
+  shownPrice?: ChatModelOption;
   messages: ModelMessage[];
   temperature: number | undefined;
   topP: number | undefined;
@@ -351,7 +353,13 @@ function buildCall(request: InferenceRequest): {
     request.model.features.supportsTemperature !== false;
   const model = provider.chat(request.model.providerModel);
   request.registerOpenUncensoredUsage?.(() =>
-    takeOpenUncensoredCharge(model, "v1", null, [], request.model),
+    takeOpenUncensoredCharge(
+      model,
+      "v1",
+      null,
+      [],
+      request.shownPrice ?? request.model,
+    ),
   );
   return {
     model,

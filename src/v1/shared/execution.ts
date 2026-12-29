@@ -576,9 +576,14 @@ export async function prepareV1Call(
     | (() => Promise<OpenUncensoredCharge | null>)
     | undefined;
   let activeProviderRequestId: string | null = null;
+  // The price of the model's first route is the one we show, whichever route
+  // serves the call.
+  const shownPrice =
+    getUserTextChatRoute(model.id, payer, await getEnvAvailability()) ?? model;
   const inference: InferenceRequest = {
     cacheControl: input.cacheControl,
     model,
+    shownPrice,
     messages: input.messages,
     temperature: input.temperature,
     topP: input.topP,
@@ -802,6 +807,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 usage: undefined,
                 providerMetadata: undefined,
                 estimatedInputTokens,
@@ -819,6 +825,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 estimatedInputTokens,
                 outputChars: 0,
                 providerRequestId: activeProviderRequestId,
@@ -862,6 +869,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 estimatedInputTokens,
                 outputChars,
                 providerRequestId: providerJobId ?? activeProviderRequestId,
@@ -876,6 +884,7 @@ export async function prepareV1Call(
                 request: input.request,
                 user: payer,
                 model,
+                shownPrice,
                 usage,
                 providerMetadata,
                 providerJobId,
@@ -987,6 +996,7 @@ async function bill(params: {
   capId?: string | null;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
+  shownPrice: ChatModelOption;
   usage: InferenceUsage | undefined;
   providerMetadata: ProviderMetadata | undefined;
   providerJobId?: string | undefined;
@@ -1073,7 +1083,7 @@ async function bill(params: {
       params.providerMetadata,
       logger,
       params.streamOutcome,
-      model,
+      params.shownPrice,
     );
   logger.info(`[${params.logTag}] Call charge`, {
     model: model.id,
@@ -1139,6 +1149,7 @@ export async function billCutOffCall(params: {
   capId?: string | null;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
+  shownPrice: ChatModelOption;
   estimatedInputTokens: number;
   outputChars: number;
   providerRequestId: string | null;
@@ -1171,7 +1182,7 @@ export async function billCutOffCall(params: {
       model,
       stepEstimate,
       costResult.kind === "reconciled" ? costResult : null,
-      model,
+      params.shownPrice,
     );
     logger.info(`[${params.logTag}] Caller hung up - cut-off call billed`, {
       model: model.id,
@@ -1202,7 +1213,7 @@ export async function billCutOffCall(params: {
         costResult,
         stepEstimate,
         billsCutOffStep: true,
-        shownPrice: model,
+        shownPrice: params.shownPrice,
       }),
       model.apiProvider,
       { cachedInputTokens: 0, cacheWriteTokens: 0 },

@@ -312,6 +312,9 @@ export async function runModelCreditPhase(params: {
     availability,
     skipsImageRoute,
   );
+  // The price shown is that of the model's first route, also when a picture or
+  // a stall sends the turn to another one.
+  const shownPrice = getChatModelForUser(data.model, user, availability);
   const fixtureReplay = await checkFixtureReplay();
   // Context size of the turn for the plan quota's reserve guard: read only
   // while a plan route could lead at all.
@@ -570,13 +573,13 @@ export async function runModelCreditPhase(params: {
     success: true,
     data: {
       modelConfig,
-      shownPrice: primaryRoute,
+      shownPrice,
       ...(midStreamFailoverRoute && {
         midStreamFailoverRoute: {
           ...midStreamFailoverRoute,
           sameHostFirst: !keepsMarginAtShownPrice(
             midStreamFailoverRoute,
-            primaryRoute,
+            shownPrice,
           ),
         },
       }),

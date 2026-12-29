@@ -1163,6 +1163,7 @@ it.each([
           roles: [UserRole.CUSTOMER],
         },
         model,
+        shownPrice: model,
         estimatedInputTokens: 10_000,
         outputChars: 700,
         providerRequestId: "req_fixture_v1_running",

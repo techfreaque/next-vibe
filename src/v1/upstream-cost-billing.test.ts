@@ -813,6 +813,64 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     ).toBe(expected);
   });
 
+  it("a call moved to a dearer route costs no more than the model's first route", async () => {
+    const listCost = (route: ChatModelOption): number =>
+      calculateCreditCost(
+        route,
+        USAGE.inputTokens,
+        USAGE.outputTokens,
+        USAGE.cachedInputTokens,
+        USAGE.cacheWriteTokens,
+      );
+    const availability = await getEnvAvailability();
+    const moved = listUserCallableModels(payer.user, availability)
+      .filter(
+        (first) =>
+          typeof first.creditCost !== "number" &&
+          !isUncensoredContent(first.content),
+      )
+      .flatMap((first) =>
+        chatModelOptionsPool
+          .filter(
+            (route) =>
+              route.id === first.id &&
+              route.adminOnly !== true &&
+              route.apiProvider === ApiProvider.NANO_GPT &&
+              typeof route.creditCost !== "number" &&
+              listCost(route) > listCost(first) * 1.1,
+          )
+          .map((route) => ({ first, route })),
+      )[0];
+    if (!moved) {
+      expect.unreachable("missing a model with a dearer second route");
+    }
+    const snapshot = await usageRows(payer.user);
+    const prepared = await prepareV1Call({
+      payer: payer.user,
+      model: moved.route,
+      messages: [{ role: "user", content: "hi" }],
+      tools: [],
+      toolChoice: undefined,
+      temperature: undefined,
+      topP: undefined,
+      maxOutputTokens: 64,
+      stopSequences: undefined,
+      request: undefined,
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      logTag: "v1/fixture",
+    });
+    if (!prepared.ok) {
+      expect.unreachable(prepared.error.message);
+    }
+    expect((await runV1Generate(prepared.call, runnerWith(undefined), t)).ok).toBe(true);
+    const rows = await newUsageRows(payer.user, snapshot);
+    expect(rows[0]?.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(charged(rows)).toBeCloseTo(listCost(moved.first), 6);
+  });
+
   it("a caller hang-up on a non-streaming OpenUncensored call bills the reported partial cost, exactly once", async () => {
     const ou = chatModelOptionsPool.find(
       (route) => route.apiProvider === ApiProvider.OPENUNCENSORED,
