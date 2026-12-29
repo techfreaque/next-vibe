@@ -149,6 +149,7 @@ export class TurnRoute {
             threadId,
             source: "chat",
             timing: this.p.timing,
+            shownPrice: this.p.shownPrice,
           },
           (next, provider) => {
             // The steps so far were served (and are billed) by the route

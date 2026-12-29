@@ -82,7 +82,11 @@ import {
   recordRouteStall,
   routeStallRequester,
 } from "../routing/route-stall-breaker";
-import { capAtShownPrice, type PricedTokens } from "../routing/shown-price";
+import {
+  capAtShownPrice,
+  type NextRoute,
+  type PricedTokens,
+} from "../routing/shown-price";
 import { logProviderRequest } from "../wire/debug-file-logger";
 import type { ClientPromptCache } from "../wire/prompt-cache";
 import {
@@ -1902,7 +1906,7 @@ export function createOpenUncensored(
    * The model's next route for a mid-stream failover (chat turns only): a
    * stream dropped before any answer text or tool call continues there.
    */
-  failoverRoute?: ModelOptionBase,
+  failoverRoute?: NextRoute,
   /** Stores provider-cut attempts as absorbed provider cost. */
   recordAbsorbedCharge?: AbsorbedChargeRecorder,
 ): {
@@ -2482,6 +2486,7 @@ export function createOpenUncensored(
             ? {
                 failover: {
                   route: failover.label,
+                  sameHostFirst: failover.sameHostFirst,
                   start: () => failover.start(init?.body, init?.signal),
                 },
                 // An empty step after tool results goes to that route too.

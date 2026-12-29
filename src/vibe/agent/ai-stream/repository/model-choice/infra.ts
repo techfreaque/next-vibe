@@ -59,6 +59,7 @@ import {
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
 import { bindRouteStallRequester } from "../../providers/routing/route-stall-breaker";
+import type { NextRoute } from "../../providers/routing/shown-price";
 import {
   createUncensoredAI,
   createUncensoredAiRejectionRecorder,
@@ -125,7 +126,7 @@ export class ProviderFactory {
      * (NanoGPT -> OpenUncensored or AI/ML API; route-failover.ts).
      * NanoGPT bridges: another eligible provider the bridge can call on overload.
      */
-    failoverRoute?: ModelOptionBase,
+    failoverRoute?: NextRoute,
     /** Native agent turn: the loop's usage meter (grant, billing, stop). */
     nativeMeter: NativeRunMeterPort | null = null,
     nativeSession?: NativeTurnSession,

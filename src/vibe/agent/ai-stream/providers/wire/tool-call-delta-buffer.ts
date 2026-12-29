@@ -904,6 +904,8 @@ export interface ToolCallBufferOptions {
   readonly failover?: {
     /** "<apiProvider>:<providerModel>" of the next route, for logs. */
     readonly route: string;
+    /** Too dear for a first try: the same host is asked before it. */
+    readonly sameHostFirst?: boolean;
     readonly start: () => Promise<Response>;
   };
   /**
@@ -1425,25 +1427,28 @@ async function* transformEvents(
 
   /**
    * The rule for a broken attempt: the model's next host takes it, and only
-   * without one the same host is asked again. Shown text is no obstacle when
+   * without one the same host is asked again. A next host that is too dear at
+   * the shown price comes after the same host. Shown text is no obstacle when
    * the consumer can take it back (`retry.replaceVisible`).
    */
-  const failoverBlockedBy = (): string | null =>
+  const failoverBlockedBy = (canAskSameHost = false): string | null =>
     !opts.failover
       ? "no-failover-route"
       : failedOver
         ? "already-failed-over"
         : opts.retry?.signal?.aborted || signal.aborted
           ? "request-aborted"
-          : answerForwarded && opts.retry?.replaceVisible !== true
-            ? "answer-text-forwarded"
-            : toolCallsForwarded
-              ? "tool-call-forwarded"
-              : reportedError
-                ? "error-event-forwarded"
-                : readProgress.finishBoundary !== null
-                  ? "terminal-event-forwarded"
-                  : null;
+          : canAskSameHost && opts.failover.sameHostFirst
+            ? "same-host-first"
+            : answerForwarded && opts.retry?.replaceVisible !== true
+              ? "answer-text-forwarded"
+              : toolCallsForwarded
+                ? "tool-call-forwarded"
+                : reportedError
+                  ? "error-event-forwarded"
+                  : readProgress.finishBoundary !== null
+                    ? "terminal-event-forwarded"
+                    : null;
 
   /**
    * Send the request to the next route and read its body from here on.
@@ -1944,7 +1949,9 @@ async function* transformEvents(
                 : Math.round(failedAt - readProgress.lastEventAt),
           });
         }
-        const failoverBlocked = upstreamFailure ? failoverBlockedBy() : null;
+        const failoverBlocked = upstreamFailure
+          ? failoverBlockedBy(canRetry)
+          : null;
         const canFailOver = upstreamFailure && failoverBlocked === null;
         // Only a failure nobody on our side caused counts as an upstream
         // event; the snapshot says who else failed on this node meanwhile.
@@ -2066,6 +2073,16 @@ async function* transformEvents(
           if (response instanceof Response) {
             void response.body?.cancel().catch(() => undefined);
           }
+          const outcome =
+            failoverBlockedBy() === null
+              ? yield* failOver("body-terminated", performance.now())
+              : "unavailable";
+          if (outcome === "aborted") {
+            return;
+          }
+          if (outcome === "started") {
+            continue;
+          }
           await Promise.reject(next);
           return;
         }
@@ -2096,10 +2113,10 @@ async function* transformEvents(
           // A clean transport close is still a failed attempt when its
           // completion event is missing. Honor the same replacement opt-in
           // as an abruptly closed body.
-          const failoverBlocked = failoverBlockedBy();
           const retry = opts.retry;
           const retryBlocked = bodyRetryBlockedBy();
           const canRetry = retry !== undefined && retryBlocked === null;
+          const failoverBlocked = failoverBlockedBy(canRetry);
           if (!failedOver) {
             opts.onUpstreamStall?.({
               kind: "eof-before-finish",
@@ -2179,6 +2196,18 @@ async function* transformEvents(
             reportRetryOpenFailure(response, retryStartedAt);
             if (response instanceof Response) {
               void response.body?.cancel().catch(() => undefined);
+            }
+            if (failoverBlockedBy() === null) {
+              const outcome = yield* failOver(
+                "eof-before-finish",
+                performance.now(),
+              );
+              if (outcome === "aborted") {
+                return;
+              }
+              if (outcome === "started") {
+                continue;
+              }
             }
           }
         }
@@ -2520,7 +2549,9 @@ async function* transformEvents(
           readProgress.finishBoundary === null;
         const failoverEligible =
           interrupted || malformed || busy || billingUncertain;
-        const failoverBlocked = failoverEligible ? failoverBlockedBy() : null;
+        const failoverBlocked = failoverEligible
+          ? failoverBlockedBy(canRetry)
+          : null;
         const canFailOver =
           !terminalErrorFinish && failoverEligible && failoverBlocked === null;
         const stall = interrupted
@@ -2659,19 +2690,21 @@ async function* transformEvents(
             canRetry || canFailOver || tellModel !== undefined,
           );
         }
+        const failoverKind = malformed
+          ? "malformed-tool-call"
+          : upstreamTimedOut
+            ? "upstream-timeout"
+            : busy
+              ? "busy"
+              : billingUncertain
+                ? "billing-uncertain"
+                : "interrupted";
+        const failoverReceipt = !interrupted && hasReceipt ? chunk : undefined;
         if (canFailOver) {
           const outcome = yield* failOver(
-            malformed
-              ? "malformed-tool-call"
-              : upstreamTimedOut
-                ? "upstream-timeout"
-                : busy
-                  ? "busy"
-                  : billingUncertain
-                    ? "billing-uncertain"
-                    : "interrupted",
+            failoverKind,
             performance.now(),
-            !interrupted && hasReceipt ? chunk : undefined,
+            failoverReceipt,
           );
           if (outcome === "aborted") {
             return;
@@ -2726,6 +2759,19 @@ async function* transformEvents(
             void response.body?.cancel().catch(() => undefined);
           }
           reportRetryOpenFailure(response, retryStartedAt);
+          if (failoverEligible && failoverBlockedBy() === null) {
+            const outcome = yield* failOver(
+              failoverKind,
+              performance.now(),
+              failoverReceipt,
+            );
+            if (outcome === "aborted") {
+              return;
+            }
+            if (outcome === "started") {
+              continue;
+            }
+          }
         }
         // The SDK never executes a call after an error part; partial calls
         // the error interrupted are dropped with it.

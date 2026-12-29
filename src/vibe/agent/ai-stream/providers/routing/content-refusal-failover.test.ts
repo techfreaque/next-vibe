@@ -1108,6 +1108,7 @@ describe("an answer its provider breaks off", () => {
     outcomes: RouteRefusalOutcome[] = [],
     served: string[] = [],
     sameHostAgain = false,
+    sameHostFirst = false,
   ): LanguageModelV4 =>
     withContentRefusalFailover(
       primary,
@@ -1115,6 +1116,7 @@ describe("an answer its provider breaks off", () => {
         Promise.resolve(
           next && {
             model: next,
+            sameHostFirst,
             onFailover: (): void => {
               served.push(next.modelId);
             },
@@ -1283,6 +1285,37 @@ describe("an answer its provider breaks off", () => {
       // The turn stays on its route, so that route is what it pays.
       expect(served).toEqual([]);
       expect(outcomes).toMatchObject([{ recovered: true }]);
+    },
+  );
+
+  it.each([true, false])(
+    "asks a too dear next route only after the same host (which answers: %s)",
+    async (answers) => {
+      let calls = 0;
+      const only: LanguageModelV4 = {
+        ...playing("first", []),
+        doStream: (request) => {
+          calls += 1;
+          return playing(
+            "first",
+            calls === 2 && answers ? whole : [...half, timedOut],
+          ).doStream(request);
+        },
+      };
+      const next = playing("next", whole);
+      const served: string[] = [];
+      const outcomes: RouteRefusalOutcome[] = [];
+      const got = await read(wrapped(only, next, outcomes, served, true, true));
+      expect(calls).toBe(2);
+      expect(next.calls).toBe(answers ? 0 : 1);
+      expect(served).toEqual(answers ? [] : ["next"]);
+      expect(got.some((part) => part.type === "error")).toBe(false);
+      const marker = got.findLastIndex((part) => part.type === "raw");
+      expect(got.slice(marker + 1)).toEqual(whole.slice(1));
+      // One record per broken attempt, so each is booked as our cost.
+      expect(outcomes.map((outcome) => outcome.recovered)).toEqual(
+        answers ? [true] : [false, true],
+      );
     },
   );
 

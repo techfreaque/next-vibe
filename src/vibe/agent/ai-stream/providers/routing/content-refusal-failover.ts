@@ -532,6 +532,8 @@ export interface RouteRefusalOutcome {
 export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
   readonly maxOutputTokens?: number;
+  /** Too dear at the shown price: a broken answer asks the same host first. */
+  readonly sameHostFirst?: boolean;
   /**
    * Runs once when the next route takes the request: before its request for
    * a refused HTTP answer, after its stream started for a refusal sent as the
@@ -763,8 +765,8 @@ export function withContentRefusalFailover(
    * A stream the provider breaks off (an error event, a failed read, no
    * finish event) goes on at the next route, replacing what it had shown.
    * Needs a caller that reads the replace marker, so only requests with
-   * `includeRawChunks`. `sameHostAgain`: without a next route that starts, the
-   * host that broke off is asked once more.
+   * `includeRawChunks`. `sameHostAgain`: the host that broke off
+   * is asked once more, after the next route or, if that is too dear, before.
    */
   continueBrokenAnswer?: { readonly sameHostAgain: boolean },
 ): LanguageModelV4 {
@@ -985,13 +987,14 @@ export function withContentRefusalFailover(
 
   /**
    * Pass the primary route's stream through until the provider breaks it off.
-   * Then the request goes ONCE to the next route: the open blocks are closed,
+   * Then the request goes ONCE to the next route, and ONCE to the same host
+   * where that is allowed (`sameHostAgain`): the open blocks are closed,
    * the replace marker drops what the broken attempt showed, and the next
    * route's answer follows. Prod 2026-12-25 4thcmuSS6kglWsLX: Venice ended a
    * GLM 5.3 Flash Uncensored answer after 149 s with an in-stream
    * `stream_inactivity_timeout`; the turn ended there although two other
    * hosts serve the model. Not replaced: a step whose tool call was already
-   * handed over (it may have run), a stop, and a second failure.
+   * handed over (it may have run), a stop, and a failure of the next route.
    */
   function watchBrokenAnswer(
     stream: ReadableStream<LanguageModelV4StreamPart>,
@@ -999,13 +1002,15 @@ export function withContentRefusalFailover(
     options: LanguageModelV4CallOptions,
     setReplacementHeaders: (replacement: LanguageModelV4StreamResult) => void,
   ): ReadableStream<LanguageModelV4StreamPart> {
-    const startedAt = new Date();
+    let startedAt = new Date();
     const openBlocks = new Map<
       string,
       "text-end" | "reasoning-end" | "tool-input-end"
     >();
     let active = stream.getReader();
     let replaced = false;
+    let askedSameHost = false;
+    let restarted = false;
     let cancelled = false;
     let final = false;
     let failureLogged = false;
@@ -1057,10 +1062,14 @@ export function withContentRefusalFailover(
     const openNext = async (
       cause: Error,
     ): Promise<
-      | { stream: LanguageModelV4StreamResult["stream"]; rule: string }
+      | {
+          stream: LanguageModelV4StreamResult["stream"];
+          rule: string;
+          /** The next route serves now: nothing comes after it. */
+          last: boolean;
+        }
       | undefined
     > => {
-      failedOver = true;
       const error = failureLogged ? markProviderFailureLogged(cause) : cause;
       const refusal = {
         kind: "answer-interrupted" as const,
@@ -1085,12 +1094,19 @@ export function withContentRefusalFailover(
           (value) => ({ ok: true as const, value }),
           (nextError: Error) => ({ ok: false as const, nextError }),
         );
-      const next = await resolveNext(refusal.kind, options, refusal.error);
-      let started =
-        next && !options.abortSignal?.aborted
-          ? await start(next.model, next.maxOutputTokens)
-          : undefined;
-      if (next && started?.ok) {
+      const next = failedOver
+        ? undefined
+        : await resolveNext(refusal.kind, options, refusal.error);
+      let started: Awaited<ReturnType<typeof start>> | undefined;
+      const askNext = async (): ReturnType<typeof openNext> => {
+        if (!next || options.abortSignal?.aborted) {
+          return undefined;
+        }
+        failedOver = true;
+        started = await start(next.model, next.maxOutputTokens);
+        if (!started.ok) {
+          return undefined;
+        }
         next.onFailover();
         serving = next.model;
         servingOutputLimit = next.maxOutputTokens;
@@ -1098,20 +1114,33 @@ export function withContentRefusalFailover(
         return {
           stream: observeAlternateStream(started.value, refusal),
           rule: ROUTE_FAILOVER_RULE,
+          last: true,
         };
-      }
-      if (
-        continueBrokenAnswer?.sameHostAgain &&
-        (await pauseBeforeSameHost(options.abortSignal))
-      ) {
-        started = await start(primary);
-        if (started.ok) {
-          setReplacementHeaders(started.value);
-          return {
-            stream: observeAlternateStream(started.value, refusal),
-            rule: UPSTREAM_BODY_READ_RETRY_RULE,
-          };
+      };
+      const askSameHost = async (): ReturnType<typeof openNext> => {
+        if (!continueBrokenAnswer?.sameHostAgain || askedSameHost) {
+          return undefined;
         }
+        askedSameHost = true;
+        if (!(await pauseBeforeSameHost(options.abortSignal))) {
+          return undefined;
+        }
+        started = await start(primary);
+        if (!started.ok) {
+          return undefined;
+        }
+        setReplacementHeaders(started.value);
+        return {
+          stream: observeAlternateStream(started.value, refusal),
+          rule: UPSTREAM_BODY_READ_RETRY_RULE,
+          last: false,
+        };
+      };
+      const replacement = next?.sameHostFirst
+        ? ((await askSameHost()) ?? (await askNext()))
+        : ((await askNext()) ?? (await askSameHost()));
+      if (replacement) {
+        return replacement;
       }
       onOutcome?.({
         ...refusal,
@@ -1148,6 +1177,9 @@ export function withContentRefusalFailover(
             controller.enqueue(part);
             return;
           }
+          if (restarted && part?.type === "stream-start") {
+            continue;
+          }
           // The adapter invents this finish when the body ends without one.
           const unfinished =
             !final &&
@@ -1166,7 +1198,6 @@ export function withContentRefusalFailover(
           if (
             broken !== null &&
             !final &&
-            !failedOver &&
             options.abortSignal?.aborted !== true &&
             !isAbortError(broken) &&
             !isStreamAbort(broken)
@@ -1175,10 +1206,18 @@ export function withContentRefusalFailover(
             if (next) {
               void active.cancel().catch(() => undefined);
               active = next.stream.getReader();
-              replaced = true;
+              replaced = next.last;
               for (const [id, type] of openBlocks) {
                 controller.enqueue({ type, id });
               }
+              // The same host answers anew: watched like its first attempt.
+              openBlocks.clear();
+              startedAt = new Date();
+              restarted = true;
+              failureLogged = false;
+              failureSent = false;
+              responseId = null;
+              outputChars = 0;
               controller.enqueue({
                 type: "raw",
                 rawValue: {

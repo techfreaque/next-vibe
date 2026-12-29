@@ -46,13 +46,11 @@ import {
   type MediaModelCostEvidence,
   PAID_NET_CASH_PER_CREDIT_USD,
   PROVIDER_WALLET_EVIDENCE,
+  MARGIN_SLACK,
   providerNetMargin,
   providersBelowMarginTarget,
   TARGET_NET_MARGIN,
 } from "./provider-margin";
-
-/** Allow 1e-4 for rounding at the stated margin floors. */
-const MARGIN_SLACK = 1e-4;
 
 const videoRoutes = videoGenModelOptions.flatMap(({ id }) =>
   getVideoGenRoutes(id),

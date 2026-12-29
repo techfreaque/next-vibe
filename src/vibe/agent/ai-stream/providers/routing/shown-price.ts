@@ -6,7 +6,15 @@ import {
   calculateTokenCostUsd,
   getListedSettlementFactor,
   type ModelOptionBase,
+  PRICE_REFERENCE_INPUT_TOKENS,
+  PRICE_REFERENCE_OUTPUT_TOKENS,
 } from "../../../models/models";
+import {
+  cashPerTariffUsd,
+  MARGIN_SLACK,
+  PAID_NET_CASH_PER_CREDIT_USD,
+  TARGET_NET_MARGIN,
+} from "../../../models/pricing/provider-margin";
 import {
   differentUpstreamHosts,
   getOpenRouterTariffHost,
@@ -103,4 +111,48 @@ export function capAtShownPrice(
         carriedUsd: charge.costUsd * (1 - ceiling / charge.credits),
       }
     : { credits: charge.credits, carriedUsd: 0 };
+}
+
+/** A model's next route, and whether a broken answer goes there first. */
+export type NextRoute = ModelOptionBase & {
+  /** Too dear at the shown price: the host that broke off is asked first. */
+  readonly sameHostFirst?: boolean;
+};
+
+/**
+ * Whether `next` keeps our net margin when the person pays no more than the
+ * price shown. Measured on the reference message that also orders the routes.
+ */
+export function keepsMarginAtShownPrice(
+  next: ModelOptionBase,
+  shown: ModelOptionBase,
+): boolean {
+  if (
+    typeof next.creditCost === "number" ||
+    typeof shown.creditCost === "number"
+  ) {
+    return true;
+  }
+  const tokens: PricedTokens = {
+    inputTokens: PRICE_REFERENCE_INPUT_TOKENS,
+    outputTokens: PRICE_REFERENCE_OUTPUT_TOKENS,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 0,
+  };
+  const costUsd = listedTokenCostUsd(next, tokens);
+  const { credits } = capAtShownPrice(next, shown, tokens, {
+    credits: calculateCreditCost(
+      next,
+      tokens.inputTokens,
+      tokens.outputTokens,
+      0,
+      0,
+    ),
+    costUsd,
+  });
+  const revenueUsd = credits * PAID_NET_CASH_PER_CREDIT_USD;
+  return (
+    costUsd * cashPerTariffUsd(next.apiProvider) <=
+    revenueUsd * (1 - TARGET_NET_MARGIN + MARGIN_SLACK)
+  );
 }

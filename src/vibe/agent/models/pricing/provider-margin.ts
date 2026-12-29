@@ -31,6 +31,9 @@ import {
 
 export const TARGET_NET_MARGIN = 0.3;
 
+/** Allow 1e-4 for rounding at the stated margin floors. */
+export const MARGIN_SLACK = 1e-4;
+
 export { PAID_NET_CASH_PER_CREDIT_USD };
 
 export interface ProviderWalletEvidence {
@@ -274,12 +277,17 @@ export function revenuePerTariffUsd(apiProvider: ApiProvider): number {
   );
 }
 
+/** Real cash one provider costs per USD of its listed tariff. */
+export function cashPerTariffUsd(apiProvider: ApiProvider): number {
+  return (
+    PROVIDER_WALLET_EVIDENCE[apiProvider]?.cashPerTariffUsd ??
+    getProviderFundingFactor(apiProvider)
+  );
+}
+
 /** Net margin on paid usage served by one provider. */
 export function providerNetMargin(apiProvider: ApiProvider): number {
-  const cost =
-    PROVIDER_WALLET_EVIDENCE[apiProvider]?.cashPerTariffUsd ??
-    getProviderFundingFactor(apiProvider);
-  return 1 - cost / revenuePerTariffUsd(apiProvider);
+  return 1 - cashPerTariffUsd(apiProvider) / revenuePerTariffUsd(apiProvider);
 }
 
 /** Every provider whose net margin is below TARGET_NET_MARGIN. */

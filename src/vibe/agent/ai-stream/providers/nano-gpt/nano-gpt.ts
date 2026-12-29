@@ -78,6 +78,7 @@ import {
   ROUTE_STALL_HOLD_MS,
   routeStallRequester,
 } from "../routing/route-stall-breaker";
+import type { NextRoute } from "../routing/shown-price";
 import {
   claude55ReasoningFields,
   isNanoGptClaude55,
@@ -818,7 +819,7 @@ export interface NanoGptFailoverRoute {
   /** The NanoGPT providerModel this failover belongs to. */
   readonly providerModel: string;
   /** The next route (OpenUncensored for GLM 5.3 Uncensored). */
-  readonly route: ModelOptionBase;
+  readonly route: NextRoute;
   /** Sends one chat-completions body to that route's provider. */
   readonly send: RouteChatRequest;
   /** Stores a failover request the next route cut as absorbed cost. */
@@ -1991,6 +1992,7 @@ export function createNanoGPT(
             ? {
                 failover: {
                   route: failover.label,
+                  sameHostFirst: failover.sameHostFirst,
                   start: () => failover.start(init?.body, init?.signal),
                 },
                 // An empty step after tool results goes to that route too.

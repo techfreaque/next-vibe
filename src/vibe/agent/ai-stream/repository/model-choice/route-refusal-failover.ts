@@ -62,6 +62,7 @@ import {
   type ProviderFamilyHold,
   type ProviderModelHold,
 } from "../../providers/routing/route-stall-breaker";
+import { keepsMarginAtShownPrice } from "../../providers/routing/shown-price";
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
@@ -94,6 +95,8 @@ interface RouteRefusalContext {
   readonly threadId: string | null;
   readonly source: RouteRefusalSource;
   readonly timing?: TurnTiming;
+  /** The route whose price the person sees; the refused one if absent. */
+  readonly shownPrice?: ChatModelOption;
 }
 
 /**
@@ -215,6 +218,10 @@ export async function resolveRouteRefusalFailover(
   return {
     model: nextModel,
     maxOutputTokens: next.maxOutputTokens,
+    sameHostFirst: !keepsMarginAtShownPrice(
+      next,
+      context.shownPrice ?? refused,
+    ),
     onFailover: (): void => {
       logger.info("[AI Stream] Route refusal: request sent to the next route", {
         kind,

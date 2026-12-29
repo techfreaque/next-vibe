@@ -55,7 +55,7 @@ import {
   readOpenUncensoredReceipt,
   readVeniceCostUsd,
 } from "../wire/upstream-cost";
-import { capAtShownPrice } from "./shown-price";
+import { capAtShownPrice, type NextRoute } from "./shown-price";
 
 /** A request of the turn the person does not pay for, and why. */
 export interface UnchargedRequest {
@@ -362,7 +362,7 @@ export class RouteFailoverAttempts {
   private startedCount = 0;
 
   constructor(
-    private readonly route: ModelOptionBase,
+    private readonly route: NextRoute,
     private readonly send: RouteChatRequest,
     private readonly logger: EndpointLogger,
     /** Stores a failover request the provider cut as absorbed cost. */
@@ -372,6 +372,10 @@ export class RouteFailoverAttempts {
   /** "<apiProvider>:<providerModel>" of the next route. */
   get label(): string {
     return `${this.route.apiProvider}:${this.route.providerModel}`;
+  }
+
+  get sameHostFirst(): boolean {
+    return this.route.sameHostFirst === true;
   }
 
   /** Failover requests started so far (not reset by take). */

@@ -2879,6 +2879,40 @@ it("lets the alternate finish when only a discarded attempt had emitted answer t
   expect(reply).toContain('"id":"alternate_call"');
 });
 
+describe("a next route that is too dear at the shown price", () => {
+  const broken: Record<string, () => Response> = {
+    "a busy event": () =>
+      sse([text("Partial."), data({ error: { message: "Service temporarily unavailable" } })]),
+    "a malformed call": () =>
+      sse([text("Partial."), data({ error: { message: "Malformed tool call" } })]),
+    "an end without finish": () => sse([text("Partial.")]),
+  };
+  const cases = Object.keys(broken).flatMap((name) =>
+    (["answers", "breaks again", "cannot start"] as const).map((again) => ({ name, again })),
+  );
+  it.each(cases)("comes after the same host: $name, which then $again", async ({ name, again }) => {
+    const resend = mock(async () =>
+      again === "answers"
+        ? sse([text("Same host."), finish("stop")])
+        : again === "cannot start"
+          ? new Response("Bad Gateway", { status: 502 })
+          : (broken[name]?.() ?? sse([])),
+    );
+    const start = mock(async () => sse([text("Dear host."), finish("stop")]));
+    const reply = await withBufferedToolCalls(broken[name]?.() ?? sse([]), {
+      provider: "NanoGPT",
+      logger: { ...logger, error: () => undefined },
+      requiresTerminalEvent: true,
+      retry: { resend, replaceVisible: true },
+      failover: { route: "aimlapi:fixture", sameHostFirst: true, start },
+    }).text();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(again === "answers" ? 0 : 1);
+    expect(reply).toContain(again === "answers" ? "Same host." : "Dear host.");
+    expect(reply).not.toContain('"error"');
+  });
+});
+
 it("does not go back to the first host once the next route has started", async () => {
   // The first host's bill is closed by then: another answer from it would be
   // booked to the next route.

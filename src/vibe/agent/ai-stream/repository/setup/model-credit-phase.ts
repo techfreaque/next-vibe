@@ -57,6 +57,10 @@ import {
   activeProviderModelHold,
   isRouteStalled,
 } from "../../providers/routing/route-stall-breaker";
+import {
+  keepsMarginAtShownPrice,
+  type NextRoute,
+} from "../../providers/routing/shown-price";
 import { isNanoGptClaude55 } from "../../providers/wire/claude-55-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
@@ -120,7 +124,7 @@ interface ModelCreditPhaseResult {
    * a malformed tool call or a busy answer on both attempts;
    * route-failover.ts). Absent = no failover.
    */
-  midStreamFailoverRoute?: ChatModelOption;
+  midStreamFailoverRoute?: NextRoute;
   effectiveLeadId: string;
   modelCost: number;
   /** Spendable credits at validation time, in listed credits */
@@ -567,7 +571,15 @@ export async function runModelCreditPhase(params: {
     data: {
       modelConfig,
       shownPrice: primaryRoute,
-      ...(midStreamFailoverRoute ? { midStreamFailoverRoute } : {}),
+      ...(midStreamFailoverRoute && {
+        midStreamFailoverRoute: {
+          ...midStreamFailoverRoute,
+          sameHostFirst: !keepsMarginAtShownPrice(
+            midStreamFailoverRoute,
+            primaryRoute,
+          ),
+        },
+      }),
       ...creditValidation.data,
     },
   };
