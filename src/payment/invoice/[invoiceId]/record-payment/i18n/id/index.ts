@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
     submit: "Catat pembayaran",
     paymentRecorded: "Pembayaran berhasil dicatat.",
     viewInvoice: "Lihat faktur",
+    useFullAmount: "Gunakan jumlah penuh {{amount}}",
     amountDue: "Sisa tagihan {{amount}}",
     notOpenTitle: "Faktur ini tidak berstatus terbuka",
     notOpenMessage:

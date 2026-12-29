@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Gutschrift erstellen",
     titleShort: "Gutschrift erstellen",
     description:
-      "Erstelle eine Gutschrift für die ganze gebuchte Rechnung oder einen Teil davon. Sie korrigiert Forderung, Erlös und Umsatzsteuer.",
+      "Zieh einen Betrag von einer ausgestellten Rechnung ab. Die Umsatzsteuer wird mit angepasst.",
     form: {
       title: "Gutschrift erstellen",
       description: "Gutschrift gegen eine bestehende Rechnung ausstellen",
@@ -35,6 +35,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection:
+        "Gib einen niedrigeren Preis ein, der den Rechnungsbetrag senkt.",
+      alreadyCorrected:
+        "Dieser Preis wurde schon korrigiert. Öffne die Gutschrift, um die Korrektur zu sehen.",
       creditLines:
         "Verwende positive Mengen und die USt.-Sätze der ursprünglichen Rechnung.",
       creditLimit:
@@ -86,6 +90,11 @@ export const translations: typeof enTranslations = {
       description: "Gutschrift erstellt und Buchungssatz gebucht",
     },
     widget: {
+      correctPrice: "Rechnungspreis korrigieren",
+      chooseLine: "Bei welchem Artikel stimmt der Preis nicht?",
+      newPrice: "Richtiger Einzelpreis ohne Umsatzsteuer",
+      openAfter: "Nach der Korrektur noch offen {{amount}}",
+      sendNote: "Gutschrift senden",
       readFailed: "Die gewählte Rechnung konnte nicht geladen werden.",
       retryRead: "Rechnung erneut laden",
       number: "Gutschriftnummer",

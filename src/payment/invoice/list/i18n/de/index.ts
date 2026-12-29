@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Dokumente suchen",
     description: "Rechnungsnummer, Kunde oder Betrag",
-    placeholder: "Belegnr., Kunde, Betrag",
+    placeholder: "Rechnungsnummer, Kunde, Betrag",
   },
   status: {
     label: "Status",

@@ -228,10 +228,16 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async ({ logger, pathParams }) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, logger, {
-          urlPathParams: pathParams,
-        });
+        const [{ apiClient }, { default: invoice }] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../get/definition"),
+        ]);
+        await Promise.all([
+          apiClient.refetchEndpoint(GET, logger, { urlPathParams: pathParams }),
+          apiClient.refetchEndpoint(invoice.GET, logger, {
+            urlPathParams: pathParams,
+          }),
+        ]);
       },
     },
   },

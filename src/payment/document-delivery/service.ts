@@ -240,8 +240,28 @@ export class DocumentDeliveryService {
 
       const metaParsed = invoiceMetaSchema.safeParse(invoice.metadata ?? {});
       const meta = metaParsed.success ? metaParsed.data : undefined;
-      const legal = readLegalSnapshot(invoice.metadata);
       const isCreditNote = invoice.providerInvoiceId.startsWith("CN-");
+      // Older credit notes may only store the link to their source invoice.
+      const [source] =
+        isCreditNote && meta?.originalInvoiceId && invoice.companyId
+          ? await db
+              .select({
+                metadata: paymentInvoices.metadata,
+                invoiceNumber: paymentInvoices.invoiceNumber,
+              })
+              .from(paymentInvoices)
+              .where(
+                and(
+                  eq(paymentInvoices.id, meta.originalInvoiceId),
+                  eq(paymentInvoices.companyId, invoice.companyId),
+                ),
+              )
+              .limit(1)
+          : [];
+      const sourceMeta = invoiceMetaSchema.safeParse(source?.metadata).data;
+      const legal =
+        readLegalSnapshot(invoice.metadata) ??
+        (source ? readLegalSnapshot(source.metadata) : null);
       const kind: PdfDocumentKind = isCreditNote ? "credit_note" : "invoice";
       const docNumber =
         invoice.invoiceNumber?.trim() ||
@@ -251,9 +271,15 @@ export class DocumentDeliveryService {
 
       // Resolve customer contact email & name
       let recipientEmail: string | null =
-        meta?.customerEmail ?? legal?.customer?.email ?? null;
+        meta?.customerEmail ??
+        legal?.customer?.email ??
+        sourceMeta?.customerEmail ??
+        null;
       let recipientName: string | null =
-        meta?.customerName ?? legal?.customer?.name ?? null;
+        meta?.customerName ??
+        legal?.customer?.name ??
+        sourceMeta?.customerName ??
+        null;
       let customerUserEmail: string | null = null;
       if (meta?.customerId) {
         const [customer] = await db
@@ -269,6 +295,7 @@ export class DocumentDeliveryService {
       const customerEmails = [
         meta?.customerEmail,
         legal?.customer?.email,
+        sourceMeta?.customerEmail,
         customerUserEmail,
       ].flatMap((email) => {
         const normalized = normalizeEmail(email);
@@ -342,12 +369,13 @@ export class DocumentDeliveryService {
       const dueDateStr = invoice.dueDate ? isoDate(invoice.dueDate) : null;
       const supplyDateStr = legal?.supplyDate ?? issueDateStr;
 
-      const paymentUrl =
-        invoice.invoiceUrl ||
-        (invoice.status === InvoiceStatus.OPEN ||
-        invoice.status === InvoiceStatus.PAID
-          ? buildInvoiceViewUrl(invoice.id)
-          : null);
+      const paymentUrl = isCreditNote
+        ? null
+        : invoice.invoiceUrl ||
+          (invoice.status === InvoiceStatus.OPEN ||
+          invoice.status === InvoiceStatus.PAID
+            ? buildInvoiceViewUrl(invoice.id)
+            : null);
 
       const bankIban = paySettings?.bankIban?.trim() || null;
       const bankBic = paySettings?.bankBic?.trim() || null;
@@ -447,7 +475,8 @@ export class DocumentDeliveryService {
         issueDate: issueDateStr,
         supplyDate: supplyDateStr,
         dueDate: dueDateStr,
-        originalInvoiceNumber: meta?.originalInvoiceNumber ?? null,
+        originalInvoiceNumber:
+          meta?.originalInvoiceNumber ?? source?.invoiceNumber ?? null,
         buyerReference: meta?.buyerReference ?? null,
         currency: invoice.currency,
         seller,

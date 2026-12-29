@@ -155,6 +155,7 @@ export const translations: typeof enTranslations = {
     submit: "Registra pagamento",
     paymentRecorded: "Pagamento registrato.",
     viewInvoice: "Apri fattura",
+    useFullAmount: "Usa l’intero importo {{amount}}",
     amountDue: "{{amount}} da incassare",
     notOpenTitle: "Non puoi registrare incassi su questa fattura",
     notOpenMessage:

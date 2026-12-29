@@ -35,6 +35,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection:
+        "Masukkan harga yang lebih rendah agar total faktur berkurang.",
+      alreadyCorrected:
+        "Harga barang ini sudah dikoreksi. Buka nota kredit untuk melihat koreksinya.",
       creditLines:
         "Masukkan item yang dikreditkan dengan jumlah positif dan tarif PPN sesuai faktur asal.",
       creditLimit:
@@ -86,6 +90,11 @@ export const translations: typeof enTranslations = {
       description: "Nota kredit dibuat dan jurnal dibukukan",
     },
     widget: {
+      correctPrice: "Koreksi harga pada faktur",
+      chooseLine: "Harga barang mana yang salah?",
+      newPrice: "Harga satuan yang benar sebelum PPN",
+      openAfter: "Sisa tagihan setelah koreksi {{amount}}",
+      sendNote: "Kirim nota kredit",
       readFailed: "Gagal memuat faktur yang dipilih",
       retryRead: "Coba muat faktur lagi",
       number: "Nomor nota kredit",

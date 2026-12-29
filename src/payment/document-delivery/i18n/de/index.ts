@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       "Versendete Rechnungs-E-Mails prüfen und den PDF-Anhang erneut über den Plattform-Mailer senden.",
     logSuccess: "Versandprotokoll geladen",
     sendTitle: "Rechnung per E-Mail senden",
+    sendCreditTitle: "Gutschrift per E-Mail senden",
+    sendCreditDescription:
+      "Dein Kunde bekommt die Gutschrift als PDF im Anhang.",
+    sendCreditSuccess: "Gutschrift gesendet",
     sendDescription: "Der Kunde bekommt die Rechnung als PDF im Anhang.",
     sendSuccess: "E-Mail mit PDF-Anhang gesendet",
     recipientEmail: "Empfänger-E-Mail",

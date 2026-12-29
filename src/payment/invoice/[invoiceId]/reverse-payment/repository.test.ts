@@ -18,7 +18,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { paymentInvoiceReceipts, paymentInvoices } from "../../../db";
+import { documentEmailDeliveries, paymentInvoiceReceipts, paymentInvoices } from "../../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
 import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -73,6 +73,7 @@ beforeAll(async () => {
       created_at timestamp, updated_at timestamp
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(documentEmailDeliveries)}
     ${looseTable(emails)}
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE pos_terminals (id uuid PRIMARY KEY, company_id uuid);

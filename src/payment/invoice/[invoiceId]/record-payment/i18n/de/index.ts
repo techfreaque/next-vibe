@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     invoice: "rechnung",
   },
   post: {
-    title: "Manuelle Zahlung erfassen",
+    title: "Zahlung erfassen",
     titleShort: "Zahlung erfassen",
     description:
       "Manuelle Zahlung gegen eine Rechnung erfassen. Als bezahlt markieren, wenn vollständig beglichen.",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Bezahlter Betrag",
-    description: "Erhaltener Betrag",
+    description: "Bei einer Teilzahlung gib nur ein, was du erhalten hast.",
     placeholder: "0,00",
   },
   method: {
@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     convertedAmount: "Gleicht {{amount}} der Rechnung aus",
     rateHint: "1 {{from}} = {{rate}} {{to}}",
     rateMissing: "Für diesen Tag fehlt der Wechselkurs. Trage ihn hier ein.",
-    difference: "Differenz",
+    difference: "Restbetrag oder Überzahlung behandeln",
     backToInvoices: "Zur Rechnungsliste",
     retryInvoice: "Erneut versuchen",
     loadingInvoice: "Rechnungszugriff wird geprüft…",
@@ -158,20 +158,21 @@ export const translations: typeof enTranslations = {
     submit: "Zahlung erfassen",
     paymentRecorded: "Zahlung wurde erfolgreich erfasst.",
     viewInvoice: "Rechnung ansehen",
+    useFullAmount: "{{amount}} ganz übernehmen",
     amountDue: "{{amount}} offen",
     notOpenTitle: "Diese Rechnung ist nicht offen",
     notOpenMessage:
       "Du kannst nur Zahlungen zu ausgestellten, offenen Rechnungen erfassen. Stelle die Rechnung zuerst aus oder öffne die richtige Rechnung.",
   },
   writeOffAccountId: {
-    label: "Ausbuchungskonto",
+    label: "Konto für den Restbetrag",
     description:
       "Konto für die Differenz, zum Beispiel Bankspesen oder gewährtes Skonto. Leer lassen, wenn der Rest offen bleiben soll.",
   },
   writeOffReason: {
-    label: "Grund der Ausbuchung",
+    label: "Warum bleibt kein Rest offen?",
     description:
-      "Steht im Buchungssatz, zum Beispiel Bankspesen oder 2 % Skonto.",
+      "Steht bei der Zahlung in der Buchhaltung, zum Beispiel Bankgebühr oder 2 % Rabatt für schnelle Zahlung.",
     placeholder: "Bankspesen",
   },
   overpaymentAsAdvance: {

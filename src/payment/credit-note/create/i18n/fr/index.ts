@@ -35,6 +35,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection:
+        "Saisis un prix inférieur qui réduit le total de la facture.",
+      alreadyCorrected:
+        "Le prix de cet article a déjà été corrigé. Ouvre l’avoir pour voir la correction.",
       creditLines:
         "Saisissez des quantités positives et utilisez les taux de TVA de la facture d’origine.",
       creditLimit:
@@ -86,6 +90,11 @@ export const translations: typeof enTranslations = {
       description: "Avoir créé et écriture comptable passée",
     },
     widget: {
+      correctPrice: "Corriger un prix sur la facture",
+      chooseLine: "Quel article a un prix incorrect ?",
+      newPrice: "Prix unitaire correct hors TVA",
+      openAfter: "Reste à payer après correction {{amount}}",
+      sendNote: "Envoyer l’avoir",
       readFailed: "Impossible de charger la facture choisie",
       retryRead: "Recharger la facture",
       number: "Numéro d’avoir",

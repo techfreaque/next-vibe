@@ -369,6 +369,19 @@ const { GET } = createEndpoint({
           )
           .optional(),
       }),
+      sentEmails: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .array(
+            z.object({
+              id: z.string(),
+              sentAt: z.string(),
+              recipientEmail: z.string(),
+            }),
+          )
+          .optional(),
+      }),
       sentReminders: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,

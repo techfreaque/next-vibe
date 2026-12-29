@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       "Consulta los correos enviados y reenvía el PDF adjunto desde el correo del sistema.",
     logSuccess: "Registro cargado",
     sendTitle: "Enviar factura por correo",
+    sendCreditTitle: "Enviar la nota de crédito por correo",
+    sendCreditDescription:
+      "El cliente recibe la nota de crédito como PDF adjunto.",
+    sendCreditSuccess: "Nota de crédito enviada",
     sendDescription: "El cliente recibe la factura en PDF adjunto.",
     sendSuccess: "Correo enviado con PDF adjunto",
     recipientEmail: "Correo del destinatario",

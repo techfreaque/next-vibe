@@ -509,11 +509,20 @@ export function InvoiceListWidget(): JSX.Element {
         const badges = <InvoiceStatusPill row={row} />;
         const meta = (
           <>
-            <Span className="font-semibold tabular-nums">
-              {money(
-                row.status === InvoiceStatus.OPEN ? row.amountDue : row.amount,
-                row.currency,
-              )}
+            <Span className="flex flex-col gap-0.5">
+              <Span>
+                {row.status === InvoiceStatus.OPEN
+                  ? t("get.response.amountDue")
+                  : t("get.response.total")}
+              </Span>
+              <Span className="font-semibold tabular-nums text-foreground">
+                {money(
+                  row.status === InvoiceStatus.OPEN
+                    ? row.amountDue
+                    : row.amount,
+                  row.currency,
+                )}
+              </Span>
             </Span>
             {row.dueDate && (
               <Span>

@@ -35,6 +35,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection:
+        "Inserisci un prezzo inferiore che riduca il totale della fattura.",
+      alreadyCorrected:
+        "Il prezzo di questo articolo è già stato corretto. Apri la nota di credito per vedere la correzione.",
       creditLines:
         "Inserisci quantità positive e usa le aliquote IVA della fattura originale.",
       creditLimit: "È più di quanto puoi ancora accreditare su questa fattura.",
@@ -86,6 +90,11 @@ export const translations: typeof enTranslations = {
         "Nota di credito creata e registrazione contabile effettuata",
     },
     widget: {
+      correctPrice: "Correggi il prezzo in fattura",
+      chooseLine: "Quale articolo ha il prezzo sbagliato?",
+      newPrice: "Prezzo unitario corretto al netto dell’IVA",
+      openAfter: "Da pagare dopo la correzione {{amount}}",
+      sendNote: "Invia nota di credito",
       readFailed: "Impossibile caricare la fattura selezionata",
       retryRead: "Ricarica la fattura",
       number: "Numero della nota di credito",

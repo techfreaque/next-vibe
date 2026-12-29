@@ -153,6 +153,7 @@ export const translations = {
     submit: "Record payment",
     paymentRecorded: "Payment recorded successfully.",
     viewInvoice: "View invoice",
+    useFullAmount: "Use full amount {{amount}}",
     amountDue: "{{amount}} open",
     notOpenTitle: "This invoice is not open",
     notOpenMessage:

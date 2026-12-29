@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       "Controlla le e-mail inviate e reinvia l’allegato PDF tramite il mailer di piattaforma.",
     logSuccess: "Registro caricato",
     sendTitle: "Invia la fattura via email",
+    sendCreditTitle: "Invia la nota di credito via email",
+    sendCreditDescription:
+      "Il cliente riceve la nota di credito in PDF come allegato.",
+    sendCreditSuccess: "Nota di credito inviata",
     sendDescription: "Il cliente riceve la fattura in PDF come allegato.",
     sendSuccess: "E-mail inviata con allegato PDF",
     recipientEmail: "E-mail destinatario",

@@ -75,3 +75,44 @@ function netPrice(
   }
   return base / 10_000;
 }
+
+/** Compare the booked line with the new line, including each line's VAT rounding. */
+export function creditForCorrectedPrice(
+  original: {
+    quantity: number;
+    unitPrice: number;
+    taxRate?: number | null;
+    taxAmount: number;
+    lineTotal: number;
+  },
+  unitPrice: number | undefined,
+  settlement: Parameters<typeof calculateInvoiceLine>[1],
+): { unitPrice: number; lineTotal: number; taxAmount: number } | undefined {
+  if (
+    unitPrice === undefined ||
+    !Number.isFinite(unitPrice) ||
+    unitPrice < 0 ||
+    unitPrice >= original.unitPrice
+  ) {
+    return undefined;
+  }
+  const corrected = calculateInvoiceLine(
+    { quantity: original.quantity, unitPrice, taxRate: original.taxRate ?? 0 },
+    settlement,
+  );
+  const cents =
+    Math.round(original.lineTotal * 100) -
+    Math.round(corrected.lineTotal * 100);
+  if (cents <= 0) {
+    return undefined;
+  }
+  return {
+    unitPrice:
+      Math.round((original.unitPrice - corrected.unitPrice) * 10_000) / 10_000,
+    lineTotal: cents / 100,
+    taxAmount:
+      (Math.round(original.taxAmount * 100) -
+        Math.round(corrected.taxAmount * 100)) /
+      100,
+  };
+}

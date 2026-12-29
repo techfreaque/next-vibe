@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection: "बिल की कुल रकम घटाने वाली कम कीमत दर्ज करें।",
+      alreadyCorrected:
+        "इस वस्तु की कीमत पहले ही सुधारी जा चुकी है। बदलाव देखने के लिए क्रेडिट नोट खोलें।",
       creditLines: "मूल इनवॉइस से धनात्मक मात्रा और VAT दरों के साथ क्रेडिट लाइनें डालें।",
       creditLimit: "इस इनवॉइस पर अब इतना क्रेडिट नहीं दिया जा सकता।",
       originalPosting: "क्रेडिट जारी करने से पहले मूल इनवॉइस की पोस्टिंग का मिलान करें।",
@@ -82,6 +85,11 @@ export const translations: typeof enTranslations = {
       description: "क्रेडिट नोट बना और जर्नल एंट्री पोस्ट हुई",
     },
     widget: {
+      correctPrice: "बिल में कीमत सुधारें",
+      chooseLine: "किस वस्तु की कीमत गलत है?",
+      newPrice: "कर से पहले सही इकाई कीमत",
+      openAfter: "सुधार के बाद बकाया {{amount}}",
+      sendNote: "क्रेडिट नोट भेजें",
       readFailed: "चुना हुआ इनवॉइस लोड नहीं हो सका",
       retryRead: "इनवॉइस दोबारा लोड करें",
       number: "क्रेडिट नोट नंबर",

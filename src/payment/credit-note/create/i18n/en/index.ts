@@ -33,6 +33,9 @@ export const translations = {
       },
     },
     errors: {
+      invalidCorrection: "Enter a lower price that reduces the invoice total.",
+      alreadyCorrected:
+        "This item's price has already been corrected. Open the credit note to see the correction.",
       creditLines:
         "Enter credit lines with positive quantities and VAT rates from the original invoice.",
       creditLimit: "That is more than can still be credited on this invoice.",
@@ -82,6 +85,11 @@ export const translations = {
       description: "Credit note created and journal entry posted",
     },
     widget: {
+      correctPrice: "Correct invoice price",
+      chooseLine: "Which item has the wrong price?",
+      newPrice: "Correct unit price before VAT",
+      openAfter: "Still to pay after correction {{amount}}",
+      sendNote: "Send credit note",
       readFailed: "Could not load the selected invoice",
       retryRead: "Retry invoice",
       number: "Credit note number",

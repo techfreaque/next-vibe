@@ -171,6 +171,9 @@ export function InvoiceDeliverEmailWidget({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const invoiceId = form.watch("invoiceId");
+  const creditNote =
+    (data?.delivery.documentType ?? form.watch("documentType")) ===
+    "credit_note";
   const needsRecipient =
     interactive && !data && z.uuid().safeParse(invoiceId).success;
   const options = useMemo(
@@ -205,13 +208,18 @@ export function InvoiceDeliverEmailWidget({
 
   return (
     <AdminForm
-      title={t("deliver.sendTitle")}
-      description={t("deliver.sendDescription")}
+      title={t(creditNote ? "deliver.sendCreditTitle" : "deliver.sendTitle")}
+      description={t(
+        creditNote
+          ? "deliver.sendCreditDescription"
+          : "deliver.sendDescription",
+      )}
       backButton={backButton}
       primaryAction={
         data ? null : (
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "deliver.sendAction" }}
+            label={creditNote ? t("deliver.sendCreditTitle") : undefined}
           />
         )
       }
@@ -219,7 +227,9 @@ export function InvoiceDeliverEmailWidget({
       {data ? (
         <ResultBanner
           variant="success"
-          title={t("deliver.sendSuccess")}
+          title={t(
+            creditNote ? "deliver.sendCreditSuccess" : "deliver.sendSuccess",
+          )}
           message={`${data.delivery.recipientEmail} · ${data.delivery.attachmentFilename ?? ""}`}
         />
       ) : (

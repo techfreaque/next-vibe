@@ -423,14 +423,17 @@ describe("Fresh-company first invoice browser journey", () => {
         const amountInput = page
           .getByLabel(paymentT("amount.label"), { exact: true })
           .last();
-        // The form starts from the open balance; the user edits it.
-        await page.waitForFunction(
-          (input) =>
-            input instanceof HTMLInputElement &&
-            Number(input.value.replace(/[^0-9.]/g, "")) > 0,
-          await amountInput.elementHandle(),
-        );
-        await amountInput.fill(amount);
+        expect(await amountInput.inputValue()).toBe("");
+        if (method === ManualPaymentMethod.CASH) {
+          await page.getByRole("button", {
+            name: paymentT("widget.useFullAmount", {
+              amount: new Intl.NumberFormat(E2E_LOCALE, { style: "currency", currency: "EUR" }).format(rest),
+            }),
+            exact: true,
+          }).click();
+        } else {
+          await amountInput.fill(amount);
+        }
         await page
           .getByRole("combobox", {
             name: paymentT("method.label"),

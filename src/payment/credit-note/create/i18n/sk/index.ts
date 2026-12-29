@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection: "Zadaj nižšiu cenu, ktorá zníži celkovú sumu faktúry.",
+      alreadyCorrected:
+        "Cena tejto položky už bola opravená. Opravu nájdeš v dobropise.",
       creditLines:
         "Zadajte položky dobropisu s kladnými množstvami a sadzbami DPH z pôvodnej faktúry.",
       creditLimit: "To je viac, než sa na tejto faktúre dá ešte dobropisovať.",
@@ -85,6 +88,11 @@ export const translations: typeof enTranslations = {
       description: "Dobropis bol vystavený a účtovný zápis zaúčtovaný.",
     },
     widget: {
+      correctPrice: "Opraviť cenu na faktúre",
+      chooseLine: "Ktorá položka má nesprávnu cenu?",
+      newPrice: "Správna jednotková cena bez DPH",
+      openAfter: "Po oprave zostáva zaplatiť {{amount}}",
+      sendNote: "Odoslať dobropis",
       readFailed: "Vybranú faktúru sa nepodarilo načítať",
       retryRead: "Znova načítať faktúru",
       number: "Číslo dobropisu",

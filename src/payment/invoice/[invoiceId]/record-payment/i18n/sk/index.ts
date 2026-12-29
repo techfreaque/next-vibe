@@ -153,6 +153,7 @@ export const translations: typeof enTranslations = {
     submit: "Zaevidovať úhradu",
     paymentRecorded: "Úhrada bola zaevidovaná.",
     viewInvoice: "Zobraziť faktúru",
+    useFullAmount: "Použiť celú sumu {{amount}}",
     amountDue: "{{amount}} na úhradu",
     notOpenTitle: "Táto faktúra nie je otvorená",
     notOpenMessage:

@@ -34,6 +34,10 @@ export const translations: typeof enTranslations = {
       "Consulte e-mails de faturas enviados e reenvie o PDF anexo pelo serviço de e-mail da plataforma.",
     logSuccess: "Histórico de envios carregado",
     sendTitle: "Enviar fatura por e-mail",
+    sendCreditTitle: "Enviar nota de crédito por e-mail",
+    sendCreditDescription:
+      "O cliente recebe a nota de crédito em PDF como anexo.",
+    sendCreditSuccess: "Nota de crédito enviada",
     sendDescription: "O cliente recebe a fatura em PDF como anexo.",
     sendSuccess: "E-mail enviado com o PDF em anexo",
     recipientEmail: "E-mail do destinatário",

@@ -18,7 +18,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 
-import { paymentInvoices } from "../../db";
+import { documentEmailDeliveries, paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../enum";
 import { eq } from "drizzle-orm";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -65,6 +65,7 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now()
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(documentEmailDeliveries)}
     ${looseTable(emails)}
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,
@@ -834,6 +835,75 @@ it("credits two separately rounded invoice lines, and reverses full credit at th
     );
     expect(rows).toEqual([{ vat: "-0.5000", gross: "-2.6400" }]);
   }
+});
+
+it("credits the booked difference for a new price and records the sent PDF in history", async () => {
+  const { InvoiceCreateRepository } = await import("../create/repository");
+  const { InvoiceSendRepository } = await import("../[invoiceId]/send/repository");
+  const { InvoiceGetRepository } = await import("../[invoiceId]/get/repository");
+  const { CreditNoteCreateRepository } = await import("../../credit-note/create/repository");
+  const draft = await InvoiceCreateRepository.createInvoice(
+    ownerId,
+    {
+      companyId,
+      partnerId,
+      lineItems: [
+        { description: "Notebooks", quantity: 2, unitPrice: 40, taxRate: 0.19 },
+        { description: "Cards", quantity: 1, unitPrice: 20, taxRate: 0.19 },
+      ],
+    },
+    logger,
+  );
+  expect(draft.success).toBe(true);
+  if (!draft.success) return;
+  const invoiceId = draft.data.invoice.id;
+  expect((await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger)).success).toBe(true);
+  const source = await InvoiceGetRepository.getInvoice(ownerId, { invoiceId }, logger);
+  expect(source.success).toBe(true);
+  if (!source.success) return;
+  const line = source.data.lines.find(({ description }) => description === "Cards");
+  expect(line).toBeDefined();
+  if (!line) return;
+  const request = {
+    companyId,
+    invoiceId,
+    reason: "Correct invoice price",
+    correction: { lineId: line.id, unitPrice: 12 },
+  };
+  const credit = await CreditNoteCreateRepository.createCreditNote(ownerId, request, logger);
+  expect(credit.success).toBe(true);
+  if (!credit.success) return;
+  expect(credit.data.creditNote.amount).toBe("-9.52");
+  expect((await invoiceBalance(invoiceId)).amountDue).toBe(109.48);
+  const noteId = credit.data.creditNote.id;
+  const [booked] = await testDb.select().from(paymentInvoiceLines).where(eq(paymentInvoiceLines.invoiceId, noteId));
+  expect(booked).toMatchObject({ description: "Cards", unitPrice: -8, taxAmount: -1.52, lineTotal: -9.52 });
+  expect(booked?.id).not.toBe(line.id);
+  const replay = await CreditNoteCreateRepository.createCreditNote(ownerId, request, logger);
+  expect(replay).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+  expect((await invoiceBalance(invoiceId)).amountDue).toBe(109.48);
+
+  const stamp = new Date();
+  const recipientEmail = "buyer@example.invalid";
+  await testDb.insert(documentEmailDeliveries).values({
+    companyId,
+    documentId: noteId,
+    documentType: "credit_note",
+    documentNumber: credit.data.creditNote.invoiceNumber ?? "",
+    recipientEmail,
+    senderEmail: "sender@example.invalid",
+    subject: "Credit note",
+    status: "sent",
+    sentAt: stamp,
+  });
+  const result = await InvoiceGetRepository.getInvoice(ownerId, { invoiceId: noteId }, logger);
+  expect(result).toMatchObject({
+    success: true,
+    data: { sentEmails: [{ recipientEmail, sentAt: stamp.toISOString() }] },
+  });
+  const viewOnly = await InvoiceGetRepository.getInvoice(viewerId, { invoiceId: noteId }, logger);
+  expect(viewOnly).toMatchObject({ success: true, data: { canManage: false } });
+  expect(viewOnly.success && viewOnly.data.sentEmails).toBeUndefined();
 });
 
 it("carries the issued §19 notice into an exact zero-VAT full credit", async () => {

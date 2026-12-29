@@ -7,24 +7,10 @@ import {
   CollapsibleTrigger,
 } from "next-vibe/ui/components/collapsible";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "next-vibe/ui/components/form/form";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -40,8 +26,8 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
   AdminFormSection,
@@ -58,9 +44,10 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 
-import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
-import accountsDefinition from "@/chart-of-accounts/account/list/definition";
-import { AccountSubtype } from "@/chart-of-accounts/enum";
+import {
+  AccountFieldWidget,
+  paymentAccountSubtypes,
+} from "@/chart-of-accounts/account/account-field";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
 
@@ -130,32 +117,6 @@ export function InvoiceRecordPaymentWidget({
   ]
     .filter(Boolean)
     .join(" · ");
-  const accounts = useApiQuery({
-    endpoint: accountsDefinition.GET,
-    requestData: {
-      companyId,
-      postableOnly: true,
-      subtypes: [AccountSubtype.BANK, AccountSubtype.CASH],
-      page: 1,
-      pageSize: 200,
-    },
-    options: {
-      enabled: formVisible && z.uuid().safeParse(companyId).success,
-      queryKey: `invoice-payment-accounts:${companyId ?? ""}`,
-    },
-    logger,
-    user,
-  }).data?.accounts;
-  const paymentAccounts =
-    accounts?.filter(
-      (account) =>
-        account.companyId === companyId &&
-        account.isActive &&
-        account.isPostable &&
-        (account.subtype === AccountSubtype.BANK ||
-          account.subtype === AccountSubtype.CASH),
-    ) ?? [];
-
   const fx = useFxPaymentPreview({
     enabled: formVisible,
     documentCurrency: currency,
@@ -185,12 +146,9 @@ export function InvoiceRecordPaymentWidget({
     } else if (!fx.foreign && wasForeign.current) {
       form.setValue("exchangeRate", undefined);
       form.setValue("paymentAmount", undefined);
-      if (amountDue !== undefined) {
-        form.setValue("amount", amountDue);
-      }
     }
     wasForeign.current = fx.foreign;
-  }, [amountDue, form, fx.foreign]);
+  }, [form, fx.foreign]);
 
   // Only a payment that is not the open amount needs an explanation.
   const enteredAmount = fx.foreign
@@ -218,27 +176,6 @@ export function InvoiceRecordPaymentWidget({
       }
     }
   }, [form, formVisible]);
-
-  // The number field can initialize to zero. Seed the balance only while
-  // the operator has left the amount untouched.
-  const prefilledInvoice = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (
-      !formVisible ||
-      amountDue === undefined ||
-      prefilledInvoice.current === invoiceId
-    ) {
-      return;
-    }
-    prefilledInvoice.current = invoiceId;
-    if (
-      !fx.foreign &&
-      !form.getFieldState("amount").isDirty &&
-      !((form.getValues("amount") ?? 0) > 0)
-    ) {
-      form.setValue("amount", amountDue);
-    }
-  }, [amountDue, form, formVisible, fx.foreign, invoiceId]);
 
   useEffect(() => {
     if (!receiptKey && formVisible) {
@@ -376,20 +313,46 @@ export function InvoiceRecordPaymentWidget({
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "widget.submit" }}
+          disabled={
+            enteredAmount === null ||
+            !Number.isFinite(enteredAmount) ||
+            enteredAmount <= 0
+          }
         />
       }
     >
       <AdminFormSection title={t("widget.details")} columns={2}>
         {!fx.foreign && (
-          <NumberFieldWidget
-            fieldName="amount"
-            presentation="money"
-            currency={currency}
-            field={{
-              ...withValue(field.children.amount, undefined, null),
-              className: "[&_input]:h-10",
-            }}
-          />
+          <Div className="flex min-w-0 flex-col items-start gap-2">
+            {amountDue !== undefined && currency && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-9 max-w-full whitespace-normal text-start"
+                disabled={disabled}
+                onClick={() =>
+                  form.setValue("amount", amountDue, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              >
+                {t("widget.useFullAmount", {
+                  amount: formatMoney(amountDue, currency, locale),
+                })}
+              </Button>
+            )}
+            <NumberFieldWidget
+              fieldName="amount"
+              presentation="money"
+              currency={currency}
+              field={{
+                ...withValue(field.children.amount, undefined, null),
+                className: "w-full [&_input]:h-10",
+              }}
+            />
+          </Div>
         )}
         <SelectFieldWidget
           fieldName="method"
@@ -401,44 +364,16 @@ export function InvoiceRecordPaymentWidget({
           localizedDate
           field={withValue(field.children.paidAt, undefined, null)}
         />
-        {paymentAccounts.length > 0 && (
-          <FormField
-            control={form.control}
-            name="accountNodeId"
-            render={({ field: accountField, fieldState }) => (
-              <FormItem className="flex min-w-0 flex-col gap-2">
-                <FormLabel>{t("accountNodeId.label")}</FormLabel>
-                <Select
-                  name={accountField.name}
-                  value={accountField.value ?? "automatic"}
-                  onValueChange={(value) =>
-                    accountField.onChange(
-                      value === "automatic" ? undefined : value,
-                    )
-                  }
-                  disabled={disabled}
-                >
-                  <FormControl>
-                    <SelectTrigger className="h-10">
-                      <SelectValue
-                        placeholder={t("accountNodeId.placeholder")}
-                      />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="automatic">
-                      {t("accountNodeId.automatic")}
-                    </SelectItem>
-                    {paymentAccounts.map(({ id, code, name }) => (
-                      <SelectItem key={id} value={id}>
-                        {code} {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {fieldState.error && <FormMessage t={t} />}
-              </FormItem>
-            )}
+        {companyId && (
+          <AccountFieldWidget
+            fieldName="accountNodeId"
+            field={{
+              ...withValue(field.children.accountNodeId, undefined, null),
+              placeholder: "accountNodeId.automatic",
+            }}
+            companyId={companyId}
+            subtypes={paymentAccountSubtypes}
+            nameFirst
           />
         )}
       </AdminFormSection>
@@ -512,7 +447,10 @@ export function InvoiceRecordPaymentWidget({
         </Collapsible>
       )}
       {companyId && (gap !== 0 || writesOff || keepsAdvance) && (
-        <AdminFormSection title={t("widget.difference")} columns={2}>
+        <AdminFormMore
+          title={t("widget.difference")}
+          expanded={gap > 0 || writesOff || keepsAdvance}
+        >
           {(gap > 0 || keepsAdvance) && (
             <Div className="col-span-full">
               <BooleanFieldWidget
@@ -534,7 +472,7 @@ export function InvoiceRecordPaymentWidget({
             fieldName="writeOffReason"
             field={withValue(field.children.writeOffReason, undefined, null)}
           />
-        </AdminFormSection>
+        </AdminFormMore>
       )}
     </AdminForm>
   );

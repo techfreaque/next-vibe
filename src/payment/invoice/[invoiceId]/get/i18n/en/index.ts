@@ -151,6 +151,8 @@ export const translations = {
     partlyPaid: "Partly paid",
     issueInvoice: "Issue invoice",
     details: "Invoice details",
+    correctInvoice: "Correct",
+    emailSent: "Email sent",
     createCreditNote: "Create credit note",
     back: "Back",
     submit: "Look up invoice",

@@ -148,6 +148,7 @@ export const translations: typeof enTranslations = {
     submit: "पेमेंट दर्ज करें",
     paymentRecorded: "पेमेंट सफलतापूर्वक दर्ज हुआ।",
     viewInvoice: "इनवॉइस देखें",
+    useFullAmount: "पूरी रकम भरें {{amount}}",
     amountDue: "{{amount}} बाकी",
     notOpenTitle: "यह इनवॉइस खुला नहीं है",
     notOpenMessage:

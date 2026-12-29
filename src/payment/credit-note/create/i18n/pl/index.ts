@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection: "Wpisz niższą cenę, która zmniejszy kwotę faktury.",
+      alreadyCorrected:
+        "Cena tej pozycji została już poprawiona. Otwórz korektę, aby zobaczyć zmianę.",
       creditLines:
         "Wpisz dodatnie ilości i użyj stawek VAT z faktury pierwotnej.",
       creditLimit: "To więcej, niż można jeszcze skorygować na tej fakturze.",
@@ -85,6 +88,11 @@ export const translations: typeof enTranslations = {
       description: "Nota kredytowa utworzona i zapis księgowy zaksięgowany",
     },
     widget: {
+      correctPrice: "Popraw cenę na fakturze",
+      chooseLine: "Która pozycja ma błędną cenę?",
+      newPrice: "Prawidłowa cena jednostkowa bez VAT",
+      openAfter: "Do zapłaty po korekcie {{amount}}",
+      sendNote: "Wyślij korektę",
       readFailed: "Nie udało się pobrać wybranej faktury",
       retryRead: "Wczytaj fakturę ponownie",
       number: "Numer korekty",

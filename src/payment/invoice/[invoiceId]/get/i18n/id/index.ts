@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
     partlyPaid: "Dibayar sebagian",
     issueInvoice: "Terbitkan faktur",
     details: "Rincian faktur",
+    correctInvoice: "Koreksi",
+    emailSent: "Email terkirim",
     createCreditNote: "Buat nota kredit",
     back: "Kembali",
     submit: "Cari faktur",

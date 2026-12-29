@@ -103,6 +103,16 @@ const { POST } = createEndpoint({
         schema: z.string().min(1).max(1000),
       }),
 
+      correction: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.widget.correctPrice",
+        schema: z
+          .object({ lineId: z.uuid(), unitPrice: z.number().nonnegative() })
+          .partial()
+          .optional(),
+      }),
+
       lineItems: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

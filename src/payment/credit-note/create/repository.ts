@@ -41,6 +41,7 @@ import {
 import { readCustomerCreditCents } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
@@ -53,6 +54,7 @@ import {
   tagPostedLines,
 } from "../../invoice/line/shared/accounting";
 import { calculateInvoiceLine } from "../../invoice/line/shared/amounts";
+import { creditForCorrectedPrice } from "./amount-lines";
 import type {
   CreditNoteCreateRequestOutput,
   CreditNoteCreateResponseOutput,
@@ -99,7 +101,7 @@ export class CreditNoteCreateRepository {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      if (data.lineItems?.length === 0) {
+      if (data.lineItems?.length === 0 && !data.correction) {
         return fail({
           message: t("post.errors.creditLines"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -205,14 +207,61 @@ export class CreditNoteCreateRepository {
     );
     const rates = new Set(originalLines.map((line) => line.taxRate));
 
-    const settledLines = data.settledLines;
+    const issuedCreditScope = and(
+      eq(paymentInvoices.companyId, data.companyId),
+      eq(paymentInvoices.currency, original.currency),
+      eq(paymentInvoices.status, InvoiceStatus.OPEN),
+      sql`${paymentInvoices.amount} < 0`,
+      sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${original.id}`,
+    );
+    let settledLines = data.settledLines;
+    if (data.correction) {
+      const line = originalLines.find(
+        ({ id }) => id === data.correction?.lineId,
+      );
+      const difference =
+        line &&
+        creditForCorrectedPrice(
+          line,
+          data.correction.unitPrice,
+          lineSettlement,
+        );
+      if (!line || !difference || data.settledLines || data.lineItems?.length) {
+        return fail({
+          message: t("post.errors.invalidCorrection"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const [previousCorrection] = await tx
+        .select({ id: paymentInvoices.id })
+        .from(paymentInvoices)
+        .where(
+          and(
+            issuedCreditScope,
+            sql`${paymentInvoices.metadata}->>'correctedLineId' = ${line.id}`,
+          ),
+        )
+        .limit(1);
+      if (previousCorrection) {
+        return fail({
+          message: t("post.errors.alreadyCorrected"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      settledLines = [{ ...line, ...difference }];
+    }
     const partial = Boolean(settledLines ?? data.lineItems?.length);
     const creditLines = settledLines
       ? settledLines.map((line) => ({
-          ...line,
+          description: line.description,
+          quantity: line.quantity,
           unitPrice: -line.unitPrice,
+          taxRate: line.taxRate,
           taxAmount: -line.taxAmount,
           lineTotal: -line.lineTotal,
+          productId: line.productId,
+          revenueAccountId: line.revenueAccountId,
+          dimensionId: line.dimensionId,
         }))
       : data.lineItems?.length
         ? data.lineItems.map((line) => {
@@ -277,13 +326,6 @@ export class CreditNoteCreateRepository {
       });
     }
 
-    const issuedCreditScope = and(
-      eq(paymentInvoices.companyId, data.companyId),
-      eq(paymentInvoices.currency, original.currency),
-      eq(paymentInvoices.status, InvoiceStatus.OPEN),
-      sql`${paymentInvoices.amount} < 0`,
-      sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${original.id}`,
-    );
     const issuedCredits = tx
       .select({
         grossCents: sql<string>`-${paymentInvoices.amount} * 100`.as(
@@ -539,9 +581,11 @@ export class CreditNoteCreateRepository {
       .object({
         customerId: z.string().optional(),
         customerName: z.string().optional(),
+        customerEmail: z.email().optional().catch(undefined),
         taxExemptionNotice: z.string().optional(),
       })
       .safeParse(original.metadata);
+    const legal = readLegalSnapshot(original.metadata);
     await tx.insert(paymentInvoices).values({
       id: creditNoteId,
       userId,
@@ -556,6 +600,11 @@ export class CreditNoteCreateRepository {
       notes: data.reason,
       metadata: {
         originalInvoiceId: original.id,
+        originalInvoiceNumber:
+          original.invoiceNumber ?? original.providerInvoiceId,
+        correctedLineId: data.correction?.lineId,
+        customerEmail: metadata.data?.customerEmail,
+        legal: legal ?? undefined,
         reason: data.reason,
         customerId: metadata.success ? metadata.data.customerId : undefined,
         customerName: metadata.success ? metadata.data.customerName : undefined,

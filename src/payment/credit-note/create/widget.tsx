@@ -33,12 +33,13 @@ import { type JSX, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
+import deliverDefinition from "@/payment/invoice/[invoiceId]/deliver/definition";
 import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
 import refundDefinition from "@/payment/invoice/[invoiceId]/refund/definition";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
-import { creditLinesForAmount } from "./amount-lines";
+import { creditForCorrectedPrice, creditLinesForAmount } from "./amount-lines";
 import type definition from "./definition";
 
 /** Credit an amount, single lines, or the whole invoice. */
@@ -75,6 +76,7 @@ export function CreditNoteCreateWidget({
   const invoiceId = note?.invoiceId ?? selectedInvoiceId;
   const companyId = form.watch("companyId");
   const items = form.watch("lineItems");
+  const correction = form.watch("correction");
   const verify = interactive && Boolean(invoiceId);
   const options = useMemo(
     () => ({
@@ -107,10 +109,16 @@ export function CreditNoteCreateWidget({
     invoice.remainingCredit < Number(invoice.amount);
   // No lines means the whole invoice: only the chosen "full" may send that.
   useEffect(() => {
-    if (interactive && mode !== "full" && !note?.id && items === undefined) {
+    if (
+      interactive &&
+      mode !== "full" &&
+      !correction &&
+      !note?.id &&
+      items === undefined
+    ) {
       form.setValue("lineItems", []);
     }
-  }, [form, interactive, items, mode, note?.id]);
+  }, [correction, form, interactive, items, mode, note?.id]);
   const money = (amount: number | string): string =>
     invoice ? formatMoney(amount, invoice.currency, locale) : "";
   const readPending = verify && (read?.isLoading || read?.isFetching);
@@ -151,6 +159,19 @@ export function CreditNoteCreateWidget({
             <P>{note.reason}</P>
             {interactive && (
               <Div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  className="h-auto min-h-10 whitespace-normal text-start"
+                  onClick={() =>
+                    navigation.push(deliverDefinition.POST, {
+                      urlPathParams: { invoiceId: note.id },
+                      renderInModal: true,
+                      data: { documentType: "credit_note" },
+                    })
+                  }
+                >
+                  {t("post.widget.sendNote")}
+                </Button>
                 {Boolean(data?.customerCredit) && (
                   <Button
                     type="button"
@@ -167,7 +188,7 @@ export function CreditNoteCreateWidget({
                 )}
                 <Button
                   type="button"
-                  variant={data?.customerCredit ? "outline" : "default"}
+                  variant="outline"
                   className="h-auto min-h-10 whitespace-normal text-start"
                   onClick={() => openDocument(note.id)}
                 >
@@ -232,10 +253,25 @@ export function CreditNoteCreateWidget({
     invoice.companyId === companyId &&
     invoice.canCreateCreditNote &&
     remaining !== undefined;
+  const correctableLines =
+    invoice?.lines.filter((line) => line.lineTotal > 0 && line.unitPrice > 0) ??
+    [];
+  const selectedLine = correctableLines.find(
+    (line) => line.id === correction?.lineId,
+  );
+  const difference =
+    selectedLine &&
+    creditForCorrectedPrice(
+      selectedLine,
+      correction?.unitPrice,
+      invoice?.lineSettlement,
+    );
   const full = items === undefined;
   // Single lines are entered first and checked as a whole before they post.
-  const editingItems = interactive && mode === "items" && !reviewing;
-  const reviewingItems = interactive && mode === "items" && reviewing;
+  const editingItems =
+    interactive && !correction && mode === "items" && !reviewing;
+  const reviewingItems =
+    interactive && !correction && mode === "items" && reviewing;
   const lineAmounts = (items ?? []).map(
     (line) =>
       calculateInvoiceLine(
@@ -247,14 +283,16 @@ export function CreditNoteCreateWidget({
         invoice?.lineSettlement,
       ).lineTotal,
   );
-  const credit = full
-    ? Number(invoice?.amount)
-    : Math.round(
-        lineAmounts.reduce(
-          (sum, amount) => sum + Math.round(amount * 10000),
-          0,
-        ) / 100,
-      ) / 100;
+  const credit = correction
+    ? (difference?.lineTotal ?? 0)
+    : full
+      ? Number(invoice?.amount)
+      : Math.round(
+          lineAmounts.reduce(
+            (sum, amount) => sum + Math.round(amount * 10000),
+            0,
+          ) / 100,
+        ) / 100;
   const validAmount =
     Number.isFinite(credit) &&
     credit > 0 &&
@@ -301,7 +339,7 @@ export function CreditNoteCreateWidget({
   );
   return (
     <AdminForm
-      title={t("post.title")}
+      title={t(correction ? "post.widget.correctPrice" : "post.title")}
       about={
         invoice
           ? [
@@ -325,9 +363,10 @@ export function CreditNoteCreateWidget({
           >
             {t("post.widget.reviewCredit")}
           </Button>
-        ) : validAmount && !readPending ? (
+        ) : correction || (validAmount && !readPending) ? (
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "post.widget.issue" }}
+            disabled={!validAmount || readPending}
           />
         ) : null
       }
@@ -344,7 +383,7 @@ export function CreditNoteCreateWidget({
         ) : undefined
       }
     >
-      {!reviewingItems && chooseButton && (
+      {!correction && !reviewingItems && chooseButton && (
         <Div className="flex">{chooseButton}</Div>
       )}
       {readPending && <LoadingBlock />}
@@ -367,13 +406,15 @@ export function CreditNoteCreateWidget({
       )}
       {eligible && (
         <>
-          <P className="font-medium">
-            {t("post.widget.amountLabel", {
-              label: t("post.widget.available"),
-              amount: money(remaining),
-            })}
-          </P>
-          {!reviewingItems && (
+          {!correction && (
+            <P className="font-medium">
+              {t("post.widget.amountLabel", {
+                label: t("post.widget.available"),
+                amount: money(remaining),
+              })}
+            </P>
+          )}
+          {!correction && !reviewingItems && (
             <Div className="flex flex-wrap gap-2">
               {CREDIT_MODES.filter(
                 (option) => option !== "full" || !partlyCredited,
@@ -395,7 +436,77 @@ export function CreditNoteCreateWidget({
               ))}
             </Div>
           )}
-          {interactive && mode === "amount" && (
+          {correction && (
+            <>
+              <Div className="flex flex-col gap-2">
+                <P className="text-sm font-medium">
+                  {t("post.widget.chooseLine")}
+                </P>
+                <Div className="flex flex-wrap gap-2">
+                  {correctableLines.map((line) => (
+                    <Button
+                      key={line.id}
+                      type="button"
+                      size="sm"
+                      variant={
+                        selectedLine?.id === line.id ? "default" : "outline"
+                      }
+                      aria-pressed={selectedLine?.id === line.id}
+                      className="h-auto min-h-9 max-w-full whitespace-normal text-start"
+                      onClick={() =>
+                        form.setValue(
+                          "correction",
+                          { lineId: line.id },
+                          { shouldDirty: true },
+                        )
+                      }
+                    >
+                      {t("post.widget.amountLabel", {
+                        label: line.description,
+                        amount: money(line.unitPrice),
+                      })}
+                    </Button>
+                  ))}
+                </Div>
+              </Div>
+              {selectedLine && (
+                <Div className="flex max-w-xs flex-col gap-2">
+                  <Label htmlFor="corrected-unit-price">
+                    {t("post.widget.newPrice")}
+                  </Label>
+                  <DecimalInput
+                    key={selectedLine.id}
+                    id="corrected-unit-price"
+                    value={correction.unitPrice}
+                    locale={locale}
+                    presentation="money"
+                    currency={invoice.currency}
+                    suffix={invoice.currency}
+                    disabled={submitting}
+                    aria-invalid={
+                      correction.unitPrice !== undefined && !difference
+                    }
+                    onChange={(unitPrice) =>
+                      form.setValue("correction.unitPrice", unitPrice, {
+                        shouldDirty: true,
+                      })
+                    }
+                    onClear={() =>
+                      form.setValue("correction.unitPrice", undefined, {
+                        shouldDirty: true,
+                      })
+                    }
+                  />
+                  {correction.unitPrice !== undefined && !difference && (
+                    <P className="text-sm text-destructive" role="alert">
+                      {t("post.errors.invalidCorrection")}
+                    </P>
+                  )}
+                </Div>
+              )}
+            </>
+          )}
+          {!correction && interactive && mode === "amount" && (
             <Div className="flex max-w-xs flex-col gap-2">
               <Label htmlFor="credit-amount">
                 {t("post.widget.amountQuestion")}
@@ -537,7 +648,7 @@ export function CreditNoteCreateWidget({
               ))}
             </Div>
           )}
-          {!editingItems && (
+          {!correction && !editingItems && (
             <TextareaFieldWidget
               fieldName="reason"
               field={withValue(field.children.reason, undefined, null)}
@@ -556,6 +667,13 @@ export function CreditNoteCreateWidget({
               <P className="text-sm text-muted-foreground">
                 {t("post.widget.remainsAfter", {
                   amount: money(remaining - credit),
+                })}
+              </P>
+            )}
+            {correction && validAmount && (
+              <P className="text-sm text-muted-foreground">
+                {t("post.widget.openAfter", {
+                  amount: money(Math.max(0, invoice.amountDue - credit)),
                 })}
               </P>
             )}

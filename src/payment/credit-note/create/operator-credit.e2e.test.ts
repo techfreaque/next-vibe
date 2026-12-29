@@ -1,3 +1,4 @@
+import { scopedTranslation as unifiedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -180,8 +181,12 @@ describe("Operator invoice credit", () => {
         await page
           .locator('#admin-tools-toolbar[data-admin-ready="true"]')
           .waitFor();
+        await page.getByRole("button", {
+          name: unifiedTranslation.scopedT(locale).t("widgets.recordState.moreActions"),
+          exact: true,
+        }).click();
         await page
-          .getByRole("button", {
+          .getByRole("menuitem", {
             name: ti("widget.createCreditNote"),
             exact: true,
           })

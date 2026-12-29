@@ -35,6 +35,10 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection:
+        "Introduce un precio menor que reduzca el total de la factura.",
+      alreadyCorrected:
+        "El precio de este artículo ya se corrigió. Abre la nota de crédito para ver el cambio.",
       creditLines:
         "Introduce cantidades positivas y utiliza los tipos de IVA de la factura original.",
       creditLimit: "Es más de lo que aún puedes abonar en esta factura.",
@@ -85,6 +89,11 @@ export const translations: typeof enTranslations = {
       description: "Factura rectificativa creada y asiento contable registrado",
     },
     widget: {
+      correctPrice: "Corregir el precio de la factura",
+      chooseLine: "¿Qué artículo tiene el precio incorrecto?",
+      newPrice: "Precio unitario correcto sin IVA",
+      openAfter: "Pendiente tras la corrección {{amount}}",
+      sendNote: "Enviar nota de crédito",
       readFailed: "No se ha podido cargar la factura seleccionada",
       retryRead: "Volver a cargar la factura",
       number: "Número de la factura rectificativa",

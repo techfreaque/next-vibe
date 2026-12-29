@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       },
     },
     errors: {
+      invalidCorrection: "Digite um preço menor que reduza o total da fatura.",
+      alreadyCorrected:
+        "O preço deste item já foi corrigido. Abra a nota de crédito para ver a alteração.",
       creditLines:
         "Informe os itens do crédito com quantidades positivas e as alíquotas de IVA da fatura original.",
       creditLimit: "É mais do que ainda dá para creditar nesta fatura.",
@@ -85,6 +88,11 @@ export const translations: typeof enTranslations = {
       description: "Nota de crédito criada e lançamento contábil efetivado.",
     },
     widget: {
+      correctPrice: "Corrigir o preço na fatura",
+      chooseLine: "Qual item tem o preço errado?",
+      newPrice: "Preço unitário correto sem imposto",
+      openAfter: "A pagar após a correção {{amount}}",
+      sendNote: "Enviar nota de crédito",
       readFailed: "Não foi possível carregar a fatura selecionada.",
       retryRead: "Tentar carregar a fatura de novo",
       number: "Número da nota de crédito",

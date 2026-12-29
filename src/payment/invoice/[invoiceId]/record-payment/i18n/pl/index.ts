@@ -152,6 +152,7 @@ export const translations: typeof enTranslations = {
     submit: "Zarejestruj płatność",
     paymentRecorded: "Płatność została zarejestrowana.",
     viewInvoice: "Zobacz fakturę",
+    useFullAmount: "Wstaw pełną kwotę {{amount}}",
     amountDue: "{{amount}} do zapłaty",
     notOpenTitle: "Ta faktura nie jest otwarta",
     notOpenMessage:

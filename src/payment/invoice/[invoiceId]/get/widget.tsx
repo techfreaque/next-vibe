@@ -182,7 +182,6 @@ export function InvoiceGetWidget({
       urlPathParams: { invoiceId: data.id },
       renderInModal: true,
       popNavigationOnSuccess: 1,
-      data: { amount: data.amountDue },
     });
   };
 
@@ -348,6 +347,7 @@ export function InvoiceGetWidget({
       renderInModal: true,
       data: {
         recipientName: data.customerName ?? undefined,
+        documentType: data.creditedInvoice ? "credit_note" : "invoice",
         isResend: false,
       },
     });
@@ -402,13 +402,25 @@ export function InvoiceGetWidget({
       urlPathParams: { invoiceId: data.id },
       renderInModal: true,
     });
-  const createCredit = (): void => {
+  const createCredit = (correctPrice = false): void => {
     const companyId = data.companyId;
     if (companyId) {
       void import("@/payment/credit-note/create/definition").then(
         ({ default: credit }) => {
           navigate(credit.POST, {
-            data: { companyId, invoiceId: data.id },
+            data: {
+              companyId,
+              invoiceId: data.id,
+              ...(correctPrice && {
+                correction: {
+                  lineId:
+                    data.lines.length === 1 ? data.lines[0]?.id : undefined,
+                },
+                reason: credit.POST.scopedTranslation
+                  .scopedT(locale)
+                  .t("post.widget.correctPrice"),
+              }),
+            },
             renderInModal: true,
           });
           return undefined;
@@ -423,6 +435,13 @@ export function InvoiceGetWidget({
     totalAmount > 0 &&
     (isOpen || data.status === InvoiceStatus.PAID);
   const moreActions: AdminRecordAction[] = [];
+  if (canCredit) {
+    moreActions.push({
+      key: "credit",
+      label: t("widget.createCreditNote"),
+      onClick: () => createCredit(),
+    });
+  }
   if (isInteractive) {
     if (isDraft && data.canManage) {
       moreActions.push({
@@ -678,12 +697,15 @@ export function InvoiceGetWidget({
                       },
                     ]
                   : []),
-                ...(canCredit
+                ...(canCredit &&
+                data.lines.some(
+                  (line) => line.unitPrice > 0 && line.lineTotal > 0,
+                )
                   ? [
                       {
                         key: "credit",
-                        label: t("widget.createCreditNote"),
-                        onClick: createCredit,
+                        label: t("widget.correctInvoice"),
+                        onClick: () => createCredit(true),
                       },
                     ]
                   : []),
@@ -758,6 +780,12 @@ export function InvoiceGetWidget({
                   detail: money(refund.amount),
                 };
               }),
+              ...(data.sentEmails ?? []).map((email) => ({
+                id: email.id,
+                label: t("widget.emailSent"),
+                date: new Date(email.sentAt),
+                detail: email.recipientEmail,
+              })),
               ...(data.sentReminders ?? []).map((reminder) => ({
                 id: reminder.id,
                 label: reminderI18n.t(`stages.${reminder.stage}`),

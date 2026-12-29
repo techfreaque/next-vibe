@@ -44,6 +44,7 @@ import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import {
+  documentEmailDeliveries,
   paymentEstimates,
   paymentInvoiceLines,
   paymentInvoiceReceipts,
@@ -56,6 +57,7 @@ import {
   getCustomerAdvanceBalance,
   invoiceCustomerKey,
 } from "../apply-advance/advances";
+import { invoiceMailClaimSchema } from "../send/delivery-state";
 import { listInvoiceReminders } from "../send-reminder/history";
 import type {
   InvoiceGetResponseOutput,
@@ -285,6 +287,35 @@ export class InvoiceGetRepository {
         ? await listSentReminders(invoice.id)
         : undefined;
 
+      const sentEmails = access.canManage
+        ? await db
+            .select({
+              id: documentEmailDeliveries.id,
+              sentAt: documentEmailDeliveries.sentAt,
+              recipientEmail: documentEmailDeliveries.recipientEmail,
+            })
+            .from(documentEmailDeliveries)
+            .where(
+              and(
+                eq(documentEmailDeliveries.documentId, invoice.id),
+                eq(
+                  documentEmailDeliveries.documentType,
+                  invoice.providerInvoiceId?.startsWith("CN-")
+                    ? "credit_note"
+                    : "invoice",
+                ),
+                eq(documentEmailDeliveries.status, "sent"),
+              ),
+            )
+            .orderBy(desc(documentEmailDeliveries.sentAt))
+            .limit(50)
+        : [];
+      const linkMail = access.canManage
+        ? z
+            .object({ invoiceEmailDelivery: invoiceMailClaimSchema })
+            .safeParse(invoice.metadata).data?.invoiceEmailDelivery
+        : undefined;
+
       const remainingCredit =
         Math.max(
           0,
@@ -361,6 +392,23 @@ export class InvoiceGetRepository {
         receipts,
         recentReminders,
         sentReminders,
+        sentEmails: access.canManage
+          ? [
+              ...sentEmails.map((email) => ({
+                ...email,
+                sentAt: email.sentAt.toISOString(),
+              })),
+              ...(linkMail?.status === "accepted"
+                ? [
+                    {
+                      id: linkMail.attemptId,
+                      sentAt: linkMail.updatedAt,
+                      recipientEmail: linkMail.recipient,
+                    },
+                  ]
+                : []),
+            ]
+          : undefined,
         lines: lines.map((l) => ({
           id: l.id,
           description: l.description,
