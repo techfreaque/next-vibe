@@ -335,7 +335,7 @@ export const translations = {
     },
     widget: {
       consequence:
-        "You owe the supplier less, and the cost and the input VAT go down by the same amount. If the credited bill is still open, the credit is used on it right away.",
+        "You owe the supplier less. The entry adjusts the cost and input VAT. If the credited bill is still open, the credit is used on it right away.",
       stockHint:
         "Stock is not changed by a credit note. Book returned goods as a stock movement.",
       submit: "Post",

@@ -347,7 +347,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Vous devez moins au fournisseur ; la charge et la TVA déductible baissent d’autant. Si la facture est encore ouverte, l’avoir lui est imputé tout de suite.",
+        "Vous devez moins au fournisseur. L’écriture ajuste la charge et la TVA déductible. Si la facture est encore ouverte, l’avoir lui est imputé tout de suite.",
       stockHint:
         "Un avoir ne modifie pas le stock. Enregistrez les marchandises retournées comme mouvement de stock.",
       submit: "Comptabiliser",

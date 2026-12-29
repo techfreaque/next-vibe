@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Émettre la facture",
     titleShort: "Émettre la facture",
     description:
-      "La facture reçoit son numéro définitif et entre dans vos comptes. Ensuite, vous ne pourrez que l'annuler ou la corriger par un avoir. Aucun e-mail n'est envoyé.",
+      "La facture reçoit son numéro définitif et entre dans vos comptes. Ensuite, vous ne pourrez que l'annuler ou la corriger par un avoir.",
     form: {
       title: "Émettre la facture",
       description: "Un lien client sera disponible après émission.",

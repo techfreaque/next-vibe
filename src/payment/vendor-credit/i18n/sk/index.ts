@@ -339,7 +339,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Dodávateľovi dlhujete menej a náklad aj DPH na vstupe klesnú o rovnakú sumu. Ak je faktúra ešte otvorená, dobropis sa na ňu hneď použije.",
+        "Dodávateľovi dlhujete menej. Zaúčtovanie upraví náklad a DPH na vstupe. Ak je faktúra ešte otvorená, dobropis sa na ňu hneď použije.",
       stockHint:
         "Dobropis nemení stav zásob. Vrátený tovar zaúčtujte ako skladový pohyb.",
       submit: "Zaúčtovať",

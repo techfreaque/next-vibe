@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Rechnung ausstellen",
     titleShort: "Rechnung ausstellen",
     description:
-      "Die Rechnung bekommt ihre endgültige Nummer und wird verbucht. Danach lässt sie sich nur noch stornieren oder per Gutschrift berichtigen. Es wird keine E-Mail verschickt.",
+      "Die Rechnung bekommt ihre endgültige Nummer und wird verbucht. Danach lässt sie sich nur noch stornieren oder per Gutschrift berichtigen.",
     form: {
       title: "Rechnung ausstellen",
       description: "Nach der Ausstellung steht ein Link für den Kunden bereit.",

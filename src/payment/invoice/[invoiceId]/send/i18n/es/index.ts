@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Emitir factura",
     titleShort: "Emitir factura",
     description:
-      "La factura recibe su número definitivo y pasa a tu contabilidad. Después solo podrás anularla o corregirla con una nota de crédito. No se envía ningún correo.",
+      "La factura recibe su número definitivo y pasa a tu contabilidad. Después solo podrás anularla o corregirla con una nota de crédito.",
     form: {
       title: "Emitir factura",
       description: "Tras emitirla se generará un enlace para el cliente.",

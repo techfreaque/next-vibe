@@ -342,7 +342,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Deve menos ao fornecedor, e o custo e o IVA dedutível descem no mesmo valor. Se a fatura ainda estiver em aberto, o crédito é usado nela de imediato.",
+        "Fica a dever menos ao fornecedor. O lançamento ajusta o custo e o IVA dedutível. Se a fatura ainda estiver em aberto, o crédito é usado nela de imediato.",
       stockHint:
         "A nota de crédito não mexe no estoque. Lance a mercadoria devolvida como movimentação de estoque.",
       submit: "Lançar",

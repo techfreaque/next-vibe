@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Wystaw fakturę",
     titleShort: "Wystaw fakturę",
     description:
-      "Faktura dostanie ostateczny numer i trafi do ksiąg. Potem można ją już tylko anulować albo poprawić korektą. Żaden e-mail nie zostanie wysłany.",
+      "Faktura dostanie ostateczny numer i trafi do ksiąg. Potem można ją już tylko anulować albo poprawić korektą.",
     form: {
       title: "Wystaw fakturę",
       description: "Po wystawieniu otrzymasz link dla klienta.",

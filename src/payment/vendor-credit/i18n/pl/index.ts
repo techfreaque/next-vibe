@@ -338,7 +338,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Jesteś winien dostawcy mniej, a koszt i VAT naliczony maleją o tę samą kwotę. Jeśli faktura jest jeszcze otwarta, nota od razu ją pomniejsza.",
+        "Masz mniej do zapłaty dostawcy. Księgowanie koryguje koszt i VAT naliczony. Jeśli faktura jest jeszcze otwarta, nota od razu ją pomniejsza.",
       stockHint:
         "Korekta nie zmienia stanu magazynu. Zwrócony towar zaksięguj jako ruch magazynowy.",
       submit: "Zaksięguj",

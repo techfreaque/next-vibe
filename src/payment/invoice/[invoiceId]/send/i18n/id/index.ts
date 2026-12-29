@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Terbitkan faktur",
     titleShort: "Terbitkan faktur",
     description:
-      "Faktur mendapat nomor resmi dan masuk ke pembukuan. Setelah itu faktur hanya bisa dibatalkan atau dikoreksi dengan nota kredit. Tidak ada email yang dikirim.",
+      "Faktur mendapat nomor resmi dan masuk ke pembukuan. Setelah itu faktur hanya bisa dibatalkan atau dikoreksi dengan nota kredit.",
     form: {
       title: "Terbitkan faktur",
       description: "Buat tautan tampilan pelanggan setelah diterbitkan.",

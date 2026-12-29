@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Vystaviť faktúru",
     titleShort: "Vystaviť faktúru",
     description:
-      "Faktúra dostane konečné číslo a zaúčtuje sa. Potom ju môžete už len stornovať alebo opraviť dobropisom. Žiadny e-mail sa neodošle.",
+      "Faktúra dostane konečné číslo a zaúčtuje sa. Potom ju môžete už len stornovať alebo opraviť dobropisom.",
     form: {
       title: "Vystaviť faktúru",
       description: "Po vystavení vytvorte odkaz na faktúru pre zákazníka.",

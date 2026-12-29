@@ -354,7 +354,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Du schuldest dem Lieferanten weniger. Aufwand und Vorsteuer sinken um denselben Betrag. Ist die Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
+        "Du schuldest dem Lieferanten weniger. Die Buchung korrigiert Aufwand und Vorsteuer. Ist die Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
       stockHint:
         "Eine Gutschrift ändert den Lagerbestand nicht. Erfasse zurückgeschickte Ware als Lagerbewegung.",
       submit: "Buchen",

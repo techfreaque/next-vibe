@@ -8,7 +8,7 @@ export const translations = {
     title: "Issue invoice",
     titleShort: "Issue invoice",
     description:
-      "The invoice gets its final number and goes into your books. After that you can only cancel it or correct it with a credit note. No email goes out.",
+      "The invoice gets its final number and goes into your books. After that you can only cancel it or correct it with a credit note.",
     form: {
       title: "Issue invoice",
       description: "Create a customer view link after issuing.",
