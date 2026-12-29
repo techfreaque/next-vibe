@@ -70890,7 +70890,27 @@ const chunk7: EndpointMeta[] = [
     category: "devTools",
     subCategory: "serverManagement",
     tags: ["Stan operacyjny"],
-    examples: { responses: { default: { open: 8, recent: 2 } } },
+    examples: {
+      inputs: { default: {} },
+      responses: {
+        default: {
+          open: 8,
+          recent: 2,
+          view: {
+            dashboard: "ops-error-counts",
+            title: "Error counts",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
+        },
+      },
+    },
   },
   {
     toolName: "ops-error-partition-status",
