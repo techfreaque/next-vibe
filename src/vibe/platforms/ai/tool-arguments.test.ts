@@ -2970,6 +2970,21 @@ describe("model tool arguments", () => {
       toolName: IMAGE_GEN_ALIAS,
       input: { ...input, model: ImageGenModelId.QWEN_EDIT },
     })).toMatchObject({ success: true });
+    const unsupportedEditRatio = {
+      ...input,
+      model: ImageGenModelId.QWEN_EDIT,
+      aspectRatio: "1:2",
+    };
+    for (const [schema, args] of [
+      [nativeSchema, unsupportedEditRatio],
+      [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input: unsupportedEditRatio }],
+    ] as const) {
+      const result = await schema.validate?.(args);
+      expect(result).toMatchObject({ success: false });
+      if (result && !result.success) {
+        expect(result.error.message).toContain("keeps the reference's shape");
+      }
+    }
     const textOnlyEdit = await wrappedSchema.validate?.({
       toolName: IMAGE_GEN_ALIAS,
       input: { ...input, model: ImageGenModelId.FLUX_PRO },

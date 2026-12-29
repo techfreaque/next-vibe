@@ -73,6 +73,7 @@ import {
   getBestImageGenModel,
   getImageGenModelById,
   getImageGenRoutes,
+  IMAGE_ASPECT_RATIO_CHOICES,
   imageGenModelDefinitions,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
@@ -1937,7 +1938,9 @@ async function imageModelIssues(
     ServerDefaultContext,
     "locale" | "toolExecutionContext" | "user"
   >,
-): Promise<Array<{ field: "model" | "prompt"; message: string }>> {
+): Promise<
+  Array<{ field: "model" | "prompt" | "aspectRatio"; message: string }>
+> {
   if (
     !input ||
     typeof input !== "object" ||
@@ -1979,7 +1982,23 @@ async function imageModelIssues(
   const reference =
     typeof input["inputMediaUrl"] === "string" &&
     Boolean(input["inputMediaUrl"]);
-  const issues: Array<{ field: "model" | "prompt"; message: string }> = [];
+  const issues: Array<{
+    field: "model" | "prompt" | "aspectRatio";
+    message: string;
+  }> = [];
+  const ratio = input["aspectRatio"];
+  if (
+    reference &&
+    isModelOptionImageBased(model) &&
+    model.editKeepsReferenceAspectRatio === true &&
+    typeof ratio === "string" &&
+    !IMAGE_ASPECT_RATIO_CHOICES.some((choice) => choice === ratio)
+  ) {
+    issues.push({
+      field: "aspectRatio",
+      message: t("post.aspectRatio.description"),
+    });
+  }
   if (reference && textOnlyImageModel(model.id)) {
     issues.push({
       field: "model",
