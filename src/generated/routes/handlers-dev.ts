@@ -26,21 +26,37 @@ let routeImportQueue: Promise<GenericHandlerBase | null | undefined> =
 const routeHandlerCache = new Map<string, GenericHandlerBase | null>();
 
 /**
- * Routes imported with the bundle-ignore hint (WEB_OFF + fs-scanning tools).
+ * WEB_OFF routes: command line tools, imported with the bundle-ignore hint.
  * Their bare "@/..." specifier resolves only where tsconfig paths apply (bun
  * CLI, Vite dev). Inside the Next.js server bundle they are not part of the
  * build: importing one fails with "Cannot find package '@/vibe'".
  */
 const BUNDLE_EXCLUDED_PATHS = new Set<string>([
+  "b",
+  "build",
   "builder",
   "c",
   "cc",
   "check",
   "config",
   "config-create",
-  "contacts-verify",
-  "contacts_verification_check_POST",
   "create-config",
+  "d",
+  "db:migrate",
+  "db:ping",
+  "db:seed",
+  "db:studio",
+  "db:utils",
+  "dbutils",
+  "deps",
+  "dev",
+  "dgen",
+  "docker",
+  "docker-utils",
+  "electron",
+  "electron:build",
+  "electron:dev",
+  "electron:start",
   "gen",
   "generate",
   "generate-all",
@@ -53,7 +69,78 @@ const BUNDLE_EXCLUDED_PATHS = new Set<string>([
   "guard:start",
   "guard:status",
   "guard:stop",
+  "headless-client",
+  "image-push",
+  "install",
+  "interactive-capture",
+  "interactive-send-keys",
+  "leads_outreach_dispatch_pacing_GET",
+  "leads_outreach_dispatch_send-batch_POST",
+  "leads_outreach_dispatch_send-followups_POST",
+  "leads_outreach_dispatch_verify-address_POST",
+  "m",
+  "mcp",
+  "migrate",
+  "nowpayments",
+  "ops-deploy",
+  "outreach-pacing",
+  "outreach-send-batch",
+  "outreach-send-followups",
+  "outreach-verify-address",
+  "payment_bill_duplicate-review_POST",
+  "payment_providers_nowpayments_cli_POST",
+  "payment_providers_stripe_cli_POST",
+  "payment_providers_whop_cli_POST",
+  "ping",
+  "pub",
+  "publish",
+  "re",
+  "rebuild",
+  "release",
+  "runner",
+  "s",
+  "seed",
+  "setup",
+  "setup:uninstall",
+  "setup:update",
+  "sql",
+  "stage",
+  "start",
+  "stripe",
+  "stripe-cli",
+  "stt",
+  "studio",
+  "t",
+  "task-runner",
+  "test",
+  "unified-runner",
+  "uninstall",
+  "update",
+  "update-model-prices",
+  "vibe_agent_models_model-prices_GET",
+  "vibe_agent_speech-to-text_hotkey_POST",
   "vibe_core_generators_POST",
+  "vibe_core_setup_install_POST",
+  "vibe_core_setup_uninstall_POST",
+  "vibe_database_generate_POST",
+  "vibe_database_migrate_POST",
+  "vibe_database_ping_POST",
+  "vibe_database_seed_POST",
+  "vibe_database_sql_POST",
+  "vibe_database_studio_POST",
+  "vibe_database_utils_GET",
+  "vibe_database_utils_docker-operations_POST",
+  "vibe_platforms_cli_interactive_capture_POST",
+  "vibe_platforms_cli_interactive_send-keys_POST",
+  "vibe_platforms_electron_build_POST",
+  "vibe_platforms_electron_start_POST",
+  "vibe_platforms_headless-client_POST",
+  "vibe_platforms_mcp_serve_POST",
+  "vibe_platforms_web_build_POST",
+  "vibe_platforms_web_dev_POST",
+  "vibe_platforms_web_rebuild_POST",
+  "vibe_platforms_web_start_POST",
+  "vibe_tasks_unified-runner_POST",
   "vibe_tooling_builder_POST",
   "vibe_tooling_check_POST",
   "vibe_tooling_check_config_POST",
@@ -61,6 +148,13 @@ const BUNDLE_EXCLUDED_PATHS = new Set<string>([
   "vibe_tooling_guard_start_POST",
   "vibe_tooling_guard_status_POST",
   "vibe_tooling_guard_stop_POST",
+  "vibe_tooling_image-push_POST",
+  "vibe_tooling_ops_deploy_POST",
+  "vibe_tooling_release_POST",
+  "vibe_tooling_testing_test_POST",
+  "vibe_tooling_vibe-deps_POST",
+  "vibe_tooling_vibe-stage_POST",
+  "whop",
 ]);
 
 /**
@@ -573,11 +667,11 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "build": async () =>
     (await import("@/vibe/platforms/web/build/route")).tools.POST as GenericHandlerBase,
   "builder": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/builder/route")).tools.POST as GenericHandlerBase,
   "business-overview": async () =>
     (await import("@/analytics/business/overview/route")).tools.GET as GenericHandlerBase,
   "c": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
   "campaign-journey-variants": async () =>
     (await import("@/leads/campaigns/journey-variants/route")).tools.GET as GenericHandlerBase,
   "campaign-queue": async () =>
@@ -605,7 +699,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "catalog-product-get": async () =>
     (await import("@/products/catalog/[productId]/get/route")).tools.GET as GenericHandlerBase,
   "cc": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
   "chart-of-accounts_account_accountId_deactivate_POST": async () =>
     (await import("@/chart-of-accounts/account/[accountId]/deactivate/route")).tools.POST as GenericHandlerBase,
   "chart-of-accounts_account_accountId_get_GET": async () =>
@@ -781,7 +875,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "chat-upvotes-total": async () =>
     (await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/route")).tools.POST as GenericHandlerBase,
   "check": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
   "click-tracking": async () =>
     (await import("@/leads/tracking/route")).tools.GET as GenericHandlerBase,
   "client-overview": async () =>
@@ -989,9 +1083,9 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "concat_video": async () =>
     (await import("@/vibe/agent/media/video-concat/route")).tools.POST as GenericHandlerBase,
   "config": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
   "config-create": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
   "connect-bank": async () =>
     (await import("@/finance/bank-connections/enable-banking/connect/route")).tools.POST as GenericHandlerBase,
   "connect-remote": async () =>
@@ -1045,7 +1139,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "contacts-verifications": async () =>
     (await import("@/contacts/verification/list/route")).tools.GET as GenericHandlerBase,
   "contacts-verify": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
   "contacts-verify-recheck": async () =>
     (await import("@/contacts/verification/recheck/route")).tools.POST as GenericHandlerBase,
   "contacts_partner_bulk-update_PATCH": async () =>
@@ -1061,7 +1155,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "contacts_partner_partnerId_update_PATCH": async () =>
     (await import("@/contacts/partner/[partnerId]/update/route")).tools.PATCH as GenericHandlerBase,
   "contacts_verification_check_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
   "contacts_verification_list_GET": async () =>
     (await import("@/contacts/verification/list/route")).tools.GET as GenericHandlerBase,
   "contacts_verification_recheck_POST": async () =>
@@ -1175,7 +1269,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "cost-classify": async () =>
     (await import("@/chart-of-accounts/cost-behavior/classify/route")).tools.POST as GenericHandlerBase,
   "create-config": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
   "creator-referral-cost-history": async () =>
     (await import("@/payment/cost-backfill/route")).tools.POST as GenericHandlerBase,
   "credit-control-instalments": async () =>
@@ -1893,15 +1987,15 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "funnel-report": async () =>
     (await import("@/leads/analytics/funnel/route")).tools.GET as GenericHandlerBase,
   "gen": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
   "gen-key": async () =>
     (await import("@/vibe/env/settings/generate-key/route")).tools.GET as GenericHandlerBase,
   "general-ledger": async () =>
     (await import("@/chart-of-accounts/reports/general-ledger/route")).tools.GET as GenericHandlerBase,
   "generate": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
   "generate-all": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
   "generate-key": async () =>
     (await import("@/vibe/env/settings/generate-key/route")).tools.GET as GenericHandlerBase,
   "generate_image": async () =>
@@ -1933,23 +2027,23 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "growth-funnel-step": async () =>
     (await import("@/leads/growth/data-sources/funnel-step/route")).tools.POST as GenericHandlerBase,
   "guard": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
   "guard-destroy": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
   "guard-start": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
   "guard-stop": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
   "guard:destroy": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
   "guard:remove": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
   "guard:start": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
   "guard:status": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/status/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/status/route")).tools.POST as GenericHandlerBase,
   "guard:stop": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
   "guest-media-cleanup": async () =>
     (await import("@/vibe/agent/chat/storage/guest-media-cleanup/route")).tools.POST as GenericHandlerBase,
   "guest-work-handover": async () =>
@@ -5083,7 +5177,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "vibe_agent_web-search_yep_GET": async () =>
     (await import("@/vibe/agent/tools/web-search/yep/route")).tools.GET as GenericHandlerBase,
   "vibe_core_generators_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
   "vibe_core_installation-modules_GET": async () =>
     (await import("@/vibe/core/installation-modules/route")).tools.GET as GenericHandlerBase,
   "vibe_core_installation-modules_PATCH": async () =>
@@ -5281,19 +5375,19 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "vibe_tasks_watchdog_sweep_POST": async () =>
     (await import("@/vibe/tasks/watchdog/sweep/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_builder_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/builder/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_check_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_check_config_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_guard_destroy_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_guard_start_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_guard_status_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/status/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/status/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_guard_stop_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_image-push_POST": async () =>
     (await import("@/vibe/tooling/image-push/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_infra_cluster_init_POST": async () =>

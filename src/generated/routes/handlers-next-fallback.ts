@@ -117,18 +117,6 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/agent/tools/browser/wait-for/route")).tools.POST as GenericHandlerBase,
   "cluster-init": async () =>
     (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
-  "d": async () =>
-    (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
-  "db:seed": async () =>
-    (await import("@/vibe/database/seed/route")).tools.POST as GenericHandlerBase,
-  "db:studio": async () =>
-    (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
-  "db:utils": async () =>
-    (await import("@/vibe/database/utils/route")).tools.GET as GenericHandlerBase,
-  "dbutils": async () =>
-    (await import("@/vibe/database/utils/route")).tools.GET as GenericHandlerBase,
-  "deps": async () =>
-    (await import("@/vibe/tooling/vibe-deps/route")).tools.POST as GenericHandlerBase,
   "desktop-accessibility": async () =>
     (await import("@/vibe/agent/tools/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
   "desktop-click": async () =>
@@ -177,118 +165,24 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/agent/tools/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "desktop_type-text_POST": async () =>
     (await import("@/vibe/agent/tools/desktop/type-text/route")).tools.POST as GenericHandlerBase,
-  "dev": async () =>
-    (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
-  "docker": async () =>
-    (await import("@/vibe/database/utils/docker-operations/route")).tools.POST as GenericHandlerBase,
-  "docker-utils": async () =>
-    (await import("@/vibe/database/utils/docker-operations/route")).tools.POST as GenericHandlerBase,
-  "image-push": async () =>
-    (await import("@/vibe/tooling/image-push/route")).tools.POST as GenericHandlerBase,
   "infra-init": async () =>
     (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
   "init-cluster": async () =>
     (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
-  "install": async () =>
-    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
   "installer-action": async () =>
     (await import("@/vibe/env/installer/route")).tools.POST as GenericHandlerBase,
   "installer-status": async () =>
     (await import("@/vibe/env/installer/route")).tools.GET as GenericHandlerBase,
-  "interactive-capture": async () =>
-    (await import("@/vibe/platforms/cli/interactive/capture/route")).tools.POST as GenericHandlerBase,
-  "interactive-send-keys": async () =>
-    (await import("@/vibe/platforms/cli/interactive/send-keys/route")).tools.POST as GenericHandlerBase,
-  "nowpayments": async () =>
-    (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
-  "ops-deploy": async () =>
-    (await import("@/vibe/tooling/ops/deploy/route")).tools.POST as GenericHandlerBase,
-  "payment_providers_nowpayments_cli_POST": async () =>
-    (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
-  "payment_providers_stripe_cli_POST": async () =>
-    (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
-  "payment_providers_whop_cli_POST": async () =>
-    (await import("@/payment/providers/whop/cli/route")).tools.POST as GenericHandlerBase,
-  "pub": async () =>
-    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
-  "publish": async () =>
-    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
-  "release": async () =>
-    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
-  "seed": async () =>
-    (await import("@/vibe/database/seed/route")).tools.POST as GenericHandlerBase,
-  "setup": async () =>
-    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
-  "setup:uninstall": async () =>
-    (await import("@/vibe/core/setup/uninstall/route")).tools.POST as GenericHandlerBase,
-  "setup:update": async () =>
-    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
-  "sql": async () =>
-    (await import("@/vibe/database/sql/route")).tools.POST as GenericHandlerBase,
-  "stripe": async () =>
-    (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
-  "stripe-cli": async () =>
-    (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
-  "stt": async () =>
-    (await import("@/vibe/agent/media/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
-  "studio": async () =>
-    (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
-  "t": async () =>
-    (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
-  "test": async () =>
-    (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
-  "uninstall": async () =>
-    (await import("@/vibe/core/setup/uninstall/route")).tools.POST as GenericHandlerBase,
-  "update": async () =>
-    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
-  "update-model-prices": async () =>
-    (await import("@/vibe/agent/models/model-prices/route")).tools.GET as GenericHandlerBase,
-  "vibe_agent_models_model-prices_GET": async () =>
-    (await import("@/vibe/agent/models/model-prices/route")).tools.GET as GenericHandlerBase,
-  "vibe_agent_speech-to-text_hotkey_POST": async () =>
-    (await import("@/vibe/agent/media/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
   "vibe_agent_usage-meter_summary_GET": async () =>
     (await import("@/vibe/agent/usage-meter/summary/route")).tools.GET as GenericHandlerBase,
-  "vibe_core_setup_install_POST": async () =>
-    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
-  "vibe_core_setup_uninstall_POST": async () =>
-    (await import("@/vibe/core/setup/uninstall/route")).tools.POST as GenericHandlerBase,
-  "vibe_database_seed_POST": async () =>
-    (await import("@/vibe/database/seed/route")).tools.POST as GenericHandlerBase,
-  "vibe_database_sql_POST": async () =>
-    (await import("@/vibe/database/sql/route")).tools.POST as GenericHandlerBase,
-  "vibe_database_studio_POST": async () =>
-    (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
-  "vibe_database_utils_GET": async () =>
-    (await import("@/vibe/database/utils/route")).tools.GET as GenericHandlerBase,
-  "vibe_database_utils_docker-operations_POST": async () =>
-    (await import("@/vibe/database/utils/docker-operations/route")).tools.POST as GenericHandlerBase,
   "vibe_env_installer_GET": async () =>
     (await import("@/vibe/env/installer/route")).tools.GET as GenericHandlerBase,
   "vibe_env_installer_POST": async () =>
     (await import("@/vibe/env/installer/route")).tools.POST as GenericHandlerBase,
   "vibe_env_settings_export-env_GET": async () =>
     (await import("@/vibe/env/settings/export-env/route")).tools.GET as GenericHandlerBase,
-  "vibe_platforms_cli_interactive_capture_POST": async () =>
-    (await import("@/vibe/platforms/cli/interactive/capture/route")).tools.POST as GenericHandlerBase,
-  "vibe_platforms_cli_interactive_send-keys_POST": async () =>
-    (await import("@/vibe/platforms/cli/interactive/send-keys/route")).tools.POST as GenericHandlerBase,
-  "vibe_platforms_web_dev_POST": async () =>
-    (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
-  "vibe_tooling_image-push_POST": async () =>
-    (await import("@/vibe/tooling/image-push/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_infra_cluster_init_POST": async () =>
     (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
-  "vibe_tooling_ops_deploy_POST": async () =>
-    (await import("@/vibe/tooling/ops/deploy/route")).tools.POST as GenericHandlerBase,
-  "vibe_tooling_release_POST": async () =>
-    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
-  "vibe_tooling_testing_test_POST": async () =>
-    (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
-  "vibe_tooling_vibe-deps_POST": async () =>
-    (await import("@/vibe/tooling/vibe-deps/route")).tools.POST as GenericHandlerBase,
-  "whop": async () =>
-    (await import("@/payment/providers/whop/cli/route")).tools.POST as GenericHandlerBase,
 };
 
 export async function getRouteHandler(path: string): Promise<GenericHandlerBase | null> {

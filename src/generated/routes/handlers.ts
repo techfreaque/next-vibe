@@ -26,7 +26,7 @@ let routeImportQueue: Promise<GenericHandlerBase | null | undefined> =
 const routeHandlerCache = new Map<string, GenericHandlerBase | null>();
 
 /**
- * Routes imported with the bundle-ignore hint (WEB_OFF + fs-scanning tools).
+ * WEB_OFF routes: command line tools, imported with the bundle-ignore hint.
  * Their bare "@/..." specifier resolves only where tsconfig paths apply (bun
  * CLI, Vite dev). Inside the Next.js server bundle they are not part of the
  * build: importing one fails with "Cannot find package '@/vibe'".
@@ -37,8 +37,6 @@ const BUNDLE_EXCLUDED_PATHS = new Set<string>([
   "builder",
   "c",
   "check",
-  "contacts-verify",
-  "contacts_verification_check_POST",
   "db:migrate",
   "db:ping",
   "dgen",
@@ -959,7 +957,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "contacts-verifications": async () =>
     (await import("@/contacts/verification/list/route")).tools.GET as GenericHandlerBase,
   "contacts-verify": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
   "contacts-verify-recheck": async () =>
     (await import("@/contacts/verification/recheck/route")).tools.POST as GenericHandlerBase,
   "contacts_partner_bulk-update_PATCH": async () =>
@@ -975,7 +973,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "contacts_partner_partnerId_update_PATCH": async () =>
     (await import("@/contacts/partner/[partnerId]/update/route")).tools.PATCH as GenericHandlerBase,
   "contacts_verification_check_POST": async () =>
-    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
+    (await import("@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
   "contacts_verification_list_GET": async () =>
     (await import("@/contacts/verification/list/route")).tools.GET as GenericHandlerBase,
   "contacts_verification_recheck_POST": async () =>

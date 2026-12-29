@@ -50243,6 +50243,7 @@ const chunk4: EndpointMeta[] = [
       inputs: {
         default: { since: "0", poll: true },
         named: { name: "fix-login" },
+        newest: { before: "end" },
       },
       responses: { default: { events: [], nextCursor: "0", hasMore: false } },
     },
