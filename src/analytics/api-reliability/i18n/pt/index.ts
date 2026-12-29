@@ -185,4 +185,18 @@ export const translations: typeof enTranslations = {
       description: "Os dados mudaram nesse meio-tempo.",
     },
   },
+  figures: {
+    title: "Confiabilidade da API",
+    description:
+      "Quantas requisições chegaram à API, quantas deram certo e quanto tempo levaram.",
+    requests: "Requisições à API",
+    successRate: "Requisições à API bem-sucedidas",
+    slowRequests: "95% das requisições à API terminam em",
+    firstToken: "95% das respostas da API começam em",
+    overTime: "Requisições à API ao longo do tempo",
+    byModel: "Requisições à API por modelo",
+    succeeded: "Bem-sucedidas",
+    failed: "Com falha",
+    callerError: "Erro de quem chamou",
+  },
 };

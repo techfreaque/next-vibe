@@ -129,4 +129,14 @@ export const translations: typeof enTranslations = {
       description: "I dati sono cambiati nel frattempo.",
     },
   },
+  figures: {
+    title: "Velocità delle pagine",
+    description:
+      "Quanto velocemente le pagine si caricano e reagiscono per i visitatori reali, per tipo di pagina.",
+    phones: "Velocità delle pagine sul telefono",
+    desktop: "Velocità delle pagine sul computer",
+    visible: "Contenuto visibile dopo",
+    reaction: "Reagisce a un clic dopo",
+    shift: "Spostamento del layout",
+  },
 };

@@ -1,25 +1,22 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeEach, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ApiReliabilityCleanupRepository } from "./cleanup/repository";
+import { ApiFiguresRepository } from "./figures/repository";
+import { ApiReliabilityRepository } from "./repository";
+
 const pg = new PGlite();
-const realDatabase = await import("next-vibe/database");
-void mock.module("next-vibe/database", () => ({
-  ...realDatabase,
-  db: drizzle(pg),
-}));
-
-const { ApiReliabilityRepository } = await import("./repository");
-const { ApiReliabilityCleanupRepository } = await import("./cleanup/repository");
-
 const logger = createEndpointLogger(false, defaultLocale);
 const now = new Date("2026-12-04T12:00:00.000Z");
 const KEY = "00000000-0000-4000-8000-0000000000aa";
 const USER = "00000000-0000-4000-8000-0000000000bb";
 
-await pg.exec(`
+beforeAll(async () => {
+  void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+  await pg.exec(`
   CREATE TABLE user_api_keys (id uuid PRIMARY KEY, name text NOT NULL, key_prefix text NOT NULL);
   CREATE TABLE v1_request_outcomes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -33,6 +30,7 @@ await pg.exec(`
   );
   INSERT INTO user_api_keys VALUES ('${KEY}', 'agent', 'sk-ub-ab12');
 `);
+});
 
 beforeEach(async () => {
   await pg.exec("TRUNCATE v1_request_outcomes");
@@ -132,6 +130,41 @@ it("reports success rate without client errors, ok-only latency and failure clas
     errorClass: "upstream_TypeError",
     errorCode: "upstream_error",
     count: 1,
+  });
+});
+
+it("dashboard figures equal the report and start with the first request", async () => {
+  await outcome("ok", 1000, { at: "2026-12-02 12:00" });
+  await outcome("cut", 9000, { at: "2026-12-03 12:00" });
+  await outcome("client_error", 5, { at: "2026-12-03 13:00" });
+  const read = (from: string): ReturnType<typeof ApiFiguresRepository.read> =>
+    ApiFiguresRepository.read({
+      data: { range: { from: new Date(from), to: new Date("2026-12-04") } },
+      logger,
+      locale: defaultLocale,
+    });
+  const long = await read("2026-11-01");
+  expect(long).toMatchObject({
+    success: true,
+    data: {
+      requests: {
+        current: { value: 3 },
+        baseline: null,
+        range: { from: "2026-12-02T12:00:00.000Z" },
+      },
+      successRate: { current: { value: 0.5 } },
+    },
+  });
+  expect(long.success && long.data.overTime).toMatchObject({
+    lines: [
+      { key: "succeeded", points: [{ value: 1 }, { value: 0 }] },
+      { key: "failed", points: [{ value: 0 }, { value: 1 }] },
+      { key: "callerError", points: [{ value: 0 }, { value: 1 }] },
+    ],
+  });
+  // The day before was not recorded in full: no comparison instead of a wrong one.
+  expect(await read("2026-12-03")).toMatchObject({
+    data: { requests: { current: { value: 2 }, baseline: null } },
   });
 });
 

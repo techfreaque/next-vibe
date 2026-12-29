@@ -180,4 +180,17 @@ export const translations: typeof enTranslations = {
       description: "W międzyczasie dane się zmieniły.",
     },
   },
+  figures: {
+    title: "Niezawodność API",
+    description: "Ile żądań API przyszło, ile się udało i jak długo trwały.",
+    requests: "Żądania API",
+    successRate: "Udane żądania API",
+    slowRequests: "95% żądań API kończy się w",
+    firstToken: "95% odpowiedzi API zaczyna się w",
+    overTime: "Żądania API w czasie",
+    byModel: "Żądania API według modelu",
+    succeeded: "Udane",
+    failed: "Nieudane",
+    callerError: "Błąd po stronie klienta",
+  },
 };

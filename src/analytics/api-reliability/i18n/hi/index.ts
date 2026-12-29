@@ -176,4 +176,17 @@ export const translations: typeof enTranslations = {
       description: "इस बीच डेटा बदल गया।",
     },
   },
+  figures: {
+    title: "API विश्वसनीयता",
+    description: "कितनी API रिक्वेस्ट आईं, कितनी सफल रहीं और उनमें कितना समय लगा।",
+    requests: "API रिक्वेस्ट",
+    successRate: "सफल API रिक्वेस्ट",
+    slowRequests: "95% API रिक्वेस्ट इतने समय में पूरी",
+    firstToken: "95% API जवाब इतने समय में शुरू",
+    overTime: "समय के साथ API रिक्वेस्ट",
+    byModel: "मॉडल के अनुसार API रिक्वेस्ट",
+    succeeded: "सफल",
+    failed: "विफल",
+    callerError: "कॉल करने वाले की गलती",
+  },
 };

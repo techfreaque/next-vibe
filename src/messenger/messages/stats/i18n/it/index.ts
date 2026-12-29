@@ -335,4 +335,15 @@ export const translations: typeof enTranslations = {
       desc: "Decrescente",
     },
   },
+  figures: {
+    title: "Invio delle email",
+    description:
+      "Email inviate, respinte e non riuscite, a confronto con il periodo precedente.",
+    sent: "Email inviate",
+    bounced: "Email respinte",
+    bounceRate: "Quota di email respinte",
+    failed: "Email non inviate per errore",
+    overTime: "Email nel tempo",
+    byType: "Email per tipo",
+  },
 };

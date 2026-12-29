@@ -333,4 +333,15 @@ export const translations: typeof enTranslations = {
       desc: "Descendente",
     },
   },
+  figures: {
+    title: "Envío de correos",
+    description:
+      "Correos enviados, rebotados y fallidos, comparados con el periodo anterior.",
+    sent: "Correos enviados",
+    bounced: "Correos rebotados",
+    bounceRate: "Porcentaje de correos rebotados",
+    failed: "Correos que no se pudieron enviar",
+    overTime: "Correos a lo largo del tiempo",
+    byType: "Correos por tipo",
+  },
 };

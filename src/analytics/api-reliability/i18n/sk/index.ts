@@ -180,4 +180,18 @@ export const translations: typeof enTranslations = {
       description: "Údaje sa medzitým zmenili.",
     },
   },
+  figures: {
+    title: "Spoľahlivosť API",
+    description:
+      "Koľko požiadaviek API prišlo, koľko sa podarilo a ako dlho trvali.",
+    requests: "Požiadavky API",
+    successRate: "Úspešné požiadavky API",
+    slowRequests: "95 % požiadaviek API sa dokončí do",
+    firstToken: "95 % odpovedí API začne do",
+    overTime: "Požiadavky API v čase",
+    byModel: "Požiadavky API podľa modelu",
+    succeeded: "Úspešné",
+    failed: "Neúspešné",
+    callerError: "Chyba volajúceho",
+  },
 };

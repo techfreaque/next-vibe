@@ -128,4 +128,14 @@ export const translations: typeof enTranslations = {
       description: "इस बीच डेटा बदल गया।",
     },
   },
+  figures: {
+    title: "पेज की रफ़्तार",
+    description:
+      "असली विज़िटर के लिए पेज कितनी तेज़ी से खुलते और जवाब देते हैं, पेज के प्रकार के अनुसार।",
+    phones: "फ़ोन पर पेज की रफ़्तार",
+    desktop: "डेस्कटॉप पर पेज की रफ़्तार",
+    visible: "कंटेंट दिखने का समय",
+    reaction: "क्लिक पर जवाब का समय",
+    shift: "लेआउट का खिसकना",
+  },
 };

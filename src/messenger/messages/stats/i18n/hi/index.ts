@@ -331,4 +331,14 @@ export const translations: typeof enTranslations = {
       desc: "घटता क्रम",
     },
   },
+  figures: {
+    title: "ईमेल भेजना",
+    description: "भेजे गए, लौटे और विफल ईमेल, पिछली अवधि की तुलना में।",
+    sent: "भेजे गए ईमेल",
+    bounced: "लौटकर आए ईमेल",
+    bounceRate: "लौटकर आए ईमेल का हिस्सा",
+    failed: "ईमेल जो भेजे नहीं जा सके",
+    overTime: "समय के साथ ईमेल",
+    byType: "प्रकार के अनुसार ईमेल",
+  },
 };

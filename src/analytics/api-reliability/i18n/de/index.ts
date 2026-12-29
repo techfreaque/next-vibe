@@ -185,4 +185,18 @@ export const translations: typeof enTranslations = {
       description: "Die Daten wurden inzwischen geändert.",
     },
   },
+  figures: {
+    title: "API-Zuverlässigkeit",
+    description:
+      "Wie viele API-Anfragen kamen, wie viele davon erfolgreich waren und wie lange sie dauerten.",
+    requests: "API-Anfragen",
+    successRate: "Erfolgreiche API-Anfragen",
+    slowRequests: "95 % der API-Anfragen sind fertig nach",
+    firstToken: "95 % der API-Antworten beginnen nach",
+    overTime: "API-Anfragen im Zeitverlauf",
+    byModel: "API-Anfragen nach Modell",
+    succeeded: "Erfolgreich",
+    failed: "Fehlgeschlagen",
+    callerError: "Fehler des Aufrufers",
+  },
 };

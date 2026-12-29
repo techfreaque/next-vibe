@@ -3,10 +3,13 @@ import type { SenseBlock } from "next-vibe/dataflow/dashboard/schema";
 import { OPERATIONS_FIGURES_ALIAS } from "next-vibe/logger/figures/constants";
 import { TASK_FIGURES_ALIAS } from "next-vibe/tasks/cron/figures/constants";
 
+import { API_FIGURES_ALIAS } from "@/analytics/api-reliability/figures/constants";
+import { PAGE_SPEED_FIGURES_ALIAS } from "@/analytics/web-vitals/figures/constants";
 import { CREDIT_FIGURES_ALIAS } from "@/credits/analytics/figures/constants";
 import { ABSORBED_COST_FIGURES_ALIAS } from "@/finance/absorbed-costs/figures/constants";
 import { FUNNEL_FIGURES_ALIAS } from "@/leads/analytics/figures/constants";
 import { CAMPAIGN_FIGURES_ALIAS } from "@/leads/campaigns/figures/constants";
+import { MAIL_FIGURES_ALIAS } from "@/messenger/messages/figures/constants";
 import { REVENUE_FIGURES_ALIAS } from "@/payment/analytics/figures/constants";
 import { REFERRAL_PROGRAM_FIGURES_ALIAS } from "@/referral/admin/figures/constants";
 import { SUBSCRIPTION_FIGURES_ALIAS } from "@/subscription/figures/constants";
@@ -46,6 +49,9 @@ export const businessDashboard: DashboardDefault = {
     CAMPAIGN_FIGURES_ALIAS,
     OPERATIONS_FIGURES_ALIAS,
     TASK_FIGURES_ALIAS,
+    MAIL_FIGURES_ALIAS,
+    API_FIGURES_ALIAS,
+    PAGE_SPEED_FIGURES_ALIAS,
   ],
   blocks: [
     block("visits"),

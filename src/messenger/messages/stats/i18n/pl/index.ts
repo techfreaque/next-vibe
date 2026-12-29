@@ -331,4 +331,15 @@ export const translations: typeof enTranslations = {
       desc: "Malejąco",
     },
   },
+  figures: {
+    title: "Wysyłka maili",
+    description:
+      "Maile wysłane, odbite i nieudane w porównaniu z poprzednim okresem.",
+    sent: "Wysłane maile",
+    bounced: "Odbite maile",
+    bounceRate: "Odsetek odbitych maili",
+    failed: "Maile, których nie udało się wysłać",
+    overTime: "Maile w czasie",
+    byType: "Maile według rodzaju",
+  },
 };

@@ -331,4 +331,15 @@ export const translations: typeof enTranslations = {
       desc: "Zostupne",
     },
   },
+  figures: {
+    title: "Odosielanie e-mailov",
+    description:
+      "Odoslané, nedoručiteľné a neúspešné e-maily v porovnaní s predchádzajúcim obdobím.",
+    sent: "Odoslané e-maily",
+    bounced: "Nedoručiteľné e-maily",
+    bounceRate: "Podiel nedoručiteľných e-mailov",
+    failed: "E-maily, ktoré sa nepodarilo odoslať",
+    overTime: "E-maily v čase",
+    byType: "E-maily podľa typu",
+  },
 };

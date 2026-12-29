@@ -333,4 +333,15 @@ export const translations: typeof enTranslations = {
       desc: "Absteigend",
     },
   },
+  figures: {
+    title: "E-Mail-Versand",
+    description:
+      "Gesendete, unzustellbare und fehlgeschlagene E-Mails im Vergleich zum Zeitraum davor.",
+    sent: "Gesendete E-Mails",
+    bounced: "Unzustellbare E-Mails",
+    bounceRate: "Anteil unzustellbarer E-Mails",
+    failed: "Fehlgeschlagene E-Mails",
+    overTime: "E-Mails im Zeitverlauf",
+    byType: "E-Mails nach Art",
+  },
 };

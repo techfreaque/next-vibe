@@ -177,4 +177,18 @@ export const translations = {
       description: "The data changed in the meantime.",
     },
   },
+  figures: {
+    title: "API reliability",
+    description:
+      "How many API requests came in, how many succeeded and how long they took.",
+    requests: "API requests",
+    successRate: "API requests that succeeded",
+    slowRequests: "95% of API requests finish within",
+    firstToken: "95% of API answers start within",
+    overTime: "API requests over time",
+    byModel: "API requests by model",
+    succeeded: "Succeeded",
+    failed: "Failed",
+    callerError: "Caller's mistake",
+  },
 };

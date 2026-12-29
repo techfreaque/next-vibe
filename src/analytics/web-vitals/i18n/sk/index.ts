@@ -128,4 +128,14 @@ export const translations: typeof enTranslations = {
       description: "Údaje sa medzitým zmenili.",
     },
   },
+  figures: {
+    title: "Rýchlosť stránok",
+    description:
+      "Ako rýchlo sa stránky načítajú a reagujú u skutočných návštevníkov, podľa typu stránky.",
+    phones: "Rýchlosť stránok na telefónoch",
+    desktop: "Rýchlosť stránok na počítačoch",
+    visible: "Obsah viditeľný po",
+    reaction: "Reakcia na kliknutie po",
+    shift: "Posun rozloženia",
+  },
 };

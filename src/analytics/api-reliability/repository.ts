@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -33,6 +33,7 @@ const MAX_GROUP_ROWS = 50;
 const MAX_ERROR_ROWS = 50;
 
 const t = v1RequestOutcomes;
+const requests = sql<number>`count(*)::int`;
 const okCount = sql<number>`count(*) filter (where ${t.status} = 'ok')::int`;
 const clientErrors = sql<number>`count(*) filter (where ${t.status} = 'client_error')::int`;
 const okP50 = sql<
@@ -57,12 +58,92 @@ function ms(value: number | string | null): number | null {
   return value === null ? null : Math.round(Number(value));
 }
 
-function rate(ok: number, requests: number, clientErr: number): number | null {
-  const counted = requests - clientErr;
+function rate(ok: number, total: number, clientErr: number): number | null {
+  const counted = total - clientErr;
   return counted > 0 ? ok / counted : null;
 }
 
 export class ApiReliabilityRepository {
+  static async totals(
+    condition: SQL | undefined,
+  ): Promise<
+    Pick<
+      V1RequestOutcomesGetResponse,
+      | "requests"
+      | "ok"
+      | "successRate"
+      | "p50Ms"
+      | "p95Ms"
+      | "ttftP50Ms"
+      | "ttftP95Ms"
+      | "credits"
+    >
+  > {
+    const [totals] = await db
+      .select({
+        requests,
+        ok: okCount,
+        clientErrors,
+        p50: okP50,
+        p95: okP95,
+        ttftP50,
+        ttftP95,
+        credits: creditsSum,
+      })
+      .from(t)
+      .where(condition);
+    const all = totals?.requests ?? 0;
+    const ok = totals?.ok ?? 0;
+    return {
+      requests: all,
+      ok,
+      successRate: rate(ok, all, totals?.clientErrors ?? 0),
+      p50Ms: ms(totals?.p50 ?? null),
+      p95Ms: ms(totals?.p95 ?? null),
+      ttftP50Ms: ms(totals?.ttftP50 ?? null),
+      ttftP95Ms: ms(totals?.ttftP95 ?? null),
+      credits: Number(totals?.credits ?? 0),
+    };
+  }
+
+  static async byModel(
+    condition: SQL | undefined,
+  ): Promise<V1RequestOutcomesGetResponse["models"]> {
+    const modelRows = await db
+      .select({
+        model: sql<string>`coalesce(${t.model}, '')`,
+        provider: t.apiProvider,
+        requests,
+        ok: okCount,
+        clientErrors,
+        p50: okP50,
+        p95: okP95,
+        ttftP50,
+        ttftP95,
+        retries: sql<number>`coalesce(sum(${t.retries}), 0)::int`,
+        topErrorClass,
+        credits: creditsSum,
+      })
+      .from(t)
+      .where(condition)
+      .groupBy(t.model, t.apiProvider)
+      .orderBy(desc(requests))
+      .limit(MAX_GROUP_ROWS);
+    return modelRows.map((row) => ({
+      model: row.model,
+      provider: row.provider,
+      requests: row.requests,
+      successRate: rate(row.ok, row.requests, row.clientErrors),
+      p50Ms: ms(row.p50),
+      p95Ms: ms(row.p95),
+      ttftP50Ms: ms(row.ttftP50),
+      ttftP95Ms: ms(row.ttftP95),
+      retries: row.retries,
+      topErrorClass: row.topErrorClass,
+      credits: Number(row.credits),
+    }));
+  }
+
   static async report(
     data: V1RequestOutcomesGetRequest,
     locale: CountryLanguage,
@@ -73,42 +154,9 @@ export class ApiReliabilityRepository {
     try {
       const since = new Date(now.getTime() - data.hours * HOUR_MS);
       const inWindow = gte(t.createdAt, since);
-      const requests = sql<number>`count(*)::int`;
 
-      const [totals] = await db
-        .select({
-          requests,
-          ok: okCount,
-          clientErrors,
-          p50: okP50,
-          p95: okP95,
-          ttftP50,
-          ttftP95,
-          credits: creditsSum,
-        })
-        .from(t)
-        .where(inWindow);
-
-      const modelRows = await db
-        .select({
-          model: sql<string>`coalesce(${t.model}, '')`,
-          provider: t.apiProvider,
-          requests,
-          ok: okCount,
-          clientErrors,
-          p50: okP50,
-          p95: okP95,
-          ttftP50,
-          ttftP95,
-          retries: sql<number>`coalesce(sum(${t.retries}), 0)::int`,
-          topErrorClass,
-          credits: creditsSum,
-        })
-        .from(t)
-        .where(inWindow)
-        .groupBy(t.model, t.apiProvider)
-        .orderBy(desc(requests))
-        .limit(MAX_GROUP_ROWS);
+      const totals = await ApiReliabilityRepository.totals(inWindow);
+      const models = await ApiReliabilityRepository.byModel(inWindow);
 
       const keyRows = await db
         .select({
@@ -144,31 +192,10 @@ export class ApiReliabilityRepository {
         .orderBy(desc(requests))
         .limit(MAX_ERROR_ROWS);
 
-      const totalRequests = totals?.requests ?? 0;
-      const totalOk = totals?.ok ?? 0;
       return success({
         since: since.toISOString(),
-        requests: totalRequests,
-        ok: totalOk,
-        successRate: rate(totalOk, totalRequests, totals?.clientErrors ?? 0),
-        p50Ms: ms(totals?.p50 ?? null),
-        p95Ms: ms(totals?.p95 ?? null),
-        ttftP50Ms: ms(totals?.ttftP50 ?? null),
-        ttftP95Ms: ms(totals?.ttftP95 ?? null),
-        credits: Number(totals?.credits ?? 0),
-        models: modelRows.map((row) => ({
-          model: row.model,
-          provider: row.provider,
-          requests: row.requests,
-          successRate: rate(row.ok, row.requests, row.clientErrors),
-          p50Ms: ms(row.p50),
-          p95Ms: ms(row.p95),
-          ttftP50Ms: ms(row.ttftP50),
-          ttftP95Ms: ms(row.ttftP95),
-          retries: row.retries,
-          topErrorClass: row.topErrorClass,
-          credits: Number(row.credits),
-        })),
+        ...totals,
+        models,
         keys: keyRows.map((row) => ({
           apiKeyId: row.apiKeyId,
           keyLabel:

@@ -64,8 +64,8 @@ import type { StatsT } from "./i18n";
 const messageClicked = sql`(${emails.clickedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.CLICKED})`;
 const messageOpened = sql`(${emails.openedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.OPENED} OR ${messageClicked})`;
 const messageDelivered = sql`(${emails.deliveredAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.DELIVERED} OR ${messageOpened})`;
-const messageBounced = sql`(${emails.bouncedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.BOUNCED})`;
-const messageSent = sql`(${emails.sentAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.SENT} OR ${messageDelivered} OR ${messageBounced})`;
+export const messageBounced = sql`(${emails.bouncedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.BOUNCED})`;
+export const messageSent = sql`(${emails.sentAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.SENT} OR ${messageDelivered} OR ${messageBounced})`;
 
 export class EmailStatsRepository {
   /**

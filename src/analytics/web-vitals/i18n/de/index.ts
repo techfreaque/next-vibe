@@ -128,4 +128,14 @@ export const translations: typeof enTranslations = {
       description: "Die Daten haben sich zwischenzeitlich geändert.",
     },
   },
+  figures: {
+    title: "Seitentempo",
+    description:
+      "Wie schnell Seiten bei echten Besuchern laden und reagieren, nach Seitentyp.",
+    phones: "Seitentempo auf Handys",
+    desktop: "Seitentempo am Desktop",
+    visible: "Inhalt sichtbar nach",
+    reaction: "Reagiert auf Klicks nach",
+    shift: "Layout-Verschiebung",
+  },
 };

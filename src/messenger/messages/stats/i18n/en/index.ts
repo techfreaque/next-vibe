@@ -330,4 +330,15 @@ export const translations = {
       desc: "Descending",
     },
   },
+  figures: {
+    title: "Mail delivery",
+    description:
+      "Mails sent, bounced and failed, compared with the period before.",
+    sent: "Mails sent",
+    bounced: "Mails that bounced",
+    bounceRate: "Share of mails that bounced",
+    failed: "Mails that could not be sent",
+    overTime: "Mails over time",
+    byType: "Mails by type",
+  },
 };

@@ -183,4 +183,18 @@ export const translations: typeof enTranslations = {
       description: "Nel frattempo i dati sono cambiati.",
     },
   },
+  figures: {
+    title: "Affidabilità API",
+    description:
+      "Quante richieste API sono arrivate, quante sono riuscite e quanto sono durate.",
+    requests: "Richieste API",
+    successRate: "Richieste API riuscite",
+    slowRequests: "Il 95% delle richieste API finisce entro",
+    firstToken: "Il 95% delle risposte API inizia entro",
+    overTime: "Richieste API nel tempo",
+    byModel: "Richieste API per modello",
+    succeeded: "Riuscite",
+    failed: "Non riuscite",
+    callerError: "Errore di chi chiama",
+  },
 };
