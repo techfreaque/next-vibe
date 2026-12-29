@@ -3,6 +3,8 @@
  * it, and that the numbers on it are the ones of its source.
  */
 
+import assert from "node:assert/strict";
+
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -45,8 +47,8 @@ async function open(name: string): Promise<DashboardView> {
     user: person(name),
     toolExecutionContext: undefined,
   });
-  expect(result.success).toBe(true);
-  return result.data!.view;
+  assert(result.success);
+  return result.data.view;
 }
 
 function save(
@@ -100,7 +102,7 @@ beforeAll(async () => {
       currency: "EUR",
     })
     .returning({ id: companies.id });
-  company = row!.id;
+  company = row.id;
   await db.insert(companyMembers).values(
     (["owner", "viewer"] as const).map((name) => ({
       companyId: company,
@@ -112,13 +114,12 @@ beforeAll(async () => {
     })),
   );
   await db.insert(paymentEstimates).values(
-    ["1", "2"].map((number) => ({
+    ["1", "2"].map((number): typeof paymentEstimates.$inferInsert => ({
       companyId: company,
-      userId: person("owner").id,
       estimateNumber: `SENSE-${number}`,
       status: EstimateStatus.SENT,
       currency: "EUR",
-      total: "50",
+      total: 50,
     })),
   );
 }, TIMEOUT);
@@ -142,6 +143,15 @@ test(
   async () => {
     const shipped = await open("viewer");
     expect(shipped.origin).toBe("default");
+    expect(shipped.actions).toEqual([]);
+    expect(shipped.links).toContainEqual(
+      expect.objectContaining({ tool: "contacts-partners" }),
+    );
+    expect((await open("owner")).actions.at(-1)).toMatchObject({
+      tool: "contacts-partner-create",
+      data: { companyId: company, isCustomer: true },
+      created: { tool: "contacts-partner", param: "partnerId" },
+    });
     expect(shipped.blocks.map(({ id }) => id)).toEqual(
       salesDashboard.blocks.map(({ id }) => id),
     );
