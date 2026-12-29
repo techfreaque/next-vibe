@@ -41,15 +41,15 @@ export const translations: typeof enTranslations = {
     cryptoRefunds: "Krypto von Hand erstatten",
   },
   error: {
-    validation: "Prüfen Sie die Ansicht und die Seitenangaben.",
+    validation: "Prüfe die Ansicht und die Seitenangaben.",
     network: "Die Verbindung wurde beim Laden unterbrochen.",
-    unauthorized: "Melden Sie sich an, um Zahlungsrisiken einzusehen.",
+    unauthorized: "Melde dich an, um Zahlungsrisiken zu sehen.",
     forbidden: "Nur Administratoren können Zahlungsrisiken einsehen.",
     notFound: "Diese Ansicht wurde nicht gefunden.",
     server: "Die Zahlungsrisiken konnten nicht geladen werden.",
     unknown: "Ein unerwarteter Fehler ist aufgetreten.",
     unsaved: "Es gibt ungespeicherte Änderungen.",
-    conflict: "Die Liste hat sich geändert. Laden Sie sie neu.",
+    conflict: "Die Liste hat sich geändert. Lade sie neu.",
   },
   evidence: {
     checkoutCountry: "Land beim Bezahlen",
