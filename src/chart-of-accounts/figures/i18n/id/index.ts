@@ -29,6 +29,18 @@ export const translations: typeof enTranslations = {
         description:
           "Pendapatan dikurangi biaya dari jurnal yang sudah dibukukan sampai hari ini",
       },
+      income: {
+        label: "Pendapatan",
+        description: "Pendapatan yang dibukukan sampai hari ini",
+      },
+      costs: {
+        label: "Biaya",
+        description: "Biaya yang dibukukan sampai hari ini",
+      },
+      resultByMonth: {
+        label: "Pendapatan dan biaya per bulan",
+        description: "Pendapatan, biaya, dan laba yang dibukukan per bulan",
+      },
       books: {
         label: "Keadaan pembukuan",
         description:

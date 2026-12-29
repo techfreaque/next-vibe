@@ -30,6 +30,18 @@ export const translations: typeof enTranslations = {
         description:
           "Produits moins charges des écritures comptabilisées, jusqu’à aujourd’hui",
       },
+      income: {
+        label: "Produits",
+        description: "Produits comptabilisés jusqu’à aujourd’hui",
+      },
+      costs: {
+        label: "Charges",
+        description: "Charges comptabilisées jusqu’à aujourd’hui",
+      },
+      resultByMonth: {
+        label: "Produits et charges par mois",
+        description: "Produits, charges et résultat comptabilisés par mois",
+      },
       books: {
         label: "État des livres",
         description:

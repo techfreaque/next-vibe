@@ -28,6 +28,18 @@ export const translations: typeof enTranslations = {
         description:
           "Erträge abzüglich Kosten aus gebuchten Vorgängen bis heute",
       },
+      income: {
+        label: "Erträge",
+        description: "Gebuchte Erträge bis heute",
+      },
+      costs: {
+        label: "Kosten",
+        description: "Gebuchte Kosten bis heute",
+      },
+      resultByMonth: {
+        label: "Erträge und Kosten je Monat",
+        description: "Gebuchte Erträge, Kosten und Gewinn je Monat",
+      },
       books: {
         label: "Stand der Bücher",
         description:

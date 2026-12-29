@@ -27,6 +27,18 @@ export const translations: typeof enTranslations = {
         label: "Zysk",
         description: "Przychody minus koszty z zaksięgowanych zapisów, do dziś",
       },
+      income: {
+        label: "Przychody",
+        description: "Zaksięgowane przychody do dziś",
+      },
+      costs: {
+        label: "Koszty",
+        description: "Zaksięgowane koszty do dziś",
+      },
+      resultByMonth: {
+        label: "Przychody i koszty według miesięcy",
+        description: "Zaksięgowane przychody, koszty i zysk w każdym miesiącu",
+      },
       books: {
         label: "Stan ksiąg",
         description:

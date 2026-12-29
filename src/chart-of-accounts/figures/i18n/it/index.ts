@@ -27,6 +27,18 @@ export const translations: typeof enTranslations = {
         label: "Utile",
         description: "Ricavi meno costi delle scritture registrate fino a oggi",
       },
+      income: {
+        label: "Ricavi",
+        description: "Ricavi registrati fino a oggi",
+      },
+      costs: {
+        label: "Costi",
+        description: "Costi registrati fino a oggi",
+      },
+      resultByMonth: {
+        label: "Ricavi e costi per mese",
+        description: "Ricavi, costi e utile registrati per mese",
+      },
       books: {
         label: "Stato dei libri",
         description:

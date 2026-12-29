@@ -27,6 +27,18 @@ export const translations: typeof enTranslations = {
         label: "मुनाफ़ा",
         description: "आज तक पोस्ट की गई प्रविष्टियों से आय घटा खर्च",
       },
+      income: {
+        label: "आय",
+        description: "आज तक पोस्ट की गई आय",
+      },
+      costs: {
+        label: "खर्च",
+        description: "आज तक पोस्ट किया गया खर्च",
+      },
+      resultByMonth: {
+        label: "हर महीने की आय और खर्च",
+        description: "हर महीने की पोस्ट की गई आय, खर्च और मुनाफ़ा",
+      },
       books: {
         label: "बही-खातों की स्थिति",
         description: "आज खुली अवधि और वे प्रविष्टियाँ जो अभी पोस्ट नहीं हुईं",

@@ -67,6 +67,18 @@ const { GET } = createEndpoint({
         label: "get.figures.profit.label",
         description: "get.figures.profit.description",
       }),
+      income: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.income.label",
+        description: "get.figures.income.description",
+      }),
+      costs: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.costs.label",
+        description: "get.figures.costs.description",
+      }),
+      resultByMonth: senseFigureField(scopedTranslation, "series", {
+        label: "get.figures.resultByMonth.label",
+        description: "get.figures.resultByMonth.description",
+      }),
       books: senseFigureField(scopedTranslation, "status", {
         label: "get.figures.books.label",
         description: "get.figures.books.description",

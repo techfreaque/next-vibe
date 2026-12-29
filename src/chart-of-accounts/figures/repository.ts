@@ -15,13 +15,20 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { moneyFigure, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import {
+  moneyFigure,
+  moneyUnit,
+  monthPoint,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
 import {
@@ -54,6 +61,9 @@ interface Range {
   from: Date;
   to: Date;
 }
+
+const RESULT_FIGURES = ["income", "costs", "profit", "resultByMonth"] as const;
+type ResultFigure = (typeof RESULT_FIGURES)[number];
 
 type Status = NonNullable<AccountingFiguresResponseOutput["books"]>;
 
@@ -95,16 +105,16 @@ export class AccountingFiguresRepository {
         locale,
         t,
       };
-      const [cashBalance, profit, books] = await Promise.all([
+      const [cashBalance, result, books] = await Promise.all([
         wantsFigure(data.figures, "cashBalance")
           ? readCashBalance(scope)
           : undefined,
-        wantsFigure(data.figures, "profit")
-          ? readProfit(scope, data.range ?? thisMonth(now))
+        wantsFigure(data.figures, ...RESULT_FIGURES)
+          ? readResult(scope, data.range ?? thisMonth(now))
           : undefined,
         wantsFigure(data.figures, "books") ? readBooks(scope) : undefined,
       ]);
-      return success({ cashBalance, profit, books });
+      return success({ cashBalance, ...result, books });
     } catch (error) {
       logger.error("Failed to read accounting figures", parseError(error));
       return fail({
@@ -180,15 +190,27 @@ async function readCashBalance(
   });
 }
 
-async function readProfit(
+function sumOf(
+  type: typeof AccountType.REVENUE | typeof AccountType.EXPENSE,
+): SQL<number> {
+  return sql`coalesce(sum(${debitMovement}) filter (where ${accountNodes.type} = ${type}), 0)`.mapWith(
+    Number,
+  );
+}
+
+/** Income and costs without the year-end entries that move them to equity. */
+async function readResult(
   scope: Scope,
   range: Range,
-): Promise<AccountingFiguresResponseOutput["profit"]> {
-  const { companyId, currency, now } = scope;
+): Promise<Pick<AccountingFiguresResponseOutput, ResultFigure>> {
+  const { companyId, currency, now, t } = scope;
+  const month = sql`to_char(${journalEntries.date}, 'YYYY-MM')`;
   const rows = await db
     .select({
       currency: journalEntryLines.currency,
-      amount: sql`coalesce(-sum(${debitMovement}), 0)`.mapWith(Number),
+      month: month.mapWith(String),
+      earned: sumOf(AccountType.REVENUE),
+      costs: sumOf(AccountType.EXPENSE),
     })
     .from(journalEntryLines)
     .innerJoin(
@@ -200,23 +222,73 @@ async function readProfit(
       and(
         postedLines(scope),
         inArray(accountNodes.type, [AccountType.REVENUE, AccountType.EXPENSE]),
+        excludePeriodClosing(),
         gte(journalEntries.date, range.from),
         lt(journalEntries.date, range.to),
       ),
     )
-    .groupBy(journalEntryLines.currency);
+    .groupBy(journalEntryLines.currency, month);
+  // Income is booked as credit, so its debit movement is negative.
+  const months = rows.map((row) => ({
+    currency: row.currency,
+    month: row.month,
+    income: -row.earned,
+    costs: row.costs,
+    profit: -row.earned - row.costs,
+  }));
+  const currencies = [...new Set(months.map((row) => row.currency))];
+  const total = (
+    key: "income" | "costs" | "profit",
+  ): { currency: string; amount: number }[] =>
+    currencies.map((code) => ({
+      currency: code,
+      amount: months
+        .filter((row) => row.currency === code)
+        .reduce((sum, row) => sum + row[key], 0),
+    }));
   const lastDay = new Date(range.to.getTime() - 1);
-  return moneyFigure(rows, currency, {
-    range,
-    link: {
-      tool: "coa-profit-loss",
-      data: {
-        companyId,
-        from: isoDay(range.from),
-        to: isoDay(lastDay < now ? lastDay : now),
-      },
+  const link: SenseLink = {
+    tool: "coa-profit-loss",
+    data: {
+      companyId,
+      from: isoDay(range.from),
+      to: isoDay(lastDay < now ? lastDay : now),
     },
-  });
+  };
+  const lines = (["income", "costs", "profit"] as const).flatMap((key) =>
+    currencies.map((code) => {
+      const label = t(`get.figures.${key}.label`);
+      return {
+        key: `${key}-${code}`,
+        label: currencies.length > 1 ? `${label} ${code}` : label,
+        unit: moneyUnit(code),
+        points: months
+          .filter((row) => row.currency === code)
+          .toSorted((a, b) => (a.month < b.month ? -1 : 1))
+          .map((row) => monthPoint(row.month, row[key])),
+      };
+    }),
+  );
+  return {
+    income: moneyFigure(total("income"), currency, {
+      range,
+      link,
+      better: "higher",
+    }),
+    costs: moneyFigure(total("costs"), currency, {
+      range,
+      link,
+      better: "lower",
+    }),
+    profit: moneyFigure(total("profit"), currency, { range, link }),
+    resultByMonth: {
+      kind: "series",
+      granularity: "month",
+      range: { from: range.from.toISOString(), to: range.to.toISOString() },
+      link,
+      lines,
+    },
+  };
 }
 
 /** Can entries be posted today, and is something left to post? */

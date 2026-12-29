@@ -29,6 +29,18 @@ export const translations: typeof enTranslations = {
         description:
           "Receitas menos custos dos lançamentos efetivados até hoje",
       },
+      income: {
+        label: "Receitas",
+        description: "Receitas efetivadas até hoje",
+      },
+      costs: {
+        label: "Custos",
+        description: "Custos efetivados até hoje",
+      },
+      resultByMonth: {
+        label: "Receitas e custos por mês",
+        description: "Receitas, custos e lucro efetivados por mês",
+      },
       books: {
         label: "Situação dos livros",
         description:

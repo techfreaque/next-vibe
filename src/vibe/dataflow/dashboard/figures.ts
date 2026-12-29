@@ -103,3 +103,11 @@ export function moneyColumns(id: string, label: string): SenseColumn[] {
     { id: "currency", type: "text", nullable: true },
   ];
 }
+
+/** One month ("2026-12") of a line. */
+export function monthPoint(
+  month: string,
+  value: number,
+): { at: string; value: number; state: "ready" } {
+  return { at: `${month}-01T00:00:00.000Z`, value, state: "ready" };
+}

@@ -29,6 +29,18 @@ export const translations: typeof enTranslations = {
         label: "Zisk",
         description: "Výnosy mínus náklady zo zaúčtovaných zápisov do dneška",
       },
+      income: {
+        label: "Výnosy",
+        description: "Zaúčtované výnosy do dneška",
+      },
+      costs: {
+        label: "Náklady",
+        description: "Zaúčtované náklady do dneška",
+      },
+      resultByMonth: {
+        label: "Výnosy a náklady po mesiacoch",
+        description: "Zaúčtované výnosy, náklady a zisk za každý mesiac",
+      },
       books: {
         label: "Stav kníh",
         description:

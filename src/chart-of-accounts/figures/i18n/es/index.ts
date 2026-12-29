@@ -30,6 +30,18 @@ export const translations: typeof enTranslations = {
         description:
           "Ingresos menos gastos de los asientos contabilizados hasta hoy",
       },
+      income: {
+        label: "Ingresos",
+        description: "Ingresos contabilizados hasta hoy",
+      },
+      costs: {
+        label: "Gastos",
+        description: "Gastos contabilizados hasta hoy",
+      },
+      resultByMonth: {
+        label: "Ingresos y gastos por mes",
+        description: "Ingresos, gastos y resultado contabilizados por mes",
+      },
       books: {
         label: "Estado de los libros",
         description: "El período abierto hoy y los asientos sin contabilizar",

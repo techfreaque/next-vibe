@@ -25,6 +25,18 @@ export const translations = {
         label: "Profit",
         description: "Income less costs from posted entries, up to today",
       },
+      income: {
+        label: "Income",
+        description: "Posted income up to today",
+      },
+      costs: {
+        label: "Costs",
+        description: "Posted costs up to today",
+      },
+      resultByMonth: {
+        label: "Income and costs by month",
+        description: "Posted income, costs and profit per month",
+      },
       books: {
         label: "State of the books",
         description: "The period that is open today and entries not posted yet",
