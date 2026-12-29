@@ -5,7 +5,11 @@ import {
   type RequestReceiptOutcome,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
-import { edgeIncompleteResponseEvidence, resourceResponseReceiptEvidence } from "./edge-incomplete-response";
+import {
+  browserResponseBodyReceiptEvidence,
+  edgeIncompleteResponseEvidence,
+  resourceResponseReceiptEvidence,
+} from "./edge-incomplete-response";
 
 function memoryStore(): RequestReceiptStore {
   const entries = new Map<string, string>();
@@ -19,6 +23,46 @@ function memoryStore(): RequestReceiptStore {
 
 const ID = "66666666-6666-4666-8666-666666666666";
 const report = [{ hostRuntimeReceipt: { edgeRequestId: ID } }];
+
+describe("browser response body receipt", () => {
+  it("uses the edge ID from the failed body read to report the renderer outcome", async () => {
+    const store = memoryStore();
+    await recordRequestReceipt(
+      ID,
+      {
+        outcome: "upstream-response-interrupted",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: 29_800,
+        at: Date.now(),
+        responseStatus: 200,
+        responseBytes: 512,
+      },
+      store,
+    );
+    expect(
+      await browserResponseBodyReceiptEvidence(
+        [{ phase: "body", status: 200, edgeRequestId: ID }],
+        store,
+      ),
+    ).toMatchObject({
+      edgeRequestId: ID,
+      appReceipt: "found",
+      appResponseOutcome: "upstream-response-interrupted",
+      appResponseStatus: 200,
+      appResponseBytes: 512,
+    });
+  });
+
+  it("requires a body read and a valid ingress ID", async () => {
+    expect(
+      await browserResponseBodyReceiptEvidence([
+        { phase: "fetch", edgeRequestId: ID },
+        { phase: "body", edgeRequestId: "invalid" },
+      ]),
+    ).toBeNull();
+  });
+});
 
 describe("edge incomplete-response verdict", () => {
   it("is null when the report names no request id", async () => {

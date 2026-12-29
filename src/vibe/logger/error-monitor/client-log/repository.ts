@@ -35,6 +35,7 @@ import type {
   ClientLogResponseOutput,
 } from "./definition";
 import {
+  browserResponseBodyReceiptEvidence,
   EDGE_INCOMPLETE_RESPONSE_PREFIX,
   edgeIncompleteResponseEvidence,
   resourceResponseReceiptEvidence,
@@ -225,6 +226,9 @@ export class ClientLogRepository {
           data.message === "callApi: non-JSON response"
         ? await requestReceiptEvidence(data.metadata)
         : null;
+    const responseBodyReceipt = await browserResponseBodyReceiptEvidence(
+      data.metadata,
+    );
     const stoppedRun = await stoppedRunEvidence(data.metadata);
     // A script that did not parse: did this release's own bytes arrive?
     const received = findString(data.metadata, "receivedScripts");
@@ -246,6 +250,9 @@ export class ClientLogRepository {
       ...(leadNetwork ? [leadNetwork] : []),
       ...(automatedClient ? [automatedClient] : []),
       ...(requestReceipt ? [requestReceipt] : []),
+      ...(responseBodyReceipt
+        ? [{ responseServerReceipt: responseBodyReceipt }]
+        : []),
       ...(stoppedRun ? [stoppedRun] : []),
       ...(releaseFiles ? [{ releaseFile: releaseFiles.releaseFile }] : []),
       ...(incompleteResponse ? [incompleteResponse] : []),

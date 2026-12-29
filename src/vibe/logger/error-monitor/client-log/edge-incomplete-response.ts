@@ -113,6 +113,24 @@ function timingRecord(value: WidgetData): Record<string, WidgetData> | null {
     : null;
 }
 
+/** Join a browser body read failure when its response supplied the ingress ID. */
+export async function browserResponseBodyReceiptEvidence(
+  metadata: ClientLogRequestOutput["metadata"],
+  store?: RequestReceiptStore,
+): Promise<Record<string, LoggerMetadata> | null> {
+  for (const entry of metadata ?? []) {
+    const report = timingRecord(entry);
+    if (report?.["phase"] !== "body") {
+      continue;
+    }
+    const id = readReceiptId(report["edgeRequestId"]);
+    if (id !== null) {
+      return { edgeRequestId: id, ...(await appResponseReceipt(id, store)) };
+    }
+  }
+  return null;
+}
+
 function resourceContext(value: WidgetData): Record<string, WidgetData> | null {
   if (typeof value !== "string") {
     return timingRecord(value);
