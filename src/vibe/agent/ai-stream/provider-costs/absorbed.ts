@@ -95,7 +95,7 @@ export async function absorbedCostGroups(params: {
       undeliveredCharges: sql<string>`count(*) filter (where ${absorbed} and ${table.absorptionReason} = 'nothing-delivered')`,
       refusedUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'provider-refusal'), 0)`,
       refusedCharges: sql<string>`count(*) filter (where ${absorbed} and ${table.absorptionReason} = 'provider-refusal')`,
-      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementRecord}, false) and not (${unconfirmed})), 0)`,
+      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementRecord}, false) and not (${unconfirmed}) and not ${isOwnerAttempt(params)}), 0)`,
       unsettledAttempts: sql<string>`count(*) filter (where (${table.ledgered} is null and ${table.generationId} is not null) or (${table.ledgered} is distinct from true and ${unconfirmed}))`,
     })
     .from(table)
@@ -157,20 +157,29 @@ export async function absorbedCostGroups(params: {
   );
 }
 
+/** Metered owner runs of a period, on our own provider keys. */
+function ownerRuns(params: { from: Date; to: Date }): SQL | undefined {
+  return and(
+    sql`${agentUsageLedger.source} like 'api-key:%'`,
+    gte(agentUsageLedger.createdAt, params.from),
+    lt(agentUsageLedger.createdAt, params.to),
+    isNotNull(agentUsageLedger.reportedCostUsd),
+  );
+}
+
 /**
- * What a metered owner run cost beyond its recorded attempts. Only some
- * providers record an attempt for a run that has a payer, so the rest is added
- * here: without it the absorbed cost could exceed the cost it is a share of.
+ * True for the recorded attempt of an owner run. Only some providers record
+ * one, often under another model name, so the run itself is what counts.
  */
-function costWithoutAttempt(): SQL<number> {
-  const attempt = providerGenerationAttempts;
+function isOwnerAttempt(params: { from: Date; to: Date }): SQL {
   const ids = sql`${agentUsageLedger.entry}->'evidence'->'providerRequestIds'`;
-  return sql<number>`sum(greatest(${agentUsageLedger.reportedCostUsd} - (
-    select coalesce(sum(${attempt.providerCostUsd}), 0)
-    from jsonb_array_elements_text(case when jsonb_typeof(${ids}) = 'array' then ${ids} else '[]'::jsonb end) as receipt(id)
-    join ${attempt} on ${attempt.generationId} = receipt.id
-    where ${attempt.ledgered} and not (${unconfirmedAttemptCost()})
-  ), 0))`.mapWith(Number);
+  return sql`(${providerGenerationAttempts.generationId} in (
+    select receipt.id from ${agentUsageLedger}
+    cross join lateral jsonb_array_elements_text(
+      case when jsonb_typeof(${ids}) = 'array' then ${ids} else '[]'::jsonb end
+    ) as receipt(id)
+    where ${ownerRuns(params)}
+  )) is true`;
 }
 
 async function ownerAbsorbedCostGroups(params: {
@@ -192,7 +201,6 @@ async function ownerAbsorbedCostGroups(params: {
       modelId: table.modelId,
       attempts: sql<number>`count(*)`.mapWith(Number),
       absorbedUsd: sql<number>`sum(${table.reportedCostUsd})`.mapWith(Number),
-      attemptCostUsd: costWithoutAttempt(),
     })
     .from(table)
     .where(
@@ -202,10 +210,8 @@ async function ownerAbsorbedCostGroups(params: {
               table.source,
               params.apiProviders.map((provider) => `api-key:${provider}`),
             )
-          : sql`${table.source} like 'api-key:%'`,
-        gte(table.createdAt, params.from),
-        lt(table.createdAt, params.to),
-        isNotNull(table.reportedCostUsd),
+          : undefined,
+        ownerRuns(params),
       ),
     )
     .groupBy(day, apiProvider, table.modelId);
@@ -219,6 +225,7 @@ async function ownerAbsorbedCostGroups(params: {
       "nothing-delivered": { usd: 0, charges: 0 },
       "provider-refusal": { usd: 0, charges: 0 },
     },
+    attemptCostUsd: row.absorbedUsd,
     unsettledAttempts: 0,
   }));
 }
