@@ -98,7 +98,7 @@ import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
-import { resolveTurnNativePolicy } from "../providers/native-agent/options/resolve";
+import { resolveTurnRunOptions } from "../providers/native-agent/options/resolve";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
@@ -1397,9 +1397,9 @@ export class AiStreamRepository {
       }
     }
 
-    const native: Awaited<ReturnType<typeof resolveTurnNativePolicy>> =
+    const runOptions: Awaited<ReturnType<typeof resolveTurnRunOptions>> =
       data.executionContext.mode === "local"
-        ? await resolveTurnNativePolicy({
+        ? await resolveTurnRunOptions({
             model: data.model,
             slot: {
               user,
@@ -1418,8 +1418,8 @@ export class AiStreamRepository {
             locale,
           })
         : success(null);
-    if (!native.success) {
-      return native;
+    if (!runOptions.success) {
+      return runOptions;
     }
 
     // ================================================================
@@ -3275,6 +3275,12 @@ export class AiStreamRepository {
             modelConfig.apiProvider === ApiProvider.CLAUDE_CODE;
           let streamProvider = provider;
           const streamRunId = toolExecutionContext.streamRunId;
+          if (runOptions.data?.threadOptions && !isIncognito) {
+            await db
+              .update(chatThreads)
+              .set({ nativeOptions: runOptions.data.threadOptions })
+              .where(eq(chatThreads.id, threadResultThreadId));
+          }
           if (nativeModel && streamRunId) {
             if (
               !isIncognito &&
@@ -3290,12 +3296,6 @@ export class AiStreamRepository {
                 skill: data.skill ?? null,
                 ownerMetered: Boolean(toolExecutionContext.ownerUsageRun),
               });
-            }
-            if (native.data?.threadOptions && !isIncognito) {
-              await db
-                .update(chatThreads)
-                .set({ nativeOptions: native.data.threadOptions })
-                .where(eq(chatThreads.id, threadResultThreadId));
             }
             // Read the final branch after compaction and confirmed tool writes.
             const chain = await fetchAncestorBranch(
@@ -3326,14 +3326,14 @@ export class AiStreamRepository {
               undefined,
               nativeMeter,
               nativeSession,
-              native.data
-                ? native.data.policy.repository
+              runOptions.data?.policy
+                ? runOptions.data.policy.repository
                 : resolveNativeRepository({
                     scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
                     threadId: threadResultThreadId,
                     skillId: data.skill,
                   }),
-              native.data?.policy,
+              runOptions.data?.policy,
             );
           }
 
@@ -3391,6 +3391,7 @@ export class AiStreamRepository {
             dailyLimitMessage,
             modelCost,
             maxToolCalls,
+            reasoningEffort: runOptions.data?.effort,
             turnStepLimit,
             turnCreditLimit,
             refreshTurnLimits: loadSavedTurnLimits,

@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "Denkaufwand",
           description:
-            "Wie lange das Modell nachdenkt, bevor es handelt. Mehr dauert länger und verbraucht mehr von deinem Abo.",
+            "Wie lange das Modell nachdenkt, bevor es handelt. Mehr dauert länger und verbraucht mehr von deinem Abo oder mehr Credits.",
           options: {
             low: "Niedrig",
             medium: "Mittel",
@@ -674,6 +674,12 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "Diese Installation hat kein Modell namens {{model}}. Über deine eigenen Abos verfügbar: {{models}}.",
+      noEffort:
+        "{{model}} hat keine Einstellung für den Denkaufwand. Lass effort weg.",
+      effortUnsupported:
+        "{{model}} kennt den Denkaufwand {{effort}} nicht. Möglich sind: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} kann nicht in einem Ordner auf diesem Computer arbeiten. Lass cwd und sandbox weg oder setze provider, damit dein eigenes Abo die Arbeit übernimmt.",
       missingModelOrSkill:
         "Modell, Skill oder provider erforderlich - direkt angeben oder favoriteId mit auflösbarer Modellauswahl bereitstellen",
       favoriteNotFound:

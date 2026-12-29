@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "Úsilie pri premýšľaní",
           description:
-            "Ako dlho model premýšľa, kým začne konať. Viac trvá dlhšie a minie viac z tvojho predplatného.",
+            "Ako dlho model premýšľa, kým začne konať. Viac trvá dlhšie a minie viac z tvojho predplatného alebo viac kreditov.",
           options: {
             low: "Nízke",
             medium: "Stredné",
@@ -677,6 +677,11 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "Táto inštalácia nemá model s názvom {{model}}. Dostupné cez tvoje predplatné: {{models}}.",
+      noEffort: "{{model}} nemá nastavenie úsilia. Vynechaj effort.",
+      effortUnsupported:
+        "{{model}} nepodporuje úsilie {{effort}}. Podporuje: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} nemôže pracovať v priečinku na tomto počítači. Vynechaj cwd a sandbox, alebo nastav provider a použi vlastné predplatné.",
       missingModelOrSkill:
         "Chýba model, zručnosť alebo provider. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
       favoriteNotFound:

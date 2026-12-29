@@ -7,7 +7,7 @@ import "server-only";
 import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { chatMessages, chatThreads } from "../../chat/db";
+import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { isUuid } from "../../chat/slugify";
 import { stripThinkTags } from "../../media/text-to-speech/content-processing";
@@ -28,8 +28,9 @@ const LIST_LIMIT = 50;
 
 export interface AgentSession {
   threadId: string;
+  /** What say, stop, list and follow take: the name, else the chat's id. */
   name: string;
-  isNamed: boolean;
+  title: string;
   model: ChatModelId | null;
   options: NativeRunOptions | null;
   status: (typeof AgentStatus)[keyof typeof AgentStatus];
@@ -89,24 +90,35 @@ function isPrompt(message: SQL): SQL {
     AND ${message}.metadata->>'nativeSteerRun' IS NULL`;
 }
 
+/**
+ * The chats a reference means, over the aliases `t` (chat) and `n` (name).
+ * Without one: everything a person's agents started, named or not. Chats of a
+ * schedule have their own folders and are no agents.
+ */
+export function isAgentChat(reference: string | undefined): SQL {
+  if (reference === undefined) {
+    return sql`(n.name IS NOT NULL OR EXISTS (
+      SELECT 1 FROM ${chatFolders} f
+      WHERE f.id = t.folder_id AND f.standard_kind = 'subagents'
+    ))`;
+  }
+  return isUuid(reference)
+    ? sql`t.id = ${reference}`
+    : sql`n.name = ${reference}`;
+}
+
 export async function readAgentSessions(
   ownerId: string,
   reference?: string,
 ): Promise<AgentSession[]> {
   const isRunning = sql`t.streaming_state <> ${ThreadStreamingState.IDLE}`;
-  const wanted =
-    reference === undefined
-      ? sql`n.name IS NOT NULL`
-      : isUuid(reference)
-        ? sql`t.id = ${reference}`
-        : sql`n.name = ${reference}`;
   const { rows } = await db.execute<SessionRow>(sql`
     WITH picked AS (
       SELECT t.id, t.title, t.default_model, t.streaming_state, t.updated_at,
         t.native_options, n.name
       FROM ${chatThreads} t
       LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
-      WHERE t.user_id = ${ownerId} AND ${wanted}
+      WHERE t.user_id = ${ownerId} AND ${isAgentChat(reference)}
       ORDER BY ${isRunning} DESC, t.updated_at DESC
       LIMIT ${LIST_LIMIT}
     )
@@ -149,8 +161,8 @@ export async function readAgentSessions(
     const lastMessage = stripThinkTags(row.reply ?? "").trim();
     return {
       threadId: row.threadId,
-      name: row.name ?? row.title,
-      isNamed: row.name !== null,
+      name: row.name ?? row.threadId,
+      title: row.title,
       model: row.model,
       options: row.options,
       status: isActive ? AgentStatus.RUNNING : endedStatus(row),

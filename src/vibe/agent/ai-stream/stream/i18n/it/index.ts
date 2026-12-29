@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "Sforzo di ragionamento",
           description:
-            "Quanto pensa il modello prima di agire. Più sforzo richiede più tempo e consuma di più del tuo abbonamento.",
+            "Quanto pensa il modello prima di agire. Più sforzo richiede più tempo e consuma di più del tuo abbonamento o più crediti.",
           options: {
             low: "Basso",
             medium: "Medio",
@@ -690,6 +690,11 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "Questa installazione non ha un modello chiamato {{model}}. Disponibili con i tuoi abbonamenti: {{models}}.",
+      noEffort: "{{model}} non ha un’impostazione per lo sforzo. Togli effort.",
+      effortUnsupported:
+        "{{model}} non accetta lo sforzo {{effort}}. Valori possibili: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} non può lavorare in una cartella di questo computer. Togli cwd e sandbox oppure indica provider per usare il tuo abbonamento.",
       missingModelOrSkill:
         "modello, abilità o provider richiesto - passare uno direttamente o fornire un favoriteId con una selezione di modelli risolvibile",
       favoriteNotFound:

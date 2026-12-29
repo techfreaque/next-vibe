@@ -51,10 +51,6 @@ type RunParams = Parameters<typeof AiStreamRepository.runAndWait>[0] & {
   request?: NextRequest;
 };
 
-/** What an agent without a skill needs to know about its place. */
-const SUB_AGENT_INSTRUCTIONS = `You are a sub-agent of whoever started this run. They delegated this task to you and may send you messages while you work; follow them at once. When you finish, your final message is what they read: state what changed, how you verified it and what is still open.
-Do not commit unless the task explicitly asks you to.`;
-
 export class AiStreamRunRepository {
   static async run(
     params: RunParams,
@@ -97,6 +93,9 @@ export class AiStreamRunRepository {
       data.name ||
       data.promptFile ||
       data.interactiveMode ||
+      data.cwd ||
+      data.sandbox ||
+      data.effort ||
       AiStreamRunRepository.subscriptionOf(data)
     ) {
       const owner = await agentOwner(run);
@@ -247,11 +246,6 @@ export class AiStreamRunRepository {
           ...data,
           prompt,
           model: model?.id ?? data.model,
-          instructions:
-            data.instructions ??
-            (subscription && !hasPersona && !continued
-              ? SUB_AGENT_INSTRUCTIONS
-              : undefined),
           // Without a skill or favorite the task is all such an agent knows.
           excludeMemories:
             data.excludeMemories || Boolean(subscription && !hasPersona),

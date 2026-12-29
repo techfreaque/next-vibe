@@ -177,6 +177,8 @@ export class NativeRunMeter implements NativeRunMeterPort {
   private cliCostUsd: number | null = null;
   private spendCapCredits: number | null = null;
   private listValueCapUsd: number | null = null;
+  private stepLimit?: { steps: number; onStop: () => void };
+  private readonly openTools = new Set<string>();
   claudeAccount?: string | undefined;
   private readonly listeners: Array<() => void> = [];
   private taken = false;
@@ -256,11 +258,22 @@ export class NativeRunMeter implements NativeRunMeterPort {
         this.streamedChars += event.text.length;
         return;
       case "tool-start":
+        this.openTools.add(event.callId);
         this.streamedChars +=
           event.tool.length + JSON.stringify(event.input).length;
         return;
       case "tool-end":
         this.toolRounds += 1;
+        this.openTools.delete(event.callId);
+        if (
+          this.stepLimit &&
+          !this.signal.aborted &&
+          this.openTools.size === 0 &&
+          (this.requests.length || this.toolRounds) >= this.stepLimit.steps
+        ) {
+          this.stop();
+          this.stepLimit.onStop();
+        }
         // A CLI without usage reports is only visible through its output.
         if (!this.hasReportedUsage()) {
           this.notify();
@@ -334,6 +347,14 @@ export class NativeRunMeter implements NativeRunMeterPort {
         onStop();
       }
     });
+  }
+
+  /**
+   * The CLI chooses its own steps, so a limit is held here: once the tools of
+   * the last allowed step have finished, the run ends before the next request.
+   */
+  enforceStepLimit(steps: number, onStop: () => void): void {
+    this.stepLimit = { steps, onStop };
   }
 
   /** Ask the provider to end the run: its budget is spent or nobody reads it any more. */

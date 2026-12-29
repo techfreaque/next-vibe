@@ -42,7 +42,9 @@ export function SayWidget({
           />
         </>
       )}
-      {value?.queued && <Span>{t("say.fields.queued.label")}</Span>}
+      {value?.queued && (
+        <Span>{value.hint ?? t("say.fields.queued.label")}</Span>
+      )}
       {value?.delivered && <Span>{t("say.fields.delivered.label")}</Span>}
     </Div>
   );

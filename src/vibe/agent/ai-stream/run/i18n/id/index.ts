@@ -55,6 +55,7 @@ export const translations: typeof enTranslations = {
       description:
         "Nama tetap agen bersifat opsional (1–40 karakter, bisa berupa huruf, angka, tanda hubung, atau garis bawah). Gunakan nama yang sama untuk melanjutkan percakapan.",
     },
+    title: "Judul",
     status: "Status",
     cwd: "Direktori kerja",
     threadId: "ID percakapan",
@@ -110,7 +111,9 @@ export const translations: typeof enTranslations = {
     title: "Kirim pesan ke agen yang berjalan",
     titleShort: "Pesan ke agen",
     description:
-      "Kirim pesan ke agen yang sedang berjalan. Agen membacanya setelah alat yang sedang dipakai selesai, lalu menindaklanjutinya. Jika tidak ada giliran aktif, pesan menunggu proses berikutnya dengan nama itu.",
+      "Kirim pesan ke salah satu agen Anda lewat nama atau ID percakapannya. Agen yang sedang berjalan membacanya setelah alat yang dipakai selesai, lalu menindaklanjutinya. Jika tidak berjalan, pesan disimpan dan dibaca saat Anda memulainya lagi dengan ai-run.",
+    notRunning:
+      "{{name}} sedang tidak berjalan. Pesan Anda tersimpan di obrolannya. Mulai dengan ai-run agar pesan itu dibaca dan dijawab.",
     success: {
       title: "Pesan terkirim",
       description: "Agen yang berjalan sudah menerima pesan.",
@@ -127,6 +130,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "Menunggu langkah atau proses agen berikutnya",
+      },
+      hint: {
+        label: "Catatan",
       },
       delivered: {
         label: "Terkirim",

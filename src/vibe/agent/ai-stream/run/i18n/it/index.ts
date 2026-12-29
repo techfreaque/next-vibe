@@ -55,6 +55,7 @@ export const translations: typeof enTranslations = {
       description:
         "Nome persistente facoltativo (da 1 a 40 lettere, cifre, trattini o trattini bassi). Riusare il nome riprende la conversazione.",
     },
+    title: "Titolo",
     status: "Stato",
     cwd: "Cartella di lavoro",
     threadId: "ID conversazione",
@@ -112,7 +113,9 @@ export const translations: typeof enTranslations = {
     title: "Scrivi a un agente in esecuzione",
     titleShort: "Scrivi all’agente",
     description:
-      "Invia un messaggio a un agente in esecuzione. Lo legge dopo lo strumento che sta usando e ne tiene subito conto. Se nessun turno è attivo, il messaggio attende il prossimo avvio con quel nome.",
+      "Scrivi a uno dei tuoi agenti, con il suo nome o l’ID della conversazione. Se è in esecuzione, legge il messaggio dopo lo strumento che sta usando e ne tiene subito conto. Altrimenti il messaggio viene salvato e lo leggerà quando lo riavvii con ai-run.",
+    notRunning:
+      "{{name}} non è in esecuzione. Il tuo messaggio è salvato nella sua chat. Avvialo con ai-run perché lo legga e risponda.",
     success: {
       title: "Messaggio consegnato",
       description: "L'agente in esecuzione ha ricevuto il messaggio.",
@@ -129,6 +132,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "In attesa del prossimo passo o avvio dell'agente",
+      },
+      hint: {
+        label: "Nota",
       },
       delivered: {
         label: "Consegnato",

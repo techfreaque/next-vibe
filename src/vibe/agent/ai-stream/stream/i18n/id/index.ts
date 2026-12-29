@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "Upaya berpikir",
           description:
-            "Berapa lama model berpikir sebelum bertindak. Lebih tinggi butuh lebih banyak waktu dan kuota langganan.",
+            "Berapa lama model berpikir sebelum bertindak. Lebih tinggi butuh lebih banyak waktu dan kuota langganan atau kredit.",
           options: {
             low: "Rendah",
             medium: "Sedang",
@@ -682,6 +682,11 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "Instalasi ini tidak punya model bernama {{model}}. Tersedia lewat langganan Anda: {{models}}.",
+      noEffort: "{{model}} tidak punya pengaturan effort. Hapus effort.",
+      effortUnsupported:
+        "{{model}} tidak menerima effort {{effort}}. Yang diterima: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} tidak bisa bekerja di folder komputer ini. Hapus cwd dan sandbox, atau isi provider untuk memakai langganan Anda sendiri.",
       missingModelOrSkill:
         "model, skill, atau provider diperlukan. Berikan salah satunya secara langsung atau masukkan favoriteId yang mengarah ke pilihan model yang tersedia.",
       favoriteNotFound:

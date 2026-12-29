@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Optionaler dauerhafter Name (1 bis 40 Buchstaben, Ziffern, Binde- oder Unterstriche). Derselbe Name setzt das Gespräch fort.",
     },
+    title: "Titel",
     status: "Status",
     cwd: "Arbeitsverzeichnis",
     threadId: "Gesprächs-ID",
@@ -110,7 +111,9 @@ export const translations: typeof enTranslations = {
     title: "Einem laufenden Agenten schreiben",
     titleShort: "Agenten schreiben",
     description:
-      "Schick einem laufenden Agenten eine Nachricht. Er liest sie nach dem aktuellen Tool-Aufruf und handelt danach. Läuft gerade nichts, wartet sie auf den nächsten Start unter diesem Namen.",
+      "Schreib einem deiner Agenten, über seinen Namen oder die Gesprächs-ID. Läuft er, liest er die Nachricht nach dem aktuellen Tool-Aufruf und handelt danach. Läuft er nicht, wird sie gespeichert und gelesen, sobald du ihn mit ai-run wieder startest.",
+    notRunning:
+      "{{name}} läuft gerade nicht. Deine Nachricht ist in seinem Chat gespeichert. Starte ihn mit ai-run, damit er sie liest und beantwortet.",
     success: {
       title: "Nachricht zugestellt",
       description: "Der laufende Agent hat die Nachricht.",
@@ -127,6 +130,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "Wartet auf den nächsten Schritt oder Start des Agenten",
+      },
+      hint: {
+        label: "Hinweis",
       },
       delivered: {
         label: "Zugestellt",

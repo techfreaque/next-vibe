@@ -4,11 +4,6 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { HEALTH_ALIAS } from "next-vibe/platforms/web/health/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import {
-  AGENT_LIST_ALIAS,
-  AGENT_SAY_ALIAS,
-  AGENT_STOP_ALIAS,
-} from "../../../ai-stream/run/constants";
 import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
@@ -45,9 +40,6 @@ export const vibeCoderSkill: Skill = {
   userRole: [UserPermissionRole.ADMIN],
   availableTools: [
     ...delegationTools(),
-    tool(AGENT_SAY_ALIAS),
-    tool(AGENT_STOP_ALIAS),
-    tool(AGENT_LIST_ALIAS),
     tool(EXECUTE_TOOL_ALIAS),
     tool(TOOL_HELP_ALIAS),
     tool(HEALTH_ALIAS),

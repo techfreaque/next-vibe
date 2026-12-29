@@ -24,6 +24,7 @@ export class AgentListRepository {
         const sessions = await readAgentSessions(user.id, data.name);
         const agents = sessions.map((session) => ({
           name: session.name,
+          title: session.title,
           model: session.model,
           status: session.status,
           threadId: session.threadId,

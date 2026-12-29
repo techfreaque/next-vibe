@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "Esfuerzo de razonamiento",
           description:
-            "Cuánto piensa el modelo antes de actuar. Más esfuerzo tarda más y gasta más de tu suscripción.",
+            "Cuánto piensa el modelo antes de actuar. Más esfuerzo tarda más y gasta más de tu suscripción o más créditos.",
           options: {
             low: "Bajo",
             medium: "Medio",
@@ -687,6 +687,11 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "Esta instalación no tiene ningún modelo llamado {{model}}. Disponibles con tus suscripciones: {{models}}.",
+      noEffort: "{{model}} no tiene ajuste de esfuerzo. Quita effort.",
+      effortUnsupported:
+        "{{model}} no admite el esfuerzo {{effort}}. Admite: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} no puede trabajar en una carpeta de este ordenador. Quita cwd y sandbox, o indica provider para usar tu propia suscripción.",
       missingModelOrSkill:
         "modelo, habilidad o provider requerido - pasar uno directamente o proporcionar un favoriteId con una selección de modelo resolvable",
       favoriteNotFound:

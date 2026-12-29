@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "Wysiłek myślenia",
           description:
-            "Jak długo model myśli, zanim zacznie działać. Więcej trwa dłużej i zużywa więcej z twojej subskrypcji.",
+            "Jak długo model myśli, zanim zacznie działać. Więcej trwa dłużej i zużywa więcej z twojej subskrypcji lub więcej kredytów.",
           options: {
             low: "Niski",
             medium: "Średni",
@@ -663,6 +663,11 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "Ta instalacja nie ma modelu o nazwie {{model}}. Dostępne w twoich subskrypcjach: {{models}}.",
+      noEffort: "{{model}} nie ma ustawienia wysiłku. Pomiń effort.",
+      effortUnsupported:
+        "{{model}} nie obsługuje wysiłku {{effort}}. Dostępne: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} nie może pracować w folderze na tym komputerze. Pomiń cwd i sandbox albo ustaw provider, żeby użyć własnej subskrypcji.",
       missingModelOrSkill:
         "Wymagany model, charakter lub provider - podaj bezpośrednio lub podaj favoriteId z rozwiązywalnym wyborem modelu",
       favoriteNotFound:

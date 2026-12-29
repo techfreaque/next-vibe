@@ -52,6 +52,7 @@ export const translations = {
       description:
         "Optional persistent agent name (1 to 40 letters, digits, dashes or underscores). Reusing the name resumes the conversation.",
     },
+    title: "Title",
     status: "Status",
     cwd: "Working Directory",
     threadId: "Conversation ID",
@@ -105,7 +106,9 @@ export const translations = {
     title: "Message a running agent",
     titleShort: "Message agent",
     description:
-      "Send a message to a running agent. It reads it after its current tool call and acts on it. Without a running turn the message waits for the next run of that name.",
+      "Send a message to one of your agents, by its name or conversation ID. A running agent reads it after its current tool call and acts on it. If it is not running, the message is saved and read when you start it again with ai-run.",
+    notRunning:
+      "{{name}} is not running. Your message is saved in its chat. Start it with ai-run so that it reads and answers it.",
     success: {
       title: "Message Delivered",
       description: "The running agent has the message.",
@@ -122,6 +125,9 @@ export const translations = {
       },
       queued: {
         label: "Waiting for the agent's next step or run",
+      },
+      hint: {
+        label: "Note",
       },
       delivered: {
         label: "Delivered",

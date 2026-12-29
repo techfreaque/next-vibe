@@ -1019,10 +1019,10 @@ export function createToolFromEndpoint(
           required: [
             ...new Set([...(jsonSchemaObject.required ?? []), "prompt"]),
           ],
-          anyOf: [
-            { type: "object", required: ["skill"] },
-            { type: "object", required: ["favoriteId"] },
-          ],
+          anyOf: ["skill", "favoriteId", "provider"]
+            // Only an admin sees the own subscriptions.
+            .filter((name) => name in (jsonSchemaObject.properties ?? {}))
+            .map((name) => ({ type: "object" as const, required: [name] })),
         }
       : jsonSchemaObject;
   const inputSchema = jsonSchema<Record<string, WidgetData>>(advertisedSchema, {
@@ -1498,6 +1498,7 @@ const aiRunModelSourceSchema = z
   .object({
     skill: z.string().optional(),
     favoriteId: z.string().optional(),
+    provider: z.string().optional(),
   })
   .refine(hasAiRunModelSource);
 const aiRunSessionFields = z.object({

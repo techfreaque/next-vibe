@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Voliteľný trvalý názov agenta (1 až 40 písmen, číslic, pomlčiek alebo podčiarkovníkov). Rovnaký názov nadviaže na konverzáciu.",
     },
+    title: "Názov",
     status: "Stav",
     cwd: "Pracovný priečinok",
     threadId: "ID konverzácie",
@@ -107,7 +108,9 @@ export const translations: typeof enTranslations = {
     title: "Napísať bežiacemu agentovi",
     titleShort: "Napísať agentovi",
     description:
-      "Pošlite správu bežiacemu agentovi. Prečíta si ju po aktuálnom volaní nástroja a hneď sa ňou riadi. Ak nič nebeží, správa počká na ďalšie spustenie s týmto menom.",
+      "Napíš jednému zo svojich agentov podľa mena alebo ID konverzácie. Bežiaci agent si správu prečíta po aktuálnom volaní nástroja a hneď sa ňou riadi. Ak nebeží, správa sa uloží a prečíta si ju, keď ho znova spustíš cez ai-run.",
+    notRunning:
+      "{{name}} práve nebeží. Tvoja správa je uložená v jeho čete. Spusti ho cez ai-run, aby si ju prečítal a odpovedal.",
     success: {
       title: "Správa doručená",
       description: "Bežiaci agent už správu má.",
@@ -124,6 +127,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "Čaká na ďalší krok alebo spustenie agenta",
+      },
+      hint: {
+        label: "Poznámka",
       },
       delivered: {
         label: "Doručené",

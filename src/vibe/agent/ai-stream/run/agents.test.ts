@@ -144,7 +144,7 @@ async function start(
   });
 }
 
-const verb = (user = admin) => ({
+const verb = (user: JwtPayloadType = admin) => ({
   user,
   logger,
   locale: defaultLocale,
@@ -178,7 +178,7 @@ it("continues a name with its subscription, model and folder", async () => {
   await start({ name: "resumed", provider: "claude-code", prompt: "Switch" });
   const [plain, same, other] = runAndWait.mock.calls.map(([call]) => call);
   expect(plain).toMatchObject({
-    data: { model: ChatModelId.NATIVE_CODEX_ASTRA, instructions: undefined },
+    data: { model: ChatModelId.NATIVE_CODEX_ASTRA },
   });
   expect(plain.nativeOptions).toBeUndefined();
   expect(same.data.model).toBe(ChatModelId.NATIVE_CODEX_ASTRA);
@@ -262,7 +262,14 @@ it("keeps a message to an idle agent in its chat for the next run", async () => 
       ...verb(),
       data: { name: "told", message: "Use the blue one" },
     }),
-  ).toMatchObject({ success: true });
+  ).toMatchObject({
+    success: true,
+    data: {
+      delivered: false,
+      queued: true,
+      hint: expect.stringContaining("ai-run"),
+    },
+  });
   const rows = await db
     .select({ role: chatMessages.role, content: chatMessages.content })
     .from(chatMessages)
@@ -280,7 +287,7 @@ it("keeps a message to an idle agent in its chat for the next run", async () => 
 });
 
 it("lets the favorite set the defaults, the chat remember and the run decide", async () => {
-  const { resolveTurnNativePolicy } =
+  const { resolveTurnRunOptions } =
     await import("../providers/native-agent/options/resolve");
   const cwd = join(root, "project");
   mkdirSync(cwd);
@@ -291,7 +298,7 @@ it("lets the favorite set the defaults, the chat remember and the run decide", a
     runOptions?: { effort?: "high"; cwd?: string },
     chatId: string | undefined = threadId,
   ) =>
-    resolveTurnNativePolicy({
+    resolveTurnRunOptions({
       model: ChatModelId.NATIVE_CODEX_SOL,
       slot: {
         user: admin,
@@ -346,4 +353,165 @@ it("lets the favorite set the defaults, the chat remember and the run decide", a
     success: true,
     data: { policy: { sandbox: "read-only", repository: saved }, threadOptions: null },
   });
+});
+
+it("lists and follows agents without a name by their chat", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const { AgentFollowRepository } = await import("./follow/repository");
+  const { ensureStandardFolder } = await import("../../chat/folders/standard");
+  const folder = await ensureStandardFolder(admin.id, "subagents");
+  const values = {
+    userId: admin.id,
+    rootFolderId: DefaultFolderId.BACKGROUND,
+  };
+  const [unnamed, plain] = await db
+    .insert(chatThreads)
+    .values([
+      { ...values, title: "Compare prices", folderId: folder.id },
+      { ...values, title: "Not an agent" },
+    ])
+    .returning({ id: chatThreads.id });
+  await db.insert(chatMessages).values({
+    threadId: unnamed.id,
+    role: ChatMessageRole.USER,
+    content: "Compare them",
+    updatedAt: new Date(Date.now() - 60_000),
+  });
+  const list = await AgentListRepository.list({ ...verb(), data: {} });
+  const agents = list.success ? list.data.agents : [];
+  expect(agents).toContainEqual(
+    expect.objectContaining({
+      threadId: unnamed.id,
+      name: unnamed.id,
+      title: "Compare prices",
+    }),
+  );
+  expect(agents.map(({ threadId }) => threadId)).not.toContain(plain.id);
+  expect(
+    await AgentListRepository.list({ ...verb(), data: { name: unnamed.id } }),
+  ).toMatchObject({ success: true });
+  const followed = await AgentFollowRepository.follow({
+    ...verb(),
+    platform: Platform.MCP,
+    data: { since: "0" },
+  });
+  expect(followed.success && followed.data.events).toContainEqual(
+    expect.objectContaining({ name: unnamed.id, text: "Compare them" }),
+  );
+});
+
+it("lets nobody but the owner see or steer an agent", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const { AgentFollowRepository } = await import("./follow/repository");
+  const { AgentSayRepository } = await import("./say/repository");
+  const { AgentStopRepository } = await import("./stop/repository");
+  const threadId = await agent("private-agent", {
+    streamingState: ThreadStreamingState.STREAMING,
+  });
+  for (const user of [customer, guest]) {
+    for (const name of ["private-agent", threadId]) {
+      const call = verb(user);
+      const answers = [
+        await AgentSayRepository.say({ ...call, data: { name, message: "x" } }),
+        await AgentStopRepository.stop({ ...call, data: { name } }),
+        await AgentListRepository.list({ ...call, data: { name } }),
+        await AgentFollowRepository.follow({
+          ...call,
+          platform: Platform.MCP,
+          data: { name, since: "0" },
+        }),
+      ];
+      for (const answer of answers) {
+        expect(answer.success ? answer.data : { events: [] }).toMatchObject({
+          events: [],
+        });
+      }
+    }
+  }
+  const everything = await AgentFollowRepository.follow({
+    ...verb(customer),
+    platform: Platform.MCP,
+    data: { since: "0" },
+  });
+  expect(
+    everything.success &&
+      everything.data.events.filter((event) => event.threadId === threadId),
+  ).toEqual([]);
+  const [thread] = await db
+    .select({ state: chatThreads.streamingState })
+    .from(chatThreads)
+    .where(eq(chatThreads.id, threadId));
+  expect(thread.state).toBe(ThreadStreamingState.STREAMING);
+  expect(
+    await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(eq(chatMessages.threadId, threadId)),
+  ).toHaveLength(1);
+});
+
+it("gives a credit model the effort it knows and refuses what it lacks", async () => {
+  const { resolveTurnRunOptions } =
+    await import("../providers/native-agent/options/resolve");
+  const threadId = await agent("on-credits", {
+    nativeOptions: { cwd: root, effort: "low" },
+  });
+  const resolve = (
+    model: ChatModelId,
+    runOptions?: { effort?: "high" | "max"; cwd?: string },
+  ) =>
+    resolveTurnRunOptions({
+      model,
+      slot: {
+        user: admin,
+        favoriteIdOverride: undefined,
+        clientFavorite: undefined,
+        threadId,
+        isIncognito: false,
+        hasHistory: false,
+        interactive: false,
+        skill: "vibe-coder",
+        model,
+        logger,
+      },
+      isRelayed: false,
+      runOptions,
+      locale: defaultLocale,
+    });
+  const thinks = ChatModelId.CLAUDE_SONNET_4_5;
+  const plain = ChatModelId.CLAUDE_HAIKU_4_5;
+  expect(await resolve(thinks)).toMatchObject({
+    success: true,
+    data: { effort: "low", threadOptions: null },
+  });
+  expect(await resolve(thinks, { effort: "high" })).toMatchObject({
+    success: true,
+    data: { effort: "high", threadOptions: { cwd: root, effort: "high" } },
+  });
+  expect(await resolve(thinks, { effort: "max" })).toMatchObject({
+    success: false,
+    message: expect.stringContaining("low, medium, high"),
+  });
+  expect(await resolve(thinks, { cwd: root })).toMatchObject({
+    success: false,
+    message: expect.stringContaining("provider"),
+  });
+  // What the chat remembers from another model stops nothing.
+  expect(await resolve(plain)).toMatchObject({ success: true, data: null });
+  expect(await resolve(plain, { effort: "high" })).toMatchObject({
+    success: false,
+  });
+});
+
+it("keeps the options of a run without a name", async () => {
+  await start({ skill: "vibe-coder", prompt: "Work", effort: "high" });
+  expect(runAndWait.mock.calls[0]?.[0]).toMatchObject({
+    nativeOptions: { effort: "high" },
+  });
+  expect(
+    await start(
+      { skill: "vibe-coder", prompt: "Work", effort: "high" },
+      { user: customer },
+    ),
+  ).toMatchObject({ success: false });
 });

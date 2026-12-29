@@ -1,7 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 
-import { AI_RUN_ALIAS } from "../ai-stream/run/constants";
+import {
+  AGENT_FOLLOW_ALIAS,
+  AGENT_LIST_ALIAS,
+  AGENT_SAY_ALIAS,
+  AGENT_STOP_ALIAS,
+  AI_RUN_ALIAS,
+} from "../ai-stream/run/constants";
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_DELETE_ALIAS,
@@ -85,10 +91,14 @@ describe("default skill execution tools", () => {
     });
   }
 
-  it("hands work to other agents with all four tools", () => {
+  it("hands work to other agents with every tool it takes", () => {
     expect(delegationTools().map((item) => item.toolId)).toEqual([
       AI_RUN_ALIAS,
       AWAIT_TASK_ALIAS,
+      AGENT_SAY_ALIAS,
+      AGENT_STOP_ALIAS,
+      AGENT_LIST_ALIAS,
+      AGENT_FOLLOW_ALIAS,
       SKILLS_LIST_ALIAS,
       FAVORITES_LIST_ALIAS,
     ]);

@@ -66,6 +66,11 @@ const { POST } = createEndpoint({
         label: "say.fields.delivered.label",
         schema: z.boolean(),
       }),
+      hint: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "say.fields.hint.label",
+        schema: z.string().optional(),
+      }),
     },
   }),
   errorTypes: agentErrorTypes,

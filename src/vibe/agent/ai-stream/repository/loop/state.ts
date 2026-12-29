@@ -31,6 +31,7 @@ import type { NativeRunMeter } from "../core/native-run-meter";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
 import type { TurnTiming } from "../core/turn-timing";
+import type { ReasoningEffort } from "../reasoning-effort";
 import type { FallbackToolOutputs } from "./fallback-tool-outputs";
 import type { onStepFinish } from "./steps";
 import type { TokenCounters } from "./token-accumulator";
@@ -110,6 +111,8 @@ export interface StreamLoopParams {
   } | null>;
   /** Explicit ai-run maxTurns override, including its final answer step. */
   maxToolCalls?: number;
+  /** The effort this run was started with; undefined = the model's default. */
+  reasoningEffort?: ReasoningEffort;
   imageSize?: string;
   imageQuality?: string;
   musicDuration?: string;

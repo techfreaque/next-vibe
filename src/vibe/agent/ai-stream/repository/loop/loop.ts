@@ -1791,6 +1791,12 @@ export class StreamLoop implements StreamLoopState {
         turnLimit && turnLimit > 0
           ? Math.max(0, turnLimit - this.turnCreditsUsed())
           : undefined;
+      const { maxToolCalls } = this.p;
+      if (nativeMeter && maxToolCalls) {
+        nativeMeter.enforceStepLimit(maxToolCalls, () => {
+          ctx.reachedTurnStepLimit = maxToolCalls;
+        });
+      }
       const held = nativeMeter
         ? await this.creditHolds.reserveNativeRun({
             meter: nativeMeter,
@@ -2121,6 +2127,7 @@ export class StreamLoop implements StreamLoopState {
         : chatReasoningEffort(route, {
             maxOutputTokens,
             interactive: hasSomeoneToAsk(toolExecutionContext),
+            chosen: this.p.reasoningEffort,
           });
       for (const [provider, options] of Object.entries(
         reasoning?.providerOptions ?? {},

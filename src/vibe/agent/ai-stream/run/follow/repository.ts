@@ -16,12 +16,11 @@ import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
-import { isUuid } from "../../../chat/slugify";
 import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { AgentEventType, AgentStatus } from "../enum";
 import { aiRunNames } from "../names/db";
 import { type AgentVerbParams, asAgentOwner } from "../owner";
-import { agentToolName, endedStatus } from "../session";
+import { agentToolName, endedStatus, isAgentChat } from "../session";
 import { FOLLOW_START } from "./cursor";
 import type { AgentFollowRequest, AgentFollowResponse } from "./definition";
 
@@ -89,22 +88,16 @@ async function readEvents(
   const [at = START_CURSOR.at, id = START_CURSOR.id] =
     cursor === FOLLOW_START ? [] : cursor.split("_");
   const until = new Date(Date.now() - SETTLE_MS).toISOString();
-  const wanted =
-    reference === undefined
-      ? sql`n.name IS NOT NULL`
-      : isUuid(reference)
-        ? sql`t.id = ${reference}`
-        : sql`n.name = ${reference}`;
   const { rows } = await db.execute<EventRow>(sql`
     SELECT m.id, to_char(m.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.US') AS at,
-      t.id AS "threadId", coalesce(n.name, t.title) AS name, m.role, m.content,
+      t.id AS "threadId", coalesce(n.name, t.id::text) AS name, m.role, m.content,
       m.error_message AS error, m.error_type AS "errorType",
       m.metadata->'toolCall'->>'toolName' AS tool,
       m.metadata->>'finishReason' AS finish
     FROM ${chatThreads} t
     LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
     JOIN ${chatMessages} m ON m.thread_id = t.id
-    WHERE t.user_id = ${ownerId} AND ${wanted}
+    WHERE t.user_id = ${ownerId} AND ${isAgentChat(reference)}
       -- Only chats something happened in: an ended run touches its chat last.
       AND (t.streaming_state <> ${ThreadStreamingState.IDLE}
         OR t.updated_at >= ${at}::timestamp - interval '5 minutes')

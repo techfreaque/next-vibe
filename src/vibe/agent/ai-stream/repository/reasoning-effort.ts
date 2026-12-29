@@ -106,14 +106,34 @@ export function effortForRoute(
   };
 }
 
+const CHOSEN_EFFORTS = ["low", "medium", "high"] as const;
+
+/** The efforts a run can ask of a model that is paid with credits. */
+export function effortsOf(
+  model: EffortRoute & Pick<ModelOptionBase, "utilities">,
+): readonly (typeof CHOSEN_EFFORTS)[number][] {
+  return model.utilities.includes(ModelUtility.REASONING) &&
+    effortForRoute(model, "low")
+    ? CHOSEN_EFFORTS
+    : [];
+}
+
 /**
  * Effort of a chat request. It depends on the model and the output cap, never
  * on the route: the same model must think the same way on every host.
  */
 export function chatReasoningEffort(
   route: EffortRoute & Pick<ChatModelOption, "id">,
-  request: { maxOutputTokens: number | undefined; interactive: boolean },
+  request: {
+    maxOutputTokens: number | undefined;
+    interactive: boolean;
+    /** What the person asked for goes before the model's default. */
+    chosen?: ReasoningEffort | undefined;
+  },
 ): ReturnType<typeof effortForRoute> {
+  if (request.chosen) {
+    return effortForRoute(route, request.chosen);
+  }
   const { maxOutputTokens, interactive } = request;
   const tight =
     maxOutputTokens !== undefined && maxOutputTokens <= TIGHT_OUTPUT_TOKENS;

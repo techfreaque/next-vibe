@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Nome opcional para manter o agente salvo (de 1 a 40 letras, números, hífens ou sublinhados). Use o mesmo nome para retomar a conversa.",
     },
+    title: "Título",
     status: "Status",
     cwd: "Diretório de trabalho",
     threadId: "ID da conversa",
@@ -108,7 +109,9 @@ export const translations: typeof enTranslations = {
     title: "Escrever a um agente em execução",
     titleShort: "Escrever ao agente",
     description:
-      "Envie uma mensagem a um agente em execução. Ele a lê depois da ferramenta que está usando e age na hora. Se nenhum turno estiver ativo, a mensagem aguarda a próxima execução com esse nome.",
+      "Envie uma mensagem a um dos seus agentes, pelo nome ou pelo ID da conversa. Se ele estiver em execução, lê a mensagem depois da ferramenta que está usando e age na hora. Se não estiver, a mensagem fica salva e ele a lê quando você o iniciar de novo com ai-run.",
+    notRunning:
+      "{{name}} não está em execução. Sua mensagem está salva no chat dele. Inicie-o com ai-run para que ele leia e responda.",
     success: {
       title: "Mensagem entregue",
       description: "O agente em execução já tem a mensagem.",
@@ -125,6 +128,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "Aguardando o próximo passo ou execução do agente",
+      },
+      hint: {
+        label: "Observação",
       },
       delivered: {
         label: "Entregue",

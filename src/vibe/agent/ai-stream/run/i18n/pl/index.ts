@@ -53,6 +53,7 @@ export const translations: typeof enTranslations = {
       description:
         "Opcjonalna trwała nazwa agenta (od 1 do 40 liter, cyfr, myślników lub podkreśleń). Użycie tej samej nazwy wznawia rozmowę.",
     },
+    title: "Tytuł",
     status: "Stan",
     cwd: "Katalog roboczy",
     threadId: "ID rozmowy",
@@ -108,7 +109,9 @@ export const translations: typeof enTranslations = {
     title: "Napisz do działającego agenta",
     titleShort: "Napisz do agenta",
     description:
-      "Wyślij wiadomość do działającego agenta. Przeczyta ją zaraz po bieżącym wywołaniu narzędzia i od razu się do niej zastosuje. Gdy nic nie działa, wiadomość czeka na następne uruchomienie pod tą nazwą.",
+      "Napisz do jednego ze swoich agentów, podając jego nazwę albo identyfikator rozmowy. Działający agent przeczyta wiadomość zaraz po bieżącym wywołaniu narzędzia i się do niej zastosuje. Jeśli nie działa, wiadomość zostanie zapisana, a on przeczyta ją, gdy uruchomisz go ponownie przez ai-run.",
+    notRunning:
+      "{{name}} teraz nie działa. Twoja wiadomość jest zapisana w jego czacie. Uruchom go przez ai-run, żeby ją przeczytał i odpowiedział.",
     success: {
       title: "Wiadomość dostarczona",
       description: "Działający agent ma już wiadomość.",
@@ -125,6 +128,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "Czeka na następny krok lub uruchomienie agenta",
+      },
+      hint: {
+        label: "Uwaga",
       },
       delivered: {
         label: "Dostarczono",

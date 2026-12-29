@@ -50,6 +50,18 @@ describe("reasoning effort", () => {
     [ChatModelId.CLAUDE_SONNET_5_5, 128_000, "medium"],
     [ChatModelId.CLAUDE_SONNET_5_5, 18_950, "low"],
   ];
+  it("sends the effort a person chose on every route that takes one", () => {
+    for (const route of routesOf(ChatModelId.CLAUDE_SONNET_5_5)) {
+      expect(
+        chatReasoningEffort(route, {
+          maxOutputTokens: 16_384,
+          interactive: false,
+          chosen: "high",
+        })?.effort,
+      ).toBe(takesEffort(route) ? "high" : undefined);
+    }
+  });
+
   it.each(cases)(
     "%s with %i output tokens: %s on every route",
     (id, cap, effort) => {

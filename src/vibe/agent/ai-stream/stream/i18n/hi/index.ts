@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
         effort: {
           label: "सोचने की मेहनत",
           description:
-            "काम शुरू करने से पहले मॉडल कितना सोचता है। ज़्यादा सोचने में ज़्यादा समय लगता है और सदस्यता ज़्यादा खर्च होती है।",
+            "काम शुरू करने से पहले मॉडल कितना सोचता है। ज़्यादा सोचने में ज़्यादा समय लगता है और सदस्यता या क्रेडिट ज़्यादा खर्च होते हैं।",
           options: {
             low: "कम",
             medium: "मध्यम",
@@ -660,6 +660,11 @@ export const translations: typeof enTranslations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "इस इंस्टॉलेशन में {{model}} नाम का कोई मॉडल नहीं है। आपकी सदस्यताओं में उपलब्ध: {{models}}।",
+      noEffort: "{{model}} में effort की सेटिंग नहीं है। effort हटा दें।",
+      effortUnsupported:
+        "{{model}} में effort {{effort}} नहीं चलता। ये चलते हैं: {{efforts}}।",
+      folderNeedsSubscription:
+        "{{model}} इस कंप्यूटर के फ़ोल्डर में काम नहीं कर सकता। cwd और sandbox हटा दें, या अपनी सदस्यता इस्तेमाल करने के लिए provider चुनें।",
       missingModelOrSkill:
         "model, skill या provider ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
       favoriteNotFound:

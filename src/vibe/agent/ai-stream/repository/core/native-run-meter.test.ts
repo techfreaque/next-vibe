@@ -209,4 +209,30 @@ describe("NativeRunMeter", () => {
     meter.stop();
     expect(meter.signal.aborted).toBe(true);
   });
+
+  it("ends a run with a step limit once the tools of its last step are done", () => {
+    const meter = new NativeRunMeter(haiku);
+    let stops = 0;
+    meter.enforceStepLimit(2, () => {
+      stops += 1;
+    });
+    const step = (...callIds: string[]): void => {
+      meter.observe(request(100, 10));
+      for (const callId of callIds) {
+        meter.observe({ type: "tool-start", callId, tool: "Read", input: {} });
+      }
+    };
+    const end = (callId: string): void =>
+      meter.observe({ type: "tool-end", callId, output: "ok", isError: false });
+    step("a", "b");
+    end("a");
+    end("b");
+    step("c", "d");
+    end("c");
+    expect(meter.signal.aborted).toBe(false);
+    end("d");
+    expect(meter.signal.aborted).toBe(true);
+    end("late");
+    expect(stops).toBe(1);
+  });
 });

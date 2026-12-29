@@ -65,7 +65,7 @@ export const translations = {
         effort: {
           label: "Thinking effort",
           description:
-            "How long the model thinks before it acts. Higher takes longer and uses more of your subscription.",
+            "How long the model thinks before it acts. Higher takes longer and uses more of your subscription or credits.",
           options: {
             low: "Low",
             medium: "Medium",
@@ -674,6 +674,11 @@ export const translations = {
       providerReason: "{{message}}: {{reason}}",
       unknownModel:
         "This installation has no model called {{model}}. Available on your own subscriptions: {{models}}.",
+      noEffort: "{{model}} takes no effort setting. Leave effort out.",
+      effortUnsupported:
+        "{{model}} does not take the effort {{effort}}. It takes: {{efforts}}.",
+      folderNeedsSubscription:
+        "{{model}} cannot work in a folder on this computer. Leave out cwd and sandbox, or set provider to run on your own subscription.",
       missingModelOrSkill:
         "model, skill or provider required - pass one directly or provide a favoriteId with a resolvable model selection",
       favoriteNotFound:

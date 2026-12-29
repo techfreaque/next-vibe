@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
       description:
         "Nom persistant facultatif (1 à 40 lettres, chiffres, tirets ou traits de soulignement). Réutiliser le nom reprend la conversation.",
     },
+    title: "Titre",
     status: "État",
     cwd: "Dossier de travail",
     threadId: "ID de conversation",
@@ -114,7 +115,9 @@ export const translations: typeof enTranslations = {
     title: "Écrire à un agent en cours",
     titleShort: "Écrire à l’agent",
     description:
-      "Envoyez un message à un agent en cours. Il le lit après l'outil qu'il utilise et en tient compte aussitôt. Si aucun tour n'est actif, le message attend le prochain lancement sous ce nom.",
+      "Écrivez à l’un de vos agents, par son nom ou l’identifiant de sa conversation. S’il est en cours, il lit le message après l’outil qu’il utilise et en tient compte aussitôt. Sinon, le message est enregistré et il le lira quand vous le relancerez avec ai-run.",
+    notRunning:
+      "{{name}} n’est pas en cours. Votre message est enregistré dans sa conversation. Lancez-le avec ai-run pour qu’il le lise et y réponde.",
     success: {
       title: "Message transmis",
       description: "L'agent en cours a reçu le message.",
@@ -131,6 +134,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "En attente de la prochaine étape ou du prochain lancement",
+      },
+      hint: {
+        label: "Remarque",
       },
       delivered: {
         label: "Transmis",

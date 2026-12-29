@@ -174,7 +174,11 @@ export class AgentSayRepository {
       toolExecutionContext: undefined,
     });
     return stored.landed
-      ? success({ delivered: false, queued: true })
+      ? success({
+          delivered: false,
+          queued: true,
+          hint: params.t("say.notRunning", { name: params.data.name }),
+        })
       : noSuchAgent(params.t, params.data.name);
   }
 }

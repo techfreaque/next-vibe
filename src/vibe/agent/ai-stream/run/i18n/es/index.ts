@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Nombre persistente opcional (entre 1 y 40 letras, números, guiones o guiones bajos). Reutilizar el nombre retoma la conversación.",
     },
+    title: "Título",
     status: "Estado",
     cwd: "Directorio de trabajo",
     threadId: "ID de conversación",
@@ -109,7 +110,9 @@ export const translations: typeof enTranslations = {
     title: "Escribir a un agente en marcha",
     titleShort: "Escribir al agente",
     description:
-      "Envía un mensaje a un agente en marcha. Lo lee tras la herramienta que está usando y actúa en consecuencia. Si no hay ningún turno activo, espera a la próxima ejecución con ese nombre.",
+      "Envía un mensaje a uno de tus agentes, por su nombre o por el ID de la conversación. Si está en marcha, lo lee tras la herramienta que está usando y actúa en consecuencia. Si no, el mensaje se guarda y lo leerá cuando lo inicies de nuevo con ai-run.",
+    notRunning:
+      "{{name}} no está en marcha. Tu mensaje está guardado en su chat. Inícialo con ai-run para que lo lea y responda.",
     success: {
       title: "Mensaje entregado",
       description: "El agente en marcha ya tiene el mensaje.",
@@ -126,6 +129,9 @@ export const translations: typeof enTranslations = {
       },
       queued: {
         label: "A la espera del próximo paso o ejecución del agente",
+      },
+      hint: {
+        label: "Nota",
       },
       delivered: {
         label: "Entregado",
