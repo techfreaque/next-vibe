@@ -63,14 +63,14 @@ export const translations: typeof enTranslations = {
       "Campos que tu empresa añade a contactos, productos y proyectos. Puedes usarlos como columnas y filtros en las listas.",
     empty: "Todavía no hay campos personalizados",
     emptyHint:
-      "Agregue un campo como Zona o Número de contrato. Aparecerá en cada contacto, producto o proyecto.",
+      "Añade un campo, por ejemplo Zona o Número de contrato. Aparecerá en cada registro del tipo que elijas: contacto, producto o proyecto.",
     success: "Campos personalizados cargados",
   },
   create: {
     title: "Agregar campo personalizado",
     titleShort: "Agregar campo",
     description:
-      "Agregue un campo a todos los contactos, productos o proyectos de la empresa. El nombre aparece tal como lo escribe.",
+      "Añade un campo a todos los contactos, productos o proyectos de la empresa. El nombre aparecerá tal como lo escribas.",
     action: "Agregar campo",
     success: "Campo agregado",
   },

@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
   title: "Da sistemare",
   titleShort: "Da sistemare",
   description:
-    "Il lavoro in sospeso nella Sua azienda: fatture scadute, fatture fornitori da approvare, movimenti bancari da registrare e dichiarazioni in scadenza.",
+    "Quello che resta da fare nella tua azienda: fatture scadute, fatture dei fornitori da approvare, movimenti bancari da registrare e dichiarazioni in scadenza.",
   tag: "da sistemare",
   companyId: {
     label: "Azienda",
