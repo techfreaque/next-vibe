@@ -40,6 +40,85 @@ export const translations: typeof enTranslations = {
         label: "Erträge und Kosten je Monat",
         description: "Gebuchte Erträge, Kosten und Gewinn je Monat",
       },
+      receivablesByAge: {
+        label: "Offene Rechnungen nach Alter",
+        description: "Was Kunden schulden, nach Tagen überfällig",
+        age: "Überfällig",
+        amount: "Betrag",
+      },
+      payablesByAge: {
+        label: "Offene Eingangsrechnungen nach Alter",
+        description: "Freigegebene Eingangsrechnungen, nach Tagen überfällig",
+      },
+      cashIn30Days: {
+        label: "Geldbestand in 30 Tagen",
+        description:
+          "Kasse und Bank heute, plus erwartete Eingänge, minus Ausgänge",
+      },
+      cashForecast: {
+        label: "Erwarteter Geldbestand",
+        description: "Kasse und Bank heute und in 30, 60 und 90 Tagen",
+        date: "Datum",
+        cash: "Geldbestand",
+      },
+      planAndActual: {
+        label: "Plan und Ist",
+        description: "Erträge, Kosten und Gewinn des aktiven Budgets",
+        plan: "Plan",
+        actual: "Ist",
+        difference: "Abweichung",
+      },
+      cashFlow: {
+        label: "Cashflow",
+        description: "Geldfluss aus Geschäft, Investitionen und Finanzierung",
+        operating: "Laufendes Geschäft",
+        investing: "Investitionen",
+        financing: "Finanzierung",
+        other: "Nicht zugeordnet",
+        change: "Veränderung der Liquidität",
+      },
+      auditFindings: {
+        label: "Auffälligkeiten",
+        description: "Buchungen und Zahlungen, die noch niemand geprüft hat",
+      },
+      expensesToApprove: {
+        label: "Spesen zu genehmigen",
+        description: "Spesenabrechnungen, die auf deine Entscheidung warten",
+        link: "Spesenabrechnungen",
+      },
+      expensesToReimburse: {
+        label: "Spesen zu erstatten",
+        description:
+          "Gebuchte Spesenabrechnungen, deren Betrag noch nicht ausgezahlt ist",
+      },
+      debtLeft: {
+        label: "Restschuld",
+        description:
+          "Was bei Krediten und Leasing noch zu tilgen ist, ohne Zinsen",
+      },
+      nextInstalments: {
+        label: "Nächste Kreditraten",
+        description: "Die nächste Rate jedes Kredits und Leasingvertrags",
+        loan: "Kredit",
+        due: "Fällig",
+      },
+      quickRatio: {
+        label: "Liquidität 2. Grades",
+        description:
+          "Geld und Forderungen gegen kurzfristige Schulden. Unter 1 wird es eng",
+      },
+      grossMargin: {
+        label: "Bruttomarge",
+        description: "Anteil vom Umsatz nach Wareneinsatz",
+      },
+      netMargin: {
+        label: "Nettomarge",
+        description: "Anteil vom Umsatz, der als Gewinn bleibt",
+      },
+      equityRatio: {
+        label: "Eigenkapitalquote",
+        description: "Anteil des Vermögens, der dem Unternehmen selbst gehört",
+      },
       books: {
         label: "Stand der Bücher",
         description:

@@ -42,6 +42,87 @@ export const translations: typeof enTranslations = {
         label: "Produits et charges par mois",
         description: "Produits, charges et résultat comptabilisés par mois",
       },
+      receivablesByAge: {
+        label: "Factures ouvertes par ancienneté",
+        description: "Ce que doivent les clients, par jours de retard",
+        age: "Retard",
+        amount: "Montant",
+      },
+      payablesByAge: {
+        label: "Factures fournisseurs par ancienneté",
+        description: "Factures approuvées non payées, par jours de retard",
+      },
+      cashIn30Days: {
+        label: "Trésorerie dans 30 jours",
+        description:
+          "Caisse et banque aujourd’hui, plus les encaissements et paiements prévus",
+      },
+      cashForecast: {
+        label: "Trésorerie prévue",
+        description: "Caisse et banque aujourd’hui, dans 30, 60 et 90 jours",
+        date: "Date",
+        cash: "Trésorerie",
+      },
+      planAndActual: {
+        label: "Prévu et réalisé",
+        description: "Produits, charges et résultat du budget actif",
+        plan: "Prévu",
+        actual: "Réalisé",
+        difference: "Écart",
+      },
+      cashFlow: {
+        label: "Flux de trésorerie",
+        description:
+          "L'argent entré et sorti par l'activité, l'investissement et le financement",
+        operating: "Activité courante",
+        investing: "Investissements",
+        financing: "Financement",
+        other: "Non affecté",
+        change: "Variation de trésorerie",
+      },
+      auditFindings: {
+        label: "Anomalies à vérifier",
+        description:
+          "Écritures et paiements signalés que personne n'a encore vérifiés",
+      },
+      expensesToApprove: {
+        label: "Notes de frais à valider",
+        description: "Notes de frais qui attendent votre décision",
+        link: "Notes de frais",
+      },
+      expensesToReimburse: {
+        label: "Notes de frais à rembourser",
+        description:
+          "Notes comptabilisées que le salarié n'a pas encore touchées",
+      },
+      debtLeft: {
+        label: "Dette restante",
+        description:
+          "Ce qui reste à rembourser sur les emprunts et crédits-bails, hors intérêts",
+      },
+      nextInstalments: {
+        label: "Prochaines échéances",
+        description: "La prochaine échéance de chaque emprunt et crédit-bail",
+        loan: "Emprunt",
+        due: "Échéance",
+      },
+      quickRatio: {
+        label: "Liquidité réduite",
+        description:
+          "Trésorerie et créances face aux dettes à court terme. Sous 1, c’est tendu",
+      },
+      grossMargin: {
+        label: "Marge brute",
+        description: "Part des ventes après le coût des marchandises",
+      },
+      netMargin: {
+        label: "Marge nette",
+        description: "Part des ventes qui reste en bénéfice",
+      },
+      equityRatio: {
+        label: "Ratio de fonds propres",
+        description: "Part des actifs qui appartient à l’entreprise",
+      },
       books: {
         label: "État des livres",
         description:

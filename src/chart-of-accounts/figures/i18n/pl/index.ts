@@ -39,6 +39,83 @@ export const translations: typeof enTranslations = {
         label: "Przychody i koszty według miesięcy",
         description: "Zaksięgowane przychody, koszty i zysk w każdym miesiącu",
       },
+      receivablesByAge: {
+        label: "Nieopłacone faktury według wieku",
+        description: "Ile są winni klienci, według dni po terminie",
+        age: "Po terminie",
+        amount: "Kwota",
+      },
+      payablesByAge: {
+        label: "Niezapłacone rachunki według wieku",
+        description: "Zatwierdzone faktury dostawców, według dni po terminie",
+      },
+      cashIn30Days: {
+        label: "Gotówka za 30 dni",
+        description: "Kasa i bank dziś oraz oczekiwane wpływy i wydatki",
+      },
+      cashForecast: {
+        label: "Oczekiwana gotówka",
+        description: "Kasa i bank dziś oraz za 30, 60 i 90 dni",
+        date: "Data",
+        cash: "Gotówka",
+      },
+      planAndActual: {
+        label: "Plan i wykonanie",
+        description: "Przychody, koszty i zysk aktywnego budżetu",
+        plan: "Plan",
+        actual: "Wykonanie",
+        difference: "Różnica",
+      },
+      cashFlow: {
+        label: "Przepływy pieniężne",
+        description: "Pieniądze z działalności, inwestycji i finansowania",
+        operating: "Bieżąca działalność",
+        investing: "Inwestycje",
+        financing: "Finansowanie",
+        other: "Nieprzypisane",
+        change: "Zmiana stanu gotówki",
+      },
+      auditFindings: {
+        label: "Do wyjaśnienia",
+        description: "Wpisy i płatności, których nikt jeszcze nie sprawdził",
+      },
+      expensesToApprove: {
+        label: "Wydatki do zatwierdzenia",
+        description: "Raporty wydatków, które czekają na twoją decyzję",
+        link: "Raporty wydatków",
+      },
+      expensesToReimburse: {
+        label: "Wydatki do zwrotu",
+        description:
+          "Zaksięgowane raporty, za które pracownik nie dostał jeszcze pieniędzy",
+      },
+      debtLeft: {
+        label: "Pozostały dług",
+        description: "Ile zostało do spłaty kredytów i leasingu, bez odsetek",
+      },
+      nextInstalments: {
+        label: "Najbliższe raty",
+        description: "Następna rata każdego kredytu i leasingu",
+        loan: "Kredyt",
+        due: "Termin",
+      },
+      quickRatio: {
+        label: "Wskaźnik szybkiej płynności",
+        description:
+          "Gotówka i należności wobec zobowiązań krótkoterminowych. Poniżej 1 jest ciasno",
+      },
+      grossMargin: {
+        label: "Marża brutto",
+        description: "Część sprzedaży po odjęciu kosztu towarów",
+      },
+      netMargin: {
+        label: "Marża netto",
+        description: "Część sprzedaży, która zostaje jako zysk",
+      },
+      equityRatio: {
+        label: "Udział kapitału własnego",
+        description: "Część majątku należąca do samej firmy",
+      },
       books: {
         label: "Stan ksiąg",
         description:

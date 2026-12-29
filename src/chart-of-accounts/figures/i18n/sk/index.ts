@@ -41,6 +41,84 @@ export const translations: typeof enTranslations = {
         label: "Výnosy a náklady po mesiacoch",
         description: "Zaúčtované výnosy, náklady a zisk za každý mesiac",
       },
+      receivablesByAge: {
+        label: "Neuhradené faktúry podľa omeškania",
+        description: "Koľko dlhujú zákazníci, podľa dní po splatnosti",
+        age: "Po splatnosti",
+        amount: "Suma",
+      },
+      payablesByAge: {
+        label: "Nezaplatené faktúry dodávateľov",
+        description: "Schválené faktúry dodávateľov, podľa dní po splatnosti",
+      },
+      cashIn30Days: {
+        label: "Peniaze o 30 dní",
+        description: "Pokladnica a banka dnes a očakávané príjmy a výdavky",
+      },
+      cashForecast: {
+        label: "Očakávané peniaze",
+        description: "Pokladnica a banka dnes a o 30, 60 a 90 dní",
+        date: "Dátum",
+        cash: "Peniaze",
+      },
+      planAndActual: {
+        label: "Plán a skutočnosť",
+        description: "Výnosy, náklady a zisk aktívneho rozpočtu",
+        plan: "Plán",
+        actual: "Skutočnosť",
+        difference: "Rozdiel",
+      },
+      cashFlow: {
+        label: "Peňažné toky",
+        description: "Peniaze z podnikania, investícií a financovania",
+        operating: "Bežná činnosť",
+        investing: "Investície",
+        financing: "Financovanie",
+        other: "Nezaradené",
+        change: "Zmena stavu peňazí",
+      },
+      auditFindings: {
+        label: "Zistenia na kontrolu",
+        description:
+          "Označené zápisy a platby, ktoré ešte nikto neskontroloval",
+      },
+      expensesToApprove: {
+        label: "Výdavky na schválenie",
+        description: "Vyúčtovania, ktoré čakajú na tvoje rozhodnutie",
+        link: "Vyúčtovania výdavkov",
+      },
+      expensesToReimburse: {
+        label: "Výdavky na preplatenie",
+        description:
+          "Zaúčtované vyúčtovania, ktoré zamestnanec ešte nedostal preplatené",
+      },
+      debtLeft: {
+        label: "Zostávajúci dlh",
+        description: "Koľko ešte treba splatiť z úverov a lízingov, bez úrokov",
+      },
+      nextInstalments: {
+        label: "Najbližšie splátky",
+        description: "Ďalšia splátka každého úveru a lízingu",
+        loan: "Úver",
+        due: "Splatnosť",
+      },
+      quickRatio: {
+        label: "Bežná likvidita",
+        description:
+          "Peniaze a pohľadávky voči krátkodobým dlhom. Pod 1 je to napäté",
+      },
+      grossMargin: {
+        label: "Hrubá marža",
+        description: "Podiel tržieb po odpočítaní nákladov na tovar",
+      },
+      netMargin: {
+        label: "Čistá marža",
+        description: "Podiel tržieb, ktorý zostane ako zisk",
+      },
+      equityRatio: {
+        label: "Podiel vlastného kapitálu",
+        description: "Časť majetku, ktorá patrí samotnej firme",
+      },
       books: {
         label: "Stav kníh",
         description:

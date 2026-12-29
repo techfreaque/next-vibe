@@ -2,6 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
@@ -120,7 +121,12 @@ afterAll(async () => {
 it("keeps income, costs and profit of a closed year", async () => {
   const { AccountingFiguresRepository } = await import("./repository");
   const answer = await AccountingFiguresRepository.read(
-    USER,
+    {
+      id: USER,
+      leadId: crypto.randomUUID(),
+      isPublic: false,
+      roles: [UserPermissionRole.CUSTOMER],
+    },
     {
       companyId: COMPANY,
       figures: ["income", "costs", "profit", "resultByMonth"],

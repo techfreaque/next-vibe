@@ -478,7 +478,7 @@ test("accounting dashboard loads a single active company and its current open pe
   expect(view.notice).toBeUndefined();
   expect(view.actions.at(-1)?.tool).toBe("coa-journal-create");
   const figures = await AccountingFiguresRepository.read(
-    user.id,
+    user,
     { companyId, figures: ["books"] },
     logger,
     defaultLocale,
@@ -746,8 +746,11 @@ test("dashboard money keeps currencies apart and uses live document balances and
   `);
 
   const ledger = await AccountingFiguresRepository.read(
-    user.id,
-    { companyId: metricCompany },
+    user,
+    {
+      companyId: metricCompany,
+      figures: ["cashBalance", "income", "costs", "profit", "books"],
+    },
     logger,
     defaultLocale,
   );

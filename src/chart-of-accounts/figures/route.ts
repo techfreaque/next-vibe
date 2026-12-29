@@ -10,6 +10,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      AccountingFiguresRepository.read(user.id, data, logger, locale),
+      AccountingFiguresRepository.read(user, data, logger, locale),
   },
 });

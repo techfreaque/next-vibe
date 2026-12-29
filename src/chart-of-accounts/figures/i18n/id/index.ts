@@ -41,6 +41,86 @@ export const translations: typeof enTranslations = {
         label: "Pendapatan dan biaya per bulan",
         description: "Pendapatan, biaya, dan laba yang dibukukan per bulan",
       },
+      receivablesByAge: {
+        label: "Faktur terbuka menurut umur",
+        description: "Utang pelanggan menurut hari keterlambatan",
+        age: "Terlambat",
+        amount: "Jumlah",
+      },
+      payablesByAge: {
+        label: "Tagihan belum dibayar menurut umur",
+        description:
+          "Tagihan pemasok yang disetujui, menurut hari keterlambatan",
+      },
+      cashIn30Days: {
+        label: "Kas dalam 30 hari",
+        description:
+          "Kas dan bank hari ini ditambah uang masuk dan keluar yang jatuh tempo",
+      },
+      cashForecast: {
+        label: "Perkiraan kas",
+        description: "Kas dan bank hari ini serta 30, 60, dan 90 hari lagi",
+        date: "Tanggal",
+        cash: "Kas",
+      },
+      planAndActual: {
+        label: "Rencana dan realisasi",
+        description: "Pendapatan, biaya, dan laba dari anggaran aktif",
+        plan: "Rencana",
+        actual: "Realisasi",
+        difference: "Selisih",
+      },
+      cashFlow: {
+        label: "Arus kas",
+        description:
+          "Uang masuk dan keluar dari usaha, investasi, dan pendanaan",
+        operating: "Usaha sehari-hari",
+        investing: "Investasi",
+        financing: "Pendanaan",
+        other: "Belum dikelompokkan",
+        change: "Perubahan kas",
+      },
+      auditFindings: {
+        label: "Temuan pemeriksaan",
+        description: "Jurnal dan pembayaran yang ditandai dan belum ditinjau",
+      },
+      expensesToApprove: {
+        label: "Pengeluaran perlu disetujui",
+        description: "Laporan pengeluaran yang menunggu keputusan Anda",
+        link: "Laporan pengeluaran",
+      },
+      expensesToReimburse: {
+        label: "Pengeluaran perlu diganti",
+        description:
+          "Laporan yang sudah dibukukan tetapi belum dibayar ke karyawan",
+      },
+      debtLeft: {
+        label: "Sisa utang",
+        description: "Sisa pokok pinjaman dan sewa guna, tanpa bunga",
+      },
+      nextInstalments: {
+        label: "Angsuran berikutnya",
+        description: "Angsuran berikutnya dari setiap pinjaman dan sewa guna",
+        loan: "Pinjaman",
+        due: "Jatuh tempo",
+      },
+      quickRatio: {
+        label: "Rasio cepat",
+        description:
+          "Kas dan piutang dibanding utang jangka pendek. Di bawah 1 berarti ketat",
+      },
+      grossMargin: {
+        label: "Margin kotor",
+        description: "Bagian penjualan setelah biaya barang",
+      },
+      netMargin: {
+        label: "Margin bersih",
+        description: "Bagian penjualan yang tersisa sebagai laba",
+      },
+      equityRatio: {
+        label: "Rasio ekuitas",
+        description: "Bagian aset yang dimiliki perusahaan sendiri",
+      },
       books: {
         label: "Keadaan pembukuan",
         description:

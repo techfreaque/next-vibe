@@ -41,6 +41,84 @@ export const translations: typeof enTranslations = {
         label: "Receitas e custos por mês",
         description: "Receitas, custos e lucro efetivados por mês",
       },
+      receivablesByAge: {
+        label: "Faturas em aberto por atraso",
+        description: "O que os clientes devem, por dias de atraso",
+        age: "Atraso",
+        amount: "Valor",
+      },
+      payablesByAge: {
+        label: "Contas a pagar por atraso",
+        description: "Contas aprovadas de fornecedores, por dias de atraso",
+      },
+      cashIn30Days: {
+        label: "Caixa em 30 dias",
+        description: "Caixa e banco hoje, mais entradas e saídas previstas",
+      },
+      cashForecast: {
+        label: "Caixa previsto",
+        description: "Caixa e banco hoje e em 30, 60 e 90 dias",
+        date: "Data",
+        cash: "Caixa",
+      },
+      planAndActual: {
+        label: "Plano e realizado",
+        description: "Receitas, custos e lucro do orçamento ativo",
+        plan: "Plano",
+        actual: "Realizado",
+        difference: "Diferença",
+      },
+      cashFlow: {
+        label: "Fluxo de caixa",
+        description:
+          "Dinheiro que entrou e saiu por operação, investimento e financiamento",
+        operating: "Operação do dia a dia",
+        investing: "Investimentos",
+        financing: "Financiamento",
+        other: "Não classificado",
+        change: "Variação do caixa",
+      },
+      auditFindings: {
+        label: "Alertas de auditoria",
+        description: "Lançamentos e pagamentos sinalizados que ninguém revisou",
+      },
+      expensesToApprove: {
+        label: "Despesas para aprovar",
+        description: "Relatórios de despesas que esperam sua decisão",
+        link: "Relatórios de despesas",
+      },
+      expensesToReimburse: {
+        label: "Despesas para reembolsar",
+        description: "Relatórios lançados que o funcionário ainda não recebeu",
+      },
+      debtLeft: {
+        label: "Dívida restante",
+        description:
+          "O que falta pagar de empréstimos e arrendamentos, sem juros",
+      },
+      nextInstalments: {
+        label: "Próximas parcelas",
+        description: "A próxima parcela de cada empréstimo e arrendamento",
+        loan: "Empréstimo",
+        due: "Vencimento",
+      },
+      quickRatio: {
+        label: "Liquidez seca",
+        description:
+          "Caixa e valores a receber frente às dívidas de curto prazo. Abaixo de 1 fica apertado",
+      },
+      grossMargin: {
+        label: "Margem bruta",
+        description: "Parte das vendas após o custo dos produtos",
+      },
+      netMargin: {
+        label: "Margem líquida",
+        description: "Parte das vendas que fica como lucro",
+      },
+      equityRatio: {
+        label: "Índice de patrimônio",
+        description: "Parte dos ativos que é da própria empresa",
+      },
       books: {
         label: "Situação dos livros",
         description:

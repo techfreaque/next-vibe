@@ -39,6 +39,86 @@ export const translations: typeof enTranslations = {
         label: "Ricavi e costi per mese",
         description: "Ricavi, costi e utile registrati per mese",
       },
+      receivablesByAge: {
+        label: "Fatture aperte per scadenza",
+        description: "Quanto devono i clienti, per giorni di ritardo",
+        age: "Ritardo",
+        amount: "Importo",
+      },
+      payablesByAge: {
+        label: "Fatture fornitori per scadenza",
+        description: "Fatture approvate da pagare, per giorni di ritardo",
+      },
+      cashIn30Days: {
+        label: "Liquidità tra 30 giorni",
+        description: "Cassa e banca oggi, più incassi e pagamenti previsti",
+      },
+      cashForecast: {
+        label: "Liquidità prevista",
+        description: "Cassa e banca oggi e tra 30, 60 e 90 giorni",
+        date: "Data",
+        cash: "Liquidità",
+      },
+      planAndActual: {
+        label: "Piano e consuntivo",
+        description: "Ricavi, costi e utile del budget attivo",
+        plan: "Piano",
+        actual: "Consuntivo",
+        difference: "Scostamento",
+      },
+      cashFlow: {
+        label: "Flusso di cassa",
+        description:
+          "Denaro in entrata e in uscita da attività, investimenti e finanziamenti",
+        operating: "Attività corrente",
+        investing: "Investimenti",
+        financing: "Finanziamenti",
+        other: "Non assegnato",
+        change: "Variazione di cassa",
+      },
+      auditFindings: {
+        label: "Anomalie da verificare",
+        description:
+          "Registrazioni e pagamenti segnalati che nessuno ha ancora controllato",
+      },
+      expensesToApprove: {
+        label: "Spese da approvare",
+        description: "Note spese che aspettano la tua decisione",
+        link: "Note spese",
+      },
+      expensesToReimburse: {
+        label: "Spese da rimborsare",
+        description:
+          "Note spese registrate che il dipendente non ha ancora incassato",
+      },
+      debtLeft: {
+        label: "Debito residuo",
+        description:
+          "Quanto resta da rimborsare su prestiti e leasing, senza interessi",
+      },
+      nextInstalments: {
+        label: "Prossime rate",
+        description: "La prossima rata di ogni prestito e leasing",
+        loan: "Prestito",
+        due: "Scadenza",
+      },
+      quickRatio: {
+        label: "Indice di liquidità",
+        description:
+          "Liquidità e crediti rispetto ai debiti a breve. Sotto 1 è critico",
+      },
+      grossMargin: {
+        label: "Margine lordo",
+        description: "Quota delle vendite dopo il costo della merce",
+      },
+      netMargin: {
+        label: "Margine netto",
+        description: "Quota delle vendite che resta come utile",
+      },
+      equityRatio: {
+        label: "Indice di patrimonio netto",
+        description: "Quota delle attività di proprietà dell’azienda",
+      },
       books: {
         label: "Stato dei libri",
         description:

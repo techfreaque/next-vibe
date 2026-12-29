@@ -37,6 +37,85 @@ export const translations = {
         label: "Income and costs by month",
         description: "Posted income, costs and profit per month",
       },
+      receivablesByAge: {
+        label: "Open invoices by age",
+        description: "What customers owe, by days overdue",
+        age: "Overdue",
+        amount: "Amount",
+      },
+      payablesByAge: {
+        label: "Unpaid bills by age",
+        description: "Approved supplier bills, by days overdue",
+      },
+      cashIn30Days: {
+        label: "Cash in 30 days",
+        description: "Cash and bank today plus what is due in and out",
+      },
+      cashForecast: {
+        label: "Expected cash",
+        description: "Cash and bank today and in 30, 60 and 90 days",
+        date: "Date",
+        cash: "Cash",
+      },
+      planAndActual: {
+        label: "Plan and actual",
+        description: "Income, costs and profit of the active budget",
+        plan: "Budget",
+        actual: "Actual",
+        difference: "Difference",
+      },
+      cashFlow: {
+        label: "Cash flow",
+        description: "Money in and out by business, investments and financing",
+        operating: "Day-to-day business",
+        investing: "Investments",
+        financing: "Financing",
+        other: "Not assigned",
+        change: "Change in cash",
+      },
+      auditFindings: {
+        label: "Audit findings",
+        description:
+          "Entries and payments the audit checks flagged and nobody has reviewed",
+      },
+      expensesToApprove: {
+        label: "Expenses to approve",
+        description: "Expense reports waiting for your decision",
+        link: "Expense reports",
+      },
+      expensesToReimburse: {
+        label: "Expenses to pay back",
+        description:
+          "Booked expense reports the employee has not been paid for",
+      },
+      debtLeft: {
+        label: "Debt left",
+        description:
+          "What is still to repay on loans and leases, without interest",
+      },
+      nextInstalments: {
+        label: "Next loan payments",
+        description: "The next payment of each loan and lease",
+        loan: "Loan",
+        due: "Due",
+      },
+      quickRatio: {
+        label: "Quick ratio",
+        description:
+          "Cash and receivables against what is due soon. Below 1 is tight",
+      },
+      grossMargin: {
+        label: "Gross margin",
+        description: "Share of sales left after the cost of goods",
+      },
+      netMargin: {
+        label: "Net margin",
+        description: "Share of sales left as profit",
+      },
+      equityRatio: {
+        label: "Equity ratio",
+        description: "Share of the assets the company owns itself",
+      },
       books: {
         label: "State of the books",
         description: "The period that is open today and entries not posted yet",

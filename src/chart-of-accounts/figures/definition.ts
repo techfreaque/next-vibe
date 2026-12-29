@@ -79,6 +79,66 @@ const { GET } = createEndpoint({
         label: "get.figures.resultByMonth.label",
         description: "get.figures.resultByMonth.description",
       }),
+      receivablesByAge: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.receivablesByAge.label",
+        description: "get.figures.receivablesByAge.description",
+      }),
+      payablesByAge: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.payablesByAge.label",
+        description: "get.figures.payablesByAge.description",
+      }),
+      cashIn30Days: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.cashIn30Days.label",
+        description: "get.figures.cashIn30Days.description",
+      }),
+      cashForecast: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.cashForecast.label",
+        description: "get.figures.cashForecast.description",
+      }),
+      planAndActual: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.planAndActual.label",
+        description: "get.figures.planAndActual.description",
+      }),
+      cashFlow: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.cashFlow.label",
+        description: "get.figures.cashFlow.description",
+      }),
+      auditFindings: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.auditFindings.label",
+        description: "get.figures.auditFindings.description",
+      }),
+      expensesToApprove: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.expensesToApprove.label",
+        description: "get.figures.expensesToApprove.description",
+      }),
+      expensesToReimburse: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.expensesToReimburse.label",
+        description: "get.figures.expensesToReimburse.description",
+      }),
+      debtLeft: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.debtLeft.label",
+        description: "get.figures.debtLeft.description",
+      }),
+      nextInstalments: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.nextInstalments.label",
+        description: "get.figures.nextInstalments.description",
+      }),
+      quickRatio: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.quickRatio.label",
+        description: "get.figures.quickRatio.description",
+      }),
+      grossMargin: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.grossMargin.label",
+        description: "get.figures.grossMargin.description",
+      }),
+      netMargin: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.netMargin.label",
+        description: "get.figures.netMargin.description",
+      }),
+      equityRatio: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.equityRatio.label",
+        description: "get.figures.equityRatio.description",
+      }),
       books: senseFigureField(scopedTranslation, "status", {
         label: "get.figures.books.label",
         description: "get.figures.books.description",
