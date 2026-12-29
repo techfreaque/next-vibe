@@ -46,10 +46,15 @@ import type { LeadSegmentFilters } from "../filters";
 import {
   andAll,
   dimensionColumn,
+  hideFlaggedBots,
   leadFactsSql,
   requestsBotTraffic,
   segmentConditions,
 } from "../segment-sql";
+import {
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "../visitor-facts/repository";
 import type {
   FunnelReportRequestOutput,
   FunnelReportResponseOutput,
@@ -244,12 +249,19 @@ function isWallStep(value: string): value is WallStep {
   return (WALL_STEPS as readonly string[]).includes(value);
 }
 
-function cohortCte(win: AnalyticsWindow, filters: LeadSegmentFilters): SQL {
-  const start = win.previousFrom ?? win.from;
-  const botFilter = requestsBotTraffic(filters) ? sql`` : sql`AND NOT l.is_bot`;
+async function cohortCte(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+): Promise<SQL> {
+  const settledAt = await visitorFactsSettledAt();
+  const start = utcSql(win.previousFrom ?? win.from);
   return sql`seg AS (
-    SELECT * FROM (${leadFactsSql(sql`l.created_at >= ${utcSql(start)} AND l.created_at < ${utcSql(win.to)} ${botFilter}`)}) f
-    WHERE ${andAll(segmentConditions(filters))}
+    SELECT * FROM (${storedLeadFactsSql(settledAt, win.to, sql`l.created_at >= ${start}`)}) f
+    WHERE ${andAll([
+      sql`f.created_at >= ${start}`,
+      ...hideFlaggedBots(filters),
+      ...segmentConditions(filters),
+    ])}
   )`;
 }
 
@@ -276,7 +288,7 @@ export class FunnelReportRepository {
     try {
       const win = await resolveLeadWindow(data);
       const dimension = data.dimension ?? LeadDimension.CHANNEL;
-      const cte = cohortCte(win, data);
+      const cte = await cohortCte(win, data);
       const now = inWindowSql(sql`created_at`, win);
       const prev = inPreviousWindowSql(sql`created_at`, win);
 

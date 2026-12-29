@@ -77,15 +77,17 @@ test("the report shows the same numbers with and without stored facts", async ()
   expect(await refresh(false)).toEqual({ written: 1, removed: 0 });
   expect(await report()).toBe(withNewest);
 
-  // An old visitor signs up: only that row changes.
+  // An old visitor signs up: counted at once, and only that row changes.
   await pg.exec(`
     INSERT INTO users (id, email, private_name, public_name, password, locale, email_verified)
     VALUES ('${id(901)}', 'visitor@example.com', 'V', 'V', 'x', 'en-GLOBAL', true);
     UPDATE leads SET converted_user_id = '${id(901)}', signed_up_at = now() at time zone 'utc' WHERE id = '${id(1)}';
     UPDATE growth_journeys SET user_id = '${id(901)}', signed_up_at = now() at time zone 'utc' WHERE lead_id = '${id(1)}';
   `);
-  expect(await refresh(false)).toEqual({ written: 1, removed: 0 });
   const signedUp = await report();
+  expect(signedUp).not.toBe(withNewest);
+  expect(await refresh(false)).toEqual({ written: 1, removed: 0 });
+  expect(await report()).toBe(signedUp);
   await pg.exec("DELETE FROM visitor_facts");
   expect(await report()).toBe(signedUp);
   await refresh(true);

@@ -56,11 +56,11 @@ import {
   TrafficFilter,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { dimensionColumn, humanLeadCreationsSql } from "./segment-sql";
 import {
-  dimensionColumn,
-  humanLeadCreationsSql,
-  leadFactsSql,
-} from "./segment-sql";
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "./visitor-facts/repository";
 
 /** Unsegmented platform headline, with the same event windows as Acquisition. */
 export async function getAcquisitionHeadline(win: AnalyticsWindow): Promise<{
@@ -226,12 +226,13 @@ async function paymentsByChannel(
 async function newHumanLeadsByChannel(
   win: AnalyticsWindow,
 ): Promise<Map<string, number>> {
+  const settledAt = await visitorFactsSettledAt();
   const { rows } = await db.execute<
     QueryResultRow & { key: string; leads: number }
   >(sql`
     SELECT ${dimensionColumn(LeadDimension.CHANNEL_TYPE)} AS key, count(*)::int AS leads
-    FROM (${leadFactsSql(inWindowSql(sql`l.created_at`, win))}) f
-    WHERE f.bot_family = ${BotFamily.HUMAN}
+    FROM (${storedLeadFactsSql(settledAt, win.to, inWindowSql(sql`l.created_at`, win))}) f
+    WHERE f.bot_family = ${BotFamily.HUMAN} AND ${inWindowSql(sql`f.created_at`, win)}
     GROUP BY 1
   `);
   return new Map(rows.map((row) => [row.key, row.leads]));

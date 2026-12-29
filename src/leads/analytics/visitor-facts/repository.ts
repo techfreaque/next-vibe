@@ -38,19 +38,56 @@ const source = sql.raw(
 /** Newest lead with a stored row; nothing stored yet means none. */
 const newestStored = sql`coalesce((SELECT max(created_at) FROM visitor_facts), '-infinity'::timestamp)`;
 
-/**
- * The facts of every lead created before `until`: stored rows, and leads that
- * arrived after the last refresh worked out right here. Same columns as
- * `leadFactsSql`, without the personal ones.
- */
-export function storedLeadFactsSql(until: Date, liveCondition: SQL): SQL {
+/** Ids of the leads that a chat, sign-up, payment or edit touched since then. */
+function changedLeads(since: SQL): SQL {
+  const recent = (column: SQL): SQL => sql`${column} >= ${since}`;
+  const people = sql`
+    SELECT id FROM users WHERE ${recent(sql`greatest(created_at, updated_at)`)}
+    UNION SELECT user_id FROM chat_threads WHERE ${recent(sql`created_at`)}
+    UNION SELECT user_id FROM payment_transactions WHERE ${recent(sql`updated_at`)}
+  `;
   return sql`
+    SELECT id FROM leads WHERE ${recent(sql`updated_at`)}
+    UNION SELECT lead_id FROM growth_journeys WHERE ${recent(sql`updated_at`)}
+    UNION SELECT lead_id FROM chat_threads
+      WHERE ${recent(sql`created_at`)} AND lead_id IS NOT NULL
+    UNION SELECT lead_id FROM growth_journeys WHERE user_id IN (${people})
+    UNION SELECT id FROM leads WHERE converted_user_id IN (${people})
+  `;
+}
+
+/**
+ * Leads touched from this moment on are read live. Asked before the report
+ * query, so that the planner knows how few they are.
+ */
+export async function visitorFactsSettledAt(): Promise<SQL> {
+  const { rows } = await db.execute<QueryResultRow & { at: string }>(sql`
+    SELECT least(${newestStored}, ${utcSql(new Date(Date.now() - CHANGED_WITHIN_MS))})::text AS at
+  `);
+  return sql`${rows[0]?.at ?? "-infinity"}::timestamp`;
+}
+
+/**
+ * The facts of every lead created before `until`, as of now. Leads that are
+ * new or changed since `settledAt` are worked out right here, the rest comes
+ * from the stored rows. `liveCondition` (on `l`) keeps the first part to leads
+ * the caller counts. Same columns as `leadFactsSql`, without the personal ones.
+ */
+export function storedLeadFactsSql(
+  settledAt: SQL,
+  until: Date,
+  liveCondition: SQL,
+): SQL {
+  return sql`
+    WITH live AS MATERIALIZED (
+      SELECT id FROM leads WHERE created_at >= ${settledAt}
+      UNION ${changedLeads(settledAt)}
+    )
     SELECT lead_id AS id, ${list()} FROM visitor_facts
-    WHERE created_at < ${utcSql(until)}
+    WHERE created_at < ${utcSql(until)} AND lead_id NOT IN (SELECT id FROM live)
     UNION ALL
     SELECT f.id, ${source} FROM (${leadFactsSql(sql`(${liveCondition})
-      AND l.created_at < ${utcSql(until)} AND l.created_at >= ${newestStored}
-      AND NOT EXISTS (SELECT 1 FROM visitor_facts known WHERE known.lead_id = l.id)`)}) f
+      AND l.created_at < ${utcSql(until)} AND l.id IN (SELECT id FROM live)`)}) f
   `;
 }
 
@@ -67,23 +104,6 @@ export class VisitorFactsRepository {
       WHERE (${list("visitor_facts.")}) IS DISTINCT FROM (${list("excluded.")})
     `);
     return rowCount ?? 0;
-  }
-
-  /** Leads that a chat, sign-up, payment or edit touched since then. */
-  private static changedSince(since: Date): SQL {
-    const recent = (column: SQL): SQL => sql`${column} >= ${utcSql(since)}`;
-    const people = sql`
-      SELECT id FROM users WHERE ${recent(sql`greatest(created_at, updated_at)`)}
-      UNION SELECT user_id FROM chat_threads WHERE ${recent(sql`created_at`)}
-      UNION SELECT user_id FROM payment_transactions WHERE ${recent(sql`updated_at`)}
-    `;
-    return sql`l.id IN (
-      SELECT id FROM leads WHERE ${recent(sql`updated_at`)}
-      UNION SELECT lead_id FROM growth_journeys WHERE ${recent(sql`updated_at`)}
-      UNION SELECT lead_id FROM chat_threads WHERE ${recent(sql`created_at`)}
-      UNION SELECT lead_id FROM growth_journeys WHERE user_id IN (${people})
-      UNION SELECT id FROM leads WHERE converted_user_id IN (${people})
-    )`;
   }
 
   static async refresh(
@@ -113,7 +133,7 @@ export class VisitorFactsRepository {
       }
       if (!rebuild) {
         written += await this.write(
-          this.changedSince(new Date(now.getTime() - CHANGED_WITHIN_MS)),
+          sql`l.id IN (${changedLeads(utcSql(new Date(now.getTime() - CHANGED_WITHIN_MS)))})`,
         );
       }
       // A lead that turned out to continue another one no longer counts.

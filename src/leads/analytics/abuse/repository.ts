@@ -31,16 +31,20 @@ import type { QueryResultRow } from "pg";
 import { CreditTransactionType } from "@/credits/enum";
 
 import { resolveLeadWindow } from "../acquisition/repository";
-import { isBotFamilySql } from "../bot-sql";
+import { isBotFamilySql, leadIpSql, leadUserAgentSql } from "../bot-sql";
 import type { BotFamily } from "../enum";
 import { AbuseGroupBy } from "../enum";
 import type { LeadSegmentFilters } from "../filters";
 import {
   andAll,
+  hideFlaggedBots,
   leadFactsSql,
-  requestsBotTraffic,
   segmentConditions,
 } from "../segment-sql";
+import {
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "../visitor-facts/repository";
 import type {
   AbuseReportRequestOutput,
   AbuseReportResponseOutput,
@@ -57,16 +61,21 @@ function groupKey(groupBy: AbuseGroupByValue): SQL {
 }
 
 /** Leads created in [previousFrom ?? from, to) that match the segment. */
-function segmentCte(win: AnalyticsWindow, filters: LeadSegmentFilters): SQL {
-  const start = win.previousFrom ?? win.from;
-  const botFilter = requestsBotTraffic(filters) ? sql`` : sql`AND NOT l.is_bot`;
-  // Only the fields the reports read: device, browser and system are derived
-  // with patterns per lead and took 4 of 11 seconds (prod 2026-12-27, 14 days).
+async function segmentCte(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+): Promise<SQL> {
+  const settledAt = await visitorFactsSettledAt();
+  const start = utcSql(win.previousFrom ?? win.from);
   return sql`seg AS (
     SELECT f.id, f.user_id, f.created_at, f.signed_up_at, f.bot_family,
-      f.ip, f.ip_prefix, f.ua, f.ua_fp
-    FROM (${leadFactsSql(sql`l.created_at >= ${utcSql(start)} AND l.created_at < ${utcSql(win.to)} ${botFilter}`)}) f
-    WHERE ${andAll(segmentConditions(filters))}
+      f.ip_prefix, f.ua_fp
+    FROM (${storedLeadFactsSql(settledAt, win.to, sql`l.created_at >= ${start}`)}) f
+    WHERE ${andAll([
+      sql`f.created_at >= ${start}`,
+      ...hideFlaggedBots(filters),
+      ...segmentConditions(filters),
+    ])}
   )`;
 }
 
@@ -122,11 +131,12 @@ async function clusters(
   const key = groupKey(groupBy);
   const other =
     groupBy === AbuseGroupBy.UA_FINGERPRINT ? sql`ip_prefix` : sql`ua_fp`;
-  const sample = groupBy === AbuseGroupBy.UA_FINGERPRINT ? sql`ua` : sql`ip`;
+  const sample =
+    groupBy === AbuseGroupBy.UA_FINGERPRINT ? leadUserAgentSql() : leadIpSql();
   const { rows } = await db.execute<QueryResultRow & ClusterRow>(sql`
-    WITH ${segmentCte(win, filters)}, ${burnCte(win)}
+    WITH ${await segmentCte(win, filters)}, ${burnCte(win)}
     SELECT ${key} AS key,
-      mode() WITHIN GROUP (ORDER BY ${sample}) AS sample,
+      mode() WITHIN GROUP (ORDER BY sample) AS sample,
       count(*)::int AS leads,
       count(DISTINCT ${other})::int AS "distinctOther",
       count(DISTINCT user_id) FILTER (WHERE signed_up_at IS NOT NULL)::int AS signups,
@@ -135,7 +145,9 @@ async function clusters(
       round((count(*) / greatest(1, extract(epoch FROM max(created_at) - min(created_at)) / 3600))::numeric, 1)::float8 AS "perHour",
       to_char(min(created_at), 'YYYY-MM-DD HH24:MI') AS "firstSeen",
       to_char(max(created_at), 'YYYY-MM-DD HH24:MI') AS "lastSeen"
-    FROM seg LEFT JOIN burn ON burn.lead_id = seg.id
+    FROM (
+      SELECT seg.*, ${sample} AS sample FROM seg JOIN leads l ON l.id = seg.id
+    ) seg LEFT JOIN burn ON burn.lead_id = seg.id
     WHERE ${key} IS NOT NULL AND ${inWindowSql(sql`created_at`, win)}
     GROUP BY 1
     HAVING count(*) >= ${minLeads}
@@ -174,7 +186,7 @@ export async function computeFlaggedSummary(
       topLeads: number | null;
     }
   >(sql`
-    WITH ${segmentCte(win, filters)},
+    WITH ${await segmentCte(win, filters)},
     cur AS (
       SELECT ${key} AS key, count(*)::int AS n FROM seg
       WHERE ${key} IS NOT NULL AND ${inWindowSql(sql`created_at`, win)}
@@ -220,7 +232,7 @@ export async function flaggedTrend(
   const { rows } = await db.execute<
     QueryResultRow & { flagged: boolean; bucket: string; value: number }
   >(sql`
-    WITH ${segmentCte(win, filters)},
+    WITH ${await segmentCte(win, filters)},
     cur AS (
       SELECT ${key} AS key FROM seg
       WHERE ${key} IS NOT NULL AND ${inWindowSql(sql`created_at`, win)}

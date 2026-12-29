@@ -130,6 +130,16 @@ function burstCandidates(alias: string): SQL {
     AND nullif(btrim(${lead}.metadata->>'referer'), '') IS NULL`;
 }
 
+/**
+ * Membership in a small materialized list, looked up in a hash table. Postgres
+ * expects one row from such a list and would compare every lead with every
+ * entry: 317 million comparisons, 50 s for two months of leads. The CASE keeps
+ * it from turning the lookup back into that join.
+ */
+function isListed(key: SQL, list: SQL): SQL {
+  return sql`(CASE WHEN ${key} IN (${list}) THEN true ELSE false END)`;
+}
+
 // Check the full address and day for the candidate keys, even when the report
 // selects only one lead. The index probe can stop at the qualifying count.
 const browserIdentityBursts = sql`fresh_agents AS MATERIALIZED (
@@ -148,8 +158,8 @@ const browserIdentityBursts = sql`fresh_agents AS MATERIALIZED (
     )
   ), browser_burst_keys AS MATERIALIZED (
     SELECT DISTINCT a.ip_address, a.day, a.ua
-    FROM fresh_agents a JOIN busy_addresses USING (ip_address, day)
-    WHERE a.ua LIKE 'Mozilla/5.0 (%'
+    FROM fresh_agents a
+    WHERE a.ua LIKE 'Mozilla/5.0 (%' AND ${isListed(sql`(a.ip_address, a.day)`, sql`SELECT ip_address, day FROM busy_addresses`)}
   ), browser_bursts AS MATERIALIZED (
     SELECT k.ip_address, k.day, k.ua
     FROM browser_burst_keys k
@@ -294,6 +304,22 @@ export function requestsBotTraffic(filters: LeadSegmentFilters): boolean {
     return true;
   }
   return filters.device === LeadDeviceFilter.BOT;
+}
+
+/**
+ * Leaves out rows flagged `leads.is_bot` (condition on `f`) unless the filters
+ * ask for them. Such a lead is never a human or an unknown one, so a report on
+ * those needs no look at the leads table.
+ */
+export function hideFlaggedBots(filters: LeadSegmentFilters): SQL[] {
+  return requestsBotTraffic(filters) ||
+    filters.traffic === TrafficFilter.HUMANS ||
+    filters.traffic === TrafficFilter.UNKNOWN ||
+    filters.traffic === TrafficFilter.NOT_BOTS
+    ? []
+    : [
+        sql`f.id NOT IN (SELECT flagged.id FROM leads flagged WHERE flagged.is_bot)`,
+      ];
 }
 
 /** One reporting traffic class per original lead. Filters refer to the `l` alias. */

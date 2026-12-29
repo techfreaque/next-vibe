@@ -75,7 +75,10 @@ import {
   pickSegmentFilters,
 } from "../filters";
 import { andAll, dimensionColumn, segmentConditions } from "../segment-sql";
-import { storedLeadFactsSql } from "../visitor-facts/repository";
+import {
+  storedLeadFactsSql,
+  visitorFactsSettledAt,
+} from "../visitor-facts/repository";
 import { leadDataFloor, relevantLeadsCondition } from "../window-sql";
 import {
   resolveCompleteLeadWindow,
@@ -144,13 +147,14 @@ interface AcquisitionTotals {
 }
 
 /** `WITH seg AS (...)`: lead facts restricted to the win and the segment. */
-function segmentCte(
+async function segmentCte(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   columns: SQL,
-): SQL {
+): Promise<SQL> {
+  const settledAt = await visitorFactsSettledAt();
   return sql`seg AS (
-    SELECT ${columns} FROM (${storedLeadFactsSql(win.to, relevantLeadsCondition(win))}) f
+    SELECT ${columns} FROM (${storedLeadFactsSql(settledAt, win.to, relevantLeadsCondition(win))}) f
     WHERE ${andAll(segmentConditions(filters))}
   ),
   seg_users AS (
@@ -276,7 +280,7 @@ export async function computeAcquisitionCore(
   const crawlerBucket = sql`cv.bucket_hour`;
   // Totals and time buckets share the same filtered lead facts and snapshot.
   // Carry only the fields both aggregates need.
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_chat_at, f.first_paid_at, f.bot_family`,
@@ -505,11 +509,11 @@ interface AcquisitionBreakdownRecord {
   revenueUsd: string;
 }
 
-function acquisitionBreakdownSql(
+async function acquisitionBreakdownSql(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   dimension: LeadDimensionValue,
-): SQL {
+): Promise<SQL> {
   const w = (column: SQL): SQL => inWindowSql(column, win);
   const key = dimensionColumn(dimension);
   const crawlerDimKey =
@@ -527,7 +531,7 @@ function acquisitionBreakdownSql(
     : sql`FALSE`;
   // This CTE is reused by the lead and revenue aggregates. Keep only the
   // selected dimension and the fields they both can need.
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel`,
@@ -600,7 +604,7 @@ export async function computeAcquisitionBreakdown(
   const { rows } = await db.execute<
     QueryResultRow & AcquisitionBreakdownRecord
   >(sql`
-    ${acquisitionBreakdownSql(win, filters, dimension)}
+    ${await acquisitionBreakdownSql(win, filters, dimension)}
     SELECT * FROM report_rows
     ORDER BY (key IS NULL), leads DESC, visits DESC, signups DESC, key
     LIMIT ${limit}
@@ -722,7 +726,7 @@ async function computeAcquisitionSourceTable(
         | null;
     }
   >(sql`
-    ${acquisitionBreakdownSql(win, filters, dimension)},
+    ${await acquisitionBreakdownSql(win, filters, dimension)},
     ${signupAccountCte(win, filters, dimension, win.from, win.to)},
     signup_counts AS (
       SELECT key, count(*)::int AS signups FROM signup_accounts GROUP BY key
@@ -811,7 +815,7 @@ async function computeSignupEvidence(
     : null;
   const from = bucket ? new Date(bucket.from) : win.from;
   const to = bucket ? new Date(bucket.to) : win.to;
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.channel, ${dimensionColumn(dimension)} AS key`,
@@ -966,11 +970,12 @@ export async function computePrimaryLanguagesLast30Days(
   limit = 50,
 ): Promise<PrimaryLanguageCount[]> {
   const since = new Date(now.getTime() - THIRTY_DAYS_MS);
+  const settledAt = await visitorFactsSettledAt();
   const { rows } = await db.execute<
     QueryResultRow & { language: string; count: number }
   >(sql`
     SELECT f.browser_language AS language, count(*)::int AS count
-    FROM (${storedLeadFactsSql(now, sql`l.created_at >= ${utcSql(since)}`)}) f
+    FROM (${storedLeadFactsSql(settledAt, now, sql`l.created_at >= ${utcSql(since)}`)}) f
     WHERE f.created_at >= ${utcSql(since)} AND f.browser_language IS NOT NULL
       AND ${notBotFamilySql(sql`f.bot_family`)}
     GROUP BY f.browser_language
@@ -999,7 +1004,7 @@ async function computeTodayPace(
     buckets: [toDayKey(todayStart)],
     range: "analytics.range.custom",
   };
-  const segment = segmentCte(
+  const segment = await segmentCte(
     paceWin,
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family`,
@@ -1069,7 +1074,7 @@ async function computeSourceComparisonAndCoverage(
   >;
 }> {
   const key = dimensionColumn(dimension);
-  const segment = segmentCte(
+  const segment = await segmentCte(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel, f.channel_type, f.campaign, f.ref_code`,
