@@ -1,4 +1,4 @@
-import { expect, it, mock, test } from "bun:test";
+import { expect, it, mock, spyOn, test } from "bun:test";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -7,6 +7,7 @@ import { db, isPglite } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
+import * as drain from "../../platforms/web/drain";
 import { cronTaskExecutions, cronTasks } from "../cron/db";
 import { STANDBY_TRIGGER } from "../cron/history/constants";
 import { CronTaskPriority, CronTaskStatus, TaskCategory } from "../enum";
@@ -29,7 +30,12 @@ const MAIN_INTERVAL_MS = 3 * 60_000;
 const logger = createEndpointLogger(false, defaultLocale);
 
 /** What the parent prepares in every round. */
-const situations = ["both-late", "main-on-time", "main-gone"] as const;
+const situations = [
+  "both-late",
+  "main-on-time",
+  "main-gone",
+  "main-draining",
+] as const;
 type Situation = (typeof situations)[number];
 const situationOf = (round: number): Situation =>
   situations[round % situations.length] ?? "both-late";
@@ -38,6 +44,7 @@ const lastRunAgoMs: Record<Situation, number> = {
   "both-late": 20 * 60_000,
   "main-on-time": MAIN_INTERVAL_MS,
   "main-gone": standbyOverdueMs(MAIN_INTERVAL_MS) + 90_000,
+  "main-draining": standbyOverdueMs(MAIN_INTERVAL_MS) + 90_000,
 };
 
 const wait = (ms: number): Promise<void> =>
@@ -94,25 +101,35 @@ if (NODE) {
 
   test("node", async () => {
     const { PulseHealthRepository } = await import("./repository");
-    for (round = 0; round < ROUNDS; round++) {
-      await arrive(`ready-${round}`, 3);
-      if (NODE === "standby" || situationOf(round) !== "main-gone") {
-        await wait(Math.random() * 8);
-        const pulse = await PulseHealthRepository.executePulse(
-          {
-            taskNames: [ROUTE],
-            overdueMs:
-              NODE === "standby"
-                ? standbyOverdueMs(MAIN_INTERVAL_MS)
-                : undefined,
-            systemLocale: defaultLocale,
-          },
-          logger,
-          defaultLocale,
-        );
-        expect(pulse.success).toBe(true);
+    const drainRequested = spyOn(
+      drain,
+      "isDrainRequested",
+    ).mockImplementation(
+      () => NODE === "main" && situationOf(round) === "main-draining",
+    );
+    try {
+      for (round = 0; round < ROUNDS; round++) {
+        await arrive(`ready-${round}`, 3);
+        if (NODE === "standby" || situationOf(round) !== "main-gone") {
+          await wait(Math.random() * 8);
+          const pulse = await PulseHealthRepository.executePulse(
+            {
+              taskNames: [ROUTE],
+              overdueMs:
+                NODE === "standby"
+                  ? standbyOverdueMs(MAIN_INTERVAL_MS)
+                  : undefined,
+              systemLocale: defaultLocale,
+            },
+            logger,
+            defaultLocale,
+          );
+          expect(pulse.success).toBe(true);
+        }
+        await arrive(`done-${round}`, 3);
       }
-      await arrive(`done-${round}`, 3);
+    } finally {
+      drainRequested.mockRestore();
     }
   }, 240_000);
 } else {
@@ -197,7 +214,7 @@ if (NODE) {
           ).length;
           if (situation === "main-on-time") {
             expect(byStandby).toBe(0);
-          } else if (situation === "main-gone") {
+          } else if (situation === "main-gone" || situation === "main-draining") {
             expect(byStandby).toBe(TASKS);
           } else {
             wins.standby += byStandby;
