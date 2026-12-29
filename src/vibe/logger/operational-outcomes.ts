@@ -79,6 +79,8 @@ export const OperationalOutcome = {
     "[chat] Stream error the server logged rendered to the user",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
+  WS_LEGACY_PRESENCE_ACK_SENT:
+    "[WS] Current presence cursor sent to a legacy subscriber",
   // A streamed delta named an item the cached list does not hold: appending
   // it would drop the text for good (and a lost opening <think> once showed a
   // model's reasoning as its answer), so the list is read again.

@@ -671,6 +671,15 @@ async function syncSubscription(
       queues.delete(channel);
     }
   }
+  if (
+    presenceOnly &&
+    since !== undefined &&
+    !replayReadFailed &&
+    writes.acknowledgementWrite === "sent" &&
+    writes.acknowledgementComplete
+  ) {
+    logger.info(OperationalOutcome.WS_LEGACY_PRESENCE_ACK_SENT);
+  }
   const replayWriteReports = ws.data.replayWriteReports ?? 0;
   if (
     ws.data.browserHandshake &&

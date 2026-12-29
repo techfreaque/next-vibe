@@ -20,6 +20,7 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { db } from "../../database";
 import { leads } from "../../identity/lead/db";
 import { LeadSource, LeadStatus } from "../../identity/lead/enum";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import { createTestSessionToken } from "../../tooling/testing/e2e/auth";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
@@ -397,13 +398,20 @@ describe("WS reconnect catch-up (real client + real server)", () => {
       "",
       new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin,
     );
+    const info = vi.spyOn(logger, "info");
     try {
       raw.send(subscribeFrame(channel, 1));
       raw.send(subscribeFrame(dataChannel, 1));
       expect((await raw.nextAck(channel)).complete).toBe(true);
       expect(getLocalBroadcast()?.isChannelLive(channel)).toBe(true);
       expect((await raw.nextAck(dataChannel)).complete).toBe(false);
+      expect(
+        info.mock.calls.filter(
+          ([message]) => message === OperationalOutcome.WS_LEGACY_PRESENCE_ACK_SENT,
+        ),
+      ).toEqual([[OperationalOutcome.WS_LEGACY_PRESENCE_ACK_SENT]]);
     } finally {
+      info.mockRestore();
       raw.ws.close();
     }
   });
