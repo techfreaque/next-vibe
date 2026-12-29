@@ -123,8 +123,8 @@ function defaultExecutableCheck(path: string): boolean {
 }
 
 /**
- * Claude's OS sandbox (`sandbox.enabled: true`) requires `bwrap` on Linux and uses
- * built-in Seatbelt on macOS. Returns false when the host cannot enforce it.
+ * Claude's OS sandbox (`sandbox.enabled: true`) requires `bwrap` and `socat` on Linux
+ * and uses built-in Seatbelt on macOS. Returns false when the host cannot enforce it.
  */
 export function isClaudeOsSandboxAvailable(params?: {
   platform?: NodeJS.Platform;
@@ -142,12 +142,12 @@ export function isClaudeOsSandboxAvailable(params?: {
   const searchDirs = (params?.pathEnv ?? process.env["PATH"] ?? "")
     .split(delimiter)
     .filter((entry) => entry.length > 0 && isAbsolute(entry));
-  for (const dir of [...searchDirs, "/usr/bin", "/bin"]) {
-    if (check(join(dir, "bwrap"))) {
-      return true;
-    }
-  }
-  return false;
+  // Claude's sandbox needs both: bwrap for the files, socat for the network.
+  return ["bwrap", "socat"].every((program) =>
+    [...searchDirs, "/usr/bin", "/bin"].some((dir) =>
+      check(join(dir, program)),
+    ),
+  );
 }
 
 function createResolvedPolicy(fields: {
@@ -314,7 +314,7 @@ export function evaluateNativeRunPolicy(
         code: "os_sandbox_unavailable",
         errorType: ErrorResponseTypes.BAD_REQUEST,
         reason:
-          'Claude Code repo "workspace-write" requires an OS sandbox (bubblewrap `bwrap` on Linux or Seatbelt on macOS) and will not silently run unsandboxed.',
+          'Claude Code repo "workspace-write" requires an OS sandbox (bubblewrap `bwrap` and `socat` on Linux or Seatbelt on macOS) and will not silently run unsandboxed.',
       };
     }
   }

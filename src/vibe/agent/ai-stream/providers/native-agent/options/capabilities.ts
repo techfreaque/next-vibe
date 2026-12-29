@@ -93,7 +93,7 @@ export const NATIVE_CLI_CAPABILITIES: Readonly<
     supportsRepoCwd: true,
     defaultSupportedEfforts: CLAUDE_EFFORTS,
     notes:
-      "read-only uses --restricted --permission-mode plan --permission-prompts none, write/bash/web tools disallowed, and sandbox network denied. workspace-write in scratch keeps Bash disallowed; in repo requires OS sandbox (bwrap/Seatbelt) with allowUnsandboxedCommands=false. danger-full-access requires explicit network=on.",
+      "read-only uses --restricted --permission-mode dontAsk --permission-prompts none and names its tools: reading, plus the shell inside the OS sandbox with the workspace denied for writing and no network. Without an OS sandbox there is no shell. workspace-write in scratch keeps Bash disallowed; in repo requires OS sandbox (bwrap with socat, or Seatbelt) with allowUnsandboxedCommands=false. danger-full-access requires explicit network=on.",
   },
   codex: {
     cli: "codex",
