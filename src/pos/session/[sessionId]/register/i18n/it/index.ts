@@ -156,7 +156,8 @@ export const translations: typeof enTranslations = {
         "Il carrello viene svuotato. La vendita resta nello storico come annullata.",
       confirm: "Annulla vendita",
       cancel: "Mantieni vendita",
-      blocked: "Pagamento registrato. Rimuova il pagamento prima di annullare.",
+      blocked:
+        "È già stato registrato un pagamento. Rimuovilo prima di annullare la vendita.",
     },
     receipt: {
       title: "Vendita conclusa",

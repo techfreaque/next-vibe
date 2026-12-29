@@ -1142,7 +1142,7 @@ export const translations: typeof enTranslations = {
         emptyMessage: "कैटलॉग में आपके जोड़े प्रोडक्ट अपनी कीमत के साथ यहाँ दिखते हैं।",
         noMatchTitle: '"{{query}}" के लिए कुछ नहीं मिला',
         noMatchMessage: "स्पेलिंग जाँचें या SKU से खोजें।",
-        vat: "VAT {{rate}}",
+        vat: "वैट {{rate}}",
         noVat: "कोई VAT नहीं",
         perUnit: "प्रति {{unit}}",
       },

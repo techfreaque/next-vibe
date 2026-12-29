@@ -6,18 +6,18 @@ export const translations: typeof enTranslations = {
     pos: "POS",
     terminal: "Terminal",
     session: "Sesión",
-    order: "Orden",
+    order: "Pedido",
     payment: "Pago",
     create: "Crear",
     list: "Lista",
-    get: "¡Vamos!",
+    get: "Consultar",
     open: "Abierto",
     close: "Cerrar",
     complete: "Completado",
-    void: "Vacío",
-    addItem: "Add Item",
+    void: "Anulado",
+    addItem: "Añadir artículo",
     removeItem: "Quitar el artículo",
-    addPayment: "Agregar pago",
+    addPayment: "Registrar pago",
   },
   endpointCategories: {
     pos: "Punto de venta",
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     orderStatus: {
       open: "Abierto",
       completed: "Completado",
-      voided: "Vacío",
+      voided: "Anulado",
     },
     paymentMethod: {
       cash: "Efectivo",
@@ -401,13 +401,13 @@ export const translations: typeof enTranslations = {
       widget: {
         openCashDifference: "Abrir el asiento del descuadre de caja",
         backToTerminals: "Volver",
-        sessionSummary: "Resumen de la sesión",
+        sessionSummary: "Resumen del turno de caja",
         terminal: "Terminal",
         openedAt: "Abierto en",
         orderCount: "Pedidos: {{count}}",
         sessionRevenue: "Ingresos generados",
-        floatHint: "Cuente todos los billetes y monedas del cajón.",
-        reconciliation: "Fin del día",
+        floatHint: "Cuenta todos los billetes y monedas que hay en la caja.",
+        reconciliation: "Arqueo de caja",
         sessionReady: "Sesión",
         active: "Activa",
         openingFloat: "Fondo inicial",
@@ -428,8 +428,8 @@ export const translations: typeof enTranslations = {
         backToPos: "Volver al TPV",
       },
       sessionId: {
-        label: "Período de sesiones ID",
-        description: "Período de sesiones a fin de concluir",
+        label: "ID del turno de caja",
+        description: "Turno de caja que quieres cerrar",
       },
       closingFloat: {
         label: "Efectivo contado",
@@ -439,11 +439,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
-          description: "Iniciar sesión para cerrar un período de sesiones",
+          title: "Inicia sesión",
+          description: "Inicia sesión para cerrar el turno de caja",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -451,11 +451,11 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Período de sesiones ya cerrado",
-          description: "Este período de sesiones ya está cerrado",
+          description: "Este turno de caja ya está cerrado",
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado en el período de sesiones cercano",
+          description: "No se pudo cerrar el turno de caja",
         },
         unknown: {
           title: "Error desconocido",
@@ -480,7 +480,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         cashDifferenceEntry: "Asiento del descuadre de caja",
-        id: "Período de sesiones ID",
+        id: "ID del turno de caja",
         status: "Situación",
         closedAt: "Cerrado",
         closingFloat: "Closing Float",
@@ -489,7 +489,7 @@ export const translations: typeof enTranslations = {
         cashRefundsTotal: "Reembolsos en efectivo",
         openingFloat: "Flota de apertura",
         variance: "Diferencia",
-        orderCount: "Cuenta de orden",
+        orderCount: "Número de pedidos",
       },
     },
   },
@@ -593,7 +593,7 @@ export const translations: typeof enTranslations = {
       widget: {
         addItem: "Añadir artículo",
         viewOrder: "Ver pedido",
-        creating: "Orden de apertura...",
+        creating: "Abriendo pedido…",
         back: "Atrás",
         chooseTill: "Elige una caja",
         noTillTitle: "No hay ninguna caja abierta",
@@ -602,7 +602,7 @@ export const translations: typeof enTranslations = {
       },
       sessionId: {
         label: "Caja",
-        description: "Sesión para crear el orden en",
+        description: "Turno de caja en el que se abrirá el pedido",
       },
       customerId: {
         label: "Cliente",
@@ -610,29 +610,29 @@ export const translations: typeof enTranslations = {
       },
       currency: {
         label: "Moneda",
-        description: "Moneda de orden",
+        description: "Moneda del pedido",
         placeholder: "EUR",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para crear pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a este período de sesiones",
+          description: "No tienes acceso a este turno de caja",
         },
         conflict: {
           title: "Caja cerrada",
-          description: "No se pueden crear órdenes en una sesión cerrada",
+          description: "Abre un turno de caja para poder crear pedidos.",
         },
         server: {
           title: "Error del servidor",
-          description: "Failed to create order",
+          description: "No se pudo crear el pedido",
         },
         unknown: {
           title: "Error desconocido",
@@ -652,13 +652,13 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Orden Creado",
-        description: "Orden creado con éxito",
+        title: "Pedido creado",
+        description: "Pedido guardado",
       },
       response: {
-        id: "Orden ID",
+        id: "ID del pedido",
         orderNumber: "Número de pedido",
-        sessionId: "Período de sesiones ID",
+        sessionId: "ID del turno de caja",
         status: "Situación",
         currency: "Moneda",
         total: "Total",
@@ -669,11 +669,11 @@ export const translations: typeof enTranslations = {
   // Order add item
   orderAddItem: {
     post: {
-      title: "Add Item",
-      titleShort: "Add Item",
-      description: "Añadir un artículo de línea a un orden abierto.",
+      title: "Añadir artículo",
+      titleShort: "Añadir artículo",
+      description: "Añade un artículo a un pedido abierto.",
       widget: {
-        backToOrder: "Regresar al orden",
+        backToOrder: "Volver al pedido",
         linePreview: "Total de la línea",
         taxNote: "IVA incluido.",
         multiplier: "×",
@@ -688,8 +688,8 @@ export const translations: typeof enTranslations = {
           "No hay coincidencias. Introduce los datos del artículo abajo.",
       },
       orderId: {
-        label: "Orden ID",
-        description: "Orden de añadir el artículo a",
+        label: "ID del pedido",
+        description: "Pedido al que quieres añadir el artículo",
       },
       productId: {
         label: "Producto ID",
@@ -724,23 +724,23 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para añadir artículos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden",
+          description: "No tienes acceso a este pedido",
         },
         conflict: {
-          title: "Orden No Abierto",
+          title: "El pedido no está abierto",
           description: "No se pueden añadir artículos a un pedido no abierto",
         },
         server: {
           title: "Error del servidor",
-          description: "Failed to add item",
+          description: "No se pudo añadir el artículo",
         },
         unknown: {
           title: "Error desconocido",
@@ -751,23 +751,26 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
-          title: "Orden No encontrado",
-          description: "El orden no existe",
+          title: "Pedido no encontrado",
+          description: "El pedido no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
           description: "Tienes cambios sin guardar",
         },
       },
-      success: { title: "Tema Añadido", description: "Tema añadido al orden" },
+      success: {
+        title: "Artículo añadido",
+        description: "Artículo añadido al pedido",
+      },
       response: {
-        id: "Tema ID",
+        id: "ID del artículo",
         description: "Descripción",
         quantity: "Cantidad",
         unitPrice: "Precio unitario",
         taxAmount: "Cuantía fiscal",
         lineTotal: "Total",
-        orderTotal: "Orden Total",
+        orderTotal: "Total del pedido",
       },
     },
   },
@@ -777,41 +780,41 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Quitar el artículo",
       titleShort: "Quitar el artículo",
-      description: "Retire un artículo de línea de un orden abierto.",
+      description: "Quita un artículo de un pedido abierto.",
       widget: {
         chooseLine: "Selecciona una línea",
-        backToOrder: "Regresar al orden",
+        backToOrder: "Volver al pedido",
       },
       orderId: {
         label: "Pedido",
-        description: "Orden para eliminar el artículo de",
+        description: "Pedido del que quieres quitar el artículo",
       },
       quantity: {
         label: "Cantidad a quitar",
         description: "Déjelo vacío para quitar toda la línea",
       },
-      itemId: { label: "Línea", description: "Tema para eliminar" },
+      itemId: { label: "Línea", description: "Artículo que quieres quitar" },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para quitar artículos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden",
+          description: "No tienes acceso a este pedido",
         },
         conflict: {
-          title: "Orden No Abierto",
+          title: "El pedido no está abierto",
           description:
             "No se puede quitar los elementos de un pedido no abierto",
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para eliminar el artículo",
+          description: "No se pudo quitar el artículo",
         },
         unknown: {
           title: "Error desconocido",
@@ -831,11 +834,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Tema eliminado",
-        description: "Tema eliminado del orden",
+        title: "Artículo quitado",
+        description: "Artículo quitado del pedido",
       },
       response: {
-        orderId: "Orden ID",
+        orderId: "ID del pedido",
         orderTotal: "Total actualizado",
       },
     },
@@ -847,28 +850,31 @@ export const translations: typeof enTranslations = {
       title: "Completar pedido",
       titleShort: "Completar pedido",
       description:
-        "Completa un pedido. Valida el pago completo y la entrada de diario de publicaciones.",
+        "Cierra el pedido. El sistema verifica que se haya cobrado por completo y registra el asiento contable.",
       widget: {
-        backToList: "Volver a las órdenes",
-        confirmTitle: "¿Completo esta orden?",
+        backToList: "Volver a los pedidos",
+        confirmTitle: "¿Cerrar este pedido?",
         confirmHint:
-          "Esto no puede ser deshecho. Todos los pagos deben ser recogidos.",
-        orderNumber: "Orden",
+          "Comprueba que has cobrado el importe completo. El cierre es definitivo.",
+        orderNumber: "Pedido",
         cancel: "Cancelar",
       },
-      orderId: { label: "Orden ID", description: "Orden para completar" },
+      orderId: {
+        label: "ID del pedido",
+        description: "Pedido que quieres cerrar",
+      },
       errors: {
         validation: {
           title: "Error de validación",
           description: "Orden inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para completar pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden",
+          description: "No tienes acceso a este pedido",
         },
         conflict: {
           title: "Saldo pendiente",
@@ -876,7 +882,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para completar el pedido",
+          description: "No se pudo cerrar el pedido",
         },
         unknown: {
           title: "Error desconocido",
@@ -887,8 +893,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
-          title: "Orden No encontrado",
-          description: "El orden no existe",
+          title: "Pedido no encontrado",
+          description: "El pedido no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -897,13 +903,13 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Pedido completado",
-        description: "Orden completado y entrada de diario publicado",
+        description: "Pedido cerrado y asiento contable registrado",
       },
       response: {
-        id: "Orden ID",
+        id: "ID del pedido",
         status: "Situación",
         total: "Total",
-        journalEntryId: "Journal Entry ID",
+        journalEntryId: "ID del asiento contable",
       },
     },
   },
@@ -911,36 +917,36 @@ export const translations: typeof enTranslations = {
   // Order void
   orderVoid: {
     post: {
-      title: "Void Order",
-      titleShort: "Void Order",
+      title: "Anular pedido",
+      titleShort: "Anular pedido",
       description: "Anula un pedido abierto. La anulación es definitiva.",
       widget: {
         tendered:
           "Ya se registró un pago. El pedido y sus líneas están bloqueados.",
         closed: "Este pedido está cerrado.",
-        backToList: "Volver a las órdenes",
+        backToList: "Volver a los pedidos",
       },
-      orderId: { label: "Pedido", description: "Orden de anulación" },
+      orderId: { label: "Pedido", description: "Pedido que quieres anular" },
       errors: {
         validation: {
           title: "Error de validación",
           description: "Orden inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para anular pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden",
+          description: "No tienes acceso a este pedido",
         },
         conflict: {
-          title: "Orden No Abierto",
+          title: "El pedido no está abierto",
           description: "Sólo se pueden anular órdenes abiertas",
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado en el orden de vacío",
+          description: "No se pudo anular el pedido",
         },
         unknown: {
           title: "Error desconocido",
@@ -951,8 +957,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
-          title: "Orden No encontrado",
-          description: "El orden no existe",
+          title: "Pedido no encontrado",
+          description: "El pedido no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -960,11 +966,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Orden voided",
-        description: "La orden ha sido anulada",
+        title: "Pedido anulado",
+        description: "El pedido se ha anulado",
       },
       response: {
-        id: "Orden ID",
+        id: "ID del pedido",
         status: "Situación",
       },
     },
@@ -978,12 +984,12 @@ export const translations: typeof enTranslations = {
       description: "Recuperar una sola orden con sus artículos y pagos.",
       widget: {
         refund: "Reembolsar",
-        addItem: "Añádase el tema",
-        addPayment: "Agregar pago",
+        addItem: "Añadir artículo",
+        addPayment: "Registrar pago",
         complete: "Completar pedido",
         void: "Orden de voto",
         back: "Atrás",
-        outstanding: "Destacados",
+        outstanding: "Importe pendiente",
         fullyPaid: "Totalmente pagado",
         qtyTimesPrice: "×",
         loading: "Cargando pedidos...",
@@ -993,24 +999,24 @@ export const translations: typeof enTranslations = {
         completedReadOnly: "Esta orden se completa y no puede ser modificada.",
         select: "Elige el pedido",
       },
-      orderId: { label: "Orden ID", description: "Orden para recuperar" },
+      orderId: { label: "ID del pedido", description: "Orden para recuperar" },
       errors: {
         validation: {
           title: "Error de validación",
           description: "Orden inválido ID",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para ver los pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden",
+          description: "No tienes acceso a este pedido",
         },
         conflict: { title: "Conflicto", description: "Conflicto de datos" },
         server: {
           title: "Error del servidor",
-          description: "Fallado para cargar el pedido",
+          description: "No se pudo cargar el pedido",
         },
         unknown: {
           title: "Error desconocido",
@@ -1021,8 +1027,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
-          title: "Orden No encontrado",
-          description: "El orden no existe",
+          title: "Pedido no encontrado",
+          description: "El pedido no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1034,19 +1040,19 @@ export const translations: typeof enTranslations = {
         description: "Detalles del pedido recuperados",
       },
       response: {
-        id: "Orden ID",
+        id: "ID del pedido",
         orderNumber: "Número de pedido",
-        sessionId: "Período de sesiones ID",
+        sessionId: "ID del turno de caja",
         customerId: "Cliente ID",
         status: "Situación",
         currency: "Moneda",
         subtotal: "Subtotal",
         taxAmount: "Impuestos",
         total: "Total",
-        journalEntryId: "Journal Entry ID",
+        journalEntryId: "ID del asiento contable",
         createdAt: "Creado en",
-        items: "Temas",
-        itemId: "Tema ID",
+        items: "Artículos",
+        itemId: "ID del artículo",
         productId: "Producto ID",
         description: "Descripción",
         quantity: "Cantidad",
@@ -1058,7 +1064,7 @@ export const translations: typeof enTranslations = {
         paymentId: "Pago ID",
         method: "Método",
         amount: "Monto",
-        change: "Cambiar",
+        change: "Cambio",
         reference: "Referencia",
       },
     },
@@ -1099,7 +1105,7 @@ export const translations: typeof enTranslations = {
         selectSession: "Elige una sesión de caja",
         selectSessionHint:
           "Introduce el ID de la sesión de caja para ver sus pedidos.",
-        sessionTotal: "Período de sesiones total",
+        sessionTotal: "Total del turno de caja",
         filterAll: "Todos",
         loading: "Carga de pedidos...",
         ordersTotal: "órdenes",
@@ -1110,7 +1116,7 @@ export const translations: typeof enTranslations = {
         description: "Empresa cuyas ventas en caja se muestran",
       },
       sessionId: {
-        label: "Período de sesiones ID",
+        label: "ID del turno de caja",
         description: "Sesión para enumerar las órdenes",
       },
       status: {
@@ -1126,20 +1132,20 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para ver la lista de pedidos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a este período de sesiones",
+          description: "No tienes acceso a este turno de caja",
         },
         conflict: { title: "Conflicto", description: "Conflicto de datos" },
         server: {
           title: "Error del servidor",
-          description: "Fallado en la lista de pedidos",
+          description: "No se pudo cargar la lista de pedidos",
         },
         unknown: {
           title: "Error desconocido",
@@ -1165,9 +1171,9 @@ export const translations: typeof enTranslations = {
       response: {
         terminalName: "Caja",
         count: "Total",
-        id: "Orden ID",
+        id: "ID del pedido",
         orderNumber: "Ticket",
-        sessionId: "Período de sesiones ID",
+        sessionId: "ID del turno de caja",
         status: "Situación",
         currency: "Moneda",
         total: "Total",
@@ -1278,18 +1284,21 @@ export const translations: typeof enTranslations = {
   // Order add payment
   orderAddPayment: {
     post: {
-      title: "Agregar pago",
-      titleShort: "Agregar pago",
-      description: "Registrar un pago contra una orden abierta.",
+      title: "Registrar pago",
+      titleShort: "Registrar pago",
+      description: "Registra un cobro de un pedido abierto.",
       widget: {
         fullyPaid: "Totalmente pagado",
-        backToOrder: "Regresar al orden",
-        amountDue: "Monto previsto",
-        changeLabel: "Cambiar",
-        changeHint: "Volver al cliente",
+        backToOrder: "Volver al pedido",
+        amountDue: "Importe pendiente",
+        changeLabel: "Cambio",
+        changeHint: "Importe que debes devolver al cliente",
         addAnotherPayment: "Añadir otro pago",
       },
-      orderId: { label: "Orden ID", description: "Orden de pago" },
+      orderId: {
+        label: "ID del pedido",
+        description: "Pedido al que corresponde el pago",
+      },
       method: {
         label: "Método de pago",
         description: "Cómo paga el cliente",
@@ -1297,11 +1306,11 @@ export const translations: typeof enTranslations = {
       },
       amount: {
         label: "Monto",
-        description: "Cantidad licitada",
+        description: "Importe entregado",
         placeholder: "0.00",
       },
       change: {
-        label: "Cambiar",
+        label: "Cambio",
         description: "Cambio devuelto al cliente",
         placeholder: "0.00",
       },
@@ -1313,28 +1322,28 @@ export const translations: typeof enTranslations = {
       accountNodeId: {
         label: "Nodo de cuenta",
         description:
-          "Nodo de la cuenta receptora (superior predeterminado de la terminal)",
+          "Cuenta en la que se registra el pago. Sustituye a la cuenta predeterminada de la caja.",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para añadir pagos",
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "No hay acceso a esta orden",
+          description: "No tienes acceso a este pedido",
         },
         conflict: {
-          title: "Orden No Abierto",
+          title: "El pedido no está abierto",
           description: "No se pueden añadir pagos a una orden no abierta",
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para registrar el pago",
+          description: "No se pudo registrar el pago",
         },
         unknown: {
           title: "Error desconocido",
@@ -1345,8 +1354,8 @@ export const translations: typeof enTranslations = {
           description: "Revisa tu conexión y vuelve a intentarlo",
         },
         notFound: {
-          title: "Orden No encontrado",
-          description: "El orden no existe",
+          title: "Pedido no encontrado",
+          description: "El pedido no existe",
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
@@ -1355,15 +1364,15 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Pago registrado",
-        description: "Pagos efectuados con arreglo a la orden",
+        description: "Pago registrado en el pedido",
       },
       response: {
         id: "Pago ID",
         method: "Método",
         amount: "Monto",
-        change: "Cambiar",
+        change: "Cambio",
         totalPaid: "Total pagado",
-        outstanding: "Destacados",
+        outstanding: "Importe pendiente",
       },
     },
   },

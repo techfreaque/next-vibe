@@ -6,18 +6,18 @@ export const translations: typeof enTranslations = {
     pos: "POS",
     terminal: "Terminal",
     session: "Sessione",
-    order: "Ordinanza",
+    order: "Ordine",
     payment: "Pagamento",
     create: "Creare",
     list: "Elenco",
-    get: "Vai!",
+    get: "Consulta",
     open: "Aperto",
     close: "Chiudi",
     complete: "Completato",
-    void: "Void",
+    void: "Annulla",
     addItem: "Aggiungi articolo",
     removeItem: "Rimuovi articolo",
-    addPayment: "Aggiungi pagamento",
+    addPayment: "Registra pagamento",
   },
   endpointCategories: {
     pos: "Punto vendita",
@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
     },
     paymentMethod: {
       cash: "Contanti",
-      card: "Carta di carta",
-      transfer: "Trasferimento",
+      card: "Carta",
+      transfer: "Bonifico",
       other: "Altro",
     },
   },
@@ -402,15 +402,16 @@ export const translations: typeof enTranslations = {
       description:
         "Chiudere una sessione di cassiere e registrare il galleggiante di chiusura.",
       widget: {
-        openCashDifference: "Apri la registrazione della differenza di cassa",
+        openCashDifference:
+          "Apri la registrazione contabile della differenza di cassa",
         backToTerminals: "Indietro",
         sessionSummary: "Sintesi della sessione",
         terminal: "Terminal",
         openedAt: "Aperto a",
         orderCount: "Ordini: {{count}}",
         sessionRevenue: "Ricavi",
-        floatHint: "Conti tutte le banconote e le monete nel cassetto.",
-        reconciliation: "Fine del giorno",
+        floatHint: "Conta tutte le banconote e le monete nel cassetto.",
+        reconciliation: "Quadratura di cassa",
         sessionReady: "Sessione",
         active: "Attivo",
         openingFloat: "Fondo cassa",
@@ -418,7 +419,7 @@ export const translations: typeof enTranslations = {
         expectedClosingFloat: "Previsto in cassa",
         actualClosingFloat: "Contanti contati",
         variance: "Variazione",
-        reconciliationTitle: "Conta di cassa",
+        reconciliationTitle: "Quadratura di cassa",
         title: "Chiudi cassa",
         subtitle: "{{terminal}} · aperta dalle {{time}}",
         cashRefunds: "Rimborsi in contanti",
@@ -439,10 +440,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per chiudere una sessione",
         },
         forbidden: {
@@ -455,7 +456,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito a chiudere la sessione",
+          description: "Impossibile chiudere il turno di cassa",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -463,7 +464,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Sessione non trovata",
@@ -489,7 +490,7 @@ export const translations: typeof enTranslations = {
         cashRefundsTotal: "Rimborsi in contanti",
         openingFloat: "Apertura Float",
         variance: "Variazione",
-        orderCount: "Conteggio dell'ordine",
+        orderCount: "Numero di ordini",
       },
     },
   },
@@ -593,7 +594,7 @@ export const translations: typeof enTranslations = {
       widget: {
         addItem: "Aggiungi articolo",
         viewOrder: "Visualizza l'ordine",
-        creating: "Ordine di apertura...",
+        creating: "Apertura dell’ordine…",
         back: "Indietro",
         chooseTill: "Scegli una cassa",
         noTillTitle: "Nessuna cassa è aperta",
@@ -603,7 +604,7 @@ export const translations: typeof enTranslations = {
       },
       sessionId: {
         label: "Cassa",
-        description: "Sessione per creare l'ordine in",
+        description: "Turno di cassa in cui aprire l’ordine",
       },
       customerId: {
         label: "Cliente",
@@ -617,10 +618,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per creare ordini",
         },
         forbidden: {
@@ -633,7 +634,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non è riuscito a creare ordine",
+          description: "Impossibile creare l’ordine",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -641,7 +642,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Sessione non trovata",
@@ -653,11 +654,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Ordine Creato",
+        title: "Ordine creato",
         description: "Ordine creato con successo",
       },
       response: {
-        id: "Ordine ID",
+        id: "ID ordine",
         orderNumber: "Numero d'ordine",
         sessionId: "Sessione ID",
         status: "Stato",
@@ -672,7 +673,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Aggiungi articolo",
       titleShort: "Aggiungi articolo",
-      description: "Aggiungi una voce di linea a un ordine aperto.",
+      description: "Aggiungi un articolo a un ordine aperto.",
       widget: {
         backToOrder: "Torna all'ordine",
         linePreview: "Totale linea",
@@ -686,11 +687,11 @@ export const translations: typeof enTranslations = {
         clearProduct: "Azzera",
         searchButton: "Cerca",
         noProductResults:
-          "Nessuna corrispondenza. inserire manualmente di seguito.",
+          "Nessun risultato. Inserisci i dati dell’articolo qui sotto.",
       },
       orderId: {
-        label: "Ordine ID",
-        description: "Ordina per aggiungere elemento a",
+        label: "ID ordine",
+        description: "Ordine a cui aggiungere l’articolo",
       },
       productId: {
         label: "Prodotto ID",
@@ -724,10 +725,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per aggiungere elementi",
         },
         forbidden: {
@@ -749,7 +750,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Ordine Non Trovato",
@@ -781,14 +782,14 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Rimuovi articolo",
       titleShort: "Rimuovi articolo",
-      description: "Rimuovere un elemento linea da un ordine aperto.",
+      description: "Rimuovi un articolo da un ordine aperto.",
       widget: {
         chooseLine: "Seleziona una riga",
         backToOrder: "Torna all'ordine",
       },
       orderId: {
         label: "Ordine",
-        description: "Ordina per rimuovere l'elemento da",
+        description: "Ordine da cui rimuovere l’articolo",
       },
       quantity: {
         label: "Quantità da rimuovere",
@@ -798,10 +799,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per rimuovere gli elementi",
         },
         forbidden: {
@@ -823,7 +824,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Non trovato",
@@ -839,7 +840,7 @@ export const translations: typeof enTranslations = {
         description: "Articolo rimosso dall'ordine",
       },
       response: {
-        orderId: "Ordine ID",
+        orderId: "ID ordine",
         orderTotal: "Totale aggiornato",
       },
     },
@@ -848,26 +849,26 @@ export const translations: typeof enTranslations = {
   // Order complete
   orderComplete: {
     post: {
-      title: "Ordine completo",
-      titleShort: "Ordine completo",
+      title: "Chiudi ordine",
+      titleShort: "Chiudi ordine",
       description:
-        "Completa un ordine. Convalida il pagamento completo e l'ingresso di giornale di messaggi.",
+        "Chiudi l’ordine. Il sistema verifica che sia stato incassato per intero ed esegue la registrazione contabile.",
       widget: {
         backToList: "Torna agli ordini",
-        confirmTitle: "Completa questo ordine?",
+        confirmTitle: "Chiudere questo ordine?",
         confirmHint:
-          "Questo non può essere annullato. Tutti i pagamenti devono essere raccolti.",
-        orderNumber: "Ordinanza",
+          "Verifica di aver incassato l’intero importo. La chiusura è definitiva.",
+        orderNumber: "Ordine",
         cancel: "Annulla",
       },
-      orderId: { label: "Ordine ID", description: "Ordine per completare" },
+      orderId: { label: "ID ordine", description: "Ordine da chiudere" },
       errors: {
         validation: {
           title: "Errore di convalida",
           description: "Ordine non valido ID",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per completare gli ordini",
         },
         forbidden: {
@@ -888,7 +889,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Ordine Non Trovato",
@@ -900,14 +901,14 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Ordine Completato",
-        description: "Ordine completato e articolo di giornale inviato",
+        title: "Ordine completato",
+        description: "Ordine chiuso e registrazione contabile eseguita",
       },
       response: {
-        id: "Ordine ID",
+        id: "ID ordine",
         status: "Stato",
         total: "Totale",
-        journalEntryId: "Entrata di giornale ID",
+        journalEntryId: "ID registrazione contabile",
       },
     },
   },
@@ -915,23 +916,23 @@ export const translations: typeof enTranslations = {
   // Order void
   orderVoid: {
     post: {
-      title: "Ordine Void",
-      titleShort: "Ordine Void",
-      description: "Void un ordine aperto. Non puo' essere annullato.",
+      title: "Annulla ordine",
+      titleShort: "Annulla ordine",
+      description: "Annulla un ordine aperto. L’annullamento è definitivo.",
       widget: {
         tendered:
           "È già stato registrato un pagamento. L’ordine e le sue righe non sono più modificabili.",
         closed: "Questo ordine è chiuso.",
         backToList: "Torna agli ordini",
       },
-      orderId: { label: "Ordine", description: "Ordine a vuoto" },
+      orderId: { label: "Ordine", description: "Ordine da annullare" },
       errors: {
         validation: {
           title: "Errore di convalida",
           description: "Ordine non valido ID",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi agli ordini vuoti",
         },
         forbidden: {
@@ -944,7 +945,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non ha annullato l'ordine",
+          description: "Impossibile annullare l’ordine",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -952,7 +953,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Ordine Non Trovato",
@@ -964,11 +965,11 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Ordine Voidded",
+        title: "Ordine annullato",
         description: "L'ordine è stato annullato",
       },
       response: {
-        id: "Ordine ID",
+        id: "ID ordine",
         status: "Stato",
       },
     },
@@ -984,12 +985,12 @@ export const translations: typeof enTranslations = {
       widget: {
         refund: "Rimborsa",
         addItem: "Aggiungi l'articolo",
-        addPayment: "Aggiungi pagamento",
-        complete: "Ordine completo",
-        void: "Ordine Void",
+        addPayment: "Registra pagamento",
+        complete: "Chiudi ordine",
+        void: "Annulla ordine",
         back: "Indietro",
-        outstanding: "Eccezionale",
-        fullyPaid: "Pienamente pagato",
+        outstanding: "Importo residuo",
+        fullyPaid: "Interamente pagato",
         qtyTimesPrice: "×",
         loading: "Ordine di caricamento...",
         noItems: "Non ci sono ancora elementi. aggiungere il primo elemento.",
@@ -999,14 +1000,14 @@ export const translations: typeof enTranslations = {
           "Questo ordine è completato e non può essere modificato.",
         select: "Selezionare l'ordine",
       },
-      orderId: { label: "Ordine ID", description: "Ordine per recuperare" },
+      orderId: { label: "ID ordine", description: "Ordine per recuperare" },
       errors: {
         validation: {
           title: "Errore di convalida",
           description: "Ordine non valido ID",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per visualizzare gli ordini",
         },
         forbidden: {
@@ -1016,7 +1017,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non caricare l'ordine",
+          description: "Impossibile caricare l’ordine",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1024,7 +1025,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Ordine Non Trovato",
@@ -1040,7 +1041,7 @@ export const translations: typeof enTranslations = {
         description: "Dettagli dell'ordine recuperati",
       },
       response: {
-        id: "Ordine ID",
+        id: "ID ordine",
         orderNumber: "Numero d'ordine",
         sessionId: "Sessione ID",
         customerId: "Cliente ID",
@@ -1049,7 +1050,7 @@ export const translations: typeof enTranslations = {
         subtotal: "Totale parziale",
         taxAmount: "Imposte",
         total: "Totale",
-        journalEntryId: "Entrata di giornale ID",
+        journalEntryId: "ID registrazione contabile",
         createdAt: "Creato a",
         items: "Articoli",
         itemId: "Articolo ID",
@@ -1064,7 +1065,7 @@ export const translations: typeof enTranslations = {
         paymentId: "Pagamento ID",
         method: "Metodo",
         amount: "Importo",
-        change: "Cambia",
+        change: "Resto",
         reference: "Riferimento",
       },
     },
@@ -1135,10 +1136,10 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per elencare gli ordini",
         },
         forbidden: {
@@ -1148,7 +1149,7 @@ export const translations: typeof enTranslations = {
         conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
         server: {
           title: "Errore del server",
-          description: "Non elencare gli ordini",
+          description: "Impossibile caricare l’elenco degli ordini",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1156,7 +1157,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Sessione non trovata",
@@ -1174,7 +1175,7 @@ export const translations: typeof enTranslations = {
       response: {
         terminalName: "Cassa",
         count: "Totale",
-        id: "Ordine ID",
+        id: "ID ordine",
         orderNumber: "Scontrino",
         sessionId: "Sessione ID",
         status: "Stato",
@@ -1287,31 +1288,34 @@ export const translations: typeof enTranslations = {
   // Order add payment
   orderAddPayment: {
     post: {
-      title: "Aggiungi pagamento",
-      titleShort: "Aggiungi pagamento",
-      description: "Registrare un pagamento contro un ordine aperto.",
+      title: "Registra pagamento",
+      titleShort: "Registra pagamento",
+      description: "Registra un incasso per un ordine aperto.",
       widget: {
-        fullyPaid: "Pienamente pagato",
+        fullyPaid: "Interamente pagato",
         backToOrder: "Torna all'ordine",
         amountDue: "Importo dovuto",
-        changeLabel: "Cambia",
-        changeHint: "Ritorno al cliente",
+        changeLabel: "Resto",
+        changeHint: "Importo da restituire al cliente",
         addAnotherPayment: "Aggiungi un altro pagamento",
       },
-      orderId: { label: "Ordine ID", description: "Ordinanza di pagamento" },
+      orderId: {
+        label: "ID ordine",
+        description: "Ordine a cui si riferisce il pagamento",
+      },
       method: {
         label: "Metodo di pagamento",
         description: "Come il cliente paga",
-        placeholder: "Selezionare il metodo",
+        placeholder: "Scegli il metodo",
       },
       amount: {
         label: "Importo",
-        description: "Importo a carico",
+        description: "Importo consegnato dal cliente",
         placeholder: "0.00",
       },
       change: {
-        label: "Cambia",
-        description: "Cambio restituito al cliente",
+        label: "Resto",
+        description: "Resto restituito al cliente",
         placeholder: "0.00",
       },
       reference: {
@@ -1322,15 +1326,15 @@ export const translations: typeof enTranslations = {
       accountNodeId: {
         label: "Nodo conto",
         description:
-          "Ricevere il nodo dell'account (overrides terminal default)",
+          "Conto su cui registrare l’incasso. Sostituisce il conto predefinito della cassa.",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controllare i campi obbligatori",
+          description: "Controlla i campi obbligatori",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accedi",
           description: "Accedi per aggiungere i pagamenti",
         },
         forbidden: {
@@ -1344,7 +1348,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Non registrato il pagamento",
+          description: "Impossibile registrare il pagamento",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -1352,7 +1356,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova",
         },
         notFound: {
           title: "Ordine Non Trovato",
@@ -1364,16 +1368,16 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Pagamento Registrato",
-        description: "Pagamento registrato contro l'ordine",
+        title: "Pagamento registrato",
+        description: "Pagamento registrato sull’ordine",
       },
       response: {
         id: "Pagamento ID",
         method: "Metodo",
         amount: "Importo",
-        change: "Cambia",
+        change: "Resto",
         totalPaid: "Totale pagato",
-        outstanding: "Eccezionale",
+        outstanding: "Importo residuo",
       },
     },
   },

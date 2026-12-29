@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     pos: "POS",
-    dashboard: "dashboard",
+    dashboard: "panel",
   },
   get: {
     title: "Cajas y ventas del día",

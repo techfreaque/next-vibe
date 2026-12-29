@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       total: "Rimborsato ora",
       refundedTotal: "Totale rimborsato",
       fullyRefunded: "Rimborsato per intero",
-      journalEntryId: "Scrittura contabile",
+      journalEntryId: "Registrazione contabile",
       stockReturned: "Prodotti tornati in magazzino",
     },
     widget: {

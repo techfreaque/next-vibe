@@ -1298,7 +1298,8 @@ export const translations: typeof enTranslations = {
       },
       accountNodeId: {
         label: "Węzeł konta",
-        description: "Konto odbiorcze (nadpisuje domyślne terminala)",
+        description:
+          "Konto, na którym zaksięgujesz płatność. Zastępuje domyślne konto kasy.",
       },
       errors: {
         validation: {

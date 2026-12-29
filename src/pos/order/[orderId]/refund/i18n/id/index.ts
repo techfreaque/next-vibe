@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     paymentMethod: {
       cash: "Tunai",
       card: "Kartu",
-      transfer: "Transfer",
+      transfer: "Transfer bank",
       other: "Lainnya",
     },
   },

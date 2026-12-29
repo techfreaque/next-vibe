@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
       title: "Pembayaran",
       cash: "Tunai",
       card: "Kartu",
-      transfer: "Transfer",
+      transfer: "Transfer bank",
       other: "Lainnya",
       amount: "Jumlah yang diterima",
       reference: "Referensi (opsional)",

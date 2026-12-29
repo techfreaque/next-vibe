@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
         "Se vacía el carrito. La venta queda en el historial como anulada.",
       confirm: "Anular venta",
       cancel: "Mantener venta",
-      blocked: "Pago registrado. Quite el pago antes de anular.",
+      blocked: "Ya hay un pago registrado. Quítalo antes de anular la venta.",
     },
     receipt: {
       title: "Venta completada",

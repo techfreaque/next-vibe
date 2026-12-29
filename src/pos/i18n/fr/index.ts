@@ -1337,7 +1337,7 @@ export const translations: typeof enTranslations = {
       accountNodeId: {
         label: "Nœud de compte",
         description:
-          "Nœud de compte de réception (remplace celui du terminal par défaut)",
+          "Compte sur lequel enregistrer le paiement. Il remplace le compte par défaut de la caisse.",
       },
       errors: {
         validation: {
