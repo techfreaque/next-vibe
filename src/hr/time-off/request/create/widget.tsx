@@ -7,8 +7,10 @@ import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetIsSubmitting,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -43,7 +45,9 @@ export function TimeOffRequestCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
+  const onSubmit = useWidgetOnSubmit();
   const interactive = useWidgetIsInteractive();
+  const submitting = useWidgetIsSubmitting();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const amount = useAmountLabel();
@@ -101,12 +105,42 @@ export function TimeOffRequestCreateWidget({
     balance.remaining !== null &&
     ((requested !== undefined && requested > balance.remaining) ||
       balance.remaining === 0);
+  const missing =
+    requested !== undefined && balance && balance.remaining !== null
+      ? Math.max(0, Math.round((requested - balance.remaining) * 100) / 100)
+      : 0;
+  const canGrantAndRecord = Boolean(
+    shortage &&
+    employee?.canWrite &&
+    recordNow &&
+    year &&
+    endDate?.startsWith(String(year)) &&
+    requested &&
+    missing > 0 &&
+    !invalidOrder,
+  );
   const dateError = invalidOrder
     ? t("errors.invalidDates")
     : days === 0
       ? t("errors.noWorkingDays")
       : undefined;
-  const { setError, clearErrors, getFieldState } = form;
+  const { setError, clearErrors, getFieldState, subscribe, setValue } = form;
+  useEffect(
+    () =>
+      subscribe({
+        name: [
+          "employeeId",
+          "typeId",
+          "startDate",
+          "endDate",
+          "hours",
+          "recordNow",
+        ],
+        formState: { values: true },
+        callback: () => setValue("maximumNewAllowance", undefined),
+      }),
+    [setValue, subscribe],
+  );
   useEffect(() => {
     if (dateError && !saved) {
       setError("endDate", { type: "calendarPeriod", message: dateError });
@@ -169,15 +203,30 @@ export function TimeOffRequestCreateWidget({
       }
       stickyPrimaryAction
       submit={
-        <SubmitButtonWidget<typeof definition.POST>
-          disabled={Boolean(dateError) || shortage}
-          field={{
-            text:
-              recordNow === false
-                ? "widget.saveDraft"
-                : "workflow.recordTimeOff",
-          }}
-        />
+        canGrantAndRecord ? (
+          <Button
+            type="button"
+            disabled={submitting}
+            onClick={() => {
+              form.setValue("maximumNewAllowance", missing);
+              onSubmit?.();
+            }}
+          >
+            {t("workflow.grantAndRecord", {
+              amount: amount(missing, balance?.unit ?? TimeOffUnit.DAYS),
+            })}
+          </Button>
+        ) : (
+          <SubmitButtonWidget<typeof definition.POST>
+            disabled={Boolean(dateError) || shortage}
+            field={{
+              text:
+                recordNow === false
+                  ? "widget.saveDraft"
+                  : "workflow.recordTimeOff",
+            }}
+          />
+        )
       }
       done={saved !== undefined}
       doneTitle={t(
@@ -272,7 +321,12 @@ export function TimeOffRequestCreateWidget({
           </P>
         ) : null}
         {shortage && employee?.canWrite && (
-          <Button className="self-start" type="button" onClick={grantDays}>
+          <Button
+            className="self-start"
+            type="button"
+            variant="outline"
+            onClick={grantDays}
+          >
             {t("workflow.grantDays")}
           </Button>
         )}

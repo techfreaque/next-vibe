@@ -453,14 +453,6 @@ describe("time off workflow", () => {
       if (!paid) {
         return;
       }
-      const allocation = await sendTestRequest({
-        toolExecutionContext: undefined,
-        endpoint: allocationCreate.POST,
-        data: { employeeId, typeId: paid.id, year, amount: 2 },
-        user: owner,
-      });
-      expect(allocation.success).toBe(true);
-
       const leave = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: requestCreate.POST,
@@ -469,10 +461,20 @@ describe("time off workflow", () => {
           typeId: paid.id,
           startDate: saturday,
           endDate: nextMonday,
+          recordNow: true,
+          maximumNewAllowance: 2,
         },
         user: owner,
       });
       expect(leave.success && leave.data.request.amount).toBe(2);
+
+      const allocations = await sendTestRequest({
+        endpoint: allocationList.GET,
+        toolExecutionContext: undefined,
+        data: { companyId, employeeId, year, page: 1, pageSize: 10 },
+        user: owner,
+      });
+      expect(allocations.success && allocations.data.allocations.map(({ amount }) => amount)).toEqual([2]);
 
       const record = await sendTestRequest({
         toolExecutionContext: undefined,

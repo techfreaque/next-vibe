@@ -318,7 +318,7 @@ export const translations: typeof enTranslations = {
     allocated: "Anspruch",
     taken: "Genommen",
     pending: "Beantragt",
-    remaining: "Resturlaub",
+    remaining: "Übrig",
     canSubmit: "Darf einreichen",
     canDecide: "Darf entscheiden",
     canCancel: "Darf stornieren",
@@ -645,6 +645,7 @@ export const translations: typeof enTranslations = {
     submitted: "Zur Genehmigung eingereicht",
     submittedMessage:
       "Die Abwesenheit steht fest, sobald der Antrag genehmigt ist.",
+    grantAndRecord: "{{amount}} zuteilen und freie Tage eintragen",
     grantDays: "Urlaubstage zuteilen",
     noAllowance: "Für diese Art sind {{year}} keine freien Tage verfügbar.",
     employeeReady:

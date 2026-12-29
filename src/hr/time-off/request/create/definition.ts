@@ -117,6 +117,12 @@ const { POST } = createEndpoint({
         columns: 12,
         schema: z.boolean().optional(),
       }),
+      maximumNewAllowance: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "workflow.grantDays",
+        schema: z.number().min(0).max(999999.99).optional(),
+      }),
       request: timeOffRequestResponse,
     },
   }),

@@ -1300,7 +1300,8 @@ export function DefinitionWorkspace({
       role="tablist"
       ariaLabel={t("allViews")}
       className={cn(
-        "flex min-w-0 gap-1 border-b",
+        "flex min-w-0 border-b",
+        slots.wrapPresetTabs ? "gap-x-1" : "gap-1",
         slots.wrapPresetTabs
           ? "flex-wrap"
           : "flex-nowrap overflow-x-auto overflow-y-hidden",
@@ -1323,7 +1324,8 @@ export function DefinitionWorkspace({
           size="unset"
           aria-selected={preset.active}
           className={cn(
-            "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm @max-2xl/rw:h-11",
+            "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm",
+            slots.wrapPresetTabs ? "@max-2xl/rw:px-2" : "@max-2xl/rw:h-11",
             preset.active
               ? "border-primary font-semibold text-primary"
               : "border-transparent text-muted-foreground",
@@ -1495,7 +1497,9 @@ export function DefinitionWorkspace({
   const body =
     mode === "calendar" && calendar && records.length > 0 ? (
       <ResourceCalendar
+        key={slots.calendarRange?.start}
         rows={records.map(({ id }) => ({ key: id, cells: {} }))}
+        overviewRange={slots.calendarRange}
         day={(key) =>
           resourceCalendarDay(
             readResourceField(recordsByKey.get(key), calendar.field),
@@ -1889,6 +1893,7 @@ export function DefinitionWorkspace({
       }
       onExport={exportRows}
       selectionActions={slots.selectionActions}
+      compactRowDetail={slots.compactRowDetail}
       onBulkSettled={() => {
         void apiClient.refetchEndpointVariants(endpoint, logger);
       }}

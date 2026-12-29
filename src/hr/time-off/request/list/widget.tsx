@@ -45,6 +45,7 @@ export function TimeOffListControls({
   const week = nextWeekBounds();
   return (
     <TimeOffColumns
+      calendarRange={nextWeek ? week : undefined}
       rowDetail={({ startDate, endDate }) =>
         typeof startDate === "string" && typeof endDate === "string"
           ? formatTimeOffPeriod(startDate, endDate, locale)

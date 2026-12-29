@@ -20,6 +20,8 @@ export interface CollectionSlotsProps {
   toolbarLeading?: ReactNode;
   /** Keep every preset visible when the collection is narrow. */
   wrapPresetTabs?: true;
+  calendarRange?: { start: string; end: string };
+  compactRowDetail?: true;
   scope?: readonly string[];
   /** Filters that identify the parent record on a scoped collection. */
   scopeFilters?: readonly string[];

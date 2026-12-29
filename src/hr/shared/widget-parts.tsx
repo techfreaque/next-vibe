@@ -103,10 +103,12 @@ export function TimeOffColumns({
   children,
   header,
   rowDetail,
+  calendarRange,
 }: {
   children: ReactNode;
   header?: ReactNode;
   rowDetail?: CollectionSlotsProps["rowDetail"];
+  calendarRange?: CollectionSlotsProps["calendarRange"];
 }): JSX.Element {
   const formatAmount = useAmountLabel();
   const locale = useWidgetLocale();
@@ -119,6 +121,9 @@ export function TimeOffColumns({
     <CollectionSlots
       header={header}
       rowDetail={rowDetail}
+      calendarRange={calendarRange}
+      compactRowDetail={rowDetail ? true : undefined}
+      wrapPresetTabs
       renderCell={(column, value, row) => {
         if (typeof value !== "number") {
           return undefined;

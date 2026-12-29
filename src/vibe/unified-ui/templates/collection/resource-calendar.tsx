@@ -78,6 +78,7 @@ export function ResourceCalendar({
   rows,
   day,
   endDay,
+  overviewRange,
   render,
   locale,
   partial,
@@ -85,6 +86,7 @@ export function ResourceCalendar({
   rows: readonly SenseTableRow[];
   day: (key: string) => string | undefined;
   endDay?: (key: string) => string | undefined;
+  overviewRange?: { start: string; end: string };
   render: (rows: readonly SenseTableRow[], cards?: boolean) => ReactNode;
   locale: CountryLanguage;
   partial: boolean;
@@ -178,12 +180,31 @@ export function ResourceCalendar({
       ? daysInMonth[0]
       : (daysInMonth.find((date) => date >= today) ?? daysInMonth.at(-1));
   const selectedDay =
-    !selection.all && month
+    !(selection.all ?? Boolean(overviewRange)) && month
       ? selection.day?.startsWith(month) && rowsOn(selection.day).length > 0
         ? selection.day
         : initialDay
       : undefined;
-  const visibleDates = selection.all ? dated : selectedDay ? [selectedDay] : [];
+  const overviewDates: string[] = [];
+  if (overviewRange) {
+    const start = fromDateKey(overviewRange.start).getTime();
+    const end = fromDateKey(overviewRange.end).getTime();
+    const days = Math.min(7, Math.floor((end - start) / 86_400_000) + 1);
+    for (let offset = 0; offset < days; offset++) {
+      const key = dateKey(new Date(start + offset * 86_400_000));
+      if (rowsOn(key).length > 0) {
+        overviewDates.push(key);
+      }
+    }
+  }
+  const visibleDates =
+    (selection.all ?? Boolean(overviewRange))
+      ? overviewRange
+        ? overviewDates
+        : dated
+      : selectedDay
+        ? [selectedDay]
+        : [];
   const undated = dates.get(undefined);
 
   return (
@@ -209,7 +230,11 @@ export function ResourceCalendar({
               onSelect={(date) => {
                 if (date) {
                   const active = dateKey(date);
-                  setSelection({ month: active.slice(0, 7), day: active });
+                  setSelection({
+                    month: active.slice(0, 7),
+                    day: active,
+                    all: false,
+                  });
                 }
               }}
               disabled={(date) => rowsOn(dateKey(date)).length === 0}
@@ -251,13 +276,17 @@ export function ResourceCalendar({
             <Button
               type="button"
               size="sm"
-              variant={selection.all ? "secondary" : "ghost"}
-              aria-pressed={Boolean(selection.all)}
+              variant={
+                (selection.all ?? Boolean(overviewRange))
+                  ? "secondary"
+                  : "ghost"
+              }
+              aria-pressed={selection.all ?? Boolean(overviewRange)}
               className="mt-1 min-h-11"
               onClick={() =>
                 setSelection((previous) => ({
                   ...previous,
-                  all: !previous.all,
+                  all: !(previous.all ?? Boolean(overviewRange)),
                 }))
               }
             >
@@ -278,7 +307,9 @@ export function ResourceCalendar({
           {visibleDates.map((date) => (
             <SectionGroup key={date} title={fullDate.format(fromDateKey(date))}>
               {render(
-                selection.all ? (dates.get(date) ?? []) : rowsOn(date),
+                selection.all && !overviewRange
+                  ? (dates.get(date) ?? [])
+                  : rowsOn(date),
                 true,
               )}
             </SectionGroup>

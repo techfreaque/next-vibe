@@ -187,6 +187,7 @@ export interface ResourceWorkspaceProps {
   /** Downloads the given rows with the given (visible) columns. */
   onExport?: (keys: readonly string[], columns: readonly string[]) => void;
   /** A bulk run ended; reload the list. */
+  compactRowDetail?: true;
   selectionActions?: (
     keys: readonly string[],
   ) => readonly ControlPanelSelectionAction[];
@@ -715,6 +716,7 @@ function FooterSums({
 export function ResourceWorkspace({
   locale,
   title,
+  compactRowDetail,
   primary,
   actions,
   search,
@@ -1193,7 +1195,8 @@ export function ResourceWorkspace({
                   locale={locale}
                   className="font-semibold"
                 />
-                {(row.reference ?? row.summary) && (
+                {(row.reference ??
+                  (compactRowDetail ? undefined : row.summary)) && (
                   <Span className="block break-words text-xs text-muted-foreground">
                     {row.reference ?? row.summary}
                   </Span>
@@ -1212,8 +1215,8 @@ export function ResourceWorkspace({
             )}
           </TableCell>
         ))}
-        <TableCell className="w-10 px-1 py-0">
-          <Div className="flex flex-row items-center justify-end gap-1">
+        <TableCell className="sticky right-0 w-10 bg-card px-1 py-0">
+          <Div className="flex w-max flex-row items-center justify-end gap-1">
             {row.actions && (
               <ResourceRowActions
                 actions={row.actions}
@@ -1465,7 +1468,7 @@ export function ResourceWorkspace({
         className="hidden min-w-0 overflow-hidden rounded-xl border bg-card @2xl/rw:block print:hidden"
         data-resource-list=""
       >
-        <Table className="text-sm">
+        <Table className="text-sm" scrollLabel={title}>
           <TableHeader className="sticky top-0 z-10 bg-muted/50">
             <TableRow className="h-10 border-b hover:bg-transparent">
               <TableHead className="w-10 px-2">
@@ -1492,7 +1495,7 @@ export function ResourceWorkspace({
                   {column.label}
                 </TableHead>
               ))}
-              <TableHead className="w-10 px-1 text-end" />
+              <TableHead className="sticky right-0 w-10 bg-muted px-1 text-end" />
             </TableRow>
           </TableHeader>
           <TableBody>

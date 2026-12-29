@@ -629,6 +629,7 @@ export const translations: typeof enTranslations = {
     recordedMessage: "Daty są zatwierdzone. Nie musisz nic więcej robić.",
     submitted: "Wysłano do zatwierdzenia",
     submittedMessage: "Daty zostaną potwierdzone po zatwierdzeniu wniosku.",
+    grantAndRecord: "Przydziel {{amount}} i zapisz nieobecność",
     grantDays: "Przyznaj dni urlopu",
     noAllowance:
       "W roku {{year}} nie ma dostępnych dni dla tego rodzaju nieobecności.",

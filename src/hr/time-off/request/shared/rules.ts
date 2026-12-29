@@ -58,9 +58,10 @@ export async function checkRequestFits(
     endDate: string;
     amount: number;
     excludeRequestId: string | null;
+    maximumNewAllowance?: number;
   },
   locale: CountryLanguage,
-): Promise<ResponseType<true>> {
+): Promise<ResponseType<number>> {
   const { t } = scopedTranslation.scopedT(locale);
   // Drafts of an archived employee or type stay drafts (submit and approve
   // re-run this check).
@@ -163,7 +164,11 @@ export async function checkRequestFits(
         ? Number(self.amount)
         : 0;
     const remaining = roundAmount((balance?.remaining ?? 0) + alreadyCounted);
-    if (input.amount > remaining) {
+    const shortfall = roundAmount(input.amount - remaining);
+    if (shortfall > 0) {
+      if (shortfall <= (input.maximumNewAllowance ?? 0)) {
+        return success(shortfall);
+      }
       return fail({
         message: t("errors.overBalance", {
           remaining: String(remaining),
@@ -175,7 +180,7 @@ export async function checkRequestFits(
       });
     }
   }
-  return success(true);
+  return success(0);
 }
 
 export interface TimeOffRequestSummary {

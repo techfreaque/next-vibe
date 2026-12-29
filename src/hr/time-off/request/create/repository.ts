@@ -18,7 +18,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { hrTimeOffRequests } from "../../../db";
+import { hrTimeOffAllocations, hrTimeOffRequests } from "../../../db";
 import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
@@ -28,6 +28,7 @@ import {
   hrForbidden,
   hrInvalid,
   hrServerError,
+  isHrAdmin,
   loadEmployee,
   lockEmployee,
 } from "../../../shared/access";
@@ -75,6 +76,12 @@ export class TimeOffRequestCreateRepository {
               errorType: ErrorResponseTypes.FORBIDDEN,
             });
       }
+      if (
+        (data.maximumNewAllowance ?? 0) > 0 &&
+        (!data.recordNow || !isHrAdmin(member.role))
+      ) {
+        return hrForbidden(locale);
+      }
       if (!employee.isActive) {
         return hrInvalid(t("errors.employeeInactive"));
       }
@@ -114,6 +121,7 @@ export class TimeOffRequestCreateRepository {
             endDate: endDate,
             amount,
             excludeRequestId: null,
+            maximumNewAllowance: data.maximumNewAllowance,
           },
           locale,
         );
@@ -149,6 +157,16 @@ export class TimeOffRequestCreateRepository {
           : null;
         if (!summary) {
           return hrServerError(locale);
+        }
+        if (fits.data > 0) {
+          await tx.insert(hrTimeOffAllocations).values({
+            companyId: employee.companyId,
+            employeeId: employee.id,
+            typeId: type.id,
+            year: Number(startDate.slice(0, 4)),
+            amount: String(fits.data),
+            createdByUserId: userId,
+          });
         }
         logger.info("Time off requested", {
           requestId: summary.id,

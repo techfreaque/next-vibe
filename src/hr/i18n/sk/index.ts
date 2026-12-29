@@ -630,6 +630,7 @@ export const translations: typeof enTranslations = {
     recordedMessage: "Termín je schválený. Nemusíš urobiť nič ďalšie.",
     submitted: "Odoslané na schválenie",
     submittedMessage: "Termín bude potvrdený po schválení žiadosti.",
+    grantAndRecord: "Pridaj {{amount}} a zapíš neprítomnosť",
     grantDays: "Prideliť dni dovolenky",
     noAllowance: "Na rok {{year}} nie sú dostupné žiadne dni tohto typu.",
     employeeReady:

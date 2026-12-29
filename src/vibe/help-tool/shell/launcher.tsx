@@ -50,7 +50,7 @@ export function ToolsAppLauncher({
           <Div
             className={
               sections.some(({ group }) => group === "money")
-                ? "order-1 sm:order-0"
+                ? "order-2 sm:order-0"
                 : undefined
             }
           >
@@ -63,7 +63,8 @@ export function ToolsAppLauncher({
             data-tools-launcher-group={group}
             className={cn(
               "flex flex-col gap-3",
-              group === "money" ? "order-0 sm:order-0" : "order-2 sm:order-0",
+              group === "money" && "order-1 sm:order-0",
+              group !== "money" && group !== "team" && "order-3 sm:order-0",
             )}
           >
             {sections.length > 1 ? (

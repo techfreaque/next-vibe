@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { Choice } from "next-vibe/dataflow/dashboard/widget/block-editor";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -28,6 +29,7 @@ import {
   useAmountLabel,
 } from "../../../shared/widget-parts";
 import { DEFAULT_WORK_WEEK } from "../../../shared/work-calendar";
+import balanceDefinition from "../../../time-off/balance/definition";
 import requestList from "../../../time-off/request/list/definition";
 import type definition from "./definition";
 
@@ -59,6 +61,25 @@ export function EmployeeGetWidget(): JSX.Element {
   });
   const upcomingRequests = upcoming.data?.requests ?? [];
 
+  const [pickedYear, setPickedYear] = useState<string>();
+  const upcomingYear = upcomingRequests[0]?.startDate.slice(0, 4);
+  const balanceYear = Number(pickedYear ?? upcomingYear ?? data?.year);
+  const otherBalance = useApiQuery({
+    endpoint: balanceDefinition.GET,
+    requestData: {
+      companyId: data?.companyId,
+      employeeId: data?.id,
+      year: balanceYear,
+    },
+    options: {
+      enabled: Boolean(
+        data && Number.isFinite(balanceYear) && balanceYear !== data.year,
+      ),
+    },
+    logger,
+    user,
+  });
+
   const response = useWidgetResponse();
 
   if (!data || response?.success === false) {
@@ -76,6 +97,18 @@ export function EmployeeGetWidget(): JSX.Element {
   }
 
   const employeeId = data.id;
+  const balances =
+    balanceYear === data.year
+      ? data.balances
+      : otherBalance.data?.yearApplied === balanceYear
+        ? otherBalance.data.balances
+        : [];
+  const balanceYears = [
+    ...new Set([data.year - 1, data.year, data.year + 1, balanceYear]),
+  ]
+    .filter((year) => year >= 2000 && year <= 2100)
+    .toSorted((left, right) => left - right);
+
   const day = (value: string | null): string | null =>
     value ? formatDocDate(value, locale) : null;
   const edit = (): void => {
@@ -100,7 +133,7 @@ export function EmployeeGetWidget(): JSX.Element {
     void import("../../../time-off/allocation/create/definition").then(
       ({ default: endpoint }) =>
         navigation.push(endpoint.POST, {
-          data: { employeeId, year: data.year },
+          data: { employeeId, year: balanceYear },
           popNavigationOnSuccess: 1,
         }),
     );
@@ -109,7 +142,7 @@ export function EmployeeGetWidget(): JSX.Element {
     void import("../../../time-off/allocation/list/definition").then(
       ({ default: endpoint }) =>
         navigation.push(endpoint.GET, {
-          data: { companyId: data.companyId, employeeId, year: data.year },
+          data: { companyId: data.companyId, employeeId, year: balanceYear },
         }),
     );
   };
@@ -119,7 +152,7 @@ export function EmployeeGetWidget(): JSX.Element {
     );
   };
 
-  const remainingFacts = data.balances
+  const remainingFacts = balances
     .filter((balance) => balance.remaining !== null)
     .map((balance) => ({
       key: `remaining-${balance.typeId}`,
@@ -342,10 +375,27 @@ export function EmployeeGetWidget(): JSX.Element {
             </DetailGrid>
           </SectionGroup>
         ) : null}
-        {data.balances.length > 0 || data.canWrite ? (
+        {data.daysTakenThisYear !== null || data.canWrite ? (
           <SectionGroup
-            title={t("widget.sectionTimeOff", { year: String(data.year) })}
+            title={t("widget.sectionTimeOff", { year: String(balanceYear) })}
           >
+            <Div className="mb-3 w-full max-w-48">
+              <Choice
+                label={t("fields.year.label")}
+                value={String(balanceYear)}
+                options={balanceYears.map((year) => ({
+                  value: String(year),
+                  label: String(year),
+                }))}
+                onSelect={setPickedYear}
+              />
+            </Div>
+            {otherBalance.isLoading && (
+              <Span aria-live="polite">{t("widget.loading")}</Span>
+            )}
+            {otherBalance.error && (
+              <Span role="alert">{otherBalance.error.message}</Span>
+            )}
             {data.canWrite && (
               <Div className="mb-3 flex flex-wrap gap-2">
                 {data.isActive && (
@@ -358,9 +408,11 @@ export function EmployeeGetWidget(): JSX.Element {
                 </Button>
               </Div>
             )}
-            {data.balances.length > 0 && (
+            {balances.length > 0 && (
               <RecordTable
-                label={t("widget.sectionTimeOff", { year: String(data.year) })}
+                label={t("widget.sectionTimeOff", {
+                  year: String(balanceYear),
+                })}
                 columns={[
                   { id: "type", label: t("fields.typeId.label") },
                   {
@@ -380,7 +432,7 @@ export function EmployeeGetWidget(): JSX.Element {
                     numeric: true,
                   },
                 ]}
-                rows={data.balances.map((balance) => ({
+                rows={balances.map((balance) => ({
                   id: balance.typeId,
                   cells: {
                     type: balance.typeName,
@@ -398,7 +450,7 @@ export function EmployeeGetWidget(): JSX.Element {
                 }))}
                 compact={
                   <Div className="divide-y rounded-sm border">
-                    {data.balances.map((balance) => (
+                    {balances.map((balance) => (
                       <Div
                         key={balance.typeId}
                         className="space-y-2 px-3 py-2 text-sm"

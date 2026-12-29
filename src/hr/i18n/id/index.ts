@@ -640,6 +640,7 @@ export const translations: typeof enTranslations = {
     submitted: "Diajukan untuk persetujuan",
     submittedMessage:
       "Tanggalnya akan dikonfirmasi setelah pengajuan disetujui.",
+    grantAndRecord: "Tambahkan {{amount}} dan catat ketidakhadiran",
     grantDays: "Berikan jatah cuti",
     noAllowance: "Tidak ada jatah untuk jenis izin ini pada {{year}}.",
     employeeReady:
