@@ -10,6 +10,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { UsageRequestType } from "@/credits/db";
 
+import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatModelOption } from "../../models";
 import {
   type OpenUncensoredCharge,
@@ -161,4 +162,15 @@ export class ProviderRunMeter implements RunMeter {
   finish(): Promise<void> {
     return this.holds.releaseAll();
   }
+}
+
+/** What the ledger calls a request of this turn. */
+export function turnRequestType(
+  toolExecutionContext: ToolExecutionContext,
+): "cron-turn" | "headless-turn" | "chat-turn" {
+  return toolExecutionContext.cronTaskId
+    ? "cron-turn"
+    : toolExecutionContext.headless
+      ? "headless-turn"
+      : "chat-turn";
 }

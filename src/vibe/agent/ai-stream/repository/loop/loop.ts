@@ -70,11 +70,6 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { type ChatModelOption, settlesOnWireReceipt } from "../../models";
-import {
-  nanoGptRouteFailoverCredits,
-  nanoGptRouteFailoversStarted,
-  takeNanoGptRouteFailoverCharges,
-} from "../../providers/nano-gpt/nano-gpt";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
 import {
   ATTEMPT_REPLACE_HEADER,
@@ -88,7 +83,6 @@ import {
 import {
   getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
-  openUncensoredRouteFailoverCredits,
 } from "../../providers/openuncensored/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
 import {
@@ -120,9 +114,12 @@ import {
   estimatedContextOutputRoom,
   stepOutputTokenLimit,
 } from "../billing/output-token-limit";
-import { ProviderRunMeter, type RunMeter } from "../billing/run-meter";
+import {
+  ProviderRunMeter,
+  type RunMeter,
+  turnRequestType,
+} from "../billing/run-meter";
 import { estimateStepInputTokens } from "../billing/step-input-estimate";
-import { TokenAccumulator } from "../billing/token-accumulator";
 import { turnCreditsUsed } from "../billing/turn-meter";
 import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { rememberAnnouncedImageLimit } from "../context/media-limits";
@@ -151,14 +148,7 @@ import {
 } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
 import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
-import { ProviderFactory } from "../model-choice/infra";
-import {
-  hasRouteRefusalFailover,
-  isLoggedUncensoredRouteFilter,
-  nextRouteAfter,
-  nextWiderContextRoute,
-  withRouteRefusalFailover,
-} from "../model-choice/route-refusal-failover";
+import { isLoggedUncensoredRouteFilter } from "../model-choice/route-refusal-failover";
 import {
   chatReasoningEffort,
   conciseReasoningEffort,
@@ -261,6 +251,7 @@ import {
   type TurnLimit,
   type TurnStopReason,
 } from "./turn-end";
+import { TurnRoute } from "./turn-route";
 
 /** What differs between the tool loop and the text-only answer step. */
 interface ModelRunInput {
@@ -313,40 +304,6 @@ interface PreparedStep {
   toolChoice?: "none";
   maxOutputTokens?: number;
   instructions?: SystemModelMessage[];
-}
-
-function messagesHaveImageInput(messages: readonly ModelMessage[]): boolean {
-  for (const message of messages) {
-    if (message.role === "user" && Array.isArray(message.content)) {
-      for (const part of message.content) {
-        if (
-          part.type === "image" ||
-          (part.type === "file" &&
-            part.mediaType.toLowerCase().startsWith("image/"))
-        ) {
-          return true;
-        }
-      }
-    } else if (message.role === "tool" && Array.isArray(message.content)) {
-      for (const part of message.content) {
-        if (part.type === "tool-result" && part.output.type === "content") {
-          for (const entry of part.output.value) {
-            if (
-              entry.type === "image-data" ||
-              entry.type === "image-url" ||
-              entry.type === "image-file-id" ||
-              ("mediaType" in entry &&
-                typeof entry.mediaType === "string" &&
-                entry.mediaType.toLowerCase().startsWith("image/"))
-            ) {
-              return true;
-            }
-          }
-        }
-      }
-    }
-  }
-  return false;
 }
 
 function cachedSystemInstructions(systemPrompt: string): SystemModelMessage[] {
@@ -435,28 +392,14 @@ export class StreamLoop implements StreamLoopState {
     p.ctx.shownPrice = p.toolExecutionContext.ownerUsageRun
       ? undefined
       : p.shownPrice;
+    this.route = new TurnRoute(p);
     this.meter = p.createMeter?.(this) ?? new ProviderRunMeter(this);
     this.toolInputPreviews = new ToolInputPreviews(p);
   }
 
+  private readonly route: TurnRoute;
   readonly meter: RunMeter;
   private readonly toolInputPreviews: ToolInputPreviews;
-
-  wireBillingModel?: LanguageModel;
-  /** Step-billed model whose mid-stream failovers are their own rows. */
-  private failoverBillingModel?: LanguageModel;
-  private failoverCharges?: RouteFailoverCharge[];
-  /** Failovers the step-billed model had started when this step began. */
-  private failoversAtStepStart = 0;
-  /** Routes a refusal failover moved this turn off (state.ts). */
-  readonly servedRouteSwitches: ServedRouteSwitch[] = [];
-
-  cutOffStepFailedOver(): boolean {
-    return (
-      nanoGptRouteFailoversStarted(this.failoverBillingModel) >
-      this.failoversAtStepStart
-    );
-  }
 
   /**
    * The model call of the step in flight finished (usage known) and its
@@ -520,30 +463,24 @@ export class StreamLoop implements StreamLoopState {
     return true;
   }
 
-  private turnRequestType(): "cron-turn" | "headless-turn" | "chat-turn" {
-    const { toolExecutionContext } = this.p;
-    return toolExecutionContext.cronTaskId
-      ? "cron-turn"
-      : toolExecutionContext.headless
-        ? "headless-turn"
-        : "chat-turn";
+  get wireBillingModel(): LanguageModel | undefined {
+    return this.route.wireModel;
+  }
+
+  get servedRouteSwitches(): ServedRouteSwitch[] {
+    return this.route.switches;
+  }
+
+  cutOffStepFailedOver(): boolean {
+    return this.route.stepFailedOver();
   }
 
   takeRouteFailoverCharges(): Promise<RouteFailoverCharge[]> {
-    if (!this.failoverBillingModel) {
-      return Promise.resolve([]);
-    }
-    this.failoverCharges ??= takeNanoGptRouteFailoverCharges(
-      this.failoverBillingModel,
-      this.turnRequestType(),
-      this.p.ctx.unchargedRequests,
-      this.p.ctx.shownPrice,
-    );
-    return Promise.resolve(this.failoverCharges);
+    return this.route.takeFailoverCharges();
   }
 
   takeWireCharge(): Promise<OpenUncensoredCharge | null> {
-    return this.meter.charge(this.turnRequestType());
+    return this.meter.charge(turnRequestType(this.p.toolExecutionContext));
   }
 
   /** Outcomes of discovered tools the loop runs itself (../tools/fallback-tool-outputs.ts). */
@@ -590,7 +527,7 @@ export class StreamLoop implements StreamLoopState {
       creditBalance -
       ctx.dbWriter.totalCreditsDeducted -
       accruedModelCreditsForTask(this) -
-      this.finishedFailoverCredits()
+      this.route.finishedFailoverCredits()
     );
   }
 
@@ -600,7 +537,7 @@ export class StreamLoop implements StreamLoopState {
     return turnCreditsUsed(
       this.p.ctx,
       this.p.modelConfig,
-      this.finishedFailoverCredits(),
+      this.route.finishedFailoverCredits(),
       accruedModelCreditsForTask(this),
     );
   }
@@ -628,25 +565,6 @@ export class StreamLoop implements StreamLoopState {
         error: error instanceof Error ? error.message : String(error),
       });
     }
-  }
-
-  /** Mid-stream route failover requests finished so far, not yet settled. */
-  private finishedFailoverCredits(): number {
-    const operation = this.turnRequestType();
-    return (
-      nanoGptRouteFailoverCredits(
-        this.failoverBillingModel,
-        operation,
-        this.p.ctx.unchargedRequests,
-        this.p.ctx.shownPrice,
-      ) +
-      openUncensoredRouteFailoverCredits(
-        this.wireBillingModel,
-        operation,
-        this.p.ctx.unchargedRequests,
-        this.p.ctx.shownPrice,
-      )
-    );
   }
 
   private async taskDispatchRefusal(
@@ -864,178 +782,6 @@ export class StreamLoop implements StreamLoopState {
       contextRoom: estimatedContextOutputRoom(route.contextWindow, inputTokens),
     };
     return stepOutputTokenLimit(route, inputTokens);
-  }
-
-  private buildLanguageModel(): ReturnType<
-    StreamLoop["p"]["provider"]["chat"]
-  > {
-    const { modelConfig, user, threadId } = this.p;
-    const routeModel = this.p.provider.chat(modelConfig.providerModel);
-    if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
-      // The route model itself, never the refusal-failover wrapper below: its
-      // mid-stream failover requests (and their count) live on the NanoGPT
-      // model class, which the wrapper hides. Prod 2026-12-15: every
-      // NanoGPT -> OpenUncensored failover request went unbilled.
-      this.failoverBillingModel = routeModel;
-    }
-    // A NanoGPT refusal before any output (content-policy 400, paused model
-    // family 403) sends the request once to the model's next route
-    // (core/route-refusal-failover.ts, shared with compaction).
-    return routeModel.specificationVersion === "v4"
-      ? withRouteRefusalFailover(
-          routeModel,
-          modelConfig,
-          {
-            user,
-            logger: this.p.logger,
-            toolExecutionContext: this.p.toolExecutionContext,
-            threadId,
-            source: "chat",
-            timing: this.p.timing,
-          },
-          (next, provider) => {
-            // The steps so far were served (and are billed) by the route
-            // this request leaves; finalize gives each route its own row.
-            this.servedRouteSwitches.push({
-              modelConfig: this.p.modelConfig,
-              counters: TokenAccumulator.snapshot(this.p.ctx),
-              providerJobCount: this.p.ctx.providerJobIds.length,
-            });
-            this.p.modelConfig = next;
-            this.p.provider = provider;
-          },
-        )
-      : routeModel;
-  }
-
-  private async trySwitchToWiderContextRoute(
-    inputTokens: number,
-    messages: readonly ModelMessage[],
-    recordSwitch: boolean,
-  ): Promise<ReturnType<StreamLoop["buildLanguageModel"]> | undefined> {
-    const prev = this.p.modelConfig;
-    const reservedOutputTokens = minimumOutputTokens(prev.maxOutputTokens);
-    if (
-      promptFitsContextWindow(
-        inputTokens,
-        prev.contextWindow,
-        reservedOutputTokens,
-      )
-    ) {
-      return undefined;
-    }
-    const next = await nextWiderContextRoute(
-      prev,
-      inputTokens,
-      this.p.user,
-      this.p.threadId,
-      messagesHaveImageInput(messages),
-    );
-    if (!next) {
-      return undefined;
-    }
-    if (recordSwitch) {
-      this.servedRouteSwitches.push({
-        modelConfig: prev,
-        counters: TokenAccumulator.snapshot(this.p.ctx),
-        providerJobCount: this.p.ctx.providerJobIds.length,
-      });
-    }
-    this.p.modelConfig = next;
-    this.p.provider = ProviderFactory.getProviderForModel(
-      next,
-      this.p.logger,
-      this.p.toolExecutionContext,
-    );
-    this.p.logger.info(
-      "[AI Stream] Switched to wider-context route of the same model",
-      {
-        threadId: this.p.threadId,
-        model: next.id,
-        fromProvider: prev.apiProvider,
-        fromProviderModel: prev.providerModel,
-        fromContextWindow: prev.contextWindow,
-        toProvider: next.apiProvider,
-        toProviderModel: next.providerModel,
-        toContextWindow: next.contextWindow,
-        inputTokens,
-      },
-    );
-    const switchedModel = this.buildLanguageModel();
-    if (this.wireBillingModel) {
-      this.wireBillingModel = switchedModel;
-    }
-    return switchedModel;
-  }
-
-  /**
-   * The route of the one answer step after a route ended the turn with
-   * `stop` and no answer. That route just failed this prompt, so the step goes
-   * to the model's next route. Prod 2026-12-17..26: Kimi K3.1 Pro Obliteratus
-   * on Venice stopped after reasoning, was asked again on Venice and stopped
-   * again (H4g9I5BKynq7WET3, VPXiqxNfI8YP_hTH, Se5kQs-3iAK_iNAv) while its
-   * NanoGPT route was free. Undefined keeps the current route: no other one,
-   * the turn already left a route, or the balance or context does not fit it.
-   */
-  private async answerRecoveryRoute(
-    messages: ModelMessage[],
-  ): Promise<ChatModelOption | undefined> {
-    const { modelConfig: current, modelCost, user, threadId } = this.p;
-    if (
-      !hasRouteRefusalFailover(current) ||
-      this.servedRouteSwitches.length > 0
-    ) {
-      return undefined;
-    }
-    const next = await nextRouteAfter(
-      current,
-      user,
-      threadId,
-      messagesHaveImageInput(messages),
-    );
-    if (!next) {
-      return undefined;
-    }
-    const inputTokens = await this.estimateStepInput(
-      messages,
-      this.lastPromptSystem,
-    );
-    const affordable =
-      computeOutputCap({
-        model: next,
-        modelCost,
-        remainingCredits: this.remainingCredits(),
-        inputTokens,
-      }).kind !== "unaffordable";
-    return affordable &&
-      promptFitsContextWindow(
-        inputTokens,
-        next.contextWindow,
-        minimumOutputTokens(next.maxOutputTokens),
-      )
-      ? next
-      : undefined;
-  }
-
-  /** Serve the rest of the turn on `next`; finished steps stay billed to the route that served them. */
-  private switchToRoute(
-    next: ChatModelOption,
-  ): ReturnType<StreamLoop["buildLanguageModel"]> {
-    this.servedRouteSwitches.push({
-      modelConfig: this.p.modelConfig,
-      counters: TokenAccumulator.snapshot(this.p.ctx),
-      providerJobCount: this.p.ctx.providerJobIds.length,
-    });
-    this.p.modelConfig = next;
-    this.p.provider = ProviderFactory.getProviderForModel(
-      next,
-      this.p.logger,
-      this.p.toolExecutionContext,
-      undefined,
-      "chat-stream",
-      this.p.timing,
-    );
-    return this.buildLanguageModel();
   }
 
   private async refuseOversizedStep(
@@ -1257,9 +1003,9 @@ export class StreamLoop implements StreamLoopState {
         chatMediaNames(this.p.toolExecutionContext),
       )),
     ];
-    const budgetModel = this.wireBillingModel
+    const budgetModel = this.route.wireModel
       ? await getOpenUncensoredBudgetModel(
-          this.wireBillingModel,
+          this.route.wireModel,
           this.p.modelConfig,
           this.p.streamAbortController.signal,
         )
@@ -1320,11 +1066,7 @@ export class StreamLoop implements StreamLoopState {
       stepNumber,
       effectiveBudgetModel,
     );
-    const switchedModel = await this.trySwitchToWiderContextRoute(
-      inputTokens,
-      messages,
-      true,
-    );
+    const switchedModel = await this.route.widen(inputTokens, messages, true);
     if (switchedModel) {
       effectiveBudgetModel = await getOpenUncensoredBudgetModel(
         switchedModel,
@@ -1571,7 +1313,7 @@ export class StreamLoop implements StreamLoopState {
               });
             }
             if (
-              (this.wireBillingModel || this.meter.measured()) &&
+              (this.route.wireModel || this.meter.measured()) &&
               !ctx.tokensBilled
             ) {
               await billCompletedSteps(this);
@@ -1628,7 +1370,7 @@ export class StreamLoop implements StreamLoopState {
           .messages
       : cleaned;
     let inputTokens = await this.estimateStepInput(messages);
-    const switchedInitialModel = await this.trySwitchToWiderContextRoute(
+    const switchedInitialModel = await this.route.widen(
       inputTokens,
       messages,
       false,
@@ -1636,7 +1378,7 @@ export class StreamLoop implements StreamLoopState {
     if (switchedInitialModel) {
       inputTokens = await this.estimateStepInput(messages);
     }
-    const languageModel = switchedInitialModel ?? this.buildLanguageModel();
+    const languageModel = switchedInitialModel ?? this.route.build();
     const budgetModel = await getOpenUncensoredBudgetModel(
       languageModel,
       this.p.modelConfig,
@@ -2004,7 +1746,7 @@ export class StreamLoop implements StreamLoopState {
       );
     }
     if (settlesOnWireReceipt(modelConfig)) {
-      this.wireBillingModel = languageModel;
+      this.route.wireModel = languageModel;
     }
     const primaryRun = this.startModelRun({
       model: surfaceMissingToolCall(languageModel),
@@ -2222,7 +1964,11 @@ export class StreamLoop implements StreamLoopState {
         { role: "system", content: EMPTY_ANSWER_INSTRUCTIONS },
       ];
       const emptyRoute = this.p.modelConfig;
-      const recoveryRoute = await this.answerRecoveryRoute(recoveryMessages);
+      const recoveryRoute = await this.route.recoveryRoute(recoveryMessages, {
+        estimateInput: () =>
+          this.estimateStepInput(recoveryMessages, this.lastPromptSystem),
+        remainingCredits: () => this.remainingCredits(),
+      });
       const recoveryBudget = await this.prepareReasoningOnlyRecoveryBudget(
         recoveryMessages,
         recoveryStepOffset,
@@ -2231,7 +1977,7 @@ export class StreamLoop implements StreamLoopState {
       if (recoveryBudget !== null) {
         // After the empty step is on its own route's record.
         const recoveryModel = recoveryRoute
-          ? this.switchToRoute(recoveryRoute)
+          ? this.route.switchTo(recoveryRoute)
           : languageModel;
         const recoveryOptions = withReasoning(
           this.p.modelConfig,
@@ -2342,9 +2088,7 @@ export class StreamLoop implements StreamLoopState {
       messages: withSdkImageFileParts(messages),
       onStepStart: ({ stepNumber }): void => {
         this.finishedModelCall = null;
-        this.failoversAtStepStart = nanoGptRouteFailoversStarted(
-          this.failoverBillingModel,
-        );
+        this.route.stepStarted();
         this.p.timing?.startStep(input.stepOffset + stepNumber);
       },
       onChunk: ({ chunk }): void => {
@@ -2566,9 +2310,9 @@ export class StreamLoop implements StreamLoopState {
     );
     const route = nextRoute ?? this.p.modelConfig;
     const budgetModel =
-      this.wireBillingModel && !nextRoute
+      this.route.wireModel && !nextRoute
         ? await getOpenUncensoredBudgetModel(
-            this.wireBillingModel,
+            this.route.wireModel,
             route,
             this.p.streamAbortController.signal,
           )
