@@ -33,6 +33,7 @@ import { LintRepository } from "./lint/repository";
 import { nodeModulesLinkRefusal } from "./node-modules-guard";
 import { findOpenImports } from "./open-imports";
 import { OxlintRepository } from "./oxlint/repository";
+import { takeCheckTurn } from "./turn";
 import { TypecheckRepository } from "./typecheck/repository";
 
 // ── Inline types (definitions removed) ──────────────────────
@@ -326,6 +327,7 @@ export class VibeCheckRepository {
     signal: AbortSignal,
   ): Promise<ResponseType<VibeCheckResponseOutput>> {
     const isMCP = platform === Platform.MCP;
+    let endTurn: (() => void) | undefined;
     try {
       // Coding agents never run a repo-wide check (OOM with parallel agents):
       // only touched files, once at the end. The deploy gate passes `full`.
@@ -444,6 +446,13 @@ export class VibeCheckRepository {
 
       const baseDir = coreEnv.PROJECT_ROOT || "./";
       const performanceTimings: Partial<Record<string, number>> = {};
+      const asked = Date.now();
+      endTurn = await takeCheckTurn(baseDir, signal, (reason) =>
+        logger.info(`vibe check waits: ${reason}`),
+      );
+      if (Date.now() - asked >= 1000) {
+        performanceTimings["Waited"] = Date.now() - asked;
+      }
       let firstCheckStart = 0;
       let lastCheckEnd = 0;
 
@@ -720,6 +729,8 @@ export class VibeCheckRepository {
         message: `Vibe check failed: ${String(error)}`,
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    } finally {
+      endTurn?.();
     }
   }
 

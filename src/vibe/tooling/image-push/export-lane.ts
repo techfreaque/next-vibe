@@ -1,6 +1,5 @@
 import "server-only";
 
-import { spawn } from "node:child_process";
 import {
   closeSync,
   ftruncateSync,
@@ -13,6 +12,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
+import { lockOpenFile } from "next-vibe/core/utils/machine";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -20,17 +20,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 const YIELDS = "browser-tests";
 /** One browser test file, and the setup before the first one. */
 const YIELD_WAIT_S = 2400;
-
-function flock(fd: number, args: string[]): Promise<number | null> {
-  return new Promise((resolve, reject) => {
-    // The lock belongs to the inherited open file and lasts until this process closes it.
-    const child = spawn("flock", [...args, "3"], {
-      stdio: ["ignore", "ignore", "inherit", fd],
-    });
-    child.on("error", reject);
-    child.on("close", resolve);
-  });
-}
 
 /**
  * Takes the one release export of this machine. Only a run of the browser
@@ -49,17 +38,13 @@ export async function takeExportLane(
   try {
     mkdirSync(buildRoot, { recursive: true });
     fd = openSync(path, "a");
-    let status = await flock(fd, ["-n"]);
-    if (
-      status !== 0 &&
-      !browserTests &&
-      readFileSync(path, "utf8") === YIELDS
-    ) {
+    let held = await lockOpenFile(fd, ["-n"]);
+    if (!held && !browserTests && readFileSync(path, "utf8") === YIELDS) {
       writeFileSync(wanted, `${String(process.pid)}\n`);
       logger.info("Waits for the browser tests to end their current file");
-      status = await flock(fd, ["-w", String(waitSeconds)]);
+      held = await lockOpenFile(fd, ["-w", String(waitSeconds)]);
     }
-    if (status !== 0) {
+    if (!held) {
       closeSync(fd);
       return { error: "The release export lane is busy" };
     }
@@ -72,6 +57,6 @@ export async function takeExportLane(
     }
     return { error: parseError(error).message };
   }
-  const held = fd;
-  return { release: () => closeSync(held) };
+  const lane = fd;
+  return { release: () => closeSync(lane) };
 }

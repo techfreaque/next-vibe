@@ -10,6 +10,7 @@ import {
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { machineMemoryGb } from "next-vibe/core/utils/machine";
 import {
   type AppliedMigrationRow,
   type JournaledMigration,
@@ -170,19 +171,13 @@ export async function rolloutRefusal(
   }
 }
 
-export function availableMemoryGb(): number {
-  const kilobytes = /^MemAvailable:\s+(\d+) kB$/mu.exec(
-    readFileSync("/proc/meminfo", "utf8"),
-  )?.[1];
-  return Number(kilobytes) / 1024 ** 2;
-}
-
 /** The build shares this machine with dev servers and databases: start it with room. */
 export async function waitForMemory(
   logger: EndpointLogger,
   signal: AbortSignal,
   needed = imagePushEnv.VIBE_OPS_DEPLOY_FREE_MEMORY_GB,
-  available: () => number = availableMemoryGb,
+  available: () => number = (): number =>
+    machineMemoryGb()?.available ?? Infinity,
   pollMs = 30_000,
 ): Promise<void> {
   if (!needed) {
