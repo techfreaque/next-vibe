@@ -19,9 +19,9 @@ import { JournalSourceType, LineType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
-import { bankStatementLines, bankStatementLineSplits } from "./db";
+import { bankStatementLines, bankStatementLineSplits } from "../db";
+import { bankUnits } from "./plan";
 import { resolveBankLineSettlementAccount } from "./private-settlement";
-import { bankUnits } from "./reconciliation-plan";
 
 /** Earlier bookings a counterparty needs before new lines follow them. */
 export const LEARNED_BOOKING_MIN_HISTORY = 2;

@@ -13,17 +13,20 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { BANK_STATEMENT_CSV_LIMIT } from "../csv";
-import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
-import { statementBalancesSchema, statementComparisonSchema } from "../schemas";
-import { statementFileOptionsSchema } from "../statement-file";
+import { bankErrorTypes } from "../shared/endpoint-errors";
+import {
+  statementBalancesSchema,
+  statementComparisonSchema,
+} from "../shared/schemas";
+import { BANK_STATEMENT_CSV_LIMIT } from "../statement/csv";
+import { statementFileOptionsSchema } from "../statement/file";
 import {
   BANK_STATEMENT_PDF_BASE64_LIMIT,
   bankStatementFormats,
   bankStatementFormatSchema,
   pdfStatementMetadataSchema,
-} from "../statement-format";
+} from "../statement/format";
 
 const BankImportWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankImportWidget })),

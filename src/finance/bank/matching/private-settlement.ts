@@ -9,8 +9,8 @@ import {
 } from "@/chart-of-accounts/enum";
 import { loadCompanyOwnerEquityAccounts } from "@/chart-of-accounts/shared/owner-equity-db";
 
-import { bankFeedMappings } from "../bank-connections/db";
-import { bankPrivacySettings } from "../bank-connections/privacy/db";
+import { bankFeedMappings } from "../../bank-connections/db";
+import { bankPrivacySettings } from "../../bank-connections/privacy/db";
 
 type Reader = Pick<typeof db, "select">;
 

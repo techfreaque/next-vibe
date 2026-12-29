@@ -5,7 +5,7 @@ import {
   statementDate,
   type StatementRows,
   type StatementSourceRow,
-} from "./statement-format";
+} from "./format";
 
 export const statementColumns = [
   "id",

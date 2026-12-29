@@ -32,7 +32,7 @@ import { nextAccountingDay } from "@/chart-of-accounts/shared/journal-validation
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { scopedTranslation as bankTranslation } from "../../bank/i18n";
-import { BankPageHeader } from "../../bank/page-header";
+import { BankPageHeader } from "../../bank/shared/page-header";
 import type definition from "./definition";
 
 type Output = typeof definition.GET.types.ResponseOutput;

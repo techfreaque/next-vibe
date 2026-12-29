@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { bankStatementLines } from "@/finance/bank/db";
-import { hasMatchedBankJournalEntry } from "@/finance/bank/reversal-guard";
+import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { posOrders, posSessions, posTerminals } from "@/pos/db";
 

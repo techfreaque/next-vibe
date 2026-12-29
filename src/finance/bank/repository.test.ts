@@ -13,7 +13,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { BANK_STATEMENT_HEADER } from "./csv";
+import { BANK_STATEMENT_HEADER } from "./statement/csv";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./tests/split-ledger-ddl";
 import listDefinition, { type BankListRequest } from "./list/definition";
 

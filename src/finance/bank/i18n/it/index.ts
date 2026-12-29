@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Data dello storno (AAAA-MM-GG)",
     reason: "Motivo dell’annullamento",
     openDraft: "Apri fattura fornitore",
-    settings: "Impostazioni di riconciliazione",
+    settings: "Regole di abbinamento",
     settingsHint:
-      "Imposta la valuta del conto, la coppia valutaria ammessa, l’intervallo e i limiti.",
-    settingsSaved: "Impostazioni salvate",
+      "Decidi quando un movimento bancario e una fattura sono lo stesso pagamento.",
+    settingsSaved: "Regole salvate",
     save: "Salva impostazioni",
-    foreignCurrency: "Valuta fattura per differenze cambio",
-    absTolerance: "Differenza cambio massima nella valuta del conto",
-    bpsTolerance: "Differenza cambio massima in punti base",
-    days: "Finestra di riconciliazione in giorni",
-    gainAccount: "Conto utili su cambi",
-    lossAccount: "Conto perdite su cambi",
-    feeAccount: "Conto costi per commissioni documentate",
+    foreignCurrency: "Valuta delle fatture",
+    absTolerance: "Differenza massima in importo",
+    bpsTolerance: "Differenza massima in centesimi di punto (100 = 1%)",
+    days: "Giorni tra fattura e pagamento",
+    gainAccount: "Registra gli utili su cambi su",
+    lossAccount: "Registra le perdite su cambi su",
+    feeAccount: "Registra le commissioni bancarie su",
     invalidSettings:
       "Controlla coppia valutaria, limiti e conti attivi della società.",
     description: "Rettifica di riconciliazione {{reference}}",
@@ -64,6 +64,9 @@ export const translations: typeof enTranslations = {
     confirmDraft: "Crea bozza fornitore provvisoria",
     sourceMemo:
       "Giustificativo bancario {{reference}}. Fattura originale in attesa.",
+    otherCurrency: "Pagamenti in un'altra valuta",
+    otherCurrencyHint:
+      "Serve solo se le fatture sono in una valuta diversa da quella del conto.",
   },
   statement: {
     textColumnHint:
@@ -334,9 +337,9 @@ export const translations: typeof enTranslations = {
       "Uno di questi movimenti è cambiato nel frattempo. Non è stato annullato nulla. Lo apra e tolga lì l'abbinamento.",
     undone: "Annullati: {{count}}. I movimenti sono di nuovo da assegnare.",
     undo: "Annulla",
-    title: "Abbinamento automatico",
+    title: "Abbinamenti suggeriti",
     description:
-      "Abbina le righe bancarie aperte a fatture, spese e pagamenti registrati usando importo, riferimento, IBAN, finestra temporale e tolleranza cambi.",
+      "Movimenti bancari che appartengono chiaramente a una fattura o a una registrazione. Controlla l'elenco e accettali tutti insieme.",
     success: "Abbinamento automatico completato",
     action: "Abbina in automatico",
     dryRun: "Solo anteprima",
@@ -356,7 +359,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Criterio",
     emptyTitle: "Nessun abbinamento automatico trovato",
     emptyHint:
-      "Controlla le righe manualmente o modifica la finestra date e le impostazioni cambi.",
+      "Abbina a mano i movimenti aperti oppure consenti più giorni tra fattura e pagamento nelle regole di abbinamento.",
     targets: {
       journal_line: "Riga contabile",
       invoice: "Fattura",

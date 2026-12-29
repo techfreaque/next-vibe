@@ -23,11 +23,11 @@ import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel
 import { type JSX, useState } from "react";
 import type { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
+import listDefinition from "../list/definition";
+import { formatStatementMoney } from "../statement/display";
 import { BankAccountPicker } from "./account-picker";
-import { scopedTranslation } from "./i18n";
-import listDefinition from "./list/definition";
 import type { bankLineSchema } from "./schemas";
-import { formatStatementMoney } from "./statement-display";
 
 type BankLine = z.infer<typeof bankLineSchema>;
 

@@ -8,9 +8,9 @@ import { ledgerEntryStatuses, LineType } from "@/chart-of-accounts/enum";
 import { nextAccountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
-import { bankStatementLines, bankStatements } from "./db";
-import { nextStatementDay, statementMovement } from "./statement-balances";
-import type { StatementBalances, StatementSourceRow } from "./statement-format";
+import { bankStatementLines, bankStatements } from "../db";
+import { nextStatementDay, statementMovement } from "./balances";
+import type { StatementBalances, StatementSourceRow } from "./format";
 
 export class BankStatementRepository {
   static async list(

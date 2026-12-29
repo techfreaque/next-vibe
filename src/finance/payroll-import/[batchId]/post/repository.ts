@@ -55,7 +55,7 @@ import {
 } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { hasMatchedBankJournalEntry } from "@/finance/bank/reversal-guard";
+import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
 
 import {
   type PayrollImportBatch,

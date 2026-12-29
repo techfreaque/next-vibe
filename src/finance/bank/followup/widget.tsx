@@ -28,8 +28,8 @@ import type { JSX } from "react";
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
 import candidatesDefinition from "../candidates/definition";
-import { bankLineLabel, BankLinePicker } from "../line-picker";
-import { BankPageHeader } from "../page-header";
+import { bankLineLabel, BankLinePicker } from "../shared/line-picker";
+import { BankPageHeader } from "../shared/page-header";
 import type definition from "./definition";
 
 export function BankFollowupWidget({

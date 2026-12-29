@@ -2,7 +2,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
-import type { StatementBalances } from "./statement-format";
+import type { StatementBalances } from "./format";
 
 export function formatStatementMoney(
   amount: string | number,

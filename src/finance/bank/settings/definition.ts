@@ -14,8 +14,8 @@ import { z } from "zod";
 
 import { companyAllowedRoles } from "@/companies/allowed-roles";
 
-import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { bankErrorTypes } from "../shared/endpoint-errors";
 
 const SettingsWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankSettingsWidget })),
@@ -70,6 +70,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.CURRENCY_SELECT,
         label: "adjustment.foreignCurrency",
+        description: "adjustment.otherCurrencyHint",
         schema: z
           .string()
           .trim()

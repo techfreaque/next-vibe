@@ -6,6 +6,6 @@ export const bankLinePickerField = {
   fieldType: FieldDataType.ENTITY_PICKER,
   label: "fields.line",
   schema: z.uuid(),
-  listEndpoint: async () => (await import("./list/definition")).default.GET,
+  listEndpoint: async () => (await import("../list/definition")).default.GET,
   labelField: "name",
 } as const;

@@ -63,14 +63,14 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import bankConnectionsDefinition from "../../bank-connections/definition";
 import { scopedTranslation as privacyTranslation } from "../../bank-connections/privacy/i18n";
-import { BankAccountPicker } from "../account-picker";
 import autoMatchDefinition from "../auto-match/definition";
 import { scopedTranslation } from "../i18n";
-import { BankPageHeader } from "../page-header";
+import { BankAccountPicker } from "../shared/account-picker";
+import { BankPageHeader } from "../shared/page-header";
 import {
   formatStatementMoney,
   formatStatementPeriod,
-} from "../statement-display";
+} from "../statement/display";
 import type definition from "./definition";
 
 type BankLine = (typeof definition.GET.types.ResponseOutput)["lines"][number];

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { StatementSourceRow } from "../bank/statement-format";
+import type { StatementSourceRow } from "../bank/statement/format";
 import type { BankFeedBalance } from "./balances/balance";
 
 export interface BankFeedWindow {

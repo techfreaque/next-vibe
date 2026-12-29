@@ -75,7 +75,7 @@ import {
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { hasMatchedBankJournalEntry } from "@/finance/bank/reversal-guard";
+import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 

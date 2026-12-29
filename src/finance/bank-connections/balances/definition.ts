@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
-import { bankErrorTypes } from "../../bank/endpoint-errors";
+import { bankErrorTypes } from "../../bank/shared/endpoint-errors";
 import { scopedTranslation } from "../i18n";
 import { bankBalanceTypes } from "./balance";
 

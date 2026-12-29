@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Stornodatum (JJJJ-MM-TT)",
     reason: "Grund für die Aufhebung",
     openDraft: "Lieferantenrechnung öffnen",
-    settings: "Einstellungen für den Bankabgleich",
+    settings: "Regeln für die Zuordnung",
     settingsHint:
-      "Legen Sie Kontowährung, zulässiges Währungspaar, Datumsfenster und Grenzen fest.",
-    settingsSaved: "Einstellungen gespeichert",
+      "Legen Sie fest, wann ein Bankumsatz und eine Rechnung als dieselbe Zahlung gelten.",
+    settingsSaved: "Regeln gespeichert",
     save: "Einstellungen speichern",
-    foreignCurrency: "Rechnungswährung für Kursdifferenzen",
-    absTolerance: "Maximale Kursdifferenz in Kontowährung",
-    bpsTolerance: "Maximale Kursdifferenz in Basispunkten",
-    days: "Datumsfenster für den Abgleich in Tagen",
-    gainAccount: "Konto für Kursgewinne",
-    lossAccount: "Konto für Kursverluste",
-    feeAccount: "Aufwandskonto für belegte Gebühren",
+    foreignCurrency: "Währung der Rechnungen",
+    absTolerance: "Größte Abweichung als Betrag",
+    bpsTolerance: "Größte Abweichung in Hundertstel Prozent (100 = 1 %)",
+    days: "Tage zwischen Rechnung und Zahlung",
+    gainAccount: "Kursgewinne buchen auf",
+    lossAccount: "Kursverluste buchen auf",
+    feeAccount: "Bankgebühren buchen auf",
     invalidSettings:
       "Prüfen Sie Währungspaar, Grenzen und aktive Konten dieses Unternehmens.",
     description: "Ausgleichsbuchung {{reference}}",
@@ -64,6 +64,9 @@ export const translations: typeof enTranslations = {
     confirmDraft: "Vorläufige Lieferantenrechnung erstellen",
     sourceMemo:
       "Kontoauszug {{reference}} als Nachweis. Originalrechnung steht aus.",
+    otherCurrency: "Zahlungen in anderer Währung",
+    otherCurrencyHint:
+      "Nur nötig, wenn Rechnungen in einer Währung bezahlt werden, die Ihr Konto nicht hat.",
   },
   statement: {
     textColumnHint:
@@ -337,9 +340,9 @@ export const translations: typeof enTranslations = {
       "Einer dieser Umsätze wurde inzwischen geändert. Es wurde nichts zurückgenommen. Öffnen Sie ihn und lösen Sie die Zuordnung dort.",
     undone: "Zurückgenommen: {{count}}. Die Umsätze sind wieder offen.",
     undo: "Rückgängig machen",
-    title: "Bankzeilen automatisch abgleichen",
+    title: "Vorgeschlagene Zuordnungen",
     description:
-      "Offene Bankzeilen anhand von Betrag, Referenz, IBAN, Datumsfenster und FX-Toleranz mit Rechnungen, Belegen und Zahlungen abgleichen.",
+      "Bankumsätze, die eindeutig zu einer Rechnung, Eingangsrechnung oder Buchung gehören. Prüfen Sie die Liste und übernehmen Sie dann alle auf einmal.",
     success: "Automatischer Abgleich abgeschlossen",
     action: "Auto-Abgleich",
     dryRun: "Nur Vorschau",
@@ -360,7 +363,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Kriterium",
     emptyTitle: "Keine automatischen Treffer gefunden",
     emptyHint:
-      "Prüfen Sie offene Zeilen manuell oder passen Sie Datumsfenster und FX-Einstellungen an.",
+      "Ordnen Sie die offenen Umsätze von Hand zu oder erlauben Sie in den Regeln für die Zuordnung mehr Tage zwischen Rechnung und Zahlung.",
     targets: {
       journal_line: "Buchungszeile",
       invoice: "Rechnung",

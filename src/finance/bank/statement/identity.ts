@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import type { StatementSourceRow } from "./statement-format";
+import type { StatementSourceRow } from "./format";
 
 interface KeyedStatementRow extends StatementSourceRow {
   transactionId: string;

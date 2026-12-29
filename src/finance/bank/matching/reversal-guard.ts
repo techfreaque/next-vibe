@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { journalEntryLines } from "@/chart-of-accounts/db";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
-import { bankStatementLines, bankStatementLineSplits } from "./db";
+import { bankStatementLines, bankStatementLineSplits } from "../db";
 
 /** Call while the company lock serializes matches, release and source reversal. */
 export async function hasMatchedBankJournalEntry(

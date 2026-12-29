@@ -40,11 +40,11 @@ import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { remainingControlFunctionalUnits } from "@/payment/settlement";
 
-import { bankStatementLines, bankStatementLineSplits } from "./db";
-import { scopedTranslation } from "./i18n";
+import { bankStatementLines, bankStatementLineSplits } from "../db";
+import { scopedTranslation } from "../i18n";
+import type { BankSplitRequest, BankSplitResponse } from "../split/definition";
+import { bankUnits } from "./plan";
 import { resolveBankLineSettlementAccount } from "./private-settlement";
-import { bankUnits } from "./reconciliation-plan";
-import type { BankSplitRequest, BankSplitResponse } from "./split/definition";
 
 /** Functional amount of a posting line in 4-decimal units. */
 function functionalUnits(entry: AutoPostLine): number {

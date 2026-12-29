@@ -19,8 +19,8 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
 import type {
   bankAccountReconciliationSettings,
   bankStatementLines,
-} from "./db";
-import type { BankMatchPlan } from "./reconciliation-plan";
+} from "../db";
+import type { BankMatchPlan } from "./plan";
 
 export async function postBankAdjustment(
   tx: LedgerTransaction,

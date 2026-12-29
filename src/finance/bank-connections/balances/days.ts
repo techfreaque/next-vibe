@@ -3,7 +3,7 @@ import "server-only";
 import { and, between, eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { bankUnits, formatUnits } from "../../bank/reconciliation-plan";
+import { bankUnits, formatUnits } from "../../bank/matching/plan";
 import type { BankFeedWindow } from "../adapter";
 import { bankFeedDays } from "../db";
 import type { BankFeedBalance } from "./balance";

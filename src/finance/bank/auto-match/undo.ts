@@ -19,7 +19,7 @@ import { InvoiceReversePaymentRepository } from "@/payment/invoice/[invoiceId]/r
 import { bankStatementLines } from "../db";
 import { BankFollowupRepository } from "../followup/repository";
 import { scopedTranslation } from "../i18n";
-import type { selectedBankSuggestionSchema } from "../schemas";
+import type { selectedBankSuggestionSchema } from "../shared/schemas";
 import type { BankAutoMatchResponse } from "./definition";
 
 type AcceptedMatch = z.infer<typeof selectedBankSuggestionSchema>;

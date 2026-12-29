@@ -22,7 +22,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   normalizedStatementRowsSchema,
   type StatementSourceRow,
-} from "../../bank/statement-format";
+} from "../../bank/statement/format";
 import type { BankFeedRow, BankFeedWindow } from "../adapter";
 import {
   addPrivateDays,

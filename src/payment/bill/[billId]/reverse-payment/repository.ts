@@ -37,7 +37,7 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { scopedTranslation as bankTranslation } from "@/finance/bank/i18n";
-import { hasMatchedBankJournalEntry } from "@/finance/bank/reversal-guard";
+import { hasMatchedBankJournalEntry } from "@/finance/bank/matching/reversal-guard";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
 
 import { paymentBills } from "../../../db";

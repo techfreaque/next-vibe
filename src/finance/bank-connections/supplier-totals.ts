@@ -6,8 +6,8 @@ import { db } from "next-vibe/database";
 import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
-import { bankUnits } from "../bank/reconciliation-plan";
-import type { StatementSourceRow } from "../bank/statement-format";
+import { bankUnits } from "../bank/matching/plan";
+import type { StatementSourceRow } from "../bank/statement/format";
 import type { BankSyncOutput } from "./definition";
 import { normalizeMatch } from "./privacy/rules";
 

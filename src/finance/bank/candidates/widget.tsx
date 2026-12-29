@@ -48,10 +48,10 @@ import { refreshBankLines } from "@/finance/document-cache";
 
 import listDefinition from "../list/definition";
 import matchDefinition from "../match/definition";
-import { BankPageHeader } from "../page-header";
-import type { matchReasonSchema } from "../schemas";
+import { BankPageHeader } from "../shared/page-header";
+import type { matchReasonSchema } from "../shared/schemas";
 import splitDefinition from "../split/definition";
-import { formatStatementMoney } from "../statement-display";
+import { formatStatementMoney } from "../statement/display";
 import type definition from "./definition";
 import type { BankCandidatesResponse } from "./definition";
 

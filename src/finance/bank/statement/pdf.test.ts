@@ -27,7 +27,7 @@ import {
   parsePdfStatement,
   parsePdfStatementBase64,
   parsePdfStatementPages,
-} from "../pdf-statement";
+} from "./pdf";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { paymentInvoices } from "@/payment/db";
 import { bankPrivacySettings } from "@/finance/bank-connections/privacy/db";

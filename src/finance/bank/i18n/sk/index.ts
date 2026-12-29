@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Dátum storna (RRRR-MM-DD)",
     reason: "Dôvod zrušenia",
     openDraft: "Otvoriť dodávateľskú faktúru",
-    settings: "Nastavenia párovania banky",
+    settings: "Pravidlá párovania",
     settingsHint:
-      "Nastavte menu účtu, povolenú dvojicu mien, časové okno a limity.",
-    settingsSaved: "Nastavenia párovania sú uložené",
+      "Určte, kedy bankový pohyb a faktúra patria k tej istej platbe.",
+    settingsSaved: "Pravidlá uložené",
     save: "Uložiť nastavenia",
-    foreignCurrency: "Mena faktúry pre kurzové rozdiely",
-    absTolerance: "Najvyšší kurzový rozdiel v mene účtu",
-    bpsTolerance: "Najvyšší kurzový rozdiel v bázických bodoch",
-    days: "Časové okno párovania v dňoch",
-    gainAccount: "Účet kurzových ziskov",
-    lossAccount: "Účet kurzových strát",
-    feeAccount: "Nákladový účet pre doložené poplatky",
+    foreignCurrency: "Mena faktúr",
+    absTolerance: "Najväčší rozdiel v sume",
+    bpsTolerance: "Najväčší rozdiel v stotinách percenta (100 = 1 %)",
+    days: "Dni medzi faktúrou a platbou",
+    gainAccount: "Kurzové zisky účtovať na",
+    lossAccount: "Kurzové straty účtovať na",
+    feeAccount: "Bankové poplatky účtovať na",
     invalidSettings:
       "Skontrolujte dvojicu mien, limity a aktívne účty spoločnosti.",
     description: "Vyrovnávací zápis {{reference}}",
@@ -63,6 +63,9 @@ export const translations: typeof enTranslations = {
     draftReady: "Návrh dodávateľskej faktúry je pripravený",
     confirmDraft: "Vytvoriť dočasný návrh faktúry",
     sourceMemo: "Doklad z výpisu {{reference}}. Originál faktúry zatiaľ chýba.",
+    otherCurrency: "Platby v inej mene",
+    otherCurrencyHint:
+      "Potrebné len vtedy, ak sú faktúry v inej mene než váš účet.",
   },
   statement: {
     textColumnHint:
@@ -333,9 +336,9 @@ export const translations: typeof enTranslations = {
       "Jedna z týchto transakcií sa medzitým zmenila. Nič sa nevrátilo späť. Otvorte ju a zrušte priradenie tam.",
     undone: "Vrátené späť: {{count}}. Transakcie sú znova otvorené.",
     undo: "Vrátiť späť",
-    title: "Automatické párovanie banky",
+    title: "Navrhované párovania",
     description:
-      "Spárujte nespárované bankové riadky s faktúrami, dodávateľskými dokladmi a zaúčtovanými platbami podľa sumy, referencie, IBAN, časového okna a kurzovej tolerancie.",
+      "Bankové pohyby, ktoré jasne patria k faktúre alebo k účtovnému zápisu. Skontrolujte zoznam a prijmite všetky naraz.",
     success: "Automatické párovanie dokončené",
     action: "Auto-párovanie",
     dryRun: "Len náhľad",
@@ -356,7 +359,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Kritérium",
     emptyTitle: "Nenašli sa žiadne automatické zhody",
     emptyHint:
-      "Skontrolujte nespárované riadky ručne alebo upravte časové okno a kurzové nastavenia.",
+      "Spárujte otvorené pohyby ručne alebo v pravidlách párovania povoľte viac dní medzi faktúrou a platbou.",
     targets: {
       journal_line: "Účtovný riadok",
       invoice: "Faktúra",

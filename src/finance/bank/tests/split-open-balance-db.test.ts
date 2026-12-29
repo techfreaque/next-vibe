@@ -27,7 +27,7 @@ import {
   bankStatementLineSplits,
   bankStatements,
 } from "../db";
-import { BANK_STATEMENT_HEADER } from "../csv";
+import { BANK_STATEMENT_HEADER } from "../statement/csv";
 import type { BankSplitRequest } from "../split/definition";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -291,7 +291,7 @@ async function splitOne(
   targetId: string,
   amount: string,
 ) {
-  const { BankSplitRepository } = await import("../split-repository");
+  const { BankSplitRepository } = await import("../matching/split-repository");
   const [line] = await testDb
     .select()
     .from(bankStatementLines)
@@ -524,7 +524,7 @@ describe("bank split guards and release", () => {
   });
 
   it("refuses the same invoice twice and sub-cent invoice allocations", async () => {
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const dup = await BankSplitRepository.applySplit(
       userId,
       {
@@ -551,7 +551,7 @@ describe("bank split guards and release", () => {
   });
 
   it("posts offsetting document legs with no bank movement and respects a closed period", async () => {
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const closed = await BankSplitRepository.applySplit(
       userId,
       {
@@ -582,7 +582,7 @@ describe("bank split guards and release", () => {
   });
 
   it("release reverses the split entry and reopens what the split paid", async () => {
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const { BankFollowupRepository } = await import("../followup/repository");
     const arBefore = await postedNet(arAccountId);
     const bankBefore = await postedNet(bankAccountId);

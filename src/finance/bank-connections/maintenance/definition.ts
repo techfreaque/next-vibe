@@ -6,7 +6,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { bankErrorTypes } from "../../bank/endpoint-errors";
+import { bankErrorTypes } from "../../bank/shared/endpoint-errors";
 import { scopedTranslation } from "../i18n";
 
 const render = lazyWidget(() =>

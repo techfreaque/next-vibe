@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Fecha de reversión (AAAA-MM-DD)",
     reason: "Motivo de la anulación",
     openDraft: "Abrir factura de proveedor",
-    settings: "Ajustes de conciliación bancaria",
+    settings: "Reglas de conciliación",
     settingsHint:
-      "Configura la divisa de la cuenta, el par permitido, el intervalo y los límites.",
-    settingsSaved: "Ajustes de conciliación guardados",
+      "Decide cuándo un movimiento bancario y una factura cuentan como el mismo pago.",
+    settingsSaved: "Reglas guardadas",
     save: "Guardar ajustes",
-    foreignCurrency: "Divisa de la factura para diferencias de cambio",
-    absTolerance: "Diferencia de cambio máxima en la divisa de la cuenta",
-    bpsTolerance: "Diferencia de cambio máxima en puntos básicos",
-    days: "Intervalo de conciliación en días",
-    gainAccount: "Cuenta de ganancias de cambio",
-    lossAccount: "Cuenta de pérdidas de cambio",
-    feeAccount: "Cuenta de gastos por comisiones documentadas",
+    foreignCurrency: "Moneda de las facturas",
+    absTolerance: "Diferencia máxima en importe",
+    bpsTolerance: "Diferencia máxima en centésimas de punto (100 = 1 %)",
+    days: "Días entre factura y pago",
+    gainAccount: "Contabilizar ganancias de cambio en",
+    lossAccount: "Contabilizar pérdidas de cambio en",
+    feeAccount: "Contabilizar comisiones bancarias en",
     invalidSettings:
       "Revisa el par de divisas, los límites y las cuentas activas de la empresa.",
     description: "Ajuste de conciliación {{reference}}",
@@ -64,6 +64,9 @@ export const translations: typeof enTranslations = {
     confirmDraft: "Crear borrador provisional",
     sourceMemo:
       "Justificante bancario {{reference}}. Factura original pendiente.",
+    otherCurrency: "Pagos en otra moneda",
+    otherCurrencyHint:
+      "Solo hace falta si se pagan facturas en una moneda distinta a la de tu cuenta.",
   },
   statement: {
     textColumnHint:
@@ -335,9 +338,9 @@ export const translations: typeof enTranslations = {
       "Uno de estos movimientos ha cambiado desde entonces. No se ha deshecho nada. Ábralo y quite allí la asignación.",
     undone: "Deshechos: {{count}}. Los movimientos vuelven a estar pendientes.",
     undo: "Deshacer",
-    title: "Conciliación automática",
+    title: "Coincidencias sugeridas",
     description:
-      "Concilia movimientos bancarios abiertos con facturas, gastos y pagos contabilizados por importe, referencia, IBAN, ventana de fechas y tolerancia de divisa.",
+      "Movimientos bancarios que corresponden claramente a una factura o a un asiento. Revisa la lista y acéptalos todos a la vez.",
     success: "Conciliación automática completada",
     action: "Auto-conciliar",
     dryRun: "Solo vista previa",
@@ -359,7 +362,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Criterio",
     emptyTitle: "No se encontraron coincidencias automáticas",
     emptyHint:
-      "Revisa los movimientos pendientes manualmente o ajusta la ventana de fechas y tolerancia FX.",
+      "Asigna a mano los movimientos abiertos o permite más días entre factura y pago en las reglas de conciliación.",
     targets: {
       journal_line: "Línea contable",
       invoice: "Factura",

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { detectStatementCsv, parseStatementFile } from "../statement-file";
-import { normalizedStatementRowsSchema } from "../statement-format";
-import { keyStatementRows } from "../statement-identity";
+import { detectStatementCsv, parseStatementFile } from "./file";
+import { normalizedStatementRowsSchema } from "./format";
+import { keyStatementRows } from "./identity";
 
 describe("bank statement interchange", () => {
   it("recognises the layout of a CSV without asking", () => {

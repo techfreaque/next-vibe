@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { statementAmount } from "../../bank/statement-format";
+import { statementAmount } from "../../bank/statement/format";
 import type {
   BankBalanceResult,
   BankFeedAdapter,

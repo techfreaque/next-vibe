@@ -66,18 +66,11 @@ import {
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { postBankAdjustment } from "./adjustment";
 import type {
   BankAutoMatchRequest,
   BankAutoMatchResponse,
 } from "./auto-match/definition";
 import { undoAcceptedMatches } from "./auto-match/undo";
-import {
-  canAcceptBankSuggestion,
-  dateDistanceDays,
-  getCompanyBankAccountStatuses,
-  runBankAutoMatch,
-} from "./auto-match-engine";
 import type {
   BankCandidatesPath,
   BankCandidatesRequest,
@@ -94,25 +87,32 @@ import type {
   BankImportRequest,
   BankImportResponse,
 } from "./import/definition";
-import { bookLearnedCounterparties } from "./learned-booking";
 import type { BankListRequest, BankListResponse } from "./list/definition";
 import type {
   BankMatchPath,
   BankMatchRequest,
   BankMatchResponse,
 } from "./match/definition";
-import { getBankPaymentBasis } from "./payment-basis";
-import { parsePdfStatementBase64 } from "./pdf-statement";
-import { bankUnits, planBankMatch } from "./reconciliation-plan";
-import { BankSplitRepository } from "./split-repository";
-import { parseStatementFile } from "./statement-file";
+import { postBankAdjustment } from "./matching/adjustment";
+import {
+  canAcceptBankSuggestion,
+  dateDistanceDays,
+  getCompanyBankAccountStatuses,
+  runBankAutoMatch,
+} from "./matching/engine";
+import { bookLearnedCounterparties } from "./matching/learned-booking";
+import { getBankPaymentBasis } from "./matching/payment-basis";
+import { bankUnits, planBankMatch } from "./matching/plan";
+import { BankSplitRepository } from "./matching/split-repository";
+import { parseStatementFile } from "./statement/file";
 import {
   type NormalizedBankImport,
   normalizedStatementRowsSchema,
   type PreparedBankImport,
-} from "./statement-format";
-import { keyStatementRows } from "./statement-identity";
-import { BankStatementRepository } from "./statement-repository";
+} from "./statement/format";
+import { keyStatementRows } from "./statement/identity";
+import { parsePdfStatementBase64 } from "./statement/pdf";
+import { BankStatementRepository } from "./statement/repository";
 
 type MatchReason = "amount" | "date" | "counterparty" | "reference";
 

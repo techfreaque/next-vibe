@@ -19,9 +19,9 @@ import type { z } from "zod";
 
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
+import { scopedTranslation } from "../i18n";
+import listDefinition from "../list/definition";
 import { resolveAutoBankAccountId } from "./account-picker-logic";
-import { scopedTranslation } from "./i18n";
-import listDefinition from "./list/definition";
 import type { bankAccountStatusSchema } from "./schemas";
 
 export function BankAccountPicker({

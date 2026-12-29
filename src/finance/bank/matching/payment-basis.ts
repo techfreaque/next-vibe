@@ -7,7 +7,7 @@ import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import type { BankDocumentBasis } from "./reconciliation-plan";
+import type { BankDocumentBasis } from "./plan";
 
 export async function getBankPaymentBasis(
   reader: Pick<typeof db, "select">,

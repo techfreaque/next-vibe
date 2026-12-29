@@ -1,5 +1,5 @@
+import { nextStatementDay, statementBalanceCheck } from "./balances";
 import { BANK_STATEMENT_CSV_LIMIT, BANK_STATEMENT_ROW_LIMIT } from "./csv";
-import { nextStatementDay, statementBalanceCheck } from "./statement-balances";
 import {
   statementAmount,
   type StatementBalances,
@@ -7,7 +7,7 @@ import {
   statementDate,
   type StatementRows,
   type StatementSourceRow,
-} from "./statement-format";
+} from "./format";
 
 function balanceField(
   line: string,

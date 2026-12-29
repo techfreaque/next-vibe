@@ -34,18 +34,18 @@ export const translations: typeof enTranslations = {
     reversalDate: "Tanggal pembalikan (YYYY-MM-DD)",
     reason: "Alasan pembatalan pencocokan",
     openDraft: "Buka tagihan pemasok",
-    settings: "Pengaturan pencocokan bank",
+    settings: "Aturan pencocokan",
     settingsHint:
-      "Tentukan mata uang rekening, pasangan mata uang yang diizinkan, rentang tanggal, dan batas selisih kurs.",
-    settingsSaved: "Pengaturan pencocokan bank tersimpan",
+      "Tentukan kapan transaksi bank dan faktur dianggap pembayaran yang sama.",
+    settingsSaved: "Aturan disimpan",
     save: "Simpan pengaturan",
-    foreignCurrency: "Mata uang faktur untuk konversi",
-    absTolerance: "Selisih kurs maksimum dalam mata uang rekening",
-    bpsTolerance: "Selisih kurs maksimum dalam poin basis",
-    days: "Rentang pencocokan (hari)",
-    gainAccount: "Akun laba selisih kurs",
-    lossAccount: "Akun rugi selisih kurs",
-    feeAccount: "Akun beban untuk biaya yang terdokumentasi",
+    foreignCurrency: "Mata uang faktur",
+    absTolerance: "Selisih terbesar dalam nominal",
+    bpsTolerance: "Selisih terbesar dalam perseratus persen (100 = 1%)",
+    days: "Hari antara faktur dan pembayaran",
+    gainAccount: "Bukukan laba kurs ke",
+    lossAccount: "Bukukan rugi kurs ke",
+    feeAccount: "Bukukan biaya bank ke",
     invalidSettings:
       "Periksa pasangan mata uang, batas selisih, dan akun aktif perusahaan ini.",
     description: "Penyesuaian rekonsiliasi bank {{reference}}",
@@ -65,6 +65,9 @@ export const translations: typeof enTranslations = {
     confirmDraft: "Buat tagihan sementara dari pemasok",
     sourceMemo:
       "Bukti rekening koran {{reference}}. Faktur asli dari pemasok masih ditunggu.",
+    otherCurrency: "Pembayaran dalam mata uang lain",
+    otherCurrencyHint:
+      "Hanya perlu jika faktur memakai mata uang yang berbeda dari rekening Anda.",
   },
   statement: {
     textColumnHint:
@@ -339,9 +342,9 @@ export const translations: typeof enTranslations = {
       "Salah satu transaksi ini sudah berubah. Tidak ada yang diurungkan. Buka transaksi itu dan lepaskan kecocokannya di sana.",
     undone: "Diurungkan: {{count}}. Transaksi kembali terbuka.",
     undo: "Urungkan",
-    title: "Cocokkan transaksi bank otomatis",
+    title: "Pencocokan yang disarankan",
     description:
-      "Cocokkan transaksi bank yang belum dipasangkan dengan faktur, tagihan, dan pembayaran yang sudah dibukukan. Pencocokan memakai nominal, referensi, IBAN, rentang tanggal, dan batas selisih kurs.",
+      "Transaksi bank yang jelas milik suatu faktur, tagihan, atau pembukuan. Periksa daftarnya, lalu terima sekaligus.",
     success: "Pencocokan otomatis selesai",
     action: "Cocokkan otomatis",
     dryRun: "Hanya pratinjau",
@@ -362,7 +365,7 @@ export const translations: typeof enTranslations = {
     basisLabel: "Dasar pencocokan",
     emptyTitle: "Tidak ada pasangan yang ditemukan otomatis",
     emptyHint:
-      "Tinjau transaksi yang belum cocok secara manual atau sesuaikan rentang tanggal dan batas selisih kurs.",
+      "Cocokkan transaksi terbuka secara manual, atau beri jarak hari lebih panjang antara faktur dan pembayaran di aturan pencocokan.",
     targets: {
       journal_line: "Baris jurnal",
       invoice: "Faktur",

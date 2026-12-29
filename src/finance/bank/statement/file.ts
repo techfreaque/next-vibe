@@ -6,18 +6,15 @@ import {
   parseBankStatementCsv,
   readMappedRecord,
 } from "./csv";
-import { parseMt940 } from "./mt940";
 import {
   guessStatementMapping,
   parseStatementCsv,
   statementColumns,
   type StatementMapping,
-} from "./statement-csv";
-import type {
-  bankStatementFormatSchema,
-  StatementRows,
-} from "./statement-format";
-import { BANK_STATEMENT_PDF_LIMIT } from "./statement-format";
+} from "./csv-columns";
+import type { bankStatementFormatSchema, StatementRows } from "./format";
+import { BANK_STATEMENT_PDF_LIMIT } from "./format";
+import { parseMt940 } from "./mt940";
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const;
 

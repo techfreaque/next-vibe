@@ -30,18 +30,18 @@ export const translations = {
     reversalDate: "Reversal date (YYYY-MM-DD)",
     reason: "Reason for release",
     openDraft: "Open supplier bill",
-    settings: "Bank matching settings",
+    settings: "Matching rules",
     settingsHint:
-      "Set the account currency and the permitted FX pair, date window and limits.",
-    settingsSaved: "Bank matching settings saved",
+      "Decide when a bank transaction and an invoice count as the same payment.",
+    settingsSaved: "Rules saved",
     save: "Save settings",
-    foreignCurrency: "Invoice currency for FX",
-    absTolerance: "Maximum FX difference in account currency",
-    bpsTolerance: "Maximum FX difference in basis points",
-    days: "Matching date window in days",
-    gainAccount: "FX gain account",
-    lossAccount: "FX loss account",
-    feeAccount: "Documented fee expense account",
+    foreignCurrency: "Currency of the invoices",
+    absTolerance: "Largest difference, as an amount",
+    bpsTolerance: "Largest difference, in hundredths of a percent (100 = 1 %)",
+    days: "Days between invoice and payment",
+    gainAccount: "Book exchange gains to",
+    lossAccount: "Book exchange losses to",
+    feeAccount: "Book bank fees to",
     invalidSettings:
       "Check the currency pair, limits and active accounts for this company.",
     description: "Bank match adjustment {{reference}}",
@@ -61,6 +61,9 @@ export const translations = {
     confirmDraft: "Create provisional supplier bill",
     sourceMemo:
       "Bank statement evidence {{reference}}. Original supplier invoice pending.",
+    otherCurrency: "Payments in another currency",
+    otherCurrencyHint:
+      "Only needed if customers pay invoices in a currency your account does not have.",
   },
   statement: {
     textColumnHint:
@@ -330,9 +333,9 @@ export const translations = {
       "One of these transactions was changed since. Nothing was undone. Open it and release its match there.",
     undone: "Taken back: {{count}}. The transactions are open again.",
     undo: "Undo",
-    title: "Auto-match bank lines",
+    title: "Suggested matches",
     description:
-      "Match open bank lines against invoices, bills and posted payments using amount, reference, IBAN, date window and FX tolerance.",
+      "Bank transactions that clearly belong to an invoice, a bill or a booking. Check the list, then accept them all at once.",
     success: "Auto-match completed",
     action: "Auto-match",
     dryRun: "Preview only",
@@ -352,7 +355,7 @@ export const translations = {
     basisLabel: "Match basis",
     emptyTitle: "No automatic matches found",
     emptyHint:
-      "Review unmatched lines manually or adjust your matching date window and FX settings.",
+      "Match the open transactions by hand, or allow more days between invoice and payment in the matching rules.",
     targets: {
       journal_line: "Journal line",
       invoice: "Invoice",

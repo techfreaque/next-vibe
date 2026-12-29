@@ -9,7 +9,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "../i18n";
 
 export function BankPageHeader({
   title,

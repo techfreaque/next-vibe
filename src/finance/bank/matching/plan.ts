@@ -1,4 +1,4 @@
-import type { bankAccountReconciliationSettings } from "./db";
+import type { bankAccountReconciliationSettings } from "../db";
 
 export interface BankDocumentBasis {
   currency: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planBankMatch } from "../reconciliation-plan";
+import { planBankMatch } from "./plan";
 
 const base = {
   booked: "98.0000",

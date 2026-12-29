@@ -25,7 +25,7 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 
 import candidates from "../candidates/definition";
-import { BANK_STATEMENT_HEADER } from "../csv";
+import { BANK_STATEMENT_HEADER } from "../statement/csv";
 import { bankStatementLines } from "../db";
 import { scopedTranslation } from "../i18n";
 import match from "../match/definition";

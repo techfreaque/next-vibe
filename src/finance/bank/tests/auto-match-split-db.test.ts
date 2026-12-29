@@ -26,7 +26,7 @@ import {
   bankStatementLineSplits,
   bankStatements,
 } from "../db";
-import { BANK_STATEMENT_HEADER } from "../csv";
+import { BANK_STATEMENT_HEADER } from "../statement/csv";
 import type { BankSplitRequest } from "../split/definition";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
 
@@ -315,7 +315,7 @@ afterAll(() => pg.close());
 describe("bank auto-match, split and reconciliation status", () => {
   it("auto-matches invoices and bills and splits a bank line across invoice + bank fee", async () => {
     const { BankReconciliationRepository } = await import("../repository");
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
 
     const imported = await BankReconciliationRepository.importStatement(
       userId,
@@ -789,7 +789,7 @@ describe("bank auto-match, split and reconciliation status", () => {
 describe("bank feed books recurring counterparties like before", () => {
   it("books a new line to the account every earlier booking used and leaves mixed history in review", async () => {
     const { BankReconciliationRepository } = await import("../repository");
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const feed = "learned-feed";
     const history =
       await BankReconciliationRepository.importNormalizedStatement(
@@ -952,7 +952,7 @@ describe("bank feed books recurring counterparties like before", () => {
 describe("bank auto-match on partly settled bills", () => {
   it("matches the open remainder of a bill a split already part-paid, not its total", async () => {
     const { BankReconciliationRepository } = await import("../repository");
-    const { BankSplitRepository } = await import("../split-repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
     const billId = crypto.randomUUID();
     await pg.exec(`
       INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, subtotal, tax_amount, total, status, metadata) VALUES

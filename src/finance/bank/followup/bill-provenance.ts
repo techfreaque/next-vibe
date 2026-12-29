@@ -12,7 +12,7 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
 import { paymentBills } from "@/payment/db";
 
 import { bankStatementLines } from "../db";
-import { bankUnits } from "../reconciliation-plan";
+import { bankUnits } from "../matching/plan";
 
 const bankBillOrigin = z.object({
   vendorId: z.uuid(),

@@ -1,6 +1,6 @@
 import { EndpointErrorTypes } from "next-vibe/core/definition/enums";
 
-import type { BankTranslationKey } from "./i18n";
+import type { BankTranslationKey } from "../i18n";
 
 export const bankErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
